@@ -21,6 +21,27 @@ spec-compare.ts 两份规范语料共用的对拍管道（只在测试里用）
 GFM 两个门禁做的是同一件事，剥离逻辑写两份的话，一边为了让自己绿而加了一条，
 另一边并不知道。共用一份，任何放宽都同时作用在两个门禁上。
 
+## 两条落地路径必须一致
+
+渲染树有两个去处：`html.ts` 拼成字符串（导出用），`mount.ts` 建成真实 DOM
+（阅读视图用）。**两条路径都得对，而且必须一致** —— 用户看到的是后者。
+1166 条规范断言守的只是前者，`mount.ts` 一度是零覆盖的盲区：属性名写错、
+子节点顺序反了、空元素被塞了子节点，规范断言一条都测不出来。
+
+`mount.test.ts` 拿两份语料（**1324 条**）逐条走一遍 `mount.ts`，把建出来的 DOM 树
+再喂回 `serializeHtml`，与直接用渲染树序列化的结果比。既然 `html.ts` 已被规范
+断言守住，这条等式成立就意味着 `mount.ts` 被**传递地**证明了。
+
+没有 jsdom：`mount.ts` 一共只用 6 个 DOM API，测试用一个**录制式替身**实现它们
+（不是 mock —— `mount.ts` 一行都不用改）。它同时把三条约定变成断言：
+
+* `renderInto` 只 `replaceChildren` 容器**一次**，绝不逐个 `append`（§6.3 首屏预算）
+* 文本节点一律原文，**不走转义层**（"没有转义层"这句话的可执行形式）
+* 属性值一律是字符串（markdown-it 会给有序列表塞数字型的 `start`）
+
+上面这条等式连同这三条约定，都做过**突变验证**：改坏属性名 / 反转子节点顺序 /
+退回逐个 append / 截断文本，测试分别红 1–2 项。不会红的测试等于没有测试。
+
 ## 为什么不直接产出 DOM 或 React 元素
 
 这是这个包最重要的一个决定，值得写清楚。
@@ -168,10 +189,11 @@ pnpm spec:gfm:update    # 换 GFM 语料（改完同步 spec-gfm.test.ts 的计�
 ## 测试
 
 ```bash
-node --test src/*.test.ts     # 52 个用例，不需要 jsdom
+node --test src/*.test.ts     # 58 个用例，不需要 jsdom
 pnpm run check                # tsc --noEmit
 ```
 
-分布：`render.test.ts` 31 · `html.test.ts` 10 · `spec.test.ts` 5（含 652 个 spec
-用例逐条比对）· `spec-gfm.test.ts` 6（含 672 个）。`html.test.ts` 直接对着渲染树钉
-序列化器的契约（转义顺序、属性顺序、空元素写法、块级换行）。
+分布：`render.test.ts` 31 · `html.test.ts` 10 · `mount.test.ts` 6 ·
+`spec.test.ts` 5（含 652 个 spec 用例逐条比对）· `spec-gfm.test.ts` 6（含 672 个）。
+`html.test.ts` 直接对着渲染树钉序列化器的契约（转义顺序、属性顺序、空元素写法、
+块级换行）；`mount.test.ts` 钉两条落地路径的一致性。

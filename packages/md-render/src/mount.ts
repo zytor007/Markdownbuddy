@@ -16,7 +16,8 @@ import { type RenderNode } from './node.ts';
 /**
  * 把一个渲染节点造成真实的 DOM 节点。
  *
- * `doc` 可传入，是为了让集成测试（jsdom）能把节点建到自己的文档里。
+ * `doc` 可传入，是为了让测试能用自己的文档实现（见 `mount.test.ts` 里那个
+ * 录制式替身）—— 替身不需要浏览器，也不需要往依赖里加 jsdom。
  */
 export function createNode(node: RenderNode, doc: Document = document): Node {
   if (node.kind === 'text') {
