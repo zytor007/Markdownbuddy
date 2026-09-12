@@ -37,6 +37,9 @@ macOS 与 Windows 的安全拦截**都不是在"程序运行"时触发的，而�
 packaging/
 ├── install.sh                 macOS / Linux 一行命令安装（通道 B）
 ├── uninstall.sh               对应的卸载脚本
+├── tests/
+│   ├── install_sh.test.sh     install.sh 的替身式测试（43 条断言）
+│   └── uninstall_sh.test.sh   uninstall.sh 的测试（19 条断言）
 ├── scoop/
 │   └── markdownbuddy.json     Scoop manifest（通道 A）
 └── winget/
@@ -46,13 +49,25 @@ packaging/
         └── MarkdownBuddy.MarkdownBuddy.locale.en-US.yaml defaultLocale
 ```
 
+`tests/` 里的脚本**不需要任何测试框架**，直接 `sh` 跑：
+
+```bash
+sh packaging/tests/install_sh.test.sh
+sh packaging/tests/uninstall_sh.test.sh
+```
+
+它们不 mock 业务逻辑：sha256 用系统真工具算、tar 真解压、文件系统是真的，只把
+`curl`（换成读本地夹具目录）和 `codesign`（换成按用例报告签名形态）两个**外部命令**
+放在 PATH 前面顶掉。CI 在 ubuntu 和 macos 两个 runner 上各跑一遍，因为安装路径本身
+分叉（macOS 是 `.app` 包，Linux 是 AppImage + `.desktop`）。
+
 `scoop/markdownbuddy.json` 的内容需要**复制到桶仓库**（约定期为 `markdownbuddy/homebrew-tap` 的 `bucket/` 目录下），Scoop 客户端只认桶仓库里的那份。
 
 CI 流水线在 `.github/workflows/release.yml`。
 
 ---
 
-## 3. 三条不可违反的规则
+## 3. 四条不可违反的规则
 
 ### 规则 1：解压只能用 `tar` / `unzip`，绝不能用 `ditto`
 
@@ -74,9 +89,27 @@ ASP: Security policy would not allow process
 进程被 `SIGKILL`，**没有控制台输出、没有堆栈**，极难排查。所以 CI 里固定做两件事：
 
 1. `codesign --force --deep --sign - MarkdownBuddy.app`
-2. 断言 `codesign -dvvv` 的输出含 `Signature=adhoc`，且 `codesign --verify --deep --strict` 通过
+2. 读回签名并断言它**不是** linker-signed（见下面那条，别改成只看 `Signature=adhoc`）
 
 **顺序也很重要**：先签名、再打包。反过来会让 `.tar.gz` 里留下过期签名。
+
+#### ⚠️ 判据说反了就等于没有校验
+
+最容易写错、也最难发现的一点：**`Signature=adhoc` 单独不足以判定，`codesign --verify`
+也不足以判定。** 两者对 linker-signed 的二进制**都成立** ——
+
+```text
+CodeDirectory v=... flags=0x2(adhoc)                    ← 我们要的
+CodeDirectory v=... flags=0x20002(adhoc,linker-signed)  ← System Policy 会杀掉它
+```
+
+`codesign -dvvv` 对两者都打印 `Signature=adhoc`；`codesign --verify --deep --strict`
+对两者都返回 0（在 macOS 26.5.1 上用 clang 构建的探针实测）。**唯一可靠的判据是
+`flags=` 那一行里没有 `linker-signed`。**
+
+这条错误曾经同时存在于 `install.sh` 和 `release.yml` 两处 —— 也就是说，流水线会
+"验证通过"一个它自己文档里写明会被 SIGKILL 的包。两处现已修正，并由
+`tests/install_sh.test.sh` 的 `linker` 用例钉住（改回旧写法该用例立刻变红）。
 
 ### 规则 3：每版必须发 `SHA256SUMS`
 
@@ -87,6 +120,16 @@ ASP: Security policy would not allow process
 - Scoop 的 `autoupdate` 直接从这个文件取哈希
 
 这是所有未签名开源项目的共同做法。
+
+### 规则 4：帮助文本必须内嵌，不能从 `"$0"` 读回来
+
+这两个脚本的标准用法是 `curl -fsSL ... | sh`。在这种形态下 **`$0` 是 `sh`，不是脚本文件**，
+所以"读自己第 2–11 行当帮助"的写法会去打开一个叫 `sh` 的文件：正常情况什么都不打印、
+**退出码 0**；如果当前目录恰好有个 `sh` 文件，它会打印那个文件的内容。
+
+帮助文本一律用 heredoc 内嵌。测试里有一条断言专门看这点：帮助输出**不得包含注释标记 `#`** ——
+因为文件头注释里同样写有 `Environment variables:` 这些字样，只断言"输出里有这段话"
+是拦不住这个 bug 的（试过，见 `tests/install_sh.test.sh` 的注释）。
 
 ---
 
@@ -167,8 +210,11 @@ Homebrew 5.0.0 公告明确：**从 2026-09-01 起，所有过不了 Gatekeeper 
 
 ## 7. 首次发布前的验证清单
 
-- [ ] `sh -n packaging/install.sh` 与 `shellcheck -s sh packaging/install.sh` 通过
+- [x] `shellcheck -s sh -S warning packaging/*.sh` 通过，且 `tests/` 下两个套件全绿
+      —— 已自动化：CI 的 `packaging` job（ubuntu + macos 双平台）
 - [ ] 在一台**从未装过本应用**的干净 macOS 上跑 `install.sh`，双击能直接打开、无"已损坏"
+      （**必须是 macOS 15 或更新**：linker-signed 只在 15+ 被 System Policy 拒绝，
+      在更老的系统上验证不出这条）
 - [ ] 同样的干净 macOS 上，**故意用浏览器下载 `.tar.gz`** 再解压双击，确认会报"已损坏"——这验证了通道差异确实存在
 - [ ] Windows 干净机器上 `scoop install` 后首次启动无 SmartScreen
 - [ ] `winget install` 能装成功（是否弹警告不作为通过条件）

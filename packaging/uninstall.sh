@@ -33,7 +33,19 @@ remove() {
 
 case "${1:-}" in
     -h|--help)
-        sed -n '2,12p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true
+        # 与 install.sh 同样的理由：帮助文本必须内嵌。
+        # 这个脚本的正常用法是 `curl ... | sh`，那时 "$0" 是 shell（"sh"）
+        # 而不是脚本本身，读 "$0" 只会打印不出任何东西然后退出 0。
+        cat <<'USAGE'
+MarkdownBuddy uninstaller - macOS and Linux
+
+  curl -fsSL https://raw.githubusercontent.com/markdownbuddy/markdownbuddy/main/packaging/uninstall.sh | sh
+
+By default user data (settings, session, cache) is preserved.
+
+Environment variables:
+  MB_PURGE=1   also delete settings and cached data
+USAGE
         exit 0
         ;;
 esac

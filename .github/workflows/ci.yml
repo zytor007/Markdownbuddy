@@ -1,11 +1,12 @@
 # MarkdownBuddy CI
 #
-# 四个必过门禁，按"跑到挂掉要多久"排序：
+# 五个必过门禁，按"跑到挂掉要多久"排序：
 #
 #   1. file-layer    —— 文件层 `md-fs`，零 Tauri / 零 UI 依赖，几秒钟跑完
 #   2. frontend      —— 设计令牌 + 渲染器 + 前端外壳，纯 TS，半分钟级
 #   3. licenses      —— 依赖许可证（红线门禁第 5 条），秒级
-#   4. desktop-shell —— Tauri 外壳，三平台矩阵，分钟级
+#   4. packaging     —— 分发脚本（shellcheck + 替身式测试），秒级
+#   5. desktop-shell —— Tauri 外壳，三平台矩阵，分钟级
 #
 # file-layer 守的是整个项目最重要的一条红线：
 #
@@ -218,7 +219,54 @@ jobs:
           arguments: "--locked"
 
   # ---------------------------------------------------------------------------
-  # 4. 桌面外壳（Rust 侧，三平台）
+  # 4. 分发脚本
+  # ---------------------------------------------------------------------------
+  #
+  # `install.sh` 是零成本分发里唯一的一等通道（packaging/README.md §1），也是
+  # 唯一必须同时做对三件互不相干的事的文件：核对 SHA256SUMS、装进用户指定的
+  # 目录、留下一个**完整的** ad-hoc 签名。
+  #
+  # 这三件事都曾经是错的，而且三种错法在开发机上都没有任何可见症状 ——
+  # 它们只在"用户第一次安装"时暴露：
+  #
+  #   1. 校验和不匹配时照装不误（判据写反，或顺序写错导致分支永不触发）
+  #   2. 用户显式给的 `MB_INSTALL_DIR` 还不存在时被**静默忽略**，装到别处去
+  #   3. 只看 `Signature=adhoc` 会把 linker-signed 的二进制放行 —— 那种二进制
+  #      在 macOS 15+ 被 System Policy SIGKILL，**没有任何控制台输出**
+  #
+  # 所以这里跑两样东西：shellcheck（静态）+ `packaging/tests/` 下的替身式测试
+  # （动态：真跑 sha256、真解压、真写文件系统，只把 `curl` 和 `codesign` 换掉）。
+  #
+  # **两个平台都要跑。** 签名那一组用例只在 macOS 上可达，而 Linux 走的是完全
+  # 不同的安装路径（AppImage + .desktop 项），两边互相替代不了。
+  packaging:
+    name: Packaging scripts (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # 一个平台挂了也要看到另一个的结果。
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      # 静态检查只跑一处：结果与平台无关，而 macOS runner 上不一定有
+      # shellcheck（Linux runner 是预装的）。
+      #
+      # `-S warning` 是刻意的：默认 severity 是 `style`，shellcheck 每个大版本
+      # 都会新增 style/info 级检查，用默认值等于把 CI 的稳定性绑在工具版本上。
+      # warning 及以上覆盖了会真正咬人的那类问题。
+      - name: shellcheck
+        if: runner.os == 'Linux'
+        run: shellcheck -s sh -S warning packaging/*.sh packaging/tests/*.sh
+
+      - name: Installer / uninstaller tests
+        run: |
+          sh packaging/tests/install_sh.test.sh
+          sh packaging/tests/uninstall_sh.test.sh
+
+  # ---------------------------------------------------------------------------
+  # 5. 桌面外壳（Rust 侧，三平台）
   # ---------------------------------------------------------------------------
   #
   # 这个 job 是 M0 任务表里"三平台 CI 跑通"的落点。

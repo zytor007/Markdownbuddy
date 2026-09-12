@@ -279,6 +279,27 @@ jobs:
             echo "::error::the bundle is not ad-hoc signed"
             exit 1
           fi
+
+          # `Signature=adhoc` is necessary but NOT sufficient, and neither is
+          # `codesign --verify`. Both of them are satisfied by a binary that
+          # only carries the linker's automatic signature - the very case this
+          # step exists to reject:
+          #
+          #   flags=0x20002(adhoc,linker-signed)   <- Apple System Policy kills it
+          #   flags=0x2(adhoc)                     <- what we want
+          #
+          # Measured on macOS 26.5.1 with a clang-built probe: `codesign
+          # --verify --deep --strict` exits 0 for the linker-signed one. So the
+          # only reliable discriminator is that `linker-signed` is absent.
+          # Without this check the pipeline would have shipped a bundle that is
+          # SIGKILLed on launch with no console output.
+          if grep -q 'linker-signed' "$RUNNER_TEMP/codesign.txt"; then
+            echo "::error::the bundle carries only the linker's automatic signature"
+            echo "::error::Apple System Policy rejects it on macOS 15+ (SIGKILL, no output)"
+            grep -E 'flags=|Signature=' "$RUNNER_TEMP/codesign.txt" || true
+            exit 1
+          fi
+
           if ! codesign --verify --deep --strict "$APP"; then
             echo "::error::codesign --verify failed"
             exit 1
