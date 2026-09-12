@@ -37,5 +37,9 @@ tauri-plugin-opener.workspace = true
 # 只在跑测试时打开这个 feature，产品构建里不会有它。
 md-fs = { workspace = true, features = ["test-util"] }
 
+# 测试要造"老编码文件"这类语料（GBK 字节）。`FileEncoding::Legacy` 收的就是
+# `encoding_rs::Encoding`，所以这个依赖本来就在树里，只是产品代码不直接引用它。
+encoding_rs.workspace = true
+
 [lints]
 workspace = true

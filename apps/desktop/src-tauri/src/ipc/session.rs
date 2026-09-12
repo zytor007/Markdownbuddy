@@ -131,3 +131,60 @@ pub fn session_save_view(
 
     Ok(data)
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+
+    fn parse(json: &str) -> ViewUpdate {
+        serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn the_theme_field_has_three_states_not_two() {
+        // 这一条看起来在测 serde，其实测的是一个产品决定："跟随系统"在协议里
+        // 长什么样。用 `Option<String>` 的话，`{"theme":null}` 会被解析成
+        // "这次不改主题"，于是用户点了"跟随系统"却什么都没发生 ——
+        // 而且没有报错、没有日志，只是那个选项看起来不管用。
+        assert_eq!(parse(r#"{"fontScale":1.2}"#).theme, None);
+        assert_eq!(parse(r#"{"theme":null}"#).theme, Some(None));
+        assert_eq!(
+            parse(r#"{"theme":"dark"}"#).theme,
+            Some(Some("dark".to_owned()))
+        );
+    }
+
+    #[test]
+    fn a_view_update_only_carries_the_fields_the_user_touched() {
+        let only_theme = parse(r#"{"theme":"light"}"#);
+
+        // 没传 = 不动。若这里退化成 `Some(默认值)`，"只改主题"会把用户的
+        // 字号和滚动位置一起重置。
+        assert_eq!(only_theme.font_scale, None);
+        assert_eq!(only_theme.scroll_ratio, None);
+
+        let only_scale = parse(r#"{"fontScale":1.4}"#);
+        assert_eq!(only_scale.theme, None);
+        assert_eq!(only_scale.font_scale, Some(1.4));
+    }
+
+    #[test]
+    fn an_unknown_field_is_silently_ignored_which_is_a_trade_off() {
+        // 三个字段全是可选的，而 serde 默认**忽略**未知字段 —— 于是
+        // `{"font_scale":1.2}`（前端把驼峰写成了蛇形）会被解析成
+        // "这次什么都没改"：不报错、不落库、没有日志。
+        // 症状是"按了 + 号，下次启动字号却没变"。
+        //
+        // 这条用例不是在认可这个行为，而是把它**钉在这里**。哪天要改成
+        // `deny_unknown_fields`（让拼写错误当场炸掉 —— 本仓库在别处一贯更
+        // 偏好"响的失败"，见 error.rs 里把两种失败分成两个码那一段），
+        // 这条会红，改的人就会被迫看见上面这段权衡。
+        let snake_case = parse(r#"{"font_scale":1.2}"#);
+
+        assert_eq!(snake_case.font_scale, None);
+        assert_eq!(snake_case.theme, None);
+        assert_eq!(snake_case.scroll_ratio, None);
+    }
+}

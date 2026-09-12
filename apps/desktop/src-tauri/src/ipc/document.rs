@@ -316,3 +316,593 @@ pub fn save_as_utf8(path: String, target: String) -> Result<SaveReport, IpcError
         modified_ms: std::fs::metadata(&outcome.path).map_or(0, |meta| modified_ms(&meta)),
     })
 }
+
+// 为什么这些用例写在这个文件里，而不是 `tests/` 下的集成测试：
+//
+// * `snapshot` / `modified_ms` / `EncodingInfo::of` 是私有函数 —— 它们是
+//   "把 md-fs 的事实整理成前端形状"的那一步，也正是这一层唯一的逻辑所在。
+// * 集成测试只能碰到 `#[tauri::command]` 那几个入口，而 `open_document`
+//   一族都要 `AppHandle`（要起真窗口），在 CI 的 headless runner 上跑不了。
+//
+// 所以用例全部落在"真实临时文件 + 真实 md-fs"上，不碰 Tauri 运行时。
+// 这一层不自己实现任何字节判断，用例也就不需要伪造编码 —— 伪造出来的
+// 语料只能证明我们和伪造者想到一块去了。
+#[cfg(test)]
+mod tests {
+    #![allow(
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::panic,
+        clippy::indexing_slicing
+    )]
+
+    use super::*;
+    use encoding_rs::GBK;
+    use md_fs::testutil::TempDir;
+    use std::fs;
+
+    /// 一份典型的 Windows 中文 Markdown：CRLF + UTF-8。
+    const WINDOWS_MD: &str = "# 标题\r\n\r\n正文第一段。\r\n\r\n正文第二段。\r\n";
+
+    /// 拼一份"打开这个文件时会发出的保存请求"。
+    ///
+    /// 两个期望值都从磁盘现读。用例要证明的是"与磁盘一致就放行、不一致就
+    /// 拦下"，而不是在测试里再抄一遍调用方的算法 —— 抄一遍只会得到一个
+    /// 永远为真的断言。
+    fn save_request(path: &Path, text: &str) -> SaveRequest {
+        let meta = fs::metadata(path).unwrap();
+        SaveRequest {
+            text: text.to_owned(),
+            expected_byte_len: meta.len(),
+            expected_modified_ms: modified_ms(&meta),
+            allow_non_utf8: false,
+            allow_lossy: false,
+        }
+    }
+
+    /// 打开文件并取出快照 —— 所有 `open_*` 命令的公共后半截。
+    fn snapshot_of(path: &Path) -> DocumentSnapshot {
+        snapshot(&Document::open(path).unwrap()).unwrap()
+    }
+
+    /// GBK 字节，用于构造老文件场景。
+    ///
+    /// `Legacy(GBK)` 是"老编码"这一整类的代表；具体是 GBK 还是 GB18030
+    /// 对上面这一层没有区别，它只认 `is_legacy()`。
+    fn gbk_bytes(text: &str) -> Vec<u8> {
+        md_fs::encode(text, FileEncoding::Legacy(GBK))
+    }
+
+    // ── 编码分类 ─────────────────────────────────────────────────────────
+
+    #[test]
+    fn encoding_info_maps_each_encoding_to_the_kind_the_ui_switches_on() {
+        let cases = [
+            (FileEncoding::Utf8, "utf8", "UTF-8", false),
+            (FileEncoding::Utf8Bom, "utf8", "UTF-8 (BOM)", true),
+            (FileEncoding::Utf16Le, "utf16", "UTF-16LE", true),
+            (FileEncoding::Utf16Be, "utf16", "UTF-16BE", true),
+            (FileEncoding::Legacy(GBK), "legacy", "GBK", false),
+        ];
+
+        for (encoding, kind, label, has_bom) in cases {
+            let info = EncodingInfo::of(encoding);
+
+            assert_eq!(info.kind, kind, "kind 判错的是 {label}");
+            assert_eq!(info.label, label);
+            assert_eq!(info.has_bom, has_bom, "has_bom 判错的是 {label}");
+        }
+    }
+
+    #[test]
+    fn utf16_is_not_reported_as_a_legacy_encoding() {
+        // 这是这一层最容易写错的一处：拿 `!is_utf8()` 当"要不要提醒用户确认
+        // 编码"的判据，会把带 BOM 的 UTF-16 也算成老编码 —— 于是这些文件被
+        // 无谓地禁掉自动保存，而它们的字节序是确定的、解码没有任何猜测成分。
+        // 判据只能是 `is_legacy()`。
+        for encoding in [FileEncoding::Utf16Le, FileEncoding::Utf16Be] {
+            assert!(!encoding.is_utf8(), "前提：UTF-16 不是 UTF-8");
+            assert!(!encoding.is_legacy(), "前提：UTF-16 不是猜出来的");
+
+            let info = EncodingInfo::of(encoding);
+            assert_eq!(info.kind, "utf16");
+            assert!(info.has_bom, "UTF-16 必然带 BOM，否则无从判断字节序");
+        }
+    }
+
+    // ── 修改时间 ─────────────────────────────────────────────────────────
+
+    #[test]
+    fn modified_ms_is_not_always_zero() {
+        // 这个函数把整条取值链上的错误都吞成 0。吞掉本身是对的（宁可退化成
+        // "只看字节数"，也不要误报"文件被改过"），但它**不能总是** 0 ——
+        // 那样 `save_document` 的并发闸门就只剩一半，而且没有任何症状。
+        let dir = TempDir::new("doc-mtime");
+        let path = dir.join("note.md");
+        fs::write(&path, b"x").unwrap();
+
+        assert!(modified_ms(&fs::metadata(&path).unwrap()) > 0);
+    }
+
+    // ── 快照 ─────────────────────────────────────────────────────────────
+
+    #[test]
+    fn a_crlf_utf8_file_is_described_byte_for_byte() {
+        let dir = TempDir::new("doc-snap-utf8");
+        let path = dir.join("note.md");
+        fs::write(&path, WINDOWS_MD.as_bytes()).unwrap();
+
+        let snap = snapshot_of(&path);
+
+        assert_eq!(snap.path, path.display().to_string());
+        assert_eq!(snap.file_name, "note.md");
+        assert_eq!(snap.directory, dir.path().display().to_string());
+        // 前端只处理 `\n`；原始行尾由文件层在写回时逐行还原。
+        assert_eq!(snap.text, "# 标题\n\n正文第一段。\n\n正文第二段。\n");
+
+        assert_eq!(snap.encoding.kind, "utf8");
+        assert_eq!(snap.encoding.label, "UTF-8");
+        assert!(!snap.encoding.has_bom);
+
+        assert_eq!(snap.line_endings.label, "CRLF");
+        assert_eq!(snap.line_endings.breaks, 5);
+        assert!(!snap.line_endings.mixed);
+
+        assert!(snap.lossless);
+        assert!(snap.auto_save_allowed);
+        assert!(snap.save_blocked.is_none());
+
+        assert_eq!(snap.byte_len, fs::metadata(&path).unwrap().len());
+        assert_eq!(snap.modified_ms, modified_ms(&fs::metadata(&path).unwrap()));
+    }
+
+    #[test]
+    fn a_mixed_line_ending_file_is_flagged_but_never_rewritten() {
+        let dir = TempDir::new("doc-snap-mixed");
+        let path = dir.join("mixed.md");
+        let original = "a\nb\r\nc\r";
+        fs::write(&path, original.as_bytes()).unwrap();
+
+        let snap = snapshot_of(&path);
+
+        assert_eq!(snap.line_endings.breaks, 3);
+        assert!(snap.line_endings.mixed);
+        // 三种各有一次，并列时取 LF。
+        assert_eq!(snap.line_endings.label, "LF");
+
+        // 快照只报告，不动文件：混合行尾是文件现状的一部分，
+        // 擅自统一会让整个文件在 diff 里全红。
+        assert_eq!(fs::read(&path).unwrap(), original.as_bytes());
+    }
+
+    #[test]
+    fn a_legacy_file_is_auto_save_blocked_and_says_which_encoding_it_is() {
+        let dir = TempDir::new("doc-snap-gbk");
+        let path = dir.join("legacy.md");
+        let text = "# 标题\n\n这是一份老文件，写在很久以前的机器上，用的是那个年代的编辑器。\n";
+        let original = gbk_bytes(text);
+        fs::write(&path, &original).unwrap();
+
+        let snap = snapshot_of(&path);
+
+        assert_eq!(snap.encoding.kind, "legacy");
+        assert_eq!(snap.encoding.label, "GBK");
+        assert!(!snap.encoding.has_bom);
+        // 拦下保存的理由是"编码是猜出来的"，不是"字节丢了" ——
+        // 把这两件事混起来会让 GBK 文件被误报成有损。
+        assert!(snap.lossless);
+        assert!(!snap.auto_save_allowed);
+
+        let blocked = snap.save_blocked.expect("老编码必须给出理由");
+        assert_eq!(blocked.code, "non_utf8");
+        assert_eq!(blocked.detected.as_deref(), Some("GBK"));
+        assert!(!blocked.message.is_empty());
+
+        assert_eq!(snap.text, text);
+    }
+
+    #[test]
+    fn a_utf16_file_stays_auto_savable_end_to_end() {
+        let dir = TempDir::new("doc-snap-utf16");
+        let path = dir.join("note.md");
+
+        // 刻意手写字节而不走 `md_fs::encode`：这条用例要证明的是"外壳读出来
+        // 是什么"，用被测代码造语料会让两边一起错、还一起绿。
+        let mut bytes = vec![0xFF, 0xFE];
+        for unit in "# 标题\n".encode_utf16() {
+            bytes.extend_from_slice(&unit.to_le_bytes());
+        }
+        fs::write(&path, &bytes).unwrap();
+
+        let snap = snapshot_of(&path);
+
+        assert_eq!(snap.encoding.kind, "utf16");
+        assert_eq!(snap.encoding.label, "UTF-16LE");
+        assert!(snap.encoding.has_bom);
+        assert!(snap.lossless);
+        assert!(
+            snap.auto_save_allowed,
+            "带 BOM 的 UTF-16 字节序确定，不该被当成老编码禁掉"
+        );
+        assert!(snap.save_blocked.is_none());
+    }
+
+    #[test]
+    fn an_undecodable_file_reports_lossy_decode_rather_than_non_utf8() {
+        let dir = TempDir::new("doc-snap-lossy");
+        let path = dir.join("broken.md");
+
+        // UTF-8 BOM 把编码钉死，探测环节根本不介入 —— 于是这三个非法字节
+        // 只能变成 U+FFFD，文件不可能再逐字节还原。
+        let mut original = vec![0xEF, 0xBB, 0xBF];
+        original.extend_from_slice(b"# Title\n\xFF\xFF\xFF\n");
+        fs::write(&path, &original).unwrap();
+
+        let snap = snapshot_of(&path);
+
+        assert_eq!(snap.encoding.kind, "utf8");
+        assert_eq!(snap.encoding.label, "UTF-8 (BOM)");
+        assert!(!snap.lossless);
+        assert!(!snap.auto_save_allowed);
+        assert!(snap.text.contains('\u{FFFD}'));
+
+        // 两个拒绝理由同时成立时先报更严重的那个：字节都还原不了，
+        // "换个编码"救不回来，写下去就是把替换字符固化进文件。
+        let blocked = snap.save_blocked.expect("有损文件必须给出理由");
+        assert_eq!(blocked.code, "lossy_decode");
+    }
+
+    #[test]
+    fn snapshotting_a_file_that_vanished_reports_read_failed() {
+        let dir = TempDir::new("doc-snap-gone");
+        let path = dir.join("note.md");
+        fs::write(&path, WINDOWS_MD.as_bytes()).unwrap();
+
+        let document = Document::open(&path).unwrap();
+        fs::remove_file(&path).unwrap();
+
+        let error = snapshot(&document).unwrap_err();
+
+        assert_eq!(error.code, "read_failed");
+        let expected = path.display().to_string();
+        assert_eq!(error.path.as_deref(), Some(expected.as_str()));
+    }
+
+    #[test]
+    fn a_chinese_file_name_survives_the_trip_to_the_frontend() {
+        let dir = TempDir::new("doc-snap-name");
+        let path = dir.join("中文笔记.md");
+        fs::write(&path, "# 标题\n".as_bytes()).unwrap();
+
+        let snap = snapshot_of(&path);
+
+        assert_eq!(snap.file_name, "中文笔记.md");
+        assert_eq!(snap.directory, dir.path().display().to_string());
+        assert!(snap.path.ends_with("中文笔记.md"));
+    }
+
+    // ── 保存 ─────────────────────────────────────────────────────────────
+
+    #[test]
+    fn saving_writes_the_edited_text_and_keeps_the_recorded_line_endings() {
+        let dir = TempDir::new("doc-save-utf8");
+        let path = dir.join("note.md");
+        fs::write(&path, WINDOWS_MD.as_bytes()).unwrap();
+
+        let report = save_document(
+            path.display().to_string(),
+            save_request(&path, "# 标题\n\n改过的段落。\n"),
+        )
+        .unwrap();
+
+        assert_eq!(report.path, path.display().to_string());
+        assert_eq!(report.encoding.kind, "utf8");
+        // `save_document` 永远按文件自己的编码写回，所以编码不可能变 ——
+        // 换编码只有 `save_as_utf8` 那一条显式通道。
+        assert!(!report.encoding_changed);
+
+        let on_disk = fs::read(&path).unwrap();
+        // 新文本里没有 CRLF，写出来却是 CRLF：行尾来自映射表，不来自文本。
+        assert_eq!(on_disk, "# 标题\r\n\r\n改过的段落。\r\n".as_bytes());
+        assert_eq!(report.bytes_written, on_disk.len());
+        assert!(report.modified_ms > 0);
+    }
+
+    #[test]
+    fn saving_is_refused_when_the_file_grew_on_disk() {
+        let dir = TempDir::new("doc-save-stale");
+        let path = dir.join("note.md");
+        fs::write(&path, WINDOWS_MD.as_bytes()).unwrap();
+
+        // 打开时看到的期望值。
+        let request = save_request(&path, "# 标题\n\n我改的。\n");
+
+        // 别的编辑器抢先存了一份。
+        let other = "# 标题\n\n另一个程序写的，比原来长一点。\n";
+        fs::write(&path, other.as_bytes()).unwrap();
+
+        let error = save_document(path.display().to_string(), request).unwrap_err();
+
+        assert_eq!(error.code, "file_changed_on_disk");
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            other.as_bytes(),
+            "拒绝保存时绝不能动磁盘上的内容"
+        );
+    }
+
+    #[test]
+    fn saving_is_refused_when_only_the_modified_time_moved() {
+        let dir = TempDir::new("doc-save-mtime");
+        let path = dir.join("note.md");
+        fs::write(&path, WINDOWS_MD.as_bytes()).unwrap();
+
+        let mut request = save_request(&path, "# 标题\n\n我改的。\n");
+        // 字节数一致，但时间戳不是打开时记下的那个。
+        request.expected_modified_ms += 60_000;
+
+        let error = save_document(path.display().to_string(), request).unwrap_err();
+
+        assert_eq!(error.code, "file_changed_on_disk");
+        assert_eq!(fs::read(&path).unwrap(), WINDOWS_MD.as_bytes());
+    }
+
+    #[test]
+    fn saving_a_file_that_is_no_longer_there_reports_read_failed() {
+        let dir = TempDir::new("doc-save-missing");
+        let path = dir.join("gone.md");
+
+        let error = save_document(
+            path.display().to_string(),
+            SaveRequest {
+                text: "x".to_owned(),
+                expected_byte_len: 0,
+                expected_modified_ms: 0,
+                allow_non_utf8: false,
+                allow_lossy: false,
+            },
+        )
+        .unwrap_err();
+
+        assert_eq!(error.code, "read_failed");
+        let expected = path.display().to_string();
+        assert_eq!(error.path.as_deref(), Some(expected.as_str()));
+    }
+
+    #[test]
+    fn overwriting_a_legacy_file_needs_explicit_permission() {
+        let dir = TempDir::new("doc-save-gbk");
+        let path = dir.join("legacy.md");
+        let original = gbk_bytes("# 标题\n\n这是一份老文件。\n");
+        fs::write(&path, &original).unwrap();
+
+        let text = "# 标题\n\n改好的内容。\n";
+
+        // 默认不放行 —— 这正是"不小心把 GBK 按别的编码写回去"很难发生的原因。
+        let refused = save_document(path.display().to_string(), save_request(&path, text));
+        assert_eq!(refused.unwrap_err().code, "non_utf8");
+        assert_eq!(fs::read(&path).unwrap(), original);
+
+        // 用户在编码对话框里确认过之后才放行。
+        let mut permitted = save_request(&path, text);
+        permitted.allow_non_utf8 = true;
+
+        let report = save_document(path.display().to_string(), permitted).unwrap();
+        assert_eq!(report.encoding.kind, "legacy");
+        assert!(!report.encoding_changed);
+        assert_eq!(report.bytes_written, fs::read(&path).unwrap().len());
+
+        let reread = Document::open(&path).unwrap();
+        assert_eq!(reread.text(), text);
+        assert!(
+            reread.encoding().is_legacy(),
+            "写回时用的仍是文件原来的编码"
+        );
+    }
+
+    #[test]
+    fn a_lossy_file_needs_permission_that_covers_the_data_loss_itself() {
+        let dir = TempDir::new("doc-save-lossy");
+        let path = dir.join("broken.md");
+
+        let mut original = vec![0xEF, 0xBB, 0xBF];
+        original.extend_from_slice(b"# Title\n\xFF\xFF\xFF\n");
+        fs::write(&path, &original).unwrap();
+
+        // 只放行"非 UTF-8 编码"是不够的：这里的问题不是编码，是字节已经丢了。
+        let mut only_encoding = save_request(&path, "# Title\n\n重写一遍。\n");
+        only_encoding.allow_non_utf8 = true;
+        let error = save_document(path.display().to_string(), only_encoding).unwrap_err();
+        assert_eq!(error.code, "lossy_decode");
+        assert_eq!(fs::read(&path).unwrap(), original);
+
+        // 要写，就得连"接受数据丢失"一起勾上。
+        let mut accepted = save_request(&path, "# Title\n\n重写一遍。\n");
+        accepted.allow_lossy = true;
+        let report = save_document(path.display().to_string(), accepted).unwrap();
+
+        assert_eq!(report.encoding.kind, "utf8");
+        // BOM 与行尾都原样保留：`save_document` 只换文本，不动字节层的约定。
+        // 三个 U+FFFD 就是这次保存永久失去的东西 —— 用户勾了那个框，这就是代价。
+        let mut expected = vec![0xEF, 0xBB, 0xBF];
+        expected.extend_from_slice("# Title\n\n重写一遍。\n".as_bytes());
+        assert_eq!(fs::read(&path).unwrap(), expected);
+    }
+
+    // ── 另存为 UTF-8（逃生通道） ──────────────────────────────────────────
+
+    #[test]
+    fn save_as_utf8_writes_a_new_file_and_leaves_the_original_alone() {
+        let dir = TempDir::new("doc-as-utf8");
+        let path = dir.join("legacy.md");
+        let target = dir.join("clean.md");
+        let original = gbk_bytes("# 标题\n\n这是一份老文件。\n");
+        fs::write(&path, &original).unwrap();
+
+        let report =
+            save_as_utf8(path.display().to_string(), target.display().to_string()).unwrap();
+
+        assert_eq!(report.path, target.display().to_string());
+        assert_eq!(report.encoding.kind, "utf8");
+        assert_eq!(report.encoding.label, "UTF-8");
+        assert!(report.encoding_changed, "这是一次用户知情的显式转换");
+
+        // 原文件一个字节都没动 —— 逃生通道的全部意义就在这里。
+        assert_eq!(fs::read(&path).unwrap(), original);
+
+        let written = fs::read(&target).unwrap();
+        assert_eq!(report.bytes_written, written.len());
+        // 不带 BOM：写出去的是干净的 UTF-8，而不是"GBK 转过来的那个东西"。
+        assert_eq!(written.first(), Some(&b'#'));
+        assert_eq!(
+            String::from_utf8(written).unwrap(),
+            "# 标题\n\n这是一份老文件。\n"
+        );
+
+        let reread = Document::open(&target).unwrap();
+        assert_eq!(reread.encoding(), FileEncoding::Utf8);
+        assert_eq!(reread.text(), "# 标题\n\n这是一份老文件。\n");
+    }
+
+    #[test]
+    fn save_as_utf8_over_the_original_reopens_the_save_gate() {
+        let dir = TempDir::new("doc-as-utf8-inplace");
+        let path = dir.join("legacy.md");
+        fs::write(&path, gbk_bytes("# 标题\n\n这是一份老文件。\n")).unwrap();
+
+        assert!(
+            !snapshot_of(&path).auto_save_allowed,
+            "前提：GBK 文件不能自动保存"
+        );
+
+        let report = save_as_utf8(path.display().to_string(), path.display().to_string()).unwrap();
+        assert!(report.encoding_changed);
+
+        // 逃生通道必须真的把闸门重新打开，否则用户每打开这个文件都要被拦一次，
+        // 然后他就会去找一个"能关掉这个提示"的开关 —— 而不是修好文件。
+        let snap = snapshot_of(&path);
+        assert_eq!(snap.encoding.kind, "utf8");
+        assert!(snap.lossless);
+        assert!(snap.auto_save_allowed);
+        assert!(snap.save_blocked.is_none());
+
+        // 转换之后就是一份普通文件了，正常保存直接能过。
+        save_document(
+            path.display().to_string(),
+            save_request(&path, "# 标题\n\n再来一次。\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            "# 标题\n\n再来一次。\n".as_bytes()
+        );
+    }
+
+    #[test]
+    fn save_as_utf8_makes_the_lost_bytes_visible_instead_of_hiding_them() {
+        let dir = TempDir::new("doc-as-utf8-lossy");
+        let path = dir.join("broken.md");
+        let target = dir.join("rescued.md");
+
+        let mut original = vec![0xEF, 0xBB, 0xBF];
+        original.extend_from_slice(b"# Title\n\xFF\xFF\xFF\n");
+        fs::write(&path, &original).unwrap();
+
+        let report =
+            save_as_utf8(path.display().to_string(), target.display().to_string()).unwrap();
+
+        assert!(report.encoding_changed);
+
+        // 解码阶段丢掉的字节找不回来：写出去的就是三个 U+FFFD。
+        // 这条断言不是在赞美这个结果，而是在锁住"我们不会假装它没发生"。
+        let written = fs::read(&target).unwrap();
+        assert_eq!(
+            String::from_utf8(written).unwrap(),
+            "# Title\n\u{FFFD}\u{FFFD}\u{FFFD}\n"
+        );
+        // 原文件仍然原封不动 —— 想反悔还来得及。
+        assert_eq!(fs::read(&path).unwrap(), original);
+    }
+
+    // ── IPC 形状（前端直接依赖的契约） ────────────────────────────────────
+
+    #[test]
+    fn the_snapshot_json_shape_is_camel_case() {
+        let dir = TempDir::new("doc-json-shape");
+        let path = dir.join("note.md");
+        fs::write(&path, WINDOWS_MD.as_bytes()).unwrap();
+
+        let value = serde_json::to_value(snapshot_of(&path)).unwrap();
+        let object = value.as_object().unwrap();
+
+        for key in [
+            "path",
+            "fileName",
+            "directory",
+            "text",
+            "encoding",
+            "lineEndings",
+            "lossless",
+            "autoSaveAllowed",
+            "saveBlocked",
+            "byteLen",
+            "modifiedMs",
+        ] {
+            assert!(object.contains_key(key), "快照少了字段 {key}");
+        }
+
+        // 少一个 `rename_all` 就会退化成蛇形，而前端读的是驼峰 ——
+        // 症状是"状态栏全是 undefined"，不是编译错误。
+        assert!(!object.contains_key("file_name"));
+        assert!(!object.contains_key("auto_save_allowed"));
+
+        assert_eq!(value["encoding"]["hasBom"], serde_json::Value::Bool(false));
+        assert_eq!(value["lineEndings"]["breaks"], serde_json::Value::from(5));
+        assert!(value["saveBlocked"].is_null());
+    }
+
+    #[test]
+    fn a_blocked_save_serializes_the_code_the_ui_switches_on() {
+        let dir = TempDir::new("doc-json-blocked");
+        let path = dir.join("legacy.md");
+        fs::write(&path, gbk_bytes("# 标题\n\n老内容。\n")).unwrap();
+
+        let value = serde_json::to_value(snapshot_of(&path)).unwrap();
+
+        // 前端按 `code` 查 i18n，不解析 `message` —— 所以这个码是对外契约。
+        assert_eq!(value["saveBlocked"]["code"], "non_utf8");
+        assert_eq!(value["saveBlocked"]["detected"], "GBK");
+        assert_eq!(value["encoding"]["kind"], "legacy");
+        assert_eq!(value["autoSaveAllowed"], serde_json::Value::Bool(false));
+    }
+
+    #[test]
+    fn the_save_request_requires_camel_case_and_defaults_to_the_safe_side() {
+        let strict: SaveRequest =
+            serde_json::from_str(r#"{"text":"x","expectedByteLen":3,"expectedModifiedMs":7}"#)
+                .unwrap();
+
+        assert_eq!(strict.text, "x");
+        assert_eq!(strict.expected_byte_len, 3);
+        assert_eq!(strict.expected_modified_ms, 7);
+        // 默认必须是**安全的那一档**：前端忘了传，就什么危险动作都做不了。
+        assert!(!strict.allow_non_utf8);
+        assert!(!strict.allow_lossy);
+
+        // 放行必须显式写出来。
+        let loose: SaveRequest = serde_json::from_str(
+            r#"{"text":"x","expectedByteLen":3,"expectedModifiedMs":7,"allowNonUtf8":true}"#,
+        )
+        .unwrap();
+        assert!(loose.allow_non_utf8);
+
+        // 蛇形字段名不再被接受 —— 前端必须发驼峰，写错了要立刻炸，
+        // 而不是静默取默认值、把一次"放行"变成一次"没放行"。
+        assert!(
+            serde_json::from_str::<SaveRequest>(
+                r#"{"text":"x","expected_byte_len":3,"expected_modified_ms":7}"#
+            )
+            .is_err()
+        );
+    }
+}

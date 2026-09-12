@@ -88,3 +88,85 @@ impl From<SessionError> for IpcError {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::*;
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn a_plain_error_has_no_path_and_no_detected_encoding() {
+        let error = IpcError::new("file_changed_on_disk", "changed on disk");
+
+        assert_eq!(error.code, "file_changed_on_disk");
+        assert!(error.path.is_none());
+        assert!(error.detected.is_none());
+    }
+
+    #[test]
+    fn an_io_failure_keeps_the_code_and_the_path() {
+        let error = IpcError::io(
+            "read_failed",
+            &std::io::Error::new(std::io::ErrorKind::NotFound, "no such file"),
+            Path::new("/tmp/note.md"),
+        );
+
+        assert_eq!(error.code, "read_failed");
+        assert_eq!(error.path.as_deref(), Some("/tmp/note.md"));
+        assert!(!error.message.is_empty());
+    }
+
+    #[test]
+    fn file_layer_errors_are_translated_rather_than_reinvented() {
+        // 码必须来自 `md_fs::Error::code()`。在这一层 match 变体自己编一套，
+        // 等于让同一个失败语义有两个实现，而只有文件层那边被测过。
+        let read = IpcError::from(FsError::Read {
+            path: PathBuf::from("/tmp/a.md"),
+            source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied"),
+        });
+        assert_eq!(read.code, "read_failed");
+        assert_eq!(read.path.as_deref(), Some("/tmp/a.md"));
+
+        let non_utf8 = IpcError::from(FsError::NonUtf8 {
+            detected: "GBK".to_owned(),
+        });
+        assert_eq!(non_utf8.code, "non_utf8");
+        // 这个错误与具体路径无关（文件在哪都一样要用户确认编码），
+        // 前端拿 `detected` 去拼提示语。
+        assert!(non_utf8.path.is_none());
+        assert_eq!(non_utf8.detected.as_deref(), Some("GBK"));
+
+        let lossy = IpcError::from(FsError::LossyDecode {
+            path: PathBuf::from("/tmp/b.md"),
+        });
+        assert_eq!(lossy.code, "lossy_decode");
+        assert!(lossy.detected.is_none());
+    }
+
+    #[test]
+    fn a_serialize_failure_is_not_reported_as_a_write_failure() {
+        // 这两者要分开：序列化不了是程序 bug，写不下去是环境问题。
+        // 混成一个码，前端就会把"数据坏了"显示成"磁盘满了"，
+        // 而后者看起来像是用户自己能解决的事。
+        let broken =
+            serde_json::from_str::<serde_json::Value>("{").expect_err("这个 JSON 本来就该解析失败");
+
+        let serialize = IpcError::from(SessionError::Serialize(broken));
+        let write = IpcError::from(SessionError::Write(FsError::Write {
+            path: PathBuf::from("/tmp/a.md"),
+            source: std::io::Error::other("disk full"),
+        }));
+
+        assert_eq!(serialize.code, "session_serialize_failed");
+        assert_eq!(write.code, "write_failed");
+    }
+
+    #[test]
+    fn the_display_form_pairs_the_code_with_the_diagnostic() {
+        let error = IpcError::new("file_changed_on_disk", "changed on disk");
+
+        assert_eq!(error.to_string(), "file_changed_on_disk: changed on disk");
+    }
+}
