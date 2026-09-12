@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm 10 默认不执行依赖的安装脚本。这里只放行真正需要下载二进制的两个，
+# 其余保持关闭 —— 任何新增项都必须先过一遍供应链审查。
+onlyBuiltDependencies:
+  - '@tauri-apps/cli'
+  - esbuild

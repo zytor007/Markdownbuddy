@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!--
+      这里**没有**内联脚本。
+
+      常见做法是塞一小段内联脚本提前套用主题、消除首屏白闪，但本应用的 CSP 是
+      `script-src 'self'` —— 内联脚本会被直接拦掉。为了这一段而放开
+      `'unsafe-inline'`，等于把整个 XSS 防线拆掉去换一次闪烁，不划算。
+
+      改用同步的 localStorage 镜像：`main.tsx` 在渲染任何东西之前就把主题属性
+      贴到 <html> 上。模块脚本在首次有意义的绘制之前执行，效果与内联脚本一致，
+      而 CSP 不需要让步。会话文件仍是权威，localStorage 只是缓存（详见 theme.ts）。
+    -->
+    <meta name="color-scheme" content="light dark" />
+    <title>MarkdownBuddy</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>MarkdownBuddy 需要启用 JavaScript 才能运行。</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

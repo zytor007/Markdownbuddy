@@ -1,0 +1,580 @@
+# MarkdownBuddy release pipeline
+#
+# Trigger: pushing a tag like v0.1.0
+#
+# Cost: zero. GitHub Actions on public repositories gets unlimited minutes on
+# standard GitHub-hosted runners, and that includes the macOS runners - which
+# would otherwise cost $0.048-0.062 per minute on a private repo.
+#
+# Signing strategy (see docs/03-零成本开源路径.md for the full argument):
+#
+#   macOS   ad-hoc signature only ("-" identity). Free, needs no Apple account.
+#           A user downloading a .dmg in a browser would still hit Gatekeeper,
+#           so the primary macOS channel is packaging/install.sh, which fetches
+#           over curl and therefore never sets the quarantine attribute.
+#
+#   Windows unsigned. The primary channel is Scoop, which strips the
+#           Mark-of-the-Web before extracting. SignPath Foundation (free for
+#           OSI-licensed projects) can be layered on later for the winget and
+#           direct-download channels - it is an improvement, not a blocker.
+#
+# Required repository secrets:
+#   TAURI_SIGNING_PRIVATE_KEY            minisign private key for the updater
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD   its passphrase (optional)
+#   TAP_TOKEN                            optional; PAT with write access to
+#                                        markdownbuddy/homebrew-tap (Scoop bucket)
+#   WINGET_TOKEN                         optional; PAT with public_repo scope
+#
+# Secrets are required *only* for the updater, and the updater is off (see
+# UPDATER_ENABLED below). A tag push therefore produces a complete, verifiable
+# release on a repository with no secrets configured at all. That matters: the
+# signer key is generated once and stored forever, and a release pipeline that
+# cannot run until someone provisions it is a pipeline nobody tests.
+#
+# NOTE on action pinning: these steps use movable major tags for readability.
+# Before the first public release, pin every third-party action to a commit SHA
+# and let Dependabot bump them. That is standard supply-chain hygiene for a
+# project that asks users to run its installer.
+
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  APP_NAME: MarkdownBuddy
+  # Ad-hoc signing. Tauri treats "-" as a pseudo-identity and performs a real
+  # codesign pass over the bundle, with no certificate and no Apple account.
+  APPLE_SIGNING_IDENTITY: '-'
+
+  # ---------------------------------------------------------------------------
+  # Updater switch. OFF for now, and deliberately so.
+  #
+  # Turning this on means producing `latest.json` and per-platform `.sig` files
+  # for the in-app updater. Three things must all be true first, and today none
+  # of them are:
+  #
+  #   1. tauri.conf.json must set `bundle.createUpdaterArtifacts: true`.
+  #      While it is `false`, Tauri emits no `.sig` for any platform, so the
+  #      manifest would carry `"signature": ""` for every entry. An updater
+  #      that fetches that manifest fails closed - worse than shipping no
+  #      manifest, because the failure is silent in CI and only shows up as
+  #      "updates never arrive" on users' machines.
+  #   2. The minisign keypair must exist and be stored as
+  #      TAURI_SIGNING_PRIVATE_KEY (+ _PASSWORD). `tauri signer sign` cannot
+  #      run without it, and with the switch off we never call it.
+  #   3. The app must actually link tauri-plugin-updater. It does not yet.
+  #
+  # So: keep this false until the updater is a real feature, then flip all
+  # three together. Leaving a manifest that nobody can consume is pure
+  # liability - the next person to read this file will assume it works.
+  # ---------------------------------------------------------------------------
+  UPDATER_ENABLED: 'false'
+
+jobs:
+  # ---------------------------------------------------------------------------
+  build:
+    name: build ${{ matrix.triple }}
+    runs-on: ${{ matrix.os }}
+    env:
+      # 更新器用。现在 UPDATER_ENABLED=false，所以这两个值不会被真正用到；
+      # 留着是为了将来把开关一翻就生效，不必再回来改 job 环境。
+      #
+      # 必须是**真正的环境变量**（不能写 .env 文件）：Tauri CLI 读的是
+      # std::env，它不解析 .env。而且值一旦为空，`tauri build` 在
+      # createUpdaterArtifacts=true 时会直接报错退出 —— 这也是为什么开关
+      # 默认关着：空的 secret 不该让发版整个红掉。
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            triple: aarch64-apple-darwin
+            targets: aarch64-apple-darwin
+            args: --target aarch64-apple-darwin
+          - os: macos-latest
+            triple: x86_64-apple-darwin
+            targets: x86_64-apple-darwin
+            args: --target x86_64-apple-darwin
+          - os: ubuntu-22.04
+            triple: x86_64-unknown-linux-gnu
+            targets: ''
+            args: ''
+          - os: windows-latest
+            triple: x86_64-pc-windows-msvc
+            targets: ''
+            args: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version from the tag
+        shell: bash
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      # 产物根目录取决于有没有 `--target`，这一步算一次、写进 GITHUB_ENV，
+      # 后面 macOS 签名 / 打包 / 收集三处共用。
+      #
+      #   pnpm tauri build                        -> target/release/bundle/
+      #   pnpm tauri build --target <triple>      -> target/<triple>/release/bundle/
+      #
+      # 而且 target 在**仓库根**：根 Cargo.toml 才是工作区根，
+      # apps/desktop/src-tauri 只是它的一个 member。
+      #
+      # 这里刻意不用 `find target -path '*/release/bundle' | head -n1` 那种
+      # 「随便挑一个」的写法。rust-cache 的 key 是按 OS 建的，而 macOS 这一台
+      # runner 上跑着两个矩阵 job（arm64 / x86_64），缓存恢复后 target/ 里会同时
+      # 躺着 `target/<另一个 triple>/release/bundle`。find 挑中的那一份**确实存在、
+      # 确实有 .app**，于是你给错误的架构签名、打错误的包，全程零报错。
+      # 矩阵轮换时这种 bug 能活很久。
+      - name: Resolve output layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${{ matrix.args }}" ]; then
+            ROOT="target/${{ matrix.triple }}/release/bundle"
+          else
+            ROOT="target/release/bundle"
+          fi
+          echo "BUNDLE_ROOT=$ROOT" >> "$GITHUB_ENV"
+          echo "bundle root = $ROOT   (matrix.args = '${{ matrix.args }}')"
+
+      # 不写 `version`：`pnpm/action-setup` 会从 package.json 的 `packageManager`
+      # 字段读（当前是 pnpm@10.28.2）。
+      # 这里原本硬编码 `version: 9`，而 lockfile 是 pnpm 10 生成的 ——
+      # `--frozen-lockfile` 在版本不匹配的 lockfile 上会直接失败。
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # 和 CI 一样读 `.nvmrc`（22）。不要写 `lts/*` ——
+          # `engines` 要求 >=22，而 `lts/*` 在某个时间点会解析到 20，
+          # 于是发布流程用的 Node 和日常 CI 用的不是同一个。
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # 用 rustup 装，不用 `dtolnay/rust-toolchain@stable`。
+      #
+      # 原因：仓库里有 `rust-toolchain.toml`（钉 1.92.0）时，cargo **只认它**。
+      # 拿 `stable` 去装交叉编译 target，target 会装到 stable 那一套上，
+      # 而真正编译用的是 1.92.0 —— 链接期报 "can't find crate for `std`"，
+      # 且错误信息完全指不到这里。
+      #
+      # `rustup show` 会把 rust-toolchain.toml 钉的那一版装上并设为当前；
+      # 之后的 `rustup target add` 自然就加在**它**上面。
+      - name: Install Rust toolchain
+        shell: bash
+        run: |
+          rustup show
+          rustc --version
+          if [ -n "${{ matrix.targets }}" ]; then
+            rustup target add ${{ matrix.targets }}
+          fi
+
+      # Rust cold builds take ~9 minutes per platform. This cache brings that
+      # down to roughly 30-60 seconds.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # 工作区根**就是仓库根**（根 Cargo.toml 把 apps/desktop/src-tauri
+          # 列为 member），所以 target 目录在仓库根的 `target/`，
+          # 不在 `src-tauri/` 下面。
+          #
+          # 这里原本写的是 `apps/desktop/src-tauri -> target` —— 那个路径不存在，
+          # 于是缓存从来没命中过，每个平台每次都是 9 分钟冷构建。
+          workspaces: . -> target
+
+      - name: Install Linux system dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          # 核心部分（webkit / appindicator / rsvg / xdo / ssl）必须和
+          # `.github/workflows/ci.yml` 的 desktop-shell 保持一致。两处各写一份
+          # 已经够糟了，写**不一样**更糟：CI 绿而发版红，或者反过来。
+          #
+          # 这里原来写的是 `libappindicator3-dev`，那是 Tauri **v1 / Ubuntu 20.04**
+          # 时代的包名；22.04 上正确名是 `libayatana-appindicator3-dev`
+          # （AppIndicator 改由 Ayatana 维护后换的名）。
+          #
+          # ⚠️ `apt-get install` 里只要有一个包名不存在，**整条命令**就报错退出 ——
+          # 不是"跳过那个包"，是这一个都不装。所以清单里每个名字都得是对的，
+          # 而"名字对不对"这件事在 macOS 上根本验证不了。
+          # 答案是分层：编译必需的放一组，没得商量；只有打包期才用到的放另一组，
+          # 缺了就出一条 warning，而不是让前面几分钟的编译白做。
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            build-essential \
+            file \
+            wget
+
+          # 打包期可选件：
+          #   desktop-file-utils  AppImage 打包要校验 .desktop
+          #   patchelf            Linux bundler 调用它改 RPATH
+          #   libfuse2            ★ linuxdeploy 自己就是个 AppImage。22.04 runner
+          #                       **默认不带 FUSE**，缺了它打包会在最后一步报
+          #                       "libfuse.so.2 not found"。
+          # 三个都已在 packages.ubuntu.com/jammy 上核对过确实存在。
+          for pkg in desktop-file-utils patchelf libfuse2; do
+            sudo apt-get install -y --no-install-recommends "$pkg" \
+              || echo "::warning::$pkg 在这个镜像里装不上"
+          done
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        working-directory: apps/desktop
+        run: pnpm tauri build ${{ matrix.args }}
+
+      # -----------------------------------------------------------------------
+      # macOS: guarantee a full ad-hoc signature, then verify it.
+      #
+      # Apple silicon requires every executable to carry a signature, and an
+      # ad-hoc one is enough. But a "linker-signed only" binary - the minimal
+      # signature the linker adds on its own - is rejected by Apple System
+      # Policy on macOS 15+ with "ASP: Security policy would not allow
+      # process", and the app is SIGKILLed with no console output. So we sign
+      # explicitly and assert the result rather than trusting the default.
+      # -----------------------------------------------------------------------
+      - name: Sign and verify (macOS)
+        if: startsWith(matrix.os, 'macos')
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # BUNDLE_ROOT 由 "Resolve output layout" 算出。这里只断言它真的存在：
+          # 路径算得对不对，必须让流水线自己说出来，而不是等 codesign 报一句
+          # 看不懂的 "unrecognized file"。
+          if [ ! -d "$BUNDLE_ROOT" ]; then
+            echo "::error::expected bundle dir '$BUNDLE_ROOT' does not exist"
+            find target -maxdepth 3 -type d -name bundle || true
+            exit 1
+          fi
+
+          APP="$(find "$BUNDLE_ROOT/macos" -maxdepth 1 -name "$APP_NAME.app" -type d | head -n1)"
+          if [ -z "$APP" ]; then
+            echo "::error::could not locate $APP_NAME.app in $BUNDLE_ROOT/macos"
+            ls -la "$BUNDLE_ROOT" "$BUNDLE_ROOT/macos" 2>&1 || true
+            exit 1
+          fi
+          echo "BUNDLE=$(cd "$(dirname "$APP")" && pwd)/$(basename "$APP")" >> "$GITHUB_ENV"
+
+          codesign --force --deep --sign - "$APP"
+
+          echo "--- codesign report ---"
+          codesign -dvvv "$APP" 2>&1 | tee "$RUNNER_TEMP/codesign.txt"
+
+          if ! grep -q 'Signature=adhoc' "$RUNNER_TEMP/codesign.txt"; then
+            echo "::error::the bundle is not ad-hoc signed"
+            exit 1
+          fi
+          if ! codesign --verify --deep --strict "$APP"; then
+            echo "::error::codesign --verify failed"
+            exit 1
+          fi
+          echo "ad-hoc signature verified"
+
+      # Package the .app with tar, never ditto or Finder's zip.
+      # ditto preserves extended attributes, so a quarantine flag would ride
+      # along and Gatekeeper would report the app as damaged.
+      #
+      # Signing happens before packaging: signing afterwards would leave a
+      # stale signature inside the .tar.gz.
+      - name: Package distributable tarball (macOS)
+        if: startsWith(matrix.os, 'macos')
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz"
+          BUNDLE_DIR="$(dirname "$BUNDLE")"
+
+          # Drop Tauri's own updater archive so the published artifact and the
+          # signed archive are guaranteed to be the same bytes.
+          rm -f "$BUNDLE_DIR/$APP_NAME.app.tar.gz" "$BUNDLE_DIR/$APP_NAME.app.tar.gz.sig"
+
+          # COPYFILE_DISABLE=1 不能省。macOS 的 tar 是 bsdtar，它在遇到带
+          # 扩展属性的文件时会自动写入 AppleDouble 的 `._` 成员。我们**特意**
+          # 用 tar 而不用 ditto，就是为了不带 quarantine 标记进包；如果 tar
+          # 顺手把 xattr 一并塞进来，等于把刚绕开的东西又装回去了 ——
+          # 用户在深色系统上解包后 Gatekeeper 报"已损坏"，而本地完全复现不了。
+          COPYFILE_DISABLE=1 tar -czf "$OUT" -C "$BUNDLE_DIR" "$APP_NAME.app"
+
+          # 最小签名（minisign），给更新器验包用。没有密钥就签不了，所以受
+          # UPDATER_ENABLED 控制 —— 否则第一个 tag 会因为一个可选的 secret
+          # 缺失而整个 job 红掉。install.sh 只校验 SHA256SUMS，不读 .sig，
+          # 所以不发 .sig 不影响自动安装通道。
+          if [ "${UPDATER_ENABLED}" = "true" ]; then
+            ./apps/desktop/node_modules/.bin/tauri signer sign "$(pwd)/$OUT"
+            ls -l "$OUT" "$OUT.sig"
+          else
+            echo "updater disabled - shipping the tarball without a .sig"
+            ls -l "$OUT"
+          fi
+
+      # -----------------------------------------------------------------------
+      # Windows: build a portable zip for the Scoop manifest. It needs no
+      # installer and no administrator rights, and Scoop removes the
+      # Mark-of-the-Web while extracting it.
+      # -----------------------------------------------------------------------
+      - name: Package portable zip (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $out = "portable\MarkdownBuddy"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+
+          # 二进制名和路径都曾经写错，且都属于"编译能过、发版才炸"：
+          #
+          #   1. 文件名。Cargo 的 package name 是 `markdownbuddy-desktop`，
+          #      产物就叫 markdownbuddy-desktop.exe。`markdownbuddy.exe` 是
+          #      我们**重命名之后**才有的名字（见下），不是源文件名。
+          #   2. 路径。原来写的是 apps\desktop\src-tauri\target\release\ —— 
+          #      target 在仓库根，那个目录根本不存在。
+          #
+          # 不写死 "target\release\"，而是从 BUNDLE_ROOT(= target/release/bundle)
+          # 的父目录取，这样将来给 Windows 也加上 --target 时不会静默失配。
+          $exeRoot = Split-Path -Parent $env:BUNDLE_ROOT
+          $src = Join-Path $exeRoot "markdownbuddy-desktop.exe"
+          if (-not (Test-Path $src)) {
+            Write-Error "expected binary not found: $src"
+            Get-ChildItem -Path $exeRoot -Filter *.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+            exit 1
+          }
+
+          # 重命名是为了对上 scoop manifest：它的 bin / shortcuts / post_install
+          # 全都按 `markdownbuddy.exe` 引用。单文件 exe 改名不影响运行，
+          # Tauri 也不靠自己的文件名去找资源。
+          Copy-Item $src "$out\markdownbuddy.exe"
+
+          # 许可证文件必须随包分发。仓库根有 LICENSE（双许可声明）和两份全文。
+          # THIRD-PARTY.md 目前**并不存在**，所以不要写进列表里假装有 —— 
+          # 那样只会被错误处理静默吞掉，看不出来漏了什么。
+          Copy-Item "LICENSE","LICENSE-MIT","LICENSE-APACHE" $out
+
+          Compress-Archive -Path $out -DestinationPath "MarkdownBuddy_${env:VERSION}_x64-portable.zip" -Force
+
+      - name: Collect artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          case "${{ matrix.os }}" in
+            macos-*)
+              mv "${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz" dist/
+              # .sig 只有开着更新器才有。没有不算错误，所以不能无条件 mv ——
+              # `set -e` 下那条 mv 会把整个发版卡死在一个可选的产物上。
+              if [ -f "${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz.sig" ]; then
+                mv "${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz.sig" dist/
+              fi
+              ;;
+            ubuntu-*|windows-*)
+              # BUNDLE_ROOT 由 "Resolve output layout" 精确算出，不做通配猜测。
+              # 原路径 `apps/desktop/src-tauri/target/release/bundle` 根本不存在，
+              # 而且 `find` 找不到东西时**退出码是 0**，所以这里要自己断言目录在。
+              [ -d "$BUNDLE_ROOT" ] || { echo "::error::no bundle dir $BUNDLE_ROOT"; exit 1; }
+              find "$BUNDLE_ROOT" -maxdepth 3 -type f \
+                \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \
+                   -o -name '*.AppImage.tar.gz' -o -name '*-setup.exe' \
+                   -o -name '*.msi' -o -name '*.sig' \) \
+                -exec cp {} dist/ \;
+              if [ "${{ matrix.os }}" = "windows-latest" ]; then
+                cp "MarkdownBuddy_${VERSION}_x64-portable.zip" dist/
+              fi
+              ;;
+          esac
+          echo "--- collected ---"
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.triple }}
+          path: dist/*
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  publish:
+    name: publish release
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      # SHA256SUMS is the trust anchor for an unsigned project: users verify
+      # what they downloaded against a file produced by public CI. install.sh
+      # refuses to proceed when this file is present and the hash mismatches.
+      - name: Generate SHA256SUMS
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          # Signatures are not artifacts in their own right - keep them out of
+          # the checksum list so the file only describes real deliverables.
+          #
+          # 三个细节都不能动：
+          #
+          # 1. `-printf '%f\n'` 产出的是**裸文件名**，没有 `./` 前缀。
+          #    两个消费方都是逐字比较第二列 —— install.sh 的
+          #    `awk '{ n=$2; ... if (n==f) }'` 和 scoop 升级步骤里同款 awk。
+          #    改成 `-print0`（输出 `./名字`）会让 install.sh 直接报
+          #    "SHA256SUMS has no entry for ..."，**校验整个失效**。
+          # 2. `xargs -d '\n'`：只按换行切分。文件名里有空格时（productName
+          #    带空格就会），裸 xargs 会把它拆成两个参数、一次 sha256sum 变两次，
+          #    静默产出**缺条目**的清单 —— 而缺条目在 install.sh 里表现为
+          #    "这个文件不在清单里"，排查方向会完全跑偏。
+          # 3. `sort` 要在 sha256sum 之前，保证同样的输入产出同样的文件。
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS' ! -name '*.sig' -printf '%f\n' \
+            | sort | xargs -d '\n' sha256sum > SHA256SUMS
+          echo "--- SHA256SUMS ---"
+          cat SHA256SUMS
+
+      # Static updater manifest. No update server, no paid service: the app
+      # polls this file straight from the GitHub release and verifies the
+      # payload with a minisign key pair that costs nothing.
+      #
+      # Gated on UPDATER_ENABLED. See the note at the top of this file: with
+      # `createUpdaterArtifacts: false` there are no `.sig` files to read, and
+      # the manifest would be structurally valid but useless.
+      - name: Generate latest.json
+        if: env.UPDATER_ENABLED == 'true'
+        working-directory: dist
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/${REPO}/releases/download/v${VERSION}"
+
+          sig() {
+            # Tauri writes "<artifact>.sig" next to the artifact.
+            tr -d '\n' < "$1.sig"
+          }
+
+          mac_arm="MarkdownBuddy_${VERSION}_aarch64-apple-darwin.tar.gz"
+          mac_x64="MarkdownBuddy_${VERSION}_x86_64-apple-darwin.tar.gz"
+          win_exe="MarkdownBuddy_${VERSION}_x64-setup.exe"
+          lin_img="MarkdownBuddy_${VERSION}_amd64.AppImage.tar.gz"
+
+          # 先把四对文件全查一遍，**再**开始写清单。
+          #
+          # 不能靠 `$(sig "...")` 的返回值兜底：命令替换跑在子 shell 里，
+          # 函数里 `return 1` 只会让那个子 shell 退出，外层 printf 照样成功，
+          # 于是清单里留下一串空签名然后退出码 0 —— 这正是最难查的那类失败。
+          for f in "$mac_arm" "$mac_x64" "$win_exe" "$lin_img"; do
+            [ -f "$f" ]     || { echo "::error::missing artifact: $f"; exit 1; }
+            [ -f "$f.sig" ] || { echo "::error::missing signature: $f.sig"; exit 1; }
+          done
+
+          printf '{\n'                                                              > latest.json
+          printf '  "version": "v%s",\n'              "$VERSION"                   >> latest.json
+          printf '  "pub_date": "%s",\n'              "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> latest.json
+          printf '  "platforms": {\n'                                               >> latest.json
+          printf '    "darwin-aarch64": { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$mac_arm" "$(sig "$mac_arm")" >> latest.json
+          printf '    "darwin-x86_64":  { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$mac_x64" "$(sig "$mac_x64")" >> latest.json
+          printf '    "windows-x86_64": { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$win_exe" "$(sig "$win_exe")" >> latest.json
+          printf '    "linux-x86_64":   { "url": "%s/%s", "signature": "%s" }\n'  "$BASE" "$lin_img" "$(sig "$lin_img")" >> latest.json
+          printf '  }\n}\n'                                                         >> latest.json
+
+          echo "--- latest.json ---"
+          cat latest.json
+
+      - name: Create the GitHub release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release create "v${VERSION}" \
+            --title "MarkdownBuddy v${VERSION}" \
+            --generate-notes \
+            ./*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-meta
+          path: |
+            dist/SHA256SUMS
+            dist/latest.json
+          # latest.json 只在 UPDATER_ENABLED 时存在，缺了不该算失败。
+          # SHA256SUMS 是必产的 —— 它才是这个未签名项目真正的信任锚点。
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------------
+  # Distribution channel bumps. Both are optional: without the tokens the
+  # release still ships, and users can still install via packaging/install.sh.
+  distribute:
+    name: update distribution channels
+    needs: publish
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-meta
+          path: meta
+
+      - name: Check out the Scoop bucket
+        if: ${{ secrets.TAP_TOKEN != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: markdownbuddy/homebrew-tap
+          token: ${{ secrets.TAP_TOKEN }}
+          path: tap
+
+      - name: Bump the Scoop manifest
+        if: ${{ secrets.TAP_TOKEN != '' }}
+        env:
+          TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          ASSET="MarkdownBuddy_${VERSION}_x64-portable.zip"
+          # sha256sum marks binary-mode entries with a leading '*'. Strip it
+          # before comparing, otherwise this silently resolves to an empty hash.
+          HASH="$(awk -v f="$ASSET" '{ n=$2; sub(/^\*/, "", n); if (n==f) { print $1; exit } }' meta/SHA256SUMS)"
+          [ -n "$HASH" ] || { echo "::error::no checksum entry for $ASSET"; exit 1; }
+
+          cd tap
+          jq --arg v "$VERSION" --arg h "$HASH" \
+            ".version = \$v
+             | .architecture[\"64bit\"].url = \"https://github.com/markdownbuddy/markdownbuddy/releases/download/v\(\$v)/MarkdownBuddy_\(\$v)_x64-portable.zip\"
+             | .architecture[\"64bit\"].hash = \$h" \
+            bucket/markdownbuddy.json > /tmp/manifest.json
+          mv /tmp/manifest.json bucket/markdownbuddy.json
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bucket/markdownbuddy.json
+          if git diff --cached --quiet; then
+            echo "already up to date"
+            exit 0
+          fi
+          git commit -m "markdownbuddy ${VERSION}"
+          git push
+
+      # winget lands in the "discoverability" bucket, not the "no warning"
+      # bucket: winget sets the Mark-of-the-Web on what it downloads, so an
+      # unsigned installer can still be blocked by SmartScreen.
+      - name: Bump the winget manifest
+        if: ${{ secrets.WINGET_TOKEN != '' }}
+        uses: vedantmgoyal9/winget-releaser@main
+        with:
+          identifier: MarkdownBuddy.MarkdownBuddy
+          installers-regex: '_x64-setup\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}
+        continue-on-error: true

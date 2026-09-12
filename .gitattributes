@@ -1,0 +1,29 @@
+# 行尾与二进制的处理规则。
+#
+# ⚠️ 这个文件不是可有可无的配置，它保护着一条 CI 红线。
+
+# 默认：源码统一 LF，避免 Windows 贡献者提交时把整个文件的行尾都改掉
+# （那会让 diff 里全是"改动"，真正的一行修改淹没在里面）。
+* text=auto eol=lf
+
+# ★★ round-trip 语料：**git 一律不许碰这些文件的字节**。
+#
+# 语料里刻意包含了 CRLF、CR、混合行尾、BOM、GBK/GB18030/Big5、UTF-16。
+# 少了下面这一条，`text=auto` 会在 checkout 时把它们统统转成 LF：
+#
+#   * 本地（macOS/Linux）看起来一切正常，因为转换在检出时就发生了，
+#     而"读→写"两边看到的是同一个已被改写过的文件
+#   * 于是"字节级往返"测试会**通过**，但它考的东西已经不在了
+#
+# `-text` 彻底关掉行尾转换。这是这个文件里最重要的一行。
+tests/roundtrip/corpus/** -text
+
+# 锁文件是生成的，diff 噪音大且冲突无法人工合并。
+pnpm-lock.yaml -diff
+Cargo.lock -diff
+
+# 图标是二进制产物，按二进制处理（不尝试文本 diff）。
+apps/desktop/src-tauri/icons/** -text -diff
+*.icns -text -diff
+*.ico -text -diff
+*.png -text -diff

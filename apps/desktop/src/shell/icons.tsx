@@ -1,0 +1,120 @@
+/**
+ * 图标。
+ *
+ * 内联 SVG 而不是图标字体或图标库：
+ *
+ * * 图标库（lucide / heroicons）会带上几百个用不到的图标，而安装包预算是 15MB
+ * * 图标字体在离线应用里没有优势，还多一次字体加载和一次 FOUT
+ *
+ * 所有图标统一 `stroke="currentColor"`：颜色由 CSS 的 `color` 决定，
+ * 于是它们自动跟着主题走，不需要为亮暗两态各写一份。
+ *
+ * 全部 `aria-hidden`：这些图标旁边都有文字标签，或者按钮自身带 `aria-label`，
+ * 让屏幕阅读器把装饰性图形再念一遍只会添乱。
+ */
+
+interface IconProps {
+  /** 边长，单位 px。默认 16。 */
+  readonly size?: number;
+}
+
+function svgProps(size: number) {
+  return {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.75,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+    focusable: false,
+  };
+}
+
+/** 打开文件。 */
+export function IconOpen({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2.5h7A1.5 1.5 0 0 1 19 10v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 3 17z" />
+    </svg>
+  );
+}
+
+/** 大纲 / 目录。 */
+export function IconOutline({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M4 6h6M4 12h9M4 18h12" />
+      <path d="M17 6h3M19 12h1M20 18h0" opacity="0.45" />
+    </svg>
+  );
+}
+
+/** 减小。 */
+export function IconMinus({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
+/** 增大。 */
+export function IconPlus({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+/** 设置。 */
+export function IconSliders({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M4 8h10M18 8h2M4 16h4M12 16h8" />
+      <circle cx="16" cy="8" r="2" />
+      <circle cx="10" cy="16" r="2" />
+    </svg>
+  );
+}
+
+/** 关闭。 */
+export function IconClose({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
+/** 警示。 */
+export function IconWarning({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M12 4.5 2.5 20h19z" />
+      <path d="M12 10v4.5M12 17.5v0" />
+    </svg>
+  );
+}
+
+/** 提示。 */
+export function IconInfo({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 11v5.5M12 8v0" />
+    </svg>
+  );
+}
+
+/** 成功。 */
+export function IconCheck({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M4.5 12.5 9.5 17.5 19.5 7" />
+    </svg>
+  );
+}

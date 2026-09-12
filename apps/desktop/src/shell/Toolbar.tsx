@@ -1,0 +1,104 @@
+/**
+ * 顶部工具栏。
+ *
+ * 刻意保持很窄：一个阅读器的主要视觉应当是正文。这里只放四组东西 ——
+ * 打开、大纲开关、字号、设置。
+ *
+ * 字号控件在空窗口下依然可用：用户在还没打开文件时就调字号是有意义的，
+ * 而且这个偏好会被记下来（`session_save_view` 的 `path` 传空串走的就是这条路）。
+ */
+
+import { useAppStore } from '../app/store.ts';
+import { FONT_SCALE_MAX, FONT_SCALE_MIN } from '../app/preferences.ts';
+import { IconMinus, IconOpen, IconOutline, IconPlus, IconSliders } from './icons.tsx';
+
+interface ToolbarProps {
+  readonly settingsOpen: boolean;
+  readonly onToggleSettings: () => void;
+}
+
+export function Toolbar({ settingsOpen, onToggleSettings }: ToolbarProps) {
+  const openViaDialog = useAppStore((state) => state.openViaDialog);
+  const outlineOpen = useAppStore((state) => state.outlineOpen);
+  const toggleOutline = useAppStore((state) => state.toggleOutline);
+  const fontScale = useAppStore((state) => state.preferences.fontScale);
+  const adjustFontScale = useAppStore((state) => state.adjustFontScale);
+  const resetFontScale = useAppStore((state) => state.resetFontScale);
+
+  return (
+    <header className="app-toolbar">
+      <div className="app-toolbar-group">
+        <span className="app-brand">MarkdownBuddy</span>
+      </div>
+
+      <div className="app-toolbar-group">
+        <button type="button" className="app-button" onClick={() => void openViaDialog()}>
+          <IconOpen />
+          打开
+        </button>
+
+        <button
+          type="button"
+          className="app-button app-button--icon"
+          onClick={toggleOutline}
+          aria-pressed={outlineOpen}
+          aria-label={outlineOpen ? '隐藏大纲' : '显示大纲'}
+          title={outlineOpen ? '隐藏大纲' : '显示大纲'}
+        >
+          <IconOutline />
+        </button>
+      </div>
+
+      <div className="app-toolbar-spacer" />
+
+      <div className="app-toolbar-group app-fontsize" role="group" aria-label="正文字号">
+        <button
+          type="button"
+          className="app-button app-button--icon"
+          onClick={() => adjustFontScale(-1)}
+          disabled={fontScale <= FONT_SCALE_MIN}
+          aria-label="减小字号"
+          title="减小字号"
+        >
+          <IconMinus />
+        </button>
+
+        <button
+          type="button"
+          className="app-fontsize-value"
+          // 双击复位是这类控件的惯例；键盘用户另有重置入口（设置面板里），
+          // 所以不依赖双击这一个手势。
+          onDoubleClick={resetFontScale}
+          onClick={resetFontScale}
+          title="点击复位为 100%"
+        >
+          {Math.round(fontScale * 100)}%
+        </button>
+
+        <button
+          type="button"
+          className="app-button app-button--icon"
+          onClick={() => adjustFontScale(1)}
+          disabled={fontScale >= FONT_SCALE_MAX}
+          aria-label="增大字号"
+          title="增大字号"
+        >
+          <IconPlus />
+        </button>
+      </div>
+
+      <div className="app-toolbar-group">
+        <button
+          type="button"
+          className="app-button app-button--icon"
+          onClick={onToggleSettings}
+          aria-expanded={settingsOpen}
+          aria-label="阅读设置"
+          title="阅读设置"
+        >
+          <IconSliders />
+        </button>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,34 @@
+[package]
+name = "md-fs"
+description = "Markdown 文件层：编码 / EOL / BOM 探测与字节级无损回写"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+keywords = ["markdown", "encoding", "eol", "bom", "roundtrip"]
+categories = ["filesystem", "encoding"]
+publish = false
+
+[features]
+# 把测试辅助（`TempDir` 等）暴露给本仓库内的其它 crate。默认关闭。
+test-util = []
+
+[dependencies]
+encoding_rs.workspace = true
+chardetng.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+# `tests/roundtrip.rs` 读 `tests/roundtrip/corpus.json` 这份语料清单。
+#
+# 清单**由生成器一并写出**（tools/gen-roundtrip-corpus.py），所以它不可能
+# 和语料文件对不上。测试同时校验"文件里的字节数 == 清单里的字节数"，
+# 于是任何一侧被改动都会立刻暴露 —— 包括 git 把行尾转换掉这种最隐蔽的情况。
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

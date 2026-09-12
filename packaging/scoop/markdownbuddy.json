@@ -1,0 +1,56 @@
+{
+    "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
+    "version": "0.1.0",
+    "description": "A Markdown reader and editor that renders tables and diagrams as first-class citizens.",
+    "homepage": "https://github.com/markdownbuddy/markdownbuddy",
+    "license": {
+        "identifier": "MIT OR Apache-2.0",
+        "url": "https://github.com/markdownbuddy/markdownbuddy/blob/main/LICENSE-MIT"
+    },
+    "notes": [
+        "MarkdownBuddy is not code-signed, so downloading the installer in a browser would",
+        "trigger a SmartScreen warning. Installing it with Scoop avoids that entirely -",
+        "Scoop strips the Mark-of-the-Web before extracting, so the app starts clean.",
+        "",
+        "File associations (.md / .markdown) are registered by this manifest, per user,",
+        "without requiring administrator rights. Remove them again on uninstall."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/markdownbuddy/markdownbuddy/releases/download/v0.1.0/MarkdownBuddy_0.1.0_x64-portable.zip",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+    },
+    "extract_dir": "MarkdownBuddy",
+    "bin": [
+        [
+            "markdownbuddy.exe",
+            "markdownbuddy"
+        ]
+    ],
+    "shortcuts": [
+        [
+            "markdownbuddy.exe",
+            "MarkdownBuddy"
+        ]
+    ],
+    "post_install": [
+        "& \"$dir\\markdownbuddy.exe\" --register-shell-integration"
+    ],
+    "pre_uninstall": [
+        "& \"$dir\\markdownbuddy.exe\" --unregister-shell-integration"
+    ],
+    "checkver": {
+        "github": "https://github.com/markdownbuddy/markdownbuddy"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/markdownbuddy/markdownbuddy/releases/download/v$version/MarkdownBuddy_$version_x64-portable.zip"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS"
+        }
+    }
+}

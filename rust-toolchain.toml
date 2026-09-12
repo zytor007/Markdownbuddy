@@ -1,0 +1,19 @@
+[toolchain]
+# 精确到补丁号：CI、贡献者、发布产物必须用同一套编译器。
+# 升级走单独的 PR，便于定位行为变化。
+#
+# 这里**刻意不写 `targets`**。
+#
+# 写过一版，结果是双输：
+#
+# 1. 每个开发者（包括只在自己机器上跑测试的人）都会被强制下载 4 份交叉 std；
+# 2. rustup 在安装这些 target 时会撞上 `detected conflict:
+#    'lib/rustlib/x86_64-apple-darwin/lib/libaddr2line-*.rlib'` 然后回滚，
+#    整条工具链都装不干净，`cargo` 直接不可用。
+#
+# 交叉编译需要的 target 由真正做交叉编译的地方声明 —— 见
+# `.github/workflows/release.yml` 里按 matrix 传入的 `targets`。
+# 那里是原生 runner 逐个平台构建，需要什么装什么，不多不少。
+channel = "1.92.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarkdownBuddy · 零成本开源路径</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   设计令牌 · Design Tokens
+   对应方案 4.2 节。所有数值都是可配置的一等公民。
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  /* 字体族：西文必须在中文之前 —— 否则英文会用中文字体渲染 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter,
+               "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC",
+               sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas,
+               "Liberation Mono", monospace;
+  --font-serif: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC",
+                Georgia, serif;
+
+  /* 度量系统 · 1.25 倍等差数列 */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-h4: 1.25rem;
+  --fs-h3: 1.5rem;
+  --fs-h2: 1.8rem;
+  --fs-h1: 2.2rem;
+
+  /* 行高 · 按语种分档 */
+  --lh-tight: 1.3;
+  --lh-snug: 1.5;
+  --lh-base: 1.75;      /* ★ 中文正文核心参数 */
+  --lh-loose: 1.9;
+
+  /* 字距 */
+  --ls-tight: -0.015em;
+  --ls-normal: 0;
+  --ls-wide: 0.05em;
+
+  /* 间距 */
+  --sp-paragraph: 0.9em;
+  --sp-block: 1.6rem;
+
+  /* 排版容器 · 中文单行约 42 字（含内边距后实际文本宽约 672px）*/
+  --measure: 46rem;
+  --rail: 16.5rem;
+
+  --radius: 5px;
+  --dur: 180ms;
+}
+
+html[data-theme="dark"] {
+  --bg: #16171a;
+  --bg-rail: #121316;
+  --bg-elev: #1c1e22;
+  --bg-code: #1a1c20;
+  --fg: #e6e4e0;
+  --fg-soft: #a8a5a0;
+  --fg-faint: #6f6c68;
+  --line: #2a2d33;
+  --line-soft: #22252a;
+  --accent: #a78bfa;
+  --accent-soft: #2a2440;
+  --warn: #fbbf24;
+  --ok: #4ade80;
+  --bad: #f87171;
+  --sel: #3a3358;
+}
+
+html[data-theme="light"] {
+  --bg: #fbfaf7;
+  --bg-rail: #f5f3ef;
+  --bg-elev: #ffffff;
+  --bg-code: #f5f4f0;
+  --fg: #1f2023;
+  --fg-soft: #5c5a56;
+  --fg-faint: #8e8b86;
+  --line: #e5e2db;
+  --line-soft: #eeebe5;
+  --accent: #6d28d9;
+  --accent-soft: #f1ecfd;
+  --warn: #b45309;
+  --ok: #15803d;
+  --bad: #b91c1c;
+  --sel: #ddd4f7;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  /* 中英混排三件套 */
+  font-feature-settings: "palt" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: break-word;
+  line-break: strict;
+  hanging-punctuation: first allow-end;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+
+::selection { background: var(--sel); }
+
+/* ── 阅读进度条 ─────────────────────────────────────────────── */
+#progress {
+  position: fixed; inset: 0 auto auto 0;
+  height: 2px; width: 0;
+  background: var(--accent);
+  z-index: 100;
+  transition: width 80ms linear;
+}
+
+/* ── 布局 ───────────────────────────────────────────────────── */
+.shell { display: flex; align-items: flex-start; }
+
+/* ── 侧栏 ───────────────────────────────────────────────────── */
+.rail {
+  position: sticky; top: 0;
+  flex: 0 0 var(--rail);
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1.6rem 1rem 3rem 1.4rem;
+  background: var(--bg-rail);
+  border-right: 1px solid var(--line-soft);
+  scrollbar-width: thin;
+}
+.rail::-webkit-scrollbar { width: 5px; }
+.rail::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+.rail-brand {
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  margin: 0 0 1.1rem 0.35rem;
+  font-weight: 600;
+}
+.rail-nav { display: flex; flex-direction: column; gap: 1px; }
+
+.toc-link {
+  display: block;
+  padding: 0.3rem 0.5rem 0.3rem 0.6rem;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--fg-soft);
+  text-decoration: none;
+  border-bottom: 0;          /* 覆盖全局 a 的下边框，否则目录会带下划线 */
+  border-left: 2px solid transparent;
+  border-radius: 0 3px 3px 0;
+  text-wrap: pretty;
+  transition: color var(--dur), background var(--dur), border-color var(--dur);
+}
+.toc-link:hover { color: var(--fg); background: var(--bg-elev); }
+.toc-link.lvl-0 { font-weight: 600; color: var(--fg); margin-top: 0.55rem; }
+.toc-link.lvl-0:first-child { margin-top: 0; }
+.toc-link.lvl-1 { padding-left: 1.15rem; }
+.toc-link.lvl-2 { padding-left: 1.8rem; font-size: var(--fs-xs); color: var(--fg-faint); }
+.toc-link.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.rail-meta {
+  margin-top: 1.8rem;
+  padding: 0.8rem 0.6rem 0 0.6rem;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  line-height: 1.9;
+}
+.rail-meta b { color: var(--fg-soft); font-weight: 600; }
+
+/* ── 正文区 ─────────────────────────────────────────────────── */
+.main { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; }
+.page {
+  width: 100%;
+  max-width: var(--measure);
+  padding: 4.5rem 2rem 8rem;
+  margin: 0 auto;
+}
+
+/* ── 顶部工具条 ─────────────────────────────────────────────── */
+.tools {
+  position: fixed; top: 1rem; right: 1.2rem;
+  display: flex; gap: 0.4rem; z-index: 90;
+}
+.tools button {
+  font: inherit; font-size: var(--fs-xs);
+  padding: 0.35rem 0.7rem;
+  color: var(--fg-soft);
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: color var(--dur), border-color var(--dur);
+}
+.tools button:hover { color: var(--fg); border-color: var(--fg-faint); }
+
+/* ══════════ 排版核心 ══════════ */
+
+.page > h1:first-of-type,
+h1.h-1 {
+  font-size: var(--fs-h1);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+  text-wrap: balance;   /* 防止标题末行只剩一两个字 */
+}
+
+h1, h2, h3, h4 {
+  font-weight: 650;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+  scroll-margin-top: 2rem;
+  position: relative;
+  text-wrap: balance;
+}
+
+h2.h-2 {
+  font-size: var(--fs-h2);
+  margin: 3.4rem 0 1rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--line-soft);
+}
+h3.h-3 {
+  font-size: var(--fs-h3);
+  margin: 2.4rem 0 0.8rem;
+}
+h4.h-4 {
+  font-size: var(--fs-h4);
+  margin: 1.8rem 0 0.6rem;
+  color: var(--fg-soft);
+}
+
+/* 标题锚点：hover 时浮现，不占视觉重量 */
+h2:hover .anchor, h3:hover .anchor, h4:hover .anchor { opacity: 1; }
+.anchor {
+  position: absolute; left: -1.1rem; top: 0.15em;
+  opacity: 0; color: var(--fg-faint); text-decoration: none;
+  font-weight: 400; font-size: 0.8em;
+  transition: opacity var(--dur);
+}
+
+p { margin: 0 0 var(--sp-paragraph); text-wrap: pretty; }
+
+strong { font-weight: 650; color: var(--fg); }
+em { font-style: italic; color: var(--fg-soft); }
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: border-color var(--dur);
+}
+a:hover { border-bottom-color: var(--accent); }
+a.external::after {
+  content: "↗";
+  font-size: 0.75em;
+  margin-left: 0.12em;
+  opacity: 0.55;
+}
+
+/* ── 列表 ───────────────────────────────────────────────────── */
+ul, ol { margin: 0 0 var(--sp-paragraph); padding-left: 1.5rem; }
+li { margin-bottom: 0.35rem; }
+li > ul, li > ol { margin-top: 0.35rem; margin-bottom: 0; }
+li::marker { color: var(--fg-faint); }
+
+/* 任务列表 */
+.contains-task-list { list-style: none; padding-left: 0.2rem; }
+.task-list-item { display: flex; align-items: flex-start; gap: 0.55rem; }
+.task-list-item input {
+  margin-top: 0.5em; accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+
+/* ── 引用 / Callout ─────────────────────────────────────────── */
+blockquote {
+  margin: var(--sp-block) 0;
+  padding: 0.1rem 0 0.1rem 1.1rem;
+  border-left: 3px solid var(--line);
+  color: var(--fg-soft);
+}
+blockquote p:last-child { margin-bottom: 0; }
+
+.callout {
+  margin: var(--sp-block) 0;
+  padding: 0.9rem 1.1rem 0.9rem 1.1rem;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.callout blockquote {
+  margin: 0; padding: 0; border: 0; color: var(--fg);
+}
+.callout-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+}
+.callout-warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.callout-warn .callout-label { color: var(--warn); }
+.callout-ok { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 7%, transparent); }
+.callout-ok .callout-label { color: var(--ok); }
+.callout-bad { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad) 7%, transparent); }
+.callout-bad .callout-label { color: var(--bad); }
+.callout-tip { border-left-color: var(--accent); }
+
+/* ── 代码 ───────────────────────────────────────────────────── */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--bg-code);
+  padding: 0.12em 0.36em;
+  border-radius: 3px;
+  color: color-mix(in srgb, var(--accent) 78%, var(--fg));
+}
+
+.code-block {
+  position: relative;
+  margin: var(--sp-block) 0;
+  background: var(--bg-code);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.code-block pre {
+  margin: 0;
+  padding: 1.15rem 1.2rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.code-block pre::-webkit-scrollbar { height: 7px; }
+.code-block pre::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+.code-block code {
+  background: none; padding: 0; color: var(--fg);
+  font-size: var(--fs-sm); line-height: 1.65;
+  white-space: pre;
+}
+.code-block.has-lang pre { padding-top: 2.1rem; }
+
+.code-lang {
+  position: absolute; top: 0; left: 0;
+  padding: 0.32rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
+  border-bottom-right-radius: var(--radius);
+  pointer-events: none;
+}
+.code-copy {
+  position: absolute; top: 0.32rem; right: 0.5rem;
+  font: inherit; font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  background: transparent; border: 1px solid transparent;
+  border-radius: 3px; padding: 0.16rem 0.45rem;
+  cursor: pointer; opacity: 0;
+  transition: opacity var(--dur), color var(--dur);
+}
+.code-block:hover .code-copy { opacity: 1; }
+.code-copy:hover { color: var(--fg); border-color: var(--line); }
+
+/* ── 表格（核心差异点）──────────────────────────────────────── */
+.table-wrap {
+  margin: var(--sp-block) 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+.table-wrap::-webkit-scrollbar { height: 8px; }
+.table-wrap::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: color-mix(in srgb, var(--bg-elev) 92%, var(--fg) 0%);
+  backdrop-filter: blur(6px);
+  text-align: left;
+  font-weight: 650;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  color: var(--fg-soft);
+  text-transform: none;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 0.62rem 0.9rem;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+
+/* 数字列：右对齐 + 等宽数字（比较数字时的关键） */
+th.num, td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+thead th.num { text-align: right; }
+
+/* 首列略加重，作为行标识 */
+tbody td:first-child { color: var(--fg); font-weight: 500; }
+
+/* ── 分割线 ─────────────────────────────────────────────────── */
+hr {
+  border: 0;
+  height: 1px;
+  background: var(--line-soft);
+  margin: 3rem 0;
+}
+
+/* ── 图片 ───────────────────────────────────────────────────── */
+img { max-width: 100%; height: auto; border-radius: var(--radius); display: block; margin: 0 auto; }
+
+/* ── 脚注 ───────────────────────────────────────────────────── */
+.footnotes {
+  margin-top: 3rem; padding-top: 1.2rem;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-sm);
+  color: var(--fg-soft);
+}
+.footnotes ol { padding-left: 1.2rem; }
+
+/* ── Pygments 高亮（按主题换色）─────────────────────────────── */
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+html[data-theme="dark"] .hl { color: #d8d4cf; }
+html[data-theme="dark"] .hl .k, html[data-theme="dark"] .hl .kd, html[data-theme="dark"] .hl .kn, html[data-theme="dark"] .hl .kc { color: #c4a7f7; }
+html[data-theme="dark"] .hl .s, html[data-theme="dark"] .hl .s1, html[data-theme="dark"] .hl .s2, html[data-theme="dark"] .hl .sb { color: #9dd6a8; }
+html[data-theme="dark"] .hl .c, html[data-theme="dark"] .hl .c1, html[data-theme="dark"] .hl .cm { color: #6f6c68; font-style: italic; }
+html[data-theme="dark"] .hl .n, html[data-theme="dark"] .hl .nv { color: #e6e4e0; }
+html[data-theme="dark"] .hl .mi, html[data-theme="dark"] .hl .mf { color: #f0b47f; }
+html[data-theme="dark"] .hl .na, html[data-theme="dark"] .hl .nb, html[data-theme="dark"] .hl .nc { color: #7fd3e0; }
+html[data-theme="dark"] .hl .o, html[data-theme="dark"] .hl .p { color: #a8a5a0; }
+html[data-theme="light"] .hl .k, html[data-theme="light"] .hl .kd, html[data-theme="light"] .hl .kn, html[data-theme="light"] .hl .kc { color: #6d28d9; }
+html[data-theme="light"] .hl .s, html[data-theme="light"] .hl .s1, html[data-theme="light"] .hl .s2, html[data-theme="light"] .hl .sb { color: #15803d; }
+html[data-theme="light"] .hl .c, html[data-theme="light"] .hl .c1, html[data-theme="light"] .hl .cm { color: #9a968f; font-style: italic; }
+html[data-theme="light"] .hl .na, html[data-theme="light"] .hl .nb, html[data-theme="light"] .hl .nc { color: #0e7490; }
+html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45309; }
+
+/* ── 响应式 ─────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .rail { display: none; }
+  .page { padding: 3rem 1.15rem 6rem; }
+  :root { --measure: 100%; --lh-base: 1.75; }
+  .tools { top: 0.6rem; right: 0.6rem; }
+}
+
+/* ── 打印 / 导出 PDF ────────────────────────────────────────── */
+@media print {
+  .rail, .tools, #progress, .code-copy { display: none !important; }
+  html { background: #fff; }
+  body { background: #fff; color: #000; font-size: 11pt; --lh-base: 1.7; }
+  .page { padding: 0; max-width: 100%; }
+  .table-wrap, .code-block { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  tr { break-inside: avoid; }
+  a { color: #000; border-bottom: 0; }
+}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+
+<div class="tools">
+  <button id="btn-font-dec" title="减小字号" aria-label="减小字号">A−</button>
+  <button id="btn-font-inc" title="增大字号" aria-label="增大字号">A＋</button>
+  <button id="btn-theme" title="切换主题" aria-label="切换主题">◐</button>
+  <button id="btn-top" title="回到顶部" aria-label="回到顶部">↑</button>
+</div>
+
+<div class="shell">
+  <aside class="rail">
+    <p class="rail-brand">目录</p>
+    <nav class="rail-nav">
+<a class="toc-link lvl-1" href="#1-总表每项需求-免费方案-门槛-借鉴项目" data-target="1-总表每项需求-免费方案-门槛-借鉴项目">1. 总表：每项需求 → 免费方案 → 门槛 → 借鉴项目</a>
+<a class="toc-link lvl-1" href="#2-三个必须知道的免费红利" data-target="2-三个必须知道的免费红利">2. 三个必须知道的免费红利</a>
+<a class="toc-link lvl-2" href="#21-github-actions-在公共仓库上无限免费而且包含-macos-runner" data-target="21-github-actions-在公共仓库上无限免费而且包含-macos-runner">2.1 GitHub Actions 在公共仓库上无限免费，而且包含 macOS runner</a>
+<a class="toc-link lvl-2" href="#22-windows-免费代码签名确实存在且只有-signpath-foundation-这一条路" data-target="22-windows-免费代码签名确实存在且只有-signpath-foundation-这一条路">2.2 Windows 免费代码签名确实存在，且只有 SignPath Foundation 这一条路</a>
+<a class="toc-link lvl-2" href="#23-macos-没有免费公证但可以完全绕开" data-target="23-macos-没有免费公证但可以完全绕开">2.3 macOS 没有免费公证，但可以完全绕开</a>
+<a class="toc-link lvl-1" href="#3-真实项目借鉴清单" data-target="3-真实项目借鉴清单">3. 真实项目借鉴清单</a>
+<a class="toc-link lvl-2" href="#31-直接抄作业的四个项目" data-target="31-直接抄作业的四个项目">3.1 直接抄作业的四个项目</a>
+<a class="toc-link lvl-2" href="#32-踩坑记录帮我们省下真实的时间" data-target="32-踩坑记录帮我们省下真实的时间">3.2 踩坑记录（帮我们省下真实的时间）</a>
+<a class="toc-link lvl-2" href="#33-完整流程文档可以直接照着做" data-target="33-完整流程文档可以直接照着做">3.3 完整流程文档（可以直接照着做）</a>
+<a class="toc-link lvl-1" href="#4-我们的零成本流水线端到端" data-target="4-我们的零成本流水线端到端">4. 我们的零成本流水线（端到端）</a>
+<a class="toc-link lvl-2" href="#41-产物矩阵" data-target="41-产物矩阵">4.1 产物矩阵</a>
+<a class="toc-link lvl-1" href="#5-成本清单一分钱不花能拿到什么" data-target="5-成本清单一分钱不花能拿到什么">5. 成本清单：一分钱不花能拿到什么</a>
+<a class="toc-link lvl-1" href="#6-仅剩的两个要注册的地方" data-target="6-仅剩的两个要注册的地方">6. 仅剩的两个&quot;要注册&quot;的地方</a>
+<a class="toc-link lvl-1" href="#7-需要回改实施方案的两处" data-target="7-需要回改实施方案的两处">7. 需要回改《实施方案》的两处</a>
+<a class="toc-link lvl-1" href="#8-参考来源" data-target="8-参考来源">8. 参考来源</a>
+    </nav>
+    <div class="rail-meta">
+      <b>3,824</b> 字 · 约 <b>10</b> 分钟<br>
+      中文行高 1.75 · 单行约 42 字 · 字号可调
+    </div>
+  </aside>
+
+  <main class="main">
+    <article class="page">
+<h1 id="markdownbuddy-零成本开源路径" class="h-1"><a class="anchor" href="#markdownbuddy-零成本开源路径" aria-label="本节链接">#</a>MarkdownBuddy · 零成本开源路径</h1>
+<blockquote class="quote"><p>本文回答一个问题：<strong>一个开源桌面应用，能不能在不花一分钱、不注册任何商业服务的前提下，做到「用户零警告安装 + 三平台构建 + 自动更新 + 文档站」？</strong></p>
+<p>结论：<strong>能。</strong> 除 GitHub 账号外无需任何注册；唯一&quot;需要申请&quot;的 Windows 免费代码签名也可以完全跳过，只是会失去&quot;正向签名&quot;这一层锦上添花。</p>
+</blockquote>
+<hr />
+<h2 id="1-总表每项需求-免费方案-门槛-借鉴项目" class="h-2"><a class="anchor" href="#1-总表每项需求-免费方案-门槛-借鉴项目" aria-label="本节链接">#</a>1. 总表：每项需求 → 免费方案 → 门槛 → 借鉴项目</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>需求</th>
+<th>免费方案</th>
+<th>门槛</th>
+<th>借鉴项目</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>代码托管 / Issue / 讨论区</td>
+<td>GitHub 公共仓库</td>
+<td>一个 GitHub 账号</td>
+<td>几乎所有开源项目</td>
+</tr>
+<tr>
+<td><strong>CI/CD（含 macOS runner）</strong></td>
+<td><strong>GitHub Actions 公共仓库：无限免费</strong></td>
+<td>同上</td>
+<td>Tauri 官方模板</td>
+</tr>
+<tr>
+<td>构建缓存加速</td>
+<td><code>Swatinem/rust-cache</code> + <code>actions/cache</code></td>
+<td>无</td>
+<td>Tauri 官方 workflow</td>
+</tr>
+<tr>
+<td>发布与下载托管</td>
+<td>GitHub Releases</td>
+<td>无</td>
+<td>几乎所有开源项目</td>
+</tr>
+<tr>
+<td>文档站</td>
+<td>GitHub Pages（或 Vercel / Cloudflare Pages 免费层）</td>
+<td>无</td>
+<td>Tauri 官方文档站</td>
+</tr>
+<tr>
+<td><strong>Windows 分发</strong></td>
+<td><strong>Scoop 自建 bucket</strong>（普通 git 仓库）</td>
+<td>无</td>
+<td>screpdb / AbioticEditor / agentty</td>
+</tr>
+<tr>
+<td>Windows 发现入口</td>
+<td><code>microsoft/winget-pkgs</code> 提 PR</td>
+<td>GitHub 账号 + CLA</td>
+<td>VSCode / Vim 等</td>
+</tr>
+<tr>
+<td><strong>macOS 分发</strong></td>
+<td><strong>自建 <code>install.sh</code>（curl 一行命令）</strong></td>
+<td>无</td>
+<td>screpdb / omni-app</td>
+</tr>
+<tr>
+<td>macOS 包管理</td>
+<td>自建 Homebrew tap（<strong>发 formula，不发 cask</strong>）</td>
+<td>无</td>
+<td>大量开源项目</td>
+</tr>
+<tr>
+<td>Linux 分发</td>
+<td><code>.deb</code> / <code>.rpm</code> / AppImage；AUR；自建 apt 源</td>
+<td>AUR 需账号</td>
+<td>大量开源项目</td>
+</tr>
+<tr>
+<td><strong>自动更新</strong></td>
+<td><strong>Tauri Updater + 静态 <code>latest.json</code></strong>（挂在 GitHub Releases 上）</td>
+<td>无</td>
+<td>Tauri 生态标配</td>
+</tr>
+<tr>
+<td>更新包签名</td>
+<td>Tauri CLI 生成 minisign 密钥对</td>
+<td>无</td>
+<td>Tauri 官方</td>
+</tr>
+<tr>
+<td><strong>macOS 可运行</strong></td>
+<td><strong>ad-hoc 签名</strong>（<code>codesign --sign -</code>）</td>
+<td>无</td>
+<td>Tauri 官方推荐做法</td>
+</tr>
+<tr>
+<td><strong>Windows 无警告</strong></td>
+<td><strong>Scoop 主动 unblock / 内置 <code>curl.exe</code> 下载</strong></td>
+<td>无</td>
+<td>Koinkat / screpdb</td>
+</tr>
+<tr>
+<td>Windows 正向签名</td>
+<td><strong>SignPath Foundation</strong>（免费给 OSS）</td>
+<td><strong>申请 + MFA + CLA</strong></td>
+<td>Vim / Trial Submission Studio</td>
+</tr>
+<tr>
+<td>崩溃上报 / 遥测</td>
+<td>默认关闭；如需可自托管 GlitchTip</td>
+<td>无</td>
+<td>—</td>
+</tr>
+<tr>
+<td>用户社区</td>
+<td>GitHub Discussions</td>
+<td>无</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>一眼看完</strong>：整张表里<strong>只有两项</strong>需要&quot;注册/申请&quot;——GitHub 账号（无法避免）和 SignPath Foundation（<strong>可以跳过</strong>）。</p>
+<hr />
+<h2 id="2-三个必须知道的免费红利" class="h-2"><a class="anchor" href="#2-三个必须知道的免费红利" aria-label="本节链接">#</a>2. 三个必须知道的免费红利</h2>
+<h3 id="21-github-actions-在公共仓库上无限免费而且包含-macos-runner" class="h-3"><a class="anchor" href="#21-github-actions-在公共仓库上无限免费而且包含-macos-runner" aria-label="本节链接">#</a>2.1 GitHub Actions 在公共仓库上无限免费，而且包含 macOS runner</h3>
+<p>这是本项目<strong>最大的一笔免费红利</strong>，很多人不知道。</p>
+<p>GitHub 的计费规则（2026 年 1 月调价公告后仍然成立）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>仓库类型</th>
+<th>标准 runner 用量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>公共仓库</strong></td>
+<td><strong>无限免费</strong>（Linux / Windows / macOS 全平台）</td>
+</tr>
+<tr>
+<td>私有仓库（Free 计划）</td>
+<td>2000 分钟/月，超出后计费</td>
+</tr>
+</tbody>
+</table></div>
+<p>私有仓库的 macOS runner 单价是 <strong>$0.048–0.062/分钟</strong>（按 10 倍倍率计入配额）。也就是说，如果这是个闭源项目，光是三平台 CI 这一项，每月就要花掉几百美元。</p>
+<p><strong>对我们的意义</strong>：Windows + Linux + macOS 三平台构建矩阵、性能基准对比、三平台视觉回归截图——<strong>全部零成本</strong>。M2 的性能门禁、M5 的视觉回归这些&quot;原本会因为 CI 成本而犹豫&quot;的事，现在可以直接做。</p>
+<div class="callout callout-tip"><div class="callout-label">提示</div><blockquote><p>💡 唯一的坑：<strong>非标准的大规格 runner（larger runners）即使公共仓库也要收费。</strong> CI 配置里只用 <code>ubuntu-latest</code> / <code>windows-latest</code> / <code>macos-latest</code> 这类标准 runner 即可。</p>
+</blockquote>
+<h3 id="22-windows-免费代码签名确实存在且只有-signpath-foundation-这一条路" class="h-3"><a class="anchor" href="#22-windows-免费代码签名确实存在且只有-signpath-foundation-这一条路" aria-label="本节链接">#</a>2.2 Windows 免费代码签名确实存在，且只有 SignPath Foundation 这一条路</h3>
+<p>先给结论：<strong>想让 SmartScreen 显示一个受信任的发布者名，免费的路径只有 SignPath Foundation。<strong>其余所谓&quot;免费签名&quot;（自签名、Sigstore keyless）在 Windows Authenticode 体系下都是无效的——<code>cosign</code> 适合容器和包管理器产物，但</strong>不会让 SmartScreen 信任你的 exe</strong>。</p>
+<p>SignPath Foundation 的机制：证书<strong>签发给 SignPath Foundation 自己</strong>（不是签给你），私钥保存在他们的 HSM 里，他们通过校验&quot;二进制确实构建自你的开源仓库&quot;来为你的项目背书。</p>
+<p><strong>申请条件（逐条对照我们的项目）</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th>我们的情况</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OSI 认可的开源许可，且<strong>所有组件都不能有商业双授权</strong></td>
+<td>✅ MIT OR Apache-2.0</td>
+</tr>
+<tr>
+<td>不含恶意代码 / 潜在不受欢迎程序</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>项目<strong>活跃维护</strong></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><strong>已经以&quot;待签名的形式&quot;发布过</strong></td>
+<td>⚠️ <strong>必须先发一版，才能申请</strong></td>
+</tr>
+<tr>
+<td>功能在下载页或应用商店条目中有说明</td>
+<td>✅ README + 文档站</td>
+</tr>
+<tr>
+<td>全员对 SignPath 与 GitHub 启用 MFA</td>
+<td>需确认</td>
+</tr>
+<tr>
+<td>构建过程全自动</td>
+<td>✅ GitHub Actions</td>
+</tr>
+<tr>
+<td>只能签自己团队开发、自己仓库构建的产物</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>不得包含破解 / 渗透类工具</td>
+<td>✅</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>顺序陷阱（最容易踩）</strong>：SignPath 明确要求项目&quot;<strong>已经发布过</strong>&quot;。所以流程必须是 <strong>① 先发一个未签名版本 → ② 再申请 → ③ 之后的版本才有签名</strong>。不能反过来。
+这也从另一个角度证明：<strong>&quot;零成本首发&quot;本来就必须成立</strong>——否则你连申请签名的资格都拿不到。</p>
+</blockquote>
+<p><strong>其他几条硬约束</strong>：</p>
+<ul>
+<li>证书主体是 SignPath Foundation，用户在属性里看到的发布者是 <code>SignPath Foundation</code> 而不是 MarkdownBuddy。多数开源项目接受这一点（因为验证的是仓库，不是个人身份）</li>
+<li>他们会<strong>保留随时撤销证书的权利</strong>，包括追溯撤销，条件是违反 Code of Conduct</li>
+<li>申请周期通常几天到几周</li>
+</ul>
+<h3 id="23-macos-没有免费公证但可以完全绕开" class="h-3"><a class="anchor" href="#23-macos-没有免费公证但可以完全绕开" aria-label="本节链接">#</a>2.3 macOS 没有免费公证，但可以完全绕开</h3>
+<p><strong>先说没有的</strong>：Apple <strong>不提供</strong>任何免费的 notarization 路径。只要你想让用户&quot;从浏览器下载 <code>.dmg</code> 然后双击即开&quot;，就必须付 $99/年。这是唯一的硬缺口，没有替代品。</p>
+<p><strong>再说能绕的</strong>：macOS 的两个关卡是<strong>独立</strong>的——</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>关卡</th>
+<th>触发条件</th>
+<th>免费解法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>能不能<strong>运行</strong>（内核 AMFI）</td>
+<td>所有 arm64 可执行文件，无条件</td>
+<td><strong>ad-hoc 签名</strong>（<code>codesign --sign -</code>），Apple 官方确认够用</td>
+</tr>
+<tr>
+<td>能不能<strong>顺利打开</strong>（Gatekeeper）</td>
+<td><strong>仅当文件带 <code>com.apple.quarantine</code> 标记</strong></td>
+<td><strong>走不带标记的安装通道</strong>（curl / tar / unzip）</td>
+</tr>
+</tbody>
+</table></div>
+<p>Apple 开发者论坛的原话：</p>
+<blockquote class="quote"><p>Unix-y networking tools, like curl and scp, don't quarantine the files they download. Unix-y unarchiving tools, like tar and unzip, don't propagate quarantine to the unarchived files.</p>
+</blockquote>
+<p><strong>所以&quot;免费的原生 macOS 应用&quot;是成立的</strong>，代价是：用户不能用浏览器下载 <code>.dmg</code>，得跑一行命令（或者我们提供 <code>curl.exe</code> 式的脚本）。对一个面向开发者的工具来说，这个代价完全可以接受——<code>screpdb</code>、<code>omni-app</code> 都是这么做的。</p>
+<hr />
+<h2 id="3-真实项目借鉴清单" class="h-2"><a class="anchor" href="#3-真实项目借鉴清单" aria-label="本节链接">#</a>3. 真实项目借鉴清单</h2>
+<h3 id="31-直接抄作业的四个项目" class="h-3"><a class="anchor" href="#31-直接抄作业的四个项目" aria-label="本节链接">#</a>3.1 直接抄作业的四个项目</h3>
+<p><strong>① screpdb</strong>（Go，CLI + GUI 仪表盘）—— 分发部分写得最清楚，几乎可以直接当模板</p>
+<p>它同时提供四种通道，并在 README 里逐条说明各自会不会触发警告：</p>
+<ul>
+<li><code>scoop install screpdb</code> → <strong>完全无警告</strong></li>
+<li><code>brew install</code> 或 <code>curl | sh</code> → <strong>无 Gatekeeper 拦截</strong>，原文：<em>&quot;binaries fetched via curl/brew carry no quarantine flag, so they just run&quot;</em></li>
+<li>直接下载 <code>.exe</code> → 会弹 SmartScreen，README 明确写出&quot;更多信息 → 仍要运行&quot;</li>
+<li>直接下载 macOS 二进制 → 会触发 Gatekeeper，README 给出 <code>xattr -d com.apple.quarantine</code> 命令</li>
+</ul>
+<p><strong>值得我们抄的</strong>：</p>
+<ul>
+<li>一个 <code>install.sh</code> 同时覆盖 macOS 与 Linux（自动探测架构 → 校验 SHA256 → 落到 <code>~/.local/bin</code>）</li>
+<li>README 里明确说&quot;我们没买证书，这些警告不代表恶意&quot;——<strong>把话讲透反而增加信任</strong></li>
+<li>每个 Release 都发 <code>SHA256SUMS</code> 供用户校验（零成本，替代了签名的部分信任功能）</li>
+<li>明确提示&quot;不要直接 <code>curl | sh</code> 你没读过的脚本&quot;，并给出先下载再审计的用法</li>
+</ul>
+<p><strong>② AbioticEditor</strong>（.NET 桌面 + CLI）—— 把&quot;未签名&quot;当成正常状态来沟通</p>
+<ul>
+<li><code>scoop install</code> 无警告；直接下载 zip 需右键&quot;属性 → 解除锁定&quot;</li>
+<li>README 直白写：&quot;Windows builds are not code-signed (a certificate that clears those warnings costs money this free, fan-made tool doesn't spend)&quot;</li>
+<li>同时发 CLI 与桌面两个 scoop 包</li>
+</ul>
+<p><strong>③ Koinkat</strong>（Tauri + React）—— 与我们的技术栈最接近</p>
+<p>它的下载页把三条路径写得非常细，其中一条特别有用：</p>
+<blockquote class="quote"><p>The SmartScreen block is triggered by a &quot;downloaded from the internet&quot; marker that browsers attach to files. <strong>Windows' built-in <code>curl.exe</code> does not attach it</strong>, so an installer downloaded this way starts without the blue SmartScreen dialog.</p>
+</blockquote>
+<p>即：<strong>Windows 也有一条 <code>curl.exe</code> 通道</strong>，可以完全避开 SmartScreen，不需要跑包管理器。对我们这种&quot;用户可能不装 scoop&quot;的场景是个很好的兜底。</p>
+<p><strong>④ omni-app</strong>（Tauri）—— 给出了完整的 <code>install.sh</code> 形态</p>
+<div class="code-block has-lang"><span class="code-lang">bash</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="ch">#!/bin/bash</span>
+<span class="nb">set</span><span class="w"> </span>-e
+<span class="nv">ARCH</span><span class="o">=</span><span class="k">$(</span>uname<span class="w"> </span>-m<span class="k">)</span>
+<span class="k">case</span><span class="w"> </span><span class="nv">$ARCH</span><span class="w"> </span><span class="k">in</span>
+<span class="w">  </span>arm64<span class="o">)</span><span class="w"> </span><span class="nv">TARGET</span><span class="o">=</span><span class="s2">"aarch64-apple-darwin"</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">  </span>x86_64<span class="o">)</span><span class="w"> </span><span class="nv">TARGET</span><span class="o">=</span><span class="s2">"x86_64-apple-darwin"</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">  </span>*<span class="o">)</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Unsupported: </span><span class="nv">$ARCH</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="p">;;</span>
+<span class="k">esac</span>
+curl<span class="w"> </span>-fsSL<span class="w"> </span><span class="s2">"</span><span class="nv">$URL</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tar<span class="w"> </span>-xz<span class="w"> </span>-C<span class="w"> </span>/tmp
+mv<span class="w"> </span>/tmp/omni-app.app<span class="w"> </span>/Applications/
+</code></pre></div>
+<p>它的说明里有一句关键的经验之谈：<code>xattr -cr</code> 是<strong>冗余的安全网</strong>，因为&quot;curl 本来就不会设置隔离标记&quot;——加它只是为了防&quot;用户先用浏览器下载过、再跑脚本&quot;这种混合情况。</p>
+<h3 id="32-踩坑记录帮我们省下真实的时间" class="h-3"><a class="anchor" href="#32-踩坑记录帮我们省下真实的时间" aria-label="本节链接">#</a>3.2 踩坑记录（帮我们省下真实的时间）</h3>
+<p><strong>① <code>linker-signed only</code> 会被 macOS 15+ 直接 SIGKILL</strong>（openfang 项目 issue #109）</p>
+<p>这是一个<strong>必须写进 CI 的坑</strong>。Rust 在 arm64 上构建时，链接器会自动附加一个&quot;最小签名&quot;（<code>flags=adhoc,linker-signed</code>）。但<strong>较新的 macOS 会用 Apple System Policy 拒绝仅有链接器签名的二进制</strong>：</p>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>kernel: load code signature error 2 for file &quot;openfang&quot; (AppleSystemPolicy)
+ASP: Security policy would not allow process
+</code></pre></div>
+<p>进程被 <code>SIGKILL</code>（退出码 137），而且<strong>没有控制台输出、没有堆栈</strong>，极难排查。</p>
+<p><strong>修复</strong>：打包后显式执行 <code>codesign --force --sign - &lt;目标&gt;</code>，并在 CI 里加校验。这一个坑就值一整篇文档。</p>
+<p><strong>② winget <strong>不能</strong>保证无警告</strong>（winget-cli issue #703 + vim issue #319）</p>
+<p>这一点<strong>推翻了一个常见误解</strong>。很多文章说&quot;包管理器都能绕过 SmartScreen&quot;，但事实是：</p>
+<ul>
+<li>winget 官方维护者的回复明确表示：<strong>winget 会给下载的安装包设置 zone 信息</strong>（也就是 MOTW）</li>
+<li>vim 的 win32 安装包就真实发生过&quot;winget install 成功但什么都没发生&quot;——因为未签名的安装包被 SmartScreen 拦掉了</li>
+<li>最终 vim 的解法是：<strong>改用 SignPath 签名过的文件</strong>，并且在 winget manifest 里指向已签名的产物</li>
+</ul>
+<p><strong>结论：winget 的价值是&quot;被发现&quot;，不是&quot;无警告&quot;。</strong> 真正可靠的无警告通道是 <strong>Scoop（主动 unblock）</strong> 和 <strong><code>curl.exe</code>（不打标记）</strong>。</p>
+<p><strong>③ <code>ditto</code> 会传播隔离属性</strong></p>
+<p>macOS 的 <code>ditto</code> 会保留扩展属性，用它解压 <code>.zip</code> 会<strong>把隔离标记带进 <code>.app</code></strong>，导致用户双击报&quot;已损坏&quot;。必须用 <code>tar</code> / <code>unzip</code>（这两者不传播）。</p>
+<h3 id="33-完整流程文档可以直接照着做" class="h-3"><a class="anchor" href="#33-完整流程文档可以直接照着做" aria-label="本节链接">#</a>3.3 完整流程文档（可以直接照着做）</h3>
+<p><strong>① Trial Submission Studio 的 SignPath 接入文档</strong> —— 把从申请到 CI 集成的每一步都写全了，包括需要配置的 4 个 GitHub Secrets（<code>SIGNPATH_API_TOKEN</code> / <code>SIGNPATH_ORGANIZATION_ID</code> / <code>SIGNPATH_PROJECT_SLUG</code> / <code>SIGNPATH_SIGNING_POLICY_SLUG</code>），以及常见报错的排查方法。</p>
+<p><strong>② agentty 的三种 Windows 签名方案对比</strong> —— 用一张表把&quot;免费不签名 / 付费 PFX / Azure 云签名&quot;三条路的成本和适用场景列清楚，其中&quot;Option A（免费，不签名）：通过 winget / Scoop 分发&quot;被列为 CLI 工具的<strong>首选</strong>。</p>
+<p><strong>③ Tauri 官方文档</strong> —— <code>distribute/sign/macos</code> 明确支持 ad-hoc 签名，原话就是*&quot;useful on ARM devices, where code-signing is required for all apps from the Internet&quot;*；<code>plugin/updater</code> 说明了静态 <code>latest.json</code> 的完整格式。</p>
+<hr />
+<h2 id="4-我们的零成本流水线端到端" class="h-2"><a class="anchor" href="#4-我们的零成本流水线端到端" aria-label="本节链接">#</a>4. 我们的零成本流水线（端到端）</h2>
+<p>从一次 <code>git tag</code> 到用户在三个平台开机使用，全链路零成本：</p>
+<div class="table-wrap"><table>
+<thead class="num">
+<tr>
+<th>步骤</th>
+<th>做什么</th>
+<th class="num">成本</th>
+<th>需要注册吗</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="num">1</td>
+<td>提交 tag → 触发 <code>release.yml</code></td>
+<td class="num">0</td>
+<td>否</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>GitHub Actions 三平台矩阵构建（含 macOS runner）</td>
+<td class="num"><strong>0</strong>（公共仓库无限免费）</td>
+<td>否</td>
+</tr>
+<tr>
+<td class="num">3</td>
+<td>macOS：<code>codesign --force --deep --sign -</code> + <code>codesign -dvvv</code> 校验</td>
+<td class="num">0</td>
+<td>否</td>
+</tr>
+<tr>
+<td class="num">4</td>
+<td>Tauri 生成 <code>latest.json</code> + <code>.sig</code>（minisign 私钥在仓库 Secret 里）</td>
+<td class="num">0</td>
+<td>否</td>
+</tr>
+<tr>
+<td class="num">5</td>
+<td>上传全部产物到 GitHub Release</td>
+<td class="num">0</td>
+<td>否</td>
+</tr>
+<tr>
+<td class="num">6</td>
+<td>更新 scoop manifest（提交到自建 bucket 仓库）</td>
+<td class="num">0</td>
+<td>否</td>
+</tr>
+<tr>
+<td class="num">7</td>
+<td>更新 <code>install.sh</code> 里的版本号与校验和</td>
+<td class="num">0</td>
+<td>否</td>
+</tr>
+<tr>
+<td class="num">8</td>
+<td>用户 <code>scoop install markdownbuddy</code> / <code>curl | sh</code></td>
+<td class="num">0</td>
+<td>否</td>
+</tr>
+<tr>
+<td class="num">9</td>
+<td>应用内静默检查 <code>latest.json</code> → 下载 → minisign 校验 → 替换自身</td>
+<td class="num">0</td>
+<td>否</td>
+</tr>
+<tr>
+<td class="num">10</td>
+<td>文档站随 main 分支自动部署到 GitHub Pages</td>
+<td class="num">0</td>
+<td>否</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>整条链路上没有任何一个环节需要付费或注册商业服务。</strong></p>
+<h3 id="41-产物矩阵" class="h-3"><a class="anchor" href="#41-产物矩阵" aria-label="本节链接">#</a>4.1 产物矩阵</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>平台</th>
+<th>主通道产物</th>
+<th>辅助通道产物</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows</td>
+<td><code>MarkdownBuddy_x.y.z_x64-setup.exe</code>（Scoop 指向它）</td>
+<td>同一个 exe（浏览器直下，需&quot;仍要运行&quot;）</td>
+</tr>
+<tr>
+<td>Windows（企业）</td>
+<td><code>MarkdownBuddy_x.y.z_x64_en-US.msi</code></td>
+<td>同上</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><code>MarkdownBuddy_x.y.z_{arch}.tar.gz</code> + <code>install.sh</code></td>
+<td><code>.dmg</code>（需签名才友好，暂不主推）</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>.deb</code> / <code>.rpm</code> / <code>.AppImage</code></td>
+<td>同左</td>
+</tr>
+<tr>
+<td>全部</td>
+<td><code>SHA256SUMS</code> + <code>latest.json</code> + <code>*.sig</code></td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout callout-tip"><div class="callout-label">提示</div><blockquote><p>💡 <strong><code>SHA256SUMS</code> 是零成本的信任替代品。</strong> 没有代码签名时，用&quot;可校验的哈希 + 全公开的 CI 日志&quot;来建立可信度，这是所有未签名开源项目的共同做法。screpdb、AbioticEditor 都这么做。</p>
+</blockquote>
+<hr />
+<h2 id="5-成本清单一分钱不花能拿到什么" class="h-2"><a class="anchor" href="#5-成本清单一分钱不花能拿到什么" aria-label="本节链接">#</a>5. 成本清单：一分钱不花能拿到什么</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>能力</th>
+<th>免费能拿到吗</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>三平台原生应用（窗口 / 菜单栏 / 文件关联 / Dock / Spotlight）</td>
+<td>✅</td>
+<td>与签名完全无关</td>
+</tr>
+<tr>
+<td>三平台 CI 构建（含昂贵的 macOS runner）</td>
+<td>✅</td>
+<td>公共仓库无限免费</td>
+</tr>
+<tr>
+<td>Windows 用户零警告安装</td>
+<td>✅</td>
+<td>走 Scoop 或 <code>curl.exe</code></td>
+</tr>
+<tr>
+<td>macOS 用户零警告启动</td>
+<td>✅</td>
+<td>ad-hoc 签名 + 无标记通道</td>
+</tr>
+<tr>
+<td>应用内自动更新</td>
+<td>✅</td>
+<td>Tauri Updater + minisign，无需服务器</td>
+</tr>
+<tr>
+<td>文档站、讨论区、Issue 追踪</td>
+<td>✅</td>
+<td>GitHub 全家桶</td>
+</tr>
+<tr>
+<td>Windows 受信任发布者名</td>
+<td>⚠️</td>
+<td>SignPath Foundation，<strong>免费但要申请</strong></td>
+</tr>
+<tr>
+<td>macOS <code>Developer ID</code> 受信任身份公证</td>
+<td>❌</td>
+<td><strong>只有 $99/年，无免费替代</strong></td>
+</tr>
+<tr>
+<td>上架官方 Homebrew cask / App Store / Microsoft Store</td>
+<td>❌</td>
+<td>需要付费账号</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>结论：除了&quot;macOS 公证身份&quot;和&quot;上架官方商店&quot;这两件事，别的一切都可以零成本拿到。</strong></p>
+<p>而且这两件事<strong>都不是必需的</strong>：</p>
+<ul>
+<li>macOS 侧用 <code>install.sh</code> 通道就能覆盖绝大多数用户（我们面向的是会用命令行的人）</li>
+<li>商店上架对一个开源生产力工具来说，不是冷启动的关键路径</li>
+</ul>
+<hr />
+<h2 id="6-仅剩的两个要注册的地方" class="h-2"><a class="anchor" href="#6-仅剩的两个要注册的地方" aria-label="本节链接">#</a>6. 仅剩的两个&quot;要注册&quot;的地方</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项</th>
+<th>能否避免</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GitHub 账号</strong></td>
+<td>❌ 不可避免</td>
+<td>也可以换 Codeberg（同样免费），但生态与 Actions 免费额度远不如 GitHub</td>
+</tr>
+<tr>
+<td><strong>SignPath Foundation 申请</strong></td>
+<td>✅ <strong>可以完全跳过</strong></td>
+<td>跳过的代价只是 Windows 发布者显示&quot;未知&quot;，走 Scoop 通道时用户根本看不到这个界面</td>
+</tr>
+</tbody>
+</table></div>
+<p>如果连 SignPath 也不想申请，方案依然完整成立——这正好符合&quot;先零成本首发，再按需升级&quot;的节奏。</p>
+<hr />
+<h2 id="7-需要回改实施方案的两处" class="h-2"><a class="anchor" href="#7-需要回改实施方案的两处" aria-label="本节链接">#</a>7. 需要回改《实施方案》的两处</h2>
+<p>本文调研过程中发现《02-实施方案》有两处需要修正：</p>
+<div class="table-wrap"><table>
+<thead class="num">
+<tr>
+<th>#</th>
+<th>原表述</th>
+<th>更正</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="num">1</td>
+<td>&quot;<code>scoop</code> 安装时会主动 unblock；<strong><code>winget</code> 亦不触发警告</strong>&quot;</td>
+<td><strong>winget 不能保证无警告</strong>——winget 会给安装包设置 zone 信息（MOTW），未签名时仍可能被 SmartScreen 拦（见 vim issue #319）。winget 的定位应改为&quot;<strong>发现入口</strong>&quot;，不作为无警告通道</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>&quot;M4 提交 SignPath Foundation 申请&quot;</td>
+<td>SignPath 要求项目<strong>已经发布过</strong>，因此必须<strong>先发一个未签名版本</strong>再申请。时间点应改为&quot;<strong>首发之后</strong>&quot;，并明确这不是阻塞项</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="8-参考来源" class="h-2"><a class="anchor" href="#8-参考来源" aria-label="本节链接">#</a>8. 参考来源</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>主题</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>macOS 隔离标记机制</td>
+<td>Apple Developer Forums, <em>Gatekeeper</em></td>
+</tr>
+<tr>
+<td>arm64 签名要求 / ad-hoc 够用</td>
+<td>Apple, <em>macOS Big Sur 11.0.1 Universal Apps Release Notes</em></td>
+</tr>
+<tr>
+<td>Tauri ad-hoc 签名</td>
+<td>Tauri Docs, <em>macOS Code Signing</em></td>
+</tr>
+<tr>
+<td>Tauri 更新与 minisign</td>
+<td>Tauri Docs, <em>Updater</em></td>
+</tr>
+<tr>
+<td><code>linker-signed</code> 被 ASP 拒绝</td>
+<td>openfang issue #109</td>
+</tr>
+<tr>
+<td>SignPath 免费 OSS 政策与条款</td>
+<td><a href="http://signpath.org" target="_blank" rel="noopener noreferrer" class="external">signpath.org</a> / <a href="http://signpath.org/terms.html" target="_blank" rel="noopener noreferrer" class="external">signpath.org/terms.html</a></td>
+</tr>
+<tr>
+<td>SignPath 完整接入流程</td>
+<td>Trial Submission Studio Docs, <em>Windows Code Signing</em></td>
+</tr>
+<tr>
+<td>winget 的 MOTW 行为</td>
+<td>winget-cli issue #703；vim-win32-installer issue #319</td>
+</tr>
+<tr>
+<td>Scoop / curl 分发实践</td>
+<td>screpdb README；AbioticEditor README；Koinkat 下载页；omni-app <a href="http://install.sh" target="_blank" rel="noopener noreferrer" class="external">install.sh</a></td>
+</tr>
+<tr>
+<td>GitHub Actions 公共仓库免费</td>
+<td>GitHub Changelog, <em>Update to GitHub Actions pricing</em>（2025-12-16）</td>
+</tr>
+<tr>
+<td>Homebrew 5.0 政策变化</td>
+<td><a href="http://brew.sh" target="_blank" rel="noopener noreferrer" class="external">brew.sh</a>, <em>Homebrew 5.0.0</em>；Homebrew/brew issue #20755</td>
+</tr>
+<tr>
+<td>winget manifest 提交</td>
+<td>Microsoft Learn, <em>Submit your manifest to the repository</em></td>
+</tr>
+</tbody>
+</table></div>
+
+    </article>
+  </main>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var SANS = getComputedStyle(document.body).fontFamily;
+
+  /* 主题：跟随系统 + 手动覆盖 + 本地记忆 */
+  var saved = null;
+  try { saved = localStorage.getItem('mbb-theme'); } catch (e) {}
+  var prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+  root.setAttribute('data-theme', saved || (prefersLight ? 'light' : 'dark'));
+
+  document.getElementById('btn-theme').addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('mbb-theme', next); } catch (e) {}
+  });
+
+  /* 字号调节：写进 CSS 变量，比例全站联动 */
+  var scale = 1;
+  try { scale = parseFloat(localStorage.getItem('mbb-scale')) || 1; } catch (e) {}
+  function applyScale() {
+    root.style.setProperty('--fs-base', (1 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-sm', (0.875 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-xs', (0.75 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h4', (1.25 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h3', (1.5 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h2', (1.8 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h1', (2.2 * scale).toFixed(3) + 'rem');
+    try { localStorage.setItem('mbb-scale', scale); } catch (e) {}
+  }
+  applyScale();
+  document.getElementById('btn-font-inc').addEventListener('click', function () {
+    scale = Math.min(1.6, scale + 0.08); applyScale();
+  });
+  document.getElementById('btn-font-dec').addEventListener('click', function () {
+    scale = Math.max(0.8, scale - 0.08); applyScale();
+  });
+  document.getElementById('btn-top').addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* 阅读进度 */
+  var bar = document.getElementById('progress');
+  function onScroll() {
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = (h > 0 ? Math.min(100, (window.scrollY / h) * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* 目录滚动高亮（scroll spy）*/
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc-link'));
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('data-target')] = a; });
+  var heads = Array.prototype.slice.call(
+    document.querySelectorAll('.page h2, .page h3, .page h4')
+  );
+
+  if ('IntersectionObserver' in window && heads.length) {
+    var visible = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { visible[en.target.id] = en.isIntersecting; });
+      for (var i = 0; i < heads.length; i++) {
+        var id = heads[i].id;
+        if (visible[id]) {
+          links.forEach(function (a) { a.classList.remove('active'); });
+          if (byId[id]) {
+            byId[id].classList.add('active');
+            var r = byId[id].getBoundingClientRect();
+            if (r.top < 60 || r.bottom > window.innerHeight - 40) {
+              byId[id].scrollIntoView({ block: 'nearest' });
+            }
+          }
+          break;
+        }
+      }
+    }, { rootMargin: '0px 0px -75% 0px', threshold: 0 });
+    heads.forEach(function (h) { io.observe(h); });
+  }
+
+  /* 复制代码 */
+  document.querySelectorAll('.code-block').forEach(function (box) {
+    var btn = box.querySelector('.code-copy');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var code = box.querySelector('code').innerText;
+      var done = function () {
+        var old = btn.textContent;
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = old; }, 1200);
+      };
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(code).then(done, done);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = code; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta); done();
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

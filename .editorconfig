@@ -1,0 +1,26 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Rust 惯例是 4 空格
+[*.rs]
+indent_size = 4
+
+[*.{toml,lock}]
+indent_size = 4
+
+# Markdown 里的行尾双空格是"硬换行"，不能裁
+[*.md]
+trim_trailing_whitespace = false
+
+# 我们的测试语料里必须能放 CRLF / BOM，禁止 Git 做换行归一化。
+# 语料目前是测试运行时生成的（见 crates/md-fs/tests/roundtrip.rs），
+# 一旦改为落盘文件，这些规则就是必需的前提。
+[*.{md,markdown,txt}]
+end_of_line = unset

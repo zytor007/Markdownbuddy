@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: MarkdownBuddy.MarkdownBuddy
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: MarkdownBuddy
+PublisherUrl: https://github.com/markdownbuddy/markdownbuddy
+PublisherSupportUrl: https://github.com/markdownbuddy/markdownbuddy/issues
+PackageName: MarkdownBuddy
+PackageUrl: https://github.com/markdownbuddy/markdownbuddy
+License: MIT OR Apache-2.0
+LicenseUrl: https://github.com/markdownbuddy/markdownbuddy/blob/main/LICENSE-MIT
+Copyright: Copyright (c) MarkdownBuddy contributors
+ShortDescription: A Markdown reader and editor with first-class tables and diagrams.
+Description: >-
+  MarkdownBuddy is a desktop Markdown reader and editor built around one idea:
+  the reason Markdown tables and diagrams look bad everywhere is a dimensional
+  mismatch, not a CSS problem. Markdown is a linear text stream while tables and
+  diagrams are two-dimensional structures. MarkdownBuddy treats them as such -
+  tables become sortable data grids that never change the file on disk, and
+  diagrams render across Mermaid, D2 and data-chart engines under a single
+  viewer. The original Markdown stays the single source of truth: every byte is
+  written back exactly as it was read.
+Moniker: markdownbuddy
+Tags:
+- markdown
+- editor
+- reader
+- mermaid
+- diagrams
+- tables
+- katex
+- typst
+- open-source
+ReleaseNotesUrl: https://github.com/markdownbuddy/markdownbuddy/releases/tag/v0.1.0
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

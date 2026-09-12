@@ -1,0 +1,26 @@
+MarkdownBuddy 采用双许可，你可以任选其一：
+
+  * MIT 许可证          —— 见 LICENSE-MIT
+  * Apache 许可证 2.0    —— 见 LICENSE-APACHE
+
+Copyright 2026 MarkdownBuddy contributors
+
+--------------------------------------------------------------------------------
+
+为什么是"任选其一"而不是"两个都要"
+
+MIT 更短、更容易被下游接受（很多公司只要看到 MIT 就放行）；Apache-2.0 多一条
+专利授权条款，对担心专利风险的使用方更友好。Rust 生态里这两者并列是惯例，
+本项目的依赖树也全部落在这个范围内（见 docs/02-实施方案.md §8 的许可证清单）。
+
+开发者按自己的合规要求二选一即可，不需要同时满足两份条款。
+
+--------------------------------------------------------------------------------
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the respective License
+for the specific language governing permissions and limitations under the
+License.
+
+本文件只是许可选择的说明，条款本身以 LICENSE-MIT 与 LICENSE-APACHE 为准。

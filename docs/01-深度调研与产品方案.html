@@ -1,0 +1,2777 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown 阅读编辑器 · 深度调研与产品方案</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   设计令牌 · Design Tokens
+   对应方案 4.2 节。所有数值都是可配置的一等公民。
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  /* 字体族：西文必须在中文之前 —— 否则英文会用中文字体渲染 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter,
+               "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC",
+               sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas,
+               "Liberation Mono", monospace;
+  --font-serif: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC",
+                Georgia, serif;
+
+  /* 度量系统 · 1.25 倍等差数列 */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-h4: 1.25rem;
+  --fs-h3: 1.5rem;
+  --fs-h2: 1.8rem;
+  --fs-h1: 2.2rem;
+
+  /* 行高 · 按语种分档 */
+  --lh-tight: 1.3;
+  --lh-snug: 1.5;
+  --lh-base: 1.75;      /* ★ 中文正文核心参数 */
+  --lh-loose: 1.9;
+
+  /* 字距 */
+  --ls-tight: -0.015em;
+  --ls-normal: 0;
+  --ls-wide: 0.05em;
+
+  /* 间距 */
+  --sp-paragraph: 0.9em;
+  --sp-block: 1.6rem;
+
+  /* 排版容器 · 中文单行约 42 字（含内边距后实际文本宽约 672px）*/
+  --measure: 46rem;
+  --rail: 16.5rem;
+
+  --radius: 5px;
+  --dur: 180ms;
+}
+
+html[data-theme="dark"] {
+  --bg: #16171a;
+  --bg-rail: #121316;
+  --bg-elev: #1c1e22;
+  --bg-code: #1a1c20;
+  --fg: #e6e4e0;
+  --fg-soft: #a8a5a0;
+  --fg-faint: #6f6c68;
+  --line: #2a2d33;
+  --line-soft: #22252a;
+  --accent: #a78bfa;
+  --accent-soft: #2a2440;
+  --warn: #fbbf24;
+  --ok: #4ade80;
+  --bad: #f87171;
+  --sel: #3a3358;
+}
+
+html[data-theme="light"] {
+  --bg: #fbfaf7;
+  --bg-rail: #f5f3ef;
+  --bg-elev: #ffffff;
+  --bg-code: #f5f4f0;
+  --fg: #1f2023;
+  --fg-soft: #5c5a56;
+  --fg-faint: #8e8b86;
+  --line: #e5e2db;
+  --line-soft: #eeebe5;
+  --accent: #6d28d9;
+  --accent-soft: #f1ecfd;
+  --warn: #b45309;
+  --ok: #15803d;
+  --bad: #b91c1c;
+  --sel: #ddd4f7;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  /* 中英混排三件套 */
+  font-feature-settings: "palt" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: break-word;
+  line-break: strict;
+  hanging-punctuation: first allow-end;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+
+::selection { background: var(--sel); }
+
+/* ── 阅读进度条 ─────────────────────────────────────────────── */
+#progress {
+  position: fixed; inset: 0 auto auto 0;
+  height: 2px; width: 0;
+  background: var(--accent);
+  z-index: 100;
+  transition: width 80ms linear;
+}
+
+/* ── 布局 ───────────────────────────────────────────────────── */
+.shell { display: flex; align-items: flex-start; }
+
+/* ── 侧栏 ───────────────────────────────────────────────────── */
+.rail {
+  position: sticky; top: 0;
+  flex: 0 0 var(--rail);
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1.6rem 1rem 3rem 1.4rem;
+  background: var(--bg-rail);
+  border-right: 1px solid var(--line-soft);
+  scrollbar-width: thin;
+}
+.rail::-webkit-scrollbar { width: 5px; }
+.rail::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+.rail-brand {
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  margin: 0 0 1.1rem 0.35rem;
+  font-weight: 600;
+}
+.rail-nav { display: flex; flex-direction: column; gap: 1px; }
+
+.toc-link {
+  display: block;
+  padding: 0.3rem 0.5rem 0.3rem 0.6rem;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--fg-soft);
+  text-decoration: none;
+  border-bottom: 0;          /* 覆盖全局 a 的下边框，否则目录会带下划线 */
+  border-left: 2px solid transparent;
+  border-radius: 0 3px 3px 0;
+  text-wrap: pretty;
+  transition: color var(--dur), background var(--dur), border-color var(--dur);
+}
+.toc-link:hover { color: var(--fg); background: var(--bg-elev); }
+.toc-link.lvl-0 { font-weight: 600; color: var(--fg); margin-top: 0.55rem; }
+.toc-link.lvl-0:first-child { margin-top: 0; }
+.toc-link.lvl-1 { padding-left: 1.15rem; }
+.toc-link.lvl-2 { padding-left: 1.8rem; font-size: var(--fs-xs); color: var(--fg-faint); }
+.toc-link.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.rail-meta {
+  margin-top: 1.8rem;
+  padding: 0.8rem 0.6rem 0 0.6rem;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  line-height: 1.9;
+}
+.rail-meta b { color: var(--fg-soft); font-weight: 600; }
+
+/* ── 正文区 ─────────────────────────────────────────────────── */
+.main { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; }
+.page {
+  width: 100%;
+  max-width: var(--measure);
+  padding: 4.5rem 2rem 8rem;
+  margin: 0 auto;
+}
+
+/* ── 顶部工具条 ─────────────────────────────────────────────── */
+.tools {
+  position: fixed; top: 1rem; right: 1.2rem;
+  display: flex; gap: 0.4rem; z-index: 90;
+}
+.tools button {
+  font: inherit; font-size: var(--fs-xs);
+  padding: 0.35rem 0.7rem;
+  color: var(--fg-soft);
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: color var(--dur), border-color var(--dur);
+}
+.tools button:hover { color: var(--fg); border-color: var(--fg-faint); }
+
+/* ══════════ 排版核心 ══════════ */
+
+.page > h1:first-of-type,
+h1.h-1 {
+  font-size: var(--fs-h1);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+  text-wrap: balance;   /* 防止标题末行只剩一两个字 */
+}
+
+h1, h2, h3, h4 {
+  font-weight: 650;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+  scroll-margin-top: 2rem;
+  position: relative;
+  text-wrap: balance;
+}
+
+h2.h-2 {
+  font-size: var(--fs-h2);
+  margin: 3.4rem 0 1rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--line-soft);
+}
+h3.h-3 {
+  font-size: var(--fs-h3);
+  margin: 2.4rem 0 0.8rem;
+}
+h4.h-4 {
+  font-size: var(--fs-h4);
+  margin: 1.8rem 0 0.6rem;
+  color: var(--fg-soft);
+}
+
+/* 标题锚点：hover 时浮现，不占视觉重量 */
+h2:hover .anchor, h3:hover .anchor, h4:hover .anchor { opacity: 1; }
+.anchor {
+  position: absolute; left: -1.1rem; top: 0.15em;
+  opacity: 0; color: var(--fg-faint); text-decoration: none;
+  font-weight: 400; font-size: 0.8em;
+  transition: opacity var(--dur);
+}
+
+p { margin: 0 0 var(--sp-paragraph); text-wrap: pretty; }
+
+strong { font-weight: 650; color: var(--fg); }
+em { font-style: italic; color: var(--fg-soft); }
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: border-color var(--dur);
+}
+a:hover { border-bottom-color: var(--accent); }
+a.external::after {
+  content: "↗";
+  font-size: 0.75em;
+  margin-left: 0.12em;
+  opacity: 0.55;
+}
+
+/* ── 列表 ───────────────────────────────────────────────────── */
+ul, ol { margin: 0 0 var(--sp-paragraph); padding-left: 1.5rem; }
+li { margin-bottom: 0.35rem; }
+li > ul, li > ol { margin-top: 0.35rem; margin-bottom: 0; }
+li::marker { color: var(--fg-faint); }
+
+/* 任务列表 */
+.contains-task-list { list-style: none; padding-left: 0.2rem; }
+.task-list-item { display: flex; align-items: flex-start; gap: 0.55rem; }
+.task-list-item input {
+  margin-top: 0.5em; accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+
+/* ── 引用 / Callout ─────────────────────────────────────────── */
+blockquote {
+  margin: var(--sp-block) 0;
+  padding: 0.1rem 0 0.1rem 1.1rem;
+  border-left: 3px solid var(--line);
+  color: var(--fg-soft);
+}
+blockquote p:last-child { margin-bottom: 0; }
+
+.callout {
+  margin: var(--sp-block) 0;
+  padding: 0.9rem 1.1rem 0.9rem 1.1rem;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.callout blockquote {
+  margin: 0; padding: 0; border: 0; color: var(--fg);
+}
+.callout-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+}
+.callout-warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.callout-warn .callout-label { color: var(--warn); }
+.callout-ok { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 7%, transparent); }
+.callout-ok .callout-label { color: var(--ok); }
+.callout-bad { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad) 7%, transparent); }
+.callout-bad .callout-label { color: var(--bad); }
+.callout-tip { border-left-color: var(--accent); }
+
+/* ── 代码 ───────────────────────────────────────────────────── */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--bg-code);
+  padding: 0.12em 0.36em;
+  border-radius: 3px;
+  color: color-mix(in srgb, var(--accent) 78%, var(--fg));
+}
+
+.code-block {
+  position: relative;
+  margin: var(--sp-block) 0;
+  background: var(--bg-code);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.code-block pre {
+  margin: 0;
+  padding: 1.15rem 1.2rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.code-block pre::-webkit-scrollbar { height: 7px; }
+.code-block pre::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+.code-block code {
+  background: none; padding: 0; color: var(--fg);
+  font-size: var(--fs-sm); line-height: 1.65;
+  white-space: pre;
+}
+.code-block.has-lang pre { padding-top: 2.1rem; }
+
+.code-lang {
+  position: absolute; top: 0; left: 0;
+  padding: 0.32rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
+  border-bottom-right-radius: var(--radius);
+  pointer-events: none;
+}
+.code-copy {
+  position: absolute; top: 0.32rem; right: 0.5rem;
+  font: inherit; font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  background: transparent; border: 1px solid transparent;
+  border-radius: 3px; padding: 0.16rem 0.45rem;
+  cursor: pointer; opacity: 0;
+  transition: opacity var(--dur), color var(--dur);
+}
+.code-block:hover .code-copy { opacity: 1; }
+.code-copy:hover { color: var(--fg); border-color: var(--line); }
+
+/* ── 表格（核心差异点）──────────────────────────────────────── */
+.table-wrap {
+  margin: var(--sp-block) 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+.table-wrap::-webkit-scrollbar { height: 8px; }
+.table-wrap::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: color-mix(in srgb, var(--bg-elev) 92%, var(--fg) 0%);
+  backdrop-filter: blur(6px);
+  text-align: left;
+  font-weight: 650;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  color: var(--fg-soft);
+  text-transform: none;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 0.62rem 0.9rem;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+
+/* 数字列：右对齐 + 等宽数字（比较数字时的关键） */
+th.num, td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+thead th.num { text-align: right; }
+
+/* 首列略加重，作为行标识 */
+tbody td:first-child { color: var(--fg); font-weight: 500; }
+
+/* ── 分割线 ─────────────────────────────────────────────────── */
+hr {
+  border: 0;
+  height: 1px;
+  background: var(--line-soft);
+  margin: 3rem 0;
+}
+
+/* ── 图片 ───────────────────────────────────────────────────── */
+img { max-width: 100%; height: auto; border-radius: var(--radius); display: block; margin: 0 auto; }
+
+/* ── 脚注 ───────────────────────────────────────────────────── */
+.footnotes {
+  margin-top: 3rem; padding-top: 1.2rem;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-sm);
+  color: var(--fg-soft);
+}
+.footnotes ol { padding-left: 1.2rem; }
+
+/* ── Pygments 高亮（按主题换色）─────────────────────────────── */
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+html[data-theme="dark"] .hl { color: #d8d4cf; }
+html[data-theme="dark"] .hl .k, html[data-theme="dark"] .hl .kd, html[data-theme="dark"] .hl .kn, html[data-theme="dark"] .hl .kc { color: #c4a7f7; }
+html[data-theme="dark"] .hl .s, html[data-theme="dark"] .hl .s1, html[data-theme="dark"] .hl .s2, html[data-theme="dark"] .hl .sb { color: #9dd6a8; }
+html[data-theme="dark"] .hl .c, html[data-theme="dark"] .hl .c1, html[data-theme="dark"] .hl .cm { color: #6f6c68; font-style: italic; }
+html[data-theme="dark"] .hl .n, html[data-theme="dark"] .hl .nv { color: #e6e4e0; }
+html[data-theme="dark"] .hl .mi, html[data-theme="dark"] .hl .mf { color: #f0b47f; }
+html[data-theme="dark"] .hl .na, html[data-theme="dark"] .hl .nb, html[data-theme="dark"] .hl .nc { color: #7fd3e0; }
+html[data-theme="dark"] .hl .o, html[data-theme="dark"] .hl .p { color: #a8a5a0; }
+html[data-theme="light"] .hl .k, html[data-theme="light"] .hl .kd, html[data-theme="light"] .hl .kn, html[data-theme="light"] .hl .kc { color: #6d28d9; }
+html[data-theme="light"] .hl .s, html[data-theme="light"] .hl .s1, html[data-theme="light"] .hl .s2, html[data-theme="light"] .hl .sb { color: #15803d; }
+html[data-theme="light"] .hl .c, html[data-theme="light"] .hl .c1, html[data-theme="light"] .hl .cm { color: #9a968f; font-style: italic; }
+html[data-theme="light"] .hl .na, html[data-theme="light"] .hl .nb, html[data-theme="light"] .hl .nc { color: #0e7490; }
+html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45309; }
+
+/* ── 响应式 ─────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .rail { display: none; }
+  .page { padding: 3rem 1.15rem 6rem; }
+  :root { --measure: 100%; --lh-base: 1.75; }
+  .tools { top: 0.6rem; right: 0.6rem; }
+}
+
+/* ── 打印 / 导出 PDF ────────────────────────────────────────── */
+@media print {
+  .rail, .tools, #progress, .code-copy { display: none !important; }
+  html { background: #fff; }
+  body { background: #fff; color: #000; font-size: 11pt; --lh-base: 1.7; }
+  .page { padding: 0; max-width: 100%; }
+  .table-wrap, .code-block { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  tr { break-inside: avoid; }
+  a { color: #000; border-bottom: 0; }
+}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+
+<div class="tools">
+  <button id="btn-font-dec" title="减小字号" aria-label="减小字号">A−</button>
+  <button id="btn-font-inc" title="增大字号" aria-label="增大字号">A＋</button>
+  <button id="btn-theme" title="切换主题" aria-label="切换主题">◐</button>
+  <button id="btn-top" title="回到顶部" aria-label="回到顶部">↑</button>
+</div>
+
+<div class="shell">
+  <aside class="rail">
+    <p class="rail-brand">目录</p>
+    <nav class="rail-nav">
+<a class="toc-link lvl-1" href="#0-结论先行tldr" data-target="0-结论先行tldr">0. 结论先行（TL;DR）</a>
+<a class="toc-link lvl-1" href="#1-问题定义回到第一性原理" data-target="1-问题定义回到第一性原理">1. 问题定义：回到第一性原理</a>
+<a class="toc-link lvl-2" href="#11-用户的原话翻译成工程语言" data-target="11-用户的原话翻译成工程语言">1.1 用户的原话，翻译成工程语言</a>
+<a class="toc-link lvl-2" href="#12-第一性原理拆解一个阅读器到底是什么" data-target="12-第一性原理拆解一个阅读器到底是什么">1.2 第一性原理拆解：一个阅读器到底是什么？</a>
+<a class="toc-link lvl-2" href="#13-为什么表格和图是重灾区" data-target="13-为什么表格和图是重灾区">1.3 为什么&quot;表格&quot;和&quot;图&quot;是重灾区</a>
+<a class="toc-link lvl-2" href="#14-阅读的物理约束可量化不可违背" data-target="14-阅读的物理约束可量化不可违背">1.4 阅读的物理约束（可量化，不可违背）</a>
+<a class="toc-link lvl-1" href="#2-竞品与开源项目调研" data-target="2-竞品与开源项目调研">2. 竞品与开源项目调研</a>
+<a class="toc-link lvl-2" href="#21-markviewer-深度拆解用户点名" data-target="21-markviewer-深度拆解用户点名">2.1 MarkViewer 深度拆解（用户点名）</a>
+<a class="toc-link lvl-2" href="#22-桌面编辑器阵营对比" data-target="22-桌面编辑器阵营对比">2.2 桌面编辑器阵营对比</a>
+<a class="toc-link lvl-2" href="#23-真正值得抄的四个渲染内核" data-target="23-真正值得抄的四个渲染内核">2.3 真正值得&quot;抄&quot;的：四个渲染内核</a>
+<a class="toc-link lvl-3" href="#①-obsidian-live-preview行内实时渲染的工业级范本" data-target="①-obsidian-live-preview行内实时渲染的工业级范本">① Obsidian Live Preview（行内实时渲染的工业级范本）</a>
+<a class="toc-link lvl-3" href="#②-marktext-muya块级文档模型" data-target="②-marktext-muya块级文档模型">② MarkText / muya（块级文档模型）</a>
+<a class="toc-link lvl-3" href="#③-atomic-editorcm6-装饰派的最佳工程实践" data-target="③-atomic-editorcm6-装饰派的最佳工程实践">③ Atomic Editor（CM6 装饰派的最佳工程实践）</a>
+<a class="toc-link lvl-3" href="#④-markstream-vue长文档流式渲染的性能答案" data-target="④-markstream-vue长文档流式渲染的性能答案">④ markstream-vue（长文档/流式渲染的性能答案）</a>
+<a class="toc-link lvl-3" href="#⑤-表格与图可直接复用的开源方案池" data-target="⑤-表格与图可直接复用的开源方案池">⑤ 表格与图：可直接复用的开源方案池</a>
+<a class="toc-link lvl-2" href="#24-调研总结市场空白定位图" data-target="24-调研总结市场空白定位图">2.4 调研总结：市场空白定位图</a>
+<a class="toc-link lvl-1" href="#3-技术选型调研" data-target="3-技术选型调研">3. 技术选型调研</a>
+<a class="toc-link lvl-2" href="#31-应用外壳tauri-2-vs-electron" data-target="31-应用外壳tauri-2-vs-electron">3.1 应用外壳：Tauri 2 vs Electron</a>
+<a class="toc-link lvl-2" href="#32-编辑内核三条路线的架构之争" data-target="32-编辑内核三条路线的架构之争">3.2 编辑内核：三条路线的架构之争</a>
+<a class="toc-link lvl-2" href="#33-markdown-解析器数据说话" data-target="33-markdown-解析器数据说话">3.3 Markdown 解析器：数据说话</a>
+<a class="toc-link lvl-2" href="#34-表格从能看到能算" data-target="34-表格从能看到能算">3.4 表格：从&quot;能看&quot;到&quot;能算&quot;</a>
+<a class="toc-link lvl-2" href="#35-图渲染引擎与性能" data-target="35-图渲染引擎与性能">3.5 图：渲染引擎与性能</a>
+<a class="toc-link lvl-2" href="#36-代码高亮shiki-vs-prism-vs-highlightjs" data-target="36-代码高亮shiki-vs-prism-vs-highlightjs">3.6 代码高亮：Shiki vs Prism vs highlight.js</a>
+<a class="toc-link lvl-2" href="#37-数学公式katex-vs-mathjax" data-target="37-数学公式katex-vs-mathjax">3.7 数学公式：KaTeX vs MathJax</a>
+<a class="toc-link lvl-2" href="#38-大文档性能架构" data-target="38-大文档性能架构">3.8 大文档性能架构</a>
+<a class="toc-link lvl-2" href="#39-导出让阅读成果可交付" data-target="39-导出让阅读成果可交付">3.9 导出：让阅读成果可交付</a>
+<a class="toc-link lvl-2" href="#310-选型决策总表" data-target="310-选型决策总表">3.10 选型决策总表</a>
+<a class="toc-link lvl-1" href="#4-设计思路视觉与交互" data-target="4-设计思路视觉与交互">4. 设计思路：视觉与交互</a>
+<a class="toc-link lvl-2" href="#41-五条设计原则" data-target="41-五条设计原则">4.1 五条设计原则</a>
+<a class="toc-link lvl-2" href="#42-排版系统设计令牌规范" data-target="42-排版系统设计令牌规范">4.2 排版系统：设计令牌规范</a>
+<a class="toc-link lvl-2" href="#43-表格视觉方案核心差异点" data-target="43-表格视觉方案核心差异点">4.3 表格视觉方案（核心差异点）</a>
+<a class="toc-link lvl-2" href="#44-图的视觉方案" data-target="44-图的视觉方案">4.4 图的视觉方案</a>
+<a class="toc-link lvl-2" href="#45-代码块-引用-提示框-图片" data-target="45-代码块-引用-提示框-图片">4.5 代码块 / 引用 / 提示框 / 图片</a>
+<a class="toc-link lvl-2" href="#46-三态设计阅读-编辑-源码" data-target="46-三态设计阅读-编辑-源码">4.6 三态设计：阅读 / 编辑 / 源码</a>
+<a class="toc-link lvl-2" href="#47-导航与信息架构" data-target="47-导航与信息架构">4.7 导航与信息架构</a>
+<a class="toc-link lvl-1" href="#5-产品方案" data-target="5-产品方案">5. 产品方案</a>
+<a class="toc-link lvl-2" href="#51-定位与目标用户" data-target="51-定位与目标用户">5.1 定位与目标用户</a>
+<a class="toc-link lvl-2" href="#52-功能矩阵" data-target="52-功能矩阵">5.2 功能矩阵</a>
+<a class="toc-link lvl-2" href="#53-三个杀手锏差异化" data-target="53-三个杀手锏差异化">5.3 三个杀手锏（差异化）</a>
+<a class="toc-link lvl-1" href="#6-开发路线图" data-target="6-开发路线图">6. 开发路线图</a>
+<a class="toc-link lvl-2" href="#61-目标架构" data-target="61-目标架构">6.1 目标架构</a>
+<a class="toc-link lvl-2" href="#62-分阶段计划" data-target="62-分阶段计划">6.2 分阶段计划</a>
+<a class="toc-link lvl-3" href="#m0-骨架与排版地基先证明美" data-target="m0-骨架与排版地基先证明美">M0 · 骨架与排版地基（先证明&quot;美&quot;）</a>
+<a class="toc-link lvl-3" href="#m1-一等公民表格-代码-公式" data-target="m1-一等公民表格-代码-公式">M1 · 一等公民：表格 + 代码 + 公式</a>
+<a class="toc-link lvl-3" href="#m2-图多引擎-高性能" data-target="m2-图多引擎-高性能">M2 · 图：多引擎 + 高性能</a>
+<a class="toc-link lvl-3" href="#m3-编辑态-导航完整" data-target="m3-编辑态-导航完整">M3 · 编辑态 + 导航完整</a>
+<a class="toc-link lvl-3" href="#m4-表格交互-导出-交付" data-target="m4-表格交互-导出-交付">M4 · 表格交互 + 导出 + 交付</a>
+<a class="toc-link lvl-2" href="#63-关键风险与对策" data-target="63-关键风险与对策">6.3 关键风险与对策</a>
+<a class="toc-link lvl-2" href="#64-验收标准可量化" data-target="64-验收标准可量化">6.4 验收标准（可量化）</a>
+<a class="toc-link lvl-1" href="#7-参考资料" data-target="7-参考资料">7. 参考资料</a>
+<a class="toc-link lvl-1" href="#附录-a一句话记住这个项目的三个数字" data-target="附录-a一句话记住这个项目的三个数字">附录 A：一句话记住这个项目的三个数字</a>
+<a class="toc-link lvl-1" href="#附录-b下一步需要你决策的三件事" data-target="附录-b下一步需要你决策的三件事">附录 B：下一步需要你决策的三件事</a>
+    </nav>
+    <div class="rail-meta">
+      <b>12,156</b> 字 · 约 <b>30</b> 分钟<br>
+      中文行高 1.75 · 单行约 42 字 · 字号可调
+    </div>
+  </aside>
+
+  <main class="main">
+    <article class="page">
+<h1 id="markdown-阅读编辑器-深度调研与产品方案" class="h-1"><a class="anchor" href="#markdown-阅读编辑器-深度调研与产品方案" aria-label="本节链接">#</a>Markdown 阅读编辑器 · 深度调研与产品方案</h1>
+<blockquote class="quote"><p><strong>一句话定位</strong>：不是&quot;再做一个 Markdown 编辑器&quot;，而是<strong>为已经泛滥的 Markdown 文件补上缺失的那一层——专业排版层</strong>。</p>
+</blockquote>
+<hr />
+<h2 id="0-结论先行tldr" class="h-2"><a class="anchor" href="#0-结论先行tldr" aria-label="本节链接">#</a>0. 结论先行（TL;DR）</h2>
+<p>调研了 20+ 个开源项目与商业产品、6 类渲染内核、9 个技术选型维度后，我们的核心判断如下：</p>
+<div class="table-wrap"><table>
+<thead class="num">
+<tr>
+<th>#</th>
+<th>判断</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="num">1</td>
+<td><strong>市场空白真实存在，且不在&quot;编辑&quot;而在&quot;阅读&quot;</strong></td>
+<td>Typora 闭源、MarkText 半废弃、Obsidian 是知识库不是阅读器；唯一读感优秀的 MarkViewer 锁死 macOS 且闭源</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td><strong>&quot;表格和图&quot;难看的根因是结构错配，不是 CSS 不到位</strong></td>
+<td>Markdown 是<strong>线性文本流</strong>，而表格/图是<strong>二维结构</strong>。任何仍把表格当&quot;一堆 <code>&lt;td&gt;</code>&quot;渲染的方案，天花板就在那里</td>
+</tr>
+<tr>
+<td class="num">3</td>
+<td><strong>技术路线必须选 CodeMirror 6 的&quot;文本引擎 + 装饰渲染&quot;派，而非 ProseMirror 的&quot;文档模型&quot;派</strong></td>
+<td>后者（TipTap/Milkdown）Markdown 是序列化产物，round-trip 有损；用户要的是&quot;文件不变、显示变好&quot;</td>
+</tr>
+<tr>
+<td class="num">4</td>
+<td><strong>性能架构必须在第一天就设计好虚拟化与视口优先，不能后补</strong></td>
+<td>10 万行文档下，全量解析 + 全量 DOM 是必死路径。Mermaid 在万节点图的主线程阻塞率高达 94.2%</td>
+</tr>
+<tr>
+<td class="num">5</td>
+<td><strong>外壳选 Tauri 2，不选 Electron</strong></td>
+<td>同功能 Markdown 编辑器：~8MB vs ~110MB，冷启动 320ms vs 1800ms，10MB 文档内存 142MB vs 412MB</td>
+</tr>
+<tr>
+<td class="num">6</td>
+<td><strong>排版规范要写成&quot;设计令牌&quot;，不是散落的 CSS</strong></td>
+<td>中文行高 1.7–1.8、西文 1.4–1.6、measure 45–75 字符——这些是<strong>可量化的物理约束</strong>，必须固化</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>三个杀手锏（差异化亮点）</strong>：</p>
+<ol>
+<li><strong>表格升维</strong>：GFM 表格 → 可排序/可筛选/可冻结表头/可横向虚拟滚动的数据网格，<strong>而文件里仍然是一张普通 Markdown 表格</strong></li>
+<li><strong>图表一体</strong>：<code>mermaid</code> / <code>d2</code> / <code>echarts</code> / <code>chart</code> 围栏代码块<strong>原地渲染</strong>，带缩放、平移、导出 SVG，且<strong>离线可用</strong></li>
+<li><strong>双态无缝</strong>：同一份文件，&quot;阅读态&quot;是精修文档，&quot;编辑态&quot;是 Obsidian 式行内实时渲染，<code>⌘/</code> 一键切换，<strong>永不出现左右分栏</strong></li>
+</ol>
+<hr />
+<h2 id="1-问题定义回到第一性原理" class="h-2"><a class="anchor" href="#1-问题定义回到第一性原理" aria-label="本节链接">#</a>1. 问题定义：回到第一性原理</h2>
+<h3 id="11-用户的原话翻译成工程语言" class="h-3"><a class="anchor" href="#11-用户的原话翻译成工程语言" aria-label="本节链接">#</a>1.1 用户的原话，翻译成工程语言</h3>
+<blockquote class="quote"><p>&quot;Markdown 文件越来越多，但阅读编辑器没有特别好用的。主要原因是<strong>排版、视觉呈现</strong>，特别是<strong>表格、图</strong>。&quot;</p>
+</blockquote>
+<p>这句话里藏着三个可验证的技术命题：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>用户表述</th>
+<th>工程命题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;排版、视觉呈现&quot;</td>
+<td>缺少一套<strong>面向长文阅读的排版引擎</strong>（字阶、行高、measure、垂直节奏、中英混排规则）</td>
+</tr>
+<tr>
+<td>&quot;表格&quot;</td>
+<td>缺少<strong>二维数据的表示与交互层</strong>。Markdown 表格语法天然表达力贫弱（不能合并、不能嵌套、不能排序）</td>
+</tr>
+<tr>
+<td>&quot;图&quot;</td>
+<td>缺少<strong>声明式图形的本地渲染管线</strong>，且渲染质量与性能都要达标</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-第一性原理拆解一个阅读器到底是什么" class="h-3"><a class="anchor" href="#12-第一性原理拆解一个阅读器到底是什么" aria-label="本节链接">#</a>1.2 第一性原理拆解：一个阅读器到底是什么？</h3>
+<p>抛开所有产品形态，把 Markdown 阅读器拆到不可再分的层面，它只由三个部件构成：</p>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>        ┌──────────────────────────────────────────────┐
+        │  ①  语义层（Semantics）                       │
+        │  纯文本 ──解析──▶ 抽象语法树 AST              │
+        │  解决&quot;这段文本是什么意思&quot;                     │
+        ├──────────────────────────────────────────────┤
+        │  ②  排版层（Typography）  ← 全行业最弱的一环   │
+        │  AST ──测量/断行/分页──▶ 视觉块几何            │
+        │  解决&quot;每个字放在哪个像素位置&quot;                  │
+        ├──────────────────────────────────────────────┤
+        │  ③  交互层（Interaction）                     │
+        │  几何 ──导航/编辑/缩放──▶ 人机对话             │
+        │  解决&quot;人怎么在这堆像素里移动和修改&quot;            │
+        └──────────────────────────────────────────────┘
+</code></pre></div>
+<p><strong>关键洞察</strong>：过去十年，开源社区把 90% 的精力投入在 <strong>①语义层</strong>（解析器百花齐放：marked / markdown-it / remark / commonmark.js）和 <strong>③交互层</strong>（编辑器框架：CodeMirror / ProseMirror / Lexical），而 <strong>②排版层</strong>长期被当成&quot;加个 CSS 就完事&quot;。</p>
+<p>这就是为什么市面上大量 Markdown 工具&quot;功能全但看着糙&quot;——<strong>它们没有排版层，只有 CSS</strong>。</p>
+<h3 id="13-为什么表格和图是重灾区" class="h-3"><a class="anchor" href="#13-为什么表格和图是重灾区" aria-label="本节链接">#</a>1.3 为什么&quot;表格&quot;和&quot;图&quot;是重灾区</h3>
+<p>这是本次调研最重要的一个结论。</p>
+<p><strong>根本矛盾在于维度错配：</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Markdown 源</th>
+<th>读者需要</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>段落</td>
+<td>一维文本流</td>
+<td>一维文本流 ✅ 匹配</td>
+</tr>
+<tr>
+<td>列表</td>
+<td>一维（缩进模拟树）</td>
+<td>一维偏二维 ⚠️ 勉强</td>
+</tr>
+<tr>
+<td><strong>表格</strong></td>
+<td><strong>一维文本行拼出的伪二维</strong></td>
+<td><strong>真二维：行/列/单元格/表头/合并</strong> ❌ 错配</td>
+</tr>
+<tr>
+<td><strong>图</strong></td>
+<td><strong>一段文本（DSL）</strong></td>
+<td><strong>二维空间布局：节点+边+坐标</strong> ❌ 错配</td>
+</tr>
+</tbody>
+</table></div>
+<p>错配的直接后果：</p>
+<ul>
+<li><strong>表格</strong>：GFM 表格语法不支持合并单元格、不支持嵌套块、不支持换行内富文本。一旦渲染成 <code>&lt;table&gt;&lt;td&gt;</code>，浏览器就按&quot;文档流&quot;排它——列宽抖动、长文换行、表头滚出视野、靠右数字对不齐。<strong>这不是 CSS 能修的，是模型错了</strong>。</li>
+<li><strong>图</strong>：<code>mermaid</code> 围栏最终产出的是一段 SVG。它的&quot;难用&quot;体现在三个地方——<strong>布局算法弱</strong>（Mermaid/Dagre 渲染 100 节点 SVG 需 510.8ms，D2/Dagre 只需 26.5ms，差 19 倍）、<strong>主线程阻塞</strong>（万节点图阻塞率 94.2%，帧率跌至 8fps）、<strong>不可缩放/不可导出</strong>。</li>
+</ul>
+<p><strong>因此，我们的技术赌注是：把表格和图从&quot;文档流的附属品&quot;提升为&quot;一等公民的视图组件&quot;。</strong></p>
+<h3 id="14-阅读的物理约束可量化不可违背" class="h-3"><a class="anchor" href="#14-阅读的物理约束可量化不可违背" aria-label="本节链接">#</a>1.4 阅读的物理约束（可量化，不可违背）</h3>
+<p>排版不是审美，是一组有出处的数字。这些是设计系统的硬约束：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>约束</th>
+<th>数值</th>
+<th>出处/依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单行字符数（measure）</td>
+<td><strong>45–75 字符，66 为最佳</strong></td>
+<td>Robert Bringhurst《The Elements of Typographic Style》</td>
+</tr>
+<tr>
+<td>中文正文行高</td>
+<td><strong>1.7–1.8</strong></td>
+<td>CJK 字符密度高、方正，需要更大呼吸空间</td>
+</tr>
+<tr>
+<td>西文正文行高</td>
+<td><strong>1.4–1.6</strong></td>
+<td>西文有上下伸部（ascender/descender）</td>
+</tr>
+<tr>
+<td>段间距</td>
+<td>正文行高的 <strong>0.5–1 倍</strong></td>
+<td>用 margin 控制，不用空行</td>
+</tr>
+<tr>
+<td>正文字号下限</td>
+<td><strong>16px</strong></td>
+<td>移动端可读性下限</td>
+</tr>
+<tr>
+<td>正文对比度</td>
+<td><strong>≥ 4.5:1</strong>（WCAG AA）</td>
+<td>大字号 3:1；AAA 为 7:1</td>
+</tr>
+<tr>
+<td>行距/字距可调下限</td>
+<td>line-height 1.5×、letter-spacing 0.12×、word-spacing 0.16×、段距 2×</td>
+<td>WCAG 2.1 text-spacing 要求</td>
+</tr>
+<tr>
+<td>中英混排规则</td>
+<td>中西文之间插入 1/4 全角间隙；<code>font-feature-settings: 'palt' 1</code>；<code>text-spacing</code>（未来）</td>
+<td>中文排版惯例 + CSS 规范</td>
+</tr>
+<tr>
+<td>标点悬挂</td>
+<td><code>hanging-punctuation: first allow-end</code></td>
+<td>解决全角标点导致的边缘不齐</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote class="quote"><p><strong>重要</strong>：目前没有任何一个主流 Markdown 编辑器把这些做成<strong>可配置、可导出、可校验的设计令牌（Design Token）</strong>。这是我们的机会点之一。</p>
+</blockquote>
+<hr />
+<h2 id="2-竞品与开源项目调研" class="h-2"><a class="anchor" href="#2-竞品与开源项目调研" aria-label="本节链接">#</a>2. 竞品与开源项目调研</h2>
+<p>调研分四类：<strong>① 你要参考的 MarkViewer ② 桌面编辑器 ③ 阅读/发布类产品 ④ 渲染内核（真正值得抄的代码在这里）</strong>。</p>
+<h3 id="21-markviewer-深度拆解用户点名" class="h-3"><a class="anchor" href="#21-markviewer-深度拆解用户点名" aria-label="本节链接">#</a>2.1 MarkViewer 深度拆解（用户点名）</h3>
+<p><strong>事实核对</strong>（注意甄别，网络上有同名项目混淆）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项</th>
+<th>事实</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>开发语言/形态</td>
+<td>原生 macOS 应用，Universal Binary（Intel + Apple Silicon）</td>
+</tr>
+<tr>
+<td>平台</td>
+<td><strong>仅 macOS</strong>，macOS 10.15+</td>
+</tr>
+<tr>
+<td>授权</td>
+<td><strong>专有软件（proprietary）</strong>，All rights reserved</td>
+</tr>
+<tr>
+<td>分发</td>
+<td>官网 DMG + GitHub <code>markviewer-releases</code>（仅放 releases，不放源码）+ Homebrew cask</td>
+</tr>
+<tr>
+<td>体积</td>
+<td>官方宣称 ~5MB</td>
+</tr>
+<tr>
+<td>作者</td>
+<td>Seungbin Baik</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>常见误传</strong>：GitHub 上另一个同名项目显示 &quot;MIT License / 40 stars / Swift / 2019 年最后提交&quot;，那是另一款同名 iOS 项目，与 <a href="http://markviewer.com" target="_blank" rel="noopener noreferrer" class="external">markviewer.com</a> 这款不是同一个产品。cask.news 等聚合站把它们的数据混在了一起，不可采信。</p>
+</blockquote>
+<p><strong>它做对了什么（值得继承的精髓）</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>能力</th>
+<th>设计要点</th>
+<th>我们是否继承</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>双击即读</strong></td>
+<td>无 workspace、无项目、无配置，启动 &lt; 1s</td>
+<td>✅ 必须继承，这是&quot;阅读器&quot;的灵魂</td>
+</tr>
+<tr>
+<td><strong>真·WYSIWYG 单视图</strong></td>
+<td>渲染视图 = 编辑视图，无预览分栏</td>
+<td>✅ 继承，但要做得更彻底</td>
+</tr>
+<tr>
+<td><strong>自动目录左栏</strong></td>
+<td>从标题生成 TOC，随滚动高亮，可拖拽调宽度</td>
+<td>✅ 继承并增强（加迷你地图）</td>
+</tr>
+<tr>
+<td><strong>多标签 / 多窗口</strong></td>
+<td>⌘T / ⌘N / ⌘W</td>
+<td>✅ 继承</td>
+</tr>
+<tr>
+<td><strong>离线 100%</strong></td>
+<td>无账号、无云同步、无遥测（分析默认关闭）</td>
+<td>✅ 继承</td>
+</tr>
+<tr>
+<td><strong>GFM 完整支持</strong></td>
+<td>表格、任务列表、代码高亮、Mermaid 内联、无需联网</td>
+<td>✅ 继承并超越（多引擎）</td>
+</tr>
+<tr>
+<td><strong>外部变更 diff 横幅</strong></td>
+<td>检测到 AI 代理改文件 → 显示 +/- 差异 → Accept/Dismiss</td>
+<td>✅ 继承（对 AI 时代极其重要）</td>
+</tr>
+<tr>
+<td><strong>⌘⇧R 行内评审批注</strong></td>
+<td>选中文本留批注，批注以 HTML 注释持久化在 md 内部，无锁定</td>
+<td>✅ 继承，做成一等公民</td>
+</tr>
+<tr>
+<td><strong>本地 Agent 联动</strong></td>
+<td>探测本机已装的 Claude Code / Codex CLI，在隔离副本上改动，Review 后 Apply</td>
+<td>⚠️ 二期做，可选</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>它的天花板在哪（我们的机会）</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>短板</th>
+<th>影响</th>
+<th>我们的对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>闭源 + 仅 macOS</strong></td>
+<td>Windows/Linux 用户完全无解；无法二次开发</td>
+<td>跨平台（Tauri 2），开源核心</td>
+</tr>
+<tr>
+<td><strong>表格能力弱</strong></td>
+<td>仍是 GFM 渲染，无排序/筛选/冻结表头/交互</td>
+<td><strong>表格升维为数据网格</strong>（核心差异点）</td>
+</tr>
+<tr>
+<td><strong>图仅 Mermaid</strong></td>
+<td>无 D2、无 PlantUML、无数据图表；Mermaid 布局质量与性能一般</td>
+<td>多引擎 + 性能优化 + 可导出</td>
+</tr>
+<tr>
+<td><strong>排版是一个&quot;主题&quot;，不是一套系统</strong></td>
+<td>无法按文档类型（技术文档/研报/论文）切换版式</td>
+<td><strong>设计令牌驱动的多版式系统</strong></td>
+</tr>
+<tr>
+<td><strong>无导出/分享链路</strong></td>
+<td>读完即止，无法产出 PDF/HTML 给别人</td>
+<td>高保真导出（Typst/Paged.js）</td>
+</tr>
+<tr>
+<td><strong>依赖 macOS 原生排版</strong></td>
+<td>无法复用 Web 生态的排版能力</td>
+<td>Web 渲染 + 原生外壳</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-桌面编辑器阵营对比" class="h-3"><a class="anchor" href="#22-桌面编辑器阵营对比" aria-label="本节链接">#</a>2.2 桌面编辑器阵营对比</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>产品</th>
+<th>授权</th>
+<th>平台</th>
+<th>内核</th>
+<th>阅读体验</th>
+<th>致命短板</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Typora</strong></td>
+<td>闭源 $14.99</td>
+<td>Win/Mac/Linux</td>
+<td>自研</td>
+<td>★★★★★ WYSIWYG 黄金标准</td>
+<td>闭源、无插件、无发布链路</td>
+</tr>
+<tr>
+<td><strong>MarkText</strong></td>
+<td>MIT</td>
+<td>Win/Mac/Linux</td>
+<td><strong>自研 muya</strong>（块结构 + ot-json1 + snabbdom + marked16 + rxjs）</td>
+<td>★★★★</td>
+<td>维护放缓、&quot;abandoned&quot; 评价、导出弱</td>
+</tr>
+<tr>
+<td><strong>Obsidian</strong></td>
+<td>闭源</td>
+<td>全平台</td>
+<td><strong>CodeMirror 6 + Live Preview</strong></td>
+<td>★★★★</td>
+<td>是知识库不是阅读器；重；发布付费且封闭</td>
+</tr>
+<tr>
+<td><strong>Zettlr</strong></td>
+<td>GPL-3.0</td>
+<td>全平台</td>
+<td>CodeMirror</td>
+<td>★★★</td>
+<td>学术工具，阅读排版一般</td>
+</tr>
+<tr>
+<td><strong>iA Writer</strong></td>
+<td>闭源 $29.99</td>
+<td>Win/Mac/iOS</td>
+<td>自研</td>
+<td>★★★★★ 排版与专注模式教科书</td>
+<td>不做技术文档，无表格/图能力</td>
+</tr>
+<tr>
+<td><strong>Bear</strong></td>
+<td>订阅</td>
+<td>Apple only</td>
+<td>自研</td>
+<td>★★★★★ 最漂亮的笔记应用</td>
+<td>订阅制、非纯 md、Apple only</td>
+</tr>
+<tr>
+<td><strong>VS Code + MPE</strong></td>
+<td>MIT</td>
+<td>全平台</td>
+<td>CodeMirror+markdown-it</td>
+<td>★★</td>
+<td>IDE 先天不适合阅读</td>
+</tr>
+<tr>
+<td><strong>MarkViewer</strong></td>
+<td>闭源</td>
+<td><strong>macOS only</strong></td>
+<td>原生</td>
+<td>★★★★</td>
+<td>见 2.1</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>从这张表能读出两件事</strong>：</p>
+<ol>
+<li><strong>排版做得好的（iA Writer / Bear / Typora）全部闭源</strong>，开源的排版普遍平庸。</li>
+<li><strong>开源阵营的代码价值不在产品层，而在内核层</strong>（MarkText 的 muya、Obsidian 的 Live Preview 实现）——这才是我们该&quot;吸取精髓&quot;的地方。</li>
+</ol>
+<h3 id="23-真正值得抄的四个渲染内核" class="h-3"><a class="anchor" href="#23-真正值得抄的四个渲染内核" aria-label="本节链接">#</a>2.3 真正值得&quot;抄&quot;的：四个渲染内核</h3>
+<p>这四个项目是本次调研的技术金矿。</p>
+<h4 id="①-obsidian-live-preview行内实时渲染的工业级范本" class="h-4"><a class="anchor" href="#①-obsidian-live-preview行内实时渲染的工业级范本" aria-label="本节链接">#</a>① Obsidian Live Preview（行内实时渲染的工业级范本）</h4>
+<p>Obsidian 的秘密在于 <strong>CodeMirror 6 的装饰系统（Decoration）+ 语法树（Syntax Tree）</strong>，三件套：</p>
+<ul>
+<li><strong><code>syntaxTree</code> 定位</strong>：不逐行正则扫描，而是用 <code>@codemirror/language</code> 的语法树，<strong>只遍历 <code>view.visibleRanges</code>（当前可见区域）</strong> 的节点。大文档只处理看得见的部分——这是 CM6 高效渲染的根本。</li>
+<li><strong><code>Decoration.replace</code> 替换</strong>：找到目标文本节点，用 <code>WidgetType</code> 子类把整段源码文本替换成一个真 DOM 部件（<code>toDOM()</code>），并实现 <code>eq()</code> 避免无谓重绘、<code>destroy()</code> 防内存泄漏。</li>
+<li><strong>光标重叠保护</strong>：当光标与装饰范围重叠（用户正在编辑那段），<strong>取消渲染</strong>，保证能正常敲字。</li>
+</ul>
+<blockquote class="quote"><p><strong>一句话总结</strong>：语法树定位 → 装饰替换 → 光标避让。这套模式是整个行业的事实标准。</p>
+</blockquote>
+<p>⚠️ <strong>一个必须提前知道的坑</strong>：CodeMirror 6 有一条硬规则——<strong>块级装饰（<code>block: true</code> 的 widget）不能通过 ViewPlugin 提供</strong>，否则直接抛 <code>RangeError</code> 崩溃。正确做法是用 <strong>StateField</strong> 承载块级装饰，ViewPlugin 只做协调者，通过 <code>StateEffect</code> 派发事务更新。这是设计编辑态时必须写进架构文档的第一条。</p>
+<h4 id="②-marktext-muya块级文档模型" class="h-4"><a class="anchor" href="#②-marktext-muya块级文档模型" aria-label="本节链接">#</a>② MarkText / muya（块级文档模型）</h4>
+<ul>
+<li>文档表示为 <strong>typed blocks 树</strong>，存于 <code>ContentState</code>，与 DOM 解耦</li>
+<li>事件流：用户输入 → EventHandler → 修改 ContentState → StateRender → <strong>虚拟 DOM patch（snabbdom）</strong> → 真实 DOM</li>
+<li>用 <strong>ot-json1 + ot-text-unicode</strong> 做操作变换，为未来协同编辑留了口子</li>
+<li>分层严格：<code>muya/</code> 只允许纯 JS + DOM API，<strong>禁止 Electron/Node API</strong>（保证内核可移植、可测试）</li>
+<li>已知问题：官方自己在 <a href="http://ARCHITECTURE.md" target="_blank" rel="noopener noreferrer" class="external">ARCHITECTURE.md</a> 里承认 <strong>muya 需要核心重构以提供更好的模块化、API 与插件；数据结构需要改进以提升性能与稳定性</strong></li>
+</ul>
+<p><strong>借鉴点</strong>：块级模型 + 变更集驱动重渲染 + 内核与外壳严格分层。<strong>教训</strong>：块级模型的稳定性和性能极难打磨，不要贸然自研。</p>
+<h4 id="③-atomic-editorcm6-装饰派的最佳工程实践" class="h-4"><a class="anchor" href="#③-atomic-editorcm6-装饰派的最佳工程实践" aria-label="本节链接">#</a>③ Atomic Editor（CM6 装饰派的最佳工程实践）</h4>
+<p>MIT，从 Atomic 知识库项目抽离的 React 组件，它的设计笔记几乎可以直接当我们的需求文档：</p>
+<ul>
+<li><strong>原始 Markdown 是唯一真源</strong>：装饰永不修改文档，<code>copy</code> / <code>save</code> / round-trip <strong>逐字节一致</strong></li>
+<li><strong>行高恒定</strong>：无论光标在哪，行高不变，消除点击格式化行时的布局跳动</li>
+<li><strong>窄失效重建</strong>：只重建内容变化的行，编辑成本从 O(文档大小) 降到 O(变更大小)</li>
+<li><strong>鼠标冻结守卫</strong>：点击过程中禁止重建装饰，消除一整类光标漂移 bug</li>
+<li><strong>视口虚拟化</strong>：借助 CM6 的视口机制，大文档在 iOS 上都流畅</li>
+<li>表格<strong>原地编辑</strong> + 宽表横向滚动</li>
+<li>装饰按需 <strong>lazy-load 语法</strong>（20+ 语言，首次使用时才加载）</li>
+</ul>
+<h4 id="④-markstream-vue长文档流式渲染的性能答案" class="h-4"><a class="anchor" href="#④-markstream-vue长文档流式渲染的性能答案" aria-label="本节链接">#</a>④ markstream-vue（长文档/流式渲染的性能答案）</h4>
+<p>虽然是 AI 聊天场景的库，但它的性能设计是最完整的一份公开参考：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>机制</th>
+<th>参数/做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>节点虚拟化</strong></td>
+<td><code>maxLiveNodes</code> 默认 220（文档场景 320），只保留滑动窗口内的节点在 DOM</td>
+</tr>
+<tr>
+<td><strong>上下占位 spacers</strong></td>
+<td><code>topSpacerHeight</code> / <code>bottomSpacerHeight</code> 维持滚动条完整性，不牺牲内存</td>
+</tr>
+<tr>
+<td><strong>高度索引</strong></td>
+<td><strong>Fenwick 树（树状数组）</strong> 做高度前缀和，查询 O(log n)</td>
+</tr>
+<tr>
+<td><strong>批量渲染</strong></td>
+<td>分片渲染 + <code>requestIdleCallback</code> / RAF 回退，动态调整批大小（预算驱动）</td>
+</tr>
+<tr>
+<td><strong>视口优先</strong></td>
+<td><code>IntersectionObserver</code> 延迟初始化重组件（Monaco / Mermaid / D2 / KaTeX）</td>
+</tr>
+<tr>
+<td><strong>Web Worker 卸载</strong></td>
+<td>语法 tokenize 移到 Worker，可注入 worker pool（建议 <code>min(4, hardwareConcurrency)</code>）</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote class="quote"><p><strong>反例警示</strong>：另一类方案（如 ant-design-x Markdown）采用&quot;正则边界修复 + 每次全量 Marked 解析&quot;，复杂度 <strong>O(N²)</strong>。而增量解析方案（如 Incremark）只解析新增/未完成部分，复杂度 <strong>O(N)</strong>，动画在 AST 节点层操作，已稳定节点不重复遍历。<strong>我们必须走 O(N) 路线。</strong></p>
+</blockquote>
+<h4 id="⑤-表格与图可直接复用的开源方案池" class="h-4"><a class="anchor" href="#⑤-表格与图可直接复用的开源方案池" aria-label="本节链接">#</a>⑤ 表格与图：可直接复用的开源方案池</h4>
+<p><strong>表格渲染层级（三档）</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>档位</th>
+<th>方案</th>
+<th>适合</th>
+<th>风险</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 静态 CSS</td>
+<td>手写 <code>&lt;table&gt;</code> + CSS</td>
+<td>简单表格</td>
+<td>天花板极低</td>
+</tr>
+<tr>
+<td>L2 Headless 引擎</td>
+<td><strong>TanStack Table</strong></td>
+<td>自定义 UI + 排序/筛选/分组/列宽，保持语义化 HTML</td>
+<td>范围外的一切（范围选择、剪贴板、编辑器、虚拟化）都要自己写</td>
+</tr>
+<tr>
+<td>L3 数据网格</td>
+<td><strong>Glide Data Grid</strong>（Canvas）、Handsontable、AG Grid、Tabulator、RevoGrid</td>
+<td>大数据量、Excel 式交互</td>
+<td>Canvas 失去 DOM 可访问性/CSS 控制；部分为 Open-Core</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>推荐组合</strong>：<strong>TanStack Table（逻辑）+ TanStack Virtual（虚拟化）+ 自研渲染层</strong>。理由：Markdown 表格数据量通常不大（几十到几百行），但<strong>交互与视觉要求高</strong>；Canvas 方案虽然能扛百万行，但<strong>丢掉可选中/可复制/可被浏览器搜索</strong>，对阅读器是硬伤。</p>
+<p><strong>图表引擎池</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>引擎</th>
+<th>语法</th>
+<th>优势</th>
+<th>劣势</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Mermaid</strong></td>
+<td>文本 DSL</td>
+<td>事实标准，GitHub/Notion 原生，LLM 输出质量最佳</td>
+<td>布局弱、样式受限、渲染慢</td>
+</tr>
+<tr>
+<td><strong>D2</strong></td>
+<td>文本 DSL</td>
+<td>语法最干净、布局质量最好、多布局引擎</td>
+<td>生态小、GitHub 不原生</td>
+</tr>
+<tr>
+<td><strong>PlantUML</strong></td>
+<td>文本 DSL</td>
+<td>UML 最完整</td>
+<td>需 JVM、最慢（957.8ms/100节点）</td>
+</tr>
+<tr>
+<td><strong>Excalidraw</strong></td>
+<td>Canvas</td>
+<td>手绘感、协作强</td>
+<td>非 code-first、不可自动再生成</td>
+</tr>
+<tr>
+<td><strong>ECharts</strong></td>
+<td>JSON</td>
+<td>交互图表最全、中文文档好</td>
+<td>体积大</td>
+</tr>
+<tr>
+<td><strong>Chart.js</strong></td>
+<td>JSON</td>
+<td>轻量、8 种基础图</td>
+<td>复杂图力不从心</td>
+</tr>
+<tr>
+<td><strong>Vega-Lite</strong></td>
+<td>JSON</td>
+<td>声明式语法、学术级</td>
+<td>学习曲线、体积</td>
+</tr>
+<tr>
+<td><strong>Observable Plot</strong></td>
+<td>JS</td>
+<td>快速探索、D3 底层</td>
+<td>需执行 JS（安全）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>推荐策略</strong>：围栏代码块按语言分派 —— <code>mermaid</code> / <code>d2</code> / <code>plantuml</code>（图），<code>echarts</code> / <code>chart</code> / <code>vega-lite</code>（数据图表）。<strong>全部懒加载 + 视口优先 + Worker 渲染。</strong></p>
+<h3 id="24-调研总结市场空白定位图" class="h-3"><a class="anchor" href="#24-调研总结市场空白定位图" aria-label="本节链接">#</a>2.4 调研总结：市场空白定位图</h3>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>                    阅读排版质量 高
+                          ▲
+                          │
+        iA Writer ●       │       ● Bear
+                          │
+        Typora ●          │    ★ MarkViewer(macOS only)
+                          │
+   ──────────────────────────────────────────▶ 技术文档能力 强
+                          │        （表格/图/代码/公式）
+        Zettlr ●          │    ● Obsidian
+                          │
+     VS Code ●            │    ● MarkText
+                          │
+                    阅读排版质量 低
+</code></pre></div>
+<p><strong>★ 处就是我们要去的位置：技术文档能力强 + 阅读排版质量高 + 跨平台 + 开源。</strong></p>
+<p>目前<strong>这个象限是空的</strong>。这是本次调研最重要的结论。</p>
+<hr />
+<h2 id="3-技术选型调研" class="h-2"><a class="anchor" href="#3-技术选型调研" aria-label="本节链接">#</a>3. 技术选型调研</h2>
+<h3 id="31-应用外壳tauri-2-vs-electron" class="h-3"><a class="anchor" href="#31-应用外壳tauri-2-vs-electron" aria-label="本节链接">#</a>3.1 应用外壳：Tauri 2 vs Electron</h3>
+<p>同功能 Markdown 编辑器的实测对比（多来源交叉验证）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>Tauri 2</th>
+<th>Electron</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>生产包体积</td>
+<td>~4.8–8.2 MB</td>
+<td>~110–162 MB</td>
+<td><strong>Tauri 赢 15–30×</strong></td>
+</tr>
+<tr>
+<td>冷启动</td>
+<td>142–320 ms</td>
+<td>467–1800 ms</td>
+<td>Tauri 赢 3–5×</td>
+</tr>
+<tr>
+<td>空闲内存</td>
+<td>42–70 MB</td>
+<td>182–300 MB</td>
+<td>Tauri 赢 3–4×</td>
+</tr>
+<tr>
+<td>10MB 文档内存</td>
+<td>142 MB</td>
+<td>412 MB</td>
+<td>Tauri 赢</td>
+</tr>
+<tr>
+<td>输入延迟</td>
+<td>12 ms</td>
+<td>38 ms</td>
+<td>Tauri 赢</td>
+</tr>
+<tr>
+<td>10MB 文档滚动帧率</td>
+<td>58 fps</td>
+<td>42 fps</td>
+<td>Tauri 赢</td>
+</tr>
+<tr>
+<td>热重载 / 调试体验</td>
+<td>良好</td>
+<td>极佳</td>
+<td>Electron 赢</td>
+</tr>
+<tr>
+<td>原生模块生态</td>
+<td>有长尾缺口</td>
+<td>npm 生态庞大</td>
+<td>Electron 赢</td>
+</tr>
+<tr>
+<td>移动端</td>
+<td>iOS + Android</td>
+<td>需 Capacitor</td>
+<td>Tauri 赢</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>决策：Tauri 2。</strong> 但必须提前规避三个已知风险：</p>
+<ol>
+<li><strong>WebView 碎片化</strong>：macOS=WKWebView / Windows=WebView2 / Linux=WebKitGTK，字体渲染与部分现代 CSS（如 container queries）有差异 → 第一周就要做三平台 UI 验证，准备 webview 专属 CSS 回退</li>
+<li><strong>Rust 编译时间</strong>：中型项目全量编译 3–7 分钟 → 必须做缓存与增量编译策略</li>
+<li><strong>原生依赖审计</strong>：若依赖 <code>serialport</code>、<code>node-mac-permissions</code> 这类 Electron-only 库，要提前找 Rust 替代</li>
+</ol>
+<h3 id="32-编辑内核三条路线的架构之争" class="h-3"><a class="anchor" href="#32-编辑内核三条路线的架构之争" aria-label="本节链接">#</a>3.2 编辑内核：三条路线的架构之争</h3>
+<p>这是<strong>全项目最重要的一个技术决策</strong>。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>路线</th>
+<th>代表</th>
+<th>Markdown 的地位</th>
+<th>Round-trip 保真</th>
+<th>排版控制力</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. 原生输入</strong></td>
+<td>OverType</td>
+<td>就是 textarea 里的文本</td>
+<td>完美</td>
+<td>无</td>
+<td>❌ 太弱</td>
+</tr>
+<tr>
+<td><strong>B. 文本引擎</strong></td>
+<td><strong>CodeMirror 6</strong>、HyperMD、EasyMDE、StackEdit</td>
+<td><strong>文本即真源</strong>，渲染是装饰</td>
+<td><strong>逐字节一致</strong> ✅</td>
+<td>高（需自建渲染层）</td>
+<td>✅ <strong>推荐</strong></td>
+</tr>
+<tr>
+<td><strong>C. 文档模型</strong></td>
+<td>ProseMirror、TipTap、Milkdown、Lexical、TUI Editor</td>
+<td>Markdown 是<strong>序列化产物</strong></td>
+<td><strong>有损</strong>（嵌套列表、表格、转义） ❌</td>
+<td>中</td>
+<td>⚠️ 有风险</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>为什么排除 TipTap / Milkdown 这类&quot;文档模型派&quot;？</strong></p>
+<p>一份公开的架构评审给出了非常到位的论述：Milkdown（ProseMirror + remark）的 round-trip 保真度&quot;非常好&quot;，因为 <strong>remark 序列化器是 Markdown round-trip 的事实标准</strong>；但 <strong>TipTap 的 Markdown 是&quot;外挂&quot;的</strong>（需要 <code>tiptap-markdown</code>，在嵌套列表、表格、转义等边界场景有损失）。</p>
+<p>然而两者都面临同一个致命问题：<strong>parse → edit → serialize 会在第一次保存时&quot;规范化&quot; Markdown</strong>（统一 <code>*</code> / <code>_</code> 为一种、重整表格管道符、规整列表标记）。对一个<strong>阅读器</strong>来说这是不可接受的——用户的文件不该在我们手里变样。</p>
+<p><strong>CodeMirror 6 的独有优势</strong>：</p>
+<ul>
+<li>与 ProseMirror <strong>同一作者</strong>（Marijn Haverbeke），但 CM6 用 TypeScript 重写，更现代</li>
+<li><strong>增量解析</strong>：只有变化的片段重新解析，大文档天然友好</li>
+<li><strong>视口渲染</strong>：只渲染可见行，<code>EditorView.visibleRanges</code> 原生支持</li>
+<li><strong>装饰系统</strong>：<code>Decoration.replace</code> + <code>WidgetType</code> 就是&quot;行内 WYSIWYG&quot;的官方答案（Obsidian、Atomic Editor 都在用）</li>
+<li><strong>模型允许 undo/redo 与自定义键位</strong>；<code>contenteditable</code> 而非自绘，移动端友好</li>
+<li>可<strong>嵌入块级组件</strong>，也能被嵌入</li>
+</ul>
+<blockquote class="quote"><p><strong>决策：CodeMirror 6 作为编辑态内核。</strong> 用装饰系统实现 Obsidian 式行内渲染。<strong>文档模型（AST）只用于阅读态渲染与语义分析，不用于回写。</strong></p>
+</blockquote>
+<h3 id="33-markdown-解析器数据说话" class="h-3"><a class="anchor" href="#33-markdown-解析器数据说话" aria-label="本节链接">#</a>3.3 Markdown 解析器：数据说话</h3>
+<p>来自独立 benchmark（AMD Ryzen 7 9800X3D / Node v26.7.0，2026-08-19，5000 次渲染）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>解析器</th>
+<th class="num">simple (ms)</th>
+<th class="num">medium (ms)</th>
+<th class="num">GFM (ms)</th>
+<th class="num">large×100 (ms)</th>
+<th class="num">峰值内存 (MB)</th>
+<th>架构</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>satteri</td>
+<td class="num">12</td>
+<td class="num">115</td>
+<td class="num">258</td>
+<td class="num">123</td>
+<td class="num"><strong>5.1</strong></td>
+<td>Rust/WASM</td>
+</tr>
+<tr>
+<td>markdown-exit</td>
+<td class="num">35</td>
+<td class="num">594</td>
+<td class="num">—</td>
+<td class="num">668</td>
+<td class="num">39.4</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>marked</strong></td>
+<td class="num"><strong>60</strong></td>
+<td class="num"><strong>1052</strong></td>
+<td class="num"><strong>1620</strong></td>
+<td class="num"><strong>1179</strong></td>
+<td class="num">46.2</td>
+<td>渲染器直出 HTML</td>
+</tr>
+<tr>
+<td>comark</td>
+<td class="num">102</td>
+<td class="num">1195</td>
+<td class="num">3860</td>
+<td class="num">1328</td>
+<td class="num">69.6</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>markdown-it</strong></td>
+<td class="num">80</td>
+<td class="num">1227</td>
+<td class="num">—</td>
+<td class="num">1217</td>
+<td class="num"><strong>38.8</strong></td>
+<td>渲染器直出 HTML</td>
+</tr>
+<tr>
+<td><strong>remark</strong></td>
+<td class="num"><strong>574</strong></td>
+<td class="num"><strong>6908</strong></td>
+<td class="num"><strong>24365</strong></td>
+<td class="num"><strong>9703</strong></td>
+<td class="num"><strong>74.7</strong></td>
+<td>AST（unified）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>读数</strong>：remark 在 GFM 场景下比 marked 慢 <strong>15 倍</strong>，内存高 1.6 倍。但 remark 提供 <strong>300+ 插件的 AST 处理管线</strong>。</p>
+<p><strong>生态位判断</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>解析器</th>
+<th>周下载</th>
+<th>优势</th>
+<th>定位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>markdown-it</td>
+<td>~21M</td>
+<td>CommonMark 100% 合规、~150 插件、VS Code 在用、默认安全（<code>html:false</code> 转义原始 HTML）</td>
+<td><strong>渲染主力</strong></td>
+</tr>
+<tr>
+<td>marked</td>
+<td>~15M</td>
+<td>最快、最简、最小 bundle</td>
+<td>性能敏感路径</td>
+</tr>
+<tr>
+<td>remark</td>
+<td>~8M</td>
+<td>AST 转换、MDX 生态、Next.js/Astro 底层</td>
+<td><strong>分析/变换管线</strong></td>
+</tr>
+</tbody>
+</table></div>
+<blockquote class="quote"><p><strong>决策：双轨制。</strong></p>
+<ul>
+<li><strong>渲染主链路用 markdown-it</strong>（合规 + 安全默认 + 插件生态 + 内存最低）</li>
+<li><strong>语义分析/目录生成/链接校验用 remark</strong>（AST 才能做的事）</li>
+<li><strong>不用 marked</strong>：它默认不 sanitize，README 明确要求调用方自己接 DOMPurify；而阅读器要渲染<strong>用户本地文件</strong>，安全默认更省心</li>
+</ul>
+</blockquote>
+<h3 id="34-表格从能看到能算" class="h-3"><a class="anchor" href="#34-表格从能看到能算" aria-label="本节链接">#</a>3.4 表格：从&quot;能看&quot;到&quot;能算&quot;</h3>
+<p><strong>问题再定义</strong>：Markdown 表格的三个原罪 —— ① 无合并单元格 ② 无排序/筛选 ③ 列宽在窄容器里失控。</p>
+<p><strong>三层增强设计</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层级</th>
+<th>能力</th>
+<th>实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L0 渲染增强</strong>（默认，零配置）</td>
+<td>表头 sticky 冻结；数字列自动右对齐（按列内容推断）；斑马纹可选；宽表横向滚动 + 阴影提示；列宽按内容自适应 + <code>min-width</code> 保护；窄屏降级为&quot;卡片式表格&quot;</td>
+<td>CSS + 列类型推断</td>
+</tr>
+<tr>
+<td><strong>L1 交互增强</strong>（阅读态自动启用）</td>
+<td>点击表头排序；列筛选；列显示/隐藏；复制为 TSV/CSV；单元格长内容点击展开</td>
+<td>TanStack Table</td>
+</tr>
+<tr>
+<td><strong>L2 数据增强</strong>（可选）</td>
+<td>从表格生成图表（选中列 → 一键出柱状/折线图）；大数据集虚拟滚动</td>
+<td>TanStack Virtual + ECharts</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>关键技术点</strong>：</p>
+<ul>
+<li><strong>数字列右对齐</strong>必须靠内容推断（<code>/^[¥$€]?\s*-?[\d,]+(\.\d+)?%?$/</code>），因为 GFM 的 <code>:---:</code> 语法用户极少写</li>
+<li><strong>列宽稳定算法</strong>：先测文本宽度 → 按列归一化 → 应用 <code>min/max</code> 约束 → 剩余宽度按&quot;内容弹性&quot;分配。<strong>绝不能让浏览器默认的 <code>table-layout: auto</code> 决定</strong>，那是抖动的根源</li>
+<li><strong>宽表不撑破容器</strong>：<code>overflow-x: auto</code> + <code>position: sticky</code> 首列（可选）+ 右侧渐隐遮罩提示&quot;还有内容&quot;</li>
+</ul>
+<h3 id="35-图渲染引擎与性能" class="h-3"><a class="anchor" href="#35-图渲染引擎与性能" aria-label="本节链接">#</a>3.5 图：渲染引擎与性能</h3>
+<p><strong>性能基准</strong>（d2-benchmarks，2026-09-07，Apple M4，含启动开销）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>工作负载</th>
+<th class="num">D2/Dagre</th>
+<th class="num">D2/TALA</th>
+<th class="num"><strong>Mermaid/Dagre</strong></th>
+<th class="num">Graphviz</th>
+<th class="num">PlantUML</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基础 2 节点 SVG (ms)</td>
+<td class="num">17.8</td>
+<td class="num">21.2</td>
+<td class="num">355.9</td>
+<td class="num">66.1</td>
+<td class="num">891.5</td>
+</tr>
+<tr>
+<td>基础 100 节点 SVG (ms)</td>
+<td class="num"><strong>26.5</strong></td>
+<td class="num">98.1</td>
+<td class="num"><strong>510.8</strong></td>
+<td class="num">68.9</td>
+<td class="num">957.8</td>
+</tr>
+<tr>
+<td>真实复杂图 SVG (ms)</td>
+<td class="num"><strong>29.3</strong></td>
+<td class="num">115.8</td>
+<td class="num"><strong>431.4</strong></td>
+<td class="num">78.3</td>
+<td class="num">943.1</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>读数</strong>：Mermaid 在 100 节点时是 D2 的 <strong>19 倍</strong>慢。另一份万节点压测：Mermaid(SVG) 总耗时 660ms、<strong>主线程阻塞率 94.2%</strong>、拖拽帧率跌至 <strong>8fps</strong>。</p>
+<p><strong>另一个关键判断</strong>：Mermaid 的护城河不是技术，是<strong>生态惯性</strong>——GitHub/Notion/Obsidian 原生渲染、LLM 输出的图表全是 Mermaid。<strong>我们不能不支持 Mermaid，但必须让它变快。</strong></p>
+<p><strong>性能对策（四条，缺一不可）</strong>：</p>
+<ol>
+<li><strong>Worker 隔离</strong>：Mermaid 解析 + 布局 + SVG 生成全部移入 Web Worker，主线程只做 <code>innerHTML</code> 注入</li>
+<li><strong>视口优先</strong>：用 <code>IntersectionObserver</code>，图表进入视口前 200px 才开始渲染，未进入则显示占位骨架</li>
+<li><strong>渲染结果缓存</strong>：以 <code>hash(源码 + 主题 + 尺寸)</code> 为 key 缓存生成的 SVG，主题切换/滚动回看时直接命中</li>
+<li><strong>增量 + 防抖</strong>：编辑态下 Mermaid 源码变更做 300–500ms 防抖，且<strong>流式输出时检测未闭合的围栏/语法，渲染上一版稳定结果而非报错</strong></li>
+</ol>
+<p><strong>多引擎策略</strong>：<code>mermaid</code> / <code>d2</code>(WASM) / <code>plantuml</code>(可选，体积大、需 JVM 或远程) + 数据图表 <code>echarts</code>(懒加载) / <code>chart</code>(Chart.js) / <code>vega-lite</code>。</p>
+<p><strong>统一交互层</strong>（无论哪个引擎产出的 SVG，都要包一层统一 Viewer）：</p>
+<ul>
+<li>滚轮缩放 / 拖拽平移 / <code>⌘0</code> 适应窗口 / <code>⌘+</code> <code>⌘-</code></li>
+<li>导出 SVG / PNG（2× 密度）</li>
+<li>全屏查看（灯箱）</li>
+<li>浅色/深色主题跟随（<strong>关键</strong>：Mermaid 必须重新 render，不能只换 CSS，因为颜色是内联的）</li>
+</ul>
+<h3 id="36-代码高亮shiki-vs-prism-vs-highlightjs" class="h-3"><a class="anchor" href="#36-代码高亮shiki-vs-prism-vs-highlightjs" aria-label="本节链接">#</a>3.6 代码高亮：Shiki vs Prism vs highlight.js</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>Shiki</th>
+<th>Prism</th>
+<th>highlight.js</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>引擎</td>
+<td><strong>TextMate（与 VS Code 同源）</strong></td>
+<td>自定义正则</td>
+<td>自定义解析</td>
+</tr>
+<tr>
+<td>语法准确度</td>
+<td>★★★★★</td>
+<td>★★★</td>
+<td>★★</td>
+</tr>
+<tr>
+<td>主题美观度</td>
+<td>★★★★★（全部 VS Code 主题）</td>
+<td>★★★</td>
+<td>★★</td>
+</tr>
+<tr>
+<td>gzip 体积</td>
+<td>~50KB（按需加载语法）+ 完整版 ~1MB</td>
+<td>~12–20KB</td>
+<td>~47KB</td>
+</tr>
+<tr>
+<td>10KB 文档解析</td>
+<td>45ms（首次）/ 18ms（缓存）</td>
+<td><strong>12ms</strong></td>
+<td>28ms</td>
+</tr>
+<tr>
+<td>峰值内存</td>
+<td>12.0 MB</td>
+<td><strong>2.1 MB</strong></td>
+<td>4.7 MB</td>
+</tr>
+<tr>
+<td>客户端 JS</td>
+<td>可为 0（构建时）</td>
+<td>需要</td>
+<td>需要</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>矛盾</strong>：阅读器是<strong>运行时</strong>渲染用户随时打开的本地文件，没有&quot;构建时&quot;这个阶段，所以拿不到 Shiki &quot;零客户端 JS&quot; 的红利，还要吃它 ~200–500KB 的客户端包体和 WASM 初始化延迟。</p>
+<p><strong>决策：分级策略</strong></p>
+<ul>
+<li><strong>默认 Prism</strong>（体积小、启动快、按需加载语言、支持 200+ 语言、行号/diff/复制插件齐全）</li>
+<li><strong>可选 Shiki 模式</strong>（偏好设置里开，给追求 VS Code 级色彩还原的用户；Worker 里跑，避免阻塞）</li>
+<li><strong>关键</strong>：高亮在 <strong>Worker</strong> 里做，主线程只收 HTML 字符串</li>
+</ul>
+<h3 id="37-数学公式katex-vs-mathjax" class="h-3"><a class="anchor" href="#37-数学公式katex-vs-mathjax" aria-label="本节链接">#</a>3.7 数学公式：KaTeX vs MathJax</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>维度</th>
+<th>KaTeX</th>
+<th>MathJax 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>渲染模式</td>
+<td><strong>同步</strong>（无 layout shift）</td>
+<td>异步（字体到达后可能重排）</td>
+</tr>
+<tr>
+<td>单条耗时</td>
+<td>~1ms（2–5ms）</td>
+<td>7–15ms（20–50ms）</td>
+</tr>
+<tr>
+<td>100 条</td>
+<td>50–100ms</td>
+<td>200–500ms</td>
+</tr>
+<tr>
+<td>包体</td>
+<td>~100–250KB gzip</td>
+<td>~250KB–1.6MB</td>
+</tr>
+<tr>
+<td>LaTeX 覆盖</td>
+<td>~85–90%</td>
+<td><strong>~99%</strong></td>
+</tr>
+<tr>
+<td>可访问性</td>
+<td>基础（HTML+CSS / 可选 MathML）</td>
+<td><strong>优秀（原生 MathML）</strong></td>
+</tr>
+<tr>
+<td>许可证</td>
+<td>MIT</td>
+<td>Apache-2.0</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>决策：KaTeX 为默认，MathJax 为可选降级。</strong></p>
+<p>理由：阅读器最重要的指标是<strong>打开不跳（CLS）</strong>，KaTeX 的同步渲染直接消灭了 layout shift。当 KaTeX 解析失败（用户用了 <code>physics</code> 等宏包）时，<strong>自动降级到 MathJax 渲染该条</strong>，并在角落给一个轻提示。这是&quot;两者都要&quot;的正确用法。</p>
+<h3 id="38-大文档性能架构" class="h-3"><a class="anchor" href="#38-大文档性能架构" aria-label="本节链接">#</a>3.8 大文档性能架构</h3>
+<p><strong>性能预算（写进验收标准的硬指标）</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1MB / 2 万行文档 首次渲染</td>
+<td>&lt; 300ms</td>
+</tr>
+<tr>
+<td>10MB 文档打开</td>
+<td>&lt; 1.5s，滚动 ≥ 55fps</td>
+</tr>
+<tr>
+<td>输入延迟</td>
+<td>&lt; 16ms（一个帧）</td>
+</tr>
+<tr>
+<td>表格 1000 行排序</td>
+<td>&lt; 50ms</td>
+</tr>
+<tr>
+<td>Mermaid 30 节点渲染</td>
+<td>&lt; 100ms（Worker 内）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>四条支柱</strong>：</p>
+<ol>
+<li><strong>增量解析</strong>：只重解析变更块（O(变更) 而非 O(文档)）。用 markdown-it 的 token 流 + 块级缓存，或按 AST 节点 diff</li>
+<li><strong>视口虚拟化</strong>：块级滑动窗口，<code>maxLiveNodes</code> ≈ 320 / <code>liveNodeBuffer</code> ≈ 60，配合<strong>Fenwick 树</strong>维护高度前缀和（O(log n) 定位）</li>
+<li><strong>重组件延迟挂载</strong>：Mermaid / KaTeX / 代码高亮 / 表格网格，全部等 <code>IntersectionObserver</code> 报告&quot;接近视口&quot;才初始化</li>
+<li><strong>Worker 池</strong>：解析、高亮、公式、图表布局分派到 <code>min(4, hardwareConcurrency)</code> 个 Worker；<strong>Worker 崩溃必须能降级回主线程</strong>，不能白屏</li>
+</ol>
+<h3 id="39-导出让阅读成果可交付" class="h-3"><a class="anchor" href="#39-导出让阅读成果可交付" aria-label="本节链接">#</a>3.9 导出：让阅读成果可交付</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>路径</th>
+<th>精度</th>
+<th>中文支持</th>
+<th>分页质量</th>
+<th>依赖</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>浏览器打印 / Chromium PDF</td>
+<td>低</td>
+<td>依赖系统字体回退，<strong>无法控制嵌入字体</strong></td>
+<td>差（表格跨页被腰斩、代码块被截断）</td>
+<td>无</td>
+</tr>
+<tr>
+<td><strong>Pandoc + XeLaTeX</strong></td>
+<td>极高</td>
+<td>好（需设 <code>mainfont=&quot;Source Han Serif SC&quot;</code>）</td>
+<td>极好</td>
+<td>TeX Live（4–6GB）</td>
+</tr>
+<tr>
+<td><strong>Pandoc + Typst</strong></td>
+<td>极高</td>
+<td>好（内置字体预设）</td>
+<td><strong>极好</strong></td>
+<td>单二进制，轻量</td>
+</tr>
+<tr>
+<td>WeasyPrint（HTML+CSS）</td>
+<td>中高</td>
+<td>一般</td>
+<td>支持 CSS Paged Media</td>
+<td>Python</td>
+</tr>
+<tr>
+<td>Paged.js</td>
+<td>中高</td>
+<td>良好</td>
+<td>支持（浏览器内分页）</td>
+<td>JS</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>关键洞察（来自一份中文 PDF 生成工具的实测报告）</strong>：</p>
+<blockquote class="quote"><p>Typst 的核心优势不是&quot;更快&quot;，而是<strong>分页哲学不同</strong>。浏览器打印的逻辑是&quot;把一整页 HTML 按 A4 切分&quot;——它不考虑表格行的完整性，也不管代码块能不能完整放下，切到哪算哪。Typst 是排版引擎，它的分页会考虑元素完整性：<strong>表格行作为整体不会被拆到两页；代码块一页放不下会整体挪到下一页</strong>。这是&quot;把内容排进页面&quot;与&quot;把页面切出内容&quot;的本质区别。</p>
+</blockquote>
+<p>Typst 另两个硬指标：编译速度比 XeLaTeX <strong>快约 27×</strong>；0.14 版（2025-10-24）<strong>默认输出 Tagged PDF，支持 PDF/UA-1</strong>（无障碍合规）。</p>
+<p><strong>决策：三档导出</strong></p>
+<ul>
+<li><strong>快</strong>：浏览器 Print CSS（一键，质量可接受，标注&quot;快速导出&quot;）</li>
+<li><strong>好</strong>：<strong>Pandoc + Typst</strong>（默认推荐。单二进制、快、中文排版原生支持、分页正确）</li>
+<li><strong>精</strong>：自定义 Typst 模板（支持封面、页眉页脚、页码、文档类型版式）</li>
+</ul>
+<h3 id="310-选型决策总表" class="h-3"><a class="anchor" href="#310-选型决策总表" aria-label="本节链接">#</a>3.10 选型决策总表</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层</th>
+<th>选型</th>
+<th>备选</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用外壳</td>
+<td><strong>Tauri 2</strong></td>
+<td>Electron</td>
+<td>体积/内存/启动全面胜出；Web 前端可复用</td>
+</tr>
+<tr>
+<td>前端框架</td>
+<td><strong>React 19 + TypeScript</strong></td>
+<td>Vue 3 / Svelte</td>
+<td>生态最大，编辑器库支持最全</td>
+</tr>
+<tr>
+<td>构建</td>
+<td><strong>Vite</strong></td>
+<td>—</td>
+<td>Tauri 官方推荐</td>
+</tr>
+<tr>
+<td>状态管理</td>
+<td><strong>Zustand</strong>（或 Jotai）</td>
+<td>Redux</td>
+<td>轻量，适合编辑器这类细粒度状态</td>
+</tr>
+<tr>
+<td><strong>编辑内核</strong></td>
+<td><strong>CodeMirror 6</strong></td>
+<td>ProseMirror</td>
+<td>文本即真源，round-trip 零损失</td>
+</tr>
+<tr>
+<td>行内渲染</td>
+<td><strong>CM6 Decoration + WidgetType（StateField 承载块级）</strong></td>
+<td>—</td>
+<td>Obsidian 验证过的工业方案</td>
+</tr>
+<tr>
+<td><strong>解析（渲染）</strong></td>
+<td><strong>markdown-it</strong></td>
+<td>marked</td>
+<td>合规 + 安全默认 + 插件 + 内存最低</td>
+</tr>
+<tr>
+<td><strong>解析（分析）</strong></td>
+<td><strong>remark/unified</strong></td>
+<td>—</td>
+<td>AST 才能做目录/校验</td>
+</tr>
+<tr>
+<td>表格</td>
+<td><strong>TanStack Table + TanStack Virtual + 自研渲染</strong></td>
+<td>Glide/AG Grid</td>
+<td>保留 DOM 可访问性与可选中</td>
+</tr>
+<tr>
+<td>图形</td>
+<td><strong>Mermaid + D2(WASM)</strong></td>
+<td>PlantUML</td>
+<td>生态 + 布局质量</td>
+</tr>
+<tr>
+<td>数据图表</td>
+<td><strong>ECharts（懒加载）+ Chart.js</strong></td>
+<td>Vega-Lite / Plot</td>
+<td>交互最全 + 中文文档</td>
+</tr>
+<tr>
+<td>代码高亮</td>
+<td><strong>Prism（默认）/ Shiki（可选）</strong></td>
+<td>highlight.js</td>
+<td>体积与质量平衡</td>
+</tr>
+<tr>
+<td>公式</td>
+<td><strong>KaTeX（默认）+ MathJax（降级）</strong></td>
+<td>—</td>
+<td>同步渲染消灭 CLS</td>
+</tr>
+<tr>
+<td>导出</td>
+<td><strong>Pandoc + Typst</strong></td>
+<td>Paged.js</td>
+<td>分页正确 + 中文原生</td>
+</tr>
+<tr>
+<td>本地存储</td>
+<td>SQLite（会话/缓存/历史）</td>
+<td>—</td>
+<td>Tauri 侧；索引与会话持久化</td>
+</tr>
+<tr>
+<td>文件监听</td>
+<td>Rust <code>notify</code> crate</td>
+<td>chokidar</td>
+<td>原生，无 Node 依赖</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="4-设计思路视觉与交互" class="h-2"><a class="anchor" href="#4-设计思路视觉与交互" aria-label="本节链接">#</a>4. 设计思路：视觉与交互</h2>
+<h3 id="41-五条设计原则" class="h-3"><a class="anchor" href="#41-五条设计原则" aria-label="本节链接">#</a>4.1 五条设计原则</h3>
+<ol>
+<li><strong>文字第一（Text First）</strong>：任何装饰、图标、边框、背景色，都不能抢走文字的注意力。<strong>首屏无 chrome</strong>。</li>
+<li><strong>阅读是默认，编辑是动作</strong>：打开文件即进入阅读态。编辑需要明确意图（<code>⌘E</code> 或双击块）。</li>
+<li><strong>结构可见（Structure Visible）</strong>：长文档必须随时知道&quot;我在哪、还有多长、这一节讲了什么&quot;。TOC + 进度条 + 迷你地图。</li>
+<li><strong>元素升级而非重排（Upgrade, Don't Rearrange）</strong>：表格/图/代码块变强，但<strong>位置和阅读顺序不变</strong>。不能用&quot;卡片化重排&quot;破坏原文的线性叙述。</li>
+<li><strong>一档主题，多种版式（One Theme, Many Layouts）</strong>：颜色主题（明/暗/纸感）与文档版式（技术文档/研报/论文/信纸）解耦。</li>
+</ol>
+<h3 id="42-排版系统设计令牌规范" class="h-3"><a class="anchor" href="#42-排版系统设计令牌规范" aria-label="本节链接">#</a>4.2 排版系统：设计令牌规范</h3>
+<p>这是本方案最核心的资产。所有数值都可配置、可导出为 CSS 变量、可被用户覆盖。</p>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>── 度量系统（Type Scale）─────────────────────────
+  等差数列（1.25 倍，Rational 比例为 1.125–1.333 区间）
+  --fs-xs:    0.75rem   (12px)  标签、脚注、图注
+  --fs-sm:    0.875rem  (14px)  次要文本、表格
+  --fs-base:  1rem      (16px)  正文 ★ 下限
+  --fs-lg:    1.125rem  (18px)  导语
+  --fs-h4:    1.25rem   (20px)
+  --fs-h3:    1.5rem    (24px)
+  --fs-h2:    1.875rem  (30px)
+  --fs-h1:    2.25rem   (36px)
+  --fs-display: 2.75rem (44px)  文档标题
+
+── 行高（按语种分档）──────────────────────────
+  --lh-tight:  1.25  标题、按钮
+  --lh-snug:   1.45  西文正文
+  --lh-base:   1.75  中文正文 ★ 核心参数
+  --lh-loose:  1.9   小字号/正文大字号时
+
+── 字距 ─────────────────────────────────────
+  --ls-tight:  -0.02em  大标题（西文）
+  --ls-normal:  0       中文正文（不加字距）
+  --ls-wide:    0.05em  全大写标签
+
+── 段距 ─────────────────────────────────────
+  --sp-paragraph: 0.875em   （≈ 0.5× 行高）
+  --sp-block:     1.75rem   （代码块/图/表 上下）
+
+── 排版容器 ───────────────────────────────────
+  --measure:  min(72ch, 100%)   ★ 66 字符最佳，留余量
+  最大阅读宽度 ≈ 720–780px（16px 字号下）
+
+── 中英混排 ───────────────────────────────────
+  font-family:
+    -apple-system, &quot;SF Pro Text&quot;, Inter, &quot;Helvetica Neue&quot;, Arial,
+    &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Source Han Sans SC&quot;,
+    sans-serif;
+  /* ★ 关键：西文字体必须排在中文字体之前。
+     若中文放前面，英文字母会用中文字体渲染，字形变差 */
+  font-feature-settings: &quot;palt&quot; 1;   /* 比例字距，优化中西文混排 */
+  text-spacing-trim: space-first;    /* 渐进增强，暂不影响 */
+  hanging-punctuation: first allow-end;
+  overflow-wrap: break-word;         /* 长 URL/单词防溢出 */
+  line-break: strict;                /* CJK 严格避头尾 */
+</code></pre></div>
+<p><strong>为什么 <code>--lh-base: 1.75</code> 而不是 <code>1.5</code>？</strong>
+中文字符是<strong>方正满格</strong>的（em 框几乎填满），西文有大量留白（x-height 之上和之下都是空）。同样的行高，中文视觉密度显著高于西文。1.5 的行高对西文舒服，对中文则&quot;文字挤成一堵墙&quot;。行业共识区间是 <strong>1.7–1.8</strong>。</p>
+<p><strong>为什么 measure 用 <code>ch</code> 而不是 <code>px</code>？</strong>
+<code>ch</code> 是&quot;0 字宽&quot;，随字体变化自动缩放，<strong>换字体会自动重算</strong>。用 <code>px</code> 换字体就废了。66ch 是老牌排版学给出的最佳单行字符数。</p>
+<h3 id="43-表格视觉方案核心差异点" class="h-3"><a class="anchor" href="#43-表格视觉方案核心差异点" aria-label="本节链接">#</a>4.3 表格视觉方案（核心差异点）</h3>
+<p><strong>视觉改造清单</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项</th>
+<th>做法</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>表头</td>
+<td><code>position: sticky; top: 0</code>，微阴影分隔</td>
+<td>长表滚动时保持语义锚点</td>
+</tr>
+<tr>
+<td>斑马纹</td>
+<td><strong>不用</strong>。改用行分隔线（1px，低对比度）</td>
+<td>斑马纹在深色主题下很脏；细线更克制</td>
+</tr>
+<tr>
+<td>数字列</td>
+<td><strong>自动右对齐 + 等宽数字</strong>（<code>font-variant-numeric: tabular-nums</code>）</td>
+<td>数字位数不对齐就没法比较</td>
+</tr>
+<tr>
+<td>列宽</td>
+<td>预测量 + min/max 约束 + 弹性分配</td>
+<td>消除滚动时的列宽抖动</td>
+</tr>
+<tr>
+<td>边框</td>
+<td>仅水平线，无竖线；外框极淡或无</td>
+<td>竖线制造视觉噪音（参考学术表格惯例）</td>
+</tr>
+<tr>
+<td>宽表</td>
+<td>横向滚动 + 右侧渐隐遮罩 + 滚动吸附</td>
+<td>明确示意&quot;还有内容&quot;</td>
+</tr>
+<tr>
+<td>单元格对齐</td>
+<td>顶部对齐（<code>vertical-align: top</code>）</td>
+<td>多行单元格时阅读更自然</td>
+</tr>
+<tr>
+<td>窄屏</td>
+<td>降级为&quot;标签-值&quot;卡片式</td>
+<td>避免横向滚动体验</td>
+</tr>
+<tr>
+<td>强调</td>
+<td>支持在单元格内用 <code>**粗体**</code>、<code>`代码`</code>、<code>[链接]()</code></td>
+<td>提升表达力</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>交互改造清单</strong>（L1）：</p>
+<ul>
+<li>表头点击排序（三态：升序/降序/原序），排序图标低调出现在 hover 时</li>
+<li>列名下拉：筛选、隐藏、复制整列</li>
+<li>右上角浮动工具条（hover 显示）：复制为 TSV / CSV / Markdown / 导出图片</li>
+<li>单元格长内容：默认截断 2 行，点击展开</li>
+</ul>
+<p><strong>关键约束（红线）</strong>：<strong>以上所有交互都不得修改文件内容</strong>。排序/筛选是<strong>视图状态</strong>，不落盘。文件里永远是一张普通 Markdown 表格。这条红线保证了&quot;用我们的工具打开文件，不会把文件改坏&quot;。</p>
+<h3 id="44-图的视觉方案" class="h-3"><a class="anchor" href="#44-图的视觉方案" aria-label="本节链接">#</a>4.4 图的视觉方案</h3>
+<p><strong>统一容器规范</strong>：</p>
+<ul>
+<li><strong>背景</strong>：与文档同底色，或更浅一档的容器色（不加边框，避免&quot;贴图感&quot;）</li>
+<li><strong>图注</strong>：自动取代码块上一行的斜体段落作为 caption；否则显示引擎名（小字、弱色）</li>
+<li><strong>内边距</strong>：上下 1.75rem，与代码块一致</li>
+<li><strong>最大高度</strong>：60vh，超出则内部滚动 + 缩放控制</li>
+<li><strong>加载态</strong>：骨架屏（浅灰脉冲），<strong>不显示跳动的高度</strong>（用预估高度占位）</li>
+<li><strong>错误态</strong>：<strong>降级为原始代码块</strong> + 一行小字提示错误原因。绝不显示红色报错框或空白</li>
+</ul>
+<p><strong>交互统一层</strong>：</p>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>hover 显示：  [ − ] [ 100% ] [ + ] [ ⤢ 全屏 ] [ ⬇ 导出 ] [ ⧉ 复制源码 ]
+</code></pre></div>
+<p><strong>主题同步</strong>（易踩的坑）：Mermaid 的颜色是<strong>内联在生成的 SVG 里</strong>的，切换深色模式时<strong>必须重新 render</strong>，只换 CSS 无效。要在主题变更时清缓存并重渲染所有已挂载图表。</p>
+<h3 id="45-代码块-引用-提示框-图片" class="h-3"><a class="anchor" href="#45-代码块-引用-提示框-图片" aria-label="本节链接">#</a>4.5 代码块 / 引用 / 提示框 / 图片</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>元素</th>
+<th>视觉方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>代码块</strong></td>
+<td>无外边框，用&quot;底色块 + 左上角语言标签（小字、弱色）&quot;；行号仅在 &gt; 10 行时显示；右上角 hover 出现复制按钮；超长代码默认折叠到 30 行，底部渐变 + &quot;展开全部&quot;</td>
+</tr>
+<tr>
+<td><strong>行内代码</strong></td>
+<td>底色圆角小片，颜色比正文略暖/略冷，<strong>不加边框</strong></td>
+</tr>
+<tr>
+<td><strong>引用块</strong></td>
+<td>左侧 3px 竖线 + 略淡的文字色 + 无背景。嵌套时竖线颜色递进</td>
+</tr>
+<tr>
+<td><strong>提示框（Callout）</strong></td>
+<td><code>&gt; [!NOTE]</code> / <code>[!TIP]</code> / <code>[!WARNING]</code> / <code>[!IMPORTANT]</code> / <code>[!CAUTION]</code> 五种；彩色左边线 + 极淡底色 + 图标；<strong>不用大色块</strong>（避免&quot;网页味&quot;）</td>
+</tr>
+<tr>
+<td><strong>图片</strong></td>
+<td>居中、圆角 4px、可选柔和阴影；<strong>点击灯箱放大</strong>；下方自动图注；<code>![alt]()</code> 的 alt 作为 caption 兜底；支持 <code>#width=50%</code> 扩展语法</td>
+</tr>
+<tr>
+<td><strong>分割线</strong></td>
+<td>极淡（低对比度），或者用三个居中圆点</td>
+</tr>
+<tr>
+<td><strong>脚注</strong></td>
+<td>行内上标数字，点击跳转；文末脚注区自动生成，带返回链接</td>
+</tr>
+<tr>
+<td><strong>任务列表</strong></td>
+<td>真 checkbox（可点击，<strong>点击会修改文件</strong>——需明确提示）；完成项文字降透明度 + 删除线</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="46-三态设计阅读-编辑-源码" class="h-3"><a class="anchor" href="#46-三态设计阅读-编辑-源码" aria-label="本节链接">#</a>4.6 三态设计：阅读 / 编辑 / 源码</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>态</th>
+<th>触发</th>
+<th>表现</th>
+<th>内核</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>阅读态</strong>（默认）</td>
+<td>打开文件</td>
+<td>纯静态渲染，最佳排版；表格/图全交互；无光标</td>
+<td>静态渲染（markdown-it）</td>
+</tr>
+<tr>
+<td><strong>编辑态</strong></td>
+<td><code>⌘E</code> 或双击块</td>
+<td>CM6 行内实时渲染（Obsidian 式）；<strong>仅光标所在行显示源码</strong>；行高恒定无跳动</td>
+<td>CodeMirror 6 + Decoration</td>
+</tr>
+<tr>
+<td><strong>源码态</strong></td>
+<td><code>⌘⇧E</code></td>
+<td>纯 Markdown 源码，语法高亮，无渲染</td>
+<td>CodeMirror 6</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>为什么不做&quot;左右分栏预览&quot;？</strong>
+分栏是<strong>双重显示同一信息</strong>，浪费一半屏幕，且强迫用户在两栏之间来回找位置。Typora 证明了&quot;单视图原地渲染&quot;体验更好，这是行业已经达成的结论。我们的三态设计是这条路线 + 一条&quot;纯源码&quot;逃生通道（给需要精修 YAML frontmatter / 对齐表格的场合）。</p>
+<p><strong>编辑态的五个硬性要求</strong>（全部来自 Atomic Editor 的实践教训）：</p>
+<ol>
+<li>原始 Markdown 是唯一真源，装饰<strong>永不修改文档</strong></li>
+<li><strong>行高恒定</strong>，与光标位置无关（消灭点击跳动）</li>
+<li><strong>窄失效</strong>：只重建变更行</li>
+<li><strong>鼠标冻结守卫</strong>：点击中不重建装饰</li>
+<li>块级装饰走 <strong>StateField</strong>，不走 ViewPlugin（否则 CM6 抛 <code>RangeError</code>）</li>
+</ol>
+<h3 id="47-导航与信息架构" class="h-3"><a class="anchor" href="#47-导航与信息架构" aria-label="本节链接">#</a>4.7 导航与信息架构</h3>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>┌────────────────────────────────────────────────────────────┐
+│  [文件]  [⌘K 命令面板]                    [阅读|编辑] [⋯]  │  ← 顶部，自动隐藏
+├───────────────┬────────────────────────────────────────────┤
+│               │                                            │
+│  📄 大纲       │        正  文  阅  读  区                   │
+│  ▸ 1 概述     │        （measure ≤ 72ch 居中）              │
+│  ▾ 2 竞品     │                                            │
+│    · 2.1      │        ▓▓▓▓▓▓▓▓▓▓░░░░░░░  ← 阅读进度        │
+│    · 2.2      │                                            │
+│               │                                            │
+│  ── 迷你地图 ──│                                            │
+│  ▏▎▎▎▏▏▎     │                                            │
+│               │                                            │
+│  ── 文档信息 ──│                                            │
+│  2,847 字      │                                            │
+│  约 9 分钟     │                                            │
+└───────────────┴────────────────────────────────────────────┘
+</code></pre></div>
+<p><strong>导航四件套</strong>：</p>
+<ol>
+<li><strong>大纲侧栏</strong>（默认开）：多级标题树，滚动时高亮当前节，点击跳转，可拖拽调宽，宽度持久化</li>
+<li><strong>命令面板</strong>（<code>⌘K</code>）：模糊搜索命令 + 标题跳转（输入 <code>#关键词</code>）+ 文件切换。参考 VS Code 的实现</li>
+<li><strong>阅读进度</strong>：顶部 2px 细进度条 + 侧栏百分比。长文档的&quot;心理锚点&quot;</li>
+<li><strong>迷你地图</strong>：右侧极窄的热力条，显示标题分布与当前位置。<strong>长文档专用，可关闭</strong></li>
+</ol>
+<p><strong>其他关键交互</strong>：</p>
+<ul>
+<li><code>⌘⇧R</code> 行内批注（选中文本 → 留评论 → 以 HTML 注释形式持久化在 md 内，无锁定）</li>
+<li>外部文件变更检测 → 顶部 diff 横幅 → Accept / Dismiss / 查看差异</li>
+<li>全文搜索：<code>⌘F</code> 高亮匹配，<code>⌘G</code> 下一个；搜索结果显示为右侧结果列表（带上下文）</li>
+<li>会话恢复：记住每个文件的滚动位置、折叠状态、TOC 展开状态</li>
+</ul>
+<hr />
+<h2 id="5-产品方案" class="h-2"><a class="anchor" href="#5-产品方案" aria-label="本节链接">#</a>5. 产品方案</h2>
+<h3 id="51-定位与目标用户" class="h-3"><a class="anchor" href="#51-定位与目标用户" aria-label="本节链接">#</a>5.1 定位与目标用户</h3>
+<blockquote class="quote"><p><strong>Markdown 的世界级阅读器，兼一个称手的编辑器。</strong></p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>用户</th>
+<th>场景</th>
+<th>核心诉求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>技术写作者 / 文档工程师</strong></td>
+<td>读自己写的长篇技术文档、README、架构文档</td>
+<td>表格和图要好看；大纲导航</td>
+</tr>
+<tr>
+<td><strong>AI 重度使用者</strong></td>
+<td>读 Claude/ChatGPT 产出的 md；审阅 AI 改动的文件</td>
+<td>快速审阅、diff、批注</td>
+</tr>
+<tr>
+<td><strong>研究员 / 分析师</strong></td>
+<td>读研报、论文草稿、数据集说明</td>
+<td>公式、表格、引用、导出 PDF</td>
+</tr>
+<tr>
+<td><strong>知识工作者</strong></td>
+<td>读 Obsidian/Logseq 库里的笔记</td>
+<td>快、干净、不打扰</td>
+</tr>
+<tr>
+<td><strong>开源使用者</strong></td>
+<td>读 GitHub 上 clone 下来的文档</td>
+<td>离线、子秒启动、无账号</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>非目标（明确不做）</strong>：知识图谱、双向链接、云同步、协作编辑、插件市场。<strong>这些都是 Obsidian 的地盘，碰了就失焦。</strong></p>
+<h3 id="52-功能矩阵" class="h-3"><a class="anchor" href="#52-功能矩阵" aria-label="本节链接">#</a>5.2 功能矩阵</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>优先级</th>
+<th>功能</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P0</strong></td>
+<td>打开即读、秒级启动</td>
+<td>&lt; 1s，无配置，双击大文件秒开</td>
+</tr>
+<tr>
+<td><strong>P0</strong></td>
+<td>GFM 完整渲染</td>
+<td>表格、任务列表、删除线、自动链接、脚注</td>
+</tr>
+<tr>
+<td><strong>P0</strong></td>
+<td>排版系统（设计令牌）</td>
+<td>4.2 节全部规范</td>
+</tr>
+<tr>
+<td><strong>P0</strong></td>
+<td>表格 L0 增强</td>
+<td>sticky 表头、数字右对齐、列宽稳定、宽表滚动</td>
+</tr>
+<tr>
+<td><strong>P0</strong></td>
+<td>代码块 + 语法高亮</td>
+<td>Prism，语言标签，复制按钮，折叠</td>
+</tr>
+<tr>
+<td><strong>P0</strong></td>
+<td>大纲侧栏 + 阅读进度</td>
+<td>4.7 节</td>
+</tr>
+<tr>
+<td><strong>P0</strong></td>
+<td>KaTeX 公式</td>
+<td>同步渲染</td>
+</tr>
+<tr>
+<td><strong>P0</strong></td>
+<td>Mermaid 图表</td>
+<td>Worker 渲染 + 视口优先</td>
+</tr>
+<tr>
+<td><strong>P0</strong></td>
+<td>Mermaid/D2 统一 Viewer</td>
+<td>缩放、平移、全屏、导出 SVG</td>
+</tr>
+<tr>
+<td><strong>P0</strong></td>
+<td>明/暗主题</td>
+<td>跟随系统 + 手动</td>
+</tr>
+<tr>
+<td><strong>P0</strong></td>
+<td>多标签 + 会话恢复</td>
+<td>⌘T / 滚动位置 / 折叠状态</td>
+</tr>
+<tr>
+<td><strong>P0</strong></td>
+<td>文件监听 + diff 横幅</td>
+<td>AI 改文件场景</td>
+</tr>
+<tr>
+<td><strong>P1</strong></td>
+<td>编辑态（CM6 行内渲染）</td>
+<td>⌘E 切换</td>
+</tr>
+<tr>
+<td><strong>P1</strong></td>
+<td>表格 L1 交互</td>
+<td>排序、筛选、列显隐、复制 TSV/CSV</td>
+</tr>
+<tr>
+<td><strong>P1</strong></td>
+<td>数据图表</td>
+<td><code>echarts</code> / <code>chart</code> 围栏</td>
+</tr>
+<tr>
+<td><strong>P1</strong></td>
+<td>行内批注</td>
+<td>⌘⇧R，HTML 注释持久化</td>
+</tr>
+<tr>
+<td><strong>P1</strong></td>
+<td>命令面板</td>
+<td>⌘K</td>
+</tr>
+<tr>
+<td><strong>P1</strong></td>
+<td>导出</td>
+<td>HTML 单文件 / PDF（Pandoc+Typst）</td>
+</tr>
+<tr>
+<td><strong>P1</strong></td>
+<td>文档版式切换</td>
+<td>技术文档 / 研报 / 论文 / 信纸</td>
+</tr>
+<tr>
+<td><strong>P1</strong></td>
+<td>全文搜索</td>
+<td>⌘F + 结果列表</td>
+</tr>
+<tr>
+<td><strong>P2</strong></td>
+<td>迷你地图</td>
+<td>长文档专用</td>
+</tr>
+<tr>
+<td><strong>P2</strong></td>
+<td>表格 L2</td>
+<td>表格 → 图表一键转换</td>
+</tr>
+<tr>
+<td><strong>P2</strong></td>
+<td>PlantUML</td>
+<td>体积大，可选装</td>
+</tr>
+<tr>
+<td><strong>P2</strong></td>
+<td>Shiki 模式</td>
+<td>偏好设置开启</td>
+</tr>
+<tr>
+<td><strong>P2</strong></td>
+<td>MathJax 降级</td>
+<td>KaTeX 失败时自动</td>
+</tr>
+<tr>
+<td><strong>P2</strong></td>
+<td>本地 Agent 联动</td>
+<td>探测 Claude Code / Codex CLI</td>
+</tr>
+<tr>
+<td><strong>P2</strong></td>
+<td>文件树侧栏</td>
+<td>目录级阅读</td>
+</tr>
+<tr>
+<td><strong>P2</strong></td>
+<td>图片灯箱 + 图注</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>不做</strong></td>
+<td>知识图谱 / 双链 / 云同步 / 插件市场 / 协作</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="53-三个杀手锏差异化" class="h-3"><a class="anchor" href="#53-三个杀手锏差异化" aria-label="本节链接">#</a>5.3 三个杀手锏（差异化）</h3>
+<p><strong>① 表格升维</strong>
+在&quot;文件里就是一张普通 GFM 表格&quot;的前提下，阅读时它是一张<strong>可以排序、筛选、冻结表头、复制成 CSV 的数据网格</strong>。所有开源方案要么放弃（MarkText）要么不碰（Typora/Obsidian）。</p>
+<p><strong>② 图表一体 + 高性能</strong>
+不是&quot;支持 Mermaid&quot;这么简单——而是<strong>支持 5 种图形 DSL + 3 种数据图表，并且让 Mermaid 跑在 Worker 里、视口优先、结果缓存、统一 Viewer</strong>。Mermaid 慢是公认痛点（100 节点 510ms、万节点阻塞率 94.2%），<strong>把它做快就是差异化</strong>。</p>
+<p><strong>③ 设计令牌驱动的多版式</strong>
+同一个文件，可以切换&quot;技术文档/研报/论文/信纸&quot;四种版式，<strong>对应的排版参数是一等公民的设计令牌</strong>（可导出、可自定义、可分享）。市面上<strong>没有任何</strong> Markdown 工具做到了这一层。</p>
+<hr />
+<h2 id="6-开发路线图" class="h-2"><a class="anchor" href="#6-开发路线图" aria-label="本节链接">#</a>6. 开发路线图</h2>
+<h3 id="61-目标架构" class="h-3"><a class="anchor" href="#61-目标架构" aria-label="本节链接">#</a>6.1 目标架构</h3>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>┌─────────────────────────────────────────────────────────────┐
+│  Tauri 2 外壳（Rust）                                        │
+│  · 窗口/菜单/快捷键/文件对话框                                │
+│  · 文件 IO + notify 监听（含外部变更检测）                    │
+│  · SQLite：会话、缓存索引、批注、历史                         │
+│  · 导出编排：调用 Pandoc/Typst 子进程                        │
+└──────────────────────┬──────────────────────────────────────┘
+                       │ Tauri IPC（类型安全）
+┌──────────────────────┴──────────────────────────────────────┐
+│  前端（React 19 + TS + Vite）                                │
+│                                                              │
+│  ┌────────────┐  ┌──────────────┐  ┌──────────────────────┐ │
+│  │ 阅读态      │  │ 编辑态        │  │ 外壳 UI              │ │
+│  │ markdown-it │  │ CodeMirror 6 │  │ TOC / 进度 / 命令面板 │ │
+│  │ + 装饰渲染   │  │ + Decoration │  │ 搜索 / 主题 / 设置    │ │
+│  └─────┬──────┘  └──────┬───────┘  └──────────────────────┘ │
+│        │                │                                    │
+│  ┌─────┴────────────────┴───────────────────────────────┐   │
+│  │           渲染核心（Renderer Core）                    │   │
+│  │  · 块级增量解析 + 缓存（O(变更)）                      │   │
+│  │  · 视口虚拟化 + Fenwick 高度索引                       │   │
+│  │  · 块级组件注册表（plugin registry）                   │   │
+│  └─────┬─────────────────────────────────────────────────┘   │
+│        │                                                     │
+│  ┌─────┴──────┬──────────┬──────────┬──────────┬──────────┐ │
+│  │ TableGrid  │ Diagram  │ DataChart│ Math     │ Code     │ │
+│  │ TanStack   │ Mermaid  │ ECharts  │ KaTeX    │ Prism    │ │
+│  │ Table+Vir  │ D2(WASM) │ Chart.js │ MathJax↓ │ Shiki*   │ │
+│  └────────────┴──────────┴──────────┴──────────┴──────────┘ │
+│        │                                                     │
+│  ┌─────┴─────────────────────────────────────────────────┐   │
+│  │  Worker 池（min(4, hardwareConcurrency)）              │   │
+│  │  解析 / 高亮 / 公式 / 图表布局 —— 全崩溃可降级主线程     │   │
+│  └───────────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────────┘
+</code></pre></div>
+<h3 id="62-分阶段计划" class="h-3"><a class="anchor" href="#62-分阶段计划" aria-label="本节链接">#</a>6.2 分阶段计划</h3>
+<h4 id="m0-骨架与排版地基先证明美" class="h-4"><a class="anchor" href="#m0-骨架与排版地基先证明美" aria-label="本节链接">#</a>M0 · 骨架与排版地基（先证明&quot;美&quot;）</h4>
+<ul>
+<li>Tauri 2 + React 19 + Vite 脚手架，三平台跑通</li>
+<li><strong>设计令牌系统</strong>落地为 CSS 变量 + TS 类型（4.2 节全部规范）</li>
+<li>markdown-it 静态渲染：标题、段落、列表、引用、链接、图片</li>
+<li><strong>排版调优验收</strong>：找 3 篇真实文档（中文技术文档 / 中英混排 README / 英文长文），肉眼对比 MarkViewer / Typora，<strong>做到不输</strong></li>
+<li><strong>验收</strong>：1MB 文档首次渲染 &lt; 300ms</li>
+</ul>
+<h4 id="m1-一等公民表格-代码-公式" class="h-4"><a class="anchor" href="#m1-一等公民表格-代码-公式" aria-label="本节链接">#</a>M1 · 一等公民：表格 + 代码 + 公式</h4>
+<ul>
+<li>表格 L0 增强（sticky 表头、数字右对齐、列宽稳定算法、宽表滚动、窄屏降级）</li>
+<li>代码块：Prism + Worker + 语言标签 + 复制 + 折叠</li>
+<li>KaTeX 公式（含失败降级 MathJax）</li>
+<li>Callout / 脚注 / 任务列表</li>
+<li><strong>验收</strong>：1000 行表格排序 &lt; 50ms；滚动 ≥ 55fps</li>
+</ul>
+<h4 id="m2-图多引擎-高性能" class="h-4"><a class="anchor" href="#m2-图多引擎-高性能" aria-label="本节链接">#</a>M2 · 图：多引擎 + 高性能</h4>
+<ul>
+<li>Mermaid（Worker + 视口优先 + 结果缓存 + 主题重渲染）</li>
+<li>D2（WASM）</li>
+<li>统一 Viewer（缩放/平移/全屏/导出 SVG/PNG）</li>
+<li>错误降级为源码块</li>
+<li><strong>验收</strong>：30 节点 Mermaid &lt; 100ms；万节点图不阻塞主线程（阻塞率 &lt; 20%）</li>
+</ul>
+<h4 id="m3-编辑态-导航完整" class="h-4"><a class="anchor" href="#m3-编辑态-导航完整" aria-label="本节链接">#</a>M3 · 编辑态 + 导航完整</h4>
+<ul>
+<li>CodeMirror 6 接入，Decoration 行内渲染（<strong>块级装饰走 StateField</strong>）</li>
+<li>大纲侧栏 + 阅读进度 + 命令面板 + 全文搜索</li>
+<li>多标签 + 会话恢复</li>
+<li>文件监听 + diff 横幅</li>
+<li><strong>验收</strong>：输入延迟 &lt; 16ms；编辑态无行高跳动；round-trip 逐字节一致</li>
+</ul>
+<h4 id="m4-表格交互-导出-交付" class="h-4"><a class="anchor" href="#m4-表格交互-导出-交付" aria-label="本节链接">#</a>M4 · 表格交互 + 导出 + 交付</h4>
+<ul>
+<li>表格 L1（排序/筛选/列显隐/复制 TSV/CSV）</li>
+<li>数据图表（ECharts / Chart.js，懒加载）</li>
+<li>导出：HTML 单文件 + PDF（Pandoc + Typst 三档）</li>
+<li>文档版式切换（技术文档/研报/论文/信纸）</li>
+<li>行内批注</li>
+<li>性能冲刺：10MB 文档 &lt; 1.5s 打开，滚动 ≥ 55fps</li>
+<li>打包签名、自动更新、三平台发布</li>
+</ul>
+<h3 id="63-关键风险与对策" class="h-3"><a class="anchor" href="#63-关键风险与对策" aria-label="本节链接">#</a>6.3 关键风险与对策</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>风险</th>
+<th>影响</th>
+<th>对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td><strong>CodeMirror 6 块级装饰限制</strong></td>
+<td>编辑态崩溃（<code>RangeError</code>）</td>
+<td><strong>架构阶段就定死</strong>：块级装饰走 <code>StateField</code> + <code>StateEffect</code>，ViewPlugin 只做协调</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>自研渲染层工作量被低估</td>
+<td>进度失控</td>
+<td><strong>不自研编辑内核</strong>；渲染层拆成&quot;块组件注册表&quot;，每个块独立可测</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>Mermaid 性能不达标</td>
+<td>图多就卡死</td>
+<td>Worker + 视口优先 + 缓存 + 手动节流；<strong>保底方案</strong>：超阈值图降级为&quot;点击渲染&quot;</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>WebView 三平台渲染差异</td>
+<td>排版在 Linux 上崩</td>
+<td>第一周做三平台字体/排版验证；准备 webview 专属回退 CSS</td>
+</tr>
+<tr>
+<td>R5</td>
+<td>中文字体缺失（Linux）</td>
+<td>中文变豆腐块</td>
+<td>内置/推荐思源字体，首次启动检测并引导；导出模板内置字体预设</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>Typst 依赖外部二进制</td>
+<td>导出失败</td>
+<td>打包时内置 Typst 二进制；失败降级 Paged.js / Print CSS</td>
+</tr>
+<tr>
+<td>R7</td>
+<td>排版审美主观，验收模糊</td>
+<td>反复返工</td>
+<td><strong>用可量化指标验收</strong>（4.2 节数值表 + 性能预算），减少&quot;感觉不对&quot;的争论</td>
+</tr>
+<tr>
+<td>R8</td>
+<td>编辑态 round-trip 破坏文件</td>
+<td>用户数据受损</td>
+<td><strong>红线</strong>：装饰永不修改文档；落盘前做 round-trip 字节校验测试；CI 加 CommonMark/GFM 全量 spec 用例</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="64-验收标准可量化" class="h-3"><a class="anchor" href="#64-验收标准可量化" aria-label="本节链接">#</a>6.4 验收标准（可量化）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>类别</th>
+<th>指标</th>
+<th>目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>性能</td>
+<td>冷启动</td>
+<td>&lt; 500ms（Tauri 目标 320ms）</td>
+</tr>
+<tr>
+<td>性能</td>
+<td>1MB / 2万行 首屏</td>
+<td>&lt; 300ms</td>
+</tr>
+<tr>
+<td>性能</td>
+<td>10MB 文档打开</td>
+<td>&lt; 1.5s</td>
+</tr>
+<tr>
+<td>性能</td>
+<td>滚动帧率</td>
+<td>≥ 55fps</td>
+</tr>
+<tr>
+<td>性能</td>
+<td>输入延迟</td>
+<td>&lt; 16ms</td>
+</tr>
+<tr>
+<td>性能</td>
+<td>安装包体积</td>
+<td>&lt; 15MB（三平台）</td>
+</tr>
+<tr>
+<td>性能</td>
+<td>空闲内存</td>
+<td>&lt; 120MB</td>
+</tr>
+<tr>
+<td>正确性</td>
+<td>Markdown round-trip</td>
+<td><strong>逐字节一致</strong>（100% 通过 CommonMark + GFM spec）</td>
+</tr>
+<tr>
+<td>正确性</td>
+<td>文件永不损坏</td>
+<td>编辑保存后 diff 仅为用户意图变更</td>
+</tr>
+<tr>
+<td>排版</td>
+<td>measure</td>
+<td>45–75 字符，中文文档默认 ≤ 66ch</td>
+</tr>
+<tr>
+<td>排版</td>
+<td>中文正文行高</td>
+<td>1.7–1.8</td>
+</tr>
+<tr>
+<td>无障碍</td>
+<td>对比度</td>
+<td>WCAG AA（正文 ≥ 4.5:1）</td>
+</tr>
+<tr>
+<td>无障碍</td>
+<td>缩放</td>
+<td>400% 无横向滚动</td>
+</tr>
+<tr>
+<td>可靠性</td>
+<td>Worker 崩溃</td>
+<td>100% 降级成功，不白屏</td>
+</tr>
+<tr>
+<td>可靠性</td>
+<td>大文件异常</td>
+<td>有明确错误提示与降级路径，不静默失败</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="7-参考资料" class="h-2"><a class="anchor" href="#7-参考资料" aria-label="本节链接">#</a>7. 参考资料</h2>
+<p><strong>产品与竞品</strong></p>
+<ol>
+<li>MarkViewer 官网与文档 — <a href="https://markviewer.com/" target="_blank" rel="noopener noreferrer" class="external">https://markviewer.com/</a></li>
+<li>MarkViewer Releases（闭源，仅发布产物） — <a href="https://github.com/SeungbinBaik/markviewer-releases" target="_blank" rel="noopener noreferrer" class="external">https://github.com/SeungbinBaik/markviewer-releases</a></li>
+<li>Typora — <a href="https://typora.io/" target="_blank" rel="noopener noreferrer" class="external">https://typora.io/</a></li>
+<li>MarkText 源码与架构文档 — <a href="https://github.com/marktext/marktext" target="_blank" rel="noopener noreferrer" class="external">https://github.com/marktext/marktext</a></li>
+<li>Obsidian — <a href="https://obsidian.md/" target="_blank" rel="noopener noreferrer" class="external">https://obsidian.md/</a></li>
+</ol>
+<p><strong>渲染内核与编辑引擎</strong>
+6. CodeMirror 6 — <a href="https://codemirror.net/" target="_blank" rel="noopener noreferrer" class="external">https://codemirror.net/</a>
+7. ProseMirror — <a href="https://prosemirror.net/" target="_blank" rel="noopener noreferrer" class="external">https://prosemirror.net/</a>
+8. Milkdown — <a href="https://milkdown.dev/" target="_blank" rel="noopener noreferrer" class="external">https://milkdown.dev/</a>
+9. Atomic Editor（CM6 行内渲染 + 设计笔记） — <a href="https://www.everydev.ai/tools/atomic-editor" target="_blank" rel="noopener noreferrer" class="external">https://www.everydev.ai/tools/atomic-editor</a>
+10. markstream-vue（虚拟化/Worker 性能方案） — <a href="https://github.com/Simon-He95/markstream-vue" target="_blank" rel="noopener noreferrer" class="external">https://github.com/Simon-He95/markstream-vue</a>
+11. Incremark（O(N) 增量解析方案对比） — <a href="https://www.incremark.com/zh/guide/comparison.html" target="_blank" rel="noopener noreferrer" class="external">https://www.incremark.com/zh/guide/comparison.html</a>
+12. awesome-codemirror-prosemirror — <a href="https://github.com/ResourcesCo/awesome-codemirror-prosemirror" target="_blank" rel="noopener noreferrer" class="external">https://github.com/ResourcesCo/awesome-codemirror-prosemirror</a></p>
+<p><strong>解析器与渲染库</strong>
+13. Markdown 解析器 benchmark（Princesseuh/web-markdown-benchmark） — <a href="https://github.com/Princesseuh/web-markdown-benchmark" target="_blank" rel="noopener noreferrer" class="external">https://github.com/Princesseuh/web-markdown-benchmark</a>
+14. marked vs markdown-it vs remark 对比 — <a href="https://www.pistack.xyz/posts/2026-08-18-marked-vs-markdown-it-vs-remark-markdown-parser-comparison" target="_blank" rel="noopener noreferrer" class="external">https://www.pistack.xyz/posts/2026-08-18-marked-vs-markdown-it-vs-remark-markdown-parser-comparison</a>
+15. Shiki vs Prism vs highlight.js — <a href="https://www.pkgpulse.com/guides/shiki-vs-prismjs-vs-highlightjs-syntax-highlighting-2026" target="_blank" rel="noopener noreferrer" class="external">https://www.pkgpulse.com/guides/shiki-vs-prismjs-vs-highlightjs-syntax-highlighting-2026</a></p>
+<p><strong>表格与图表</strong>
+16. TanStack Table — <a href="https://tanstack.com/table" target="_blank" rel="noopener noreferrer" class="external">https://tanstack.com/table</a>
+17. Grid 方案横评（RevoGrid） — <a href="https://rv-grid.com/compare/ag-grid-alternatives" target="_blank" rel="noopener noreferrer" class="external">https://rv-grid.com/compare/ag-grid-alternatives</a>
+18. D2 Benchmarks（含 Mermaid/PlantUML/Graphviz 实测） — <a href="https://github.com/d2lang/d2-benchmarks" target="_blank" rel="noopener noreferrer" class="external">https://github.com/d2lang/d2-benchmarks</a>
+19. Diagrams as Code in 2026 对比 — <a href="https://dev.to/levi_liu/diagrams-as-code-in-2026-mermaid-plantuml-d2-excalidraw-when-to-use-what-4mo9" target="_blank" rel="noopener noreferrer" class="external">https://dev.to/levi_liu/diagrams-as-code-in-2026-mermaid-plantuml-d2-excalidraw-when-to-use-what-4mo9</a>
+20. ECharts — <a href="https://echarts.apache.org/" target="_blank" rel="noopener noreferrer" class="external">https://echarts.apache.org/</a></p>
+<p><strong>公式、排版与导出</strong>
+21. KaTeX（同步渲染，无 CLS） — <a href="https://katex.org/" target="_blank" rel="noopener noreferrer" class="external">https://katex.org/</a>
+22. KaTeX vs MathJax 2026 对比 — <a href="https://cuberoot.me/zh/dev/language/katex" target="_blank" rel="noopener noreferrer" class="external">https://cuberoot.me/zh/dev/language/katex</a>
+23. Typst — <a href="https://typst.app/" target="_blank" rel="noopener noreferrer" class="external">https://typst.app/</a>
+24. Markdown→中文 PDF 双引擎（Typst / CoreText，分页正确性论述） — <a href="https://www.jdon.com/94731-markdown-to-pdf-cjk-typst-pingfang.html" target="_blank" rel="noopener noreferrer" class="external">https://www.jdon.com/94731-markdown-to-pdf-cjk-typst-pingfang.html</a>
+25. Markdown to Branded PDF 工具横评 — <a href="https://www.genaiunplugged.com/md-to-pdf/markdown-to-branded-pdf-automation.html" target="_blank" rel="noopener noreferrer" class="external">https://www.genaiunplugged.com/md-to-pdf/markdown-to-branded-pdf-automation.html</a></p>
+<p><strong>排版学与无障碍</strong>
+26. Robert Bringhurst,《The Elements of Typographic Style》（measure 45–75 字符 / 66 最佳）
+27. W3C WCAG 2.1 — 对比度与 text-spacing 要求 — <a href="https://www.w3.org/TR/WCAG21/" target="_blank" rel="noopener noreferrer" class="external">https://www.w3.org/TR/WCAG21/</a>
+28. 中西文混排 CSS 实践与规范 — <a href="https://baike.baidu.com/item/%E6%B7%B7%E5%90%88%E6%8E%92%E7%89%88/6759021" target="_blank" rel="noopener noreferrer" class="external">https://baike.baidu.com/item/混合排版/6759021</a></p>
+<p><strong>桌面外壳</strong>
+29. Tauri 2 — <a href="https://v2.tauri.app/" target="_blank" rel="noopener noreferrer" class="external">https://v2.tauri.app/</a>
+30. Tauri v2 vs Electron 六个月实测 — <a href="https://byteledger.vizleo.com/blog/tauri-vs-electron-2026-comparison" target="_blank" rel="noopener noreferrer" class="external">https://byteledger.vizleo.com/blog/tauri-vs-electron-2026-comparison</a></p>
+<hr />
+<h2 id="附录-a一句话记住这个项目的三个数字" class="h-2"><a class="anchor" href="#附录-a一句话记住这个项目的三个数字" aria-label="本节链接">#</a>附录 A：一句话记住这个项目的三个数字</h2>
+<div class="table-wrap"><table>
+<thead class="num">
+<tr>
+<th>数字</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="num"><strong>1.75</strong></td>
+<td>中文正文行高。这是&quot;看着舒服&quot;背后的物理量</td>
+</tr>
+<tr>
+<td class="num"><strong>66</strong></td>
+<td>单行最佳字符数。所有阅读宽度的基准</td>
+</tr>
+<tr>
+<td class="num"><strong>8 fps → 55 fps</strong></td>
+<td>Mermaid 万节点图的现状与目标。这就是&quot;图&quot;这个痛点的量化表达</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="附录-b下一步需要你决策的三件事" class="h-2"><a class="anchor" href="#附录-b下一步需要你决策的三件事" aria-label="本节链接">#</a>附录 B：下一步需要你决策的三件事</h2>
+<ol>
+<li><strong>产品名</strong>：<code>MarkdownBuddy</code>（工作区目录名）还是另起？名字会影响视觉调性与图标</li>
+<li><strong>范围</strong>：M0–M4 全做，还是先做一个&quot;只读版&quot;（M0–M2）快速验证视觉？</li>
+<li><strong>开源策略</strong>：核心开源 + 可选增值，还是完全开源？</li>
+</ol>
+<blockquote class="quote"><p><em>文档版本 v1.0 · 2026-09-11 · 基于 30 项公开资料与 6 类技术基准测试</em></p>
+</blockquote>
+
+    </article>
+  </main>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var SANS = getComputedStyle(document.body).fontFamily;
+
+  /* 主题：跟随系统 + 手动覆盖 + 本地记忆 */
+  var saved = null;
+  try { saved = localStorage.getItem('mbb-theme'); } catch (e) {}
+  var prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+  root.setAttribute('data-theme', saved || (prefersLight ? 'light' : 'dark'));
+
+  document.getElementById('btn-theme').addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('mbb-theme', next); } catch (e) {}
+  });
+
+  /* 字号调节：写进 CSS 变量，比例全站联动 */
+  var scale = 1;
+  try { scale = parseFloat(localStorage.getItem('mbb-scale')) || 1; } catch (e) {}
+  function applyScale() {
+    root.style.setProperty('--fs-base', (1 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-sm', (0.875 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-xs', (0.75 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h4', (1.25 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h3', (1.5 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h2', (1.8 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h1', (2.2 * scale).toFixed(3) + 'rem');
+    try { localStorage.setItem('mbb-scale', scale); } catch (e) {}
+  }
+  applyScale();
+  document.getElementById('btn-font-inc').addEventListener('click', function () {
+    scale = Math.min(1.6, scale + 0.08); applyScale();
+  });
+  document.getElementById('btn-font-dec').addEventListener('click', function () {
+    scale = Math.max(0.8, scale - 0.08); applyScale();
+  });
+  document.getElementById('btn-top').addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* 阅读进度 */
+  var bar = document.getElementById('progress');
+  function onScroll() {
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = (h > 0 ? Math.min(100, (window.scrollY / h) * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* 目录滚动高亮（scroll spy）*/
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc-link'));
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('data-target')] = a; });
+  var heads = Array.prototype.slice.call(
+    document.querySelectorAll('.page h2, .page h3, .page h4')
+  );
+
+  if ('IntersectionObserver' in window && heads.length) {
+    var visible = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { visible[en.target.id] = en.isIntersecting; });
+      for (var i = 0; i < heads.length; i++) {
+        var id = heads[i].id;
+        if (visible[id]) {
+          links.forEach(function (a) { a.classList.remove('active'); });
+          if (byId[id]) {
+            byId[id].classList.add('active');
+            var r = byId[id].getBoundingClientRect();
+            if (r.top < 60 || r.bottom > window.innerHeight - 40) {
+              byId[id].scrollIntoView({ block: 'nearest' });
+            }
+          }
+          break;
+        }
+      }
+    }, { rootMargin: '0px 0px -75% 0px', threshold: 0 });
+    heads.forEach(function (h) { io.observe(h); });
+  }
+
+  /* 复制代码 */
+  document.querySelectorAll('.code-block').forEach(function (box) {
+    var btn = box.querySelector('.code-copy');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var code = box.querySelector('code').innerText;
+      var done = function () {
+        var old = btn.textContent;
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = old; }, 1200);
+      };
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(code).then(done, done);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = code; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta); done();
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

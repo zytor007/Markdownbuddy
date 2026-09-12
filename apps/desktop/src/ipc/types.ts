@@ -1,0 +1,114 @@
+/**
+ * 前端侧的 IPC 契约类型。
+ *
+ * 这些接口是 Rust 结构体的**手写镜像**（`src-tauri/src/ipc/*.rs`）。两边靠
+ * `serde(rename_all = "camelCase")` 对齐字段名。
+ *
+ * 为什么手写而不是从 Rust 生成：契约很小（四个结构体组），而生成器会引入
+ * 一条构建链（ts-rs / specta）—— 那条链出错时，错误会以"前端拿到 undefined"
+ * 的形式出现，比手写漏字段更难查。字段一旦变动，两边会立刻类型报错。
+ *
+ * **改 Rust 结构体时，这个文件必须一起改。**
+ */
+
+/** 文件编码的展示信息。 */
+export interface EncodingInfo {
+  /** 编码名，例如 `UTF-8`、`GBK`。 */
+  readonly label: string;
+  /**
+   * 粗分类。
+   *
+   * `legacy` 要提醒用户"自动保存已关闭"；另外两类不用。
+   * 注意 `utf16` **不属于** legacy —— 带 BOM 的 UTF-16 字节序确定、解码无猜测。
+   */
+  readonly kind: 'utf8' | 'utf16' | 'legacy';
+  readonly hasBom: boolean;
+}
+
+/** 行尾信息。 */
+export interface LineEndingInfo {
+  /** 主流的那一种：`LF` / `CRLF` / `CR`。 */
+  readonly label: string;
+  /** 换行总数。 */
+  readonly breaks: number;
+  /** 是否混合了多种行尾。提示用户，但永不替他统一。 */
+  readonly mixed: boolean;
+}
+
+/** 保存被拦下的原因（是需要用户确认的状态，不是崩溃）。 */
+export interface SaveBlocked {
+  readonly code: string;
+  readonly message: string;
+  readonly detected: string | null;
+}
+
+/** 打开一个文档后，前端需要知道的全部字节层事实。 */
+export interface DocumentSnapshot {
+  readonly path: string;
+  readonly fileName: string;
+  readonly directory: string;
+  /** 文本内容，换行已统一为 `\n`。 */
+  readonly text: string;
+  readonly encoding: EncodingInfo;
+  readonly lineEndings: LineEndingInfo;
+  readonly lossless: boolean;
+  readonly autoSaveAllowed: boolean;
+  readonly saveBlocked: SaveBlocked | null;
+  readonly byteLen: number;
+  readonly modifiedMs: number;
+}
+
+/** 保存请求。 */
+export interface SaveRequest {
+  readonly text: string;
+  readonly expectedByteLen: number;
+  readonly expectedModifiedMs: number;
+  readonly allowNonUtf8?: boolean;
+  readonly allowLossy?: boolean;
+}
+
+/** 一次保存的结果。 */
+export interface SaveReport {
+  readonly path: string;
+  readonly bytesWritten: number;
+  readonly encoding: EncodingInfo;
+  readonly encodingChanged: boolean;
+  readonly modifiedMs: number;
+}
+
+/** 面向前端的错误。界面必须按 `code` 查文案，**不要解析 `message`**。 */
+export interface IpcError {
+  readonly code: string;
+  readonly message: string;
+  readonly path: string | null;
+  readonly detected: string | null;
+}
+
+/** 最近文件里的一项。 */
+export interface RecentFile {
+  readonly path: string;
+  readonly fileName: string;
+  readonly openedAt: number;
+}
+
+/** 下次启动要恢复的视图设置。`null` 一律表示"没有这一项"，主题的 `null` 即"跟随系统"。 */
+export interface ViewState {
+  readonly theme: string | null;
+  readonly fontScale: number | null;
+  readonly lastPath: string | null;
+  readonly scrollRatio: number | null;
+}
+
+/** 会话文件的完整内容。 */
+export interface SessionData {
+  readonly recent: readonly RecentFile[];
+  readonly view: ViewState;
+}
+
+/** 视图设置的增量更新。只带要改的字段。 */
+export interface ViewUpdate {
+  /** 显式传 `null` 表示"跟随系统"。 */
+  readonly theme?: string | null;
+  readonly fontScale?: number;
+  readonly scrollRatio?: number;
+}

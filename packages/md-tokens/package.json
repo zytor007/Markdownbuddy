@@ -1,0 +1,21 @@
+{
+  "name": "@markdownbuddy/md-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MarkdownBuddy 设计令牌：单一真源 + 可执行的排版规范检查",
+  "exports": {
+    ".": "./src/index.ts",
+    "./css": "./dist/tokens.css",
+    "./json": "./dist/tokens.json"
+  },
+  "files": [
+    "src",
+    "dist"
+  ],
+  "scripts": {
+    "build": "node src/build.ts",
+    "test": "node --test src/*.test.ts",
+    "check": "tsc -p tsconfig.json"
+  }
+}

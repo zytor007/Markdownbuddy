@@ -1,0 +1,211 @@
+/**
+ * 与 Rust 外壳通信的唯一入口。
+ *
+ * 界面里**不允许**直接 `invoke(...)`。全部经过这里有两个理由：
+ *
+ * 1. 命令名与参数形状只写一遍。Rust 那边改个参数名，只会有这一处报错
+ * 2. 错误被统一成带 `code` 的类型化异常。IPC 的错误是"结构化对象"而不是
+ *    字符串，天真的实现会 `String(error)` 得到 `[object Object]`
+ */
+
+import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
+
+import type {
+  DocumentSnapshot,
+  IpcError,
+  SaveReport,
+  SaveRequest,
+  SessionData,
+  ViewUpdate,
+} from './types.ts';
+
+export type * from './types.ts';
+
+/** Markdown 相关扩展名。与 `tauri.conf.json` 的 fileAssociations 保持一致。 */
+const MARKDOWN_EXTENSIONS = ['md', 'markdown', 'mdown', 'mkd'];
+
+/** 带稳定错误码的异常。 */
+export class MarkdownBuddyError extends Error {
+  /** 稳定的机器可读错误码。界面按它查文案。 */
+  readonly code: string;
+  /** 相关文件路径。 */
+  readonly path: string | null;
+  /** 探测到的编码名，仅 `non_utf8` 会带上。 */
+  readonly detected: string | null;
+
+  constructor(error: IpcError) {
+    super(error.message);
+    this.name = 'MarkdownBuddyError';
+    this.code = error.code;
+    this.path = error.path;
+    this.detected = error.detected;
+  }
+}
+
+/** 当前是不是跑在 Tauri 壳里（而不是裸浏览器里 `pnpm dev`）。 */
+export function isTauri(): boolean {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
+/**
+ * 把 IPC 抛出来的东西统一成 [`MarkdownBuddyError`]。
+ *
+ * Rust 命令返回 `Err(IpcError)` 时，`invoke` 会以那个对象为 reason 拒绝。
+ * 但参数校验失败等情况下也可能是一个普通字符串或 Error，所以三种都要接。
+ */
+export function toError(reason: unknown): MarkdownBuddyError {
+  if (reason instanceof MarkdownBuddyError) {
+    return reason;
+  }
+
+  if (typeof reason === 'object' && reason !== null && 'code' in reason && 'message' in reason) {
+    return new MarkdownBuddyError(reason as IpcError);
+  }
+
+  const message = reason instanceof Error ? reason.message : String(reason);
+  return new MarkdownBuddyError({ code: 'ipc_failed', message, path: null, detected: null });
+}
+
+/** 不在 Tauri 里时给出的明确报错，好过让界面卡在加载态。 */
+function requireTauri(command: string): void {
+  if (!isTauri()) {
+    throw new MarkdownBuddyError({
+      code: 'not_running_in_tauri',
+      message: `命令 ${command} 需要在桌面应用里运行（pnpm tauri dev），浏览器预览无法访问文件系统。`,
+      path: null,
+      detected: null,
+    });
+  }
+}
+
+// ── 文档 ────────────────────────────────────────────────────────────────
+
+/**
+ * 取"启动时命令行里带的那份文件"。
+ *
+ * Windows / Linux 上双击 .md 走命令行参数，会落在这里；macOS 走
+ * `document:open-request` 事件（见 `main.tsx`）。
+ */
+export async function initialDocument(): Promise<DocumentSnapshot | null> {
+  requireTauri('initial_document');
+  return invoke<DocumentSnapshot | null>('initial_document');
+}
+
+/** 打开文档。路径来自对话框、拖拽、最近文件列表或命令行。 */
+export async function openDocument(path: string): Promise<DocumentSnapshot> {
+  requireTauri('open_document');
+  return invoke<DocumentSnapshot>('open_document', { path });
+}
+
+/** 保存文档。 */
+export async function saveDocument(path: string, request: SaveRequest): Promise<SaveReport> {
+  requireTauri('save_document');
+  return invoke<SaveReport>('save_document', { path, request });
+}
+
+/**
+ * 另存为 UTF-8 —— 非 UTF-8 文件的**逃生通道**。
+ *
+ * 文件是 GBK 且无法无损还原时，普通保存会一直被拒绝（这是对的：强行写回会把
+ * 非法字节变成 U+FFFD）。用户此时的选择是"另存一份干净的 UTF-8"，而不是
+ * "强行覆盖原文件"。
+ */
+export async function saveAsUtf8(path: string, target: string): Promise<SaveReport> {
+  requireTauri('save_as_utf8');
+  return invoke<SaveReport>('save_as_utf8', { path, target });
+}
+
+// ── 会话 ────────────────────────────────────────────────────────────────
+
+/** 读会话。首次启动返回空白会话，不是错误。 */
+export async function sessionLoad(): Promise<SessionData> {
+  requireTauri('session_load');
+  return invoke<SessionData>('session_load');
+}
+
+/** 记住刚打开的文件并置顶。 */
+export async function sessionRemember(path: string): Promise<SessionData> {
+  requireTauri('session_remember');
+  return invoke<SessionData>('session_remember', { path });
+}
+
+/** 从最近文件里移除一项。 */
+export async function sessionForget(path: string): Promise<SessionData> {
+  requireTauri('session_forget');
+  return invoke<SessionData>('session_forget', { path });
+}
+
+/** 保存视图设置。`path` 传空串表示当前没有打开的文档。 */
+export async function sessionSaveView(path: string, update: ViewUpdate): Promise<SessionData> {
+  requireTauri('session_save_view');
+  // 键名必须与 Rust 侧的参数名逐字一致（那边是 `update`）——
+  // 这里多一个字母少一个字母，Tauri 只会报"缺少参数"，不会告诉你错在哪。
+  return invoke<SessionData>('session_save_view', { path, update });
+}
+
+// ── 本地资源 ────────────────────────────────────────────────────────────
+
+/** 已经带协议或是指向页内锚点的写法，一律不改写。 */
+const ABSOLUTE_SRC = /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i;
+
+/** 从 `file://` URL 取回本机路径。 */
+function toFilePath(url: URL): string {
+  const pathname = decodeURIComponent(url.pathname);
+  // Windows 上 pathname 形如 `/C:/dir/file.png`，开头那个斜杠必须去掉，
+  // 否则 asset 协议会去找一个叫 `C:` 的目录。
+  return /^\/[A-Za-z]:/.test(pathname) ? pathname.slice(1) : pathname;
+}
+
+/**
+ * 把 Markdown 里写的图片路径换成 WebView 真的能加载的地址。
+ *
+ * 本地文件在 WebView 里默认加载不了，必须走 Tauri 的 asset 协议；而 asset
+ * 协议只对**被显式放行过的目录**开放（放行动作在打开文档时按文档所在目录完成，
+ * 见 `ipc/document.rs` 的 `grant_asset_access`）。
+ *
+ * 于是有一条刻意的边界：文档里引用 `../` 之外的图片会被拒绝加载。这不是 bug，
+ * 是"打开一个文件不等于把整个磁盘交给这个页面"的代价。
+ */
+export function assetUrl(src: string, directory: string): string {
+  if (ABSOLUTE_SRC.test(src)) {
+    return src;
+  }
+
+  // 借 `file://` 做标准的相对路径解析，省得手写 `..` 折叠（跨平台很容易写错）。
+  const base = directory.endsWith('/') || directory.endsWith('\\') ? directory : `${directory}/`;
+
+  try {
+    return convertFileSrc(toFilePath(new URL(src, `file://${base}`)));
+  } catch {
+    // 路径本身有问题时原样返回，让它按普通的坏图片处理，而不是让整篇文档渲染失败。
+    return src;
+  }
+}
+
+// ── 原生对话框 ──────────────────────────────────────────────────────────
+
+/** 弹原生"打开文件"。用户取消时返回 `null`。 */
+export async function pickDocument(): Promise<string | null> {
+  requireTauri('dialog.open');
+  const picked = await openDialog({
+    multiple: false,
+    directory: false,
+    filters: [{ name: 'Markdown', extensions: MARKDOWN_EXTENSIONS }],
+  });
+
+  // `multiple: false` 时理论上就是 string | null，但插件的类型是联合类型，
+  // 这里挡一下，免得把 string[] 当成路径传下去。
+  return typeof picked === 'string' ? picked : null;
+}
+
+/** 弹原生"另存为"。用户取消时返回 `null`。 */
+export async function pickSaveTarget(defaultPath: string): Promise<string | null> {
+  requireTauri('dialog.save');
+  const picked = await saveDialog({
+    defaultPath,
+    filters: [{ name: 'Markdown', extensions: MARKDOWN_EXTENSIONS }],
+  });
+
+  return picked ?? null;
+}

@@ -1,0 +1,315 @@
+# MarkdownBuddy CI
+#
+# 四个必过门禁，按"跑到挂掉要多久"排序：
+#
+#   1. file-layer    —— 文件层 `md-fs`，零 Tauri / 零 UI 依赖，几秒钟跑完
+#   2. frontend      —— 设计令牌 + 渲染器 + 前端外壳，纯 TS，半分钟级
+#   3. licenses      —— 依赖许可证（红线门禁第 5 条），秒级
+#   4. desktop-shell —— Tauri 外壳，三平台矩阵，分钟级
+#
+# file-layer 守的是整个项目最重要的一条红线：
+#
+#   > 原始 Markdown 是唯一真源。保存时除用户改过的行以外，其余字节必须原样写回。
+#
+# 行尾 / BOM / 编码这三件事在 Windows 上最容易毁掉用户的文件（实施方案 §3.2 的
+# W1/W2/W3），所以它们由字节级往返测试守着，语料是 17 个手工构造的字节精确文件。
+# **任何一条挂掉都直接拦住合并**，而不是等到用户发现自己的文件被改坏了。
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 只读仓库即可，CI 不需要写权限。
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # CI 上不需要增量编译产物，开着只会让缓存膨胀。
+  CARGO_INCREMENTAL: "0"
+
+# 同一分支上连续推提交时，取消上一次还没跑完的 —— 省 runner，也让结果更快出来。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. 文件层
+  # ---------------------------------------------------------------------------
+  file-layer:
+    name: File layer (md-fs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 注意：`cargo` 实际使用的版本由仓库根的 `rust-toolchain.toml` 决定，
+      # 它会覆盖 runner 上的默认工具链。这里显式跑一次 `rustup show`，
+      # 让"安装被钉住的那一版"发生在独立的一步里 —— 装不上时错误信息一眼可见，
+      # 而不是混在第一次 `cargo` 调用的输出里。
+      - name: Install Rust toolchain
+        run: |
+          rustup show
+          rustc --version
+          cargo --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # 只缓存 md-fs 这一棵树；GUI 那棵巨大的依赖树用另一个 key（见 desktop-shell），
+          # 免得它把这里的缓存挤掉。
+          key: md-fs
+
+      # 格式检查放在最前面：最便宜、失败原因最直白。
+      - name: Formatting
+        run: cargo fmt --all -- --check
+
+      # `-D warnings`：工作区已经把 unwrap/expect/panic 设成 deny 了，
+      # 这里把 pedantic 的 warning 也一并升级，防止"警告堆积到没人看"。
+      - name: Lints
+        run: cargo clippy -p md-fs --all-targets -- -D warnings
+
+      # 语料是**生成物**，生成器是 `tools/gen-roundtrip-corpus.py`。
+      # 如果有人改了生成器却忘了提交重新生成的语料（或反过来手工改了语料），
+      # 测试可能照样全绿，但两者已经悄悄不一致 —— 下一个改生成器的人会一脸茫然。
+      # 这里用"重跑一遍 + 看有没有 diff"把这个窗口焊死。
+      #
+      # 前提：`.gitattributes` 里 `tests/roundtrip/corpus/** -text` 必须存在，
+      # 否则 git 会在 checkout 时改写行尾，这条检查就会在 CI 上无端变红。
+      - name: Corpus is in sync with its generator
+        run: |
+          python3 tools/gen-roundtrip-corpus.py
+          if ! git diff --exit-code -- tests/roundtrip/; then
+            echo "::error::tests/roundtrip/ 与 tools/gen-roundtrip-corpus.py 不一致。"
+            echo "::error::请在本机重跑该脚本并提交结果。"
+            exit 1
+          fi
+
+      - name: Byte-level round-trip tests
+        run: cargo test -p md-fs
+
+  # ---------------------------------------------------------------------------
+  # 2. 前端（设计令牌 + 渲染器 + 外壳 + JS 依赖许可证）
+  # ---------------------------------------------------------------------------
+  #
+  # 这几件事合在一个 job 里，因为省下来的是一次完整的 `pnpm install`
+  # （装了缓存也要三十来秒），而不是几秒的编译。
+  #
+  # **步骤顺序不能换**：`pnpm tokens` 既是 44 项排版规范门禁，
+  # 也是 `dist/tokens.css` 的生成者。前端外壳 import 的是
+  # `@markdownbuddy/md-tokens/css`，那个子路径直接指向 `dist/`，
+  # 所以令牌不先生成，后面的类型检查和构建都会找不到文件。
+  #
+  # （`apps/desktop` 的 build 脚本自己也会先跑一次 tokens，所以单独构建它
+  #   也不会踩这个坑。这里显式跑，是为了让"门禁"和"生成"在日志里分开可见。）
+  frontend:
+    name: Frontend (tokens + renderer + shell)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # `pnpm/action-setup` 从 package.json 的 `packageManager` 读版本，
+      # 所以这里不需要再写一遍版本号。必须在 setup-node 之前，
+      # 因为 setup-node 的 `cache: pnpm` 要去调 pnpm。
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # 先跑 44 项规范检查，不过就**不生成产物**。
+      # 所以这一步同时是"生成"和门禁，不需要再单独写一条校验命令。
+      - name: Validate and generate tokens
+        run: pnpm tokens
+
+      # `pnpm -r run check` == 逐个包 `tsc --noEmit`：
+      # md-tokens / md-render / desktop 三个都覆盖到。
+      - name: Type check
+        run: pnpm check
+
+      # `pnpm -r run test` == 每个包自己的 `node --test`（md-tokens + md-render）。
+      # 两边的测试都刻意不依赖 jsdom：渲染器产出的是纯数据树，本来就不需要 DOM。
+      - name: Frontend tests
+        run: pnpm test
+
+      # JS 侧依赖许可证 —— 红线门禁第 5 条的后半截（前半截在 licenses job）。
+      #
+      # 放在这个 job 里而不是单开一个：它只需要 node + pnpm，而这里已经装好了。
+      # 单开会白白多一次 `pnpm install`。
+      - name: JS dependency licenses
+        run: pnpm licenses:js
+
+      # 求值器的语义测试。`MIT OR GPL-3.0` 必须放行、`GPL-2.0 AND MIT` 必须拦下 ——
+      # 这两种出错方式不对称：误报看得见，漏报没有任何症状。
+      #
+      # 工具脚本的测试刻意不属于任何 workspace 包（它们不是产品代码），
+      # 所以不会被 `pnpm test` 收进去，必须显式跑。
+      - name: Tool script tests
+        run: pnpm test:tools
+
+      # 类型检查**不能**替代真正的打包：模块解析（tokens CSS 子路径、workspace 链接）、
+      # CSS 处理、以及 Vite 的 target 降级都只在打包时才会暴露。
+      - name: Build desktop frontend
+        run: pnpm build:desktop
+
+      # 生成物是构建产物（走 .gitignore），但样张是给别人看的。
+      # 传上去，评审 PR 时可以直接下载打开，不用本地跑一遍。
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tokens-specimen
+          path: packages/md-tokens/dist/
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-dist
+          path: apps/desktop/dist/
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  # 3. 依赖许可证（Rust 侧）
+  # ---------------------------------------------------------------------------
+  #
+  # 规则全在 `deny.toml` 里，**包括每条豁免的理由和复查触发条件**。
+  # 这个 job 自己不写任何策略 —— 它只负责执行策略。
+  #
+  # 用官方 action 而不是 `cargo install cargo-deny`：后者要现场编译
+  # 一分钟以上，而 rust-cache 缓存不到 `cargo install` 的临时构建目录，
+  # 等于每次 CI 都白烧一分钟。
+  licenses:
+    name: Licenses (Rust)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          # 必须显式指定。action 镜像里默认是 1.85，而我们声明的是 1.88 ——
+          # 依赖解析行为要和我们本机一致，否则"本机过了 CI 挂了"会非常难查。
+          rust-version: "1.92.0"
+          log-level: warn
+          command: check
+          # **这个必须覆盖。** action 的默认值是 `--all-features`，
+          # 而 cargo-deny 0.20 的 `check` 子命令根本不认这个参数，
+          # 不覆盖的话第一步就直接报 usage 错误退出。
+          #
+          # `--locked`：Cargo.lock 必须与 Cargo.toml 一致。
+          # 少了它，一个"改了 Cargo.toml 忘了提交 lockfile"的 PR
+          # 会在这里被悄悄解析出一份新图然后放行。
+          arguments: "--locked"
+
+  # ---------------------------------------------------------------------------
+  # 4. 桌面外壳（Rust 侧，三平台）
+  # ---------------------------------------------------------------------------
+  #
+  # 这个 job 是 M0 任务表里"三平台 CI 跑通"的落点。
+  #
+  # 三平台都跑 clippy / test / release 构建，而不是只让 Linux 跑：
+  # 平台相关的 `cfg` 分支（Windows 的 COM、macOS 的 objc2、Linux 的 zbus）
+  # 只有在对应平台上编译才会被检查到。Tauri 这棵树的平台差异面积很大，
+  # 只查 Linux 等于把 Windows —— 我们的**首要平台** —— 放在盲区里。
+  #
+  # 代价是这个 job 最贵（依赖树大 + Linux 要装 Tauri 系统库）。值得：
+  # 公共仓库的 GitHub Actions 不计费，而"Windows 上编不过"是这类项目
+  # 最晚才发现、代价最高的一类问题。
+  desktop-shell:
+    name: Desktop shell (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # 一个平台挂了也要看到另外两个的结果 —— 否则修完 Linux 再等一轮
+      # 才知道 Windows 挂在别的地方。
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      # Tauri 2 在 Ubuntu 上的官方前置依赖。没有它 `cargo metadata` 能过、
+      # 但 build script 会挂在找不到 webkit2gtk 上。
+      # macOS / Windows 不需要额外安装 —— WebView 是系统自带的。
+      - name: Install Tauri system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libssl-dev \
+            build-essential \
+            file \
+            wget
+
+      - name: Install Rust toolchain
+        shell: bash
+        run: |
+          rustup show
+          rustc --version
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # 按平台分开缓存：三份依赖树差异很大，混在一起只会互相挤掉。
+          key: desktop-shell-${{ matrix.os }}
+
+      # ── 前端依赖 ──
+      #
+      # `tauri build` 会自己跑 `beforeBuildCommand`（即 `pnpm build`，它内部
+      # 先构建设计令牌再 tsc + vite）把前端产物写进 `dist/`，所以这里不需要
+      # 单独再构建一次前端 —— 只需要把 node/pnpm 准备好。
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install frontend dependencies
+        shell: bash
+        run: pnpm install --frozen-lockfile
+
+      # ── Rust ──
+      #
+      # `shell: bash` 三平台都有（Windows runner 自带 Git Bash）。
+      # 统一成 bash，是为了避开 PowerShell 对 `--` 和引号的不同解析 ——
+      # 那类差异只在 Windows 上出现，排查起来很烦。
+      - name: Lints
+        shell: bash
+        run: cargo clippy -p markdownbuddy-desktop --all-targets -- -D warnings
+
+      - name: Tests
+        shell: bash
+        run: cargo test -p markdownbuddy-desktop
+
+      # ── 生产构建 ──
+      #
+      # **不能用 `cargo build --release`。** 这条踩过一次，记在这里：
+      #
+      #   Tauri 2 判断 dev/prod 靠的是 `tauri` crate 的 `custom-protocol` feature
+      #   （`tauri-macros/src/context.rs` 里写死 `dev: cfg!(not(feature =
+      #   "custom-protocol"))`），而这个 feature **不在 tauri 的 default 里**。
+      #
+      #   所以 `cargo build --release` 编出来的东西仍然走 `devUrl`，
+      #   运行时去连 `http://localhost:1420`，**不嵌前端资源**。
+      #   它照样能编译通过、进程照样活着 —— 一个完全看不出来的假绿。
+      #   （实测：往 1420 上放一个蜜罐，`cargo build --release` 的产物会来连；
+      #     改用下面这条命令后连接数为 0。）
+      #
+      # `tauri build` 是官方路径，它才会带上正确的 feature。
+      # `--no-bundle` 跳过打包：生成 .dmg / .msi / .deb 需要额外的打包工具链
+      # 和签名链路，那是 release.yml 的事，不该让每个 PR 都依赖它。
+      #
+      # 这一步证明的是"**能构建出一个自包含的三平台二进制**"，
+      # 而不是"能启动" —— headless runner 里没有图形会话，
+      # 真正的启动验证属于 E2E（实施方案 §6.1 的 tauri-driver），M1 才做。
+      - name: Release build (assets embedded, no bundling)
+        working-directory: apps/desktop
+        shell: bash
+        run: pnpm tauri build --no-bundle

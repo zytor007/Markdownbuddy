@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+#
+# 安装器清单。
+#
+# 注意：winget 会给下载下来的安装包打上 Mark-of-the-Web，所以未签名时
+# `winget install` 仍可能被 SmartScreen 拦下（vim 的 win32 安装包就遇到过
+# "安装成功但什么都没发生"）。因此 winget 在本项目里的定位是「可发现性」，
+# 无警告体验请引导用户走 Scoop 或 curl.exe 通道。
+PackageIdentifier: MarkdownBuddy.MarkdownBuddy
+PackageVersion: 0.1.0
+Platform:
+- Windows.Desktop
+MinimumOSVersion: 10.0.17763.0
+InstallerType: nullsoft
+Scope: user
+InstallModes:
+- interactive
+- silent
+- silentWithProgress
+InstallerSwitches:
+  Silent: /S
+  SilentWithProgress: /S
+UpgradeBehavior: install
+Commands:
+- markdownbuddy
+FileExtensions:
+- md
+- markdown
+ReleaseDate: 2026-09-11
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/markdownbuddy/markdownbuddy/releases/download/v0.1.0/MarkdownBuddy_0.1.0_x64-setup.exe
+  InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+ManifestType: installer
+ManifestVersion: 1.10.0

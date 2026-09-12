@@ -1,0 +1,1014 @@
+/* ═══════════════════════════════════════════════════════════════════════
+ * MarkdownBuddy 应用样式
+ *
+ * 两条不可违反的规则：
+ *
+ * 1. **颜色一律来自令牌**（`var(--mb-color-*)`）。这个文件里不许出现十六进制
+ *    或 rgb 字面量 —— 令牌层已经有一整套对比度校验在守着，这里绕过去等于
+ *    把那些校验作废。需要半透明时用 `color-mix(... , transparent)`，
+ *    它仍然是以令牌为输入。
+ *
+ * 2. **版式几何值可以写字面量**（行高、measure、缩进）。§5.1 把令牌分成三层，
+ *    第三层"版式令牌"本来就是允许逐版式覆盖的，§11.2 的示例也这么写。
+ *    颜色没有这个豁免。
+ *
+ * 布局骨架：
+ *
+ *   ┌─────────────────────────────────────────────┐
+ *   │ .app-toolbar                               │
+ *   ├─────────────────────────────────────────────┤
+ *   │ .app-banners（按需）                         │
+ *   ├───────────────┬─────────────────────────────┤
+ *   │ .app-outline  │ .app-main                   │
+ *   │ （大纲）       │  ├ .app-progress            │
+ *   │               │  └ .app-doc-scroll > .app-prose │
+ *   ├───────────────┴─────────────────────────────┤
+ *   │ .app-statusbar                             │
+ *   └─────────────────────────────────────────────┘
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 版式层（第三层令牌，允许被版式覆盖） ───────────────────────────── */
+
+:root {
+  /* JS 会在 <html> 上写这个值；这里给默认值，否则 calc() 里引用未定义变量
+     会让整条 font-size 声明失效，正文直接掉回继承字号。 */
+  --app-doc-scale: 1;
+
+  --app-measure: var(--mb-measure-cjk);
+  --app-font-body: var(--mb-font-sans);
+  --app-leading: var(--mb-leading-cjk);
+  --app-para-gap: var(--mb-prose-para-gap);
+  --app-text-indent: 0;
+}
+
+/* 技术文档：无衬线、46rem、段距代替段首缩进（§5.3）。也是默认档。 */
+[data-mb-layout='technical'] {
+  --app-measure: var(--mb-measure-cjk);
+  --app-font-body: var(--mb-font-sans);
+  --app-leading: var(--mb-leading-cjk);
+  --app-para-gap: var(--mb-prose-para-gap);
+  --app-text-indent: 0;
+}
+
+/* 信纸：衬线、窄 measure、段首缩进两字符、行距更松。
+   段距归零 —— 中文排印里"段首缩进"和"段间空行"是两种并列的断段方式，
+   同时用会显得松散。 */
+[data-mb-layout='paper'] {
+  --app-measure: 38rem;
+  --app-font-body: var(--mb-font-serif);
+  --app-leading: 1.8;
+  --app-para-gap: 0;
+  --app-text-indent: 2em;
+}
+
+/* ── 基础 ─────────────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mb-color-bg-subtle);
+  color: var(--mb-color-fg);
+  font-family: var(--mb-font-sans);
+  font-size: var(--mb-text-sm);
+  line-height: var(--mb-leading-ui);
+  /* 中英混排：允许在词内断行，长 URL / 长路径才不会把布局撑破（§6.4）。 */
+  overflow-wrap: var(--mb-overflow-wrap);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* §6.4：焦点必须可见，不许用 outline: none 抹掉。 */
+:focus-visible {
+  outline: 2px solid var(--mb-color-accent);
+  outline-offset: 2px;
+}
+
+/* §6.4：系统开了"减少动态效果"就关掉全部过渡与动画。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 滚动条也走令牌，免得暗色主题里出现一条刺眼的系统灰。 */
+.app-outline,
+.app-doc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--mb-color-border-strong) transparent;
+}
+
+/* ── 外壳 ─────────────────────────────────────────────────────────── */
+
+.app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* 设置面板用绝对定位挂在这里。 */
+}
+
+.app-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.app-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  background: var(--mb-color-bg);
+}
+
+/* 打开大文件时的进度提示。做成一条不确定进度的滑条，而不是转圈：
+   横条不会遮住正文，也不会在快的时候闪一下。 */
+.app-main[data-loading='true']::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  width: 30%;
+  height: 2px;
+  background: var(--mb-color-accent);
+  animation: app-indeterminate 1.1s var(--mb-motion-ease-standard) infinite;
+}
+
+@keyframes app-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* ── 工具栏 ───────────────────────────────────────────────────────── */
+
+.app-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--mb-space-2);
+  height: 2.75rem;
+  padding: 0 var(--mb-space-3);
+  border-bottom: 1px solid var(--mb-color-border);
+  background: var(--mb-color-bg-subtle);
+  /* 工具栏不参与滚动，长文档滚动时它永远在原地。 */
+  flex: 0 0 auto;
+}
+
+.app-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--mb-space-1);
+}
+
+.app-toolbar-spacer {
+  flex: 1;
+}
+
+.app-brand {
+  font-size: var(--mb-text-xs);
+  font-weight: var(--mb-weight-semibold);
+  letter-spacing: -0.01em;
+  color: var(--mb-color-fg-muted);
+  padding-inline: var(--mb-space-1);
+  /* 品牌名不该被选中 —— 误拖出一片蓝色选区是很嘈杂的体验。 */
+  user-select: none;
+}
+
+/* ── 按钮 ─────────────────────────────────────────────────────────── */
+
+.app-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mb-space-2);
+  height: 1.75rem;
+  padding: 0 var(--mb-space-3);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-md);
+  background: var(--mb-color-bg);
+  color: var(--mb-color-fg);
+  font: inherit;
+  font-size: var(--mb-text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--mb-motion-duration-fast) var(--mb-motion-ease-standard),
+    border-color var(--mb-motion-duration-fast) var(--mb-motion-ease-standard);
+}
+
+.app-button:hover:not(:disabled) {
+  background: var(--mb-color-bg-raised);
+  border-color: var(--mb-color-border-strong);
+}
+
+.app-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.app-button--icon {
+  width: 1.75rem;
+  padding: 0;
+}
+
+.app-button--primary {
+  height: 2.25rem;
+  padding: 0 var(--mb-space-5);
+  border-color: transparent;
+  background: var(--mb-color-accent);
+  color: var(--mb-color-on-accent);
+  font-size: var(--mb-text-sm);
+  font-weight: var(--mb-weight-medium);
+}
+
+.app-button--primary:hover:not(:disabled) {
+  background: var(--mb-color-accent);
+  border-color: transparent;
+  /* 主按钮没有更深的强调色可用，用一次极轻的透明度变化表达"可按"。
+     仍然是令牌参与的颜色运算，没有引入新色值。 */
+  filter: brightness(1.06);
+}
+
+/* 字号控件 */
+.app-fontsize {
+  gap: 0;
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-md);
+  overflow: hidden;
+}
+
+.app-fontsize .app-button {
+  height: 1.75rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--mb-color-bg);
+}
+
+.app-fontsize-value {
+  min-width: 3rem;
+  height: 1.75rem;
+  border: 0;
+  border-inline: 1px solid var(--mb-color-border);
+  background: var(--mb-color-bg);
+  color: var(--mb-color-fg-muted);
+  font: inherit;
+  font-size: var(--mb-text-xs);
+  font-variant-numeric: var(--mb-font-features-tabular);
+  cursor: pointer;
+}
+
+.app-fontsize-value:hover {
+  color: var(--mb-color-fg);
+}
+
+/* ── 阅读进度 ─────────────────────────────────────────────────────── */
+
+.app-progress {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 5;
+  height: 2px;
+  pointer-events: none;
+}
+
+.app-progress-fill {
+  height: 100%;
+  background: var(--mb-color-accent);
+  /* 改 transform 只走合成层；改成 width 会每帧触发布局。 */
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+/* ── 大纲 ─────────────────────────────────────────────────────────── */
+
+.app-outline {
+  flex: 0 0 16.5rem;
+  width: 16.5rem;
+  overflow-y: auto;
+  padding: var(--mb-space-3) var(--mb-space-2);
+  border-inline-end: 1px solid var(--mb-color-border);
+  background: var(--mb-color-bg-subtle);
+  overscroll-behavior: contain;
+}
+
+.app-outline-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-outline-empty {
+  margin: 0;
+  padding: var(--mb-space-2) var(--mb-space-3);
+  color: var(--mb-color-fg-subtle);
+  font-size: var(--mb-text-xs);
+}
+
+.app-outline-item {
+  /* 缩进量由层级驱动，一个变量管住六级标题。 */
+  padding-block: var(--mb-space-1);
+  padding-inline: calc(var(--mb-space-2) + var(--depth) * 0.7rem) var(--mb-space-2);
+  border: 0;
+  border-radius: var(--mb-radius-sm);
+  background: transparent;
+  color: var(--mb-color-fg-muted);
+  font: inherit;
+  font-size: var(--mb-text-xs);
+  line-height: var(--mb-leading-ui);
+  text-align: start;
+  /* 超长标题截断；完整标题留在 title 属性里。 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-outline-item:hover {
+  background: var(--mb-color-bg-raised);
+  color: var(--mb-color-fg);
+}
+
+.app-outline-item[data-active='true'] {
+  background: var(--mb-color-bg-raised);
+  color: var(--mb-color-accent);
+  font-weight: var(--mb-weight-medium);
+}
+
+/* 窄窗口下先让大纲退出，把宽度留给正文。
+   真正的响应式（大纲变抽屉、表格降级成卡片）是 M1/M4 的活。 */
+@media (max-width: 52rem) {
+  .app-outline {
+    display: none;
+  }
+}
+
+/* ── 正文容器 ─────────────────────────────────────────────────────── */
+
+.app-doc-scroll {
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* 滚到边界时不把滚动"传染"给外层，否则整页会跟着弹一下。 */
+  overscroll-behavior: contain;
+}
+
+/* 底部留出大量余白：让最后一段也能滚到舒服的阅读位置，
+   而不是永远贴在窗口下缘。 */
+.app-prose {
+  max-width: var(--app-measure);
+  margin-inline: auto;
+  padding: var(--mb-space-12) var(--mb-space-8) min(38vh, 20rem);
+}
+
+/* ── 正文排版（本项目的核心资产） ───────────────────────────────────── */
+
+.app-prose {
+  font-family: var(--app-font-body);
+  /* 字号 = 令牌 × 用户倍数。倍数只作用于正文，界面外壳不跟着放大 ——
+     用户调大正文是为了读得舒服，不是想把工具栏也撑大。 */
+  font-size: calc(var(--mb-text-prose) * var(--app-doc-scale));
+  line-height: var(--app-leading);
+  font-weight: var(--mb-weight-prose);
+  color: var(--mb-color-fg);
+  /* "palt" 是 CJK 的比例宽度调整，西文字体不认这个特性，可以放心全局开。 */
+  font-feature-settings: var(--mb-font-features-cjk);
+  /* 中文标点不在行首/行尾出现孤字（§5.2 的全局排版规则）。 */
+  line-break: var(--mb-line-break);
+  overflow-wrap: var(--mb-overflow-wrap);
+  word-break: var(--mb-word-break);
+  /* Safari 支持：让开引号、行尾标点悬挂到版心外，中文正文的边缘更齐。 */
+  hanging-punctuation: first allow-end;
+}
+
+.app-prose ::selection {
+  background: var(--mb-color-selection);
+}
+
+/* ── 标题 ─────────────────────────────────────────────────────────── */
+
+.app-prose :is(h1, h2, h3, h4, h5, h6) {
+  margin: var(--mb-space-8) 0 var(--mb-space-3);
+  font-weight: var(--mb-weight-heading);
+  line-height: var(--mb-leading-heading);
+  /* 标题短，用 balance 让两行标题的字数分布均匀。 */
+  text-wrap: var(--mb-text-wrap-heading);
+  /* 从大纲跳转过来时，标题不要正好顶在窗口边缘。 */
+  scroll-margin-top: var(--mb-space-6);
+}
+
+/* 标题上方的空白必须**明显大于**下方，否则标题看起来像是属于上一段 ——
+   这是层级感最便宜也最有效的来源。 */
+.app-prose h1 {
+  margin-top: var(--mb-space-12);
+  font-size: calc(var(--mb-text-h1) * var(--app-doc-scale));
+  letter-spacing: -0.02em;
+}
+
+.app-prose h2 {
+  margin-top: var(--mb-space-10);
+  font-size: calc(var(--mb-text-h2) * var(--app-doc-scale));
+  letter-spacing: -0.015em;
+}
+
+.app-prose h3 {
+  font-size: calc(var(--mb-text-h3) * var(--app-doc-scale));
+  letter-spacing: -0.01em;
+}
+
+.app-prose h4 {
+  font-size: calc(var(--mb-text-h4) * var(--app-doc-scale));
+}
+
+.app-prose h5 {
+  font-size: calc(var(--mb-text-h5) * var(--app-doc-scale));
+}
+
+.app-prose h6 {
+  font-size: calc(var(--mb-text-h6) * var(--app-doc-scale));
+  color: var(--mb-color-fg-muted);
+}
+
+/* 文档的第一个元素不带上边距 —— 否则正文会从离顶一大截的地方开始。 */
+.app-prose > :first-child {
+  margin-top: 0;
+}
+
+/* ── 段落与行内 ───────────────────────────────────────────────────── */
+
+.app-prose p {
+  margin: 0 0 var(--app-para-gap);
+  /* 段末不留孤行（orphan）。支持度差的浏览器直接忽略。 */
+  text-wrap: var(--mb-text-wrap-prose);
+  /* 信纸版式靠段首缩进断段。 */
+  text-indent: var(--app-text-indent);
+}
+
+.app-prose strong {
+  font-weight: var(--mb-weight-strong);
+}
+
+.app-prose a {
+  color: var(--mb-color-link);
+  text-decoration-line: underline;
+  /* 下划线默认比正文还抢眼。压到 35% 不透明度：平时更像"轻轻的标下"，
+     hover 时恢复全色。 */
+  text-decoration-color: color-mix(in srgb, var(--mb-color-link) 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-color var(--mb-motion-duration-fast) var(--mb-motion-ease-standard);
+}
+
+.app-prose a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* 行内代码：`:not(pre) >` 是为了不误伤代码块里的 code。 */
+.app-prose :not(pre) > code {
+  padding: 0.12em 0.36em;
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-color-code-bg);
+  font-family: var(--mb-font-mono);
+  /* 相对正文取 0.92em：等宽字体在同样字号下视觉上偏大，需要压一点。 */
+  font-size: 0.92em;
+}
+
+/* ── 代码块 ───────────────────────────────────────────────────────── */
+
+.app-prose pre {
+  margin: 0 0 var(--mb-prose-block-gap);
+  padding: var(--mb-space-4) var(--mb-space-5);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-lg);
+  background: var(--mb-color-code-bg);
+  overflow-x: auto;
+  font-family: var(--mb-font-mono);
+  font-size: 0.92em;
+  line-height: var(--mb-leading-latin);
+  /* 代码块里的换行必须保留，且不能被漂亮换行规则重排。 */
+  white-space: pre;
+  text-wrap: nowrap;
+  tab-size: 2;
+}
+
+.app-prose pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* ── 引用 ─────────────────────────────────────────────────────────── */
+
+/* 关键取舍：**引用块不加斜体**。
+   中文字体基本没有真正的斜体，浏览器只能合成一份倾斜字形 —— 观感是"糊的"。
+   绝大多数 Markdown 阅读器都犯这个错。这里用左侧竖线 + 降一档的字色来表达
+   "这是引用"，信息量一样，但中文读起来干净得多。 */
+.app-prose blockquote {
+  margin: 0 0 var(--mb-prose-block-gap);
+  padding-block: var(--mb-space-1);
+  padding-inline: var(--mb-space-5) 0;
+  border-inline-start: 3px solid var(--mb-color-border-strong);
+  color: var(--mb-color-fg-muted);
+}
+
+.app-prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* 嵌套引用再降一档，形成深度感。 */
+.app-prose blockquote blockquote {
+  color: var(--mb-color-fg-subtle);
+}
+
+/* ── 列表 ─────────────────────────────────────────────────────────── */
+
+.app-prose :is(ul, ol) {
+  margin: 0 0 var(--mb-prose-para-gap);
+  /* 用逻辑属性，将来支持 RTL 时不用改。 */
+  padding-inline-start: 1.6em;
+}
+
+.app-prose li {
+  margin-bottom: var(--mb-prose-item-gap);
+}
+
+.app-prose li:last-child {
+  margin-bottom: 0;
+}
+
+/* 嵌套列表：与外层条目的文字之间留一点空隙，但不要撑出整段段距。 */
+.app-prose li > :is(ul, ol) {
+  margin-top: var(--mb-prose-item-gap);
+  margin-bottom: 0;
+}
+
+/* 项目符号用次要色：它应该引导视线，而不是和正文抢注意力。 */
+.app-prose li::marker {
+  color: var(--mb-color-fg-subtle);
+}
+
+/* 紧凑列表：markdown-it 会把段落标记为 hidden，渲染器据此不输出 <p>。
+   这里只需保证紧贴的文本行距正常。 */
+.app-prose li > p:only-child {
+  margin-bottom: 0;
+}
+
+/* ── 分割线 ───────────────────────────────────────────────────────── */
+
+.app-prose hr {
+  margin: var(--mb-space-10) 0;
+  border: 0;
+  border-top: 1px solid var(--mb-color-border);
+}
+
+/* ── 图片 ─────────────────────────────────────────────────────────── */
+
+.app-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  /* 图片居中：Markdown 里没有对齐语法，居中是阅读版心里最稳妥的默认。 */
+  margin: var(--mb-prose-block-gap) auto;
+  border-radius: var(--mb-radius-md);
+  /* 图片还没解码出来时先占一个浅色底，避免"文字突然被顶开"的跳动。
+     这也是 M1 要做 CLS ≈ 0 的起点。 */
+  background: var(--mb-color-bg-subtle);
+}
+
+/* ── 表格（M0 保底版，M1 由 md-blocks-table 整体替换） ──────────────── */
+
+.app-prose table {
+  width: 100%;
+  margin: 0 0 var(--mb-prose-block-gap);
+  border-collapse: collapse;
+  font-size: 0.94em;
+  line-height: var(--mb-leading-latin);
+}
+
+.app-prose :is(th, td) {
+  padding: var(--mb-space-2) var(--mb-space-3);
+  border-bottom: 1px solid var(--mb-color-border);
+  /* 浏览器给 <th> 的默认对齐是居中，而 GFM 表格默认左对齐。
+     不写这一条，表头会莫名其妙居中。 */
+  text-align: left;
+  vertical-align: top;
+}
+
+.app-prose thead th {
+  border-bottom-color: var(--mb-color-border-strong);
+  font-weight: var(--mb-weight-semibold);
+  white-space: nowrap;
+}
+
+/* ★ 这条规则是有来历的。
+ *
+ * 最早只给 `td.num` 写了右对齐，结果表头没跟着走 —— 因为通用的
+ * `th, td { text-align: left }` 在层叠里盖过了它，于是出现"表头左对齐、
+ * 数字右对齐"的错位观感。
+ *
+ * 所以这里一定用 `:is(th, td)` **同时**覆盖表头与数据格，并且靠更高特异性
+ * 压过上面的默认左对齐（(0,2,1) > (0,1,1)）。对齐是**整列**的属性，
+ * 不是单个单元格的。
+ *
+ * 这是 M0 里唯一一处提前落地的表格能力；M1 的列级数字判定会自动产出
+ * 同样的 `data-align`，届时样式不必再动。 */
+.app-prose :is(th, td)[data-align='right'] {
+  text-align: right;
+  /* 等宽数字 + 现代数字形状，数字列的个位才能对齐成一条直线。 */
+  font-variant-numeric: var(--mb-font-features-tabular);
+}
+
+.app-prose :is(th, td)[data-align='center'] {
+  text-align: center;
+}
+
+.app-prose :is(th, td)[data-align='left'] {
+  text-align: left;
+}
+
+/* ── 提示条 ───────────────────────────────────────────────────────── */
+
+.app-banners {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+}
+
+.app-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mb-space-3);
+  padding: var(--mb-space-3) var(--mb-space-4);
+  border-bottom: 1px solid var(--mb-color-border);
+  background: var(--mb-color-bg-subtle);
+  /* 正文用常规字色，只有标题/图标用状态色：状态色是为了"被看见"，
+     长段落用高饱和色读起来很累。状态色对各自底色的对比度已经在令牌层
+     校验过（≥ 4.5:1）。 */
+  color: var(--mb-color-fg);
+  font-size: var(--mb-text-xs);
+  line-height: var(--mb-leading-ui);
+}
+
+.app-banner[data-tone='warning'] {
+  background: var(--mb-color-warning-bg);
+}
+
+.app-banner[data-tone='warning'] > svg,
+.app-banner[data-tone='warning'] .app-banner-title {
+  color: var(--mb-color-warning);
+}
+
+.app-banner[data-tone='danger'] {
+  background: var(--mb-color-danger-bg);
+}
+
+.app-banner[data-tone='danger'] > svg,
+.app-banner[data-tone='danger'] .app-banner-title {
+  color: var(--mb-color-danger);
+}
+
+.app-banner[data-tone='success'] {
+  background: var(--mb-color-success-bg);
+}
+
+.app-banner[data-tone='success'] > svg,
+.app-banner[data-tone='success'] .app-banner-title {
+  color: var(--mb-color-success);
+}
+
+.app-banner > svg {
+  flex: 0 0 auto;
+  /* 图标与首行文字对齐，而不是与整块对齐。 */
+  margin-top: 0.1em;
+}
+
+.app-banner-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-banner-title {
+  display: block;
+  font-weight: var(--mb-weight-semibold);
+  margin-bottom: 0.15em;
+}
+
+.app-banner-text {
+  margin: 0;
+}
+
+/* 诊断信息是给开发者看的（会被贴进 issue），用等宽字标出"这段可以整段复制"。 */
+.app-banner-diagnostic {
+  font-family: var(--mb-font-mono);
+  font-size: var(--mb-text-2xs);
+  color: var(--mb-color-fg-muted);
+  user-select: text;
+}
+
+.app-banner-path {
+  margin: 0.15em 0 0;
+  font-family: var(--mb-font-mono);
+  font-size: var(--mb-text-2xs);
+  color: var(--mb-color-fg-subtle);
+  user-select: text;
+}
+
+/* 提示条里的按钮继承提示条的色调，免得在浅色警示底上出现一块突兀的白按钮。 */
+.app-banner .app-button {
+  flex: 0 0 auto;
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  background: transparent;
+  color: inherit;
+}
+
+.app-banner .app-button:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-color: color-mix(in srgb, currentColor 50%, transparent);
+}
+
+/* ── 设置面板 ─────────────────────────────────────────────────────── */
+
+.app-settings {
+  position: absolute;
+  top: 2.75rem;
+  inset-inline-end: var(--mb-space-3);
+  z-index: 20;
+  width: 21rem;
+  padding: var(--mb-space-4);
+  border: 1px solid var(--mb-color-border-strong);
+  border-radius: var(--mb-radius-lg);
+  background: var(--mb-color-bg-raised);
+  font-size: var(--mb-text-xs);
+}
+
+.app-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--mb-space-4);
+}
+
+.app-settings-title {
+  margin: 0;
+  font-size: var(--mb-text-sm);
+  font-weight: var(--mb-weight-semibold);
+}
+
+.app-field {
+  margin: 0 0 var(--mb-space-4);
+  padding: 0;
+  border: 0;
+}
+
+.app-field:last-child {
+  margin-bottom: 0;
+}
+
+.app-field-label {
+  padding: 0;
+  margin-bottom: var(--mb-space-2);
+  color: var(--mb-color-fg-muted);
+  font-size: var(--mb-text-2xs);
+  font-weight: var(--mb-weight-medium);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* 分段控件。用 aria-pressed 而不是类名表达选中态：
+   样式和无障碍语义来自同一个事实，不会各说各话。 */
+.app-segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-md);
+  background: var(--mb-color-bg-subtle);
+}
+
+.app-segmented-item {
+  flex: 1;
+  height: 1.65rem;
+  border: 0;
+  border-radius: var(--mb-radius-sm);
+  background: transparent;
+  color: var(--mb-color-fg-muted);
+  font: inherit;
+  font-size: var(--mb-text-xs);
+  cursor: pointer;
+}
+
+.app-segmented-item:hover {
+  color: var(--mb-color-fg);
+}
+
+.app-segmented-item[aria-pressed='true'] {
+  background: var(--mb-color-bg-raised);
+  color: var(--mb-color-fg);
+  font-weight: var(--mb-weight-medium);
+}
+
+.app-settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--mb-space-3);
+}
+
+.app-settings-value {
+  min-width: 2.75rem;
+  color: var(--mb-color-fg-muted);
+  font-variant-numeric: var(--mb-font-features-tabular);
+  text-align: end;
+}
+
+.app-range {
+  flex: 1;
+  /* 原生滑动条在两个主题里的默认外观都很难看，且无法用令牌改成一致。
+     这里保留控件（可键盘操作、有正确语义），只调整它的强调色。 */
+  accent-color: var(--mb-color-accent);
+}
+
+/* ── 状态栏 ───────────────────────────────────────────────────────── */
+
+.app-statusbar {
+  display: flex;
+  align-items: center;
+  gap: var(--mb-space-3);
+  flex: 0 0 auto;
+  height: 1.6rem;
+  padding: 0 var(--mb-space-3);
+  border-top: 1px solid var(--mb-color-border);
+  background: var(--mb-color-bg-subtle);
+  color: var(--mb-color-fg-subtle);
+  font-size: var(--mb-text-2xs);
+  line-height: 1;
+  user-select: none;
+}
+
+.app-status-spacer {
+  flex: 1;
+}
+
+.app-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  white-space: nowrap;
+}
+
+.app-status-item[data-tone='warning'] {
+  color: var(--mb-color-warning);
+  font-weight: var(--mb-weight-medium);
+}
+
+.app-status-path {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mb-color-fg-muted);
+}
+
+.app-status-muted {
+  color: var(--mb-color-fg-subtle);
+}
+
+/* ── 空状态 ───────────────────────────────────────────────────────── */
+
+.app-empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: var(--mb-space-10);
+  overflow-y: auto;
+}
+
+.app-empty-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mb-space-4);
+  max-width: 34rem;
+  text-align: center;
+}
+
+.app-empty-title {
+  margin: 0;
+  font-size: var(--mb-text-2xl);
+  font-weight: var(--mb-weight-heading);
+  letter-spacing: -0.02em;
+}
+
+.app-empty-tagline {
+  margin: 0;
+  color: var(--mb-color-fg-muted);
+  font-size: var(--mb-text-sm);
+  line-height: var(--mb-leading-relaxed);
+}
+
+.app-empty-hint {
+  margin: 0;
+  color: var(--mb-color-fg-subtle);
+  font-size: var(--mb-text-xs);
+}
+
+.app-recent {
+  width: 100%;
+  margin-top: var(--mb-space-4);
+  text-align: start;
+}
+
+.app-recent-title {
+  margin: 0 0 var(--mb-space-2);
+  color: var(--mb-color-fg-subtle);
+  font-size: var(--mb-text-2xs);
+  font-weight: var(--mb-weight-medium);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.app-recent-list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-lg);
+  background: var(--mb-color-bg);
+  list-style: none;
+  overflow: hidden;
+}
+
+.app-recent-item {
+  display: flex;
+  align-items: stretch;
+}
+
+.app-recent-item + .app-recent-item {
+  border-top: 1px solid var(--mb-color-border);
+}
+
+.app-recent-open {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: var(--mb-space-2) var(--mb-space-3);
+  border: 0;
+  background: transparent;
+  color: var(--mb-color-fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.app-recent-open:hover {
+  background: var(--mb-color-bg-subtle);
+}
+
+.app-recent-name {
+  font-size: var(--mb-text-sm);
+}
+
+/* 路径用等宽：目录层级里的斜杠与大小写一眼可辨。 */
+.app-recent-dir {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mb-color-fg-subtle);
+  font-family: var(--mb-font-mono);
+  font-size: var(--mb-text-2xs);
+}
+
+.app-recent-forget {
+  width: 2rem;
+  border: 0;
+  background: transparent;
+  color: var(--mb-color-fg-subtle);
+  font-size: var(--mb-text-base);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.app-recent-forget:hover {
+  background: var(--mb-color-danger-bg);
+  color: var(--mb-color-danger);
+}

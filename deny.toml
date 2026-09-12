@@ -1,0 +1,182 @@
+# cargo-deny 配置 —— 落地架构红线第 8 条：不捆绑任何 GPL 依赖。
+#
+# ## 为什么是 cargo-deny，而不是"扫一遍 Cargo.lock 的 license 字段"
+#
+# 因为**许可证是一个布尔表达式，不是一个标签**。这个仓库里就有活例子：
+#
+#   r-efi 的声明是 `MIT OR Apache-2.0 OR LGPL-2.1-or-later`
+#
+# `cargo deny list` 会把它**同时**列在 Apache-2.0 和 LGPL-2.1-or-later 两行下面。
+# 一个按标签做黑名单的脚本会把它判成 LGPL 违规，然后有人"修"掉它 ——
+# 于是护栏被绕过，以后真正危险的依赖再也拦不住。
+#
+# 表达式求值（任选一支满足 allow 即可）才能把这两种情况分开：
+#   * "可以选 MIT"     → 放行
+#   * "只能 GPL"       → 拦住
+#
+# 换句话说：护栏本身不能是个会撒谎的东西。宁可多引一个工具。
+#
+# 本地跑（CI 走 EmbarkStudios/cargo-deny-action）：
+#
+#     cargo deny check
+#
+# 只查许可证的话：`cargo deny check licenses`
+
+[graph]
+# 刻意**不**限制 targets。
+#
+# 限制成"只查真正会构建的三平台目标"看起来更精准，但那会漏掉
+# `Cargo.lock` 里已经进来的东西 —— 而 GPL 依赖的问题不在于"这个目标编不编"，
+# 在于"它已经进了依赖图，随时可能因为一个 feature 开关被编进去"。
+# 锁文件里有什么就查什么，是这里唯一说得通的判据。
+all-features = false
+no-default-features = false
+
+[advisories]
+# 已知漏洞、yanked 版本、无人维护的 crate 都按默认策略处理。
+#
+# 注意：0.20 已经删掉了 `vulnerability` / `unmaintained` / `yanked` 这几个
+# 老开关，只留 `ignore`。也就是说**这里没有"降级成警告"的选项了** ——
+# 想放行某条通告，只能显式写进下面并说明理由。
+#
+# ## 豁免的规矩
+#
+# 每条豁免都必须同时写清两件事：
+#
+#   1. **为什么修不了** —— 是上面锁死了，还是我们没用那条代码路径？
+#      "暂时没空修"不算理由。
+#   2. **什么情况下必须回来复查** —— 也就是这条豁免的失效条件。
+#      没有失效条件的豁免等于永久豁免，而它当初成立的理由早就没了。
+#
+# ## 已经修掉的（不在这里，记下来是为了说明这个门禁真的在干活）
+#
+#   RUSTSEC-2026-0009  `time` 栈耗尽 DoS
+#     → 升到 0.3.55 修复。升不上去的原因是**我们自己**把
+#       `[workspace.package] rust-version` 写成了 1.85，而修复版本要求 1.88，
+#       MSRV 感知解析器于是拒绝升级。把地板改成 1.88 后自然就好了。
+#       这条是"护栏自己挡住了修复"的典型，值得记住。
+ignore = [
+  # ── quick-xml：上游锁死，够不着 ──────────────────────────────────────
+  #
+  # 依赖路径：quick-xml 0.38.4 ← plist 1.8.0 ← tauri 2.11.5（**运行时**依赖）。
+  #
+  # 修不了，因为 `plist 1.8.0` 硬声明 `quick-xml = "^0.38.0"`，
+  # 而通告要求 >= 0.41.0 —— 0.x 的 caret 约束不跨次要版本，所以
+  # `cargo update -p quick-xml` 报的是 "Locking 0 packages"，
+  # `--precise 0.41.0` 报的是 "failed to select a version"。
+  # 唯一的出路是 Tauri 自己更新它依赖的 plist，我们这边做什么都没用。
+  #
+  # 实际暴露面：通告的前提是"**解析不可信 XML** 并遍历起始标签的属性"。
+  # 本应用不存在这条代码路径 —— Markdown 由 markdown-it 解析，正文、
+  # 表格、代码块都不经过 XML 解析器。quick-xml 只是被 Tauri 的 plist
+  # 拖进来的，我们自己的代码一行都没调它。
+  #
+  # 复查触发：Tauri 升级它依赖的 plist 之后立刻复查。
+  # 另外，**如果将来引入任何解析用户 XML 的功能，这两条豁免必须先撤掉**。
+  { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.38 的 O(N²) 属性查重 DoS。修复版本 0.41 被 plist 1.8.0 的 ^0.38.0 约束锁死，只能等 Tauri 升级上游。本应用不解析任何用户提供的 XML，代码路径不存在。Tauri 换掉 plist 后复查。" },
+  { id = "RUSTSEC-2026-0195", reason = "quick-xml 0.38 的 NsReader 命名空间分配 DoS。同上：修复版本够不着，且我们不解析用户 XML。Tauri 换掉 plist 后复查。" },
+
+  # ── proc-macro-error：构建期工具，不进产物 ───────────────────────────
+  #
+  # 它是 proc-macro 的辅助 crate，只在**编译期**展开宏时用，代码不会链接进二进制。
+  # 通告类型是 unmaintained（上游不再维护），不是已知漏洞 ——
+  # 意思是"以后不会再有安全修复"，而不是"现在有问题"。
+  { id = "RUSTSEC-2024-0370", reason = "构建期 proc-macro 辅助库，不链接进产物，只影响我们自己编译的那几分钟。unmaintained 指上游停更，不是已知漏洞。等依赖它的上游宏换用 syn 原生报错后复查。" },
+
+  # ── unic-* 一族：Tauri 拖进来的未维护依赖 ────────────────────────────
+  #
+  # 依赖路径：unic-* ← unic-ucd-ident ← urlpattern ← tauri-utils ← tauri。
+  # （urlpattern 用于 WebView 的 URL 匹配，输入是我们自己的配置，不是用户数据。）
+  #
+  # 这几条是同一个通告：open-i18n/rust-unic 整个组织停止维护。
+  # 同样**不是已知漏洞**，而且 cargo-deny 明确写着 "No safe upgrade is available"。
+  # 我们既改不动也不该改 —— 唯一的出路是 Tauri 弃用 urlpattern。
+  #
+  # 复查触发：Tauri 移除 urlpattern 依赖之后。
+  { id = "RUSTSEC-2025-0075", reason = "unic-char-range 未维护（rust-unic 组织整体停更）。经由 urlpattern ← tauri-utils 引入，无可用升级版本。Tauri 弃用 urlpattern 后复查。" },
+  { id = "RUSTSEC-2025-0080", reason = "unic-common 未维护。同上，Tauri 传递依赖。" },
+  { id = "RUSTSEC-2025-0081", reason = "unic-char-property 未维护。同上，Tauri 传递依赖。" },
+  { id = "RUSTSEC-2025-0098", reason = "unic-ucd-version 未维护。同上，Tauri 传递依赖。" },
+  { id = "RUSTSEC-2025-0100", reason = "unic-ucd-ident 未维护。同上，Tauri 传递依赖。" },
+]
+
+[licenses]
+# 允许的许可证。每一条都要能回答"为什么它能进一个 MIT OR Apache-2.0 的产物"。
+allow = [
+  # —— 与项目自身的双许可一致 ——
+  "MIT",
+  "Apache-2.0",
+  # Rust 生态的事实标准补充条款（rustix / linux-raw-sys / wasi 等）
+  "Apache-2.0 WITH LLVM-exception",
+  # —— 宽松许可，与 MIT/Apache 同量级，无额外义务 ——
+  "MIT-0",
+  "BSD-3-Clause",
+  "Zlib",
+  "0BSD",
+  "CC0-1.0",
+  "Unlicense",
+  # Unicode 数据文件（icu_* / zerovec / yoke 一整串）
+  "Unicode-3.0",
+  # MPL-2.0 是**文件级**弱 copyleft：只要不改它那部分源文件，
+  # 分发二进制就不触发传染。cssparser / selectors 等都是原样使用，
+  # 上游也从没被改过。D2 也是这个许可（见实施方案 §3.3）。
+  "MPL-2.0",
+]
+
+# 显式拒绝 copyleft 家族 —— 但**在 0.20 里已经没有这个字段了**。
+#
+# `[licenses] deny` 在 cargo-deny 0.20 被移除（EmbarkStudios/cargo-deny#611），
+# 许可证策略只剩 allow-list 一种模型：**不在 allow 里 = 拒绝**。
+#
+# 这比原来的"allow + deny 两张表"更严格，也更难被绕过：
+#   * 以前：GPL 不在 allow 里、也不在 deny 里 → 报"许可证不在名单中"，
+#     读起来像"名单漏了"，容易被人顺手补进 allow；
+#   * 现在：没有"补进 allow"以外的路可走，而补进 allow 要动的是那份
+#     逐条带理由的名单 —— 改它的心理成本高得多。
+#
+# 所以下面这些**不需要**写出来，它们天然被拦：
+#   GPL-1.0/2.0/3.0（含 -only / -or-later）、AGPL-3.0、LGPL-2.0/2.1/3.0、
+#   SSPL-1.0、BUSL-1.1、Elastic-2.0，以及任何未来出现的新 copyleft 许可。
+#
+# 判据记在这里，别让后来的人以为"没写就是没管"。
+
+# 声明的许可证文本和识别结果对不上时（比如 LICENSE 文件与 `license` 字段矛盾），
+# 置信度会掉到阈值以下并报警。默认 0.8 就够了，不改。
+confidence-threshold = 0.8
+
+exceptions = []
+
+[bans]
+# 同一 crate 出现多个版本只警告，不拦。
+#
+# 理由：Tauri 这棵树的重复版本是它的依赖自己引进来的（proc-macro-crate 三个版本、
+# syn 三个版本、toml 三个版本…），我们既改不动也不该改。
+# 设成 deny 只会逼着后来的人往 skip 列表里塞几十行 —— 那等于把门锁上再把钥匙挂门上。
+# 真正需要拦的是**我们自己**引了不该引的东西，那个由 allow/deny 名单管。
+multiple-versions = "warn"
+highlight = "all"
+
+# 通配符版本依赖直接拦。
+# `foo = "*"` 意味着"上游随便什么时候推一个新版本我都接受" ——
+# 对一个要把二进制发给用户的桌面应用来说，这等于把供应链交给运气。
+wildcards = "deny"
+
+workspace-default-features = "allow"
+external-default-features = "allow"
+
+allow = []
+deny = []
+
+skip = []
+skip-tree = []
+
+[sources]
+# 只允许 crates.io。
+#
+# 拉到 git 仓库或未知 registry 上的依赖是一条**不可复现**的供应链路径：
+# 同一个 Cargo.lock 在不同时间可能装到不同的代码。要引 git 依赖，
+# 先在这里显式写下 URL 和理由。
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

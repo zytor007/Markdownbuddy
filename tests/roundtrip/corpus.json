@@ -1,0 +1,192 @@
+{
+  "_comment": "由 tools/gen-roundtrip-corpus.py 生成，请勿手改。",
+  "cases": [
+    {
+      "name": "big5-lf.md",
+      "bytes": 258,
+      "encoding": null,
+      "legacy": true,
+      "hasBom": false,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": false
+    },
+    {
+      "name": "bom-crlf-utf8.md",
+      "bytes": 1036,
+      "encoding": "UTF-8 (BOM)",
+      "legacy": false,
+      "hasBom": true,
+      "eol": "CRLF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "bom-lf-utf8.md",
+      "bytes": 980,
+      "encoding": "UTF-8 (BOM)",
+      "legacy": false,
+      "hasBom": true,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "cr-utf8.md",
+      "bytes": 977,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "CR",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "crlf-utf8.md",
+      "bytes": 1033,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "CRLF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "empty.md",
+      "bytes": 0,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "gb18030-lf.md",
+      "bytes": 801,
+      "encoding": null,
+      "legacy": true,
+      "hasBom": false,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": false
+    },
+    {
+      "name": "gbk-crlf.md",
+      "bytes": 857,
+      "encoding": null,
+      "legacy": true,
+      "hasBom": false,
+      "eol": "CRLF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": false
+    },
+    {
+      "name": "lf-utf8.md",
+      "bytes": 977,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "long-lines.md",
+      "bytes": 3322,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "mixed-eol-utf8.md",
+      "bytes": 153,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "CRLF",
+      "mixed": true,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "no-trailing-newline.md",
+      "bytes": 100,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "only-newlines.md",
+      "bytes": 2,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "reference-links.md",
+      "bytes": 229,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "tabs-and-trailing-ws.md",
+      "bytes": 230,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "utf16be-bom-lf.md",
+      "bytes": 1250,
+      "encoding": "UTF-16BE",
+      "legacy": false,
+      "hasBom": true,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
+      "name": "utf16le-bom-crlf.md",
+      "bytes": 1362,
+      "encoding": "UTF-16LE",
+      "legacy": false,
+      "hasBom": true,
+      "eol": "CRLF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    }
+  ]
+}

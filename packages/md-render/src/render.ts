@@ -1,0 +1,507 @@
+/**
+ * statically render Markdown into the platform-neutral tree from [`./node.ts`].
+ *
+ * ## 为什么走 `md.parse()` 的 token 流，而不是 `md.render()` 的 HTML 字符串
+ *
+ * `md.render()` 直接吐 HTML 字符串。看起来省事，但接下来每一件事都会变难：
+ *
+ * * 要给标题加锚点 id，只能拿正则去改字符串（`<h2>` 里可能已经有 id）
+ * * 要提高解析结果的安全性，只能上 HTML 解析 + 白名单（多一个 parse5）
+ * * 要按块做缓存 / 虚拟化（§4.1、§4.6），得先把 HTML 字符串切回块 —— 而
+ *   "把 HTML 安全地切块"本身就是个难题
+ *
+ * token 流是结构化的，上面每件事都变成一次树遍历。多写的这部分代码是一次性的，
+ * 换来的是后面四个里程碑不必回头。
+ *
+ * ## M0 的能力边界（有意为之，不是漏做）
+ *
+ * 覆盖：标题 / 段落 / 有序与无序列表（含嵌套与紧凑列表）/ 引用 / 链接 / 图片 /
+ * 分割线 / 行内代码 / 强调 / 删除线 / 围栏代码块（纯文本，无高亮）/
+ * 表格（朴素语义表格）。
+ *
+ * **表格与围栏代码块是"保底"而非"成品"**：实施方案把表格网格与 Prism 高亮
+ * 分别排在 M1 的 `md-blocks-table`、`md-blocks-code`。这里先按最朴素的语义
+ * 标签渲染出来，唯一目的是**不让内容凭空消失** —— 一个打开表格却什么都不显示的
+ * 阅读器，比一个表格丑的阅读器严重得多。M1 会用块注册表整体替换掉这两条路径。
+ *
+ * **原始 HTML 不渲染**：引擎以 `html: false` 构造，`<div>` 这类标签会作为
+ * 可见文本出现，而不是被执行或解析。这是 M0 的安全选择（无 HTML 解析器、
+ * 无 XSS 面）；将来要做，也应该是显式开关 + 白名单清洗。
+ */
+
+import MarkdownIt, { type Token } from 'markdown-it';
+
+import { element, flattenText, type ElementNode, type RenderNode, text } from './node.ts';
+import { type Heading, Slugger } from './slug.ts';
+
+/** 渲染选项。 */
+export interface RenderOptions {
+  /**
+   * 把 Markdown 里写的图片路径，转成当前环境真的能加载的 URL。
+   *
+   * 桌面端传 Tauri 的 asset 协议转换函数（本地文件默认加载不了）；
+   * 导出 HTML 时传 undefined，路径原样保留。
+   * 放在参数里而不是写死，是为了让这个包不依赖任何平台 API。
+   */
+  readonly resolveImage?: (src: string) => string;
+
+  /**
+   * 是否给标题写入 `id`（锚点）。默认 `true`。
+   *
+   * 关掉它的场景是"只想要纯排版、不要锚点"（例如嵌到别的页面里）。
+   */
+  readonly headingIds?: boolean;
+}
+
+/** 一次渲染的结果。 */
+export interface RenderedDocument {
+  /** 文档正文的渲染树。 */
+  readonly nodes: readonly RenderNode[];
+  /** 按文档顺序抽取出的标题树，供大纲侧栏使用。 */
+  readonly headings: readonly Heading[];
+}
+
+/**
+ * 引擎实例。模块级只建一次。
+ *
+ * `markdown-it` 的规则表在构造时装配，`parse()` 本身不改变引擎状态（可变部分
+ * 都在 `env` 参数里）。每渲染一次就重建引擎会白付一遍规则装配的成本，
+ * 而首屏预算是 300ms（§6.3），这笔钱不值得花。
+ *
+ * 选项逐条都有理由：
+ *
+ * * `html: false` —— 不解析原始 HTML（见文件头）
+ * * `linkify: true` —— 裸 URL 自动变链接，属于 GFM 的 autolink 扩展
+ * * `typographer: false` —— 不做引号/破折号的艺术化替换。Markdown 是纯文本
+ *   真源，阅读视图擅自把 `--` 变成 `—` 会让"我看到的"和"我写的"不一致
+ * * `breaks: false` —— 单个换行仍是软换行（CommonMark 行为），不擅自升级成 `<br>`
+ */
+const engine = new MarkdownIt({
+  html: false,
+  linkify: true,
+  typographer: false,
+  breaks: false,
+});
+
+/**
+ * 容器型 token → 标签名。
+ *
+ * 列表、引用、表格全部走这一张表。它们在这套结构下没有区别：都是
+ * "一个 `<x>_open`、一段子节点、一个 `<x>_close`"。把它们分开写只会得到
+ * 五个几乎一样的函数。
+ */
+const CONTAINERS: Readonly<Record<string, string>> = {
+  bullet_list_open: 'ul',
+  ordered_list_open: 'ol',
+  list_item_open: 'li',
+  blockquote_open: 'blockquote',
+  table_open: 'table',
+  thead_open: 'thead',
+  tbody_open: 'tbody',
+  tr_open: 'tr',
+  th_open: 'th',
+  td_open: 'td',
+};
+
+/** 行内容器 → 标签名。 */
+const INLINE_CONTAINERS: Readonly<Record<string, string>> = {
+  strong_open: 'strong',
+  em_open: 'em',
+  s_open: 's',
+  link_open: 'a',
+};
+
+/** 认得出是外部链接的协议前缀。 */
+const EXTERNAL_LINK = /^(?:https?:|mailto:|tel:)/i;
+
+/** 从 markdown-it 塞在 `style` 里的对齐声明中取值。 */
+const TEXT_ALIGN = /text-align:\s*(left|center|right)/;
+
+/** 渲染过程中的共享状态。 */
+interface Context {
+  readonly slugger: Slugger;
+  readonly headings: Heading[];
+  readonly options: RenderOptions;
+}
+
+/**
+ * 取一个属性的值，**一律返回字符串**。
+ *
+ * 强制转字符串不是防御性编程，是修一个真实差异：markdown-it 往 `attrs` 里塞的
+ * 值**不保证是字符串**（有序列表的 `start` 就是数字）。DOM 属性值只能是字符串，
+ * 而这里的节点将来要原样跨 Worker 传递、经 `setAttribute` 落盘 —— 在入口统一
+ * 转换，好过让每个调用点各自记得转。
+ */
+function attr(token: Token, name: string): string | undefined {
+  if (!token.attrs) {
+    return undefined;
+  }
+  for (const [key, value] of token.attrs) {
+    if (key === name) {
+      return String(value);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * 把 markdown-it 的 `style="text-align:right"` 换成 `data-align="right"`。
+ *
+ * 换掉的理由不是洁癖：对齐要落到 CSS 上，而 CSS 那边要**同时**管住 `th` 和
+ * `td`。用 `data-align` 属性选择器能一处写对；散在 `style` 里的行内样式则
+ * 只能各自为政 —— 这正是先前"表头没跟着数字列右对齐"那个 bug 的成因。
+ */
+function alignment(token: Token): Record<string, string> {
+  const style = attr(token, 'style');
+  const align = style ? TEXT_ALIGN.exec(style)?.[1] : undefined;
+  return align ? { 'data-align': align } : {};
+}
+
+/**
+ * 找出与 `open` 配对的闭合 token 下标。
+ *
+ * markdown-it 把嵌套结构拍平成一个数组，只用 `nesting`（`+1` 开 / `-1` 合）
+ * 表达层级。顺着数一遍就能配平，比按类型猜可靠 —— 同名嵌套（列表套列表）
+ * 也能正确配对。
+ *
+ * 找不到时返回 `-1`（理论上不会发生；真发生了就当作"到末尾为止"，宁可少渲染
+ * 一个闭合标签，也不要抛异常让整篇文档打不开）。
+ */
+function matchingClose(tokens: readonly Token[], open: number): number {
+  let depth = 0;
+
+  for (let index = open; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (!token) {
+      return -1;
+    }
+    if (token.nesting === 1) {
+      depth += 1;
+    } else if (token.nesting === -1) {
+      depth -= 1;
+      if (depth === 0) {
+        return index;
+      }
+    }
+  }
+
+  return -1;
+}
+
+/** 区间渲染的结果：产出的节点 + 下一个待处理的 token 下标。 */
+interface Step {
+  readonly nodes: readonly RenderNode[];
+  readonly next: number;
+}
+
+/** 造一个"跳过这个 token"的结果。 */
+function skip(index: number): Step {
+  return { nodes: [], next: index + 1 };
+}
+
+/** 渲染一张图片。 */
+function renderImage(token: Token, context: Context): ElementNode {
+  const source = attr(token, 'src') ?? '';
+  const resolve = context.options.resolveImage;
+  const src = resolve ? resolve(source) : source;
+
+  // markdown-it 把 alt 文本放在 `content` 里，`attrs.alt` 反而永远是空串
+  // （默认渲染器会把 children 渲染成文本再填回去）。这里直接取 `content`，
+  // 少绕一圈。
+  const alt = token.content;
+
+  const attrs: Record<string, string> = { src, alt };
+
+  const title = attr(token, 'title');
+  if (title) {
+    attrs.title = title;
+  }
+
+  // 长文档里图片常常远在视口之外。交给浏览器延迟解码，首屏能省下不少时间
+  // （§6.3 的首屏预算是 300ms）。注意这不等于 §4.6 的视口虚拟化 ——
+  // 那是"连 DOM 都不建"，这是"建了但晚点解码"，两者互补。
+  attrs.loading = 'lazy';
+  attrs.decoding = 'async';
+
+  return element('img', attrs, []);
+}
+
+/** 渲染一个链接。 */
+function renderLink(token: Token, children: readonly RenderNode[]): ElementNode {
+  const href = attr(token, 'href') ?? '';
+  const attrs: Record<string, string> = { href };
+
+  const title = attr(token, 'title');
+  if (title) {
+    attrs.title = title;
+  }
+
+  if (EXTERNAL_LINK.test(href)) {
+    // 不去设 `target="_blank"`：在 WebView 里它的行为取决于宿主配置，
+    // 而外部链接正确的归宿是**系统浏览器**。这个判断由外壳做（拦截点击、
+    // 调系统打开），渲染器只负责把"这是外链"这件事标出来。
+    attrs['data-external'] = 'true';
+    attrs.rel = 'noopener noreferrer';
+  }
+
+  return element('a', attrs, children);
+}
+
+/** 渲染一段行内 token。 */
+function renderInline(
+  tokens: readonly Token[],
+  context: Context,
+  from: number,
+  to: number,
+): RenderNode[] {
+  const nodes: RenderNode[] = [];
+  let index = from;
+
+  while (index < to) {
+    const token = tokens[index];
+    if (!token) {
+      break;
+    }
+
+    const containerTag = INLINE_CONTAINERS[token.type];
+    if (containerTag) {
+      const close = matchingClose(tokens, index);
+      const inner = renderInline(tokens, context, index + 1, close < 0 ? to : close);
+
+      nodes.push(
+        token.type === 'link_open'
+          ? renderLink(token, inner)
+          : element(containerTag, {}, inner),
+      );
+      index = close < 0 ? to : close + 1;
+      continue;
+    }
+
+    switch (token.type) {
+      case 'text':
+      case 'text_special':
+        nodes.push(text(token.content));
+        break;
+
+      // 软换行是**源码里的换行**，不是"要断行"。渲染成一个换行符，
+      // 交给 HTML 的空白折叠规则把它变成一个空格 —— 与 CommonMark 的语义一致。
+      case 'softbreak':
+        nodes.push(text('\n'));
+        break;
+
+      case 'hardbreak':
+        nodes.push(element('br', {}, []));
+        break;
+
+      case 'code_inline':
+        nodes.push(element('code', {}, [text(token.content)]));
+        break;
+
+      // 引擎以 `html: false` 构造时不会产生这两个 token；留着是为了万一
+      // 将来打开 HTML，行为也仍然是"可见文本"而不是"被解析"。
+      case 'html_inline':
+        nodes.push(element('span', { 'data-raw-html': 'true' }, [text(token.content)]));
+        break;
+
+      case 'image':
+        nodes.push(renderImage(token, context));
+        break;
+
+      default:
+        // `*_close`（由上面的容器分支消费）以及将来新增的 token 类型。
+        break;
+    }
+
+    index += 1;
+  }
+
+  return nodes;
+}
+
+/** 从区间里取出唯一的行内 token 的 children，渲染出来。 */
+function inlineOf(
+  tokens: readonly Token[],
+  context: Context,
+  from: number,
+  to: number,
+): RenderNode[] {
+  for (let index = from; index < to; index += 1) {
+    const token = tokens[index];
+    if (token?.type === 'inline' && token.children) {
+      return renderInline(token.children, context, 0, token.children.length);
+    }
+  }
+  return [];
+}
+
+/** 渲染一个标题，并登记它的锚点。 */
+function renderHeading(
+  token: Token,
+  tokens: readonly Token[],
+  context: Context,
+  from: number,
+  to: number,
+): RenderNode[] {
+  const level = Number(token.tag.slice(1));
+  const children = inlineOf(tokens, context, from, to);
+  // 标题文本要去掉行内标记：`## **加粗**的标题` 的锚点里不该有星号。
+  const label = flattenText(children);
+
+  const attrs: Record<string, string> = { 'data-level': String(level) };
+
+  // 锚点是"文档里第几个标题"的稳定映射，必须按文档顺序分配 ——
+  // Slugger 在 context 里跨递归共享，正是为了这个。
+  const id = context.slugger.next(label);
+  context.headings.push({ id, level, text: label });
+
+  // 关掉 id 注入时仍照常登记大纲条目 —— "文档里有哪些标题"和
+  // "标题元素上要不要挂 id"是两件事。调用方自己清楚为什么不要 id。
+  if (context.options.headingIds !== false) {
+    attrs.id = id;
+  }
+
+  return [element(token.tag, attrs, children)];
+}
+
+/** 渲染 fence / code_block 为纯文本代码块。 */
+function renderCode(token: Token): ElementNode {
+  // info string 的形式是 ```js extra info，语言取第一个词。
+  const language = token.info.trim().split(/\s+/)[0] ?? '';
+  const attrs: Record<string, string> = {};
+  if (language) {
+    attrs.class = `language-${language}`;
+    attrs['data-language'] = language;
+  }
+
+  return element('pre', { 'data-block': 'code' }, [
+    element('code', attrs, [text(token.content)]),
+  ]);
+}
+
+/**
+ * 渲染一段块级 token。
+ *
+ * 返回值里的 `next` 为 `-1` 表示"下标由调用方推进"（用在需要先算闭合位置的
+ * 分支里，由调用方统一处理），这样上面几个 render* 函数不必都关心游标。
+ */
+function renderBlock(
+  tokens: readonly Token[],
+  context: Context,
+  index: number,
+  to: number,
+): Step {
+  const token = tokens[index];
+  if (!token) {
+    return skip(index);
+  }
+
+  // ---- 叶子块 ----
+
+  if (token.type === 'hr') {
+    return { nodes: [element('hr', {}, [])], next: index + 1 };
+  }
+
+  if (token.type === 'fence' || token.type === 'code_block') {
+    return { nodes: [renderCode(token)], next: index + 1 };
+  }
+
+  if (token.type === 'html_block') {
+    return {
+      nodes: [element('div', { 'data-raw-html': 'true' }, [text(token.content)])],
+      next: index + 1,
+    };
+  }
+
+  if (token.type === 'inline') {
+    const children = token.children;
+    return {
+      nodes: renderInline(children ?? [], context, 0, children?.length ?? 0),
+      next: index + 1,
+    };
+  }
+
+  // ---- 容器块 ----
+
+  const close = matchingClose(tokens, index);
+
+  if (token.type === 'heading_open') {
+    const end = close < 0 ? to : close;
+    return {
+      nodes: renderHeading(token, tokens, context, index + 1, end),
+      next: end + 1,
+    };
+  }
+
+  if (token.type === 'paragraph_open') {
+    const end = close < 0 ? to : close;
+    const children = inlineOf(tokens, context, index + 1, end);
+
+    // 紧凑列表里，markdown-it 会把段落的 `paragraph_open` 标成 `hidden`。
+    // 此时**必须**丢掉 `<p>` 外层：留着它，紧凑列表的行间距会和松散列表一样，
+    // 列表看起来就散了。
+    return {
+      nodes: token.hidden ? children : [element('p', {}, children)],
+      next: end + 1,
+    };
+  }
+
+  const tag = CONTAINERS[token.type];
+  if (tag) {
+    const end = close < 0 ? to : close;
+    const children: RenderNode[] = [];
+
+    let cursor = index + 1;
+    while (cursor < end) {
+      const step = renderBlock(tokens, context, cursor, end);
+      children.push(...step.nodes);
+      cursor = step.next > cursor ? step.next : cursor + 1;
+    }
+
+    const attrs: Record<string, string> = { ...alignment(token) };
+
+    // 有序列表的起始序号：从 1 开始时 markdown-it 根本不写这个属性
+    // （HTML 默认就是 1），从 3 开始时才必须落出来，否则 `3.` 会渲染成 `1.`。
+    if (token.type === 'ordered_list_open') {
+      const start = attr(token, 'start');
+      if (start !== undefined && start !== '1') {
+        attrs.start = start;
+      }
+    }
+
+    return { nodes: [element(tag, attrs, children)], next: end + 1 };
+  }
+
+  // 认不出的 token：跳过。`*_close` 会大量落在这里（它们由上面的容器分支
+  // 一次性消费掉了），所以这条路径本来就是常态，不该报警告。
+  return skip(index);
+}
+
+/**
+ * 把 Markdown 渲染成渲染树，并抽出标题结构。
+ *
+ * 纯函数：同一个输入每次得到完全相同的输出（锚点编号也是确定的）。
+ * 这一点是刻意保证的 —— 大纲里的链接与正文标题的 id 必须永远对得上，
+ * 否则"跳到第四个标题"这类操作会因为重新解析而错位。
+ */
+export function renderDocument(
+  markdown: string,
+  options: RenderOptions = {},
+): RenderedDocument {
+  const context: Context = {
+    slugger: new Slugger(),
+    headings: [],
+    options,
+  };
+
+  const tokens = engine.parse(markdown, {});
+
+  const nodes: RenderNode[] = [];
+  let index = 0;
+  while (index < tokens.length) {
+    const step = renderBlock(tokens, context, index, tokens.length);
+    nodes.push(...step.nodes);
+    index = step.next > index ? step.next : index + 1;
+  }
+
+  return { nodes, headings: context.headings };
+}

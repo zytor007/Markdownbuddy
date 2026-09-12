@@ -1,0 +1,105 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/desktop/src-tauri"]
+# 为什么 Tauri 工程**并进**工作区，而不是排除在外：
+#
+# 早先这里是 `exclude`，理由是"让 `cargo test -p md-fs` 不必解析整棵 Tauri
+# 依赖树"。但排除会带来一个更贵的代价 —— `[workspace.lints]` 与
+# `[workspace.package]` 不再覆盖它，于是同一套 lint 规则和版本号要在两个
+# 工作区里各写一遍。两份同样的东西放在两个地方，迟早有人只改一份。
+#
+# 快速内环并没有因此变慢：`cargo test -p md-fs` 只**构建** md-fs 一个包，
+# 依赖解析有 Cargo.lock 兜着，实测仍在 1 秒内。真正会变慢的是
+# `cargo clippy --workspace`，但那本来就该覆盖全部代码。
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# 1.88 而不是 edition 2024 要求的 1.85 —— 这个地板是被一个安全修复抬上去的。
+#
+# `time` 有个栈耗尽的 DoS 通告（RUSTSEC-2026-0009），修复版本是 0.3.47，
+# 而 0.3.47 的 rust-version 是 1.88。Cargo 的 MSRV 感知解析器看到这里写 1.85
+# 就会**拒绝**升上去，于是"声明的地板"反过来把安全修复挡在门外。
+#
+# 两条路：要么留 1.85 并把一条**可修复的**漏洞写进豁免名单，要么把地板抬到真话。
+# 选后者 —— 理由是我们本来就没人用 1.85 构建：
+# `rust-toolchain.toml` 把工具链钉在 1.92.0，CI、贡献者、发布产物体感一致。
+# 一个不成立的地板不但没保护任何人，还在暗中做了上面那个决定。
+#
+# 这个值必须与实际会用到的最低版本保持一致，否则 MSRV 感知解析器会持续
+# 把依赖钉在旧版本上，而失败现象只是"某个 crate 莫名其妙升不上去"。
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/markdownbuddy/markdownbuddy"
+homepage = "https://github.com/markdownbuddy/markdownbuddy"
+authors = ["MarkdownBuddy contributors"]
+
+[workspace.dependencies]
+# 文件层。**所有**关于字节、编码、行尾、BOM 的真相都来自这里，
+# 外壳这一层不允许自己去读文件内容 —— 那会绕过 md-fs 的测试。
+#
+# 这里**必须**写 `version`，虽然它同时是个路径依赖。
+# 只有 path 没有 version 会被 cargo-deny 判成 wildcard 依赖（见 deny.toml 的
+# `wildcards = "deny"`）—— 因为"没有版本约束"意味着依赖内容完全由本地目录决定，
+# 从供应链角度看和 `foo = "*"` 是同一类问题。写上版本才是完整的依赖声明。
+md-fs = { path = "crates/md-fs", version = "0.1.0" }
+
+# 编码探测：先严格试 UTF-8，失败再猜。两者都是 Apache-2.0 / MIT，无 GPL 传染。
+encoding_rs = "0.8"
+chardetng = "0.1"
+
+# 错误类型。MIT OR Apache-2.0。
+thiserror = "2"
+
+# 序列化。IPC 契约与会话文件都靠它。
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# 桌面外壳。三者版本必须一致 —— 版本错配是 Tauri 项目最常见的构建失败原因，
+# 放在 workspace 里统一声明能直接消灭这类问题。
+#
+# `protocol-asset` 是必需的：文档里的本地图片在 WebView 里默认加载不了，必须走
+# asset 协议。这个 feature 必须和 `tauri.conf.json` 里的 `assetProtocol.enable`
+# 同时打开，否则构建期会直接报错（`tauri` 会核对两者是否一致）。
+# 安全边界不靠"不打开协议"来守，而是靠**空的 scope + 打开文档时逐个目录放行**。
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-build = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+
+# 用系统默认程序打开外部链接。没有它，点击正文里的 https 链接会让 WebView
+# **直接导航走** —— 应用整个消失，只剩一个网页，这是阅读器里最容易踩的坑之一。
+tauri-plugin-opener = "2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+# 文件层任何一处"想当然"都可能毁掉用户的文件，所以这里比默认更严。
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+indexing_slicing = "warn"
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+doc_markdown = "allow"
+
+# 发布档：体积优先（安装包预算 < 15MB）
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+# 性能基准用：保留符号，便于 profile
+[profile.bench]
+lto = "thin"
+debug = 1

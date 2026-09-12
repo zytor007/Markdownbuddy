@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarkdownBuddy · 实施方案</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   设计令牌 · Design Tokens
+   对应方案 4.2 节。所有数值都是可配置的一等公民。
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  /* 字体族：西文必须在中文之前 —— 否则英文会用中文字体渲染 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter,
+               "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC",
+               sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas,
+               "Liberation Mono", monospace;
+  --font-serif: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC",
+                Georgia, serif;
+
+  /* 度量系统 · 1.25 倍等差数列 */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-h4: 1.25rem;
+  --fs-h3: 1.5rem;
+  --fs-h2: 1.8rem;
+  --fs-h1: 2.2rem;
+
+  /* 行高 · 按语种分档 */
+  --lh-tight: 1.3;
+  --lh-snug: 1.5;
+  --lh-base: 1.75;      /* ★ 中文正文核心参数 */
+  --lh-loose: 1.9;
+
+  /* 字距 */
+  --ls-tight: -0.015em;
+  --ls-normal: 0;
+  --ls-wide: 0.05em;
+
+  /* 间距 */
+  --sp-paragraph: 0.9em;
+  --sp-block: 1.6rem;
+
+  /* 排版容器 · 中文单行约 42 字（含内边距后实际文本宽约 672px）*/
+  --measure: 46rem;
+  --rail: 16.5rem;
+
+  --radius: 5px;
+  --dur: 180ms;
+}
+
+html[data-theme="dark"] {
+  --bg: #16171a;
+  --bg-rail: #121316;
+  --bg-elev: #1c1e22;
+  --bg-code: #1a1c20;
+  --fg: #e6e4e0;
+  --fg-soft: #a8a5a0;
+  --fg-faint: #6f6c68;
+  --line: #2a2d33;
+  --line-soft: #22252a;
+  --accent: #a78bfa;
+  --accent-soft: #2a2440;
+  --warn: #fbbf24;
+  --ok: #4ade80;
+  --bad: #f87171;
+  --sel: #3a3358;
+}
+
+html[data-theme="light"] {
+  --bg: #fbfaf7;
+  --bg-rail: #f5f3ef;
+  --bg-elev: #ffffff;
+  --bg-code: #f5f4f0;
+  --fg: #1f2023;
+  --fg-soft: #5c5a56;
+  --fg-faint: #8e8b86;
+  --line: #e5e2db;
+  --line-soft: #eeebe5;
+  --accent: #6d28d9;
+  --accent-soft: #f1ecfd;
+  --warn: #b45309;
+  --ok: #15803d;
+  --bad: #b91c1c;
+  --sel: #ddd4f7;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  /* 中英混排三件套 */
+  font-feature-settings: "palt" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: break-word;
+  line-break: strict;
+  hanging-punctuation: first allow-end;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+
+::selection { background: var(--sel); }
+
+/* ── 阅读进度条 ─────────────────────────────────────────────── */
+#progress {
+  position: fixed; inset: 0 auto auto 0;
+  height: 2px; width: 0;
+  background: var(--accent);
+  z-index: 100;
+  transition: width 80ms linear;
+}
+
+/* ── 布局 ───────────────────────────────────────────────────── */
+.shell { display: flex; align-items: flex-start; }
+
+/* ── 侧栏 ───────────────────────────────────────────────────── */
+.rail {
+  position: sticky; top: 0;
+  flex: 0 0 var(--rail);
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1.6rem 1rem 3rem 1.4rem;
+  background: var(--bg-rail);
+  border-right: 1px solid var(--line-soft);
+  scrollbar-width: thin;
+}
+.rail::-webkit-scrollbar { width: 5px; }
+.rail::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+.rail-brand {
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  margin: 0 0 1.1rem 0.35rem;
+  font-weight: 600;
+}
+.rail-nav { display: flex; flex-direction: column; gap: 1px; }
+
+.toc-link {
+  display: block;
+  padding: 0.3rem 0.5rem 0.3rem 0.6rem;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--fg-soft);
+  text-decoration: none;
+  border-bottom: 0;          /* 覆盖全局 a 的下边框，否则目录会带下划线 */
+  border-left: 2px solid transparent;
+  border-radius: 0 3px 3px 0;
+  text-wrap: pretty;
+  transition: color var(--dur), background var(--dur), border-color var(--dur);
+}
+.toc-link:hover { color: var(--fg); background: var(--bg-elev); }
+.toc-link.lvl-0 { font-weight: 600; color: var(--fg); margin-top: 0.55rem; }
+.toc-link.lvl-0:first-child { margin-top: 0; }
+.toc-link.lvl-1 { padding-left: 1.15rem; }
+.toc-link.lvl-2 { padding-left: 1.8rem; font-size: var(--fs-xs); color: var(--fg-faint); }
+.toc-link.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.rail-meta {
+  margin-top: 1.8rem;
+  padding: 0.8rem 0.6rem 0 0.6rem;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  line-height: 1.9;
+}
+.rail-meta b { color: var(--fg-soft); font-weight: 600; }
+
+/* ── 正文区 ─────────────────────────────────────────────────── */
+.main { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; }
+.page {
+  width: 100%;
+  max-width: var(--measure);
+  padding: 4.5rem 2rem 8rem;
+  margin: 0 auto;
+}
+
+/* ── 顶部工具条 ─────────────────────────────────────────────── */
+.tools {
+  position: fixed; top: 1rem; right: 1.2rem;
+  display: flex; gap: 0.4rem; z-index: 90;
+}
+.tools button {
+  font: inherit; font-size: var(--fs-xs);
+  padding: 0.35rem 0.7rem;
+  color: var(--fg-soft);
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: color var(--dur), border-color var(--dur);
+}
+.tools button:hover { color: var(--fg); border-color: var(--fg-faint); }
+
+/* ══════════ 排版核心 ══════════ */
+
+.page > h1:first-of-type,
+h1.h-1 {
+  font-size: var(--fs-h1);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+  text-wrap: balance;   /* 防止标题末行只剩一两个字 */
+}
+
+h1, h2, h3, h4 {
+  font-weight: 650;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+  scroll-margin-top: 2rem;
+  position: relative;
+  text-wrap: balance;
+}
+
+h2.h-2 {
+  font-size: var(--fs-h2);
+  margin: 3.4rem 0 1rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--line-soft);
+}
+h3.h-3 {
+  font-size: var(--fs-h3);
+  margin: 2.4rem 0 0.8rem;
+}
+h4.h-4 {
+  font-size: var(--fs-h4);
+  margin: 1.8rem 0 0.6rem;
+  color: var(--fg-soft);
+}
+
+/* 标题锚点：hover 时浮现，不占视觉重量 */
+h2:hover .anchor, h3:hover .anchor, h4:hover .anchor { opacity: 1; }
+.anchor {
+  position: absolute; left: -1.1rem; top: 0.15em;
+  opacity: 0; color: var(--fg-faint); text-decoration: none;
+  font-weight: 400; font-size: 0.8em;
+  transition: opacity var(--dur);
+}
+
+p { margin: 0 0 var(--sp-paragraph); text-wrap: pretty; }
+
+strong { font-weight: 650; color: var(--fg); }
+em { font-style: italic; color: var(--fg-soft); }
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: border-color var(--dur);
+}
+a:hover { border-bottom-color: var(--accent); }
+a.external::after {
+  content: "↗";
+  font-size: 0.75em;
+  margin-left: 0.12em;
+  opacity: 0.55;
+}
+
+/* ── 列表 ───────────────────────────────────────────────────── */
+ul, ol { margin: 0 0 var(--sp-paragraph); padding-left: 1.5rem; }
+li { margin-bottom: 0.35rem; }
+li > ul, li > ol { margin-top: 0.35rem; margin-bottom: 0; }
+li::marker { color: var(--fg-faint); }
+
+/* 任务列表 */
+.contains-task-list { list-style: none; padding-left: 0.2rem; }
+.task-list-item { display: flex; align-items: flex-start; gap: 0.55rem; }
+.task-list-item input {
+  margin-top: 0.5em; accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+
+/* ── 引用 / Callout ─────────────────────────────────────────── */
+blockquote {
+  margin: var(--sp-block) 0;
+  padding: 0.1rem 0 0.1rem 1.1rem;
+  border-left: 3px solid var(--line);
+  color: var(--fg-soft);
+}
+blockquote p:last-child { margin-bottom: 0; }
+
+.callout {
+  margin: var(--sp-block) 0;
+  padding: 0.9rem 1.1rem 0.9rem 1.1rem;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.callout blockquote {
+  margin: 0; padding: 0; border: 0; color: var(--fg);
+}
+.callout-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+}
+.callout-warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.callout-warn .callout-label { color: var(--warn); }
+.callout-ok { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 7%, transparent); }
+.callout-ok .callout-label { color: var(--ok); }
+.callout-bad { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad) 7%, transparent); }
+.callout-bad .callout-label { color: var(--bad); }
+.callout-tip { border-left-color: var(--accent); }
+
+/* ── 代码 ───────────────────────────────────────────────────── */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--bg-code);
+  padding: 0.12em 0.36em;
+  border-radius: 3px;
+  color: color-mix(in srgb, var(--accent) 78%, var(--fg));
+}
+
+.code-block {
+  position: relative;
+  margin: var(--sp-block) 0;
+  background: var(--bg-code);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.code-block pre {
+  margin: 0;
+  padding: 1.15rem 1.2rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.code-block pre::-webkit-scrollbar { height: 7px; }
+.code-block pre::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+.code-block code {
+  background: none; padding: 0; color: var(--fg);
+  font-size: var(--fs-sm); line-height: 1.65;
+  white-space: pre;
+}
+.code-block.has-lang pre { padding-top: 2.1rem; }
+
+.code-lang {
+  position: absolute; top: 0; left: 0;
+  padding: 0.32rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
+  border-bottom-right-radius: var(--radius);
+  pointer-events: none;
+}
+.code-copy {
+  position: absolute; top: 0.32rem; right: 0.5rem;
+  font: inherit; font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  background: transparent; border: 1px solid transparent;
+  border-radius: 3px; padding: 0.16rem 0.45rem;
+  cursor: pointer; opacity: 0;
+  transition: opacity var(--dur), color var(--dur);
+}
+.code-block:hover .code-copy { opacity: 1; }
+.code-copy:hover { color: var(--fg); border-color: var(--line); }
+
+/* ── 表格（核心差异点）──────────────────────────────────────── */
+.table-wrap {
+  margin: var(--sp-block) 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+.table-wrap::-webkit-scrollbar { height: 8px; }
+.table-wrap::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: color-mix(in srgb, var(--bg-elev) 92%, var(--fg) 0%);
+  backdrop-filter: blur(6px);
+  text-align: left;
+  font-weight: 650;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  color: var(--fg-soft);
+  text-transform: none;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 0.62rem 0.9rem;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+
+/* 数字列：右对齐 + 等宽数字（比较数字时的关键） */
+th.num, td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+thead th.num { text-align: right; }
+
+/* 首列略加重，作为行标识 */
+tbody td:first-child { color: var(--fg); font-weight: 500; }
+
+/* ── 分割线 ─────────────────────────────────────────────────── */
+hr {
+  border: 0;
+  height: 1px;
+  background: var(--line-soft);
+  margin: 3rem 0;
+}
+
+/* ── 图片 ───────────────────────────────────────────────────── */
+img { max-width: 100%; height: auto; border-radius: var(--radius); display: block; margin: 0 auto; }
+
+/* ── 脚注 ───────────────────────────────────────────────────── */
+.footnotes {
+  margin-top: 3rem; padding-top: 1.2rem;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-sm);
+  color: var(--fg-soft);
+}
+.footnotes ol { padding-left: 1.2rem; }
+
+/* ── Pygments 高亮（按主题换色）─────────────────────────────── */
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+html[data-theme="dark"] .hl { color: #d8d4cf; }
+html[data-theme="dark"] .hl .k, html[data-theme="dark"] .hl .kd, html[data-theme="dark"] .hl .kn, html[data-theme="dark"] .hl .kc { color: #c4a7f7; }
+html[data-theme="dark"] .hl .s, html[data-theme="dark"] .hl .s1, html[data-theme="dark"] .hl .s2, html[data-theme="dark"] .hl .sb { color: #9dd6a8; }
+html[data-theme="dark"] .hl .c, html[data-theme="dark"] .hl .c1, html[data-theme="dark"] .hl .cm { color: #6f6c68; font-style: italic; }
+html[data-theme="dark"] .hl .n, html[data-theme="dark"] .hl .nv { color: #e6e4e0; }
+html[data-theme="dark"] .hl .mi, html[data-theme="dark"] .hl .mf { color: #f0b47f; }
+html[data-theme="dark"] .hl .na, html[data-theme="dark"] .hl .nb, html[data-theme="dark"] .hl .nc { color: #7fd3e0; }
+html[data-theme="dark"] .hl .o, html[data-theme="dark"] .hl .p { color: #a8a5a0; }
+html[data-theme="light"] .hl .k, html[data-theme="light"] .hl .kd, html[data-theme="light"] .hl .kn, html[data-theme="light"] .hl .kc { color: #6d28d9; }
+html[data-theme="light"] .hl .s, html[data-theme="light"] .hl .s1, html[data-theme="light"] .hl .s2, html[data-theme="light"] .hl .sb { color: #15803d; }
+html[data-theme="light"] .hl .c, html[data-theme="light"] .hl .c1, html[data-theme="light"] .hl .cm { color: #9a968f; font-style: italic; }
+html[data-theme="light"] .hl .na, html[data-theme="light"] .hl .nb, html[data-theme="light"] .hl .nc { color: #0e7490; }
+html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45309; }
+
+/* ── 响应式 ─────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .rail { display: none; }
+  .page { padding: 3rem 1.15rem 6rem; }
+  :root { --measure: 100%; --lh-base: 1.75; }
+  .tools { top: 0.6rem; right: 0.6rem; }
+}
+
+/* ── 打印 / 导出 PDF ────────────────────────────────────────── */
+@media print {
+  .rail, .tools, #progress, .code-copy { display: none !important; }
+  html { background: #fff; }
+  body { background: #fff; color: #000; font-size: 11pt; --lh-base: 1.7; }
+  .page { padding: 0; max-width: 100%; }
+  .table-wrap, .code-block { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  tr { break-inside: avoid; }
+  a { color: #000; border-bottom: 0; }
+}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+
+<div class="tools">
+  <button id="btn-font-dec" title="减小字号" aria-label="减小字号">A−</button>
+  <button id="btn-font-inc" title="增大字号" aria-label="增大字号">A＋</button>
+  <button id="btn-theme" title="切换主题" aria-label="切换主题">◐</button>
+  <button id="btn-top" title="回到顶部" aria-label="回到顶部">↑</button>
+</div>
+
+<div class="shell">
+  <aside class="rail">
+    <p class="rail-brand">目录</p>
+    <nav class="rail-nav">
+<a class="toc-link lvl-1" href="#0-决策基线" data-target="0-决策基线">0. 决策基线</a>
+<a class="toc-link lvl-2" href="#01-一条被平台决策改掉的选型" data-target="01-一条被平台决策改掉的选型">0.1 一条被平台决策改掉的选型</a>
+<a class="toc-link lvl-1" href="#1-范围与交付定义" data-target="1-范围与交付定义">1. 范围与交付定义</a>
+<a class="toc-link lvl-2" href="#11-做什么全量" data-target="11-做什么全量">1.1 做什么（全量）</a>
+<a class="toc-link lvl-2" href="#12-明确不做" data-target="12-明确不做">1.2 明确不做</a>
+<a class="toc-link lvl-2" href="#13-全量交付的完成定义dod" data-target="13-全量交付的完成定义dod">1.3 &quot;全量交付&quot;的完成定义（DoD）</a>
+<a class="toc-link lvl-1" href="#2-仓库与工程结构" data-target="2-仓库与工程结构">2. 仓库与工程结构</a>
+<a class="toc-link lvl-2" href="#21-仓库形态" data-target="21-仓库形态">2.1 仓库形态</a>
+<a class="toc-link lvl-2" href="#22-技术栈锁定" data-target="22-技术栈锁定">2.2 技术栈锁定</a>
+<a class="toc-link lvl-1" href="#3-平台策略windows-优先" data-target="3-平台策略windows-优先">3. 平台策略：Windows 优先</a>
+<a class="toc-link lvl-2" href="#31-支持矩阵" data-target="31-支持矩阵">3.1 支持矩阵</a>
+<a class="toc-link lvl-2" href="#32-windows-必须处理的-14-个差异点" data-target="32-windows-必须处理的-14-个差异点">3.2 Windows 必须处理的 14 个差异点</a>
+<a class="toc-link lvl-2" href="#33-安装与分发" data-target="33-安装与分发">3.3 安装与分发</a>
+<a class="toc-link lvl-3" href="#331-第一条原则决定要不要花钱的是分发通道不是应用类型" data-target="331-第一条原则决定要不要花钱的是分发通道不是应用类型">3.3.1 第一条原则：决定要不要花钱的是分发通道，不是应用类型</a>
+<a class="toc-link lvl-3" href="#332-于是分发做双通道" data-target="332-于是分发做双通道">3.3.2 于是分发做双通道</a>
+<a class="toc-link lvl-3" href="#333-产物与安装形式" data-target="333-产物与安装形式">3.3.3 产物与安装形式</a>
+<a class="toc-link lvl-3" href="#334-macos-必做显式-ad-hoc-签名" data-target="334-macos-必做显式-ad-hoc-签名">3.3.4 macOS 必做：显式 ad-hoc 签名</a>
+<a class="toc-link lvl-2" href="#34-代码签名策略关键决策" data-target="34-代码签名策略关键决策">3.4 代码签名策略（关键决策）</a>
+<a class="toc-link lvl-3" href="#341-什么时候才真的需要花钱" data-target="341-什么时候才真的需要花钱">3.4.1 什么时候才真的需要花钱</a>
+<a class="toc-link lvl-3" href="#342-两个必须知道的时间炸弹" data-target="342-两个必须知道的时间炸弹">3.4.2 两个必须知道的时间炸弹</a>
+<a class="toc-link lvl-3" href="#343-windows-侧的具体安排" data-target="343-windows-侧的具体安排">3.4.3 Windows 侧的具体安排</a>
+<a class="toc-link lvl-2" href="#35-macos-linux-接入" data-target="35-macos-linux-接入">3.5 macOS / Linux 接入</a>
+<a class="toc-link lvl-1" href="#4-核心模块详细设计" data-target="4-核心模块详细设计">4. 核心模块详细设计</a>
+<a class="toc-link lvl-2" href="#41-文档管线" data-target="41-文档管线">4.1 文档管线</a>
+<a class="toc-link lvl-2" href="#42-渲染核心块组件注册表" data-target="42-渲染核心块组件注册表">4.2 渲染核心：块组件注册表</a>
+<a class="toc-link lvl-2" href="#43-编辑内核codemirror-6-装饰系统" data-target="43-编辑内核codemirror-6-装饰系统">4.3 编辑内核：CodeMirror 6 装饰系统</a>
+<a class="toc-link lvl-2" href="#44-表格网格" data-target="44-表格网格">4.4 表格网格</a>
+<a class="toc-link lvl-2" href="#45-图表引擎" data-target="45-图表引擎">4.5 图表引擎</a>
+<a class="toc-link lvl-2" href="#46-性能架构" data-target="46-性能架构">4.6 性能架构</a>
+<a class="toc-link lvl-2" href="#47-导出管线" data-target="47-导出管线">4.7 导出管线</a>
+<a class="toc-link lvl-2" href="#48-文件与编码层windows-红线的实现" data-target="48-文件与编码层windows-红线的实现">4.8 文件与编码层（Windows 红线的实现）</a>
+<a class="toc-link lvl-1" href="#5-设计系统落地" data-target="5-设计系统落地">5. 设计系统落地</a>
+<a class="toc-link lvl-2" href="#51-令牌三层结构" data-target="51-令牌三层结构">5.1 令牌三层结构</a>
+<a class="toc-link lvl-2" href="#52-核心令牌表已经过验证直接固化" data-target="52-核心令牌表已经过验证直接固化">5.2 核心令牌表（已经过验证，直接固化）</a>
+<a class="toc-link lvl-2" href="#53-四种文档版式" data-target="53-四种文档版式">5.3 四种文档版式</a>
+<a class="toc-link lvl-1" href="#6-质量保障" data-target="6-质量保障">6. 质量保障</a>
+<a class="toc-link lvl-2" href="#61-测试四层" data-target="61-测试四层">6.1 测试四层</a>
+<a class="toc-link lvl-2" href="#62-红线门禁ci-阻断" data-target="62-红线门禁ci-阻断">6.2 红线门禁（CI 阻断）</a>
+<a class="toc-link lvl-2" href="#63-性能门禁" data-target="63-性能门禁">6.3 性能门禁</a>
+<a class="toc-link lvl-2" href="#64-无障碍" data-target="64-无障碍">6.4 无障碍</a>
+<a class="toc-link lvl-1" href="#7-cicd-与发布" data-target="7-cicd-与发布">7. CI/CD 与发布</a>
+<a class="toc-link lvl-2" href="#71-构建加速务必一开始就做" data-target="71-构建加速务必一开始就做">7.1 构建加速（务必一开始就做）</a>
+<a class="toc-link lvl-2" href="#72-流水线" data-target="72-流水线">7.2 流水线</a>
+<a class="toc-link lvl-2" href="#73-发布物清单" data-target="73-发布物清单">7.3 发布物清单</a>
+<a class="toc-link lvl-1" href="#8-开源运营" data-target="8-开源运营">8. 开源运营</a>
+<a class="toc-link lvl-2" href="#81-许可证" data-target="81-许可证">8.1 许可证</a>
+<a class="toc-link lvl-2" href="#82-依赖许可证清单关键项" data-target="82-依赖许可证清单关键项">8.2 依赖许可证清单（关键项）</a>
+<a class="toc-link lvl-2" href="#83-治理与协作" data-target="83-治理与协作">8.3 治理与协作</a>
+<a class="toc-link lvl-2" href="#84-国际化" data-target="84-国际化">8.4 国际化</a>
+<a class="toc-link lvl-1" href="#9-里程碑排期" data-target="9-里程碑排期">9. 里程碑排期</a>
+<a class="toc-link lvl-2" href="#m0-骨架与排版地基" data-target="m0-骨架与排版地基">M0 · 骨架与排版地基</a>
+<a class="toc-link lvl-2" href="#m1-表格-代码-公式一等公民" data-target="m1-表格-代码-公式一等公民">M1 · 表格 · 代码 · 公式（一等公民）</a>
+<a class="toc-link lvl-2" href="#m2-图形与数据图表" data-target="m2-图形与数据图表">M2 · 图形与数据图表</a>
+<a class="toc-link lvl-2" href="#m3-编辑态与导航完整" data-target="m3-编辑态与导航完整">M3 · 编辑态与导航完整</a>
+<a class="toc-link lvl-2" href="#m4-表格交互-导出-版式" data-target="m4-表格交互-导出-版式">M4 · 表格交互 · 导出 · 版式</a>
+<a class="toc-link lvl-2" href="#m5-性能攻坚-无障碍-国际化" data-target="m5-性能攻坚-无障碍-国际化">M5 · 性能攻坚 · 无障碍 · 国际化</a>
+<a class="toc-link lvl-2" href="#m6-开源发布" data-target="m6-开源发布">M6 · 开源发布</a>
+<a class="toc-link lvl-1" href="#10-风险登记册" data-target="10-风险登记册">10. 风险登记册</a>
+<a class="toc-link lvl-1" href="#11-附关键配置文件示例" data-target="11-附关键配置文件示例">11. 附：关键配置文件示例</a>
+<a class="toc-link lvl-2" href="#111-windows-打包与文件关联tauriconfjson-节选" data-target="111-windows-打包与文件关联tauriconfjson-节选">11.1 Windows 打包与文件关联（tauri.conf.json 节选）</a>
+<a class="toc-link lvl-2" href="#112-版式令牌md-tokenslayoutts-节选" data-target="112-版式令牌md-tokenslayoutts-节选">11.2 版式令牌（md-tokens/layout.ts 节选）</a>
+    </nav>
+    <div class="rail-meta">
+      <b>11,282</b> 字 · 约 <b>28</b> 分钟<br>
+      中文行高 1.75 · 单行约 42 字 · 字号可调
+    </div>
+  </aside>
+
+  <main class="main">
+    <article class="page">
+<h1 id="markdownbuddy-实施方案" class="h-1"><a class="anchor" href="#markdownbuddy-实施方案" aria-label="本节链接">#</a>MarkdownBuddy · 实施方案</h1>
+<blockquote class="quote"><p>本方案承接《深度调研与产品方案 v1.0》，把调研结论落成可执行、可验收的工程计划。
+<strong>三个前提已锁定</strong>：① 产品名 MarkdownBuddy ② 全量交付（M0–M6）③ 开源 ④ Windows 优先，兼顾 macOS / Linux。
+⑤ <strong>零付费、零注册、全开源</strong>——分发与成本的完整论证、以及可借鉴的真实项目清单，见《03-零成本开源路径》。</p>
+</blockquote>
+<hr />
+<h2 id="0-决策基线" class="h-2"><a class="anchor" href="#0-决策基线" aria-label="本节链接">#</a>0. 决策基线</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>决策</th>
+<th>内容</th>
+<th>影响面</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>产品名</td>
+<td><strong>MarkdownBuddy</strong></td>
+<td>包标识 <code>com.markdownbuddy.app</code>、仓库名、图标</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>交付范围</td>
+<td><strong>全量</strong>：M0–M6 全部里程碑</td>
+<td>排期与人力</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>授权</td>
+<td><strong>MIT OR Apache-2.0</strong> 双许可（Rust 生态惯例），文档 CC BY 4.0</td>
+<td>依赖审计、贡献流程</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>平台优先级</td>
+<td><strong>Windows 为主测平台</strong>，macOS / Linux 同代码库同步构建</td>
+<td>字体栈、快捷键、路径、编码</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>外壳</td>
+<td>Tauri 2</td>
+<td>三平台共用一套 Web 前端</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>编辑内核</td>
+<td>CodeMirror 6（文本引擎 + 装饰渲染）</td>
+<td>见 §4.3</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>导出引擎</td>
+<td><strong>自研 Markdown→Typst + 内置 Typst 二进制</strong>，不依赖 Pandoc</td>
+<td>见 §4.7，<strong>规避 GPL</strong></td>
+</tr>
+<tr>
+<td>D8</td>
+<td>分发与签名</td>
+<td><strong>零成本通道优先</strong>：scoop / winget / <code>curl</code> 安装脚本为一等通道，GUI 安装包为辅助通道；macOS 只用免费 ad-hoc 签名，<strong>不购买签名证书</strong>直到确有必要</td>
+<td>见 §3.3 / §3.4，直接影响预算与发布流程</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="01-一条被平台决策改掉的选型" class="h-3"><a class="anchor" href="#01-一条被平台决策改掉的选型" aria-label="本节链接">#</a>0.1 一条被平台决策改掉的选型</h3>
+<p>调研版方案里写了&quot;导出走 Pandoc + Typst&quot;。<strong>本方案改成纯 Typst 路线</strong>，原因是许可证：</p>
+<p><strong>Pandoc 是 GPL-2.0-or-later</strong>。虽然把 GPL 程序当<strong>独立进程</strong>调用属于&quot;mere aggregation&quot;，不需要我方也 GPL，但要满足一串义务（随附完整对应源码、许可证副本、允许用户单独替换该二进制、不得对其做校验和绑定）。对一个要长期分发安装包的开源项目，这是持续的法律与工程负担。</p>
+<p><strong>Typst 编译器是 Apache-2.0</strong>，官方 FAQ 明确写着：&quot;可以用作二进制嵌入到其他免费或商业软件中&quot;，唯一要求是随附其 <code>NOTICE</code> 文件。</p>
+<p>而我们已经有一条完整的 Markdown AST 管线（remark/markdown-it），<strong>自己生成 Typst 源码完全可行</strong>。于是：</p>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>Markdown ──解析──▶ AST ──自研生成器──▶ .typ 源码 ──内置 Typst──▶ PDF
+</code></pre></div>
+<p>好处：依赖树里没有 GPL；导出模板可以用 Typst 原生语法写（<code>#set page()</code> / 中文断行 / 表格不跨页），比 LaTeX 模板好维护得多；体积从&quot;4–6GB TeX Live 或外部 Pandoc&quot;降到<strong>一个约 30MB 的二进制</strong>。</p>
+<p><strong>保留一条逃生通道</strong>：若用户本机已装 Pandoc，设置里可开启&quot;使用 Pandoc 导出&quot;，此时由用户自己的 Pandoc 完成转换，我们不分发、不捆绑。</p>
+<hr />
+<h2 id="1-范围与交付定义" class="h-2"><a class="anchor" href="#1-范围与交付定义" aria-label="本节链接">#</a>1. 范围与交付定义</h2>
+<h3 id="11-做什么全量" class="h-3"><a class="anchor" href="#11-做什么全量" aria-label="本节链接">#</a>1.1 做什么（全量）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>阅读</td>
+<td>GFM 完整渲染、排版系统、大纲/进度/搜索、多标签、会话恢复</td>
+</tr>
+<tr>
+<td>表格</td>
+<td>L0 排版增强 → L1 交互（排序/筛选/列显隐/复制 CSV）→ L2 表格转图表</td>
+</tr>
+<tr>
+<td>图形</td>
+<td>Mermaid / D2 / PlantUML(可选) + 统一 Viewer（缩放/平移/全屏/导出）</td>
+</tr>
+<tr>
+<td>图表</td>
+<td>ECharts / Chart.js / Vega-Lite 围栏渲染</td>
+</tr>
+<tr>
+<td>公式</td>
+<td>KaTeX 默认 + MathJax 自动降级</td>
+</tr>
+<tr>
+<td>代码</td>
+<td>Prism 默认 + Shiki 可选，Worker 高亮，折叠/复制/行号</td>
+</tr>
+<tr>
+<td>编辑</td>
+<td>CodeMirror 6 行内实时渲染、三态切换（阅读/编辑/源码）</td>
+</tr>
+<tr>
+<td>导出</td>
+<td>HTML 单文件、PDF（Typst 三档模板）、复制为 Markdown/TSV</td>
+</tr>
+<tr>
+<td>协作外设</td>
+<td>行内批注（HTML 注释持久化）、外部变更 diff 横幅</td>
+</tr>
+<tr>
+<td>平台</td>
+<td>Windows（主）、macOS、Linux 三平台安装包与自动更新</td>
+</tr>
+<tr>
+<td>工程</td>
+<td>开源治理、CI/CD、文档站、国际化（中/英）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-明确不做" class="h-3"><a class="anchor" href="#12-明确不做" aria-label="本节链接">#</a>1.2 明确不做</h3>
+<p>知识图谱 · 双向链接 · 云同步 · 多人协作 · 插件市场 · 移动端 · 在线发布服务。</p>
+<h3 id="13-全量交付的完成定义dod" class="h-3"><a class="anchor" href="#13-全量交付的完成定义dod" aria-label="本节链接">#</a>1.3 &quot;全量交付&quot;的完成定义（DoD）</h3>
+<p>一个里程碑只有同时满足以下四条才算完成：</p>
+<ol>
+<li>功能在三平台构建产物上人工走查通过（Windows 必测，macOS/Linux 抽测）</li>
+<li>该里程碑的<strong>验收指标</strong>有自动化测试或可复现的测量脚本</li>
+<li>无 P0/P1 缺陷；P2 缺陷已登记且有归属</li>
+<li>文档已更新（用户文档 + 变更日志）</li>
+</ol>
+<hr />
+<h2 id="2-仓库与工程结构" class="h-2"><a class="anchor" href="#2-仓库与工程结构" aria-label="本节链接">#</a>2. 仓库与工程结构</h2>
+<h3 id="21-仓库形态" class="h-3"><a class="anchor" href="#21-仓库形态" aria-label="本节链接">#</a>2.1 仓库形态</h3>
+<p><strong>单仓库（monorepo）</strong>，pnpm workspace + Cargo workspace。</p>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>markdownbuddy/
+├── apps/
+│   └── desktop/                 # Tauri 应用
+│       ├── src/                 # React 前端
+│       │   ├── app/             # 应用外壳、路由、主题
+│       │   ├── reading/         # 阅读态
+│       │   ├── editing/         # 编辑态（CM6）
+│       │   ├── blocks/          # 块组件注册表 ★
+│       │   ├── shell/           # 大纲/进度/命令面板/搜索/设置
+│       │   ├── styles/          # 设计令牌 + 版式
+│       │   └── workers/         # Worker 入口
+│       ├── src-tauri/           # Rust 侧
+│       │   ├── src/
+│       │   │   ├── fs/          # 文件 IO、监听、原子写、编码探测 ★
+│       │   │   ├── doc/         # 会话、最近文件、批注索引
+│       │   │   ├── export/      # Typst 调用与模板
+│       │   │   ├── platform/    # 平台差异（关联、托盘、跳转列表）
+│       │   │   └── ipc/         # 命令与事件契约
+│       │   ├── binaries/        # 内置 Typst 二进制（按平台）
+│       │   └── capabilities/    # Tauri 权限清单
+│       └── tests/               # E2E（Playwright + tauri-driver）
+├── packages/
+│   ├── md-core/                 # 解析、AST、增量、缓存（纯 TS，无 DOM） ★
+│   ├── md-render/               # DOM 渲染器 + 块注册表
+│   ├── md-editor/               # CodeMirror 6 扩展集
+│   ├── md-blocks-table/         # 表格网格
+│   ├── md-blocks-diagram/       # Mermaid / D2 / Viewer
+│   ├── md-blocks-chart/         # ECharts / Chart.js
+│   ├── md-tokens/               # 设计令牌（TS 常量 → CSS 变量）
+│   └── md-export/               # Markdown → Typst 生成器
+├── docs/                        # 用户文档 + 本方案 + 架构决策记录
+│   └── adr/                     # Architecture Decision Records
+├── tests/
+│   ├── spec/                    # CommonMark + GFM 官方 spec 用例
+│   ├── roundtrip/               # 字节级 round-trip 校验
+│   └── perf/                    # 性能基准与门禁
+├── packaging/                   # 分发通道定义（零成本签名方案，见 §3.3）
+│   ├── install.sh               # macOS / Linux 一行命令安装（主通道 B）
+│   ├── uninstall.sh
+│   ├── scoop/                   # Scoop manifest（主通道 A）
+│   └── winget/                  # winget manifest（发现入口）
+├── .github/workflows/           # ci.yml / release.yml / perf.yml / docs.yml
+├── LICENSE-MIT / LICENSE-APACHE
+├── CONTRIBUTING.md / CODE_OF_CONDUCT.md / SECURITY.md
+└── ROADMAP.md
+</code></pre></div>
+<p><strong>★ 标记的两个包是这套架构的关键</strong>：</p>
+<ul>
+<li><code>md-core</code> <strong>纯 TypeScript、零 DOM 依赖</strong>。这样它才能同时跑在主线程、Worker、以及 Node 测试环境里。解析逻辑一律不许碰 <code>document</code>。</li>
+<li><code>blocks/</code> 是一个<strong>块组件注册表</strong>：每个块类型（段落、表格、Mermaid、KaTeX、代码块）注册自己的 <code>{ 匹配规则, 渲染器, 优先级, 懒加载工厂 }</code>。加一个新块类型 = 加一个文件，不改核心。这是控制复杂度的主要手段。</li>
+</ul>
+<h3 id="22-技术栈锁定" class="h-3"><a class="anchor" href="#22-技术栈锁定" aria-label="本节链接">#</a>2.2 技术栈锁定</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层</th>
+<th>选型</th>
+<th>版本基线</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>运行时</td>
+<td>Node.js</td>
+<td>≥ 22 LTS</td>
+</tr>
+<tr>
+<td>前端</td>
+<td>React + TypeScript</td>
+<td>19 / 5.9</td>
+</tr>
+<tr>
+<td>构建</td>
+<td>Vite</td>
+<td>7</td>
+</tr>
+<tr>
+<td>状态</td>
+<td>Zustand</td>
+<td>5</td>
+</tr>
+<tr>
+<td>样式</td>
+<td>原生 CSS + 设计令牌（CSS 变量）</td>
+<td>不引入 Tailwind/CSS-in-JS</td>
+</tr>
+<tr>
+<td>外壳</td>
+<td>Tauri</td>
+<td>2.x</td>
+</tr>
+<tr>
+<td>Rust</td>
+<td>稳定版</td>
+<td>2024 edition</td>
+</tr>
+<tr>
+<td>解析</td>
+<td>markdown-it + remark</td>
+<td>最新稳定</td>
+</tr>
+<tr>
+<td>编辑</td>
+<td>CodeMirror 6</td>
+<td>6.x</td>
+</tr>
+<tr>
+<td>表格</td>
+<td>TanStack Table + TanStack Virtual</td>
+<td>v8 / v3</td>
+</tr>
+<tr>
+<td>图形</td>
+<td>Mermaid / D2(WASM)</td>
+<td>最新稳定</td>
+</tr>
+<tr>
+<td>图表</td>
+<td>ECharts / Chart.js</td>
+<td>5 / 4</td>
+</tr>
+<tr>
+<td>公式</td>
+<td>KaTeX / MathJax</td>
+<td>最新稳定</td>
+</tr>
+<tr>
+<td>高亮</td>
+<td>Prism（默认）/ Shiki（可选）</td>
+<td>最新稳定</td>
+</tr>
+<tr>
+<td>导出</td>
+<td>Typst 编译器（二进制）</td>
+<td>0.15+</td>
+</tr>
+<tr>
+<td>测试</td>
+<td>Vitest + Playwright + cargo test</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>为什么不用 Tailwind</strong>：本项目的核心资产是<strong>排版参数</strong>，它们必须以语义化 CSS 变量的形式存在并允许运行时覆盖（用户调字号、切版式、导出到 Print CSS）。原子类会把排版参数打散进 JSX，与设计令牌体系冲突。</p>
+<hr />
+<h2 id="3-平台策略windows-优先" class="h-2"><a class="anchor" href="#3-平台策略windows-优先" aria-label="本节链接">#</a>3. 平台策略：Windows 优先</h2>
+<h3 id="31-支持矩阵" class="h-3"><a class="anchor" href="#31-支持矩阵" aria-label="本节链接">#</a>3.1 支持矩阵</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>平台</th>
+<th>版本</th>
+<th>WebView</th>
+<th>优先级</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Windows 11</strong></td>
+<td>全版本</td>
+<td>WebView2（预装）</td>
+<td><strong>P0 主测</strong></td>
+<td>2026 年占 Windows 桌面约 70%，主战场</td>
+</tr>
+<tr>
+<td><strong>Windows 10</strong></td>
+<td>1809+（x64/arm64）</td>
+<td>WebView2（1803 起预装）</td>
+<td><strong>P0 支持</strong></td>
+<td>份额仍约 28%，官方支持已于 2025-10 结束，但我们照常支持</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td>11+</td>
+<td>WKWebView</td>
+<td>P1</td>
+<td>同步构建，抽测</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td>glibc 2.31+（deb / rpm / AppImage）</td>
+<td>WebKitGTK 4.1</td>
+<td>P1</td>
+<td>同步构建，抽测</td>
+</tr>
+</tbody>
+</table></div>
+<p>Windows 上的一个好消息：<strong>WebView2 是 Chromium 内核</strong>，现代 CSS/JS 支持最完整，比 macOS 的 WKWebView 更容易做到像素级一致。三平台差异的主要来源反而是 <strong>WKWebView 和 WebKitGTK</strong>，不是 WebView2。</p>
+<h3 id="32-windows-必须处理的-14-个差异点" class="h-3"><a class="anchor" href="#32-windows-必须处理的-14-个差异点" aria-label="本节链接">#</a>3.2 Windows 必须处理的 14 个差异点</h3>
+<p>这份清单是 Windows 优先策略的<strong>真正内容</strong>。每一条都要有对应的实现或测试。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>差异点</th>
+<th>具体问题</th>
+<th>处理方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W1</td>
+<td><strong>行尾符 CRLF</strong></td>
+<td>Windows 文件大量是 CRLF。若按 LF 写回，<strong>整个文件 diff 全红</strong>，违反&quot;逐字节一致&quot;红线</td>
+<td>打开时探测 EOL 并记住；保存时按原 EOL 写回。round-trip 测试必须覆盖 CRLF / LF / 混合三种</td>
+</tr>
+<tr>
+<td>W2</td>
+<td><strong>BOM</strong></td>
+<td>带 UTF-8 BOM 的文件被某些编辑器写坏</td>
+<td>探测 BOM，保留原样写回</td>
+</tr>
+<tr>
+<td>W3</td>
+<td><strong>GBK / GB18030 编码</strong></td>
+<td>中文老文件可能不是 UTF-8。强行按 UTF-8 读会变乱码，保存即毁文件</td>
+<td>集成 <code>encoding_rs</code>：先试 UTF-8 严格解码，失败则探测 GB18030/Big5/Shift-JIS，UI 明示当前编码并允许手动切换。<strong>非 UTF-8 文件默认禁止自动保存</strong>，需用户确认转换</td>
+</tr>
+<tr>
+<td>W4</td>
+<td><strong>路径分隔符与长路径</strong></td>
+<td><code>\</code> 转义、260 字符 MAX_PATH 限制</td>
+<td>Rust 侧统一用 <code>PathBuf</code>；超长路径加 <code>\\?\</code> 前缀；发给前端一律转 POSIX 风格字符串</td>
+</tr>
+<tr>
+<td>W5</td>
+<td><strong>文件占用/锁</strong></td>
+<td>Windows 打开文件即加锁，原子替换需特殊处理</td>
+<td>原子写用 <code>ReplaceFileW</code> 语义（<code>tempfile</code> + <code>persist</code> 或 <code>fs::rename</code> 的正确封装）；写前检测被占用并给可行提示</td>
+</tr>
+<tr>
+<td>W6</td>
+<td><strong>中文字体栈</strong></td>
+<td>无 PingFang / SF Pro；默认中文是微软雅黑</td>
+<td>字体栈：<code>&quot;Segoe UI Variable&quot;, &quot;Segoe UI&quot;, system-ui, Inter, &quot;Microsoft YaHei UI&quot;, &quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Noto Sans CJK SC&quot;, sans-serif</code>。<strong>西文必须排前面</strong></td>
+</tr>
+<tr>
+<td>W7</td>
+<td><strong>细字重渲染差</strong></td>
+<td>Windows 上 ClearType/DirectWrite 渲染 100–300 字重发虚、有锯齿</td>
+<td>正文字重<strong>不低于 400</strong>；标题用 600–700。禁用 font-weight 300 的&quot;优雅细标题&quot;方案</td>
+</tr>
+<tr>
+<td>W8</td>
+<td><strong><code>-webkit-font-smoothing</code> 无效</strong></td>
+<td>这是 macOS 专属属性，Windows 上不生效</td>
+<td>不要依赖它调优 Windows。改用 <code>text-rendering: optimizeLegibility</code> 与合适的字号/行高</td>
+</tr>
+<tr>
+<td>W9</td>
+<td><strong>高 DPI / 缩放</strong></td>
+<td>125% / 150% 缩放极常见，多显示器混合 DPI</td>
+<td>用逻辑像素与 <code>rem</code>；图标用 SVG；<strong>在 100% / 125% / 150% 三档下逐页走查</strong>；不得出现 0.5px 导致的模糊线</td>
+</tr>
+<tr>
+<td>W10</td>
+<td><strong>快捷键 Ctrl 而非 ⌘</strong></td>
+<td>全站快捷键映射</td>
+<td>建立统一的 <code>Mod = isWindows ? 'Ctrl' : 'Meta'</code> 抽象层，UI 上显示的键位随之切换。命令面板、菜单、工具提示统一走它</td>
+</tr>
+<tr>
+<td>W11</td>
+<td><strong>滚动条</strong></td>
+<td>Windows 滚动条占位宽（约 15–17px），且样式随系统</td>
+<td>用 <code>::-webkit-scrollbar</code> 统一为细滚动条（WebView2 支持）；横向滚动容器要预留空间，避免布局跳动</td>
+</tr>
+<tr>
+<td>W12</td>
+<td><strong>文件关联与默认应用</strong></td>
+<td>双击 .md 打开、右键&quot;打开方式&quot;</td>
+<td>Tauri bundle 配置 <code>fileAssociations</code>（<code>.md</code> / <code>.markdown</code>），NSIS 注册到 <code>HKCU\Software\Classes</code>，避免要求管理员权限</td>
+</tr>
+<tr>
+<td>W13</td>
+<td><strong>目录监听语义</strong></td>
+<td><code>notify</code> 底层是 <code>ReadDirectoryChangesW</code>；网络盘/OneDrive 同步目录行为不同</td>
+<td>监听去抖（250ms）；对 OneDrive / 坚果云等同步目录做特殊标记与降级（改为轮询兜底）</td>
+</tr>
+<tr>
+<td>W14</td>
+<td><strong>路径大小写与排序</strong></td>
+<td>NTFS 大小写不敏感，但排序应为自然序</td>
+<td>文件树排序用 <code>Intl.Collator('zh-Hans', {numeric:true})</code>，中文按拼音、数字按数值</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>W1/W2/W3 是最高风险项</strong>，因为它们直接触碰&quot;永不损坏用户文件&quot;这条红线。它们必须在 M0 就实现，并进入 CI 门禁（§6.2）。</p>
+</blockquote>
+<h3 id="33-安装与分发" class="h-3"><a class="anchor" href="#33-安装与分发" aria-label="本节链接">#</a>3.3 安装与分发</h3>
+<p><strong>目标：用户从&quot;知道这个项目&quot;到&quot;打开第一个文件&quot;不超过 3 分钟，全程不出现管理员权限请求。</strong></p>
+<h4 id="331-第一条原则决定要不要花钱的是分发通道不是应用类型" class="h-4"><a class="anchor" href="#331-第一条原则决定要不要花钱的是分发通道不是应用类型" aria-label="本节链接">#</a>3.3.1 第一条原则：决定要不要花钱的是分发通道，不是应用类型</h4>
+<p>这一条推翻了&quot;必须先买证书才能发布桌面应用&quot;的默认假设，是本方案里最省钱的一个认知。</p>
+<p>macOS 与 Windows 的安全拦截<strong>都不是在&quot;程序运行&quot;时触发的，而是在&quot;文件被打上来源标记&quot;时触发的</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>平台</th>
+<th>来源标记</th>
+<th>谁打标记</th>
+<th>谁不打标记</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>macOS</td>
+<td><code>com.apple.quarantine</code> 扩展属性</td>
+<td>浏览器、邮件客户端、<strong>Homebrew cask</strong></td>
+<td><strong><code>curl</code> / <code>scp</code> 下载不标记；<code>tar</code> / <code>unzip</code> 解压不传播标记</strong></td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>Mark of the Web（<code>Zone.Identifier</code> 备用数据流）</td>
+<td>浏览器、邮件客户端、<strong>winget</strong></td>
+<td><strong><code>scoop</code> 安装时会主动 unblock；Windows 内置 <code>curl.exe</code> 下载不打标记</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>没有标记 → Gatekeeper / SmartScreen 根本不做评估 → 未签名程序正常启动。</strong></p>
+<p>Apple 官方开发者文档对此有直白表述：</p>
+<blockquote class="quote"><p>Unix-y networking tools, like curl and scp, don't quarantine the files they download. Unix-y unarchiving tools, like tar and unzip, don't propagate quarantine to the unarchived files.</p>
+<p>—— Apple Developer Forums, <em>Gatekeeper</em></p>
+</blockquote>
+<p><strong>关键推论：原生窗口、菜单栏、文件关联（双击 .md 打开）这三项能力，没有任何一项依赖代码签名。</strong> 它们由应用自身实现、在安装时注册到系统，与签名完全无关。签名只决定&quot;带标记的下载能不能顺利打开&quot;。</p>
+<h4 id="332-于是分发做双通道" class="h-4"><a class="anchor" href="#332-于是分发做双通道" aria-label="本节链接">#</a>3.3.2 于是分发做双通道</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>通道</th>
+<th>形式</th>
+<th>是否触发安全检查</th>
+<th>定位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>主通道 A</strong></td>
+<td><code>scoop install markdownbuddy</code>（自建 bucket）</td>
+<td><strong>否</strong>（scoop 主动 unblock）</td>
+<td>README 首屏首推，Windows 用户最优解</td>
+</tr>
+<tr>
+<td><strong>主通道 B</strong></td>
+<td>macOS / Linux <code>curl -fsSL .../install.sh | sh</code></td>
+<td><strong>否</strong>（curl 不打标记，tar/unzip 不传播）</td>
+<td>README 首屏首推，macOS 用户最优解</td>
+</tr>
+<tr>
+<td><strong>主通道 C</strong></td>
+<td><code>curl.exe -L -o setup.exe &lt;url&gt;</code>（Windows 内置 curl）</td>
+<td><strong>否</strong>（不打 MOTW）</td>
+<td>不想装包管理器时的 Windows 兜底</td>
+</tr>
+<tr>
+<td>发现入口</td>
+<td><code>winget install markdownbuddy</code>（PR 到 microsoft/winget-pkgs）</td>
+<td><strong>可能触发</strong></td>
+<td><strong>定位是&quot;被搜到&quot;，不是&quot;无警告&quot;</strong>。见下</td>
+</tr>
+<tr>
+<td><strong>辅助通道</strong></td>
+<td>GitHub Releases 页直接下载安装包</td>
+<td>是（Windows 弹 SmartScreen，macOS 报&quot;已损坏&quot;）</td>
+<td>给不熟悉命令行的用户，附逐步绕过指引</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>不要把 winget 当成&quot;无警告通道&quot;。</strong> 官方 issue 明确显示 winget 会给下载的安装包设置 zone 信息（即 MOTW），未签名时仍可能被 SmartScreen 拦下——vim 的 win32 安装包就真实发生过&quot;<code>winget install</code> 成功但什么都没发生&quot;。上架 winget 的价值是<strong>可发现性</strong>（Windows 用户默认就有它），要真正的无警告体验得走主通道 A / C。详见《03-零成本开源路径》§3.2。</p>
+</blockquote>
+<h4 id="333-产物与安装形式" class="h-4"><a class="anchor" href="#333-产物与安装形式" aria-label="本节链接">#</a>3.3.3 产物与安装形式</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>平台</th>
+<th>产物</th>
+<th>主通道</th>
+<th>权限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows</td>
+<td>NSIS <code>.exe</code>（per-user） + 便携 zip</td>
+<td><code>scoop install markdownbuddy</code></td>
+<td>无 UAC</td>
+</tr>
+<tr>
+<td>Windows（企业）</td>
+<td>WiX <code>.msi</code></td>
+<td>组策略 / SCCM 静默安装</td>
+<td>—</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><code>.app</code>（ad-hoc 签名）打包为 <code>.tar.gz</code></td>
+<td><code>curl -fsSL .../install.sh | sh</code></td>
+<td>无</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>.deb</code> / <code>.rpm</code> / AppImage</td>
+<td>系统包管理器 / 直接运行</td>
+<td>无</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>其他项</th>
+<th>方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WebView2</td>
+<td>目标系统（Win10 1803+ / Win11）<strong>预装</strong>，正常无需处理。NSIS 配 WebView2 <strong>Evergreen Bootstrapper</strong> 兜底，仅在检测缺失时下载。<strong>不用 Fixed Version 运行时</strong>（多约 150MB）</td>
+</tr>
+<tr>
+<td>安装位置</td>
+<td>Windows 默认 per-user（<code>%LOCALAPPDATA%\Programs\MarkdownBuddy</code>），<strong>不弹 UAC</strong></td>
+</tr>
+<tr>
+<td>数据目录</td>
+<td>配置与缓存 <code>%APPDATA%\com.markdownbuddy.app</code></td>
+</tr>
+<tr>
+<td>自动更新</td>
+<td>Tauri Updater，用 <strong>minisign 独立校验</strong>（<code>TAURI_SIGNING_PUBLIC_KEY</code>）。<strong>这是与代码签名无关的另一套机制，不需要任何证书</strong></td>
+</tr>
+<tr>
+<td>卸载</td>
+<td>保留用户配置，提供&quot;同时删除配置&quot;选项</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>安装脚本必须用 <code>tar</code> / <code>unzip</code> 解压，绝不能用 <code>ditto</code>。</strong> <code>ditto</code> 会传播隔离属性，<code>tar</code> / <code>unzip</code> 不会。这一行差异直接决定用户双击时是&quot;秒开&quot;还是&quot;已损坏&quot;。</p>
+</blockquote>
+<h4 id="334-macos-必做显式-ad-hoc-签名" class="h-4"><a class="anchor" href="#334-macos-必做显式-ad-hoc-签名" aria-label="本节链接">#</a>3.3.4 macOS 必做：显式 ad-hoc 签名</h4>
+<p>macOS 有<strong>两个彼此独立的关卡</strong>，必须分开理解：</p>
+<ol>
+<li><strong>能不能运行</strong>（内核层，AMFI）：Apple Silicon 上<strong>任何可执行文件都必须带签名</strong>。Apple 官方说明写得很明确——<em>&quot;There isn't a specific identity requirement for this signature: a simple ad-hoc signature is sufficient.&quot;</em> <strong>ad-hoc 签名不需要任何 Apple 账号、不花一分钱。</strong></li>
+<li><strong>能不能顺利打开</strong>（Gatekeeper）：只在文件带隔离标记时才评估，走 3.3.1 的主通道即可完全绕开。</li>
+</ol>
+<p>Tauri 官方支持这条路径，配置写死即可：</p>
+<div class="code-block has-lang"><span class="code-lang">json</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"bundle"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"macOS"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"signingIdentity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"-"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>但&quot;linker-signed only&quot;不够。</strong> 只靠链接器自动附加的签名（<code>flags=adhoc,linker-signed</code>）在 macOS 15+ 会被 Apple System Policy 拒绝，日志报 <code>ASP: Security policy would not allow process</code>，进程直接被 SIGKILL。<strong>打包后必须显式执行一次 <code>codesign --force --deep --sign - MarkdownBuddy.app</code>。</strong> 这是真实项目踩过的坑，务必写进 CI，并加一道校验：<code>codesign -dvvv</code> 的输出必须同时含 <code>adhoc</code> 与 <code>satisfies its Designated Requirement</code>。</p>
+</blockquote>
+<p><strong>额外收益</strong>：不带隔离标记还顺带避开了 <strong>App Translocation（Gatekeeper 路径随机化）</strong>。带标记的未公证应用会被系统挂载到随机只读路径下运行，导致相对路径错乱、自动更新无法替换自身。主通道天然没有这个问题。</p>
+<h3 id="34-代码签名策略关键决策" class="h-3"><a class="anchor" href="#34-代码签名策略关键决策" aria-label="本节链接">#</a>3.4 代码签名策略（关键决策）</h3>
+<h4 id="341-什么时候才真的需要花钱" class="h-4"><a class="anchor" href="#341-什么时候才真的需要花钱" aria-label="本节链接">#</a>3.4.1 什么时候才真的需要花钱</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>必须签名？</th>
+<th>成本</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>经主通道分发（scoop / winget / curl 脚本）</td>
+<td>否</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>macOS Apple Silicon 上能启动</td>
+<td>需要 ad-hoc 签名</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>macOS：用户从浏览器下载 <code>.dmg</code> 并希望双击即开</td>
+<td>需要 Developer ID + 公证</td>
+<td><strong>$99/年</strong></td>
+</tr>
+<tr>
+<td>Windows：安装器从浏览器下载、希望不弹警告</td>
+<td>需要 Authenticode</td>
+<td><strong>0</strong>（SignPath Foundation，开源免费）或 $70–300/年</td>
+</tr>
+<tr>
+<td>上架 Homebrew <strong>官方 cask</strong></td>
+<td>需要签名 + 公证</td>
+<td><strong>$99/年</strong></td>
+</tr>
+<tr>
+<td>上架 Mac App Store / Microsoft Store</td>
+<td>需要</td>
+<td>$99/年 + 开发者账号</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>决策：M0–M5 全程走零成本通道——一分钱不花、不注册任何账号，就能交付包含原生窗口、菜单栏、文件关联的完整桌面应用。</strong> 到 M6 开源发布时再按下面的两档处理。</p>
+<h4 id="342-两个必须知道的时间炸弹" class="h-4"><a class="anchor" href="#342-两个必须知道的时间炸弹" aria-label="本节链接">#</a>3.4.2 两个必须知道的时间炸弹</h4>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>炸弹一：Homebrew 从 2026-09-01 起会下架所有过不了 Gatekeeper 的官方 cask</strong>（Homebrew 5.0.0 公告），同时 <code>--no-quarantine</code> 标志已被废弃。这意味着&quot;靠 cask 分发未签名 <code>.app</code>&quot;这条路不仅现在要钱，之后连临时绕过都会被关闭。
+<strong>应对：macOS 上不要进 cask。</strong> 主通道用自建 <code>install.sh</code>；将来若需要 Homebrew 生态，只发 <strong>formula</strong>（官方明确 formula / bottle 不受此政策影响）。</p>
+</blockquote>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>炸弹二：Apple 在持续收紧 Gatekeeper。</strong> macOS Sequoia 已移除&quot;Ctrl + 点击打开&quot;这条绕过路径；已有报告称 macOS Tahoe 26 会在系统更新后重新评估应用的豁免状态。<strong>因此要把 macOS 签名视为&quot;可能提前触发的预算项&quot;，而不是永久的省钱方案。</strong></p>
+</blockquote>
+<h4 id="343-windows-侧的具体安排" class="h-4"><a class="anchor" href="#343-windows-侧的具体安排" aria-label="本节链接">#</a>3.4.3 Windows 侧的具体安排</h4>
+<p>Windows 无签名安装包从浏览器下载会触发 SmartScreen&quot;Windows 已保护你的电脑&quot;红屏，直接劝退用户。而 <strong>Azure Trusted Signing（现名 Azure Artifact Signing，约 $9.99/月）有个硬限制：身份验证只对美国和加拿大、以及美/加/欧/英的组织开放</strong>。个人开发者若不在美加，用不了。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>方案</th>
+<th>成本</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>M0–M4（开发期）</strong></td>
+<td>不签名，主通道走 scoop</td>
+<td>0</td>
+<td>走 scoop 无任何警告；直下才需&quot;更多信息 → 仍要运行&quot;</td>
+</tr>
+<tr>
+<td><strong>M5–M6（正式发布）</strong></td>
+<td><strong>首选：SignPath Foundation</strong></td>
+<td><strong>免费</strong>（面向符合条件的开源项目）</td>
+<td>证书由 Sectigo 签发（在微软信任根内），发布者名显示 <code>SignPath Foundation</code>，SmartScreen 正常工作</td>
+</tr>
+<tr>
+<td>备选</td>
+<td>OV 证书（Sectigo / DigiCert 等）</td>
+<td>约 $70–300/年</td>
+<td>发布者显示自己的组织名，需硬件令牌或云 HSM</td>
+</tr>
+<tr>
+<td>不建议</td>
+<td>EV 证书</td>
+<td>$300–600/年</td>
+<td><strong>2024 年起 EV 已失去&quot;即时绕过 SmartScreen&quot;特权</strong>，与 OV 无实质差异，不值得多花钱</td>
+</tr>
+<tr>
+<td>无效</td>
+<td>自签名 / Sigstore keyless</td>
+<td>0</td>
+<td>Windows Authenticode 不认，仍显示未知发布者</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>行动项</strong>：SignPath 要求项目<strong>已经以待签名的形式发布过</strong>，所以顺序是 <strong>① 先发一版未签名 → ② 提交申请 → ③ 之后的版本带签名</strong>，不能反过来。</p>
+<div class="callout callout-tip"><div class="callout-label">提示</div><blockquote><p>💡 这一条从侧面证明：<strong>&quot;零成本首发&quot;本来就必须成立</strong>——否则连申请签名的资格都拿不到。同时性质也变了：不再是&quot;必须买证书才能发布&quot;，而是&quot;免费证书能让 winget 与直下这两条通道更顺&quot;。<strong>此申请不是发布阻塞项</strong>，拿不到就继续走主通道 A / B / C。</p>
+</blockquote>
+<div class="callout callout-tip"><div class="callout-label">提示</div><blockquote><p>💡 顺带说明：<strong>SmartScreen 信誉是&quot;积累&quot;出来的，不是买来的</strong>。即便是正式证书，前几个版本仍可能弹警告，随着下载量增长而消失。所以&quot;尽早开始发布&quot;比&quot;把签名推迟到最后一个里程碑&quot;更重要。</p>
+</blockquote>
+<h3 id="35-macos-linux-接入" class="h-3"><a class="anchor" href="#35-macos-linux-接入" aria-label="本节链接">#</a>3.5 macOS / Linux 接入</h3>
+<ul>
+<li><strong>macOS</strong>：<strong>不需要 Apple Developer Program。</strong> 走 §3.3.4 的 ad-hoc 签名 + §3.3.1 的零标记通道，即可完整交付原生体验（原生窗口、菜单栏、文件关联、Dock、Spotlight、<code>open -a</code> 调用）。Tauri 配置 <code>Entitlements.plist</code>（含 <code>com.apple.security.cs.allow-jit</code> 等，WebView 必需）与 <code>&quot;signingIdentity&quot;: &quot;-&quot;</code>。CI 用 <code>macos-latest</code> 双架构分别出 x64 / aarch64 包。<strong>$99 的 Developer ID 只在这两件事上才需要：发布 <code>.dmg</code> 供浏览器下载，或上架官方 cask / Mac App Store。</strong></li>
+<li><strong>Linux</strong>：deb / rpm / AppImage 三种产物。<strong>必须处理字体缺失</strong>——Alpine 等精简发行版默认无字体，中文会渲染成豆腐块。启动时检测系统中文字体，缺失则提示安装 <code>fonts-noto-cjk</code>。</li>
+<li>三平台共用同一套 Web 前端；平台差异收敛在 <code>src-tauri/src/platform/</code> 与少量 <code>#[cfg]</code> 分支里，<strong>不允许在前端业务代码里散落平台判断</strong>。</li>
+</ul>
+<hr />
+<h2 id="4-核心模块详细设计" class="h-2"><a class="anchor" href="#4-核心模块详细设计" aria-label="本节链接">#</a>4. 核心模块详细设计</h2>
+<h3 id="41-文档管线" class="h-3"><a class="anchor" href="#41-文档管线" aria-label="本节链接">#</a>4.1 文档管线</h3>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>源文本
+  ├─▶ [Rust] 编码探测（UTF-8/GB18030/Big5）· EOL 探测（CRLF/LF）· BOM 探测
+  │     产出: { text, encoding, eol, hasBom }
+  ├─▶ [Worker] 解析为块数组 Block[]
+  │     每块: { id, type, range:[start,end], hash, node }
+  ├─▶ [Worker] 增量更新
+  │     输入: 旧 Block[] + 文本变更范围
+  │     输出: 新 Block[] + 变更的块索引集合
+  └─▶ [主线程] 只重渲染变更的块（窄失效）
+</code></pre></div>
+<p><strong>块哈希算法</strong>：对每块的<strong>源码片段</strong>取快速哈希（xxHash 或 FNV-1a）。变更后，从头尾双向比对哈希，中间段重解析。这样纯文本段落插入的解析成本是 O(变更)，而不是 O(文档)。</p>
+<p><strong>缓存分层</strong>：</p>
+<ul>
+<li>L1 内存：块数组 + 已渲染的 DOM/VNode（<code>maxLiveNodes</code> 滑动窗口内）</li>
+<li>L2 磁盘（SQLite）：重组件产物（Mermaid SVG、Shiki HTML），key = <code>hash(源码 + 主题 + 尺寸 + 引擎版本)</code></li>
+<li>L3 磁盘：文档会话（滚动位置、折叠状态、TOC 展开状态）</li>
+</ul>
+<h3 id="42-渲染核心块组件注册表" class="h-3"><a class="anchor" href="#42-渲染核心块组件注册表" aria-label="本节链接">#</a>4.2 渲染核心：块组件注册表</h3>
+<div class="code-block has-lang"><span class="code-lang">ts</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="kd">interface</span><span class="w"> </span><span class="nx">BlockPlugin</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span>
+<span class="w">  </span><span class="nx">priority</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w">                              </span><span class="c1">// 冲突时高者胜</span>
+<span class="w">  </span><span class="nx">match</span><span class="p">(</span><span class="nx">block</span><span class="o">:</span><span class="w"> </span><span class="kt">Block</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="w">                  </span><span class="c1">// 判定是否归我处理</span>
+<span class="w">  </span><span class="nx">isHeavy?</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="w">                             </span><span class="c1">// true → 视口优先 + 懒加载</span>
+<span class="w">  </span><span class="nx">estimateHeight</span><span class="o">?</span><span class="p">(</span><span class="nx">block</span><span class="o">:</span><span class="w"> </span><span class="kt">Block</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w">         </span><span class="c1">// 虚拟化占位高度</span>
+<span class="w">  </span><span class="nx">mount</span><span class="p">(</span><span class="nx">el</span><span class="o">:</span><span class="w"> </span><span class="kt">HTMLElement</span><span class="p">,</span><span class="w"> </span><span class="nx">ctx</span><span class="o">:</span><span class="w"> </span><span class="kt">BlockContext</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">BlockHandle</span>
+<span class="p">}</span>
+
+<span class="kd">interface</span><span class="w"> </span><span class="nx">BlockHandle</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">update</span><span class="o">?</span><span class="p">(</span><span class="nx">block</span><span class="o">:</span><span class="w"> </span><span class="kt">Block</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="ow">void</span><span class="w">                   </span><span class="c1">// 窄失效时调用</span>
+<span class="w">  </span><span class="nx">destroy</span><span class="p">()</span><span class="o">:</span><span class="w"> </span><span class="ow">void</span><span class="w">                               </span><span class="c1">// 必须清理定时器/监听/图表实例</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>内置注册的块插件：<code>paragraph</code> · <code>heading</code> · <code>list</code> · <code>tasklist</code> · <code>blockquote</code> · <code>callout</code> · <code>code</code> · <code>math</code> · <code>table</code> · <code>mermaid</code> · <code>d2</code> · <code>plantuml</code> · <code>chart</code>（echarts/chart/vega-lite）· <code>image</code> · <code>footnote</code> · <code>hr</code> · <code>frontmatter</code>。</p>
+<p><strong><code>estimateHeight</code> 是容易被忽略但很关键的一环</strong>：虚拟化需要知道未挂载块的高度才能正确放置 spacer。对段落按字符数估算、对代码块按行数估算、对图表给一个固定占位高度，滚动时再用实测值修正（Fenwick 树更新是 O(log n)）。</p>
+<h3 id="43-编辑内核codemirror-6-装饰系统" class="h-3"><a class="anchor" href="#43-编辑内核codemirror-6-装饰系统" aria-label="本节链接">#</a>4.3 编辑内核：CodeMirror 6 装饰系统</h3>
+<p><strong>架构红线（违反会崩溃）</strong>：</p>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ CodeMirror 6 明确规定：<strong>块级装饰（<code>Decoration.widget({block: true})</code>）不得由 ViewPlugin 提供</strong>，否则抛
+<code>RangeError: Block decorations may not be specified via plugins</code>。</p>
+</blockquote>
+<p>正确形态是<strong>两级结构</strong>：</p>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>livePreviewStateField   (StateField)      ← 真正承载 DecorationSet，含块级装饰
+        ▲
+        │ 通过 EditorView.decorations.from(stateField) 注册
+        │
+livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派发事务
+        │
+        └─ 派发 setLivePreviewDecorations(StateEffect) 更新 StateField
+</code></pre></div>
+<p><strong>装饰构建流程</strong>：</p>
+<ol>
+<li>用 <code>syntaxTree(state)</code> 取语法树</li>
+<li><strong>只遍历 <code>view.visibleRanges</code> 内的节点</strong>（大文档的关键）</li>
+<li>命中可渲染节点（标题/强调/表格/公式/图表围栏）→ 构造 <code>Decoration.replace</code> + 自定义 <code>WidgetType</code></li>
+<li>检查光标重叠：<strong>若光标落在装饰范围内，跳过该处装饰</strong>（保证能编辑源码）</li>
+<li>窄失效：只重建内容变化的行</li>
+</ol>
+<p><strong>五条必须写进代码注释的约束</strong>（来自 Atomic Editor 的实践教训）：</p>
+<ol>
+<li>装饰<strong>永不修改文档</strong>，原始 Markdown 是唯一真源</li>
+<li><strong>行高恒定</strong>，与光标位置无关（消灭点击格式化行时的跳动）</li>
+<li><strong>窄失效</strong>，编辑成本 O(变更)</li>
+<li><strong>鼠标冻结守卫</strong>，点击过程中不重建装饰</li>
+<li><code>WidgetType</code> 必须实现 <code>eq()</code>（避免无谓重绘）与 <code>destroy()</code>（避免内存泄漏）</li>
+</ol>
+<h3 id="44-表格网格" class="h-3"><a class="anchor" href="#44-表格网格" aria-label="本节链接">#</a>4.4 表格网格</h3>
+<p>三层递进，全部<strong>只改视图、不改文件</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层</th>
+<th>能力</th>
+<th>实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L0</strong>（默认开）</td>
+<td>表头 sticky 冻结；<strong>整列判定</strong>数字列并右对齐 + <code>tabular-nums</code>；列宽预测量 + min/max 约束 + 弹性分配；宽表横向滚动 + 右缘渐隐遮罩；窄屏降级为标签-值卡片；单元格内支持行内富文本</td>
+<td>自研渲染 + CSS</td>
+</tr>
+<tr>
+<td><strong>L1</strong>（阅读态启用）</td>
+<td>表头点击三态排序；列筛选；列显示/隐藏；复制为 TSV / CSV / Markdown；单元格长内容折叠展开</td>
+<td>TanStack Table（headless）+ TanStack Virtual</td>
+</tr>
+<tr>
+<td><strong>L2</strong>（可选）</td>
+<td>选中列 → 一键生成柱状/折线图；超大表虚拟滚动</td>
+<td>ECharts</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>列级数字判定算法</strong>（调研版已实现，此处固化）：</p>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>对每一列 j：
+  cells = 第 j 列的正文单元格
+  若 len(cells) &lt; 2 → 跳过
+  hits = 匹配 /^[¥$€£]?\s*-?[\d,]+(\.\d+)?\s*(%|万|亿|[kKMG])?\s*$/ 的单元格数
+  若 hits / len(cells) &gt;= 0.6 或 该列被显式声明为 :---: 右对齐
+    → 整列（含表头）标记为数字列
+</code></pre></div>
+<p><strong>逐格判定是错的</strong>——会出现&quot;表头左对齐、数据右对齐&quot;的错位观感。必须按列。</p>
+<p><strong>列宽稳定算法</strong>（消除滚动时抖动）：</p>
+<ol>
+<li>关闭浏览器默认的 <code>table-layout: auto</code> 自动分配</li>
+<li>用离屏测量每列内容的理想宽度</li>
+<li>按列求和，若总宽 &lt; 容器宽 → 按&quot;内容弹性系数&quot;分配剩余宽度</li>
+<li>若总宽 &gt; 容器宽 → 应用各列 <code>min-width</code>，超出部分交给横向滚动</li>
+<li>结果以 CSS 变量注入，<strong>不依赖内容的实时测量</strong></li>
+</ol>
+<h3 id="45-图表引擎" class="h-3"><a class="anchor" href="#45-图表引擎" aria-label="本节链接">#</a>4.5 图表引擎</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>引擎</th>
+<th>围栏标识</th>
+<th>运行时</th>
+<th>加载策略</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mermaid</td>
+<td><code>mermaid</code></td>
+<td>Worker（独立实例避免状态污染）</td>
+<td>视口优先 + 结果缓存</td>
+</tr>
+<tr>
+<td>D2</td>
+<td><code>d2</code></td>
+<td>WASM（主线程但分片，或用 Worker + WASM）</td>
+<td>视口优先</td>
+</tr>
+<tr>
+<td>PlantUML</td>
+<td><code>plantuml</code></td>
+<td>可选，设置里开启</td>
+<td>需本地 JVM 或用户自配服务</td>
+</tr>
+<tr>
+<td>ECharts</td>
+<td><code>echarts</code></td>
+<td>主线程（Canvas/SVG）</td>
+<td>懒加载（按需 import）</td>
+</tr>
+<tr>
+<td>Chart.js</td>
+<td><code>chart</code> / <code>chartjs</code></td>
+<td>主线程</td>
+<td>懒加载</td>
+</tr>
+<tr>
+<td>Vega-Lite</td>
+<td><code>vega-lite</code></td>
+<td>主线程</td>
+<td>懒加载。<strong>默认禁用</strong>（需执行表达式，安全面大），设置中开启</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Mermaid 性能四件套</strong>（对应调研中&quot;100 节点 510ms、万节点阻塞率 94.2%&quot;）：</p>
+<ol>
+<li><strong>Worker 隔离</strong> —— 解析 + 布局 + SVG 生成全在 Worker，主线程只做注入</li>
+<li><strong>视口优先</strong> —— <code>IntersectionObserver</code> 提前 200px 触发，未进入显示骨架</li>
+<li><strong>结果缓存</strong> —— key = <code>hash(源码 + 主题 + 宽高 + mermaid 版本)</code></li>
+<li><strong>编辑态防抖 + 稳定版本渲染</strong> —— 300–500ms 防抖；检测到围栏未闭合时，<strong>渲染上一版稳定结果而非报错</strong></li>
+</ol>
+<p><strong>主题切换必须重新 render</strong>：Mermaid 把颜色内联在生成的 SVG 里，换 CSS 无效。主题变更时要清缓存并重渲染已挂载图表。这一条极易踩坑，写进代码注释。</p>
+<p><strong>统一 Viewer</strong>（包住任意引擎产物）：</p>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>[ − ] [ 100% ] [ + ] [ 适应窗口 ] [ 全屏 ] [ 导出 SVG ] [ 导出 PNG 2x ] [ 复制源码 ]
+</code></pre></div>
+<p><strong>错误态统一降级为原始代码块 + 一行小字说明</strong>。绝不显示红色报错框或空白。</p>
+<h3 id="46-性能架构" class="h-3"><a class="anchor" href="#46-性能架构" aria-label="本节链接">#</a>4.6 性能架构</h3>
+<p><strong>四条支柱</strong>（第一天就要有，不能后补）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>支柱</th>
+<th>实现</th>
+<th>目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>增量解析</td>
+<td>块级哈希比对，只重解析变更块</td>
+<td>O(变更)</td>
+</tr>
+<tr>
+<td>视口虚拟化</td>
+<td>滑动窗口 <code>maxLiveNodes≈320</code> / <code>liveNodeBuffer≈60</code>，Fenwick 树维护高度前缀和</td>
+<td>滚动 ≥ 55fps</td>
+</tr>
+<tr>
+<td>重组件延迟挂载</td>
+<td><code>IntersectionObserver</code> 报告&quot;接近视口&quot;才初始化</td>
+<td>首屏 &lt; 300ms</td>
+</tr>
+<tr>
+<td>Worker 池</td>
+<td><code>min(4, hardwareConcurrency)</code>，解析/高亮/公式/图表布局分派</td>
+<td>输入延迟 &lt; 16ms</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>降级铁律</strong>：<strong>Worker 崩溃必须 100% 降级回主线程执行</strong>，并在状态栏静默标记。宁可慢，不能白屏。Worker 内要有独立错误边界 + 超时熔断（单任务超过 5s 直接杀 Worker 转主线程）。</p>
+<h3 id="47-导出管线" class="h-3"><a class="anchor" href="#47-导出管线" aria-label="本节链接">#</a>4.7 导出管线</h3>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>Markdown ─▶ md-core 解析 ─▶ AST ─▶ md-export 生成 .typ ─▶ 内置 Typst ─▶ PDF
+</code></pre></div>
+<p><strong>三档模板</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>档</th>
+<th>说明</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>快</strong></td>
+<td>浏览器 Print CSS（<code>@media print</code>）</td>
+<td>一键预览，质量可接受</td>
+</tr>
+<tr>
+<td><strong>好</strong></td>
+<td>Typst 默认模板</td>
+<td>默认推荐。分页正确（表格行不跨页、代码块整体下移）、支持目录与页码</td>
+</tr>
+<tr>
+<td><strong>精</strong></td>
+<td>Typst 自定义模板：封面 / 页眉页脚 / 页边距 / 字体 / 编号</td>
+<td>正式交付物</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Typst 相比浏览器打印的根本优势</strong>（这是选它的核心理由）：浏览器打印的逻辑是&quot;把一整页 HTML 按 A4 切分&quot;，切到哪算哪，表格被拦腰截断、代码块被切掉一半；Typst 是排版引擎，分页时会<strong>把表格行、代码块当作不可分割的整体</strong>处理。这是&quot;把内容排进页面&quot;与&quot;把页面切出内容&quot;的本质区别。</p>
+<p><strong>中文支持</strong>：Typst 内置对 CJK 断行、中西文间距、标点挤压的原生支持，需要随包提供字体预设（思源宋体 / 思源黑体 / 系统字体三选一）。</p>
+<p><strong>许可证合规</strong>：Typst 为 Apache-2.0，随包分发必须<strong>携带其 <code>NOTICE</code> 文件</strong>。构建脚本里加一步校验。</p>
+<h3 id="48-文件与编码层windows-红线的实现" class="h-3"><a class="anchor" href="#48-文件与编码层windows-红线的实现" aria-label="本节链接">#</a>4.8 文件与编码层（Windows 红线的实现）</h3>
+<p>这是整个项目<strong>最不能出错</strong>的模块。设计原则：<strong>读的时候尽量宽容，写的时候绝对保守</strong>。</p>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>打开文件
+  ├─ 读原始字节
+  ├─ 探测 BOM（UTF-8 / UTF-16LE / UTF-16BE）
+  ├─ 尝试 UTF-8 严格解码（失败不算错，继续探测）
+  ├─ 失败 → encoding_rs 检测 → 候选 GB18030 / Big5 / Shift-JIS
+  ├─ 探测 EOL：统计 CRLF 与孤立 LF 的数量，取多数；完全混合则标记 mixed
+  └─ 产出 { text, encoding, eol, hasBom, confidence }
+
+保存文件
+  ├─ 若非 UTF-8：默认走&quot;另存为&quot;，并显式询问是否转成 UTF-8
+  ├─ 按原 EOL 还原行尾
+  ├─ 按原样写出 BOM
+  ├─ 原子写：写临时文件 → fsync → 替换（Windows 用 ReplaceFile 语义）
+  └─ 写后回读校验：字节比对，不一致则回滚并报错
+</code></pre></div>
+<h2 id="5-设计系统落地" class="h-2"><a class="anchor" href="#5-设计系统落地" aria-label="本节链接">#</a><strong>回读校验这一步不能省</strong>。它是&quot;永不损坏用户文件&quot;这条承诺的技术兑现方式。</h2>
+<h2 id="51-令牌三层结构" class="h-2"><a class="anchor" href="#51-令牌三层结构" aria-label="本节链接">#</a>5. 设计系统落地</h2>
+<h3 id="52-核心令牌表已经过验证直接固化" class="h-3"><a class="anchor" href="#52-核心令牌表已经过验证直接固化" aria-label="本节链接">#</a>5.1 令牌三层结构</h3>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>基础令牌 (primitive)   --gray-900: #16171a;  --space-4: 1rem
+     ▼
+语义令牌 (semantic)    --bg: var(--gray-950);  --fg: var(--gray-100)
+     ▼
+版式令牌 (layout)      --lh-body: 1.75;  --measure: 46rem
+</code></pre></div>
+<p><strong>只有第三层暴露给用户配置</strong>，前两层是内部实现。这样用户改&quot;行高&quot;不会把配色弄坏。</p>
+<h3 id="53-四种文档版式" class="h-3"><a class="anchor" href="#53-四种文档版式" aria-label="本节链接">#</a>5.2 核心令牌表（已经过验证，直接固化）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>令牌</th>
+<th>值</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--fs-base</code></td>
+<td><code>1rem</code> (16px)</td>
+<td>正文可读性下限</td>
+</tr>
+<tr>
+<td><code>--fs-sm</code></td>
+<td><code>0.875rem</code></td>
+<td>表格、次要文本</td>
+</tr>
+<tr>
+<td><code>--fs-xs</code></td>
+<td><code>0.75rem</code></td>
+<td>标签、图注、脚注</td>
+</tr>
+<tr>
+<td><code>--lh-body</code></td>
+<td><strong><code>1.75</code></strong></td>
+<td>中文正文核心参数（西文 1.45–1.5）</td>
+</tr>
+<tr>
+<td><code>--lh-tight</code></td>
+<td><code>1.3</code></td>
+<td>标题</td>
+</tr>
+<tr>
+<td><code>--measure</code></td>
+<td><code>46rem</code></td>
+<td>减 padding 后正文约 672px ≈ 中文 42 字/行，落在 45–75 的有效区间</td>
+</tr>
+<tr>
+<td><code>--sp-paragraph</code></td>
+<td><code>0.9em</code></td>
+<td>约行高的 0.5 倍</td>
+</tr>
+<tr>
+<td><code>--sp-block</code></td>
+<td><code>1.6rem</code></td>
+<td>代码块 / 图 / 表 上下留白</td>
+</tr>
+<tr>
+<td><code>--font-sans</code></td>
+<td>西文在前、中文在后（见 §3.2 W6）</td>
+<td>顺序错误会导致英文用中文字体渲染</td>
+</tr>
+<tr>
+<td><code>--ls-tight</code></td>
+<td><code>-0.015em</code></td>
+<td>大标题（西文）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>全局排版规则</strong>：<code>font-feature-settings: &quot;palt&quot; 1</code> · <code>line-break: strict</code> · <code>overflow-wrap: break-word</code> · <code>hanging-punctuation: first allow-end</code>（Safari） · <code>text-wrap: balance</code>（标题）· <code>text-wrap: pretty</code>（段落）。</p>
+<h3 id="6-质量保障" class="h-3"><a class="anchor" href="#6-质量保障" aria-label="本节链接">#</a>5.3 四种文档版式</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>版式</th>
+<th>特征</th>
+<th>典型场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>技术文档</strong>（默认）</td>
+<td>无衬线、measure 46rem、代码块突出、表格紧凑</td>
+<td>README、API 文档、架构文档</td>
+</tr>
+<tr>
+<td><strong>研报</strong></td>
+<td>略宽 measure、段首不缩进、表格更宽松、数字强调</td>
+<td>分析报告</td>
+</tr>
+<tr>
+<td><strong>论文</strong></td>
+<td>衬线正文、measure 38rem、段首缩进 2 字符、行高 1.8</td>
+<td>学术草稿</td>
+</tr>
+<tr>
+<td><strong>信纸</strong></td>
+<td>暖底色、衬线、窄 measure、大留白</td>
+<td>长文阅读</td>
+</tr>
+</tbody>
+</table></div>
+<p>版式 = 一组令牌覆盖，不是四套 CSS。切换版式只改 CSS 变量。</p>
+<hr />
+<h2 id="61-测试四层" class="h-2"><a class="anchor" href="#61-测试四层" aria-label="本节链接">#</a>6. 质量保障</h2>
+<h3 id="62-红线门禁ci-阻断" class="h-3"><a class="anchor" href="#62-红线门禁ci-阻断" aria-label="本节链接">#</a>6.1 测试四层</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层</th>
+<th>工具</th>
+<th>覆盖</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单元</td>
+<td>Vitest</td>
+<td><code>md-core</code> 解析、块哈希、增量算法、列级数字判定、Typst 生成器</td>
+</tr>
+<tr>
+<td>规范</td>
+<td>Vitest + 官方 spec</td>
+<td><strong>CommonMark 全量 + GFM 全量</strong> spec 用例，逐条通过</td>
+</tr>
+<tr>
+<td>集成</td>
+<td>Vitest + jsdom</td>
+<td>渲染器、块注册表、编辑装饰</td>
+</tr>
+<tr>
+<td>E2E</td>
+<td>Playwright + tauri-driver</td>
+<td>三平台真实应用：打开/编辑/保存/导出/快捷键/大文件滚动</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="63-性能门禁" class="h-3"><a class="anchor" href="#63-性能门禁" aria-label="本节链接">#</a>6.2 红线门禁（CI 阻断）</h3>
+<p>以下测试失败<strong>直接阻断合并</strong>，不允许&quot;先合并后修&quot;：</p>
+<ol>
+<li><strong>Round-trip 字节校验</strong>：对语料库中每个 <code>.md</code> 文件执行 <code>读 → 不改动 → 写</code>，<strong>输出必须与输入逐字节相同</strong>。语料必须覆盖：
+<ul>
+<li>LF / CRLF / 混合行尾</li>
+<li>有/无 BOM</li>
+<li>UTF-8 / GB18030 / Big5</li>
+<li>表格 / 嵌套列表 / 围栏代码块 / 数学公式 / 行内 HTML / 引用式链接</li>
+<li><strong>超大文件</strong>（≥ 10MB）</li>
+</ul>
+</li>
+<li><strong>CommonMark + GFM 官方 spec 全量通过</strong></li>
+<li><strong>编辑操作后无意外改动</strong>：对语料执行一组编辑操作（加粗一段、插入一行），diff 范围必须<strong>只包含预期变更</strong>，不得出现空白重整、列表符号归一化、表格管道符重排</li>
+<li><strong>性能门禁</strong>（见 §6.3）</li>
+<li><strong>依赖许可证扫描</strong>：<code>cargo-deny</code> + <code>pnpm licenses</code>，<strong>禁止任何 GPL/AGPL/SSPL 依赖进入产物</strong></li>
+</ol>
+<h3 id="64-无障碍" class="h-3"><a class="anchor" href="#64-无障碍" aria-label="本节链接">#</a>6.3 性能门禁</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>门槛</th>
+<th>测量方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1MB / 2万行 首屏渲染</td>
+<td>&lt; 300ms</td>
+<td>Playwright trace，CI 上跑</td>
+</tr>
+<tr>
+<td>10MB 文档打开</td>
+<td>&lt; 1.5s</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>滚动帧率（10MB）</td>
+<td>≥ 55fps</td>
+<td>长任务 + 帧间隔采样</td>
+</tr>
+<tr>
+<td>输入延迟</td>
+<td>&lt; 16ms</td>
+<td>合成输入事件到 paint</td>
+</tr>
+<tr>
+<td>1000 行表格排序</td>
+<td>&lt; 50ms</td>
+<td>微基准</td>
+</tr>
+<tr>
+<td>Mermaid 30 节点渲染</td>
+<td>&lt; 100ms（Worker 内）</td>
+<td>微基准</td>
+</tr>
+<tr>
+<td>冷启动</td>
+<td>&lt; 500ms</td>
+<td>原生计时</td>
+</tr>
+<tr>
+<td>安装包体积</td>
+<td>&lt; 15MB（三平台）</td>
+<td>构建产物测量</td>
+</tr>
+<tr>
+<td>空闲内存</td>
+<td>&lt; 120MB</td>
+<td>系统监控</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>性能回归超过 15% 即视为失败</strong>，需在 PR 中说明原因或修回。</p>
+<h3 id="7-cicd-与发布" class="h-3"><a class="anchor" href="#7-cicd-与发布" aria-label="本节链接">#</a>6.4 无障碍</h3>
+<ul>
+<li>正文对比度 ≥ 4.5:1（WCAG AA），大字号 ≥ 3:1</li>
+<li>400% 缩放至 320px 宽无横向滚动</li>
+<li>全部交互可键盘完成（含大纲跳转、表格排序、图表全屏）</li>
+<li>图表产出的 SVG 要有 <code>&lt;title&gt;</code> / <code>aria-label</code>；Mermaid 渲染失败时降级为可读文本</li>
+<li>焦点可见（<code>outline</code> 不用 <code>none</code>）</li>
+<li><code>prefers-reduced-motion</code> 时禁用所有过渡</li>
+</ul>
+<hr />
+<h2 id="71-构建加速务必一开始就做" class="h-2"><a class="anchor" href="#71-构建加速务必一开始就做" aria-label="本节链接">#</a>7. CI/CD 与发布</h2>
+<h3 id="72-流水线" class="h-3"><a class="anchor" href="#72-流水线" aria-label="本节链接">#</a>7.1 构建加速（务必一开始就做）</h3>
+<p>Rust 全量编译在标准 GitHub Runner 上单平台约需 9 分钟以上。加持久化缓存后可降到 30–60 秒级别（约 90%+ 缩减）。</p>
+<ul>
+<li>使用 <code>Swatinem/rust-cache</code>（针对 Rust 的专用缓存，比通用 <code>actions/cache</code> 更有效）</li>
+<li>Node 侧用 pnpm store 缓存</li>
+<li>三个平台的构建矩阵并行</li>
+</ul>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>不要</strong>用宿主机的本地构建产物做发布。必须走隔离的 CI 流水线，避免本地依赖污染。</p>
+</blockquote>
+<h3 id="73-发布物清单" class="h-3"><a class="anchor" href="#73-发布物清单" aria-label="本节链接">#</a>7.2 流水线</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>工作流</th>
+<th>触发</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ci.yml</code></td>
+<td>PR / push</td>
+<td>lint + typecheck + 单元 + spec + round-trip + 许可证扫描</td>
+</tr>
+<tr>
+<td><code>perf.yml</code></td>
+<td>PR（限 label）/ 每日</td>
+<td>性能基准 + 对比报告</td>
+</tr>
+<tr>
+<td><code>release.yml</code></td>
+<td>tag <code>v*</code></td>
+<td>三平台构建 → <strong>macOS 显式 ad-hoc 签名 + <code>codesign -dvvv</code> 校验</strong> → 安装包 → 生成 updater 签名 → 发布 GitHub Release</td>
+</tr>
+<tr>
+<td><code>docs.yml</code></td>
+<td>push main</td>
+<td>文档站构建与部署</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="8-开源运营" class="h-3"><a class="anchor" href="#8-开源运营" aria-label="本节链接">#</a>7.3 发布物清单</h3>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>MarkdownBuddy_{ver}_x64-setup.exe          Windows NSIS（scoop 清单指向同一产物）
+MarkdownBuddy_{ver}_x64_en-US.msi          Windows MSI（企业）
+MarkdownBuddy_{ver}_{arch}.tar.gz          macOS .app（已 ad-hoc 签名）——主通道
+MarkdownBuddy_{ver}_{arch}.dmg             macOS 安装镜像——辅助通道，浏览器直下会触发 Gatekeeper
+install.sh                                 macOS / Linux 一行命令安装脚本（主通道）
+MarkdownBuddy_{ver}_amd64.deb              Linux Debian/Ubuntu
+MarkdownBuddy_{ver}_x86_64.rpm             Linux Fedora/RHEL
+MarkdownBuddy_{ver}_amd64.AppImage         Linux 通用
+latest.json                                Tauri Updater 清单（含 minisign 签名）
+</code></pre></div>
+<hr />
+<h2 id="81-许可证" class="h-2"><a class="anchor" href="#81-许可证" aria-label="本节链接">#</a>8. 开源运营</h2>
+<h3 id="82-依赖许可证清单关键项" class="h-3"><a class="anchor" href="#82-依赖许可证清单关键项" aria-label="本节链接">#</a>8.1 许可证</h3>
+<ul>
+<li><strong>代码：MIT OR Apache-2.0 双许可</strong>（Rust 生态惯例，使用者可按需选择）</li>
+<li><strong>文档：CC BY 4.0</strong></li>
+<li><strong>字体：随包字体单独遵循 OFL</strong>（思源系列）</li>
+<li>每个源文件头部不加版权头（避免噪音），统一在 <code>LICENSE-MIT</code> / <code>LICENSE-APACHE</code> 与 <code>NOTICE</code> 中声明</li>
+</ul>
+<h3 id="83-治理与协作" class="h-3"><a class="anchor" href="#83-治理与协作" aria-label="本节链接">#</a>8.2 依赖许可证清单（关键项）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>依赖</th>
+<th>许可证</th>
+<th>义务</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tauri</td>
+<td>MIT / Apache-2.0</td>
+<td>无</td>
+</tr>
+<tr>
+<td>CodeMirror 6</td>
+<td>MIT</td>
+<td>无</td>
+</tr>
+<tr>
+<td>markdown-it / remark</td>
+<td>MIT</td>
+<td>无</td>
+</tr>
+<tr>
+<td>TanStack Table / Virtual</td>
+<td>MIT</td>
+<td>无</td>
+</tr>
+<tr>
+<td>Mermaid</td>
+<td>MIT</td>
+<td>无</td>
+</tr>
+<tr>
+<td><strong>D2</strong></td>
+<td><strong>MPL-2.0</strong></td>
+<td>文件级 copyleft。<strong>原样分发二进制即可</strong>，若修改其源码则需公开该文件。在 <code>THIRD-PARTY.md</code> 中注明</td>
+</tr>
+<tr>
+<td>ECharts</td>
+<td>Apache-2.0</td>
+<td>附 NOTICE</td>
+</tr>
+<tr>
+<td>Chart.js</td>
+<td>MIT</td>
+<td>无</td>
+</tr>
+<tr>
+<td>KaTeX</td>
+<td>MIT</td>
+<td>无</td>
+</tr>
+<tr>
+<td>MathJax</td>
+<td>Apache-2.0</td>
+<td>附 NOTICE</td>
+</tr>
+<tr>
+<td>Prism</td>
+<td>MIT</td>
+<td>无</td>
+</tr>
+<tr>
+<td>Shiki</td>
+<td>MIT</td>
+<td>无</td>
+</tr>
+<tr>
+<td><strong>Typst 编译器</strong></td>
+<td><strong>Apache-2.0</strong></td>
+<td><strong>必须随包附 <code>NOTICE</code></strong>，构建脚本加校验</td>
+</tr>
+<tr>
+<td><s>Pandoc</s></td>
+<td><s>GPL-2.0+</s></td>
+<td><strong>不捆绑</strong>（见 §0.1）。仅当用户本机已安装且主动开启时调用</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="84-国际化" class="h-3"><a class="anchor" href="#84-国际化" aria-label="本节链接">#</a>8.3 治理与协作</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>README.md</code></td>
+<td>定位、截图、下载、30 秒上手、为什么需要它</td>
+</tr>
+<tr>
+<td><code>CONTRIBUTING.md</code></td>
+<td>开发环境搭建（含 Windows）、代码风格、提交规范、PR 流程、<strong>性能门禁说明</strong></td>
+</tr>
+<tr>
+<td><code>CODE_OF_CONDUCT.md</code></td>
+<td>Contributor Covenant 2.1</td>
+</tr>
+<tr>
+<td><code>SECURITY.md</code></td>
+<td>漏洞报告渠道、支持版本、响应时限</td>
+</tr>
+<tr>
+<td><code>ROADMAP.md</code></td>
+<td>与本文档同步的公开路线图</td>
+</tr>
+<tr>
+<td><code>docs/adr/</code></td>
+<td>架构决策记录（每条重要选型一份，格式：背景/决策/后果）</td>
+</tr>
+<tr>
+<td><code>.github/ISSUE_TEMPLATE/</code></td>
+<td>bug / feature / <strong>性能问题</strong>（要求附文档样本与 profile）</td>
+</tr>
+<tr>
+<td><code>.github/PULL_REQUEST_TEMPLATE.md</code></td>
+<td>自查清单（含&quot;是否触碰 round-trip 红线&quot;必答项）</td>
+</tr>
+<tr>
+<td>标签</td>
+<td><code>good-first-issue</code> · <code>help-wanted</code> · <code>perf</code> · <code>a11y</code> · <code>windows</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>三条协作红线</strong>（写进 CONTRIBUTING 显眼位置）：</p>
+<ol>
+<li>任何可能改变用户文件内容的改动，必须附 round-trip 测试</li>
+<li>不得引入 GPL / AGPL / SSPL 依赖</li>
+<li>块级装饰不得用 ViewPlugin 提供</li>
+</ol>
+<h3 id="9-里程碑排期" class="h-3"><a class="anchor" href="#9-里程碑排期" aria-label="本节链接">#</a>8.4 国际化</h3>
+<ul>
+<li>UI 文案走 i18n 资源（<code>zh-CN</code> / <code>en-US</code>），不硬编码</li>
+<li>首批发布即支持中英双语（Windows 上英文用户占比不低）</li>
+<li>数字/日期格式化用 <code>Intl</code>，不手写</li>
+</ul>
+<hr />
+<h2 id="m0-骨架与排版地基" class="h-2"><a class="anchor" href="#m0-骨架与排版地基" aria-label="本节链接">#</a>9. 里程碑排期</h2>
+<blockquote class="quote"><p>每个里程碑的&quot;验收&quot;都是可测量、可复现的，不是主观判断。</p>
+</blockquote>
+<h3 id="m1-表格-代码-公式一等公民" class="h-3"><a class="anchor" href="#m1-表格-代码-公式一等公民" aria-label="本节链接">#</a>M0 · 骨架与排版地基</h3>
+<p><strong>目标</strong>：证明&quot;这套排版真的比现有工具好看&quot;，且 Windows 上跑得通。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>任务</th>
+<th>产出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tauri 2 + React + Vite 工程搭建，三平台 CI 跑通</td>
+<td>可启动的空壳应用</td>
+</tr>
+<tr>
+<td><strong>文件与编码层</strong>（§4.8）完整实现：EOL / BOM / GB18030 探测与还原</td>
+<td><code>src-tauri/src/fs/</code></td>
+</tr>
+<tr>
+<td>设计令牌体系落地（§5.2），含明暗主题</td>
+<td><code>packages/md-tokens</code></td>
+</tr>
+<tr>
+<td>markdown-it 静态渲染：标题/段落/列表/引用/链接/图片/分割线</td>
+<td><code>packages/md-render</code></td>
+</tr>
+<tr>
+<td>大纲侧栏 + 阅读进度 + 会话恢复</td>
+<td><code>shell/</code></td>
+</tr>
+<tr>
+<td>字号调节 + 版式切换骨架</td>
+<td><code>shell/settings</code></td>
+</tr>
+<tr>
+<td><strong>Round-trip 门禁跑起来</strong>（含 CRLF/BOM/GBK 语料）</td>
+<td><code>.github/workflows/ci.yml</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>验收</strong>：1MB 文档首屏 &lt; 300ms；round-trip 语料 100% 字节一致；三平台构建产物可启动；Windows 100%/125%/150% 缩放无布局破碎；<strong>找 3 篇真实文档（中文技术文档 / 中英混排 README / 英文长文）与 MarkViewer、Typora 并排比对，观感不输</strong>。</p>
+<hr />
+<h3 id="m2-图形与数据图表" class="h-3"><a class="anchor" href="#m2-图形与数据图表" aria-label="本节链接">#</a>M1 · 表格 · 代码 · 公式（一等公民）</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>任务</th>
+<th>产出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>表格 L0：sticky 表头、整列数字对齐、列宽稳定算法、宽表滚动、窄屏卡片降级</td>
+<td><code>md-blocks-table</code></td>
+</tr>
+<tr>
+<td>代码块：Prism + Worker 高亮、语言标签、复制、&gt;30 行折叠</td>
+<td><code>md-blocks-code</code></td>
+</tr>
+<tr>
+<td>KaTeX 公式（含失败自动降级 MathJax）</td>
+<td><code>md-blocks-math</code></td>
+</tr>
+<tr>
+<td>Callout / 脚注 / 任务列表 / 图片灯箱与图注</td>
+<td><code>md-blocks-*</code></td>
+</tr>
+<tr>
+<td>块组件注册表成型（§4.2）</td>
+<td><code>md-render</code></td>
+</tr>
+<tr>
+<td><strong>macOS ad-hoc 签名链路打通</strong>（<code>&quot;signingIdentity&quot;: &quot;-&quot;</code> + 显式 <code>codesign</code> + CI 校验，见 §3.3.4）</td>
+<td><code>release.yml</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>验收</strong>：1000 行表格排序 &lt; 50ms；滚动 ≥ 55fps；Prism 高亮不阻塞主线程（Worker 完成）；KaTeX 渲染无 CLS（布局偏移 ≈ 0）。</p>
+<hr />
+<h3 id="m3-编辑态与导航完整" class="h-3"><a class="anchor" href="#m3-编辑态与导航完整" aria-label="本节链接">#</a>M2 · 图形与数据图表</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>任务</th>
+<th>产出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>块级虚拟化 + Fenwick 高度索引（§4.6）</td>
+<td><code>md-render/virtual</code></td>
+</tr>
+<tr>
+<td>Worker 池 + 崩溃降级（含超时熔断）</td>
+<td><code>workers/</code></td>
+</tr>
+<tr>
+<td>Mermaid：Worker 渲染 + 视口优先 + 结果缓存 + 主题重渲染</td>
+<td><code>md-blocks-diagram</code></td>
+</tr>
+<tr>
+<td>D2（WASM）接入</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>统一 Viewer（缩放/平移/全屏/导出 SVG/PNG）</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>ECharts / Chart.js 围栏（懒加载）</td>
+<td><code>md-blocks-chart</code></td>
+</tr>
+<tr>
+<td>错误态统一降级为源码块</td>
+<td><code>md-render</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>验收</strong>：Mermaid 30 节点 &lt; 100ms；万节点图主线程阻塞率 &lt; 20%（基线 94.2%）；Worker 主动 kill 后应用仍可正常阅读；10MB 文档滚动 ≥ 55fps。</p>
+<hr />
+<h3 id="m4-表格交互-导出-版式" class="h-3"><a class="anchor" href="#m4-表格交互-导出-版式" aria-label="本节链接">#</a>M3 · 编辑态与导航完整</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>任务</th>
+<th>产出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CodeMirror 6 接入 + <strong>StateField/StateEffect 装饰架构</strong>（§4.3）</td>
+<td><code>md-editor</code></td>
+</tr>
+<tr>
+<td>行内实时渲染：标题/强调/行内代码/链接/任务列表</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>表格原地编辑（光标进入才显源码）</td>
+<td><code>md-editor/tables</code></td>
+</tr>
+<tr>
+<td>三态切换（阅读 / 编辑 / 源码）+ <code>Mod</code> 键位抽象层（§3.2 W10）</td>
+<td><code>shell/</code></td>
+</tr>
+<tr>
+<td>命令面板（<code>Mod+K</code>）+ 全文搜索（<code>Mod+F</code>）+ 结果列表</td>
+<td><code>shell/</code></td>
+</tr>
+<tr>
+<td>多标签 + 文档会话持久化</td>
+<td><code>app/</code></td>
+</tr>
+<tr>
+<td>文件监听 + 外部变更 diff 横幅（Accept / Dismiss / 查看差异）</td>
+<td><code>src-tauri/fs</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>验收</strong>：输入延迟 &lt; 16ms；<strong>编辑态无行高跳动</strong>（点击格式化行时 CLS = 0）；编辑保存后 diff 仅含用户意图变更（CI 自动校验）；<code>Mod+K</code> / <code>Mod+F</code> / 标签切换在 Windows 上全部可用。</p>
+<hr />
+<h3 id="m5-性能攻坚-无障碍-国际化" class="h-3"><a class="anchor" href="#m5-性能攻坚-无障碍-国际化" aria-label="本节链接">#</a>M4 · 表格交互 · 导出 · 版式</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>任务</th>
+<th>产出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>表格 L1：排序 / 筛选 / 列显隐 / 复制 TSV·CSV·Markdown</td>
+<td><code>md-blocks-table</code></td>
+</tr>
+<tr>
+<td>表格 L2：选中列生成图表</td>
+<td>同上</td>
+</tr>
+<tr>
+<td><strong>Markdown → Typst 生成器</strong>（标题/段落/列表/表格/代码/公式/图片/目录）</td>
+<td><code>md-export</code></td>
+</tr>
+<tr>
+<td>Typst 三档模板（快 / 好 / 精），内置二进制 + NOTICE 校验</td>
+<td><code>src-tauri/export</code></td>
+</tr>
+<tr>
+<td>HTML 单文件导出（自包含，样式内联）</td>
+<td><code>md-export</code></td>
+</tr>
+<tr>
+<td>四种文档版式（技术文档 / 研报 / 论文 / 信纸）</td>
+<td><code>md-tokens</code></td>
+</tr>
+<tr>
+<td>行内批注（<code>Mod+Shift+R</code>，HTML 注释持久化）</td>
+<td><code>md-editor/annotate</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>验收</strong>：PDF 中<strong>表格行不跨页</strong>、代码块不被截断（人工比对样本）；中文 PDF 无豆腐块、无字体回退异常；四种版式切换仅改 CSS 变量、无重排抖动；导出 30 页文档 &lt; 3s。</p>
+<hr />
+<h3 id="m6-开源发布" class="h-3"><a class="anchor" href="#m6-开源发布" aria-label="本节链接">#</a>M5 · 性能攻坚 · 无障碍 · 国际化</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>任务</th>
+<th>产出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全量性能基准 + 回归门禁上线</td>
+<td><code>tests/perf</code></td>
+</tr>
+<tr>
+<td>大文件攻坚：10MB / 100 万字符文档全链路优化</td>
+<td>核心</td>
+</tr>
+<tr>
+<td>无障碍：对比度、键盘全路径、焦点可见、SVG 语义、400% 缩放</td>
+<td>全站</td>
+</tr>
+<tr>
+<td>i18n（zh-CN / en-US）</td>
+<td><code>locales/</code></td>
+</tr>
+<tr>
+<td>Linux 中文字体缺失检测与引导</td>
+<td><code>src-tauri/platform</code></td>
+</tr>
+<tr>
+<td>OneDrive / 网盘同步目录的监听降级</td>
+<td><code>src-tauri/fs</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>验收</strong>：§6.3 全部性能门槛达成；缩放至 400% 无横向滚动；键盘可完成全部核心操作；零 P0/P1 无障碍问题。</p>
+<hr />
+<h3 id="10-风险登记册" class="h-3"><a class="anchor" href="#10-风险登记册" aria-label="本节链接">#</a>M6 · 开源发布</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>任务</th>
+<th>产出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>零成本分发通道落地</strong>：Scoop 自建 bucket（主 A）+ <code>install.sh</code>（主 B）+ 文档化的 <code>curl.exe</code> 兜底（主 C）+ winget manifest（发现入口，见 §3.3.2）</td>
+<td><code>packaging/</code></td>
+</tr>
+<tr>
+<td>Windows 代码签名（SignPath Foundation；未获批则先发未签名版，不阻塞）</td>
+<td><code>release.yml</code></td>
+</tr>
+<tr>
+<td>自动更新（Tauri Updater + minisign 校验）</td>
+<td><code>src-tauri/updater</code></td>
+</tr>
+<tr>
+<td>三平台安装包与 GitHub Release 自动化</td>
+<td><code>release.yml</code></td>
+</tr>
+<tr>
+<td>文档站（Quick Start / 快捷键 / 常见问题 / 迁移指南）</td>
+<td><code>docs/</code></td>
+</tr>
+<tr>
+<td>治理文件齐备（§8.3）与公开路线图</td>
+<td>仓库根</td>
+</tr>
+<tr>
+<td>首次公开发布 + 发布公告</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>验收</strong>：<code>scoop install markdownbuddy</code> 与 <code>curl | sh</code> 两条主通道，在一台全新机器上零警告、零手动绕过地装好并打开文件；自动更新链路端到端验证通过；直下通道给出清晰的绕过指引；新用户从下载到打开第一个文件 &lt; 3 分钟（真人测试）。</p>
+<hr />
+<h2 id="11-附关键配置文件示例" class="h-2"><a class="anchor" href="#11-附关键配置文件示例" aria-label="本节链接">#</a>10. 风险登记册</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>风险</th>
+<th>概率</th>
+<th>影响</th>
+<th>应对</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td><strong>CM6 块级装饰限制导致编辑态崩溃</strong></td>
+<td>高（若不遵守）</td>
+<td>严重</td>
+<td>架构阶段就定死 StateField 方案；写进 CONTRIBUTING 红线；加一条专门的 E2E 冒烟用例</td>
+</tr>
+<tr>
+<td>R2</td>
+<td><strong>文件编码/EOL 处理不当损坏用户文件</strong></td>
+<td>中</td>
+<td><strong>致命</strong></td>
+<td>§4.8 保守写策略 + 写后回读校验；round-trip 门禁进 CI；非 UTF-8 默认禁止自动保存</td>
+</tr>
+<tr>
+<td>R3</td>
+<td><strong>Mermaid 性能不达标</strong></td>
+<td>中</td>
+<td>高</td>
+<td>Worker + 视口优先 + 缓存 + 防抖四件套；保底方案：超阈值图表改为&quot;点击渲染&quot;</td>
+</tr>
+<tr>
+<td>R4</td>
+<td><strong>Typst 二进制在某个平台缺失/不兼容</strong></td>
+<td>中</td>
+<td>中</td>
+<td>打包时内置三平台二进制并做冒烟测试；失败降级 Print CSS；<strong>保留用户自装 Pandoc 的逃生通道</strong></td>
+</tr>
+<tr>
+<td>R5</td>
+<td>SignPath 申请未获批 / 周期超预期</td>
+<td>中</td>
+<td>低</td>
+<td>M4 提交申请，不等 M6；未获批期间<strong>主通道（scoop / curl）本就不需要签名，不阻塞发布</strong></td>
+</tr>
+<tr>
+<td>R6</td>
+<td>自研 Typst 生成器覆盖率不足</td>
+<td>中</td>
+<td>中</td>
+<td>定义&quot;支持的 Markdown 子集&quot;清单并公示；不支持的语法降级为纯文本 + 醒目提示，不静默丢失</td>
+</tr>
+<tr>
+<td>R7</td>
+<td>三平台 WebView 渲染差异</td>
+<td>中</td>
+<td>中</td>
+<td>每平台 CI 跑视觉回归截图；macOS/Linux 建立平台专属 CSS 回退</td>
+</tr>
+<tr>
+<td>R8</td>
+<td>性能优化工作量被低估</td>
+<td>中</td>
+<td>中</td>
+<td>M2 就把虚拟化骨架搭好；M5 留一整期做攻坚；性能门禁从 M0 起就跑（先立门槛再优化）</td>
+</tr>
+<tr>
+<td>R9</td>
+<td>依赖许可证污染（引入 GPL）</td>
+<td>低</td>
+<td>高</td>
+<td><code>cargo-deny</code> + <code>pnpm licenses</code> 进 CI 阻断；PR 模板设必答项</td>
+</tr>
+<tr>
+<td>R10</td>
+<td><strong>Apple / Homebrew 继续收紧，零签名通道失效</strong></td>
+<td>中</td>
+<td>中</td>
+<td>主通道避开 cask（§3.4.2）；<code>install.sh</code> 保持可随时切换到签名版；<strong>预算里预留 macOS $99 作为可立即启用的预案</strong>，不把它当成&quot;永远不会花&quot;</td>
+</tr>
+<tr>
+<td>R10</td>
+<td>范围蔓延（有人想要双链 / 云同步）</td>
+<td>高</td>
+<td>中</td>
+<td>README 顶部明确&quot;非目标&quot;；issue 模板引导到&quot;不做什么&quot;章节；维护者一致拒绝</td>
+</tr>
+<tr>
+<td>R11</td>
+<td>维护者精力不足导致项目停滞</td>
+<td>中</td>
+<td>高</td>
+<td>里程碑粒度不过大；优先把 <code>good-first-issue</code> 铺开；文档先行降低贡献门槛</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="111-windows-打包与文件关联tauriconfjson-节选" class="h-2"><a class="anchor" href="#111-windows-打包与文件关联tauriconfjson-节选" aria-label="本节链接">#</a>11. 附：关键配置文件示例</h2>
+<h3 id="112-版式令牌md-tokenslayoutts-节选" class="h-3"><a class="anchor" href="#112-版式令牌md-tokenslayoutts-节选" aria-label="本节链接">#</a>11.1 Windows 打包与文件关联（<code>tauri.conf.json</code> 节选）</h3>
+<div class="code-block has-lang"><span class="code-lang">json</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"productName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MarkdownBuddy"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"identifier"</span><span class="p">:</span><span class="w"> </span><span class="s2">"com.markdownbuddy.app"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"bundle"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"nsis"</span><span class="p">,</span><span class="w"> </span><span class="s2">"msi"</span><span class="p">,</span><span class="w"> </span><span class="s2">"dmg"</span><span class="p">,</span><span class="w"> </span><span class="s2">"deb"</span><span class="p">,</span><span class="w"> </span><span class="s2">"rpm"</span><span class="p">,</span><span class="w"> </span><span class="s2">"appimage"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"windows"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"webviewInstallMode"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"downloadBootstrapper"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"nsis"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"installMode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"currentUser"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"languages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"SimpChinese"</span><span class="p">,</span><span class="w"> </span><span class="s2">"English"</span><span class="p">]</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"allowDowngrades"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"fileAssociations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">"ext"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"md"</span><span class="p">,</span><span class="w"> </span><span class="s2">"markdown"</span><span class="p">],</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Markdown Document"</span><span class="p">,</span><span class="w"> </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Editor"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"createUpdaterArtifacts"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<blockquote class="quote"><p><code>webviewInstallMode: downloadBootstrapper</code> = 仅在检测到 WebView2 缺失时才下载安装，不把运行时打进包体（打进会多约 150MB）。
+<code>installMode: currentUser</code> = 不弹 UAC。</p>
+</blockquote>
+<h3 id="112-版式令牌md-tokenslayoutts-节选-1" class="h-3"><a class="anchor" href="#112-版式令牌md-tokenslayoutts-节选-1" aria-label="本节链接">#</a>11.2 版式令牌（<code>md-tokens/layout.ts</code> 节选）</h3>
+<div class="code-block has-lang"><span class="code-lang">ts</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">layoutTokens</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">technical</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="s2">"--font-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"var(--font-sans)"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--fs-base"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1rem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--lh-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1.75"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--measure"</span><span class="o">:</span><span class="w"> </span><span class="s2">"46rem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--sp-paragraph"</span><span class="o">:</span><span class="w"> </span><span class="s2">"0.9em"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">paper</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="s2">"--font-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"var(--font-serif)"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--fs-base"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1rem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--lh-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1.8"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--measure"</span><span class="o">:</span><span class="w"> </span><span class="s2">"38rem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--sp-paragraph"</span><span class="o">:</span><span class="w"> </span><span class="s2">"0em"</span><span class="p">,</span><span class="w">   </span><span class="c1">// 段首缩进代替段距</span>
+<span class="w">    </span><span class="s2">"--text-indent"</span><span class="o">:</span><span class="w"> </span><span class="s2">"2em"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kd">const</span><span class="p">;</span>
+</code></pre></div>
+<hr />
+<div class="callout callout-tip"><div class="callout-label">提示</div><blockquote><p>💡 <strong>本方案的一句话总结</strong>：用<strong>最保守的文件处理</strong>守住&quot;永不弄坏用户文件&quot;这条底线，
+用<strong>最激进的渲染架构</strong>（块注册表 + 视口虚拟化 + Worker 隔离）撑起&quot;排版精美&quot;这个天花板，
+用<strong>最清晰的开源治理</strong>让这件事能长期做下去。</p>
+</blockquote>
+<p><em>文档版本 v1.0 · 2026-09-11 · 基于 Tauri 2 / CodeMirror 6 / Typst 的可行性核验</em></p>
+
+    </article>
+  </main>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var SANS = getComputedStyle(document.body).fontFamily;
+
+  /* 主题：跟随系统 + 手动覆盖 + 本地记忆 */
+  var saved = null;
+  try { saved = localStorage.getItem('mbb-theme'); } catch (e) {}
+  var prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+  root.setAttribute('data-theme', saved || (prefersLight ? 'light' : 'dark'));
+
+  document.getElementById('btn-theme').addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('mbb-theme', next); } catch (e) {}
+  });
+
+  /* 字号调节：写进 CSS 变量，比例全站联动 */
+  var scale = 1;
+  try { scale = parseFloat(localStorage.getItem('mbb-scale')) || 1; } catch (e) {}
+  function applyScale() {
+    root.style.setProperty('--fs-base', (1 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-sm', (0.875 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-xs', (0.75 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h4', (1.25 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h3', (1.5 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h2', (1.8 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h1', (2.2 * scale).toFixed(3) + 'rem');
+    try { localStorage.setItem('mbb-scale', scale); } catch (e) {}
+  }
+  applyScale();
+  document.getElementById('btn-font-inc').addEventListener('click', function () {
+    scale = Math.min(1.6, scale + 0.08); applyScale();
+  });
+  document.getElementById('btn-font-dec').addEventListener('click', function () {
+    scale = Math.max(0.8, scale - 0.08); applyScale();
+  });
+  document.getElementById('btn-top').addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* 阅读进度 */
+  var bar = document.getElementById('progress');
+  function onScroll() {
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = (h > 0 ? Math.min(100, (window.scrollY / h) * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* 目录滚动高亮（scroll spy）*/
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc-link'));
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('data-target')] = a; });
+  var heads = Array.prototype.slice.call(
+    document.querySelectorAll('.page h2, .page h3, .page h4')
+  );
+
+  if ('IntersectionObserver' in window && heads.length) {
+    var visible = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { visible[en.target.id] = en.isIntersecting; });
+      for (var i = 0; i < heads.length; i++) {
+        var id = heads[i].id;
+        if (visible[id]) {
+          links.forEach(function (a) { a.classList.remove('active'); });
+          if (byId[id]) {
+            byId[id].classList.add('active');
+            var r = byId[id].getBoundingClientRect();
+            if (r.top < 60 || r.bottom > window.innerHeight - 40) {
+              byId[id].scrollIntoView({ block: 'nearest' });
+            }
+          }
+          break;
+        }
+      }
+    }, { rootMargin: '0px 0px -75% 0px', threshold: 0 });
+    heads.forEach(function (h) { io.observe(h); });
+  }
+
+  /* 复制代码 */
+  document.querySelectorAll('.code-block').forEach(function (box) {
+    var btn = box.querySelector('.code-copy');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var code = box.querySelector('code').innerText;
+      var done = function () {
+        var old = btn.textContent;
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = old; }, 1200);
+      };
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(code).then(done, done);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = code; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta); done();
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

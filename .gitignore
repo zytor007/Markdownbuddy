@@ -1,0 +1,44 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+
+# Node / pnpm
+node_modules/
+.pnpm-store/
+*.tsbuildinfo
+dist/
+coverage/
+apps/desktop/dist/
+
+# Rust / Tauri
+target/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+
+# Local build output from the docs renderer
+docs/*.tmp.html
+
+# Secrets — never commit signing material
+*.p12
+*.pfx
+*.key
+!packaging/**/*.key
+.env
+.env.local
+
+# Test and benchmark artifacts
+tests/roundtrip/**/actual/
+tests/perf/results/
+
+# 助手的工作数据（会话记忆、验证截图、临时产物）。
+# 这个仓库是要公开的，个人工作笔记不该跟着进去。
+.workbuddy/

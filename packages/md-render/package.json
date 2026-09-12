@@ -1,0 +1,20 @@
+{
+  "name": "@markdownbuddy/md-render",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MarkdownBuddy 静态渲染器：markdown-it token → 平台无关的渲染树",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test src/*.test.ts",
+    "check": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "markdown-it": "15.0.2"
+  }
+}

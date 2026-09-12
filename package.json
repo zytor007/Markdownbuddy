@@ -1,0 +1,27 @@
+{
+  "name": "markdownbuddy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "tokens": "pnpm --filter @markdownbuddy/md-tokens run build",
+    "check": "pnpm -r --if-present run check",
+    "test": "pnpm -r --if-present run test",
+    "test:tools": "node --test tools/*.test.mjs",
+    "build:desktop": "pnpm --filter @markdownbuddy/desktop run build",
+    "licenses:js": "node tools/check-js-licenses.mjs",
+    "licenses:rs": "cargo deny check",
+    "test:rs": "cargo test --workspace",
+    "lint:rs": "cargo clippy --workspace --all-targets -- -D warnings",
+    "fmt:rs": "cargo fmt --all --check"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.6",
+    "typescript": "5.9.3"
+  }
+}

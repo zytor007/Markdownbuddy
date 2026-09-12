@@ -1,0 +1,41 @@
+[package]
+name = "markdownbuddy-desktop"
+description = "MarkdownBuddy 桌面外壳：Tauri 窗口 + 文件层 IPC"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish = false
+
+[lib]
+# Tauri 2 的标准三段式：staticlib / cdylib 给移动端与宿主链接用，rlib 给测试用。
+name = "markdownbuddy_desktop"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+md-fs.workspace = true
+
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+tauri.workspace = true
+# 原生文件选择框。M0 的"打开文件"如果没有它，就只能靠命令行参数和拖拽，
+# 对桌面应用来说这不成立。
+tauri-plugin-dialog.workspace = true
+# 外链交给系统浏览器。见 workspace Cargo.toml 里的说明。
+tauri-plugin-opener.workspace = true
+
+[dev-dependencies]
+# 复用 md-fs 的临时目录实现，而不是在应用里再抄一份。
+# 只在跑测试时打开这个 feature，产品构建里不会有它。
+md-fs = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+#
+# 版本清单。CI 在每次发版时写入新的 PackageVersion，
+# 并把整个目录复制到 .../MarkdownBuddy/<version>/ 下再提 PR。
+PackageIdentifier: MarkdownBuddy.MarkdownBuddy
+PackageVersion: 0.1.0
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: 1.10.0

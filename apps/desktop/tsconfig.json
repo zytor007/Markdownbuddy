@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    // 浏览器侧要 `vite/client`（`import.meta.env` 的类型）；
+    // `vite.config.ts` 要 `node`。一个 tsconfig 覆盖两者，省掉
+    // tsconfig.node.json 那一套只在模板里存在的分层。
+    "types": ["node", "vite/client"]
+  },
+  "include": ["src", "vite.config.ts"]
+}
