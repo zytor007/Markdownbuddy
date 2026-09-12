@@ -6,15 +6,20 @@ DOM 上的薄适配层。
 ## 四层结构
 
 ```text
-slug.ts     锚点生成（保留汉字，重名自动编号）
-node.ts     渲染树的数据结构（纯数据，可序列化）
-render.ts   markdown-it token → 渲染树        ← 核心，零 DOM 依赖
-html.ts     渲染树 → HTML 字符串               ← 与 cmark 逐字节对齐
-mount.ts    渲染树 → 真实 DOM                 ← 唯一的平台适配层
+slug.ts         锚点生成（保留汉字，重名自动编号）
+node.ts         渲染树的数据结构（纯数据，可序列化）
+render.ts       markdown-it token → 渲染树        ← 核心，零 DOM 依赖
+html.ts         渲染树 → HTML 字符串               ← 与 cmark 逐字节对齐
+mount.ts        渲染树 → 真实 DOM                 ← 唯一的平台适配层
+spec-compare.ts 两份规范语料共用的对拍管道（只在测试里用）
 ```
 
 `html.ts` 不是"顺手加的一个导出"，它同时承担两件事：导出 HTML 的能力，
 以及**让正确性可以被验证** —— 有了它才能拿 CommonMark 官方 spec 做精确比对。
+
+`spec-compare.ts` 存在的唯一理由是**别让两张剥离名单各自漂移**：CommonMark 与
+GFM 两个门禁做的是同一件事，剥离逻辑写两份的话，一边为了让自己绿而加了一条，
+另一边并不知道。共用一份，任何放宽都同时作用在两个门禁上。
 
 ## 为什么不直接产出 DOM 或 React 元素
 
@@ -55,45 +60,98 @@ for (const heading of headings) {
 * **无实体转义层**：走 `mount.ts` 时文本经 `createTextNode` 结构化建节点，转义层
   根本不存在，也就不存在"忘了转义"的 bug。走 `html.ts` 拼字符串时才需要转义，
   那边由一个统一的 `escapeHtml` 负责。
-* **核心不碰 DOM**：`slug` / `node` / `render` / `html` 不引用任何 DOM 或框架 API。
-* **CommonMark 一致性**：580 个官方用例精确通过（见下）。
+* **核心不碰 DOM**：`slug` / `node` / `render` / `html` / `spec-compare` 不引用任何
+  DOM 或框架 API。
+* **两份规范一致性**：CommonMark 0.31.2 与 GFM 0.29 的官方用例精确通过（见下）。
+  两条门禁各自抓住过对方抓不到的缺陷。
 
-## CommonMark 一致性
+## 一致性门禁
+
+两份语料，同一个做法：拿官方用例做**精确字符串比对**，**中间没有规范化器**。
 
 ```bash
-node --test src/spec.test.ts
+node --test src/spec.test.ts       # CommonMark 0.31.2 · 652 用例
+node --test src/spec-gfm.test.ts   # GFM 0.29 · 672 用例
 ```
 
-拿 CommonMark 0.31.2 的官方 652 个用例做精确字符串比对。**中间没有规范化器** ——
 `html.ts` 的输出刻意对齐 cmark（换行位置、`<br />` 写法、正文里的 `"` 也转义），
 所以可以直接 `assert.equal`。这一点是刻意的：HTML 测试常见的"忽略空白与属性顺序"
 的规范化器，会随着每次"先让它绿"的妥协越变越宽，最后什么都测不出来。
 
-652 个用例分成三块：
+### CommonMark 0.31.2
 
 | 分类 | 数量 | 说明 |
 |---|---|---|
 | 精确通过 | **580** | 严格 profile（`linkify: false`、`headingIds: false`）下逐字节一致 |
 | 跳过 | 72 | expected 依赖**原始 HTML 直通**，而 M0 明确不做（`html: false`）。判据是"换一个 `html: true` 的引擎 parse 一遍，看是否产出 `html_block`/`html_inline`"，不是猜 |
-| 偏离 | 4 | 全部由 `linkify: true` 引起，逐个列出并双向断言 |
+| 偏离 | 4 | 全部由 `linkify: true` 引起（`#602` `#608` `#611` `#612`），逐个列出并双向断言 |
 
-**偏离账本**（`spec.test.ts` 里的 `LINKIFY_DIVERGENCE`）是双向的：多一个要查原因，
-少一个要从名单里删掉。单向断言会让"已经改好的用例"永远留在名单里，名单就成了一句
-假话。
+### GFM 0.29
 
-语料是 vendored 的（`spec/commonmark-0.31.2.json`），不是测试时下载 ——
-正确性门禁不该依赖网络。刷新与校验：
+| 分类 | 数量 | 说明 |
+|---|---|---|
+| 精确通过 | **586** | 裸用例走严格 profile；`autolink` 后缀的 11 条额外打开裸域名识别 |
+| 跳过 | 72 | 同 CommonMark —— 原始 HTML 直通（含 `tagfilter` 那 1 条） |
+| 账本 | 14 | 三类，见下 |
+| | **672** | 其中带扩展后缀的 24 条（`table` 8 · `autolink` 11 · `strikethrough` 2 · `disabled` 2 · `tagfilter` 1） |
+
+**为什么要留两份语料**：GFM 的 648 个裸用例就是 CommonMark 的核心部分，看起来完全
+重叠 —— 但 GFM 门禁上线时**立刻抓到 3 个 CommonMark 一个都没覆盖到的真缺陷**：
+
+```text
+"```\naaa"   围栏一直延伸到文件末尾、文件末尾没有换行。
+             cmark 保证代码块内容以 \n 结尾，我们短了一个。
+```
+
+另外两处保真问题：删除线输出 `<s>` 而非 cmark-gfm / GitHub 的 `<del>`；表格对齐被
+翻译成 `data-align` 后**在比较里被整体丢弃**，等于从来没测过对齐（现在改成把
+`data-align` 翻译回规范的 `align`，比剥掉更严）。结论：**"核心部分重叠"不等于
+"语料可以只留一份"**。
+
+**账本三类，全部逐条双向断言**（多一个要查原因，少一个要销账）：
+
+| 类别 | 条数 | 说明 |
+|---|---|---|
+| GFM 语料自身过时 | 9 | `#398 #426 #434 #435 #436 #473 #474 #475 #477`。这批输入的期望与 CommonMark 0.29（GFM 0.29 的母规范）和 0.31.2 **都**冲突：两版母规范期望的都是嵌套的 `<strong><strong>`，spec.txt 写的却是单层 —— 它连自己紧邻的正文（"strong emphasis within strong emphasis is possible"）都自相矛盾。有一条测试拿 CommonMark 语料交叉验证这件事，别让这句话只剩注释 |
+| 任务列表未实现 | 2 | `#279 #280`。不在 M0 范围，markdown-it 连 token 都不产。记在账上，别让"没做"看起来像"做对了" |
+| `linkify-it` 启发式差异 | 3 | `#625 #626 #630`。第三方 `linkify-it` 与 cmark-gfm 的 autolink 扩展在括号配平、实体结尾、邮箱局部三处不一致。不在我们的代码里，也不值得为三个边角自研 autolink 匹配器 |
+
+### 语料怎么来的
+
+两份都是 vendored 的（提交进仓库），不是测试时下载 —— 正确性门禁不该依赖网络。
 
 ```bash
-node tools/fetch-spec.mjs --check     # CI 里跑，锁定 sha256
-node tools/fetch-spec.mjs --update    # 换语料（改完记得同步 spec.test.ts 的计数）
+pnpm spec:check         # CommonMark：锁定下载到的原始字节 sha256
+pnpm spec:gfm:check     # GFM：锁定转换产物的 sha256
+pnpm spec:update        # 换 CommonMark 语料（改完同步 spec.test.ts 的计数）
+pnpm spec:gfm:update    # 换 GFM 语料（改完同步 spec-gfm.test.ts 的计数与账本）
 ```
+
+**两者锁的东西不同，因为出错的地方不同**：CommonMark 官方直接提供 `spec.json`，
+拿回来原样存盘即可，出错点只在"下载"；GFM 官方**只发 `spec.txt`**，JSON 是我们
+自己转的，出错点在"转换"。锁产物等于把"转换器某天被改坏"也一起挡住。
+
+⚠️ GFM 的围栏有**六种后缀**，不是一种：
+
+```text
+…… example              648 个   全部 GFM 扩展都开
+…… example table          8 个   只开 table
+…… example autolink      11 个   只开 autolink
+…… example disabled       2 个   任务列表
+…… example strikethrough  2 个
+…… example tagfilter      1 个
+```
+
+第一版提取器只认裸 `example`，静默得到 648 —— 而 648 看起来完全正常。所以数量
+守卫写的是**精确等于 672**，"少于 600 就报错"那种模糊守卫接不住精确的漏法。
+后缀也不只是元数据：`example disabled` 的期望输出建立在"任务列表是任务列表"之上，
+拿全开的引擎去渲染必然对不上 —— 丢掉后缀等于丢掉了比较的前提。
 
 ## M0 的能力边界
 
 已覆盖：标题 · 段落 · 有序/无序列表（嵌套、紧凑与松散）· 引用 · 链接 · 图片 ·
-分割线 · 行内代码 · 强调 · 删除线 · 围栏代码块（纯文本）· 表格（朴素语义表格）·
-GFM autolink（裸 URL）。
+分割线 · 行内代码 · 强调 · 删除线（`<del>`）· 围栏代码块（纯文本）· 表格（朴素
+语义表格）· GFM autolink（含裸域名 `www.example.com`）。
 
 **两处刻意的"保底"而非"成品"**：
 
@@ -104,14 +162,16 @@ GFM autolink（裸 URL）。
 
 **刻意不做**：原始 HTML 不渲染（引擎以 `html: false` 构造，标签作为可见文本出现）。
 这是 M0 的安全选择 —— 没有 HTML 解析器就没有 XSS 面。将来要做，也应该是显式开关
-加白名单清洗，而不是默认行为。
+加白名单清洗，而不是默认行为。GFM 的**任务列表**与 **tagfilter** 同属"不做"，
+已在账本上明确记账。
 
 ## 测试
 
 ```bash
-node --test src/*.test.ts     # 45 个用例，不需要 jsdom
+node --test src/*.test.ts     # 52 个用例，不需要 jsdom
 pnpm run check                # tsc --noEmit
 ```
 
-其中 5 个是一致性门禁（含 652 个 spec 用例逐条比对），10 个直接对着渲染树钉
-序列化器的契约（转义、属性顺序、空元素写法、块级换行）。
+分布：`render.test.ts` 31 · `html.test.ts` 10 · `spec.test.ts` 5（含 652 个 spec
+用例逐条比对）· `spec-gfm.test.ts` 6（含 672 个）。`html.test.ts` 直接对着渲染树钉
+序列化器的契约（转义顺序、属性顺序、空元素写法、块级换行）。

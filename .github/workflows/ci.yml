@@ -127,8 +127,14 @@ jobs:
       # spec 语料是**另一类输入**：它不被任何脚本改写，但会被"有人顺手格式化了一下
       # JSON"毁掉 —— 而重排过的 JSON 测试**照样能跑**，只是比较的基准换了。
       # 和往返语料被改行尾是同一类问题：不报错，门禁却废了。所以先锁哈希。
-      - name: CommonMark spec corpus is intact
-        run: node tools/fetch-spec.mjs --check
+      #
+      # 两份都锁：CommonMark 锁的是**下载到的原始字节**，GFM 锁的是**转换产物** ——
+      # 后者的出错点在"转换"而不在"下载"（官方只发 spec.txt，JSON 是我们自己转的），
+      # 锁产物才能把"转换器某天被改坏"一起挡住。两条都不需要网络。
+      - name: Spec corpora are intact (CommonMark + GFM)
+        run: |
+          node tools/fetch-spec.mjs --check
+          node tools/gen-gfm-spec.mjs --check
 
       # 先跑 44 项规范检查，不过就**不生成产物**。
       # 所以这一步同时是"生成"和门禁，不需要再单独写一条校验命令。

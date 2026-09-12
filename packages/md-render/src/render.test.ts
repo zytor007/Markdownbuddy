@@ -194,7 +194,10 @@ test('行内：强调、行内代码、删除线', () => {
   assert.equal(count(nodes, 'strong'), 1);
   assert.equal(count(nodes, 'em'), 1);
   assert.equal(count(nodes, 'code'), 1);
-  assert.equal(count(nodes, 's'), 1);
+  // `<del>` 而非 `<s>`：cmark-gfm 与 GitHub 的删除线输出就是 `<del>`，
+  // 而且语义上也更准（`~~x~~` 是"被删除"不是"不再准确"）。
+  assert.equal(count(nodes, 'del'), 1);
+  assert.equal(count(nodes, 's'), 0, '裸 `<s>` 是旧写法，别再退回去');
 });
 
 test('围栏代码块：语言写进 class，内容原样保留', () => {
@@ -219,6 +222,19 @@ test('代码块里的 Markdown 记号不被解析', () => {
 
   assert.equal(count(nodes, 'h1'), 0);
   assert.match(flattenText(nodes), /# 这是代码，不是标题/);
+});
+
+test('代码块内容总是以换行结尾，源码没换行也补上', () => {
+  // cmark 保证代码块字面量以换行结束。markdown-it 只在真读到那一行换行时
+  // 才带上它，于是"围栏延伸到文件末尾、文件末尾没有换行"这个形态会短一个 `\n`。
+  // CommonMark 语料里没有这种用例，是被 GFM 语料抓出来的（#97 / #107 / #109）。
+  assert.equal(flattenText(render('```\naaa')), 'aaa\n');
+  assert.equal(flattenText(render('```\naaa\n    ```')), 'aaa\n    ```\n');
+  assert.equal(flattenText(render('~~~~~~\naaa\n~~~ ~~')), 'aaa\n~~~ ~~\n');
+
+  // 反例：空内容**不补**。`"```\n```\n"` 的期望输出是 `<pre><code></code></pre>`，
+  // 补了会凭空多一个换行。
+  assert.equal(flattenText(render('```\n```\n')), '');
 });
 
 test('表格：渲染成语义表格，对齐从 style 换成 data-align', () => {

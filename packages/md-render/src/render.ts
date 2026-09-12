@@ -108,6 +108,15 @@ function engineFor(linkify: boolean): MarkdownItInstance {
     typographer: false,
     breaks: false,
   });
+
+  // markdown-it 把 `fuzzyLink` 显式关着（`new LinkifyIt()` 之后又 `set({fuzzyLink:false})`），
+  // 所以默认只认带协议的 URL 和邮箱，**不认裸域名** `www.example.com`。
+  // 而 GFM 的 autolink 扩展要认它（spec「Autolinks (extension)」11 个用例里 8 个在测裸域名）。
+  // 打开它才是"阅读器该有的样子"：一个不认裸链接的阅读器是反直觉的。
+  if (linkify) {
+    created.linkify.set({ fuzzyLink: true });
+  }
+
   engines.set(linkify, created);
   return created;
 }
@@ -144,7 +153,12 @@ const CONTAINERS: Readonly<Record<string, string>> = {
 const INLINE_CONTAINERS: Readonly<Record<string, string>> = {
   strong_open: 'strong',
   em_open: 'em',
-  s_open: 's',
+  // 删除线用 `<del>` 而不是 `<s>`。两者都能让浏览器画出横线，语义却不同：
+  // `<s>` 是"不再准确"，`<del>` 是"被删除"。Markdown 的 `~~x~~` 表达的是后者，
+  // 而 cmark-gfm 与 GitHub 输出的也正是 `<del>`（spec「Strikethrough (extension)」
+  // 的期望输出写死了它）。用 `<s>` 会同时偏离语义和字节。markdown-it 的 token
+  // 名沿用了 `<s>`，这里换掉的是标签，不是 token 名。
+  s_open: 'del',
   link_open: 'a',
 };
 
@@ -458,8 +472,30 @@ function renderCode(token: Token): ElementNode {
   }
 
   return element('pre', { 'data-block': 'code' }, [
-    element('code', attrs, [text(token.content)]),
+    element('code', attrs, [text(codeLiteral(token.content))]),
   ]);
+}
+
+/**
+ * 补齐代码块字面量的**结尾换行**。
+ *
+ * cmark 保证代码块的内容总是以换行结束 —— 源码没有也能补上。markdown-it 只在
+ * 真的读到那一行换行时才带上它，于是**源码不以换行结尾**时内容就短了一个 `\n`：
+ *
+ * ```text
+ * "```\naaa"        → cmark `<pre><code>aaa\n</code></pre>`
+ *                     直接取 content 会得到 `<pre><code>aaa</code></pre>`
+ * ```
+ *
+ * 这个形态在 CommonMark 语料里一个都没有（那批用例的 markdown 全都以换行结尾），
+ * 所以它躲过了 CommonMark 门禁，是被 GFM 语料抓出来的（#97 / #107 / #109）。
+ * 三处都是"围栏一路延伸到文件末尾、而文件末尾没有换行"。
+ *
+ * **空内容不补**：`"```\n```\n"` 的期望输出是 `<pre><code></code></pre>`，
+ * 补了会多一个换行。
+ */
+function codeLiteral(content: string): string {
+  return content !== '' && !content.endsWith('\n') ? `${content}\n` : content;
 }
 
 /**
