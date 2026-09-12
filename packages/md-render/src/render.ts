@@ -51,6 +51,22 @@ export interface RenderOptions {
    * 关掉它的场景是"只想要纯排版、不要锚点"（例如嵌到别的页面里）。
    */
   readonly headingIds?: boolean;
+
+  /**
+   * 是否把裸 URL / 裸邮箱自动变成链接（GFM 的 autolink 扩展）。默认 `true`。
+   *
+   * 关掉它得到的是**严格 CommonMark 语义**：`https://example.com` 就是一段普通
+   * 文字。两个场景需要它：
+   *
+   * * **对拍**。`spec.test.ts` 的基准跑法就是关掉它 —— 否则 spec 里 4 个用例
+   *   会因为这条扩展而失配，而"失配原因是 linkify"就只能写在注释里当断言，
+   *   没人验证得了。开关一开，那句话变成可执行的。
+   * * **保真导出**。把文档交给别的 Markdown 工具链时，擅自把裸 URL 变成链接
+   *   会改变文档语义（源码真源原则）。
+   *
+   * 阅读视图当然是开着 —— 一个不认裸链接的阅读器是反直觉的。
+   */
+  readonly linkify?: boolean;
 }
 
 /** 一次渲染的结果。 */
@@ -62,26 +78,47 @@ export interface RenderedDocument {
 }
 
 /**
- * 引擎实例。模块级只建一次。
+ * 引擎实例。按 `linkify` 取值的不同各建一个，模块级缓存。
  *
- * `markdown-it` 的规则表在构造时装配，`parse()` 本身不改变引擎状态（可变部分
- * 都在 `env` 参数里）。每渲染一次就重建引擎会白付一遍规则装配的成本，
- * 而首屏预算是 300ms（§6.3），这笔钱不值得花。
+ * `linkify` 是 markdown-it 的**构造选项**（规则表在构造时装配），不是 `parse()`
+ * 的参数，所以两种取值必须各有一个实例 —— 每次渲染重建引擎会白付一遍规则装配
+ * 的成本，而首屏预算是 300ms（§6.3），这笔钱不值得花。
  *
- * 选项逐条都有理由：
+ * 其余选项逐条都有理由，两种取值共用：
  *
  * * `html: false` —— 不解析原始 HTML（见文件头）
- * * `linkify: true` —— 裸 URL 自动变链接，属于 GFM 的 autolink 扩展
+ * * `linkify` —— 见 `RenderOptions.linkify`
  * * `typographer: false` —— 不做引号/破折号的艺术化替换。Markdown 是纯文本
  *   真源，阅读视图擅自把 `--` 变成 `—` 会让"我看到的"和"我写的"不一致
  * * `breaks: false` —— 单个换行仍是软换行（CommonMark 行为），不擅自升级成 `<br>`
  */
-const engine = new MarkdownIt({
-  html: false,
-  linkify: true,
-  typographer: false,
-  breaks: false,
-});
+type MarkdownItInstance = InstanceType<typeof MarkdownIt>;
+
+const engines = new Map<boolean, MarkdownItInstance>();
+
+function engineFor(linkify: boolean): MarkdownItInstance {
+  const cached = engines.get(linkify);
+  if (cached) {
+    return cached;
+  }
+
+  const created = new MarkdownIt({
+    html: false,
+    linkify,
+    typographer: false,
+    breaks: false,
+  });
+  engines.set(linkify, created);
+  return created;
+}
+
+/**
+ * markdown-it 的工具集。这里只用到 `unescapeAll`：反转义 + 解实体。
+ *
+ * 从实例上取而不是直接 import `markdown-it/lib/common/utils` —— 后者是内部
+ * 路径，跨小版本可能搬家；`md.utils` 是公开挂在实例上的。
+ */
+const { unescapeAll } = engineFor(true).utils;
 
 /**
  * 容器型 token → 标签名。
@@ -199,16 +236,56 @@ function skip(index: number): Step {
   return { nodes: [], next: index + 1 };
 }
 
+/**
+ * 图片 alt 的文本：把行内子节点压成**纯文本**。
+ *
+ * 为什么不能直接用 `token.content`：那是 alt 的**源码原文**。`![foo *bar*]` 的
+ * `content` 是 `foo *bar*`，而 alt 应该是 `foo bar` —— 标记必须被剥掉。
+ * CommonMark 对这一点有明确要求，spec 里 7 个用例在测它（#573–#589）。
+ *
+ * 规则照抄 cmark 的"plain 模式"：只有文本（含行内代码的文本）进入结果，
+ * 换行类节点变成一个空格，其余元素**不产出自己的标签、但子节点继续参与**。
+ * 所以嵌套图片取它自己的 alt。
+ */
+function altText(nodes: readonly RenderNode[]): string {
+  let out = '';
+
+  for (const node of nodes) {
+    if (node.kind === 'text') {
+      // 树里的裸 `\n` 只可能来自软换行（markdown-it 不为它单开节点），
+      // 而 cmark 在 plain 模式下把换行一律写成空格。
+      out += node.text.replaceAll('\n', ' ');
+      continue;
+    }
+
+    if (node.tag === 'img') {
+      // 我们的 img 节点没有子节点（`element('img', attrs, [])`），
+      // 所以嵌套图片的文本只能从它自己的 alt 上取。
+      out += node.attrs.alt ?? '';
+      continue;
+    }
+
+    if (node.tag === 'br') {
+      out += ' ';
+      continue;
+    }
+
+    out += altText(node.children);
+  }
+
+  return out;
+}
+
 /** 渲染一张图片。 */
 function renderImage(token: Token, context: Context): ElementNode {
   const source = attr(token, 'src') ?? '';
   const resolve = context.options.resolveImage;
   const src = resolve ? resolve(source) : source;
 
-  // markdown-it 把 alt 文本放在 `content` 里，`attrs.alt` 反而永远是空串
-  // （默认渲染器会把 children 渲染成文本再填回去）。这里直接取 `content`，
-  // 少绕一圈。
-  const alt = token.content;
+  // alt 走"渲染行内子节点 → 压成纯文本"，而不是取 `token.content`。
+  // 见 altText 的注释：`content` 是源码原文，标记还在里面。
+  const children = token.children ?? [];
+  const alt = altText(renderInline(children, context, 0, children.length));
 
   const attrs: Record<string, string> = { src, alt };
 
@@ -366,7 +443,14 @@ function renderHeading(
 /** 渲染 fence / code_block 为纯文本代码块。 */
 function renderCode(token: Token): ElementNode {
   // info string 的形式是 ```js extra info，语言取第一个词。
-  const language = token.info.trim().split(/\s+/)[0] ?? '';
+  //
+  // **必须 `unescapeAll`**：info string 是源码原文，反斜杠转义和实体都还没解开。
+  // 不处理的话 ```foo\+bar 会得到 `language-foo\+bar`，```f&ouml;&ouml; 会得到
+  // `language-f&amp;ouml;&amp;ouml;` —— 而且后者错得更难查：实体先被我们
+  // 当成普通字符转义，再进 class，链路里没有任何一步会报错。
+  // （spec #24、#34 就是这两条。）
+  const raw = token.info.trim().split(/\s+/)[0] ?? '';
+  const language = raw ? unescapeAll(raw) : '';
   const attrs: Record<string, string> = {};
   if (language) {
     attrs.class = `language-${language}`;
@@ -493,7 +577,7 @@ export function renderDocument(
     options,
   };
 
-  const tokens = engine.parse(markdown, {});
+  const tokens = engineFor(options.linkify !== false).parse(markdown, {});
 
   const nodes: RenderNode[] = [];
   let index = 0;

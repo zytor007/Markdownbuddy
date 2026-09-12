@@ -124,6 +124,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # spec 语料是**另一类输入**：它不被任何脚本改写，但会被"有人顺手格式化了一下
+      # JSON"毁掉 —— 而重排过的 JSON 测试**照样能跑**，只是比较的基准换了。
+      # 和往返语料被改行尾是同一类问题：不报错，门禁却废了。所以先锁哈希。
+      - name: CommonMark spec corpus is intact
+        run: node tools/fetch-spec.mjs --check
+
       # 先跑 44 项规范检查，不过就**不生成产物**。
       # 所以这一步同时是"生成"和门禁，不需要再单独写一条校验命令。
       - name: Validate and generate tokens

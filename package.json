@@ -13,6 +13,8 @@
     "check": "pnpm -r --if-present run check",
     "test": "pnpm -r --if-present run test",
     "test:tools": "node --test tools/*.test.mjs",
+    "spec:check": "node tools/fetch-spec.mjs --check",
+    "spec:update": "node tools/fetch-spec.mjs --update",
     "build:desktop": "pnpm --filter @markdownbuddy/desktop run build",
     "licenses:js": "node tools/check-js-licenses.mjs",
     "licenses:rs": "cargo deny check",
