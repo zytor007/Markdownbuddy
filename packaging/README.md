@@ -35,13 +35,15 @@ macOS 与 Windows 的安全拦截**都不是在"程序运行"时触发的，而�
 
 ```
 packaging/
-├── install.sh                 macOS / Linux 一行命令安装（通道 B）
-├── uninstall.sh               对应的卸载脚本
+├── install.sh                    macOS / Linux 一行命令安装（通道 B）
+├── uninstall.sh                  对应的卸载脚本
+├── check-adhoc-signature.sh      签名判据（release.yml 调用，见 §3 规则 2）
 ├── tests/
-│   ├── install_sh.test.sh     install.sh 的替身式测试（43 条断言）
-│   └── uninstall_sh.test.sh   uninstall.sh 的测试（19 条断言）
+│   ├── install_sh.test.sh                 install.sh 的替身式测试（43 条断言）
+│   ├── uninstall_sh.test.sh               uninstall.sh 的测试（19 条断言）
+│   └── check_adhoc_signature.test.sh      签名判据的测试（15 条断言）
 ├── scoop/
-│   └── markdownbuddy.json     Scoop manifest（通道 A）
+│   └── markdownbuddy.json        Scoop manifest（通道 A）
 └── winget/
     └── manifests/m/MarkdownBuddy/MarkdownBuddy/<version>/
         ├── MarkdownBuddy.MarkdownBuddy.yaml              version
@@ -54,12 +56,20 @@ packaging/
 ```bash
 sh packaging/tests/install_sh.test.sh
 sh packaging/tests/uninstall_sh.test.sh
+sh packaging/tests/check_adhoc_signature.test.sh
 ```
 
 它们不 mock 业务逻辑：sha256 用系统真工具算、tar 真解压、文件系统是真的，只把
 `curl`（换成读本地夹具目录）和 `codesign`（换成按用例报告签名形态）两个**外部命令**
-放在 PATH 前面顶掉。CI 在 ubuntu 和 macos 两个 runner 上各跑一遍，因为安装路径本身
-分叉（macOS 是 `.app` 包，Linux 是 AppImage + `.desktop`）。
+放在 PATH 前面顶掉。
+
+`check-adhoc-signature.sh` 单独抽成文件，是因为它此前位于 `release.yml` 的
+`run:` 块里 —— **只在发版时执行过，而没有任何人能在本地跑它**。判定规则只在
+一个可执行、可测试的地方存在，与 `install.sh` 里内嵌的那份是同一套判据
+（`install.sh` 必须自包含，无法共享代码，所以那一份由 `install_sh.test.sh` 单独钉住）。
+
+CI 在 ubuntu 和 macos 两个 runner 上各跑一遍，因为安装路径本身分叉
+（macOS 是 `.app` 包，Linux 是 AppImage + `.desktop`）。
 
 `scoop/markdownbuddy.json` 的内容需要**复制到桶仓库**（约定期为 `markdownbuddy/homebrew-tap` 的 `bucket/` 目录下），Scoop 客户端只认桶仓库里的那份。
 
@@ -89,7 +99,8 @@ ASP: Security policy would not allow process
 进程被 `SIGKILL`，**没有控制台输出、没有堆栈**，极难排查。所以 CI 里固定做两件事：
 
 1. `codesign --force --deep --sign - MarkdownBuddy.app`
-2. 读回签名并断言它**不是** linker-signed（见下面那条，别改成只看 `Signature=adhoc`）
+2. 跑 `sh packaging/check-adhoc-signature.sh <app>`，断言它**不是** linker-signed
+   （见下面那条，别改成只看 `Signature=adhoc`）
 
 **顺序也很重要**：先签名、再打包。反过来会让 `.tar.gz` 里留下过期签名。
 
@@ -108,8 +119,10 @@ CodeDirectory v=... flags=0x20002(adhoc,linker-signed)  ← System Policy 会杀
 `flags=` 那一行里没有 `linker-signed`。**
 
 这条错误曾经同时存在于 `install.sh` 和 `release.yml` 两处 —— 也就是说，流水线会
-"验证通过"一个它自己文档里写明会被 SIGKILL 的包。两处现已修正，并由
-`tests/install_sh.test.sh` 的 `linker` 用例钉住（改回旧写法该用例立刻变红）。
+"验证通过"一个它自己文档里写明会被 SIGKILL 的包。两处现已修正：`release.yml` 改为
+调用 `check-adhoc-signature.sh`，`install.sh` 因必须自包含而保留内嵌版本。
+两份都由测试钉住（`check_adhoc_signature.test.sh` 的 `linker` 用例、
+`install_sh.test.sh` 的 `linker` 用例），改回旧写法立刻变红。
 
 ### 规则 3：每版必须发 `SHA256SUMS`
 
@@ -210,7 +223,7 @@ Homebrew 5.0.0 公告明确：**从 2026-09-01 起，所有过不了 Gatekeeper 
 
 ## 7. 首次发布前的验证清单
 
-- [x] `shellcheck -s sh -S warning packaging/*.sh` 通过，且 `tests/` 下两个套件全绿
+- [x] `shellcheck -s sh -S warning packaging/*.sh` 通过，且 `tests/` 下三个套件全绿
       —— 已自动化：CI 的 `packaging` job（ubuntu + macos 双平台）
 - [ ] 在一台**从未装过本应用**的干净 macOS 上跑 `install.sh`，双击能直接打开、无"已损坏"
       （**必须是 macOS 15 或更新**：linker-signed 只在 15+ 被 System Policy 拒绝，

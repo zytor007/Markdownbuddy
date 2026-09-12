@@ -264,6 +264,7 @@ jobs:
         run: |
           sh packaging/tests/install_sh.test.sh
           sh packaging/tests/uninstall_sh.test.sh
+          sh packaging/tests/check_adhoc_signature.test.sh
 
   # ---------------------------------------------------------------------------
   # 5. 桌面外壳（Rust 侧，三平台）
