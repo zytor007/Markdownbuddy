@@ -19,7 +19,7 @@
  * 下面每个公式的注释都写明了它忽略了什么，方便 M2 拿到实测数据后决定要不要补。
  */
 
-import { blockTag, blockText, visualWidth } from './block.ts';
+import { blockTag, blockText, lineCount, visualWidth } from './block.ts';
 import { flattenText, type RenderNode, isElement } from './node.ts';
 import { FALLBACK_BLOCK_NAME, type BlockPlugin } from './registry.ts';
 
@@ -131,8 +131,9 @@ export function makeBuiltinPlugins(
       match: (block) => blockTag(block) === 'pre' && attrIs(block, 'data-block', 'code'),
       estimateHeight: (block) => {
         // 忽略：软换行（长行在窄容器里折行）。代码块通常横向滚动，不折行。
-        const content = codeContent(block.node);
-        const lines = Math.max(1, content.replace(/\n$/, '').split('\n').length);
+        // 行数走 `lineCount` 这个单一真源 —— 折叠判定（T2）用的是同一个函数，
+        // 否则"估算说 31 行、折叠说 30 行"，阈值两侧的行为会不一致。
+        const lines = lineCount(codeContent(block.node));
         return lines * metrics.codeLineHeight + metrics.codePadding;
       },
     },

@@ -11,11 +11,16 @@
  * block.ts    渲染树 → 块（顶层节点 + 身份）
  * registry.ts 块插件注册表（判定 / 估算 / 调度）← 纯数据
  * blocks.ts   内置块插件表（估算公式在这）      ← 纯数据
+ * code/       T2 代码块契约层                  ← 纯数据
+ *   language.ts         围栏 info → 规范语言 id（未知语言保留原文）
+ *   fold.ts             折叠账本（阈值 / 可见+隐藏=总数）
+ *   highlight.ts        tokenizer 契约 + 逐字符覆盖校验 |
+ *   worker-protocol.ts  Worker 协议 + 100% 降级客户端  |
  * mount.ts    渲染树 → DOM                     ← 唯一的平台适配层
  * ```
  *
- * 核心（`slug` / `node` / `render` / `html` / `block` / `registry` / `blocks`）不引用
- * 任何 DOM 或框架 API，因此能在裸 Node 里直接测试、能原样跨 Worker 边界传递。
+ * 核心（`slug` / `node` / `render` / `html` / `block` / `registry` / `blocks` / `code/*`）
+ * 不引用任何 DOM 或框架 API，因此能在裸 Node 里直接测试、能原样跨 Worker 边界传递。
  * 桌面端只用到 `mount.ts` 这一句适配，React 前端再用它包一个容器组件。
  *
  * `html.ts` 除了"导出 HTML"之外还有个作用：有了它才能拿 CommonMark 官方 spec
@@ -43,7 +48,7 @@ export { renderHtml, serializeHtml } from './html.ts';
 export { slugify, Slugger } from './slug.ts';
 export type { Heading } from './slug.ts';
 
-export { blockTag, blockText, isElementBlock, splitBlocks, visualWidth } from './block.ts';
+export { blockTag, blockText, isElementBlock, lineCount, splitBlocks, visualWidth } from './block.ts';
 export type { Block } from './block.ts';
 
 export {
@@ -57,5 +62,43 @@ export type { BlockHandle, BlockMountContext, BlockPlugin, BlockRegistry } from 
 
 export { BUILTIN_PLUGINS, DEFAULT_BLOCK_METRICS, makeBuiltinPlugins } from './blocks.ts';
 export type { BlockMetrics } from './blocks.ts';
+
+// ── T2 · 代码块（纯数据部分） ────────────────────────────────────────────
+export {
+  canonicalLanguages,
+  isKnownLanguage,
+  LANGUAGE_ALIASES,
+  normalizeLanguage,
+  PLAIN_TEXT,
+} from './code/language.ts';
+
+export { copyText, FOLD_THRESHOLD, foldPlan, foldPlanFor } from './code/fold.ts';
+export type { FoldPlan } from './code/fold.ts';
+
+export {
+  checkCoverage,
+  createHighlightRegistry,
+  HighlightRegistryError,
+  plainResult,
+  plainTokens,
+} from './code/highlight.ts';
+export type {
+  CodeToken,
+  CoverageCheck,
+  HighlightRegistry,
+  HighlightResult,
+  Tokenizer,
+} from './code/highlight.ts';
+
+export { createHighlightClient, respondToHighlight } from './code/worker-protocol.ts';
+export type {
+  HighlightClient,
+  HighlightClientOptions,
+  HighlightError,
+  HighlightOk,
+  HighlightRequest,
+  HighlightResponse,
+  HighlightTransport,
+} from './code/worker-protocol.ts';
 
 export { createNode, renderInto } from './mount.ts';
