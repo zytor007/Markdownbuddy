@@ -38,8 +38,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -253,7 +252,28 @@ export function main(argv = process.argv.slice(2)) {
   return 0;
 }
 
+/**
+ * 本文件是被 `node` 直接执行的，还是被 `import` 的。
+ *
+ * `argv[1]` 必须过 `realpathSync`：经符号链接执行时它是链接路径（`node_modules/.bin`
+ * 里全是符号链接，`pnpm link` 也是），而 Node 解析主入口时给出的 `import.meta.url`
+ * **已经是真实路径**。不归一化它就会判不相等 → 门禁**静默空转并退出 0**。
+ * 与两道语料门禁里的 `invokedDirectly()` 保持同一写法（右侧的 `realpathSync`
+ * 是双保险、不是必需 —— 突变验证时删掉它不会红）。
+ */
+function invokedDirectly() {
+  const entry = process.argv[1];
+  if (entry === undefined) return false;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
 // 只有被直接执行时才跑主流程；被 import 时（测试）不要有副作用。
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exit(main());
+// 用 `process.exitCode` 而不是 `process.exit()`：后者在 stdout 被管道接住时
+// **会截断还没刷出去的输出**，而 CI 正是管道。
+if (invokedDirectly()) {
+  process.exitCode = main();
 }

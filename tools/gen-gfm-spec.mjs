@@ -300,8 +300,9 @@ async function update() {
  * 不加这道判断的话，`import` 它会立刻跑下面的 CLI 分支、遇到未知参数就 `exit 2`
  * —— 于是这个文件的核心逻辑一条都测不了。
  *
- * 两边都做 `realpathSync`：`process.argv[1]` 可能是相对路径，而
- * `import.meta.url` 经过符号链接时也可能是另一个写法（pnpm 的 store 就是符号链接）。
+ * `process.argv[1]` 必须过 `realpathSync`：经符号链接执行时它是链接路径
+ * （`node_modules/.bin` 与 pnpm 的 store 都是符号链接），而 Node 给出的
+ * `import.meta.url` 已经是**真实路径**。（右侧再归一化是双保险、不是必需。）
  * 判据失败会**静默什么都不做并退出 0** —— 所以单测里有一条专门跑真 CLI 的用例，
  * 保证这个判断没有把门禁变成空转。
  */

@@ -192,8 +192,10 @@ export function writeCorpus(text, { path = SPEC_PATH, expectedSha256 = EXPECTED_
 /**
  * 本文件是被 `node` 直接执行的，还是被 `import` 的。
  *
- * 判错会让门禁**静默空转并退出 0** —— 最纯粹的假绿，所以两边都要 `realpathSync`
- * （`argv[1]` 可能是相对路径，`import.meta.url` 可能过符号链接）。
+ * 判错会让门禁**静默空转并退出 0** —— 最纯粹的假绿，所以 `argv[1]` 必须过
+ * `realpathSync`：经符号链接执行时它是链接路径，而 Node 解析主入口时给出的
+ * `import.meta.url` **已经是真实路径**。（实测确认：只归一化 `argv[1]` 一侧就够，
+ * 右侧再归一化是双保险、不是必需 —— 突变验证时删掉右侧不会红。）
  */
 export function invokedDirectly() {
   const entry = process.argv[1];

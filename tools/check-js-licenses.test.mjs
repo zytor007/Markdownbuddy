@@ -16,10 +16,12 @@
  */
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { ALLOWED, collectLicenses, main, parse, satisfies, tokenize } from './check-js-licenses.mjs';
 
@@ -164,4 +166,82 @@ test('端到端：清单文件不存在时返回 2（区别于"检查不通过"�
   } finally {
     console.error = error;
   }
+});
+
+// ── 真 CLI：那道"是不是被直接运行"的闸门 ─────────────────────────────────────
+
+/**
+ * 跑一次真子进程。
+ *
+ * 必须走 `fileURLToPath`，不能用 `URL.pathname`：仓库路径里有非 ASCII 字符
+ * （`2026无限玩家`），`.pathname` 给出的会是百分号转义过的路径，子进程找不到
+ * 文件、退出 1 —— 而"红"的原因是测试自己拼错了路径，非常容易误判成被测代码
+ * 有问题。实测踩过。
+ */
+function cli(...args) {
+  const script = fileURLToPath(new URL('check-js-licenses.mjs', import.meta.url));
+  return spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
+}
+
+test('真 CLI：清单全部允许时退出 0，并把包数打出来', () => {
+  const file = reportWith({ MIT: packageEntry('a-b-c') });
+
+  const result = cli(file);
+
+  assert.equal(result.status, 0, `stderr: ${result.stderr}`);
+  // 断言输出而不仅是退出码：空转的门禁退出码也是 0。
+  assert.match(result.stdout, /生产依赖共 1 个/);
+});
+
+test('真 CLI：出现不允许的许可证时退出 1', () => {
+  const file = reportWith({ 'GPL-3.0-only': packageEntry('gpl-dep') });
+
+  const result = cli(file);
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /gpl-dep@1\.0\.0/);
+});
+
+test('真 CLI：清单读不到时退出 2（没法检查 ≠ 产物不合格）', () => {
+  const result = cli(join(tmpdir(), 'mb-绝对不存在的清单.json'));
+
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /无法取得依赖清单/);
+});
+
+test('被 import 时不触发 CLI（子进程实证）', () => {
+  // 只断言某个函数的返回值没用：那个判断坏成恒真时，`import` 会立刻跑主流程
+  // 并把许可证报告打到 stdout 上，而进程内的断言照样全绿。所以开一个子进程，
+  // 让"import 一下"这件事自己说话。
+  const script = fileURLToPath(new URL('check-js-licenses.mjs', import.meta.url));
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `import(${JSON.stringify(script)}).then(() => process.stdout.write('IMPORTED'));`,
+    ],
+    { encoding: 'utf8' },
+  );
+
+  assert.equal(result.status, 0, `stderr: ${result.stderr}`);
+  assert.equal(result.stderr, '');
+  assert.equal(result.stdout, 'IMPORTED');
+});
+
+test('经符号链接执行时，闸门仍然认得出"被直接运行"', () => {
+  // 这一条守的是"`argv[1]` 必须过 realpathSync"：走符号链接时它是链接路径，
+  // 而 Node 给出的 `import.meta.url` 是链接**指向的真实路径**，不归一化就会判
+  // 不相等 → 闸门静默空转、门禁退出 0、什么都没检查。真实场景：`node_modules/.bin`
+  // 里的可执行文件全是符号链接，`npm link` / `pnpm link` 也是。
+  const real = fileURLToPath(new URL('check-js-licenses.mjs', import.meta.url));
+  const link = join(mkdtempSync(join(tmpdir(), 'mb-cli-link-')), 'linked-check.mjs');
+  symlinkSync(real, link);
+  const file = reportWith({ MIT: packageEntry('a-b-c') });
+
+  const result = spawnSync(process.execPath, [link, file], { encoding: 'utf8' });
+
+  assert.equal(result.status, 0, `stderr: ${result.stderr}`);
+  // 空转与真跑的区别就在这行输出上 —— 只断言退出码的话，空转也是 0。
+  assert.match(result.stdout, /生产依赖共 1 个/);
 });
