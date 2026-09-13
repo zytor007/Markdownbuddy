@@ -307,6 +307,14 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   setProgress(ratio) {
+    // 只认有限数。`Math.max(0, NaN)` 仍然是 NaN —— 它会一路传到状态栏显示成
+    // "NaN%"，还会被写进会话。越界值照旧夹到 0–1，但"压根不是个数"整个忽略：
+    // 给 NaN 找一个边界值是无意义的，那只是让它看起来像真的。
+    // （Rust 侧 `apply_view_update` 对非有限值做同样的选择。）
+    if (!Number.isFinite(ratio)) {
+      return;
+    }
+
     // 只在真的变了的时候写 store：滚动事件每秒触发几十次，无脑 set 会让
     // 整棵树反复重渲染。
     const next = Math.min(1, Math.max(0, ratio));

@@ -508,6 +508,20 @@ test('进度被夹在 0–1', () => {
   assert.equal(useAppStore.getState().progress, 1);
 });
 
+test('非有限的进度被忽略，而不是变成 NaN%', () => {
+  reset();
+  useAppStore.getState().setProgress(0.4);
+
+  // `Math.min(1, Math.max(0, NaN))` 是 NaN —— 无脑夹取会把它放进状态里，
+  // 然后状态栏显示 "NaN%"，会话里也留下一个假的位置。
+  useAppStore.getState().setProgress(Number.NaN);
+  assert.equal(useAppStore.getState().progress, 0.4, 'NaN 不该覆盖已有的进度');
+
+  // 无穷大也一样：夹到 1 会编出一个"读到底了"的假象，不如不收。
+  useAppStore.getState().setProgress(Number.POSITIVE_INFINITY);
+  assert.equal(useAppStore.getState().progress, 0.4);
+});
+
 test('重复设置同一个章节不产生新的状态对象', () => {
   reset();
 
