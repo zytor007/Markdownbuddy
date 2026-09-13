@@ -590,7 +590,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#23-被外部挡住列出解除条件不假装完成" data-target="23-被外部挡住列出解除条件不假装完成">2.3 被外部挡住（列出解除条件，不假装完成）</a>
 <a class="toc-link lvl-1" href="#3-分批计划" data-target="3-分批计划">3. 分批计划</a>
 <a class="toc-link lvl-2" href="#t0-m0-收尾-已完成" data-target="t0-m0-收尾-已完成">T0 · M0 收尾 ✅ 已完成</a>
-<a class="toc-link lvl-2" href="#t1-m1-a-渲染架构块组件注册表42" data-target="t1-m1-a-渲染架构块组件注册表42">T1 · M1-a 渲染架构：块组件注册表（§4.2）</a>
+<a class="toc-link lvl-2" href="#t1-m1-a-渲染架构块组件注册表42-已完成" data-target="t1-m1-a-渲染架构块组件注册表42-已完成">T1 · M1-a 渲染架构：块组件注册表（§4.2） ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t2-m1-b-代码块" data-target="t2-m1-b-代码块">T2 · M1-b 代码块</a>
 <a class="toc-link lvl-2" href="#t3-m1-c-表格-l0" data-target="t3-m1-c-表格-l0">T3 · M1-c 表格 L0</a>
 <a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块" data-target="t4-m1-d-公式与其余块">T4 · M1-d 公式与其余块</a>
@@ -607,7 +607,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>3,462</b> 字 · 约 <b>9</b> 分钟<br>
+      <b>4,383</b> 字 · 约 <b>11</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -638,8 +638,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><strong>M1</strong> 表格 · 代码 · 公式</td>
-<td>⚪ 未开始</td>
-<td>例外：macOS ad-hoc 签名链路已提前落地</td>
+<td>🟡 <strong>进行中</strong></td>
+<td>a 渲染架构地基（块组件注册表）已完成（§3 T1）；b 代码块 / c 表格 / d 公式待做。例外：macOS ad-hoc 签名链路已提前落地</td>
 </tr>
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
@@ -690,8 +690,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树</td>
-<td class="num">58</td>
-<td>CommonMark 652 + GFM 672 全量一致</td>
+<td class="num">109</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表纯数据（DOM 哨兵守着）</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
@@ -720,7 +720,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 182 / 工具 112 / 性能 13 / 分发 77 断言</strong>。</p>
+<p>合计 <strong>Rust 120 / 前端 233 / 工具 112 / 性能 13 / 分发 77 断言</strong>。</p>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
 <li><strong>测试框架用 <code>node --test</code>，不用 Vitest / jsdom。</strong> §6.1 那张表已过时。
@@ -871,12 +871,60 @@ T9 的表格原地编辑依赖 T3；T10 依赖 T3；T11 的表格导出依赖 T3
 <li><code>unittest discover</code> 在 <code>*.test.py</code> 命名下跑 0 个测试且返回 0 → 换显式枚举</li>
 <li>清单声明了 <code>eol</code> 却无人核对 → 补断言，堵住&quot;CRLF 语料悄悄变成 LF&quot;这类缺口</li>
 </ul>
-<h3 id="t1-m1-a-渲染架构块组件注册表42" class="h-3"><a class="anchor" href="#t1-m1-a-渲染架构块组件注册表42" aria-label="本节链接">#</a>T1 · M1-a 渲染架构：块组件注册表（§4.2）</h3>
+<h3 id="t1-m1-a-渲染架构块组件注册表42-已完成" class="h-3"><a class="anchor" href="#t1-m1-a-渲染架构块组件注册表42-已完成" aria-label="本节链接">#</a>T1 · M1-a 渲染架构：块组件注册表（§4.2） ✅ 已完成</h3>
 <p>产出：<code>BlockPlugin</code> 注册表（<code>name</code> / <code>priority</code> / <code>match</code> / <code>isHeavy</code> / <code>estimateHeight</code> / <code>mount</code>）</p>
 <ul>
 <li><code>BlockHandle</code>（<code>update</code> / <code>destroy</code>），把现有内置块迁进注册表。
 <strong>验收</strong>：优先级冲突有确定解；<code>estimateHeight</code> 对段落 / 代码 / 图表的估算有断言；
 未匹配块有明确兜底。<strong>纯数据部分不得碰 DOM。</strong></li>
+</ul>
+<p><strong>产出</strong>：<code>block.ts</code>（切块 + 可见宽度折算）· <code>registry.ts</code>（注册表）· <code>blocks.ts</code>（内置插件表）
+· 三个测试文件（48 条）· <code>index.ts</code> 导出。</p>
+<p><strong>与 §4.2 的一处已记录偏离</strong>：<code>mount</code> 改为<strong>可选</strong>。§4.2 画成必填，但那样内置插件表
+就没法与 DOM 解耦，与&quot;纯数据部分不碰 DOM&quot;的验收直接冲突。约定：没有 mounter 的插件合法，
+<code>registry.mount()</code> 给一条<strong>点名</strong>的错误，各块的 DOM 渲染按里程碑补（T2 代码 / T3 表格 / T4 公式）。</p>
+<p><strong>三条判据都落在&quot;静默出错&quot;上</strong></p>
+<ul>
+<li><strong>优先级冲突有确定解</strong>：同优先级按 <code>name</code> 字典序升序，不靠 import 顺序。用三段式比较而非减法
+（<code>Number.MAX_VALUE - 1 === Number.MAX_VALUE</code>，减法在极值上丢精度）。</li>
+<li><strong>未匹配块有强制兜底</strong>：兜底是注册时<strong>必须恰好一条</strong>的插件（名字固定），不是隐式默认值 ——
+&quot;漏一块&quot;等于页面上少一块内容。</li>
+<li><strong>估算出口保证有限正数</strong>：<code>undefined</code> / 非有限 / 负数统一落默认高度，<code>0</code> 抬到最小高度。
+<code>NaN</code> 会一路污染 Fenwick 高度索引（与 <code>f64::clamp</code> 那次同类）。</li>
+</ul>
+<p><strong>DOM 纯度是可执行的判据，不是注释</strong>：<code>registry.test.ts</code> 把 <code>globalThis.document</code> / <code>window</code>
+换成<strong>抛异常的取值器</strong>，再把注册表全部公开 API 走一遍。谁在 <code>resolve()</code> / <code>estimateHeight()</code>
+里顺手读一下 DOM，那条用例当场炸。断言的是<strong>错误类型</strong>（<code>BlockRegistryError</code>），
+否则读 DOM 抛出的那句会被误判成&quot;如预期抛了&quot;。</p>
+<p><strong>登记表与真实渲染输出对齐</strong>：<code>blocks.test.ts</code> 把 <code>render.ts</code> 今天会产出的每个块级标签
+逐个列出，任何一个没被认领就点名报错。<strong>写这条时撞到一个事实并留了记录</strong>：
+<code>render.ts</code> 以 <strong><code>html: false</code></strong> 构造引擎（M0 的安全选择），markdown-it 因此不产出
+<code>html_block</code> token —— <code>div[data-raw-html]</code> 分支<strong>今天不可达</strong>，写进 Markdown 的 <code>&lt;div&gt;</code>
+会作为<strong>可见文本</strong>出现在段落里（实测 <code>kindsFor('&lt;div&gt;…&lt;/div&gt;') === ['paragraph']</code>）。
+<code>raw-html</code> 与 <code>chart</code> 因此都&quot;契约先落、生产者后到&quot;，各配一条手造块断言。</p>
+<p><strong>突变验证 34 处</strong>：捕获 <strong>29</strong> · 等价 <strong>5</strong> · 逃逸 <strong>0</strong>。当场抓出 3 条没牙的断言并补测试：</p>
+<ul>
+<li><strong>空表格</strong>：删掉表格估算的 <code>Math.max(1, rows)</code> 后测试全绿 —— 没人测过 0 行的表。
+补测后 <code>estimateHeight</code> 从 5px 修正为应有的 29px。</li>
+<li><strong>裸 <code>pre</code></strong>：把代码块判定从 <code>pre &amp;&amp; data-block=&quot;code&quot;</code> 放宽成整个 <code>pre</code> 也全绿 ——
+今天每个 <code>pre</code> 都带 <code>data-block=&quot;code&quot;</code>，两条判定在真实输出上恰好等价，是<strong>未来退化点</strong>
+（M2 的 Mermaid / 图表宿主也会是 <code>pre</code>）。补一条&quot;裸 pre 不许被 code 抢走&quot;。</li>
+<li><strong>优先级分组无断言</strong>：原来只测自造插件的排序，把内置 <code>code</code> 的 60 改成 30 无人会红。
+补一条把三档分组（60 结构块 / 50 容器 / 40 段落）与&quot;段落必须排最后、兜底必须最低&quot;钉住。</li>
+</ul>
+<p><strong>5 处等价变换已确认为真等价</strong>（不算逃逸，逐条写明理由）</p>
+<ul>
+<li>删 <code>estimate === undefined</code> 分支 → <code>Number.isFinite(undefined) === false</code>，守卫照旧命中</li>
+<li>删 <code>found.length !== 1</code> → 重名检查先跑，<code>found.length &gt; 1</code> 走不到</li>
+<li>删 <code>first === undefined</code> → <code>found.length !== 1</code> 已把 0 条那半罩住</li>
+<li><code>isHeavy</code> 用 truthy → <code>Boolean(undefined) === false === (undefined === true)</code></li>
+<li>兜底 <code>match</code> 恒假 → <code>resolve</code> 仍显式回退到它</li>
+</ul>
+<p><strong>验收</strong>（全部通过）</p>
+<ul>
+<li><code>pnpm --filter @markdownbuddy/md-render run check</code> 干净 · 包内 109 测试全绿</li>
+<li><code>cargo test --workspace</code> 全绿 · <code>pnpm test</code>（md-tokens 30 + md-render 109 + desktop TS 94）全绿</li>
+<li>突变验证：捕获 29 / 等价 5 / 逃逸 0</li>
 </ul>
 <h3 id="t2-m1-b-代码块" class="h-3"><a class="anchor" href="#t2-m1-b-代码块" aria-label="本节链接">#</a>T2 · M1-b 代码块</h3>
 <p>Prism 高亮（Worker 优先 + 主线程降级）· 语言标签 · 复制 · &gt;30 行折叠。
