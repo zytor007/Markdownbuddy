@@ -178,10 +178,22 @@ def build_lines(rows: list[tuple[str, str]], *, encoding: str = "utf-8", bom: by
 
 
 def long_line(index: int, width: int = 4000) -> str:
-    """造一条没有自然断点的超长行。"""
+    """造一条**长度恰为 `width`**、没有自然断点的超长行。
+
+    ⚠️ `filler` 必须**先重复够长再切片**。此前写的是
+    `filler[: width - len(head)]`，而 `filler` 自己只有 216 字符 ——
+    切片被它卡住，于是声明 4000 的行实际只有 222 字符，
+    "超长行（压测）"这个场景**静默地不存在**。
+    而 CI 的"重新生成 + git diff"抓不住它：重新生成会产出同样的 222 字符，
+    diff 干净、门禁全绿 —— 那道门禁只能证明"语料忠于生成器"，
+    证明不了"生成器忠于自己的声明"。用例见 `gen-roundtrip-corpus.test.py`。
+    """
     head = f"第 {index} 段："
-    filler = "这是一段很长的中文内容用来撑满一行并测试换行与滚动行为" * 8
-    return head + filler[: width - len(head)]
+    unit = "这是一段很长的中文内容用来撑满一行并测试换行与滚动行为"
+    if width <= len(head):
+        raise ValueError(f"width={width} 装不下前缀「{head}」（{len(head)} 字符）")
+    filler = (unit * ((width - len(head)) // len(unit) + 1))[: width - len(head)]
+    return head + filler
 
 
 def cases() -> list[tuple[str, bytes, dict[str, object]]]:
@@ -351,13 +363,24 @@ def cases() -> list[tuple[str, bytes, dict[str, object]]]:
     ]
 
 
-def main() -> int:
-    CORPUS_DIR.mkdir(parents=True, exist_ok=True)
-    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+def main(corpus_dir: Path | None = None, manifest: Path | None = None) -> int:
+    """生成全部语料与清单，返回进程退出码。
+
+    `corpus_dir` / `manifest` 可注入，默认就是仓库里的位置。有这个缝不是
+    为了好看：没有它，测试只能去 monkeypatch 模块全局量（而且还得绕过下面
+    那句 `relative_to` —— 它一度让"指向仓库外"直接抛 `ValueError`）。
+    测试要能把产物写进临时目录，否则它就得去写仓库里的真语料，
+    一旦真有漂移，测试会顺手把漂移"修好"从而掩盖它。
+    """
+    corpus_dir = CORPUS_DIR if corpus_dir is None else corpus_dir
+    manifest = MANIFEST if manifest is None else manifest
+
+    corpus_dir.mkdir(parents=True, exist_ok=True)
+    manifest.parent.mkdir(parents=True, exist_ok=True)
 
     # 先清掉旧产物，免得改了文件名之后仓库里留着孤儿文件，
     # 而清单已经不认识它们了（那会让测试静默少覆盖一批场景）。
-    for stale in CORPUS_DIR.glob("*"):
+    for stale in corpus_dir.glob("*"):
         if stale.is_file():
             stale.unlink()
 
@@ -369,12 +392,16 @@ def main() -> int:
             raise SystemExit(f"语料名重复：{name}（后面的会覆盖前面的）")
         seen.add(name)
 
-        (CORPUS_DIR / name).write_bytes(data)
+        (corpus_dir / name).write_bytes(data)
+        # ⚠️ `**expectation` 在 `name` / `bytes` **之后**展开：清单条目里的
+        # 这两个字段由这里算出来，绝不是从 expectation 里带进来的。
+        # expectation 一旦混进同名字段就会**静默覆盖**真实文件名与字节数 ——
+        # 用例 `test_清单条目的键不许撞上由主流程计算的两个字段` 焊住这一点。
         entries.append({"name": name, "bytes": len(data), **expectation})
 
     entries.sort(key=lambda entry: str(entry["name"]))
 
-    MANIFEST.write_text(
+    manifest.write_text(
         json.dumps(
             {
                 "_comment": "由 tools/gen-roundtrip-corpus.py 生成，请勿手改。",
@@ -387,7 +414,13 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    print(f"生成 {len(entries)} 份语料 → {CORPUS_DIR.relative_to(REPO_ROOT)}")
+    if corpus_dir.is_relative_to(REPO_ROOT):
+        shown: Path | str = corpus_dir.relative_to(REPO_ROOT)
+    else:
+        # 这是**成功路径**上的一句日志。产物写到仓库外是完全合法的
+        # （测试就会这么做），不许因为路径不在仓库里就崩在 `relative_to` 上。
+        shown = corpus_dir
+    print(f"生成 {len(entries)} 份语料 → {shown}")
     for entry in entries:
         print(f"  {entry['name']:<26} {entry['bytes']:>8} B  {entry['encoding'] or '(探测)'}")
     return 0

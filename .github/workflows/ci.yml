@@ -89,6 +89,22 @@ jobs:
             exit 1
           fi
 
+      # 上面那道门禁与这一步是**互补**的，少任何一边都会漏：
+      #
+      #   上面（重跑 + git diff）：语料**忠于生成器** —— 防漂移。
+      #   这里（生成器自己的测试）：生成器**忠于自己的声明** —— 防"声明归声明"。
+      #
+      # 后者是前者**够不着**的。写这些测试时就抓到一个活的例子：
+      # `long_line(index, width=4000)` 声明造 4000 字符的超长行，实际只有 222
+      # （`filler` 自己只有 216 字符，切片被卡住）。于是"超长行（压测）"这个场景
+      # **静默地不存在**，而重跑生成的还是同样的 222 字符 —— diff 干净、门禁全绿。
+      #
+      # 同时跑 `run-tests.py` 自己的测试：它也有一道门禁的职责，
+      # 而它的失败模式恰好是"一个测试都没跑却报通过"（`unittest discover`
+      # 在这套命名下就是这样，实测退出码 0）。
+      - name: Corpus generator tests
+        run: python3 tools/run-tests.py
+
       - name: Byte-level round-trip tests
         run: cargo test -p md-fs
 
@@ -152,6 +168,21 @@ jobs:
       - name: Frontend tests
         run: pnpm test
 
+      # 性能基线。M0 验收里的"1MB / 2 万行首屏 < 300ms"**唯一能自动化的一部分**
+      # 就是这里：裸 Node 里量解析 + 建树。浏览器里的样式计算 / 布局 / 绘制
+      # 必须在真机的渲染进程里量，本文件不声称覆盖了那半（见 `parse.bench.mjs` 头注）。
+      #
+      # 它**刻意不因为 runner 忙就随机红**：300ms 那个真实预算只打印、只判定、
+      # 不抛错（随机红的门禁最后会被绕过）。会抛错的是两条机器无关/大余量的断言 ——
+      #   * 缩放比：输入翻倍，耗时不许超过 3 倍（线性 ~2，二次 ~4）
+      #   * 回归天花板：2000ms，本机 p50 约 125ms，20 倍余量
+      # 另外它还核对渲染树结构（标题数 / 各块标签数 / 末尾标记），
+      # 专门挡"被测函数哪天变成空实现或提前返回，耗时变得漂亮极了"这种失效。
+      - name: Perf baseline (parse + build tree)
+        run: |
+          pnpm test:perf
+          pnpm perf
+
       # JS 侧依赖许可证 —— 红线门禁第 5 条的后半截（前半截在 licenses job）。
       #
       # 放在这个 job 里而不是单开一个：它只需要 node + pnpm，而这里已经装好了。
@@ -164,8 +195,13 @@ jobs:
       #
       # 工具脚本的测试刻意不属于任何 workspace 包（它们不是产品代码），
       # 所以不会被 `pnpm test` 收进去，必须显式跑。
-      - name: Tool script tests
-        run: pnpm test:tools
+      #
+      # 这里只跑 **JS 那半**。`tools/` 下的 Python 测试（语料生成器 + 测试运行器自身）
+      # 归 file-layer job —— 它们是纯 Python、不需要 node，而且它们守的东西
+      # （往返语料）就是 file-layer 的主题。在那边跑，出错的提示离原因更近，
+      # 也不会两个 job 各跑一遍。本地跑 `pnpm test:tools` 仍然是两半都跑。
+      - name: Tool script tests (JS)
+        run: pnpm test:tools:js
 
       # 类型检查**不能**替代真正的打包：模块解析（tokens CSS 子路径、workspace 链接）、
       # CSS 处理、以及 Vite 的 target 降级都只在打包时才会暴露。
