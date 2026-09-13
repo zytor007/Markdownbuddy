@@ -1,0 +1,411 @@
+/**
+ * `ipc/index.ts` 的测试 —— 界面与 Rust 外壳之间唯一的接缝。
+ *
+ * ## 为什么这一层值得单独测
+ *
+ * 这里有三段逻辑，写法看起来都对，但**错了都不会报错**，只会在用户面前出洋相：
+ *
+ * 1. **`toError` 要收下三种形状的 rejection。** Rust 返回的是结构化对象而不是
+ *    字符串，天真实现 `String(error)` 得到 `[object Object]` —— 这句话会原样
+ *    显示在错误横幅上。
+ * 2. **`assetUrl` 里有一段只为 Windows 写的路径处理**（剥掉盘符前那个斜杠，
+ *    否则 asset 协议会去找一个叫 `C:` 的目录）。Windows 是本项目的首要平台，
+ *    而这段代码此前**一次都没被执行过**。
+ * 3. **命令名与参数名是逐字契约。** Tauri 在参数名对不上时只会说"缺少参数"，
+ *    不会说哪个参数。所以键名必须被钉住。
+ *
+ * ## 不需要 jsdom
+ *
+ * `@tauri-apps/api/core` 只在**调用时**读 `window.__TAURI_INTERNALS__`，
+ * 模块顶层不碰 `window`。所以给 `globalThis.window` 装一个手写替身就够了 ——
+ * 被测代码一行都不改，也拿不到"这是测试"的信号。
+ */
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import {
+  assetUrl,
+  isTauri,
+  MARKDOWN_EXTENSIONS,
+  MarkdownBuddyError,
+  openDocument,
+  pickDocument,
+  pickSaveTarget,
+  sessionSaveView,
+  toError,
+} from './index.ts';
+
+// ---------------------------------------------------------------------------
+// 替身
+// ---------------------------------------------------------------------------
+
+/** `window.__TAURI_INTERNALS__` 的替身：记录调用，不碰真实 WebView。 */
+class FakeInternals {
+  /** 每次 `convertFileSrc` 收到的**路径**（不是最终 URL）。 */
+  readonly converted: string[] = [];
+  readonly invocations: { command: string; args: unknown }[] = [];
+  /** `invoke` 的返回值，按命令名决定。 */
+  reply: (command: string, args: unknown) => unknown = () => null;
+  /** 置为 true 时 `convertFileSrc` 抛错，用来走 assetUrl 的兜底分支。 */
+  failConvert = false;
+
+  convertFileSrc(path: string, protocol = 'asset'): string {
+    if (this.failConvert) {
+      throw new Error('asset protocol unavailable');
+    }
+    this.converted.push(path);
+    return `${protocol}://localhost/${encodeURIComponent(path)}`;
+  }
+
+  invoke(command: string, args: unknown): Promise<unknown> {
+    this.invocations.push({ command, args });
+    return Promise.resolve(this.reply(command, args));
+  }
+}
+
+function installTauri(): FakeInternals {
+  const internals = new FakeInternals();
+  Reflect.set(globalThis, 'window', { __TAURI_INTERNALS__: internals });
+  return internals;
+}
+
+function uninstallTauri(): void {
+  Reflect.deleteProperty(globalThis, 'window');
+}
+
+// ---------------------------------------------------------------------------
+// isTauri —— 决定"能不能访问文件系统"
+// ---------------------------------------------------------------------------
+
+test('裸浏览器（pnpm dev 的预览）里 isTauri 为 false', () => {
+  uninstallTauri();
+  assert.equal(isTauri(), false);
+});
+
+test('有 __TAURI_INTERNALS__ 就是 true —— 判据不能靠别的推测', () => {
+  installTauri();
+  assert.equal(isTauri(), true);
+  uninstallTauri();
+});
+
+test('浏览器预览里 window 在、但没有内部对象 —— 这仍然是"不在 Tauri 里"', async () => {
+  // 这条才是 isTauri 存在的理由。`pnpm dev` 在真浏览器里跑的时候 window 一直都在，
+  // 缺的只是 `__TAURI_INTERNALS__`。判据写成"window 存在不存在"会把它当成桌面应用，
+  // 然后界面就永远卡在加载态 —— 而下面那个测试（完全没有 window）根本区分不出这两种
+  // 实现：Node 里 window 不存在，两个写法都返回 false。
+  Reflect.set(globalThis, 'window', {
+    localStorage: { getItem: () => null, setItem: () => undefined },
+  });
+
+  assert.equal(isTauri(), false);
+
+  await assert.rejects(
+    () => openDocument('/tmp/a.md'),
+    (reason: unknown) => {
+      assert.ok(reason instanceof MarkdownBuddyError);
+      assert.equal(reason.code, 'not_running_in_tauri');
+      return true;
+    },
+  );
+
+  uninstallTauri();
+});
+
+test('不在 Tauri 里时给出明确报错，而不是让界面卡在加载态', async () => {
+  uninstallTauri();
+
+  await assert.rejects(
+    () => openDocument('/tmp/a.md'),
+    (reason: unknown) => {
+      assert.ok(reason instanceof MarkdownBuddyError, '应该是类型化异常');
+      assert.equal(reason.code, 'not_running_in_tauri');
+      // 光说"失败了"没用，得告诉人怎么才能跑起来。
+      assert.match(reason.message, /pnpm tauri dev/);
+      return true;
+    },
+  );
+});
+
+// ---------------------------------------------------------------------------
+// toError —— 别让用户看到 "[object Object]"
+// ---------------------------------------------------------------------------
+
+test('已经是 MarkdownBuddyError 的原样返回同一个实例', () => {
+  const original = new MarkdownBuddyError({
+    code: 'non_utf8',
+    message: '编码不是 UTF-8',
+    path: '/tmp/a.md',
+    detected: 'GBK',
+  });
+
+  // 必须是同一个实例：重新包一层会把栈和原始上下文丢掉。
+  assert.equal(toError(original), original);
+});
+
+test('Rust 侧返回的普通对象被收成带 code 的异常', () => {
+  const error = toError({
+    code: 'non_utf8',
+    message: '这个文件不是 UTF-8，自动保存已停用',
+    path: '/tmp/a.md',
+    detected: 'GBK',
+  });
+
+  assert.ok(error instanceof MarkdownBuddyError);
+  assert.equal(error.name, 'MarkdownBuddyError');
+  assert.equal(error.code, 'non_utf8');
+  assert.equal(error.message, '这个文件不是 UTF-8，自动保存已停用');
+  assert.equal(error.path, '/tmp/a.md');
+  assert.equal(error.detected, 'GBK');
+});
+
+test('只有 message 的对象不会被丢成 "[object Object]"', () => {
+  // 这条曾是真缺口：原来的判据要求同时有 code 与 message，少一个就落到
+  // `String(reason)` 分支 —— 而那正好产出这个模块存在的理由要避免的那句话。
+  const error = toError({ message: '插件只告诉了这么一句' });
+
+  assert.equal(error.message, '插件只告诉了这么一句');
+  assert.doesNotMatch(error.message, /\[object Object\]/);
+  // 没给 code 就退到通用码，而不是变成 undefined。
+  assert.equal(error.code, 'ipc_failed');
+  // path / detected 的声明类型是 `string | null`；对象里缺字段时必须是 null，
+  // 否则 `error.path === null` 这类判断会静默失手。
+  assert.equal(error.path, null);
+  assert.equal(error.detected, null);
+});
+
+test('Error 实例取它的 message', () => {
+  const error = toError(new Error('boom'));
+  assert.equal(error.code, 'ipc_failed');
+  assert.equal(error.message, 'boom');
+  assert.equal(error.path, null);
+  assert.equal(error.detected, null);
+});
+
+test('字符串 / null / undefined 都不会变成 [object Object]', () => {
+  const cases: readonly [unknown, string][] = [
+    ['disk on fire', 'disk on fire'],
+    [null, 'null'],
+    [undefined, 'undefined'],
+    [42, '42'],
+  ];
+
+  for (const [reason, expected] of cases) {
+    const error = toError(reason);
+    assert.equal(error.code, 'ipc_failed');
+    assert.equal(error.message, expected);
+    assert.doesNotMatch(error.message, /\[object Object\]/);
+  }
+});
+
+test('toError 永远返回 MarkdownBuddyError —— 界面只需接一种类型', () => {
+  for (const reason of [new Error('x'), 'x', null, undefined, { code: 'a', message: 'b' }, 7]) {
+    assert.ok(toError(reason) instanceof MarkdownBuddyError);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// assetUrl —— 本地图片能不能显示，全看这里
+// ---------------------------------------------------------------------------
+
+test('已经带协议或指向页内锚点的写法一律不改写', () => {
+  const tauri = installTauri();
+  const untouched = [
+    'https://cdn.example.com/a.png',
+    'HTTP://CDN.EXAMPLE.COM/A.PNG',
+    'data:image/png;base64,AAAA',
+    '//cdn.example.com/a.png',
+    '#figure-1',
+    'file:///tmp/a.png',
+  ];
+
+  for (const src of untouched) {
+    assert.equal(assetUrl(src, '/home/u/doc'), src);
+  }
+
+  // 一个都不该经过 asset 协议 —— 外链和锚点走了 asset 协议就是坏的。
+  assert.deepEqual(tauri.converted, []);
+  uninstallTauri();
+});
+
+test('相对路径按文档所在目录解析成绝对路径再交给 asset 协议', () => {
+  const tauri = installTauri();
+
+  assert.match(assetUrl('img/a.png', '/home/u/doc'), /^asset:\/\//);
+  assert.deepEqual(tauri.converted, ['/home/u/doc/img/a.png']);
+
+  uninstallTauri();
+});
+
+test('`..` 会被折叠，且不依赖手写的字符串拼接', () => {
+  const tauri = installTauri();
+
+  assetUrl('../up.png', '/home/u/doc'); // 上一级
+  assetUrl('img/../a.png', '/home/u/doc'); // 同级折返
+  assetUrl('a.png', '/home/u/doc/'); // 目录已带尾斜杠
+
+  assert.deepEqual(tauri.converted, [
+    '/home/u/up.png',
+    '/home/u/doc/a.png',
+    '/home/u/doc/a.png',
+  ]);
+
+  uninstallTauri();
+});
+
+test('Windows：反斜杠目录与盘符前那个斜杠', () => {
+  // 这一段此前从没被执行过，而它专为 Windows 而写。两条都要成立：
+  //   · 反斜杠路径能被折叠（URL 解析器会把 `\` 当分隔符）
+  //   · 盘符前的 `/` 必须剥掉，否则 asset 协议会去找一个叫 `C:` 的目录
+  const tauri = installTauri();
+
+  assetUrl('img/a.png', 'C:\\Users\\u\\doc');
+  assetUrl('..\\..\\x.png', 'C:\\Users\\u\\doc');
+  assetUrl('img/a.png', 'C:/Users/u/doc');
+
+  assert.deepEqual(tauri.converted, [
+    'C:/Users/u/doc/img/a.png',
+    'C:/Users/x.png',
+    'C:/Users/u/doc/img/a.png',
+  ]);
+
+  uninstallTauri();
+});
+
+test('POSIX 绝对目录的前导斜杠不能被误剥掉', () => {
+  // 上面那条剥盘符的逻辑只该命中 `/[A-Za-z]:`，不能顺手吃掉 `/home`。
+  const tauri = installTauri();
+  assetUrl('a.png', '/home/u/doc');
+  assert.deepEqual(tauri.converted, ['/home/u/doc/a.png']);
+  uninstallTauri();
+});
+
+test('中文文件名与空格都要还原成真实路径', () => {
+  const tauri = installTauri();
+
+  assetUrl('a b c.png', '/home/u/doc');
+  assetUrl('图/封面.png', '/home/u/doc');
+
+  assert.deepEqual(tauri.converted, [
+    '/home/u/doc/a b c.png',
+    '/home/u/doc/图/封面.png',
+  ]);
+
+  uninstallTauri();
+});
+
+test('文件名里有字面量 % 时，仍然要拿到 asset 地址', () => {
+  // 这是一个真缺口：`decodeURIComponent` 遇到不合法的转义序列会抛 URIError
+  // （`100%` 里的 `%` 后面不是两位十六进制）。原来的实现把整个 try 包住，
+  // 于是一次解码失败就把**已经解析好的路径**一起丢掉、退回原始相对路径 ——
+  // WebView 去加载一个相对于页面而非文件的地址，图片静默消失。
+  // 而 URL 解析器本身会原样保留这个 `%`，所以这条路本该走通。
+  const tauri = installTauri();
+
+  const url = assetUrl('完成度100%.png', '/home/u/doc');
+
+  assert.match(url, /^asset:\/\//, '退回相对路径 = 图片加载不到，而且没有任何报错');
+  assert.deepEqual(tauri.converted, ['/home/u/doc/完成度100%.png']);
+
+  uninstallTauri();
+});
+
+test('asset 协议不可用时原样返回，不让整篇文档渲染失败', () => {
+  const tauri = installTauri();
+  tauri.failConvert = true;
+
+  assert.equal(assetUrl('img/a.png', '/home/u/doc'), 'img/a.png');
+
+  uninstallTauri();
+});
+
+// ---------------------------------------------------------------------------
+// 命令名与参数名 —— 逐字契约
+// ---------------------------------------------------------------------------
+
+test('命令名与参数名逐字固定，改了只会有这一处报错', async () => {
+  const tauri = installTauri();
+  tauri.reply = () => null;
+
+  await openDocument('/tmp/a.md');
+  await sessionSaveView('/tmp/a.md', { theme: null, fontScale: 1.25, scrollRatio: 0.5 });
+
+  assert.deepEqual(
+    tauri.invocations.map((call) => call.command),
+    ['open_document', 'session_save_view'],
+  );
+
+  assert.deepEqual(tauri.invocations[0]?.args, { path: '/tmp/a.md' });
+
+  // 第二个参数的键名必须是 `update`（Rust 侧就叫这个）。写成别的，Tauri 只会
+  // 报"缺少参数"，不会说是哪一个。
+  assert.deepEqual(tauri.invocations[1]?.args, {
+    path: '/tmp/a.md',
+    update: { theme: null, fontScale: 1.25, scrollRatio: 0.5 },
+  });
+
+  uninstallTauri();
+});
+
+test('返回值原样透传，不吞掉也不二次包装', async () => {
+  const tauri = installTauri();
+  const snapshot = { path: '/tmp/a.md', directory: '/tmp', text: '# hi' };
+  tauri.reply = () => snapshot;
+
+  assert.equal(await openDocument('/tmp/a.md'), snapshot);
+
+  uninstallTauri();
+});
+
+// ---------------------------------------------------------------------------
+// 原生对话框
+// ---------------------------------------------------------------------------
+
+test('对话框返回数组时不会被当成路径（multiple:false 的理论保证挡一下）', async () => {
+  const tauri = installTauri();
+  tauri.reply = () => ['/tmp/a.md', '/tmp/b.md'];
+
+  assert.equal(await pickDocument(), null);
+
+  uninstallTauri();
+});
+
+test('用户取消时返回 null —— 这是"取消"而不是"失败"', async () => {
+  const tauri = installTauri();
+  tauri.reply = () => null;
+
+  assert.equal(await pickDocument(), null);
+  assert.equal(await pickSaveTarget('/tmp/a.md'), null);
+
+  uninstallTauri();
+});
+
+test('选中文件时返回那个路径', async () => {
+  const tauri = installTauri();
+  tauri.reply = () => '/tmp/picked.md';
+
+  assert.equal(await pickDocument(), '/tmp/picked.md');
+  assert.equal(await pickSaveTarget('/tmp/a.md'), '/tmp/picked.md');
+
+  uninstallTauri();
+});
+
+// ---------------------------------------------------------------------------
+// 与 tauri.conf.json 的一致性
+// ---------------------------------------------------------------------------
+
+test('对话框的扩展名列表与 tauri.conf.json 的 fileAssociations 一致', () => {
+  // 两处列表说的是同一件事："哪些文件算 Markdown"。对不上不会有任何症状 ——
+  // 只是"双击能打开、但对话框里挑不到"（或反过来）。
+  const config = JSON.parse(
+    readFileSync(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8'),
+  ) as { bundle?: { fileAssociations?: { ext?: string[] }[] } };
+
+  const declared = (config.bundle?.fileAssociations ?? []).flatMap(
+    (association) => association.ext ?? [],
+  );
+
+  assert.ok(declared.length > 0, 'tauri.conf.json 里应当有 fileAssociations');
+  assert.deepEqual([...MARKDOWN_EXTENSIONS].sort(), [...declared].sort());
+});

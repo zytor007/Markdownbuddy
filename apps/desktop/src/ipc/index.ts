@@ -22,8 +22,11 @@ import type {
 
 export type * from './types.ts';
 
-/** Markdown 相关扩展名。与 `tauri.conf.json` 的 fileAssociations 保持一致。 */
-const MARKDOWN_EXTENSIONS = ['md', 'markdown', 'mdown', 'mkd'];
+/**
+ * Markdown 相关扩展名。与 `tauri.conf.json` 的 fileAssociations 保持一致 ——
+ * 那条一致性由 `index.test.ts` 断言，不靠人记得同步。
+ */
+export const MARKDOWN_EXTENSIONS = ['md', 'markdown', 'mdown', 'mkd'];
 
 /** 带稳定错误码的异常。 */
 export class MarkdownBuddyError extends Error {
@@ -59,8 +62,23 @@ export function toError(reason: unknown): MarkdownBuddyError {
     return reason;
   }
 
-  if (typeof reason === 'object' && reason !== null && 'code' in reason && 'message' in reason) {
-    return new MarkdownBuddyError(reason as IpcError);
+  // 判据刻意放宽到"只要有 message 就行"。早先要求 `code` 与 `message` 同时存在，
+  // 于是一个只有 message 的对象会落到下面的 `String(reason)` 分支 —— 而那正好
+  // 产出这个函数存在的理由要避免的那句话。
+  if (typeof reason === 'object' && reason !== null) {
+    const candidate = reason as Partial<IpcError>;
+
+    if (typeof candidate.message === 'string') {
+      // 缺失字段一律落成 `null` 而不是 `undefined`：`path` / `detected` 的声明
+      // 类型是 `string | null`，构造出 undefined 会让调用方 `error.path === null`
+      // 这类判断静默失手。
+      return new MarkdownBuddyError({
+        code: typeof candidate.code === 'string' ? candidate.code : 'ipc_failed',
+        message: candidate.message,
+        path: typeof candidate.path === 'string' ? candidate.path : null,
+        detected: typeof candidate.detected === 'string' ? candidate.detected : null,
+      });
+    }
   }
 
   const message = reason instanceof Error ? reason.message : String(reason);
@@ -149,9 +167,36 @@ export async function sessionSaveView(path: string, update: ViewUpdate): Promise
 /** 已经带协议或是指向页内锚点的写法，一律不改写。 */
 const ABSOLUTE_SRC = /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i;
 
+/**
+ * 把 URL 路径里的百分号转义还原成真实字符。
+ *
+ * **只解码合法的转义序列，整串解码是不行的。** 文件名里出现字面量 `%` 完全合法
+ * （`完成度100%.png`），而 `%` 后面不是两位十六进制时 `decodeURIComponent` 会抛
+ * URIError。原来它一抛就被 `assetUrl` 的 catch 连**已经解析好的路径**一起丢掉、
+ * 退回原始相对地址 —— WebView 去加载一个相对于页面而非文件的地址，图片静默消失。
+ *
+ * 所以这里按"连续的合法转义"分段解码：
+ *
+ * - 一段合法转义先成组再解码。**分组是必须的** —— 一个汉字是 3 个字节，
+ *   逐个 `%XX` 解码会得到不合法的 UTF-8。
+ * - 解不出来（字节序列不是合法 UTF-8）就原样留下那一段。
+ *
+ * 顺带一个好处：不含转义的纯 ASCII 路径（绝大多数图片）这次 replace 什么都不做，
+ * 比整串 `decodeURIComponent` 还便宜。
+ */
+function decodePathname(pathname: string): string {
+  return pathname.replace(/(?:%[0-9A-Fa-f]{2})+/g, (run) => {
+    try {
+      return decodeURIComponent(run);
+    } catch {
+      return run;
+    }
+  });
+}
+
 /** 从 `file://` URL 取回本机路径。 */
 function toFilePath(url: URL): string {
-  const pathname = decodeURIComponent(url.pathname);
+  const pathname = decodePathname(url.pathname);
   // Windows 上 pathname 形如 `/C:/dir/file.png`，开头那个斜杠必须去掉，
   // 否则 asset 协议会去找一个叫 `C:` 的目录。
   return /^\/[A-Za-z]:/.test(pathname) ? pathname.slice(1) : pathname;
