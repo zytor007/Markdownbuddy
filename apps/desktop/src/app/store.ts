@@ -41,6 +41,7 @@ import {
   type LayoutChoice,
   normalizePreferences,
   type Preferences,
+  readCachedPreferences,
   type ThemeChoice,
 } from './preferences.ts';
 
@@ -104,8 +105,12 @@ interface AppState {
  * 滚动时进度每秒会变几十次，每次都写一次 IPC + 落盘既浪费又会让会话文件频繁
  * 重写。拖到停手之后再写一次就够了 —— 这里存的是"上次看到哪儿"，
  * 差最后半秒的滚动位置没有任何影响。
+ *
+ * 导出是为了让测试能**只接管这一只定时器**：测试里不能去动全局 `setTimeout`
+ * （那会连 `node:test` 自己的超时机制一起接管），所以它需要一个能和别的定时器
+ * 区分开的时长。
  */
-const VIEW_SAVE_DELAY_MS = 600;
+export const VIEW_SAVE_DELAY_MS = 600;
 let viewSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
 function scheduleViewSave(get: () => AppState): void {
@@ -145,7 +150,12 @@ export const useAppStore = create<AppState>()((set, get) => ({
   notice: null,
 
   // 首屏先用缓存里的偏好，异步读到会话之后再覆盖。
-  preferences: DEFAULT_PREFERENCES,
+  //
+  // 这里必须是 `readCachedPreferences()` 而不是 `DEFAULT_PREFERENCES`：
+  // `main.tsx` 在渲染之前已经按缓存把主题/版式贴到 `<html>` 上了，store 要是
+  // 从默认值起步，工具栏就会显示"跟随系统"和 100% 字号，而页面已经是深色 125%
+  // —— 一直错到 bootstrap 读完会话为止；会话读失败时它会一直错着。
+  preferences: readCachedPreferences(),
   outlineOpen: true,
 
   progress: 0,
