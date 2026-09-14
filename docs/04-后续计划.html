@@ -593,7 +593,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t1-m1-a-渲染架构块组件注册表42-已完成" data-target="t1-m1-a-渲染架构块组件注册表42-已完成">T1 · M1-a 渲染架构：块组件注册表（§4.2） ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t2-m1-b-代码块-纯数据层已完成含-prism-适配器" data-target="t2-m1-b-代码块-纯数据层已完成含-prism-适配器">T2 · M1-b 代码块 🟡 纯数据层已完成（含 Prism 适配器）</a>
 <a class="toc-link lvl-2" href="#t3-m1-c-表格-l0-纯数据层已完成t3a-t3b" data-target="t3-m1-c-表格-l0-纯数据层已完成t3a-t3b">T3 · M1-c 表格 L0 🟡 纯数据层已完成（T3a + T3b）</a>
-<a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染已完成" data-target="t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染已完成">T4 · M1-d 公式与其余块 🟡 任务列表（T4a）、提示框（T4b）、脚注（T4c）与公式（T4d，含 mount 层渲染）已完成</a>
+<a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染与应用层接线已完成" data-target="t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染与应用层接线已完成">T4 · M1-d 公式与其余块 🟡 任务列表（T4a）、提示框（T4b）、脚注（T4c）与公式（T4d，含 mount 层渲染与应用层接线）已完成</a>
 <a class="toc-link lvl-2" href="#t5-m1-e-签名链路核实" data-target="t5-m1-e-签名链路核实">T5 · M1-e 签名链路核实</a>
 <a class="toc-link lvl-2" href="#t6-m2-a-块级虚拟化" data-target="t6-m2-a-块级虚拟化">T6 · M2-a 块级虚拟化</a>
 <a class="toc-link lvl-2" href="#t7-m2-b-worker-池" data-target="t7-m2-b-worker-池">T7 · M2-b Worker 池</a>
@@ -607,7 +607,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>16,894</b> 字 · 约 <b>42</b> 分钟<br>
+      <b>18,553</b> 字 · 约 <b>46</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -639,7 +639,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M1</strong> 表格 · 代码 · 公式</td>
 <td>🟡 <strong>进行中</strong></td>
-<td>a 渲染架构地基（块组件注册表）已完成；b 代码块的<strong>纯数据契约层</strong>已完成（§3 T2），Prism 适配 / Worker / 界面待做；c 表格的<strong>纯数据层</strong>已完成（§3 T3a/T3b），sticky 表头 / 横向滚动 / 窄屏降级待做；d 任务列表已完成（§3 T4a）、提示框已完成（§3 T4b）、脚注已完成（§3 T4c）、<strong>公式已完成</strong>（§3 T4d：纯数据层 + mount 层渲染，含块注册表 mounter 与行内同步渲染），MathJax 降级 / CLS 实测 / 图片灯箱待做。例外：macOS ad-hoc 签名链路已提前落地</td>
+<td>a 渲染架构地基（块组件注册表）已完成；b 代码块的<strong>纯数据契约层</strong>已完成（§3 T2），Prism 适配 / Worker / 界面待做；c 表格的<strong>纯数据层</strong>已完成（§3 T3a/T3b），sticky 表头 / 横向滚动 / 窄屏降级待做；d 任务列表已完成（§3 T4a）、提示框已完成（§3 T4b）、脚注已完成（§3 T4c）、<strong>公式已完成</strong>（§3 T4d：纯数据层 + mount 层渲染 + 应用层接线，含块注册表 mounter、行内同步渲染与 <code>mountDocument</code> 接缝），MathJax 降级 / CLS 实测 / 图片灯箱待做。例外：macOS ad-hoc 签名链路已提前落地</td>
 </tr>
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
@@ -691,11 +691,11 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><code>packages/md-render</code> 渲染树</td>
 <td class="num">543</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX 适配器 / 公式的 DOM 写入层均为纯数据（<code>math/paint.ts</code> 只写不建、只吃传进来的元素），Prism 与 KaTeX 只在测试里出现（devDependency）</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX 适配器 / 公式的 DOM 写入层均为纯数据（DOM 侧只有两条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容，两者都只吃传进来的元素），Prism 与 KaTeX 只在测试里出现（devDependency）；<code>katex</code> 作为<strong>运行时</strong>依赖装在应用层</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 52 · TS 94</td>
+<td class="num">Rust 52 · TS 105</td>
 <td>类型检查</td>
 </tr>
 <tr>
@@ -720,8 +720,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 667 / 工具 112 / 性能 20 / 分发 77 断言</strong>
-（前端 667 = <code>md-tokens</code> 30 + <code>md-render</code> 543 + 外壳 TS 94 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 120 / 前端 678 / 工具 112 / 性能 20 / 分发 77 断言</strong>
+（前端 678 = <code>md-tokens</code> 30 + <code>md-render</code> 543 + 外壳 TS 105 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起）。</p>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
@@ -1160,8 +1160,8 @@ T2b 捕获 <strong>25</strong> / 等价 <strong>2</strong> / 逃逸 <strong>0</s
 <li>排序基准自带<strong>正确性核对</strong>（行数 / 方向 / 内容多重集 / 并列顺序），
 防止 <code>sortRows</code> 被改成早退后&quot;耗时很漂亮&quot;地骗过门禁</li>
 </ul>
-<h3 id="t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染已完成" class="h-3"><a class="anchor" href="#t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染已完成" aria-label="本节链接">#</a>T4 · M1-d 公式与其余块 🟡 任务列表（T4a）、提示框（T4b）、脚注（T4c）与公式（T4d，含 mount 层渲染）已完成</h3>
-<p>任务列表（✅ T4a）· 提示框（✅ T4b）· 脚注（✅ T4c）· 公式（✅ T4d：纯数据层 + mount 层渲染；MathJax 降级与 CLS 实测待做）· 图片灯箱与图注。
+<h3 id="t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染与应用层接线已完成" class="h-3"><a class="anchor" href="#t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染与应用层接线已完成" aria-label="本节链接">#</a>T4 · M1-d 公式与其余块 🟡 任务列表（T4a）、提示框（T4b）、脚注（T4c）与公式（T4d，含 mount 层渲染与应用层接线）已完成</h3>
+<p>任务列表（✅ T4a）· 提示框（✅ T4b）· 脚注（✅ T4c）· 公式（✅ T4d：纯数据层 + mount 层渲染 + 应用层接线；MathJax 降级与 CLS 实测待做）· 图片灯箱与图注。
 <strong>验收</strong>：KaTeX 渲染无 CLS（布局偏移 ≈ 0）；公式解析失败时<strong>降级为可读源码</strong>而不是空白。</p>
 <p><strong>T4a · 任务列表（已完成）</strong></p>
 <div class="table-wrap"><table>
@@ -1660,7 +1660,7 @@ markdown-it 的 <code>code</code> 规则判据逐字相同、且排在 <code>mat
 （<code>lineCount('') === 1</code> 是既定口径，<code>code/plan.test.ts</code> 里也钉过）。测试仍钉住
 &quot;空公式高度不是 0&quot;这个<strong>行为</strong>，但注释已说明它不靠 <code>Math.max</code> 兜。</li>
 </ul>
-<p><strong>T4d 突变验证：累计 73 处 → 捕获 68 / 等价 4 / 逃逸 0 / 锚点失效 0。</strong></p>
+<p><strong>T4d 突变验证：累计 82 处 → 捕获 77 / 等价 4 / 逃逸 0 / 锚点失效 0。</strong></p>
 <p>第一轮（纯数据层）51 处 → 捕获 47 / 等价 4。第二轮的 22 处（M52–M72）覆盖
 <code>math/paint.ts</code>、<code>blocks.ts</code> 的 mounter、<code>mount.ts</code> 的行内路径与 <code>renderInto</code> 的透传，
 <strong>全部捕获</strong>。除了上面那条&quot;行内同步 / 块级延迟&quot;的反向断言，几条值一提的：</p>
@@ -1741,12 +1741,102 @@ markdown-it 的 <code>code</code> 规则判据逐字相同、且排在 <code>mat
 <li>替身搬家后原对账断言<strong>未改一行语义</strong>：1166 条语料走 DOM 与直接序列化仍逐字节一致
 （外加一条新规则：设过 <code>innerHTML</code> 的元素进了对账路径要当场报错）</li>
 </ul>
+<p><strong>T4d 再收尾 · 应用层接线 —— 公式真的接上了产品</strong></p>
+<p>前两轮把公式做到了&quot;能从渲染树画出元素&quot;，但<strong>没有一处产品代码去调它</strong>：KaTeX 是
+<code>md-render</code> 的 devDependency（只在测试里出现），<code>renderInto</code> 的 <code>math</code> 选项没人传，
+<code>registry.mount()</code> 更是连一次调用都没有。这一轮补的就是这三条缝，全部落在
+<code>apps/desktop/src/reading/</code>。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reading/math.ts</code></td>
+<td>应用唯一的公式注册表 <code>MATH</code> + <code>MOUNT_OPTIONS</code>（<code>{ math: MATH }</code> 常量）</td>
+</tr>
+<tr>
+<td><code>reading/blocks.ts</code></td>
+<td>应用唯一的块注册表 <code>BLOCKS</code> + <code>mountBlocks</code>（调用 <code>registry.mount()</code>）+ <code>mountDocument</code>（建树 → 挂块，一步到位）</td>
+</tr>
+<tr>
+<td><code>reading/DocumentBody.tsx</code></td>
+<td>组件那侧只剩生命周期：挂载调 <code>mountDocument</code>、卸载把交回的手柄逐个 <code>destroy()</code></td>
+</tr>
+<tr>
+<td><code>reading/math.test.ts</code></td>
+<td>11 条接线用例（真 KaTeX + <code>md-render</code> 导出的替身）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>katex</code> 从 devDependency 提成应用层的运行时依赖</strong> —— 依赖方向是单向的：<strong>谁决定用哪个
+TeX 引擎，谁装它</strong>。<code>md-render</code> 里 <code>KatexLike</code> 是结构类型、包里没有 <code>import 'katex'</code>，
+它装 KaTeX 只为了&quot;喂真库才发现上游行为变了&quot;。</p>
+<p><strong>为什么是静态 <code>import</code> 而不是&quot;遇到公式再动态加载&quot;</strong>：<code>MathRegistry.render()</code> 是<strong>同步</strong>的，
+它在 <code>createNode</code> 的建树路径上被调用，而 DOM 建树没法 <code>await</code>。动态 <code>import()</code> 返回 Promise，
+插不进这条同步路径 —— 要么启动时先 <code>await</code> 一次（那还不如静态 import 简单），要么把渲染改成
+异步（会牵连整棵树、虚拟化与 <code>mount()</code> 契约）。代价是启动多解析约 270 KB；<strong>桌面端从磁盘
+加载、不走网络</strong>，这点时间远小于一次 IPC，而公式是阅读器的核心能力，不值得为&quot;没打开公式的
+用户&quot;省它。文档里同时写明了将来首屏吃紧时的改法（先扫渲染树有没有 <code>data-math</code> 再 <code>await import</code>），
+以及那个改法的代价（&quot;注册表可能还没就绪&quot;会渗进调用链）。</p>
+<p><strong>注册表单例、失败在启动时炸</strong>：<code>createMathRegistry</code> 每次调用新建一个 <code>Map</code>，而 <code>renderInto</code>
+每次文档变化都跑 —— 挂在模块级常量上，渲染路径零分配。更值一提的是 <code>createKatexRenderer(katex)</code>
+会<strong>当场</strong>校验 <code>renderToString</code> 是函数，所以接线写错（KaTeX 没装好、拿到模块命名空间而不是
+默认导出）会在<strong>应用启动时</strong>立刻报出来，而不是&quot;所有公式都变源码、没人知道为什么&quot;。</p>
+<p><strong><code>registry.mount()</code> 是个 API，没有人会替你调用它</strong> —— 这是本轮核出来的<strong>真实缺口</strong>，不是
+设计里的下一步：<code>createNode</code> 只同步渲染<strong>行内</strong>公式（理由见上），块级公式在树里只有源码 +
+兜底文本，真正的渲染归 <code>registry.mount()</code>。少了这一步，症状是&quot;行内公式都渲染了，块级公式
+全都还是 <code>$$…$$</code> 源码&quot;，<strong>而且没有任何报错</strong>。于是补了 <code>mountBlocks</code>，它也是 M2 块级虚拟化的
+<strong>接缝</strong>：将来&quot;哪一块、什么时候挂&quot;（<code>IntersectionObserver</code> + 视口优先）替换的是这一个函数，
+而不是散在组件里的若干处判断。今天先做<strong>最笨但正确</strong>的版本 —— 一次全挂上、手柄收好、卸载逐个
+<code>destroy</code>。</p>
+<p><strong>筛块用&quot;有没有 mounter&quot;，不用 <code>isHeavy</code></strong>：<code>chart</code> 也是 §4.2 定下的 <code>isHeavy</code>，但它的生产者
+在 M2（契约先落）。拿 <code>isHeavy</code> 筛会去调它的 <code>mount()</code>，抛出的是&quot;还没有 mounter&quot; —— 一个
+<strong>配置错误</strong>的报错，出现在一份合法文档上，看起来像 bug。用 <code>mount !== undefined</code> 筛，将来谁补上
+mounter 就自动生效。</p>
+<p><strong>&quot;块与元素必须一一对应&quot;是当场断言，不是注释</strong>：<code>renderInto</code> 把渲染树顶层节点逐个建出来，所以
+<code>host.children</code> 与 <code>splitBlocks(nodes)</code> 同序同长。哪天有人在正文外面包一层容器，错位挂载会把公式
+画到别人的元素上 —— 那种症状是&quot;内容串了&quot;，比报错难查得多。</p>
+<p><strong>为什么合成 <code>mountDocument</code> 一个函数</strong>：两步分开是架构决定的（行内必须建树时同步、块级要留给
+虚拟化决定时机），但对调用方它们是同一件事。合起来还有个实际好处 —— <strong>&quot;两步都做了&quot;因此可测</strong>：
+如果让组件自己调两次，漏掉任何一处都只表现为&quot;某些公式显示成源码&quot;，而测试碰不到组件
+（没有 jsdom，React 组件在这套测试里是盲区）。</p>
+<p><strong>T4d 第三轮突变验证（应用层接线，M101–M109）：9 处 → 全部捕获。</strong> 累计 82 处 / 捕获 77 /
+等价 4 / 逃逸 0 / 锚点失效 0。基线自检这次<strong>连 <code>tsc</code> 一起跑</strong>（应用层的 <code>check</code> 就是 tsc）。
+值一提的两条：</p>
+<ul>
+<li><strong>M102（<code>MOUNT_OPTIONS</code> 每次新建注册表）</strong> 靠的是<strong>恒等断言</strong> <code>MOUNT_OPTIONS.math === MATH</code>，
+不是形状比对 —— 形状一模一样（都是 <code>{ math: … }</code>），但两份注册表意味着&quot;建树用的渲染器&quot;与
+&quot;块注册表认的渲染器&quot;不是同一个，症状是&quot;块级公式和行内公式的选项不一样&quot;。</li>
+<li><strong>M105（拿 <code>isHeavy</code> 当判据）</strong> 被&quot;只挂有 mounter 的块&quot;那条捕获：造一棵同时含 <code>chart</code> 与
+<code>math</code> 的树，断言只交回 1 个手柄、<code>chart</code> 那块<strong>没被碰过</strong>。没有这条，<code>isHeavy</code> 判据在
+今天照样全绿（公式恰好也是 <code>isHeavy</code>），直到 M2 接上图表才炸。</li>
+</ul>
+<p><strong>T4d 应用层验收</strong></p>
+<ul>
+<li><code>tsc</code> 干净 · 桌面端 <strong>105</strong> 全绿（94 → 105：<code>reading/math.test.ts</code> 11 条）</li>
+<li><code>pnpm test</code> <strong>678</strong>（30 + 543 + 105）全绿 · <code>pnpm check</code> 干净（3 个包）·
+<code>pnpm test:perf</code> 20 条全绿 · <code>pnpm test:tools</code> 两半全通过 · <code>pnpm test:rs</code> 120 全绿</li>
+<li><strong>门禁未变</strong>：CommonMark 652 / GFM 672 语料 sha256 与锁定值一致，spec 门禁 11 条、
+账本 12 条、打包 77 断言不变</li>
+<li><strong>构建通过</strong>：<code>pnpm build:desktop</code> 成功，KaTeX 的 woff/woff2/ttf 字体进了 <code>dist</code></li>
+<li><strong>替身不在应用层再写一份</strong>：<code>md-render</code> 把 <code>fake-dom.ts</code> 作为子路径显式导出
+（<code>@markdownbuddy/md-render/fake-dom</code>），它在运行时链路上没有任何位置。两份替身一旦分叉，
+&quot;两处验的是同一个 DOM 契约&quot;就没人保证了</li>
+<li><strong>体积立场落地为配置而非口头承诺</strong>：KaTeX（约 266 KB）让桌面端产物越过 vite 默认的 500 KB
+警告线（645 KB），于是把 <code>chunkSizeWarningLimit</code> 显式提到 1024 并写明理由 —— 桌面端 WebView
+从磁盘读，不为体积妥协，留 1 MB 上限以防再塞大依赖。<strong>不改的是行为</strong>（不做动态 import、
+不删 KaTeX）</li>
+<li>前端样式落在 <code>app.css</code> 公式段：行内 KaTeX 字号、块级居中 + 横向可滚、<code>[data-math-state=&quot;degraded&quot;]</code>
+的等宽 + 警告色。（字号与内边距标成<strong>参考值</strong>，需真机验收）</li>
+</ul>
 <p><strong>T4 待做</strong> —— <strong>MathJax 降级</strong>（注册表与 <code>paint.ts</code> 都已就绪，加一条 <code>register</code> 即可；
 链上第一个失败、第二个成功时状态仍是 <code>rendered</code> 这件事<strong>已有断言钉住</strong>）·
 <strong>CLS 实测</strong>（验收点名的那条，需要真实浏览器 —— 本机 headless Chrome 起不来，
-见 §2.2 的解除条件）· <strong>应用层接线</strong>（把 <code>katex</code> 从 devDependency 提到应用运行时依赖，
-组装 <code>createMathRegistry([createKatexRenderer(katex)])</code> 传给 <code>makeBuiltinPlugins</code> 与
-<code>renderInto</code>）· 图片灯箱与图注。</p>
+见 §2.2 的解除条件）· 图片灯箱与图注（T4e，尚未开工）。</p>
 <h3 id="t5-m1-e-签名链路核实" class="h-3"><a class="anchor" href="#t5-m1-e-签名链路核实" aria-label="本节链接">#</a>T5 · M1-e 签名链路核实</h3>
 <p>核实 M1 的&quot;macOS ad-hoc 签名链路打通&quot;是否已由 <code>packaging/check-adhoc-signature.sh</code> +
 <code>release.yml</code> 完整覆盖；缺什么补什么。<strong>多半是核实即结。</strong></p>

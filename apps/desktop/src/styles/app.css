@@ -596,6 +596,49 @@ body {
   background: var(--mb-color-bg-subtle);
 }
 
+/* ── 公式 ─────────────────────────────────────────────────────────── */
+
+/* 公式的观感有两层来源，别混：
+ *
+ * 1. KaTeX 自己的 `katex.min.css`（在 main.tsx 里 import）—— 字形、间距、
+ *    上下标位置。这些**不要**在这里重写，那等于重写库的词法。
+ * 2. 这里 —— 只管**排布**与**降级态的外观**：显示公式怎么摆、长公式怎么不撑破
+ *    版心、渲染失败时怎么让用户看得出来。
+ *
+ * 结构由 `md-render` 的 `math/paint.ts` 决定（`data-block="math"` /
+ * `data-math="inline"` / `data-math-state`），这一段只消费那几个属性。
+ *
+ * ⚠️ 下面的字号与内边距是**参考值**：它们的效果要靠真机肉眼验收（本机跑不了
+ * headless 浏览器，见 docs/04-后续计划.md §2.3）。改之前先把改前改后的截图并排看。 */
+
+/* 行内公式压回正文尺度：KaTeX 默认 `font-size: 1.21em` 是按"独立显示"定的，
+   夹在中文正文里会明显偏大。刻意**不**设行高与外边距 —— 行内公式在文本流里，
+   动盒子属性会把所在行的行高撑开，整段节奏跟着乱。 */
+.app-prose [data-math='inline'] .katex {
+  font-size: 1.05em;
+}
+
+/* 显示公式：独占一行、居中，块间距与段落 / 代码块 / 图片走同一套令牌。
+   长公式（矩阵、多行推导）自己横向滚动 —— 撑破版心的后果是**整页**出现横滚条、
+   正文所有行跟着移位。 */
+.app-prose [data-block='math'] {
+  margin: var(--mb-prose-block-gap) 0;
+  text-align: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* 渲染失败的公式：元素里是**源码**（`math/paint.ts` 的降级分支）。
+   用警示色把"没渲染出来"这件事变得可见 —— 否则用户会以为文档本来就长这样。
+   只改外观，不改内容：源码要能选中、能复制。 */
+.app-prose [data-math-state='degraded'] {
+  font-family: var(--mb-font-mono);
+  color: var(--mb-color-warning);
+  background: var(--mb-color-warning-bg);
+  border-radius: var(--mb-radius-md);
+  padding: 0 var(--mb-space-1);
+}
+
 /* ── 表格（M0 保底版，M1 由 md-blocks-table 整体替换） ──────────────── */
 
 .app-prose table {

@@ -5,7 +5,8 @@
   "type": "module",
   "description": "MarkdownBuddy 静态渲染器：markdown-it token → 平台无关的渲染树",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./fake-dom": "./src/fake-dom.ts"
   },
   "files": [
     "src"

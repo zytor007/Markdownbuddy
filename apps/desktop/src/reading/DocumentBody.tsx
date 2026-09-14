@@ -16,10 +16,11 @@
  *    直接导航走 —— 应用整个消失，只剩一个网页。
  */
 
-import { type Heading, renderInto, type RenderNode } from '@markdownbuddy/md-render';
+import { type Heading, type RenderNode } from '@markdownbuddy/md-render';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useEffect, useRef } from 'react';
 
+import { mountDocument } from './blocks.ts';
 import { scrollToHeading } from './scroll.ts';
 
 /** 判定"当前章节"时，从容器顶部往下算的偏移量上限。 */
@@ -58,9 +59,22 @@ export function DocumentBody({
   // ── 1. 挂载 ──────────────────────────────────────────────────────────
   useEffect(() => {
     const host = articleRef.current;
-    if (host) {
-      renderInto(host, nodes);
+    if (!host) {
+      return;
     }
+
+    // 两件事都在 `mountDocument` 里：**建树**（行内公式在建树时同步渲染）与
+    // **挂重块**（块级公式走 `registry.mount()`，将来虚拟化也走这条）。分开的
+    // 理由见 `blocks.ts` —— 行内必须同步，块级要留给虚拟化决定时机。
+    const handles = mountDocument(host, nodes);
+
+    // 卸载时逐个 destroy：今天的公式是静态 DOM、destroy 是空操作，
+    // 但契约要求"虚拟化频繁 destroy 也不漏东西"，这条路径现在就得是通的。
+    return () => {
+      for (const handle of handles) {
+        handle.destroy();
+      }
+    };
   }, [nodes]);
 
   // ── 2. 测量 + 滚动上报 ────────────────────────────────────────────────

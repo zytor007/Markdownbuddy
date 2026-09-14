@@ -22,6 +22,15 @@ export default defineConfig({
     emptyOutDir: true,
     // 发布时另出 sourcemap 供崩溃定位；体积预算 15MB 放得下。
     sourcemap: true,
+
+    // 默认那条 500 KB 的警告线是给**网页首屏**定的，与桌面端的加载模型无关：
+    // WebView 从磁盘经 asset 协议读，省下的字节换不到任何等待时间。
+    // 越过它的是 KaTeX（`katex.min.js` 266 KB，占未压缩包的四成）——
+    // 为什么静态 import 而不是遇到公式再加载，理由写在 `src/reading/math.ts`。
+    //
+    // 仍然留一个上限（1 MB）：这条警告以后再响，就该意味着"有人又塞了
+    // 三百 KB 进来"，而不是"我们知道自己比 500 KB 大"。
+    chunkSizeWarningLimit: 1024,
   },
 
   // Vite 清屏会把 Rust 的编译警告一起擦掉，而那些正是最需要的。
