@@ -28,6 +28,7 @@ const METRICS: BlockMetrics = {
   headingLineHeight: 30,
   rowExtra: 4,
   chartHeight: 300,
+  mathLineHeight: 33,
 };
 
 const registry = createRegistry(makeBuiltinPlugins(METRICS));
@@ -73,6 +74,8 @@ test('登记表覆盖了 render.ts 今天会产出的全部块级标签', () => 
     ['| 名 | 值 |\n| --- | --- |\n| 甲 | 1 |', 'table'],
     ['```rust\nfn main() {}\n```', 'code'],
     ['```\n无语言标注\n```', 'code'],
+    ['$$x^2$$', 'math'],
+    ['```math\nx^2\n```', 'math'],
     ['---', 'hr'],
   ];
 
@@ -191,6 +194,32 @@ test('图表被标成重组件（视口优先 + 懒加载）', () => {
   }
 });
 
+test('公式块按**源码行数**估算，不是固定高度（长公式用常数会差出一屏）', () => {
+  const display = (body: string): Block => blockOf('div', { 'data-block': 'math' }, [text(body)]);
+
+  // `METRICS.mathLineHeight` = 33，`paragraphGap` = 5。
+  // 单行 → 1 × 33 + 5 = 38。
+  assert.equal(registry.estimateHeight(display('x^2')), 38);
+  // 三行 → 3 × 33 + 5 = 104。改回固定高度的话这条会红。
+  assert.equal(registry.estimateHeight(display('a\nb\nc')), 104);
+  // 空源码仍占一行（```` ```math ```` 空围栏会走到这里）—— 不是 0。
+  // ⚠️ 这一行**不是**靠 `Math.max(1, …)` 兜出来的：`lineCount('')` 本身就是 1
+  // （`block.ts` 的既定口径，`code/plan.test.ts` 里也钉过）。把那个 `Math.max`
+  // 删掉这条不会红 —— 它钉的是"空公式的高度不是 0"这个**行为**，
+  // 而不是某一行实现（突变验证里记为 equivalent，不是盲区）。
+  assert.equal(registry.estimateHeight(display('')), 38);
+});
+
+test('公式块被标成重组件（KaTeX 属于"视口优先 + 延迟挂载"那一类）', () => {
+  assert.equal(registry.isHeavy(blockOf('div', { 'data-block': 'math' })), true);
+
+  // ⚠️ 行内公式是 `span[data-math="inline"]`，**没有** `data-block` ——
+  // 它待在 `<p>` 里，由 paragraph 兜着，不该被 math 插件认领。
+  // 认领了的话，一段带行内公式的普通段落会被当成"重组件"延迟挂载。
+  assert.equal(registry.resolve(blockOf('span', { 'data-math': 'inline' })).name, FALLBACK_BLOCK_NAME);
+  assert.equal(registry.isHeavy(blockOf('span', { 'data-math': 'inline' })), false);
+});
+
 test('每一块都能给出有限的正高度（虚拟化的底线）', () => {
   const markdown = [
     '# 标题',
@@ -207,6 +236,12 @@ test('每一块都能给出有限的正高度（虚拟化的底线）', () => {
     '',
     '```rust',
     'fn main() {}',
+    '```',
+    '',
+    '$$E = mc^2$$',
+    '',
+    '```math',
+    '\\frac{1}{2}',
     '```',
     '',
     '---',

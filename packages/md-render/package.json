@@ -11,13 +11,14 @@
     "src"
   ],
   "scripts": {
-    "test": "node --test src/*.test.ts src/code/*.test.ts src/table/*.test.ts",
+    "test": "node --test src/*.test.ts src/code/*.test.ts src/table/*.test.ts src/math/*.test.ts",
     "check": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "markdown-it": "15.0.2"
   },
   "devDependencies": {
+    "katex": "0.18.7",
     "prismjs": "1.29.0"
   }
 }

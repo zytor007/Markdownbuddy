@@ -41,6 +41,13 @@ export interface BlockMetrics {
   readonly rowExtra: number;
   /** 图表块的**固定**占位高度（§4.2：对图表给一个固定占位高度）。 */
   readonly chartHeight: number;
+  /**
+   * 显示模式公式**每行源码**占的高度。
+   *
+   * 取得比正文行高大：分数、上下标、根号、矩阵都会把行撑开。这里按正文行高的
+   * 1.5 倍估（28 → 42）——**是估算**，与别的值一样等 M2 用实测回填修正。
+   */
+  readonly mathLineHeight: number;
 }
 
 /**
@@ -58,6 +65,7 @@ export const DEFAULT_BLOCK_METRICS: BlockMetrics = {
   headingLineHeight: 32,
   rowExtra: 12,
   chartHeight: 360,
+  mathLineHeight: 42,
 };
 
 /** 一段文字按全宽字折算后要占几行。至少一行 —— 空段落也占一行。 */
@@ -109,7 +117,7 @@ function assertMetrics(metrics: BlockMetrics): void {
  *
  * | 优先级 | 谁 | 为什么 |
  * |---|---|---|
- * | 60 | `code` `table` `chart` | 带专属属性的结构块 —— 判定要用到 `data-*`，比标签名更具体 |
+ * | 60 | `code` `table` `chart` `math` | 带专属属性的结构块 —— 判定要用到 `data-*`，比标签名更具体 |
  * | 50 | `heading` `list` `blockquote` `raw-html` `hr` | 有专属标签的块级容器 |
  * | 40 | `paragraph` | 最通用的那一个，永远排在具体块后面 |
  * | −∞ | `fallback` | 兜底：只有前面全不认才轮到它 |
@@ -158,6 +166,26 @@ export function makeBuiltinPlugins(
       isHeavy: true,
       match: (block) => attrIs(block, 'data-block', 'chart'),
       estimateHeight: () => metrics.chartHeight,
+    },
+    {
+      // 公式块（`math/syntax.ts` 产 `div[data-block="math"]`）。
+      // §4.2 / §4.6 把 KaTeX 列进"重组件延迟挂载"那一类（Mermaid / KaTeX /
+      // 代码高亮 / 表格网格，都等 `IntersectionObserver` 报"接近视口"才初始化），
+      // 所以 `isHeavy: true`。
+      //
+      // 与 `chart` 不同，这里**给的不是固定高度**：显示公式的高度从一行
+      // `x^2` 到十几行 `\begin{aligned}` 都有，用常数会让长公式的 spacer
+      // 差出一个屏幕。按**源码行数**估，量级才跟得上。
+      name: 'math',
+      priority: 60,
+      isHeavy: true,
+      match: (block) => attrIs(block, 'data-block', 'math'),
+      estimateHeight: (block) => {
+        // 忽略：分数 / 根号 / 矩阵会把单行撑得比 `mathLineHeight` 高很多。
+        // 这一项要靠 M2 的实测回填补，估算这里只保证"长公式占得更多"。
+        const lines = Math.max(1, lineCount(blockText(block)));
+        return lines * metrics.mathLineHeight + metrics.paragraphGap;
+      },
     },
 
     // ── 50：有专属标签的块级容器 ────────────────────────────────────────

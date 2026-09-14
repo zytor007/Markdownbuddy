@@ -9,7 +9,11 @@
  * render.ts   markdown-it token → 渲染树      ← 核心，零 DOM 依赖
  * tasklist.ts 渲染树 → 任务列表形态（GFM 扩展）  ← 纯数据工序
  * callout.ts  渲染树 → 提示框形态（GitHub alert）← 纯数据工序
- * footnote.ts markdown-it 规则 → 脚注 token    ← 唯一注册引擎规则的地方
+ * footnote.ts markdown-it 规则 → 脚注 token    ← 注册引擎规则的两处之一
+ * math/       T4 公式                          ← 另一处（TeX 定界符）
+ *   syntax.ts           定界符识别（块 + 行内规则）+ 节点形态
+ *   tex.ts              渲染契约 + 有序渲染器链（失败降级成"能读的源码"）
+ *   katex.ts            KaTeX 适配器（注入式；生产依赖不引 katex）
  * html.ts     渲染树 → HTML 字符串             ← 与 cmark 逐字节对齐
  * block.ts    渲染树 → 块（顶层节点 + 身份）
  * registry.ts 块插件注册表（判定 / 估算 / 调度）← 纯数据
@@ -30,7 +34,7 @@
  * ```
  *
  * 核心（`slug` / `node` / `render` / `tasklist` / `callout` / `footnote` / `html` /
- * `block` / `registry` / `blocks` / `code/*` / `table/*`）
+ * `block` / `registry` / `blocks` / `code/*` / `table/*` / `math/*`）
  * 不引用任何 DOM 或框架 API，因此能在裸 Node 里直接测试、能原样跨 Worker 边界传递。
  * 桌面端只用到 `mount.ts` 这一句适配，React 前端再用它包一个容器组件。
  *
@@ -188,3 +192,41 @@ export {
   footnotePlugin,
   footnoteRefElement,
 } from './footnote.ts';
+
+// ── T4d · 公式（TeX 定界符识别 + 注入式渲染契约） ───────────────────────
+export {
+  displaySource,
+  MATH_ATTR,
+  MATH_BLOCK_ATTR,
+  MATH_BLOCK_VALUE,
+  MATH_DISPLAY_VALUE,
+  MATH_FENCE_LANGUAGE,
+  MATH_INLINE_VALUE,
+  MATH_SOURCE_ATTR,
+  mathElement,
+  mathPlugin,
+  readMath,
+} from './math/syntax.ts';
+export type { MathSource } from './math/syntax.ts';
+
+export {
+  checkMathHtml,
+  createMathRegistry,
+  MathRegistryError,
+} from './math/tex.ts';
+export type {
+  MathFailure,
+  MathHtmlCheck,
+  MathRegistry,
+  MathRenderer,
+  MathRequest,
+  MathResult,
+} from './math/tex.ts';
+
+export {
+  createKatexRenderer,
+  KATEX_OPTIONS,
+  KATEX_OUTPUT_MARKER,
+  KATEX_RENDERER_NAME,
+} from './math/katex.ts';
+export type { KatexLike } from './math/katex.ts';

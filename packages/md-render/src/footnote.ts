@@ -20,8 +20,9 @@
  * **不是**合法链接目标，于是定义又原样留成段落。同一份语法有两副面孔。
  *
  * 结论：必须**在 token 流之前**拦（块规则 + 行内规则），这也是上游
- * `markdown-it-footnote` 的做法。本文件因此是渲染器里**唯一**注册 markdown-it
- * 规则的地方 —— `render.ts` 只负责把产出的 token 翻译成渲染树。
+ * `markdown-it-footnote` 的做法。于是本文件成了渲染器里**注册 markdown-it
+ * 规则的两处之一**（另一处是 `math/syntax.ts`，理由同为"引擎对这段语法的默认
+ * 理解是错的"）—— `render.ts` 只负责把产出的 token 翻译成渲染树。
  *
  * ## 三条规则各自做的事（读代码前先看这张图）
  *
@@ -542,7 +543,8 @@ function footnoteTail(state: StateCore): void {
 }
 
 /**
- * 把脚注能力挂到引擎上。**渲染器里唯一注册 markdown-it 规则的地方。**
+ * 把脚注能力挂到引擎上。**渲染器里注册 markdown-it 规则的两处之一**
+ * （另一处是 `math/syntax.ts` 的 `mathPlugin`）。
  *
  * 三条注册各自的位置都不是随便挑的，理由见各自函数的注释与文件头。
  *

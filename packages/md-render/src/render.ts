@@ -17,7 +17,12 @@
  *
  * 覆盖：标题 / 段落 / 有序与无序列表（含嵌套与紧凑列表）/ 引用 / 链接 / 图片 /
  * 分割线 / 行内代码 / 强调 / 删除线 / 围栏代码块（纯文本，无高亮）/
- * 表格（朴素语义表格）。
+ * 表格（朴素语义表格）/ 公式（`$…$`、`$$…$$`、```` ```math ````）/
+ * 脚注 / 任务列表 / 提示框。
+ *
+ * **公式只产"带源码的节点"，不产画好的公式**：TeX → HTML 那一步由应用层注入的
+ * 渲染器做（`math/tex.ts`），渲染树本身不携带任何**生成出来的 HTML 片段** ——
+ * 理由见 `math/tex.ts` 与 `math/katex.ts` 的文件头。
  *
  * **表格与围栏代码块是"保底"而非"成品"**：实施方案把表格网格与 Prism 高亮
  * 分别排在 M1 的 `md-blocks-table`、`md-blocks-code`。这里先按最朴素的语义
@@ -40,6 +45,7 @@ import {
   footnotePlugin,
   footnoteRefElement,
 } from './footnote.ts';
+import { displaySource, MATH_FENCE_LANGUAGE, mathElement, mathPlugin } from './math/syntax.ts';
 import { applyTaskLists } from './tasklist.ts';
 
 /** 渲染选项。 */
@@ -135,6 +141,12 @@ function engineFor(linkify: boolean): MarkdownItInstance {
   // 裸 markdown-it 会把 `[^1]: …` 当成链接引用定义吃掉，定义正文再也拿不回来。
   // 完整理由见 `footnote.ts` 的文件头。
   footnotePlugin(created);
+
+  // 公式是**第二处**、也是最后一处注册引擎规则的能力，理由同样是"引擎对这段语法的
+  // 默认理解是错的"：`\$` 的反斜杠在 token 流里就已经被吃掉，树工序再也分不出
+  // "字面美元号"与"公式开头"；块级 `$$` 更必须在块解析阶段就决定这一行算不算段落。
+  // 见 `math/syntax.ts` 的文件头。
+  mathPlugin(created);
 
   // markdown-it 把 `fuzzyLink` 显式关着（`new LinkifyIt()` 之后又 `set({fuzzyLink:false})`），
   // 所以默认只认带协议的 URL 和邮箱，**不认裸域名** `www.example.com`。
@@ -421,6 +433,13 @@ function renderInline(
         nodes.push(element('code', {}, [text(token.content)]));
         break;
 
+      // 行内公式 `$…$`（`math/syntax.ts` 的行内规则产出）。
+      // 判定（定界符、空白、不跨行）全在规则里做完了，这里拿到的一定是已经认下的式子，
+      // 翻成节点即可 —— 与 `footnote_ref` 不同，它不需要再查一次"有没有定义"。
+      case 'math_inline':
+        nodes.push(mathElement(token.content, false));
+        break;
+
       // 引擎以 `html: false` 构造时不会产生这两个 token；留着是为了万一
       // 将来打开 HTML，行为也仍然是"可见文本"而不是"被解析"。
       case 'html_inline':
@@ -501,8 +520,8 @@ function renderHeading(
   return [element(token.tag, attrs, children)];
 }
 
-/** 渲染 fence / code_block 为纯文本代码块。 */
-function renderCode(token: Token): ElementNode {
+/** 渲染 fence / code_block —— 围栏是 ```` ```math ```` 时改渲染成显示公式。 */
+function renderCodeOrMath(token: Token): ElementNode {
   // info string 的形式是 ```js extra info，语言取第一个词。
   //
   // **必须 `unescapeAll`**：info string 是源码原文，反斜杠转义和实体都还没解开。
@@ -512,6 +531,15 @@ function renderCode(token: Token): ElementNode {
   // （spec #24、#34 就是这两条。）
   const raw = token.info.trim().split(/\s+/)[0] ?? '';
   const language = raw ? unescapeAll(raw) : '';
+
+  // ```` ```math ```` 是**显示公式**，不是代码。判定放在这里而不是 `renderBlock`：
+  // 语言已经在上面算好了（含 `unescapeAll`），换个地方再算一遍就是两份口径。
+  // 大小写不敏感 —— info string 是自由文本，`Math` / `MATH` 显然是同一个意思。
+  // 缩进代码块（`code_block`）没有 info，永远走不到这一支。
+  if (token.type === 'fence' && language.toLowerCase() === MATH_FENCE_LANGUAGE) {
+    return mathElement(displaySource(token.content), true);
+  }
+
   const attrs: Record<string, string> = {};
   if (language) {
     attrs.class = `language-${language}`;
@@ -569,7 +597,13 @@ function renderBlock(
   }
 
   if (token.type === 'fence' || token.type === 'code_block') {
-    return { nodes: [renderCode(token)], next: index + 1 };
+    return { nodes: [renderCodeOrMath(token)], next: index + 1 };
+  }
+
+  if (token.type === 'math_block') {
+    // `$$…$$`（`math/syntax.ts` 的块规则产出）。内容在规则里已经 trim 过、
+    // 也保证非空（空的直接不认），这里只需翻成节点。
+    return { nodes: [mathElement(token.content, true)], next: index + 1 };
   }
 
   if (token.type === 'html_block') {
