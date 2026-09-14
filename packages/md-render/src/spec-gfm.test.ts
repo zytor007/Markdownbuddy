@@ -45,11 +45,17 @@
  *   都是嵌套的 `<strong><strong>`，而 spec.txt 写的是单层 —— 它连自己紧邻的
  *   正文（"strong emphasis within strong emphasis is possible"）都自相矛盾。
  *   有一条专门的测试拿 CommonMark 语料交叉验证这件事，别让这句话只剩注释。
- * * `UNSUPPORTED_TASKLIST`（2 条）—— 任务列表不在 M0 范围，输出 `<input>` 需要
- *   自研渲染，但 markdown-it 连 token 都不产。记在账上，别让"没做"看起来像"做对了"。
  * * `LINKIFY_IT_DIVERGENCE`（3 条）—— 第三方 `linkify-it` 的启发式与 cmark-gfm
  *   的 autolink 扩展在括号配平、实体结尾、邮箱局部三处不一致。不在我们的代码里，
  *   也不值得为三个边角自研一个 autolink 匹配器。
+ *
+ * ## 账本上**销掉**过的一条（留着记录，因为它解释了为什么 `disabled` 后缀还在）
+ *
+ * `UNSUPPORTED_TASKLIST`（2 条，#279/#280）原本在账上 —— markdown-it 连任务列表的
+ * token 都不产。T4a 在**渲染树**上补了这道工序（`tasklist.ts`），两条用例现在逐字节
+ * 通过，于是销账。销账不是删一行就完了：`TASKLIST_EXAMPLES` 保留了这两条的反向断言，
+ * 保证它们不会悄悄掉回失败状态（那样只会表现为"账本多了一条失配"，
+ * 而这层"本来不该有失配"的信息就丢了）。
  */
 
 import assert from 'node:assert/strict';
@@ -57,7 +63,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { htmlDependent, renderForSpec, type SpecProfile } from './spec-compare.ts';
+import { htmlDependent, renderForSpec, STRICT_PROFILE, type SpecProfile } from './spec-compare.ts';
 
 interface SpecExample {
   readonly example: number;
@@ -103,19 +109,20 @@ const SUFFIX_COUNTS: ReadonlyMap<string, number> = new Map([
 /**
  * 每个后缀用哪套引擎 profile。
  *
- * 裸用例是 CommonMark 核心，所以走严格 profile（`linkify: false`）—— 与
- * CommonMark 门禁同口径。只有 `autolink` 需要打开裸 URL 识别。
+ * 裸用例是 CommonMark 核心，所以走严格 profile（`linkify: false`、`taskLists: false`）
+ * —— 与 CommonMark 门禁同口径。只有两个 `(extension)` 后缀需要各自打开自己那条扩展：
+ * `autolink` 要裸 URL 识别，`disabled`（任务列表）要 checkbox。
  *
- * `tagfilter` / `disabled` 的期望输出依赖我们明确不做的扩展（原始 HTML 过滤、
- * 任务列表），profile 取值不影响结论，给严格 profile 以免掩盖别的差异。
+ * `tagfilter` 的期望输出依赖我们明确不做的扩展（原始 HTML 过滤），profile
+ * 取值不影响结论，给严格 profile 以免掩盖别的差异。
  */
 const PROFILES: ReadonlyMap<string, SpecProfile> = new Map([
-  ['(裸)', { linkify: false }],
-  ['table', { linkify: false }],
-  ['strikethrough', { linkify: false }],
-  ['autolink', { linkify: true }],
-  ['tagfilter', { linkify: false }],
-  ['disabled', { linkify: false }],
+  ['(裸)', STRICT_PROFILE],
+  ['table', STRICT_PROFILE],
+  ['strikethrough', STRICT_PROFILE],
+  ['autolink', { linkify: true, taskLists: false }],
+  ['tagfilter', STRICT_PROFILE],
+  ['disabled', { linkify: false, taskLists: true }],
 ]);
 
 const suffixOf = (example: SpecExample): string => example.ext ?? '(裸)';
@@ -141,18 +148,23 @@ const EXPECTED_HTML_DEPENDENT = 72;
  */
 const STALE_EMPHASIS: readonly number[] = [398, 426, 434, 435, 436, 473, 474, 475, 477];
 
-/** 任务列表：M0 不做，markdown-it 也不产 token。 */
-const UNSUPPORTED_TASKLIST: readonly number[] = [279, 280];
+/** 任务列表（`disabled` 后缀）的用例号。 */
+const TASKLIST_EXAMPLES: readonly number[] = [279, 280];
 
 /** `linkify-it` 的启发式与 cmark-gfm autolink 扩展的差异。 */
 const LINKIFY_IT_DIVERGENCE: readonly number[] = [625, 626, 630];
 
-/** 全部账本条目，排序后用于一次报齐。 */
-const LEDGER: readonly number[] = [
-  ...STALE_EMPHASIS,
-  ...UNSUPPORTED_TASKLIST,
-  ...LINKIFY_IT_DIVERGENCE,
-].sort((a, b) => a - b);
+/**
+ * 全部账本条目，排序后用于一次报齐。
+ *
+ * ⚠️ 任务列表（`disabled`）**曾经在这里** —— T4a 把它做出来了，于是从账上销掉。
+ * 销账的动作由 `偏离账本双向` 那条测试逼着做：它要求失配集合与账本**逐项相等**，
+ * 所以"改好了但账没同步"会直接红。销掉之后再补一层 `TASKLIST_EXAMPLES` 的反向
+ * 断言（见那个常量的注释），免得它哪天悄悄掉回去。
+ */
+const LEDGER: readonly number[] = [...STALE_EMPHASIS, ...LINKIFY_IT_DIVERGENCE].sort(
+  (a, b) => a - b,
+);
 
 /** 依赖原始 HTML 直通的用例。 */
 const skipped: number[] = spec
@@ -288,8 +300,10 @@ test('强调账本有据：这 9 条是 GFM 语料过时，不是我们渲染错
     assert.ok(twin, `#${id} 的输入在 CommonMark 0.31.2 语料里找不到，账本的理由需要重写`);
 
     // 2) 母规范的期望 == 我们的输出。渲染器站在 CommonMark 这一边。
+    //    用严格 profile（GFM 扩展全关）—— 这几条都是强调的嵌套，与扩展无关，
+    //    但口径要跟 CommonMark 门禁一致，不然"与母规范一致"这句话就不是同一个口径下说的。
     assert.equal(
-      renderForSpec(example.markdown, { linkify: false }),
+      renderForSpec(example.markdown, STRICT_PROFILE),
       twin.html,
       `#${id} 与 CommonMark 0.31.2 的期望不一致 —— 那就不是"语料过时"，是真的渲染错了`,
     );
@@ -304,17 +318,35 @@ test('强调账本有据：这 9 条是 GFM 语料过时，不是我们渲染错
   }
 });
 
-test('不做的两件事被明确记账，而不是混在通过率里', () => {
+test('不做的扩展被明确记账；做出来的扩展必须不在账上', () => {
   const byExample = new Map(spec.map((example) => [example.example, example]));
 
-  // 任务列表：markdown-it 连 token 都不产，输出 `<input>` 需要自研渲染。
-  for (const id of UNSUPPORTED_TASKLIST) {
+  // 先把"这两条就是那份 `disabled` 后缀的全部"钉住 —— 不然下面把数组清空也能全绿，
+  // 而"清空"正是这套反向断言最容易被绕过的形式。两个数来自两处独立声明
+  // （`SUFFIX_COUNTS` 与 `TASKLIST_EXAMPLES`），它们必须一致。
+  assert.equal(
+    TASKLIST_EXAMPLES.length,
+    SUFFIX_COUNTS.get('disabled'),
+    'TASKLIST_EXAMPLES 与 SUFFIX_COUNTS 的 `disabled` 条数不一致（多半是被删条了）',
+  );
+
+  // 任务列表：T4a 已实现（`taskLists: true` profile）。所以这里反过来断言 ——
+  // 语料里的两条仍在、仍带 `disabled` 后缀、期望里仍有 `<input>`，且**不在账上**，
+  // 并且**真的逐字节通过**。只断言"不在账上"是不够的：把 `TASKLIST_EXAMPLES`
+  // 从数组里删掉也能满足，而那样这层信息就没了。
+  for (const id of TASKLIST_EXAMPLES) {
     const example = byExample.get(id);
-    assert.ok(example);
-    assert.equal(example.ext, 'disabled');
+    assert.ok(example, `#${id} 不在语料里了？`);
+    assert.equal(example.ext, 'disabled', `#${id} 的后缀变了`);
     assert.ok(
       example.html.includes('<input'),
-      `#${id} 的期望输出里没有 <input> 了？任务列表账目的内容变了`,
+      `#${id} 的期望输出里没有 <input> 了？任务列表用例的内容变了`,
+    );
+    assert.ok(!LEDGER.includes(id), `#${id} 已实现，不该还在账本上`);
+    assert.equal(
+      normalize(renderForSpec(example.markdown, profileOf(example))),
+      example.html,
+      `#${id} 是任务列表用例，但现在渲染不出来了（profile: ${JSON.stringify(profileOf(example))}）`,
     );
   }
 
@@ -324,5 +356,9 @@ test('不做的两件事被明确记账，而不是混在通过率里', () => {
   assert.ok(
     skipped.includes(tagfilter[0]?.example ?? -1),
     'tagfilter 用例应当落在"原始 HTML 直通"的跳过集里',
+  );
+  assert.ok(
+    !LEDGER.includes(tagfilter[0]?.example ?? -1),
+    'tagfilter 是"跳过"不是"偏离"，不该进偏离账本',
   );
 });

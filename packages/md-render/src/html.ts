@@ -44,11 +44,27 @@ const BLOCK_TAGS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * 空元素：没有闭合标签，且必须写成 `<br />`。
+ * 空元素，以及每个空元素**收尾怎么写**。
  *
- * HTML5 允许直接写 `<br>`，但 cmark 写 `<br />`，而我们跟 cmark 对齐。
+ * HTML5 允许直接写 `<br>`，但 cmark 写 `<br />`，而我们跟 cmark 对齐 ——
+ * 除了 `input`。这不是笔误：
+ *
+ * * `br` / `hr` / `img` 的期望字节来自 cmark 的原始输出（`lit("<br />")`），带空格与斜杠。
+ * * `input` 的期望字节来自 **GFM 规范的任务列表**，写的是
+ *   `<input disabled="" type="checkbox">` —— **不带** ` />`。
+ *   上游 `tasklist.c` 的 html 渲染器其实写的是 `<input ... />`，
+ *   但规范生成流程把它规范化成了现在这个形式，而我们的 GFM 门禁是与
+ *   **规范产物**逐字节比的（`spec-compare.ts` 只做两处翻译，都不是这一处）。
+ *
+ * 所以这里逐个列出收尾写法，而不是用一个"空元素集合 + 统一 ` />`"。
+ * 想合并成一条规则的话，先去看那三门门禁的期望字节 —— 它们不一致。
  */
-const VOID_TAGS: ReadonlySet<string> = new Set(['br', 'hr', 'img']);
+const VOID_TAILS: ReadonlyMap<string, string> = new Map([
+  ['br', ' />'],
+  ['hr', ' />'],
+  ['img', ' />'],
+  ['input', '>'],
+]);
 
 /**
  * 开标签后**写死**一个换行、闭标签前再 `cr()` 一次的容器。
@@ -117,8 +133,9 @@ class Serializer {
 
       this.out += `<${node.tag}${serializeAttrs(node.attrs)}`;
 
-      if (VOID_TAGS.has(node.tag)) {
-        this.out += ' />';
+      const tail = VOID_TAILS.get(node.tag);
+      if (tail !== undefined) {
+        this.out += tail;
         // `<br />` 后面这个换行不是排版，是 cmark 的输出约定 ——
         // 它的 LINEBREAK 分支直接把 `"<br />\n"` 一次写出去。spec 里的
         // expected HTML 就是这个样子，不加换行会让所有硬换行用例都差一个字节。
@@ -175,4 +192,4 @@ export function renderHtml(markdown: string, options: RenderOptions = {}): strin
   return serializeHtml(renderDocument(markdown, options).nodes);
 }
 
-export { BLOCK_TAGS, VOID_TAGS };
+export { BLOCK_TAGS, VOID_TAILS };

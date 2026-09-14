@@ -30,20 +30,21 @@
  * ## 这个 profile 实际是什么
  *
  * markdown-it 的**默认预设**自带 table 与 strikethrough（只有 `commonmark`
- * 预设才关掉），所以严格 profile 实际是"CommonMark + 表格 + 删除线 − linkify"。
- * 而本语料 652 个用例里没有一个会被解析成表格或删除线，于是"逐字节全过"
- * 这个结论仍然成立 —— 但它证明的是**超集在核心构造上和 CommonMark 一致**，
- * 不是"我们跑的是纯 CommonMark 预设"。GFM 门禁负责补上扩展那一半。
+ * 预设才关掉），所以严格 profile 实际是"CommonMark + 表格 + 删除线 − linkify
+ * − 任务列表"。而本语料 652 个用例里没有一个会被解析成表格、删除线或任务列表，
+ * 于是"逐字节全过"这个结论仍然成立 —— 但它证明的是**超集在核心构造上和
+ * CommonMark 一致**，不是"我们跑的是纯 CommonMark 预设"。GFM 门禁负责补上扩展那一半。
  *
  * ## 两层，各自负责一件事
  *
- * 1. **严格 profile**（`linkify: false`）：除原始 HTML 用例外必须 100% 通过。
- * 2. **偏离账本**：默认选项下（`linkify: true`）允许且仅允许 4 个用例失配，
+ * 1. **严格 profile**（`STRICT_PROFILE`：GFM 扩展全关）：除原始 HTML 用例外必须 100% 通过。
+ * 2. **偏离账本**：阅读视图 profile（`APP_DEFAULT`）下允许且仅允许 4 个用例失配，
  *    并逐个断言。账本一旦与事实不符就红 —— 既防止悄悄多出偏离，
  *    也防止某天改好了却没人知道（那样账本就成了一句假话）。
  *
- * ⚠️ 打开裸域名识别（`fuzzyLink`，为 GFM autolink 扩展而设）**没有**在本语料
- * 新增任何偏离 —— 这一点是量过的，不是推的：账本在打开前后都是这 4 个。
+ * ⚠️ 打开裸域名识别（`fuzzyLink`，为 GFM autolink 扩展而设）与任务列表
+ * **都没有**在本语料新增任何偏离 —— 两点都是量过的，不是推的：
+ * 账本在打开前后都是这 4 个，且账本测试会**同时跑开关两套 profile** 比对失配集合。
  */
 
 import assert from 'node:assert/strict';
@@ -58,6 +59,8 @@ import {
   DECORATIONS,
   htmlDependent,
   renderForSpec,
+  STRICT_PROFILE,
+  type SpecProfile,
 } from './spec-compare.ts';
 
 interface SpecExample {
@@ -93,6 +96,20 @@ const EXPECTED_HTML_DEPENDENT = 72;
  */
 const LINKIFY_DIVERGENCE: readonly number[] = [602, 608, 611, 612];
 
+/**
+ * 两套 profile，**逐个显式声明**。
+ *
+ * `SpecProfile` 不留默认值是有理由的（见其注释）：`RenderOptions` 里这两个开关的
+ * 默认值是"阅读视图"口径（都开），而门禁的基准要的是"严格"口径（都关）。
+ * 同一个开关两套默认值放在一起，迟早有人把"门禁绿"读成"阅读视图对"。
+ *
+ * * `STRICT_PROFILE` —— 本门禁的基准：GFM 扩展全关。**从 `spec-compare.ts` 引**，
+ *   不在这儿再写一份字面量：GFM 门禁的裸用例也是这个口径，两份配置必须同源。
+ * * `APP_DEFAULT` —— 阅读视图那套（`linkify` 开、任务列表开）。只用来量
+ *   "扩展带来了哪些偏离"，下面那条账本测试会**同时跑开关两套**比对失配集合。
+ */
+const APP_DEFAULT: SpecProfile = { linkify: true, taskLists: true };
+
 /** 用例是否依赖原始 HTML 直通。 */
 const skipped: number[] = [];
 
@@ -121,7 +138,7 @@ test('CommonMark 0.31.2 严格 profile：除原始 HTML 外 100% 通过', () => 
       continue;
     }
 
-    const got = renderForSpec(example.markdown, { linkify: false });
+    const got = renderForSpec(example.markdown, STRICT_PROFILE);
     if (got !== example.html) {
       failures.push(
         `#${example.example} [${example.section}]\n` +
@@ -143,19 +160,28 @@ test('CommonMark 0.31.2 严格 profile：除原始 HTML 外 100% 通过', () => 
   );
 });
 
-test('偏离账本：默认选项下失配的恰好是 linkify 那 4 个', () => {
+test('偏离账本：阅读视图 profile 下失配的恰好是 linkify 那 4 个', () => {
   const skippedSet = new Set(skipped);
   const failed: number[] = [];
   const passed: number[] = [];
+  const withoutTaskLists: number[] = [];
 
   for (const example of spec) {
     if (skippedSet.has(example.example)) {
       continue;
     }
-    if (renderForSpec(example.markdown, { linkify: true }) === example.html) {
+    if (renderForSpec(example.markdown, APP_DEFAULT) === example.html) {
       passed.push(example.example);
     } else {
       failed.push(example.example);
+    }
+
+    // 同一个用例在"关掉任务列表"的 profile 下失配吗？两个集合必须相等 ——
+    // 这就是"打开任务列表在**本语料上**没有新增任何偏离"的**测量**，
+    // 而不是一句注释里的保证。（本语料里含 `[ ]` / `[x]` 标记的用例如今是 0 个，
+    // 所以差异集合理应一模一样；哪天语料或渲染器变了，这条会红。）
+    if (renderForSpec(example.markdown, { linkify: true, taskLists: false }) !== example.html) {
+      withoutTaskLists.push(example.example);
     }
   }
 
@@ -164,8 +190,15 @@ test('偏离账本：默认选项下失配的恰好是 linkify 那 4 个', () =>
   assert.deepEqual(
     failed,
     [...LINKIFY_DIVERGENCE],
-    '默认选项（linkify: true）下的失配集合变了：多出来的要查原因，' +
+    '阅读视图 profile 下的失配集合变了：多出来的要查原因，' +
       '少掉的要从 LINKIFY_DIVERGENCE 里删掉',
+  );
+
+  assert.deepEqual(
+    withoutTaskLists,
+    failed,
+    '开/关任务列表在本语料下产生了不同的失配集合 —— 那说明有裸用例里出现了任务标记，' +
+      '而 CommonMark 门禁不该有这种东西（要么语料换了，要么判定规则太宽）',
   );
 
   // 反过来确认这套账没有把别的用例一并牺牲掉。
@@ -228,6 +261,6 @@ x
 test('原始 HTML 是转义后当文字显示，不是直通也不是执行', () => {
   // M0 的安全选择，把它写成断言而不是只写在注释里：
   // 引擎以 html: false 构造，所以尖括号会被转义成实体。
-  assert.equal(renderForSpec('<div>hi</div>\n', { linkify: false }), '<p>&lt;div&gt;hi&lt;/div&gt;</p>\n');
-  assert.equal(renderForSpec('<script>alert(1)</script>\n', { linkify: false }), '<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n');
+  assert.equal(renderForSpec('<div>hi</div>\n', STRICT_PROFILE), '<p>&lt;div&gt;hi&lt;/div&gt;</p>\n');
+  assert.equal(renderForSpec('<script>alert(1)</script>\n', STRICT_PROFILE), '<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n');
 });

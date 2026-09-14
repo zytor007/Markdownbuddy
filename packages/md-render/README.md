@@ -9,6 +9,7 @@ DOM 上的薄适配层。
 slug.ts         锚点生成（保留汉字，重名自动编号）
 node.ts         渲染树的数据结构（纯数据，可序列化）
 render.ts       markdown-it token → 渲染树        ← 核心，零 DOM 依赖
+tasklist.ts     渲染树 → 任务列表形态（GFM 扩展）   ← 纯数据工序，不占 token 流
 html.ts         渲染树 → HTML 字符串               ← 与 cmark 逐字节对齐
 mount.ts        渲染树 → 真实 DOM                 ← 唯一的平台适配层
 spec-compare.ts 两份规范语料共用的对拍管道（只在测试里用）
@@ -63,6 +64,9 @@ import { renderDocument, renderInto } from '@markdownbuddy/md-render';
 const { nodes, headings } = renderDocument(markdown, {
   // 本地图片在 WebView 里默认加载不了，交给调用方转成 asset 协议地址。
   resolveImage: (src) => convertFileSrc(new URL(src, baseDir).pathname),
+  // linkify / taskLists / headingIds 默认都是"阅读视图"口径（都开）。
+  // 对拍时逐个关掉 —— 关掉什么由 spec-compare.ts 的 SpecProfile 显式声明，
+  // 那里刻意不留默认值，免得有人把"门禁绿"读成"阅读视图对"。
 });
 
 // 桌面端：一次性挂到容器里
@@ -81,8 +85,8 @@ for (const heading of headings) {
 * **无实体转义层**：走 `mount.ts` 时文本经 `createTextNode` 结构化建节点，转义层
   根本不存在，也就不存在"忘了转义"的 bug。走 `html.ts` 拼字符串时才需要转义，
   那边由一个统一的 `escapeHtml` 负责。
-* **核心不碰 DOM**：`slug` / `node` / `render` / `html` / `spec-compare` 不引用任何
-  DOM 或框架 API。
+* **核心不碰 DOM**：`slug` / `node` / `render` / `tasklist` / `html` / `spec-compare`
+  不引用任何 DOM 或框架 API。
 * **两份规范一致性**：CommonMark 0.31.2 与 GFM 0.29 的官方用例精确通过（见下）。
   两条门禁各自抓住过对方抓不到的缺陷。
 
@@ -111,9 +115,9 @@ node --test src/spec-gfm.test.ts   # GFM 0.29 · 672 用例
 
 | 分类 | 数量 | 说明 |
 |---|---|---|
-| 精确通过 | **586** | 裸用例走严格 profile；`autolink` 后缀的 11 条额外打开裸域名识别 |
+| 精确通过 | **588** | 裸用例走严格 profile；`autolink` 后缀的 11 条额外打开裸域名识别，`disabled` 后缀的 2 条额外打开任务列表 |
 | 跳过 | 72 | 同 CommonMark —— 原始 HTML 直通（含 `tagfilter` 那 1 条） |
-| 账本 | 14 | 三类，见下 |
+| 账本 | 12 | 两类，见下 |
 | | **672** | 其中带扩展后缀的 24 条（`table` 8 · `autolink` 11 · `strikethrough` 2 · `disabled` 2 · `tagfilter` 1） |
 
 **为什么要留两份语料**：GFM 的 648 个裸用例就是 CommonMark 的核心部分，看起来完全
@@ -129,13 +133,18 @@ node --test src/spec-gfm.test.ts   # GFM 0.29 · 672 用例
 `data-align` 翻译回规范的 `align`，比剥掉更严）。结论：**"核心部分重叠"不等于
 "语料可以只留一份"**。
 
-**账本三类，全部逐条双向断言**（多一个要查原因，少一个要销账）：
+**账本两类，全部逐条双向断言**（多一个要查原因，少一个要销账）：
 
 | 类别 | 条数 | 说明 |
 |---|---|---|
 | GFM 语料自身过时 | 9 | `#398 #426 #434 #435 #436 #473 #474 #475 #477`。这批输入的期望与 CommonMark 0.29（GFM 0.29 的母规范）和 0.31.2 **都**冲突：两版母规范期望的都是嵌套的 `<strong><strong>`，spec.txt 写的却是单层 —— 它连自己紧邻的正文（"strong emphasis within strong emphasis is possible"）都自相矛盾。有一条测试拿 CommonMark 语料交叉验证这件事，别让这句话只剩注释 |
-| 任务列表未实现 | 2 | `#279 #280`。不在 M0 范围，markdown-it 连 token 都不产。记在账上，别让"没做"看起来像"做对了" |
 | `linkify-it` 启发式差异 | 3 | `#625 #626 #630`。第三方 `linkify-it` 与 cmark-gfm 的 autolink 扩展在括号配平、实体结尾、邮箱局部三处不一致。不在我们的代码里，也不值得为三个边角自研 autolink 匹配器 |
+
+**销过一笔账**：`#279 #280`（任务列表）原本是第三类。T4a 在渲染树上补了这道工序
+（`tasklist.ts`），两条用例现在逐字节通过，于是销账 —— GFM 门禁 588 通过、账本 12 条。
+销账不是删一行：`TASKLIST_EXAMPLES` 保留了两条的反向断言（仍在语料里、仍带 `disabled`
+后缀、期望里仍有 `<input>`、且**不在**账本上），并与 `SUFFIX_COUNTS` 交叉核对条数 ——
+不然"把数组清空"也能让"不在账本上"这句话全绿。
 
 ### 语料怎么来的
 
@@ -172,7 +181,8 @@ pnpm spec:gfm:update    # 换 GFM 语料（改完同步 spec-gfm.test.ts 的计�
 
 已覆盖：标题 · 段落 · 有序/无序列表（嵌套、紧凑与松散）· 引用 · 链接 · 图片 ·
 分割线 · 行内代码 · 强调 · 删除线（`<del>`）· 围栏代码块（纯文本）· 表格（朴素
-语义表格）· GFM autolink（含裸域名 `www.example.com`）。
+语义表格）· GFM autolink（含裸域名 `www.example.com`）· **GFM 任务列表**
+（`- [ ] foo` / `- [x] foo`，T4a 起）。
 
 **两处刻意的"保底"而非"成品"**：
 
@@ -183,17 +193,31 @@ pnpm spec:gfm:update    # 换 GFM 语料（改完同步 spec-gfm.test.ts 的计�
 
 **刻意不做**：原始 HTML 不渲染（引擎以 `html: false` 构造，标签作为可见文本出现）。
 这是 M0 的安全选择 —— 没有 HTML 解析器就没有 XSS 面。将来要做，也应该是显式开关
-加白名单清洗，而不是默认行为。GFM 的**任务列表**与 **tagfilter** 同属"不做"，
-已在账本上明确记账。
+加白名单清洗，而不是默认行为。GFM 的 **tagfilter** 同属"不做"，已在账本上明确记账；
+**任务列表**曾经也在这一列，T4a 做完后从"不做"移到了上面那条"已覆盖"里。
+
+⚠️ 任务列表有三处**已知偏离**（详见 `src/tasklist.ts` 文件头，不靠口头相传）：
+`- [ ] ` 行尾带空格时不认（markdown-it 先吃掉了行尾空白，树里已无法区分）·
+不产 `class="task-list-item"`（GitHub 网页版有、GFM 规范没有，而门禁逐字节比）·
+松列表形态跟 **cmark-gfm** 不跟 GitHub 网页版（后者会把 checkbox 挪进 `<p>`）。
 
 ## 测试
 
 ```bash
-node --test src/*.test.ts     # 58 个用例，不需要 jsdom
-pnpm run check                # tsc --noEmit
+pnpm --filter @markdownbuddy/md-render test    # 365 个用例，不需要 jsdom
+pnpm --filter @markdownbuddy/md-render check   # tsc
 ```
 
-分布：`render.test.ts` 31 · `html.test.ts` 10 · `mount.test.ts` 6 ·
-`spec.test.ts` 5（含 652 个 spec 用例逐条比对）· `spec-gfm.test.ts` 6（含 672 个）。
+`npm test` 的 glob 是 `src/*.test.ts src/code/*.test.ts src/table/*.test.ts` —— 一共 **365** 条，
+分成 22 个文件。分布（按文件）：
+
+| 区域 | 条数 | 文件 |
+|---|---|---|
+| 核心渲染 | 131 | `render` 31 · `registry` 20 · `blocks` 19 · `block` 12 · `html` 10 · `mount` 6 · `spec-gfm` 6 · `spec` 5 · `tasklist` 22 |
+| `code/` | 128 | `prism` 31 · `highlight` 26 · `worker-protocol` 22 · `plan` 19 · `fold` 16 · `language` 14 |
+| `table/` | 106 | `sort` 23 · `number` 20 · `width` 18 · `columns` 16 · `model` 16 · `plan` 13 |
+
+两个规范门禁（`spec` / `spec-gfm`）本身只有十几条，但它们**各自跑一遍整份语料**
+（652 + 672 条输入逐条与规范期望逐字节比）。
 `html.test.ts` 直接对着渲染树钉序列化器的契约（转义顺序、属性顺序、空元素写法、
 块级换行）；`mount.test.ts` 钉两条落地路径的一致性。

@@ -90,16 +90,33 @@ function mapAttrs(attrs: Readonly<Record<string, string>>): Record<string, strin
   return out;
 }
 
-/** 引擎 profile：目前只有 `linkify` 一条会改变输出。 */
+/**
+ * 引擎 profile：两个开关都会改变输出，所以**由调用方逐个声明**，不留默认值。
+ *
+ * 不留默认值是有意的：`RenderOptions` 里这两项的默认值是"阅读视图"的口径
+ * （都开），而门禁要的是"严格口径"（都关）。同一个开关两套默认值放在一起，
+ * 迟早有人把"门禁绿"读成"阅读视图对"。所以 profile 里必须显式写出来。
+ */
 export interface SpecProfile {
   readonly linkify: boolean;
+  readonly taskLists: boolean;
 }
+
+/**
+ * 严格 profile：GFM 扩展全关。**两份门禁共用这一个常量。**
+ *
+ * 放这儿而不是各测试文件各写一份字面量，理由跟本文件开头的 `DECORATIONS` 一样：
+ * 两份一样的配置迟早漂移，然后一边悄悄放宽、另一边不知道。
+ * 门禁里"裸用例走严格口径"这件事必须两边是同一个口径。
+ */
+export const STRICT_PROFILE: SpecProfile = { linkify: false, taskLists: false };
 
 /** 渲染成"剥掉装饰、翻译回规范写法"的 HTML。 */
 export function renderForSpec(markdown: string, profile: SpecProfile): string {
   const { nodes } = renderDocument(markdown, {
     headingIds: false,
     linkify: profile.linkify,
+    taskLists: profile.taskLists,
   });
   return serializeHtml(stripDecorations(nodes));
 }

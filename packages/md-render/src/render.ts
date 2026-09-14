@@ -33,6 +33,7 @@ import MarkdownIt, { type Token } from 'markdown-it';
 
 import { element, flattenText, type ElementNode, type RenderNode, text } from './node.ts';
 import { type Heading, Slugger } from './slug.ts';
+import { applyTaskLists } from './tasklist.ts';
 
 /** 渲染选项。 */
 export interface RenderOptions {
@@ -67,6 +68,19 @@ export interface RenderOptions {
    * 阅读视图当然是开着 —— 一个不认裸链接的阅读器是反直觉的。
    */
   readonly linkify?: boolean;
+
+  /**
+   * 是否把 `- [ ] foo` / `- [x] foo` 渲染成任务列表（GFM 的 task list 扩展）。
+   * 默认 `true`。
+   *
+   * 阅读视图要它（勾选框是这类清单存在的全部意义）。关掉它的场景是对拍：
+   * 两份规范语料的 profile 各自声明口径，见 `spec-compare.ts` 的 `SpecProfile`。
+   *
+   * 关掉之后 `- [ ] foo` 回到 CommonMark 的字面理解 —— 列表项正文就是 `[ ] foo`。
+   * 这正是"原始 Markdown 是唯一真源"的体现：这是个**视图**开关，
+   * 文档里的字节一个都不动。
+   */
+  readonly taskLists?: boolean;
 }
 
 /** 一次渲染的结果。 */
@@ -623,5 +637,14 @@ export function renderDocument(
     index = step.next > index ? step.next : index + 1;
   }
 
-  return { nodes, headings: context.headings };
+  // 任务列表是**渲染树上的一个工序**，不占 markdown-it 的 token 流（理由见
+  // `tasklist.ts` 的文件头）。放在最后是因为它读的是"列表项第一个段落以什么
+  // 开头"这个**树**上的位置关系 —— 必须在树拼好之后。
+  //
+  // 不含标记时 `applyTaskLists` 原样返回同一批节点，所以普通文档不会因为
+  // 多了这道工序而多一份分配。
+  return {
+    nodes: options.taskLists === false ? nodes : applyTaskLists(nodes),
+    headings: context.headings,
+  };
 }

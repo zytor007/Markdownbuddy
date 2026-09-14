@@ -7,6 +7,7 @@
  * slug.ts     锚点生成（纯函数 + 计数器）
  * node.ts     渲染树的数据结构
  * render.ts   markdown-it token → 渲染树      ← 核心，零 DOM 依赖
+ * tasklist.ts 渲染树 → 任务列表形态（GFM 扩展）  ← 纯数据工序
  * html.ts     渲染树 → HTML 字符串             ← 与 cmark 逐字节对齐
  * block.ts    渲染树 → 块（顶层节点 + 身份）
  * registry.ts 块插件注册表（判定 / 估算 / 调度）← 纯数据
@@ -20,10 +21,14 @@
  *   number.ts           单元格数值判定（保守；排序与对齐共用一份）
  *   model.ts            渲染树 → 表格模型（与树不共享引用）
  *   columns.ts          列类型判定与对齐决策（显式优先）
+ *   width.ts            列宽（单位是全角字符宽）
+ *   sort.ts             稳定排序 + 全序比较器
+ *   plan.ts             渲染计划（唯一接缝：排序 → 列宽 → 是否横滚）
  * mount.ts    渲染树 → DOM                     ← 唯一的平台适配层
  * ```
  *
- * 核心（`slug` / `node` / `render` / `html` / `block` / `registry` / `blocks` / `code/*` / `table/*`）
+ * 核心（`slug` / `node` / `render` / `tasklist` / `html` / `block` / `registry` /
+ * `blocks` / `code/*` / `table/*`）
  * 不引用任何 DOM 或框架 API，因此能在裸 Node 里直接测试、能原样跨 Worker 边界传递。
  * 桌面端只用到 `mount.ts` 这一句适配，React 前端再用它包一个容器组件。
  *
@@ -162,3 +167,7 @@ export type { SortDirection, SortKey, SortState } from './table/sort.ts';
 
 export { tablePlan } from './table/plan.ts';
 export type { TablePlan, TablePlanOptions } from './table/plan.ts';
+
+// ── T4a · 任务列表（GFM 扩展，纯数据工序） ───────────────────────────────
+export { applyTaskLists, checkbox, matchTaskMarker } from './tasklist.ts';
+export type { TaskMarker } from './tasklist.ts';

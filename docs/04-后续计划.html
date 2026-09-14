@@ -593,7 +593,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t1-m1-a-渲染架构块组件注册表42-已完成" data-target="t1-m1-a-渲染架构块组件注册表42-已完成">T1 · M1-a 渲染架构：块组件注册表（§4.2） ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t2-m1-b-代码块-纯数据层已完成含-prism-适配器" data-target="t2-m1-b-代码块-纯数据层已完成含-prism-适配器">T2 · M1-b 代码块 🟡 纯数据层已完成（含 Prism 适配器）</a>
 <a class="toc-link lvl-2" href="#t3-m1-c-表格-l0-纯数据层已完成t3a-t3b" data-target="t3-m1-c-表格-l0-纯数据层已完成t3a-t3b">T3 · M1-c 表格 L0 🟡 纯数据层已完成（T3a + T3b）</a>
-<a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块" data-target="t4-m1-d-公式与其余块">T4 · M1-d 公式与其余块</a>
+<a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块-任务列表已完成t4a" data-target="t4-m1-d-公式与其余块-任务列表已完成t4a">T4 · M1-d 公式与其余块 🟡 任务列表已完成（T4a）</a>
 <a class="toc-link lvl-2" href="#t5-m1-e-签名链路核实" data-target="t5-m1-e-签名链路核实">T5 · M1-e 签名链路核实</a>
 <a class="toc-link lvl-2" href="#t6-m2-a-块级虚拟化" data-target="t6-m2-a-块级虚拟化">T6 · M2-a 块级虚拟化</a>
 <a class="toc-link lvl-2" href="#t7-m2-b-worker-池" data-target="t7-m2-b-worker-池">T7 · M2-b Worker 池</a>
@@ -607,7 +607,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>7,552</b> 字 · 约 <b>19</b> 分钟<br>
+      <b>8,922</b> 字 · 约 <b>22</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -639,7 +639,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M1</strong> 表格 · 代码 · 公式</td>
 <td>🟡 <strong>进行中</strong></td>
-<td>a 渲染架构地基（块组件注册表）已完成；b 代码块的<strong>纯数据契约层</strong>已完成（§3 T2），Prism 适配 / Worker / 界面待做；c 表格的<strong>纯数据层</strong>已完成（§3 T3a/T3b），sticky 表头 / 横向滚动 / 窄屏降级待做；d 公式待做。例外：macOS ad-hoc 签名链路已提前落地</td>
+<td>a 渲染架构地基（块组件注册表）已完成；b 代码块的<strong>纯数据契约层</strong>已完成（§3 T2），Prism 适配 / Worker / 界面待做；c 表格的<strong>纯数据层</strong>已完成（§3 T3a/T3b），sticky 表头 / 横向滚动 / 窄屏降级待做；d 任务列表已完成（§3 T4a），KaTeX / Callout / 脚注 / 图片灯箱待做。例外：macOS ad-hoc 签名链路已提前落地</td>
 </tr>
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
@@ -1158,9 +1158,104 @@ T2b 捕获 <strong>25</strong> / 等价 <strong>2</strong> / 逃逸 <strong>0</s
 <li>排序基准自带<strong>正确性核对</strong>（行数 / 方向 / 内容多重集 / 并列顺序），
 防止 <code>sortRows</code> 被改成早退后&quot;耗时很漂亮&quot;地骗过门禁</li>
 </ul>
-<h3 id="t4-m1-d-公式与其余块" class="h-3"><a class="anchor" href="#t4-m1-d-公式与其余块" aria-label="本节链接">#</a>T4 · M1-d 公式与其余块</h3>
-<p>KaTeX（失败自动降级 MathJax）· Callout · 脚注 · 任务列表 · 图片灯箱与图注。
+<h3 id="t4-m1-d-公式与其余块-任务列表已完成t4a" class="h-3"><a class="anchor" href="#t4-m1-d-公式与其余块-任务列表已完成t4a" aria-label="本节链接">#</a>T4 · M1-d 公式与其余块 🟡 任务列表已完成（T4a）</h3>
+<p>KaTeX（失败自动降级 MathJax）· Callout · 脚注 · 任务列表（✅ T4a）· 图片灯箱与图注。
 <strong>验收</strong>：KaTeX 渲染无 CLS（布局偏移 ≈ 0）；公式解析失败时<strong>降级为可读源码</strong>而不是空白。</p>
+<p><strong>T4a · 任务列表（已完成）</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tasklist.ts</code></td>
+<td><code>matchTaskMarker</code> / <code>checkbox</code> / <code>applyTaskLists</code> —— 渲染树上的纯数据工序</td>
+</tr>
+<tr>
+<td><code>html.ts</code></td>
+<td><code>VOID_TAILS</code>：<code>br</code>/<code>hr</code>/<code>img</code> 收尾 <code> /&gt;</code>，<code>input</code> 收尾 <code>&gt;</code></td>
+</tr>
+<tr>
+<td><code>render.ts</code></td>
+<td><code>RenderOptions.taskLists</code>（默认开）+ 管线里接上这道工序</td>
+</tr>
+<tr>
+<td><code>spec-compare.ts</code></td>
+<td><code>SpecProfile.taskLists</code>（<strong>必填</strong>）+ <code>STRICT_PROFILE</code>（两份门禁共用）</td>
+</tr>
+</tbody>
+</table></div>
+<p>为什么做成<strong>渲染树上的工序</strong>而不是 markdown-it 插件：markdown-it 连任务列表的 token 都不产；
+而&quot;列表项的第一个段落以标记开头&quot;是<strong>树</strong>上的位置关系，在 token 流里要自己维护三层嵌套状态，
+判定会一半只能靠真跑解析器才能测。</p>
+<p><strong>两道门禁的账</strong>：GFM 语料里 #279/#280（<code>ext=disabled</code>）原本记在 <code>UNSUPPORTED_TASKLIST</code> 账上，
+本批<strong>销账</strong> —— GFM 门禁 <strong>588</strong> 通过（原 586），账本 <strong>12</strong> 条（原 14）。
+销账不是删一行：<code>TASKLIST_EXAMPLES</code> 保留了这两条的反向断言（仍在语料里、仍带 <code>disabled</code> 后缀、
+期望里仍有 <code>&lt;input&gt;</code>、<strong>不在</strong>账本上、且逐字节通过），并与 <code>SUFFIX_COUNTS</code> 交叉核对条数
+（把数组清空也能绕过&quot;不在账本上&quot;，所以两个独立声明的数必须相等）。</p>
+<p><strong>规则读的是上游自动机，不是猜的</strong>：</p>
+<div class="code-block has-lang"><span class="code-lang">text</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>extensions/ext_scanners.re
+  spacechar = [ \t\v\f];
+  tasklist  = spacechar*("-"|"+"|"*"|[0-9]+.)spacechar+("[ ]"|"[x]")spacechar+;
+</code></pre></div>
+<p><strong>一处&quot;我写错了、被实测抓出来&quot;的实现（这条最值得记）</strong></p>
+<p>第一版按&quot;把标记后的空白<strong>全吃掉</strong>、再补回<strong>一个空格</strong>&quot;实现，注释里还配了一个看起来很有道理的理由
+（&quot;剩下的交给段落解析，段落解析会吃掉行首空白&quot;）。<strong>那是错的。</strong>
+直接拿参考实现实测（GitHub 官方 <code>POST https://api.github.com/markdown</code>，<code>mode: gfm</code>）：</p>
+<div class="code-block has-lang"><span class="code-lang">text</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>- [ ] foo     → &lt;input ...&gt; foo        1 个空格（就是源码里那个）
+- [ ]   foo   → &lt;input ...&gt;   foo      3 个空格，没被折叠
+- [ ]\tfoo    → &lt;input ...&gt;\tfoo       制表符原样留着
+</code></pre></div>
+<p>正确的模型反而更简单：<strong>只切掉标记那 3 个字符，后面的字节一个都不动，
+且 checkbox 后面不额外补空格</strong> —— 顺带把&quot;吃空白&quot;那套逻辑整个删掉了。
+教训：<strong>从上游源码读出来的规则，要用参考实现实测校验一遍</strong>。尤其是&quot;吃掉/折叠空白&quot;这类推断，
+读源码能得出多个自洽模型，而门禁语料只覆盖了其中一格 ——
+规范那两条用例在两种模型下<strong>输出完全相同</strong>，所以两道门禁全绿也证明不了模型对不对。</p>
+<p><strong>参考实现实测的另三条结论</strong>（门禁覆盖不到的格子，用 GitHub API 探针定）：</p>
+<ul>
+<li><code>[X]</code>（大写）<strong>认</strong>，且是勾选态。上游自动机按字面读只认小写 <code>x</code>（re2c 双引号字面量大小写敏感），
+但 <code>open_tasklist_item</code> 判勾选时同时 <code>strstr</code> 了 <code>[x]</code> 与 <code>[X]</code> —— 上游自己不一致；实测站在大写这一边。</li>
+<li><code>- [ ]</code>（行尾无空白）<strong>不是</strong>任务项；<code>- [ ]foo</code> / <code>- [y] foo</code> / <code>- [] foo</code> 都不是。</li>
+<li>有序列表、块引用里的任务列表都成立。</li>
+</ul>
+<p><strong>三处已知偏离</strong>（都写在 <code>tasklist.ts</code> 文件头，不靠注释口口相传）</p>
+<ol>
+<li><code>- [ ] </code> 行尾带一个空格时<strong>不认</strong> —— markdown-it 在树长出来之前就把行尾空白去掉了，
+<code>- [ ] </code> 与 <code>- [ ]</code> 在树里完全一样，已无法区分（规范语料无此写法）。</li>
+<li>不产 <code>class=&quot;task-list-item&quot;</code> / <code>class=&quot;contains-task-list&quot;</code> —— GitHub 网页版有，
+<strong>GFM 规范没有</strong>，而门禁是逐字节比。</li>
+<li>松列表的形态跟 <strong>cmark-gfm</strong>（checkbox 是 <code>li</code> 的子节点），<strong>不跟</strong> GitHub 网页版
+（它会把 checkbox 挪进 <code>&lt;p&gt;</code>）。门禁期望字节是 cmark-gfm 产的；而且 <code>li &gt; input</code>
+一个选择器就能同时管紧列表与松列表。</li>
+</ol>
+<p><strong>T4a 突变验证 41 处：捕获 37 / 等价 3 / 逃逸 0 / 锚点失效 0。</strong></p>
+<p>首轮跑出 <strong>1 处真逃逸 + 1 处锚点失效</strong>，都处理了：</p>
+<ul>
+<li><strong>逃逸（K24）</strong>：把 <code>insideList &amp;&amp; node.tag === 'li'</code> 简化成 <code>node.tag === 'li'</code>，
+<strong>全部测试照样绿</strong> —— <code>insideList</code> 这层判定当时没有任何测试盯着（Markdown 产不出&quot;列表外的 <code>li</code>&quot;）。
+判定：这个参数<strong>不承重</strong>。两条路，删掉它、或补测试。
+选了后者（它是公开 API 上的契约，也能挡住将来手造/组合出来的树），
+并补了&quot;<code>div &gt; li</code> 不算列表项&quot;这条用例 —— 补完再跑，K24 变红。</li>
+<li><strong>锚点失效（K17）</strong>：突变脚本里的缩进写错了（4 空格写成 6），<code>includes()</code> 直接不命中。
+这正是&quot;锚点没命中也算失败&quot;那条规则的意义 —— 若静默跳过，它会伪装成一条&quot;捕获&quot;。</li>
+<li>3 处确认为等价并各留了理由：根节点传 <code>insideList=true</code>（根本身不是 <code>li</code>，走不到 <code>markItem</code>）·
+<code>!LEDGER.includes(id)</code>（同一条性质已由&quot;双向账本&quot;那条测试盯住）·
+<code>APP_DEFAULT.taskLists</code> 改 <code>false</code>（<strong>语料内</strong>等价 —— 本语料含任务标记的用例是 0 条，
+开关两套 profile 的输出逐字节相同；这个开关的<strong>真实行为</strong>由 <code>tasklist.test.ts</code> 盯）。</li>
+</ul>
+<p><strong>T4a 验收</strong></p>
+<ul>
+<li><code>tsc</code> 干净 · 包内 <strong>365</strong> 全绿（其中 tasklist <strong>22</strong> 条）</li>
+<li><code>pnpm test</code> <strong>489</strong>（30 + 365 + 94）全绿 · <code>pnpm check</code> 干净 · <code>pnpm test:perf</code> 20 条全绿</li>
+<li>GFM 门禁 <strong>588</strong> 通过（原 586）· CommonMark 门禁 <strong>580</strong> 通过（不变）· 账本 12 条</li>
+<li>开关真的能关：<code>taskLists: false</code> 时 <code>- [ ] foo</code> 回到字面 <code>[ ] foo</code>（反向断言，不是只测&quot;开着&quot;）</li>
+<li>开销：84KB 文档（2000 标题 + 600 列表项，其中 400 个任务项）交错 A/B 测量
+p50 <strong>25.7ms → 26.3ms</strong>（差 ~0.6ms，与抖动同量级）</li>
+</ul>
+<p><strong>待做</strong> —— KaTeX（失败降级 MathJax）· Callout · 脚注 · 图片灯箱与图注。</p>
 <h3 id="t5-m1-e-签名链路核实" class="h-3"><a class="anchor" href="#t5-m1-e-签名链路核实" aria-label="本节链接">#</a>T5 · M1-e 签名链路核实</h3>
 <p>核实 M1 的&quot;macOS ad-hoc 签名链路打通&quot;是否已由 <code>packaging/check-adhoc-signature.sh</code> +
 <code>release.yml</code> 完整覆盖；缺什么补什么。<strong>多半是核实即结。</strong></p>
