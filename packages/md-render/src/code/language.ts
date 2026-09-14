@@ -82,6 +82,11 @@ export const LANGUAGE_ALIASES: Readonly<Record<string, string>> = {
   mdx: 'markdown',
 
   // C 家族
+  //
+  // ⚠️ `c` 与 `c++` 都是**规范名**，不许把 `c` 映射到 `cpp`：
+  // 两者在 Prism 里是两份语法，且 `cpp` 的语法是 `extend('c', …)` 出来的 ——
+  // 把 C 的代码按 C++ 高亮会多认出一些关键字，属于"看起来对但错了"。
+  c: 'c',
   'c++': 'cpp',
   cpp: 'cpp',
   cc: 'cpp',

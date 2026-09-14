@@ -101,4 +101,21 @@ export type {
   HighlightTransport,
 } from './code/worker-protocol.ts';
 
+export { codePlan, readCodeBlock } from './code/plan.ts';
+export type { CodeBlockSource, CodePlan } from './code/plan.ts';
+
+export {
+  createPrismHighlightRegistry,
+  createPrismTokenizer,
+  defaultPrismLanguages,
+  flattenPrismTokens,
+  knownCanonicalLanguages,
+  mergeAdjacent,
+  PRISM_COMPONENT_FOR_LANGUAGE,
+  PRISM_COMPONENT_REQUIRES,
+  PRISM_LANGUAGES_WITHOUT_GRAMMAR,
+  resolveComponentLoadOrder,
+} from './code/prism.ts';
+export type { PrismLike, PrismTokenLike, PrismTokenStream } from './code/prism.ts';
+
 export { createNode, renderInto } from './mount.ts';

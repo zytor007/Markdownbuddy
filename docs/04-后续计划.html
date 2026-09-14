@@ -591,7 +591,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#3-分批计划" data-target="3-分批计划">3. 分批计划</a>
 <a class="toc-link lvl-2" href="#t0-m0-收尾-已完成" data-target="t0-m0-收尾-已完成">T0 · M0 收尾 ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t1-m1-a-渲染架构块组件注册表42-已完成" data-target="t1-m1-a-渲染架构块组件注册表42-已完成">T1 · M1-a 渲染架构：块组件注册表（§4.2） ✅ 已完成</a>
-<a class="toc-link lvl-2" href="#t2-m1-b-代码块-纯数据契约层已完成" data-target="t2-m1-b-代码块-纯数据契约层已完成">T2 · M1-b 代码块 🟡 纯数据契约层已完成</a>
+<a class="toc-link lvl-2" href="#t2-m1-b-代码块-纯数据层已完成含-prism-适配器" data-target="t2-m1-b-代码块-纯数据层已完成含-prism-适配器">T2 · M1-b 代码块 🟡 纯数据层已完成（含 Prism 适配器）</a>
 <a class="toc-link lvl-2" href="#t3-m1-c-表格-l0" data-target="t3-m1-c-表格-l0">T3 · M1-c 表格 L0</a>
 <a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块" data-target="t4-m1-d-公式与其余块">T4 · M1-d 公式与其余块</a>
 <a class="toc-link lvl-2" href="#t5-m1-e-签名链路核实" data-target="t5-m1-e-签名链路核实">T5 · M1-e 签名链路核实</a>
@@ -607,7 +607,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>5,407</b> 字 · 约 <b>14</b> 分钟<br>
+      <b>5,804</b> 字 · 约 <b>15</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -690,8 +690,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树</td>
-<td class="num">187</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表与代码块契约层均为纯数据（DOM 哨兵守着）</td>
+<td class="num">237</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器均为纯数据，Prism 只在测试里出现（devDependency）</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
@@ -720,7 +720,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 311 / 工具 112 / 性能 13 / 分发 77 断言</strong>。</p>
+<p>合计 <strong>Rust 120 / 前端 361 / 工具 112 / 性能 13 / 分发 77 断言</strong>。</p>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
 <li><strong>测试框架用 <code>node --test</code>，不用 Vitest / jsdom。</strong> §6.1 那张表已过时。
@@ -926,11 +926,11 @@ T9 的表格原地编辑依赖 T3；T10 依赖 T3；T11 的表格导出依赖 T3
 <li><code>cargo test --workspace</code> 全绿 · <code>pnpm test</code>（md-tokens 30 + md-render 109 + desktop TS 94）全绿</li>
 <li>突变验证：捕获 29 / 等价 5 / 逃逸 0</li>
 </ul>
-<h3 id="t2-m1-b-代码块-纯数据契约层已完成" class="h-3"><a class="anchor" href="#t2-m1-b-代码块-纯数据契约层已完成" aria-label="本节链接">#</a>T2 · M1-b 代码块 🟡 纯数据契约层已完成</h3>
+<h3 id="t2-m1-b-代码块-纯数据层已完成含-prism-适配器" class="h-3"><a class="anchor" href="#t2-m1-b-代码块-纯数据层已完成含-prism-适配器" aria-label="本节链接">#</a>T2 · M1-b 代码块 🟡 纯数据层已完成（含 Prism 适配器）</h3>
 <p>Prism 高亮（Worker 优先 + 主线程降级）· 语言标签 · 复制 · &gt;30 行折叠。
 <strong>验收</strong>：高亮不阻塞主线程（Worker 完成）；折叠阈值边界有断言；未知语言不抛、降级为纯文本。</p>
-<p>按执行原则 #1「先做纯数据核心 + 测试，再接 UI」，本批<strong>先落可测的那一半</strong>。</p>
-<p><strong>已完成（<code>packages/md-render/src/code/</code>，76 条测试，包内 109 → 187）</strong></p>
+<p>按执行原则 #1「先做纯数据核心 + 测试，再接 UI」，本批落<strong>可测的那一半</strong>，分两次提交。</p>
+<p><strong>已完成（<code>packages/md-render/src/code/</code>，124 条测试，包内 109 → 237）</strong></p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -941,7 +941,7 @@ T9 的表格原地编辑依赖 T3；T10 依赖 T3；T11 的表格导出依赖 T3
 <tbody>
 <tr>
 <td><code>language.ts</code></td>
-<td>围栏 info → 规范语言 id。别名表（<code>rs</code>→<code>rust</code>、<code>js</code>→<code>javascript</code>…）、<code>language-</code> 前缀、Pandoc <code>{.rust}</code> 写法、info 里的额外词</td>
+<td>围栏 info → 规范语言 id。别名表（<code>rs</code>→<code>rust</code>、<code>c</code>→<code>c</code>…）、<code>language-</code> 前缀、Pandoc <code>{.rust}</code> 写法、info 里的额外词</td>
 </tr>
 <tr>
 <td><code>fold.ts</code></td>
@@ -954,6 +954,14 @@ T9 的表格原地编辑依赖 T3；T10 依赖 T3；T11 的表格导出依赖 T3
 <tr>
 <td><code>worker-protocol.ts</code></td>
 <td><code>HighlightRequest</code> / <code>HighlightResponse</code> + <code>respondToHighlight()</code> + <strong>100% 降级的客户端</strong></td>
+</tr>
+<tr>
+<td><code>prism.ts</code></td>
+<td><strong>Prism 适配器</strong>：组件依赖闭包 + 拓扑排序装载 + 嵌套 token 展平 + 注册表工厂</td>
+</tr>
+<tr>
+<td><code>plan.ts</code></td>
+<td><code>codePlan()</code>：从一块代码块整理出界面需要的四样（源码 / 标签 / 折叠 / 高亮）</td>
 </tr>
 </tbody>
 </table></div>
@@ -979,29 +987,44 @@ T9 的表格原地编辑依赖 T3；T10 依赖 T3；T11 的表格导出依赖 T3
 <p><strong>行数只有一份真源</strong>：<code>block.ts</code> 新增 <code>lineCount()</code>（结尾换行不算一行、空文本算 1 行），
 高度估算（<code>blocks.ts</code>）与折叠判定（<code>code/fold.ts</code>）共用它。两处各写一套&quot;减尾换行、至少一行&quot;，
 迟早分叉 —— 症状是&quot;估算说 31 行、折叠说 30 行&quot;，阈值两侧行为不一致。</p>
-<p><strong>突变验证 49 处</strong>：捕获 <strong>48</strong> · 等价 <strong>1</strong> · 逃逸 <strong>0</strong>。
-抓出 1 条没牙的地方并补了用例：</p>
+<p><strong>Prism 适配器：三件只有&quot;用真 Prism 测&quot;才会发现的事</strong></p>
+<ol>
+<li><strong>装载顺序不是优化，不按顺序会崩。</strong> <code>prism-cpp.js</code> 内部是 <code>Prism.languages.extend('c', …)</code>；
+只加载 <code>cpp</code> 不加载 <code>c</code> 会在<strong>模块加载期</strong>抛 <code>TypeError</code>。所以依赖表照抄
+<code>prismjs/components.json</code>，<code>resolveComponentLoadOrder()</code> 拓扑排序 + 对环/未知依赖<strong>当场抛</strong>，
+另有一条<strong>防漂移门禁</strong>逐条比对上游（上游改了依赖关系就会红）。</li>
+<li><strong>Prism 注册 <code>rust</code> 但没有 <code>rs</code>，有 <code>python</code> 没有 <code>py</code></strong> —— <code>language.ts</code> 那张别名表是<strong>承重</strong>的，
+不是装饰。测试里显式断言了 <code>Prism.languages.rs === undefined</code> 作为前提。</li>
+<li><strong><code>typst</code> 在 prismjs 1.29 的 298 个语言里没有。</strong> 这类&quot;标签显示了但永远不高亮&quot;必须显式登记
+（<code>PRISM_LANGUAGES_WITHOUT_GRAMMAR</code>），并且有一条门禁：<strong>别名表里每个规范语言要么有语法、
+要么在&quot;没有语法&quot;名单里</strong>。<code>createPrismHighlightRegistry()</code> 碰到名单外的缺失语法<strong>当场抛</strong>。
+（顺带修掉一个真缺口：别名表里<strong>没有 <code>c</code></strong>，而 <code>cpp</code> 明确依赖 <code>c</code>。）</li>
+</ol>
+<p><code>html</code> 是唯一一处&quot;组件名 ≠ 语言键&quot;（组件叫 <code>markup</code>，<code>html</code> 是它身上的别名）。</p>
+<p><strong>突变验证共 76 处（T2a 49 + T2b 27）</strong>：T2a 捕获 48 / 等价 1 / 逃逸 0；
+T2b 捕获 <strong>25</strong> / 等价 <strong>2</strong> / 逃逸 <strong>0</strong>。T2b 抓出 1 处没牙并补了断言：</p>
 <ul>
-<li><code>readId</code> 的兜底分支（读不到 id 就给 <code>-1</code>）<strong>走不到</strong> —— 形状不对的请求在守卫处就返回了，
-带正常 id 的请求又读得到 id。唯一入口是「<code>kind</code> 合法但缺 id」+「注册表抛错」，
-此前没有用例。少了这条，把 <code>-1</code> 改成 <code>0</code> 不会有任何断言变红。</li>
+<li><strong><code>flattenPrismTokens()</code> 里那句&quot;合并相邻片段&quot;没人管</strong> —— 只直接测了 <code>mergeAdjacent()</code>，
+把 <code>return mergeAdjacent(flat)</code> 改成 <code>return flat</code> 测试全绿。补的是一条<strong>结构不变量</strong>：
+展平结果里任意相邻两片的作用域一定不同（相同就被合并了）—— 断言形态而非&quot;调用了某个函数&quot;。</li>
 </ul>
-<p>顺带确认了一条<strong>双重防护</strong>：把「按 id 认领」改成「交给最早那条请求」，测试<strong>不红</strong> ——
-因为 <code>settle</code> 会再按 id 查一次，于是错认领的收尾是空操作。这条改判为等价，
-并补了一条<strong>迟到回包</strong>用例把这个双重性显式钉住。</p>
+<p>2 处确认为<strong>真等价</strong>并留了理由：<code>PRISM_COMPONENT_FOR_LANGUAGE</code> 在<strong>查表</strong>这一步可省
+（今天的每一处不一致都被 Prism 自己注册成了别名，它的真正用途在<strong>装载</strong>）；
+源码从整个 <code>pre</code> 取与从 <code>code</code> 子元素取结果相同（<code>code</code> 是唯一子元素）。</p>
 <p><strong>待做（本批未完成，不计入已完成）</strong></p>
 <ul>
-<li><strong>Prism 适配器</strong>（注入式，走 <code>Tokenizer</code> 契约；应用层提供，md-render 保持零额外依赖）</li>
-<li><strong>真 Worker 接线</strong>（<code>HighlightTransport</code> 的 <code>postMessage</code> 实现 + Worker 入口）</li>
+<li><strong>真 Worker 接线</strong>（<code>HighlightTransport</code> 的 <code>postMessage</code> 实现 + Worker 入口 +
+组件装载清单的 <code>import.meta.glob</code> 落地）—— 需要真实浏览器/Vite 环境</li>
 <li><strong>界面</strong>：语言标签 · 复制按钮 · 折叠交互（React 组件，属 <code>apps/desktop</code>）</li>
 <li><strong>&quot;高亮不阻塞主线程&quot;这条验收</strong>需要真实浏览器/Worker 环境才谈得上验证，
 本批只落了它的<strong>接缝</strong>（可注入的 transport 与 100% 降级），<strong>不声称已完成</strong></li>
 </ul>
 <p><strong>验收（本批已完成部分）</strong></p>
 <ul>
-<li><code>pnpm check</code> 干净 · 包内 187 全绿 · <code>pnpm test</code>（30 + 187 + 94）全绿</li>
+<li><code>pnpm check</code> 干净 · 包内 237 全绿 · <code>pnpm test</code>（30 + 237 + 94）全绿</li>
 <li>折叠阈值边界（29/30/31）有断言 · 未知语言不抛 · 覆盖校验拦住 5 类切坏形态</li>
-<li>突变验证：捕获 48 / 等价 1 / 逃逸 0</li>
+<li>Prism 适配器：真 Prism 跑 20 组语言/边界输入的<strong>逐字符覆盖</strong>，全部不降级</li>
+<li>突变验证：T2a 捕获 48 / 等价 1 · T2b 捕获 25 / 等价 2 · <strong>合计逃逸 0</strong></li>
 </ul>
 <h3 id="t3-m1-c-表格-l0" class="h-3"><a class="anchor" href="#t3-m1-c-表格-l0" aria-label="本节链接">#</a>T3 · M1-c 表格 L0</h3>
 <p>数字列判定与右对齐 · <strong>列宽稳定算法</strong> · sticky 表头 · 宽表横向滚动 · 窄屏卡片降级。
