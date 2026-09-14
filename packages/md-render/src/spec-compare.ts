@@ -28,7 +28,7 @@ import { renderDocument } from './render.ts';
  * 剥的是"我们加的装饰"，不是"我们不认同规范"。每一条都能说清来路：
  * `id`/`data-level` 给大纲跳转用，`data-block` 给 M1 的块注册表定位，
  * `data-language` 给将来的高亮器，`data-external`/`rel` 标记外链归宿，
- * `loading`/`decoding` 是图片懒加载。
+ * `loading`/`decoding` 是图片懒加载，`data-callout` 是提示框的类型（`> [!NOTE]`）。
  *
  * ⚠️ 这张名单有**自毁风险**：如果某个装饰在渲染器里被删掉了，剥离空转，
  * 两道门禁依然全绿 —— 名单悄悄变成一句空话。所以有一组专门的测试

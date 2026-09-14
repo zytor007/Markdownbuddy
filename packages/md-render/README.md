@@ -3,13 +3,14 @@
 Markdown 静态渲染器：把 Markdown 变成**平台无关的渲染树**，外加一个把渲染树落到
 DOM 上的薄适配层。
 
-## 四层结构
+## 分层结构
 
 ```text
 slug.ts         锚点生成（保留汉字，重名自动编号）
 node.ts         渲染树的数据结构（纯数据，可序列化）
 render.ts       markdown-it token → 渲染树        ← 核心，零 DOM 依赖
 tasklist.ts     渲染树 → 任务列表形态（GFM 扩展）   ← 纯数据工序，不占 token 流
+callout.ts      渲染树 → 提示框形态（GitHub alert） ← 纯数据工序，不占 token 流
 html.ts         渲染树 → HTML 字符串               ← 与 cmark 逐字节对齐
 mount.ts        渲染树 → 真实 DOM                 ← 唯一的平台适配层
 spec-compare.ts 两份规范语料共用的对拍管道（只在测试里用）
@@ -85,8 +86,8 @@ for (const heading of headings) {
 * **无实体转义层**：走 `mount.ts` 时文本经 `createTextNode` 结构化建节点，转义层
   根本不存在，也就不存在"忘了转义"的 bug。走 `html.ts` 拼字符串时才需要转义，
   那边由一个统一的 `escapeHtml` 负责。
-* **核心不碰 DOM**：`slug` / `node` / `render` / `tasklist` / `html` / `spec-compare`
-  不引用任何 DOM 或框架 API。
+* **核心不碰 DOM**：`slug` / `node` / `render` / `tasklist` / `callout` / `html` /
+  `spec-compare` 不引用任何 DOM 或框架 API。
 * **两份规范一致性**：CommonMark 0.31.2 与 GFM 0.29 的官方用例精确通过（见下）。
   两条门禁各自抓住过对方抓不到的缺陷。
 
@@ -182,7 +183,7 @@ pnpm spec:gfm:update    # 换 GFM 语料（改完同步 spec-gfm.test.ts 的计�
 已覆盖：标题 · 段落 · 有序/无序列表（嵌套、紧凑与松散）· 引用 · 链接 · 图片 ·
 分割线 · 行内代码 · 强调 · 删除线（`<del>`）· 围栏代码块（纯文本）· 表格（朴素
 语义表格）· GFM autolink（含裸域名 `www.example.com`）· **GFM 任务列表**
-（`- [ ] foo` / `- [x] foo`，T4a 起）。
+（`- [ ] foo` / `- [x] foo`，T4a 起）· **提示框**（`> [!NOTE]` 等五种，T4b 起）。
 
 **两处刻意的"保底"而非"成品"**：
 
@@ -194,26 +195,34 @@ pnpm spec:gfm:update    # 换 GFM 语料（改完同步 spec-gfm.test.ts 的计�
 **刻意不做**：原始 HTML 不渲染（引擎以 `html: false` 构造，标签作为可见文本出现）。
 这是 M0 的安全选择 —— 没有 HTML 解析器就没有 XSS 面。将来要做，也应该是显式开关
 加白名单清洗，而不是默认行为。GFM 的 **tagfilter** 同属"不做"，已在账本上明确记账；
-**任务列表**曾经也在这一列，T4a 做完后从"不做"移到了上面那条"已覆盖"里。
+**任务列表**与**提示框**曾经也在这一列，T4a / T4b 做完后从"不做"移到了上面那条"已覆盖"里。
 
 ⚠️ 任务列表有三处**已知偏离**（详见 `src/tasklist.ts` 文件头，不靠口头相传）：
 `- [ ] ` 行尾带空格时不认（markdown-it 先吃掉了行尾空白，树里已无法区分）·
 不产 `class="task-list-item"`（GitHub 网页版有、GFM 规范没有，而门禁逐字节比）·
 松列表形态跟 **cmark-gfm** 不跟 GitHub 网页版（后者会把 checkbox 挪进 `<p>`）。
 
+⚠️ 提示框是**唯一一个门禁零覆盖**的能力 —— GFM 0.29 规范里根本没有 alert，
+两份语料里唯一含 `[!` 的两条是链接套图片。所以它的规则全部来自**参考实现实测**
+（GitHub 官方 `POST /markdown`，30 个探针），逐条挂在 `src/callout.ts` 文件头。
+两处**有意偏离**：保留 `<blockquote>` + `data-callout="类型"`（不换成 GitHub 那套
+`<div class="markdown-alert">` + octicon 标题行）· 不加 `class`（纯数据属性，两条
+落地路径按同一选择器命中）。另外我们**跟 GitHub 不跟 Obsidian**：嵌套引用里的
+`> > [!NOTE]` 与列表内的 `- > [!NOTE]` 都**不认**。
+
 ## 测试
 
 ```bash
-pnpm --filter @markdownbuddy/md-render test    # 365 个用例，不需要 jsdom
+pnpm --filter @markdownbuddy/md-render test    # 392 个用例，不需要 jsdom
 pnpm --filter @markdownbuddy/md-render check   # tsc
 ```
 
-`npm test` 的 glob 是 `src/*.test.ts src/code/*.test.ts src/table/*.test.ts` —— 一共 **365** 条，
-分成 22 个文件。分布（按文件）：
+`npm test` 的 glob 是 `src/*.test.ts src/code/*.test.ts src/table/*.test.ts` —— 一共 **392** 条，
+分成 23 个文件。分布（按文件）：
 
 | 区域 | 条数 | 文件 |
 |---|---|---|
-| 核心渲染 | 131 | `render` 31 · `registry` 20 · `blocks` 19 · `block` 12 · `html` 10 · `mount` 6 · `spec-gfm` 6 · `spec` 5 · `tasklist` 22 |
+| 核心渲染 | 158 | `render` 31 · `callout` 27 · `registry` 20 · `blocks` 19 · `block` 12 · `html` 10 · `mount` 6 · `spec-gfm` 6 · `spec` 5 · `tasklist` 22 |
 | `code/` | 128 | `prism` 31 · `highlight` 26 · `worker-protocol` 22 · `plan` 19 · `fold` 16 · `language` 14 |
 | `table/` | 106 | `sort` 23 · `number` 20 · `width` 18 · `columns` 16 · `model` 16 · `plan` 13 |
 

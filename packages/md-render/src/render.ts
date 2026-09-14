@@ -33,6 +33,7 @@ import MarkdownIt, { type Token } from 'markdown-it';
 
 import { element, flattenText, type ElementNode, type RenderNode, text } from './node.ts';
 import { type Heading, Slugger } from './slug.ts';
+import { applyCallouts } from './callout.ts';
 import { applyTaskLists } from './tasklist.ts';
 
 /** 渲染选项。 */
@@ -637,14 +638,21 @@ export function renderDocument(
     index = step.next > index ? step.next : index + 1;
   }
 
-  // 任务列表是**渲染树上的一个工序**，不占 markdown-it 的 token 流（理由见
-  // `tasklist.ts` 的文件头）。放在最后是因为它读的是"列表项第一个段落以什么
-  // 开头"这个**树**上的位置关系 —— 必须在树拼好之后。
+  // 两道**渲染树工序**，都不占 markdown-it 的 token 流（理由见各自文件头）：
   //
-  // 不含标记时 `applyTaskLists` 原样返回同一批节点，所以普通文档不会因为
-  // 多了这道工序而多一份分配。
+  // 1. 提示框（`> [!NOTE]`）—— 只认**文档顶层**的引用块，所以必须拿到完整的顶层数组。
+  // 2. 任务列表（`- [ ] foo`）—— 读的是"列表项第一个段落以什么开头"这个树上的位置关系。
+  //
+  // 两道工序的判定互不干涉：提示框只看 `blockquote` 的第一个段落，任务列表只看
+  // `li` 的第一个段落；一个节点不可能同时是这两者。所以顺序不影响结果 ——
+  // 但**不能只靠这句话**：`callout.test.ts` 里有一条"两个标记出现在同一份文档里"
+  // 的用例把这件事钉住（`> [!NOTE]` 里套一个 `- [ ] foo`）。
+  //
+  // 不含标记时两者都原样返回同一批节点，所以普通文档不会因为多了这两道工序而多分配。
+  const withCallouts = applyCallouts(nodes);
+
   return {
-    nodes: options.taskLists === false ? nodes : applyTaskLists(nodes),
+    nodes: options.taskLists === false ? withCallouts : applyTaskLists(withCallouts),
     headings: context.headings,
   };
 }
