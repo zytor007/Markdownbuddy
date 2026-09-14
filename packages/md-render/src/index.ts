@@ -16,10 +16,14 @@
  *   fold.ts             折叠账本（阈值 / 可见+隐藏=总数）
  *   highlight.ts        tokenizer 契约 + 逐字符覆盖校验 |
  *   worker-protocol.ts  Worker 协议 + 100% 降级客户端  |
+ * table/      T3 表格契约层                    ← 纯数据
+ *   number.ts           单元格数值判定（保守；排序与对齐共用一份）
+ *   model.ts            渲染树 → 表格模型（与树不共享引用）
+ *   columns.ts          列类型判定与对齐决策（显式优先）
  * mount.ts    渲染树 → DOM                     ← 唯一的平台适配层
  * ```
  *
- * 核心（`slug` / `node` / `render` / `html` / `block` / `registry` / `blocks` / `code/*`）
+ * 核心（`slug` / `node` / `render` / `html` / `block` / `registry` / `blocks` / `code/*` / `table/*`）
  * 不引用任何 DOM 或框架 API，因此能在裸 Node 里直接测试、能原样跨 Worker 边界传递。
  * 桌面端只用到 `mount.ts` 这一句适配，React 前端再用它包一个容器组件。
  *
@@ -119,3 +123,27 @@ export {
 export type { PrismLike, PrismTokenLike, PrismTokenStream } from './code/prism.ts';
 
 export { createNode, renderInto } from './mount.ts';
+
+// ── T3 · 表格（纯数据部分） ──────────────────────────────────────────────
+export { classifyCell, isNumericCell, numericValue } from './table/number.ts';
+export type { CellValue } from './table/number.ts';
+
+export {
+  allCellTexts,
+  cellAt,
+  columnBodyTexts,
+  columnTexts,
+  readTable,
+  readTableNode,
+  rowCount,
+} from './table/model.ts';
+export type { Align, TableCell, TableModel, TableRow } from './table/model.ts';
+
+export {
+  columnAlignments,
+  columnKinds,
+  detectColumnKind,
+  explicitAlignments,
+  resolveAlignment,
+} from './table/columns.ts';
+export type { ColumnKind } from './table/columns.ts';

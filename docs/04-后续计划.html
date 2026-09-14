@@ -592,7 +592,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t0-m0-收尾-已完成" data-target="t0-m0-收尾-已完成">T0 · M0 收尾 ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t1-m1-a-渲染架构块组件注册表42-已完成" data-target="t1-m1-a-渲染架构块组件注册表42-已完成">T1 · M1-a 渲染架构：块组件注册表（§4.2） ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t2-m1-b-代码块-纯数据层已完成含-prism-适配器" data-target="t2-m1-b-代码块-纯数据层已完成含-prism-适配器">T2 · M1-b 代码块 🟡 纯数据层已完成（含 Prism 适配器）</a>
-<a class="toc-link lvl-2" href="#t3-m1-c-表格-l0" data-target="t3-m1-c-表格-l0">T3 · M1-c 表格 L0</a>
+<a class="toc-link lvl-2" href="#t3-m1-c-表格-l0-契约层已完成t3a" data-target="t3-m1-c-表格-l0-契约层已完成t3a">T3 · M1-c 表格 L0 🟡 契约层已完成（T3a）</a>
 <a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块" data-target="t4-m1-d-公式与其余块">T4 · M1-d 公式与其余块</a>
 <a class="toc-link lvl-2" href="#t5-m1-e-签名链路核实" data-target="t5-m1-e-签名链路核实">T5 · M1-e 签名链路核实</a>
 <a class="toc-link lvl-2" href="#t6-m2-a-块级虚拟化" data-target="t6-m2-a-块级虚拟化">T6 · M2-a 块级虚拟化</a>
@@ -607,7 +607,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>5,804</b> 字 · 约 <b>15</b> 分钟<br>
+      <b>6,711</b> 字 · 约 <b>17</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -639,7 +639,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M1</strong> 表格 · 代码 · 公式</td>
 <td>🟡 <strong>进行中</strong></td>
-<td>a 渲染架构地基（块组件注册表）已完成；b 代码块的<strong>纯数据契约层</strong>已完成（§3 T2），Prism 适配 / Worker / 界面待做；c 表格 / d 公式待做。例外：macOS ad-hoc 签名链路已提前落地</td>
+<td>a 渲染架构地基（块组件注册表）已完成；b 代码块的<strong>纯数据契约层</strong>已完成（§3 T2），Prism 适配 / Worker / 界面待做；c 表格的<strong>契约层</strong>已完成（§3 T3a）；d 公式待做。例外：macOS ad-hoc 签名链路已提前落地</td>
 </tr>
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
@@ -690,8 +690,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树</td>
-<td class="num">237</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器均为纯数据，Prism 只在测试里出现（devDependency）</td>
+<td class="num">289</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层均为纯数据，Prism 只在测试里出现（devDependency）</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
@@ -720,7 +720,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 361 / 工具 112 / 性能 13 / 分发 77 断言</strong>。</p>
+<p>合计 <strong>Rust 120 / 前端 413 / 工具 112 / 性能 13 / 分发 77 断言</strong>。</p>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
 <li><strong>测试框架用 <code>node --test</code>，不用 Vitest / jsdom。</strong> §6.1 那张表已过时。
@@ -1026,9 +1026,73 @@ T2b 捕获 <strong>25</strong> / 等价 <strong>2</strong> / 逃逸 <strong>0</s
 <li>Prism 适配器：真 Prism 跑 20 组语言/边界输入的<strong>逐字符覆盖</strong>，全部不降级</li>
 <li>突变验证：T2a 捕获 48 / 等价 1 · T2b 捕获 25 / 等价 2 · <strong>合计逃逸 0</strong></li>
 </ul>
-<h3 id="t3-m1-c-表格-l0" class="h-3"><a class="anchor" href="#t3-m1-c-表格-l0" aria-label="本节链接">#</a>T3 · M1-c 表格 L0</h3>
+<h3 id="t3-m1-c-表格-l0-契约层已完成t3a" class="h-3"><a class="anchor" href="#t3-m1-c-表格-l0-契约层已完成t3a" aria-label="本节链接">#</a>T3 · M1-c 表格 L0 🟡 契约层已完成（T3a）</h3>
 <p>数字列判定与右对齐 · <strong>列宽稳定算法</strong> · sticky 表头 · 宽表横向滚动 · 窄屏卡片降级。
 <strong>验收</strong>：1000 行表格排序 &lt; 50ms；列宽算法是<strong>纯函数</strong>且对同一输入稳定（禁止每次渲染抖动）。</p>
+<p><strong>T3a · 契约层（已完成）</strong> —— <code>packages/md-render/src/table/</code></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>职责</th>
+<th>关键约定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>number.ts</code></td>
+<td>单元格数值判定</td>
+<td><code>classifyCell() → number | blank | text</code>；<strong>保守</strong>：<code>1.2.3</code> / <code>2026-09-13</code> / <code>v1.2</code> / <code>1e5</code> / 全角 / 十六进制一律 <code>text</code></td>
+</tr>
+<tr>
+<td><code>model.ts</code></td>
+<td>渲染树 → 表格模型</td>
+<td>表头 / 表体 / <strong>列数 = 所有行里最宽的那一行</strong>；<code>columnCount</code> 不用表头长度</td>
+</tr>
+<tr>
+<td><code>columns.ts</code></td>
+<td>列类型 → 对齐</td>
+<td>全部非空都是数字才算数字列（<strong>不是多数表决</strong>）；显式 <code>data-align</code> 永远最高优先</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>三条红线（都有突变验证守着）</strong></p>
+<ol>
+<li><strong>判定必须保守，两种错法代价不对称。</strong> 数字列判成文本列 → 左对齐，&quot;难看但一眼看得出&quot;；
+文本列判成数字列 → <code>版本号 1.2.3</code> 被右对齐，整列歪掉而且<strong>看起来像排版 bug 而不是数据判错</strong>。
+所以 <code>12%</code> 的排序值取 <strong>12</strong>（按显示的数字排，不折算成 0.12），<code>10,24</code> 不认（千分位必须成组），
+400 位数字判成文本（不给排序塞进 <code>Infinity</code>）。</li>
+<li><strong>列数取所有行里的最大值。</strong> 用表头长度会让多出来的列<strong>凭空消失</strong>——正是本项目最忌讳的
+&quot;静默丢内容&quot;。GFM 语法保证矩形所以真实输出上碰不到，用手造的参差表把这条钉住。</li>
+<li><strong>模型与渲染树不共享引用。</strong> 排序只能重排模型；若 <code>rows</code> 就是树的 <code>children</code>，一次排序
+就会把渲染树也改了，而渲染树是重新渲染的唯一依据 → &quot;改一下排序就把文档改了&quot;（违反
+&quot;排序筛选绝不落盘&quot;）。测试的做法不是断言&quot;返回了新数组&quot;，而是<strong>对模型做破坏性操作
+（push / 改字段 / 改格子文字）后逐字节比对渲染树</strong>，再重读一次确认没被污染。</li>
+</ol>
+<p><strong>T3a 抓出的真 bug（已修 + 已钉回归用例）</strong></p>
+<blockquote class="quote"><p><strong>数字列自动右对齐在真实文档里永远不会生效。</strong> 第一版 <code>columnKinds()</code> 把 <code>columnTexts()</code>
+（<strong>含表头</strong>）喂给了列类型判定。表头 <code>数量</code> 是文本标签 → 整列判成 <code>text</code> → 左对齐。
+而手造的、没有表头的测试树一切正常 —— <strong>两边都绿，功能没上线</strong>。
+修法：新增 <code>columnBodyTexts()</code>（只取数据格），<code>columnKinds()</code> 改用它。
+回归用例除了断言&quot;数字列 → <code>right</code>&quot;，还<strong>反向断言&quot;如果把表头算进去就会变成 <code>left</code>&quot;</strong> ——
+后半句把这条用例的意图写进了测试里，有人改回去会立刻红。</p>
+</blockquote>
+<p><strong>T3a 突变验证 26 处：捕获 25 / 等价 1 / 逃逸 0。</strong>
+1 处确认为<strong>真等价</strong>并留了理由：<code>explicit[column] ?? null</code> 改成 <code>explicit[column] as Align</code> 是
+<strong>类型级空操作</strong>（运行期值仍是 <code>null</code>）；两处循环上界都被&quot;参差表&quot;那条用例钉成 <code>columnCount</code>，
+所以 <code>explicit[column]</code> 不可能是 <code>undefined</code> —— 这个冗余是<strong>被别处守卫</strong>的，故不补断言。</p>
+<p><strong>待做（T3b，本批未完成，不计入已完成）</strong></p>
+<ul>
+<li><strong>列宽稳定算法</strong>（纯函数、同输入同输出、禁止每次渲染抖动）</li>
+<li><strong>排序</strong>（1000 行 &lt; 50ms；排序值走 <code>numericValue()</code>，与对齐判定共用同一份解析）</li>
+<li><strong>sticky 表头 / 宽表横向滚动 / 窄屏卡片降级</strong> —— 需要真实浏览器验证，属 <code>apps/desktop</code></li>
+</ul>
+<p><strong>T3a 验收（已完成部分）</strong></p>
+<ul>
+<li><code>tsc -p tsconfig.json</code> 干净 · 包内 <strong>289</strong> 全绿（新增 52：<code>number</code> 20 · <code>model</code> 16 · <code>columns</code> 16）</li>
+<li>保守判定的正反两面各有独立用例（认对 / 认错各 11 + 10 条，不是塞进一个循环）</li>
+<li>溢出、前后空白、越界列、参差表、空表、只有表头、裸 <code>tr</code> 各种边角都有断言</li>
+</ul>
 <h3 id="t4-m1-d-公式与其余块" class="h-3"><a class="anchor" href="#t4-m1-d-公式与其余块" aria-label="本节链接">#</a>T4 · M1-d 公式与其余块</h3>
 <p>KaTeX（失败自动降级 MathJax）· Callout · 脚注 · 任务列表 · 图片灯箱与图注。
 <strong>验收</strong>：KaTeX 渲染无 CLS（布局偏移 ≈ 0）；公式解析失败时<strong>降级为可读源码</strong>而不是空白。</p>
