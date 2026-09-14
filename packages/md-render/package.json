@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "katex": "0.18.7",
+    "mathjax-full": "3.2.2",
     "prismjs": "1.29.0"
   }
 }

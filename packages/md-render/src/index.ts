@@ -14,6 +14,7 @@
  *   syntax.ts           定界符识别（块 + 行内规则）+ 节点形态
  *   tex.ts              渲染契约 + 有序渲染器链（失败降级成"能读的源码"）
  *   katex.ts            KaTeX 适配器（注入式；生产依赖不引 katex）
+ *   mathjax.ts          MathJax 适配器（链上第二个；注入部件、不引 @mathjax/src）
  *   paint.ts            公式 → 元素（`innerHTML` / `textContent`）← 只写不建
  * html.ts     渲染树 → HTML 字符串             ← 与 cmark 逐字节对齐
  * block.ts    渲染树 → 块（顶层节点 + 身份）
@@ -239,6 +240,21 @@ export {
   KATEX_RENDERER_NAME,
 } from './math/katex.ts';
 export type { KatexLike } from './math/katex.ts';
+
+export {
+  createMathJaxRenderer,
+  hasMathJaxError,
+  mathJaxErrorMessage,
+  MATHJAX_ERROR_MARKERS,
+  MATHJAX_OUTPUT_MARKER,
+  MATHJAX_RENDERER_NAME,
+  MATHJAX_SVG_OPTIONS,
+} from './math/mathjax.ts';
+export type {
+  MathJaxAdaptor,
+  MathJaxDocument,
+  MathJaxModules,
+} from './math/mathjax.ts';
 
 // ── T4d 收尾 · 公式的 DOM 侧（唯一把字符串当 HTML 注入的地方） ───────────
 export {

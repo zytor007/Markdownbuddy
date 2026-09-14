@@ -639,6 +639,23 @@ body {
   padding: 0 var(--mb-space-1);
 }
 
+/* MathJax 的产物（链上第二个渲染器，只在 KaTeX 失败时出现）：
+   `<mjx-container jax="SVG">` 里包着一个 `<svg>`。
+
+   **不加载 MathJax 自己的样式表** —— SVG 输出把度量与字形都放进产物里了
+   （`fontCache: 'local'`），容器侧几乎不需要什么。下面这几条是照它自己那张表的
+   语义写的，其中 `overflow: visible` **不能省**：没有它，比行高更高的公式
+   （分式、根号、上划线）会被 SVG 自己的视口裁掉，而症状只是"某些公式的下半截
+   不见了"，看起来像内容问题而不是样式问题。
+
+   ⚠️ 与上面 KaTeX 那段一样，具体数值要靠真机肉眼验收（本机跑不了 headless
+   浏览器，见 docs/04-后续计划.md §2.3）。 */
+.app-prose mjx-container[jax='SVG'] > svg {
+  overflow: visible;
+  min-width: 1px;
+  min-height: 1px;
+}
+
 /* ── 表格（M0 保底版，M1 由 md-blocks-table 整体替换） ──────────────── */
 
 .app-prose table {

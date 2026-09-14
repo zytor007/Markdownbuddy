@@ -37,20 +37,28 @@ import {
   createKatexRenderer,
   createMathRegistry,
   KATEX_RENDERER_NAME,
+  MATHJAX_RENDERER_NAME,
   type MathRegistry,
   type MountOptions,
 } from '@markdownbuddy/md-render';
 import katex from 'katex';
 
+import { MATHJAX_RENDERER } from './mathjax.ts';
+
 /**
  * 应用唯一的公式注册表。
  *
- * 名字用 `KATEX_RENDERER_NAME` 而不是字面量 `'katex'`：这个名字会进
+ * 名字用 `KATEX_RENDERER_NAME` / `MATHJAX_RENDERER_NAME` 而不是字面量：这些名字会进
  * `MathResult.renderer`（排查时说得出"是谁渲染的"），也进失败原因的键 ——
  * 两边用同一个常量才不会漂。
+ *
+ * **顺序即优先级**：KaTeX 在前（快、产物小、可访问性结构完整），MathJax 只在
+ * KaTeX 抛错时接住（覆盖 mhchem / physics 那类 KaTeX 不认的写法）。
+ * 「失败自动降级」是产品决策（方案 §3.7），链的机制在 `md-render` 的 `math/tex.ts`。
  */
 export const MATH: MathRegistry = createMathRegistry([
   [KATEX_RENDERER_NAME, createKatexRenderer(katex)],
+  [MATHJAX_RENDERER_NAME, MATHJAX_RENDERER],
 ]);
 
 /**

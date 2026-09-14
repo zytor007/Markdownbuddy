@@ -593,7 +593,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t1-m1-a-渲染架构块组件注册表42-已完成" data-target="t1-m1-a-渲染架构块组件注册表42-已完成">T1 · M1-a 渲染架构：块组件注册表（§4.2） ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t2-m1-b-代码块-纯数据层已完成含-prism-适配器" data-target="t2-m1-b-代码块-纯数据层已完成含-prism-适配器">T2 · M1-b 代码块 🟡 纯数据层已完成（含 Prism 适配器）</a>
 <a class="toc-link lvl-2" href="#t3-m1-c-表格-l0-纯数据层已完成t3a-t3b" data-target="t3-m1-c-表格-l0-纯数据层已完成t3a-t3b">T3 · M1-c 表格 L0 🟡 纯数据层已完成（T3a + T3b）</a>
-<a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染与应用层接线已完成" data-target="t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染与应用层接线已完成">T4 · M1-d 公式与其余块 🟡 任务列表（T4a）、提示框（T4b）、脚注（T4c）与公式（T4d，含 mount 层渲染与应用层接线）已完成</a>
+<a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染应用层接线与-mathjax-降级已完成" data-target="t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染应用层接线与-mathjax-降级已完成">T4 · M1-d 公式与其余块 🟡 任务列表（T4a）、提示框（T4b）、脚注（T4c）与公式（T4d，含 mount 层渲染、应用层接线与 MathJax 降级）已完成</a>
 <a class="toc-link lvl-2" href="#t5-m1-e-签名链路核实" data-target="t5-m1-e-签名链路核实">T5 · M1-e 签名链路核实</a>
 <a class="toc-link lvl-2" href="#t6-m2-a-块级虚拟化" data-target="t6-m2-a-块级虚拟化">T6 · M2-a 块级虚拟化</a>
 <a class="toc-link lvl-2" href="#t7-m2-b-worker-池" data-target="t7-m2-b-worker-池">T7 · M2-b Worker 池</a>
@@ -607,7 +607,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>18,553</b> 字 · 约 <b>46</b> 分钟<br>
+      <b>20,653</b> 字 · 约 <b>52</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -639,7 +639,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M1</strong> 表格 · 代码 · 公式</td>
 <td>🟡 <strong>进行中</strong></td>
-<td>a 渲染架构地基（块组件注册表）已完成；b 代码块的<strong>纯数据契约层</strong>已完成（§3 T2），Prism 适配 / Worker / 界面待做；c 表格的<strong>纯数据层</strong>已完成（§3 T3a/T3b），sticky 表头 / 横向滚动 / 窄屏降级待做；d 任务列表已完成（§3 T4a）、提示框已完成（§3 T4b）、脚注已完成（§3 T4c）、<strong>公式已完成</strong>（§3 T4d：纯数据层 + mount 层渲染 + 应用层接线，含块注册表 mounter、行内同步渲染与 <code>mountDocument</code> 接缝），MathJax 降级 / CLS 实测 / 图片灯箱待做。例外：macOS ad-hoc 签名链路已提前落地</td>
+<td>a 渲染架构地基（块组件注册表）已完成；b 代码块的<strong>纯数据契约层</strong>已完成（§3 T2），Prism 适配 / Worker / 界面待做；c 表格的<strong>纯数据层</strong>已完成（§3 T3a/T3b），sticky 表头 / 横向滚动 / 窄屏降级待做；d 任务列表已完成（§3 T4a）、提示框已完成（§3 T4b）、脚注已完成（§3 T4c）、<strong>公式已完成</strong>（§3 T4d：纯数据层 + mount 层渲染 + 应用层接线 + <strong>MathJax 降级</strong>，含块注册表 mounter、行内同步渲染与 <code>mountDocument</code> 接缝），CLS 实测 / 图片灯箱待做。例外：macOS ad-hoc 签名链路已提前落地</td>
 </tr>
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
@@ -690,12 +690,12 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树</td>
-<td class="num">543</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX 适配器 / 公式的 DOM 写入层均为纯数据（DOM 侧只有两条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容，两者都只吃传进来的元素），Prism 与 KaTeX 只在测试里出现（devDependency）；<code>katex</code> 作为<strong>运行时</strong>依赖装在应用层</td>
+<td class="num">560</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX、MathJax 两个适配器 / 公式的 DOM 写入层均为纯数据（DOM 侧只有两条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容，两者都只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> 与 <code>mathjax-full</code> 作为<strong>运行时</strong>依赖装在应用层</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 52 · TS 105</td>
+<td class="num">Rust 52 · TS 110</td>
 <td>类型检查</td>
 </tr>
 <tr>
@@ -720,8 +720,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 678 / 工具 112 / 性能 20 / 分发 77 断言</strong>
-（前端 678 = <code>md-tokens</code> 30 + <code>md-render</code> 543 + 外壳 TS 105 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 120 / 前端 700 / 工具 112 / 性能 20 / 分发 77 断言</strong>
+（前端 700 = <code>md-tokens</code> 30 + <code>md-render</code> 560 + 外壳 TS 110 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起）。</p>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
@@ -1160,8 +1160,8 @@ T2b 捕获 <strong>25</strong> / 等价 <strong>2</strong> / 逃逸 <strong>0</s
 <li>排序基准自带<strong>正确性核对</strong>（行数 / 方向 / 内容多重集 / 并列顺序），
 防止 <code>sortRows</code> 被改成早退后&quot;耗时很漂亮&quot;地骗过门禁</li>
 </ul>
-<h3 id="t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染与应用层接线已完成" class="h-3"><a class="anchor" href="#t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染与应用层接线已完成" aria-label="本节链接">#</a>T4 · M1-d 公式与其余块 🟡 任务列表（T4a）、提示框（T4b）、脚注（T4c）与公式（T4d，含 mount 层渲染与应用层接线）已完成</h3>
-<p>任务列表（✅ T4a）· 提示框（✅ T4b）· 脚注（✅ T4c）· 公式（✅ T4d：纯数据层 + mount 层渲染 + 应用层接线；MathJax 降级与 CLS 实测待做）· 图片灯箱与图注。
+<h3 id="t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染应用层接线与-mathjax-降级已完成" class="h-3"><a class="anchor" href="#t4-m1-d-公式与其余块-任务列表t4a提示框t4b脚注t4c与公式t4d含-mount-层渲染应用层接线与-mathjax-降级已完成" aria-label="本节链接">#</a>T4 · M1-d 公式与其余块 🟡 任务列表（T4a）、提示框（T4b）、脚注（T4c）与公式（T4d，含 mount 层渲染、应用层接线与 MathJax 降级）已完成</h3>
+<p>任务列表（✅ T4a）· 提示框（✅ T4b）· 脚注（✅ T4c）· 公式（✅ T4d：纯数据层 + mount 层渲染 + 应用层接线 + MathJax 降级；CLS 实测待做）· 图片灯箱与图注。
 <strong>验收</strong>：KaTeX 渲染无 CLS（布局偏移 ≈ 0）；公式解析失败时<strong>降级为可读源码</strong>而不是空白。</p>
 <p><strong>T4a · 任务列表（已完成）</strong></p>
 <div class="table-wrap"><table>
@@ -1660,8 +1660,14 @@ markdown-it 的 <code>code</code> 规则判据逐字相同、且排在 <code>mat
 （<code>lineCount('') === 1</code> 是既定口径，<code>code/plan.test.ts</code> 里也钉过）。测试仍钉住
 &quot;空公式高度不是 0&quot;这个<strong>行为</strong>，但注释已说明它不靠 <code>Math.max</code> 兜。</li>
 </ul>
-<p><strong>T4d 突变验证：累计 82 处 → 捕获 77 / 等价 4 / 逃逸 0 / 锚点失效 0。</strong></p>
-<p>第一轮（纯数据层）51 处 → 捕获 47 / 等价 4。第二轮的 22 处（M52–M72）覆盖
+<p><strong>T4d 突变验证：累计 81 处 → 捕获 77 / 等价 4 / 逃逸 0 / 锚点失效 0。</strong></p>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ 这里纠正一处<strong>计数错误</strong>（MathJax 那轮核对脚本时发现的）：先前写的&quot;第二轮的 <strong>22</strong> 处&quot;
+与&quot;累计 <strong>82</strong> 处&quot;都是错的。脚本里是 <strong>M1–M72 连续编号、无缺号无重号（共 72 处）</strong>，
+加上应用层的 M101–M109（9 处）应为 <strong>81 处</strong>。错因是把闭区间数成了区间长度
+（M52–M72 是 21 个而不是 22 个）。回跑 <code>/tmp/mutate-math.mjs</code> 得 <code>68 / 4 / 0 / 0</code>，
+与 72 吻合 —— <strong>教训：涉及&quot;共几处&quot;的数字要能由脚本自身复算，不能靠人眼数区间。</strong></p>
+</blockquote>
+<p>第一轮（纯数据层）51 处 → 捕获 47 / 等价 4。第二轮的 21 处（M52–M72）覆盖
 <code>math/paint.ts</code>、<code>blocks.ts</code> 的 mounter、<code>mount.ts</code> 的行内路径与 <code>renderInto</code> 的透传，
 <strong>全部捕获</strong>。除了上面那条&quot;行内同步 / 块级延迟&quot;的反向断言，几条值一提的：</p>
 <ul>
@@ -1719,7 +1725,12 @@ markdown-it 的 <code>code</code> 规则判据逐字相同、且排在 <code>mat
 降级时 <code>source</code> 仍是输入源码 —— 各配一条<strong>遍历成功 / 失败 / 空注册表三条路径</strong>的断言</li>
 <li>降级链端到端：坏公式时 KaTeX 抛错 → 注册表降级到链上第二个渲染器，<code>failures</code> 里带
 <code>KaTeX parse error</code>，而<strong>降到第二个渲染器不算 <code>degraded</code></strong>（有东西画出来了，只是不是 KaTeX 画的）——
-这条同时给&quot;失败自动降级 MathJax&quot;这个产品决策留下了活证据：机制已就位，P2 接 MathJax 只是再 <code>register</code> 一次</li>
+这条同时给&quot;失败自动降级 MathJax&quot;这个产品决策留下了活证据：机制已就位，P2 接 MathJax
+<strong>&quot;只是再 <code>register</code> 一次&quot;</strong>。
+⚠️ <strong>这句话后来被实测推翻了</strong>，见下面&quot;T4d 第四轮&quot;：真正接的时候多出两件当时没料到的事 ——
+① v4 的字体是<strong>按需加载</strong>的（10 MB），与同步渲染契约冲突，所以只能选 v3；
+② MathJax <strong>不抛错</strong>（错误画成红框），得<strong>自己把红框判成失败</strong>才接得上降级链。
+&quot;再 <code>register</code> 一次&quot;只对 <strong>v3 + 一个正确的失败判据</strong>成立</li>
 <li><code>blocks.test.ts</code> 补齐了 <code>math</code> 插件的覆盖（认领 / <code>isHeavy</code> / 按行数估高 / 行内 <code>span</code>
 <strong>不</strong>被认领）—— 这是突变验证前核出来的缺口，不是事后补的</li>
 </ul>
@@ -1804,9 +1815,9 @@ mounter 就自动生效。</p>
 虚拟化决定时机），但对调用方它们是同一件事。合起来还有个实际好处 —— <strong>&quot;两步都做了&quot;因此可测</strong>：
 如果让组件自己调两次，漏掉任何一处都只表现为&quot;某些公式显示成源码&quot;，而测试碰不到组件
 （没有 jsdom，React 组件在这套测试里是盲区）。</p>
-<p><strong>T4d 第三轮突变验证（应用层接线，M101–M109）：9 处 → 全部捕获。</strong> 累计 82 处 / 捕获 77 /
+<p><strong>T4d 第三轮突变验证（应用层接线，M101–M109）：9 处 → 全部捕获。</strong> 累计 81 处 / 捕获 77 /
 等价 4 / 逃逸 0 / 锚点失效 0。基线自检这次<strong>连 <code>tsc</code> 一起跑</strong>（应用层的 <code>check</code> 就是 tsc）。
-值一提的两条：</p>
+值得一提的两条：</p>
 <ul>
 <li><strong>M102（<code>MOUNT_OPTIONS</code> 每次新建注册表）</strong> 靠的是<strong>恒等断言</strong> <code>MOUNT_OPTIONS.math === MATH</code>，
 不是形状比对 —— 形状一模一样（都是 <code>{ math: … }</code>），但两份注册表意味着&quot;建树用的渲染器&quot;与
@@ -1829,13 +1840,113 @@ mounter 就自动生效。</p>
 <li><strong>体积立场落地为配置而非口头承诺</strong>：KaTeX（约 266 KB）让桌面端产物越过 vite 默认的 500 KB
 警告线（645 KB），于是把 <code>chunkSizeWarningLimit</code> 显式提到 1024 并写明理由 —— 桌面端 WebView
 从磁盘读，不为体积妥协，留 1 MB 上限以防再塞大依赖。<strong>不改的是行为</strong>（不做动态 import、
-不删 KaTeX）</li>
+不删 KaTeX）。（⚠️ 这个上限在 MathJax 那轮又抬到 <strong>3072</strong>，理由见下面&quot;T4d 第四轮&quot;。）</li>
 <li>前端样式落在 <code>app.css</code> 公式段：行内 KaTeX 字号、块级居中 + 横向可滚、<code>[data-math-state=&quot;degraded&quot;]</code>
 的等宽 + 警告色。（字号与内边距标成<strong>参考值</strong>，需真机验收）</li>
 </ul>
-<p><strong>T4 待做</strong> —— <strong>MathJax 降级</strong>（注册表与 <code>paint.ts</code> 都已就绪，加一条 <code>register</code> 即可；
-链上第一个失败、第二个成功时状态仍是 <code>rendered</code> 这件事<strong>已有断言钉住</strong>）·
-<strong>CLS 实测</strong>（验收点名的那条，需要真实浏览器 —— 本机 headless Chrome 起不来，
+<p><strong>T4d 第四轮 · MathJax 降级 —— 「KaTeX 默认 + 失败自动降级 MathJax」真的接上了</strong></p>
+<p>方案 §3.7 那条产品决策到这一轮才落地。链的机制（<code>math/tex.ts</code> 的有序渲染器注册表）在纯数据层
+就有了，这一轮补的是<strong>第二个渲染器</strong>本身，以及&quot;它怎么算失败&quot;。</p>
+<p><strong>选 v3 而不是 v4，是实测推翻文档假设之后定的</strong>（两次决策：先选 v4，量出代价后改 v3）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>v3 <code>mathjax-full@3.2.2</code></th>
+<th>v4 <code>@mathjax/src@4.1.3</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SVG 字体数据</td>
+<td><strong>1.0 MB，eager</strong>，开箱同步可用</td>
+<td><strong>10 MB</strong>（40 个 <code>dynamic/</code> 变体），启动时要全部预加载</td>
+</tr>
+<tr>
+<td>少预加载一个变体</td>
+<td>不适用</td>
+<td><code>\mathbb</code> 之类<strong>当场抛</strong> <code>MathJax retry -- an asynchronous action is required</code>，并附一个<strong>未处理的 Promise 拒绝</strong></td>
+</tr>
+<tr>
+<td>全套宏包入口</td>
+<td><code>AllPackages</code> 一个 import</td>
+<td>没有；要手写各 <code>XxxConfiguration.js</code> 的 import 清单</td>
+</tr>
+</tbody>
+</table></div>
+<p>根因是 v4 为浏览器<strong>重新设计了动态字体加载</strong>（<code>FontData.loadDynamicFile</code> → <code>asyncLoad</code>），
+而我们的渲染契约是<strong>同步</strong>的（红线：行内公式必须建树时同步渲染，否则整段文字先短后长地重排）。
+用 v4 等于跟库的设计方向对着干，代价是 10 倍字体数据。⚠️ <strong>将来若要迁 v4</strong>：前提是公式路径
+变成异步（比如只让块级走降级、行内不降级），改动集中在适配器拼装那几行 + 应用层的包清单门禁。</p>
+<p><strong>接 MathJax 最要命的一点：它不抛错。</strong> KaTeX 遇到不认识的命令会抛（<code>throwOnError: true</code>），
+MathJax 把错误<strong>画成一个红框</strong>、照样返回一段合法 HTML —— &quot;靠异常降级&quot;这条机制在它身上自动失效。
+所以适配器把<strong>带错误标记的产物判成失败并抛错</strong>（<code>data-mjx-error</code> / <code>mjx-error</code> / <code>merror</code>
+三个标记都收，换代改的可能是其中任一个），让降级链继续走到<strong>可读源码</strong>。
+<strong>这是 <code>math/mathjax.ts</code> 存在的主要理由</strong> —— 不判它，写错的公式会显示红框，比源码更难读。</p>
+<p><strong>接口为什么长成三个工厂方法</strong>（<code>createInputJax</code> / <code>createOutputJax</code> / <code>registerHandler</code>）：
+<code>strictFunctionTypes</code> 下<strong>构造签名</strong>的参数是<strong>逆变</strong>的，写成 <code>new (options: unknown) =&gt; unknown</code>
+会拒掉 <code>TeX</code> 的真实类型（它的参数是具体的 <code>OptionList</code>）—— 实测报 <strong>TS2322</strong>；方法语法是
+<strong>双变</strong>的，于是能直接接收。顺带一个好结果：<code>new</code> 留在应用层（库的领域），
+<strong>配方</strong>（装哪些包、<code>fontCache</code> 用什么）留在适配器，两边各管各的。</p>
+<p><strong>包清单 = 库清单 − 排除项 + 两个补丁</strong>（<code>AllPackages</code> 是库自己的列表，不手抄 —— 手抄本迟早过期；
+而且那个 import 有<strong>副作用</strong>：它 <code>require</code> 全部 TeX 配置模块，删掉不会报错、只会让所有扩展宏
+悄悄失效）。最终 <strong>24 个包</strong>。九条排除都有实测理由，最要紧的几条：</p>
+<ul>
+<li><strong><code>noundefined</code></strong>（名字最误导）：它让<strong>未知命令</strong>渲染成<strong>红字</strong>而不报错 —— 正好把上面那条
+判据吃掉。实测证据：v1 版探针里 <code>\pu{…}</code> 与 <code>\notacommand{…}</code> 都因为它在而&quot;看着成功&quot;。</li>
+<li><strong><code>noerrors</code></strong>：目的就是让 TeX 错误不显现、继续排版，与&quot;失败要可见&quot;直接相反。</li>
+<li><strong><code>html</code></strong>：提供 <code>\href</code> / <code>\class</code> / <code>\cssId</code> / <code>\style</code> —— 让<strong>文档</strong>决定注入进 <code>innerHTML</code>
+的 URL 与属性。与给 KaTeX 设 <code>trust: false</code> 同一条理由（实测排除后
+<code>\href{javascript:alert(1)}{x}</code> 变成错误框、产物里没有任何 <code>&lt;a&gt;</code>）。</li>
+<li><strong><code>verb</code> / <code>action</code></strong>：分别要动态加载等宽字体、要真实 DOM 事件，liteAdaptor 下直接抛错。</li>
+<li><strong><code>setoptions</code></strong>：⚠️ 实测它<strong>不在</strong> <code>AllPackages</code> 里（30 项里查不到），所以这条排除目前是
+<strong>空操作</strong> —— 它不生效靠的是&quot;没被列进 <code>packages</code> 就不会启用&quot;，<strong>不是</strong>&quot;被减掉了&quot;。
+留着是<strong>防御性</strong>的，并且在 <code>md-render</code> 那边有一条断言把&quot;它不在默认清单里&quot;这个事实钉住：
+上游哪天把它并进默认清单，那条断言会红，提醒该给这条排除配探针了。</li>
+</ul>
+<p><strong>包名写错是静默的</strong>（v3 既不抛也不 <code>console.warn</code>），所以守护只能是<strong>行为探针</strong> ——
+给每个启用的包配一个代表宏，断言它真的画出来了：<strong>24 个包 ↔ 24 条探针同集合</strong>
+（往清单加包而不配探针，测试直接红）。&quot;盯控制台&quot;这条判据在 v3 上<strong>没有牙</strong>。</p>
+<p><strong>T4d 第四轮突变验证（MathJax，M201–M223）：23 处 → 捕获 22 / 等价 1 / 逃逸 0 / 锚点失效 0。</strong>
+累计 <strong>104 处 / 捕获 99 / 等价 5 / 逃逸 0 / 锚点失效 0</strong>。两套测试都跑（适配器在 <code>md-render</code>，
+消费方在应用层 —— 只跑一侧会把&quot;只有应用层才抓得到&quot;的突变误报成盲区）。值一提的：</p>
+<ul>
+<li><strong>当场抓出 1 条真盲区（M210）</strong>：把 <code>MATHJAX_OUTPUT_MARKER</code> 从 <code>'mjx-container'</code> 改成
+<code>'MathJax'</code>，23 条里<strong>只有它不红</strong> —— 因为测试全都<strong>引用常量</strong>，常量与断言一起动；
+而 <code>'MathJax'</code> 恰好是产物里 <code>class=&quot;MathJax&quot;</code> 的子串，判据从&quot;最外层必须是 mjx-container&quot;
+退化成&quot;随便哪个属性里出现 MathJax 就行&quot;，却一条断言都不破。
+→ 补了一条把<strong>值</strong>写死一次的断言（它是<strong>跨包契约</strong>，不是实现细节）；错误标记那一组早就
+被同样方式钉住，两者现在对称。</li>
+<li><strong>1 条等价经实测论证</strong>（M220）：&quot;接线处不再显式传 <code>fontCache</code>&quot; —— 实测 v3 的 <code>SVG</code>
+<strong>默认就是 <code>'local'</code></strong>，<code>new SVG({fontCache:'local'})</code> 与 <code>new SVG({})</code> 渲染 <code>x^2</code> 的产物
+<strong>逐字节相同</strong>（1823 B）。守的是<strong>行为</strong>（<code>&lt;path</code> 断言）而不是&quot;选项有没有写&quot;（后者是假绿）：
+若上游把默认改成 <code>'global'</code>（实测无 <code>&lt;path&gt;</code>、只有 622 B），测试立刻红。</li>
+<li><strong><code>RegisterHTMLHandler</code> 那一步的顺序</strong>（M212 / M221）被&quot;装配期就炸&quot;钉住：不注册时
+<code>mathjax.document()</code> 处抛 <code>Can't find handler for document</code> —— 正是注释承诺的
+&quot;配错了在启动时立刻炸&quot;，而不是&quot;所有公式变成源码、没人知道为什么&quot;。</li>
+</ul>
+<p><strong>T4d 第四轮验收</strong></p>
+<ul>
+<li><code>tsc</code> 干净（3 个包）· <code>md-render</code> <strong>560</strong> 全绿 · 应用层 <strong>110</strong> 全绿 ·
+<code>pnpm test</code> <strong>700</strong>（30 + 560 + 110）全绿</li>
+<li><code>pnpm test:rs</code> 120 · <code>pnpm test:perf</code> 20 · <code>pnpm test:tools</code> 两半全通过 ·
+<code>pnpm tokens</code> 44/44 · 打包 77 断言 · <strong>门禁未变</strong>（CommonMark 652 / GFM 672 语料 sha256 一致）</li>
+<li><strong>许可证门禁过关</strong>：<code>mathjax-full@3.2.2</code> 是 <strong>Apache-2.0</strong>（依赖 <code>esm</code> / <code>mhchemparser</code> /
+<code>mj-context-menu</code> / <code>speech-rule-engine</code> 全是宽松许可），生产依赖 20 → <strong>25</strong> 个，
+全部落在允许名单内。
+⚠️ <strong>Apache-2.0 意味着随包分发要附 <code>NOTICE</code></strong> —— 与 Typst 同类，属&quot;发布时必须做&quot;的待办
+（<code>docs/02-实施方案.md</code> 的许可证表里已经预列了 MathJax 这一行）。本轮<strong>没有</strong>创建 <code>NOTICE</code>
+文件（还没到发布），但这个义务现在已经<strong>真的存在</strong>了 —— 此前 MathJax 只是方案里的一行计划。</li>
+<li><strong>构建通过，但体积到 2,461.28 kB（gzip 843.05 kB）</strong> —— v3 全量 <code>mathjax-full</code> 入包所致。
+它越过了上一轮为 KaTeX 设的 1024 kB 线，于是按同一条立场把 <code>chunkSizeWarningLimit</code>
+抬到 <strong>3072</strong>，注释里写明基线数字与构成。<strong>不改的是行为</strong>：两个渲染器都是<strong>静态 import</strong>，
+这是渲染契约逼出来的 —— 行内公式建树时同步渲染、块级走同步的 <code>registry.mount()</code>，
+&quot;遇到公式再动态加载&quot;这条路根本走不通</li>
+<li>样式落在 <code>app.css</code> 公式段：<code>.app-prose mjx-container[jax='SVG'] &gt; svg { overflow: visible; }</code>
+—— <strong><code>overflow: visible</code> 不能省</strong>：没有它，比行高更高的公式（分式、根号、上划线）会被 SVG
+自己的视口裁掉，而症状只是&quot;某些公式的下半截不见了&quot;，看起来像内容问题而不是样式问题</li>
+</ul>
+<p><strong>T4 待做</strong> —— <strong>CLS 实测</strong>（验收点名的那条，需要真实浏览器 —— 本机 headless Chrome 起不来，
 见 §2.2 的解除条件）· 图片灯箱与图注（T4e，尚未开工）。</p>
 <h3 id="t5-m1-e-签名链路核实" class="h-3"><a class="anchor" href="#t5-m1-e-签名链路核实" aria-label="本节链接">#</a>T5 · M1-e 签名链路核实</h3>
 <p>核实 M1 的&quot;macOS ad-hoc 签名链路打通&quot;是否已由 <code>packaging/check-adhoc-signature.sh</code> +
