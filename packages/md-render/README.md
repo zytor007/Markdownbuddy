@@ -11,10 +11,18 @@ node.ts         渲染树的数据结构（纯数据，可序列化）
 render.ts       markdown-it token → 渲染树        ← 核心，零 DOM 依赖
 tasklist.ts     渲染树 → 任务列表形态（GFM 扩展）   ← 纯数据工序，不占 token 流
 callout.ts      渲染树 → 提示框形态（GitHub alert） ← 纯数据工序，不占 token 流
+footnote.ts     markdown-it 规则 → 脚注 token       ← 唯一注册引擎规则的地方
 html.ts         渲染树 → HTML 字符串               ← 与 cmark 逐字节对齐
 mount.ts        渲染树 → 真实 DOM                 ← 唯一的平台适配层
 spec-compare.ts 两份规范语料共用的对拍管道（只在测试里用）
 ```
+
+`footnote.ts` 是**唯一**不走"渲染树工序"的扩展，它注册 markdown-it 的块 / 行内 / core
+三条规则。原因不是偏爱引擎 API：裸 markdown-it 会把 `[^1]: …` 当成 CommonMark 的
+**链接引用定义**吃掉（定义进 `env.references`、不进 token 流，正文被百分号编码成 URL），
+在渲染树上再也拿不回来 —— 只能在 token 流之前拦。它同时也是**唯一**要在最后一刻
+把定义那一段从流里摘走的能力（早摘一步会让定义体的行内解析整个跳过，症状是
+`<li><p></p></li>`：正文一个字都没有，也不报错）。理由与踩坑记在 `src/footnote.ts` 文件头。
 
 `html.ts` 不是"顺手加的一个导出"，它同时承担两件事：导出 HTML 的能力，
 以及**让正确性可以被验证** —— 有了它才能拿 CommonMark 官方 spec 做精确比对。
@@ -86,8 +94,8 @@ for (const heading of headings) {
 * **无实体转义层**：走 `mount.ts` 时文本经 `createTextNode` 结构化建节点，转义层
   根本不存在，也就不存在"忘了转义"的 bug。走 `html.ts` 拼字符串时才需要转义，
   那边由一个统一的 `escapeHtml` 负责。
-* **核心不碰 DOM**：`slug` / `node` / `render` / `tasklist` / `callout` / `html` /
-  `spec-compare` 不引用任何 DOM 或框架 API。
+* **核心不碰 DOM**：`slug` / `node` / `render` / `tasklist` / `callout` / `footnote` /
+  `html` / `spec-compare` 不引用任何 DOM 或框架 API。
 * **两份规范一致性**：CommonMark 0.31.2 与 GFM 0.29 的官方用例精确通过（见下）。
   两条门禁各自抓住过对方抓不到的缺陷。
 

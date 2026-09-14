@@ -34,6 +34,12 @@ import MarkdownIt, { type Token } from 'markdown-it';
 import { element, flattenText, type ElementNode, type RenderNode, text } from './node.ts';
 import { type Heading, Slugger } from './slug.ts';
 import { applyCallouts } from './callout.ts';
+import {
+  footnoteAnchorElement,
+  footnoteContainerAttrs,
+  footnotePlugin,
+  footnoteRefElement,
+} from './footnote.ts';
 import { applyTaskLists } from './tasklist.ts';
 
 /** 渲染选项。 */
@@ -124,6 +130,12 @@ function engineFor(linkify: boolean): MarkdownItInstance {
     breaks: false,
   });
 
+  // 脚注是**唯一**以 markdown-it 规则形式实现的能力（块规则 + 行内规则 + core 规则）。
+  // 其余扩展（任务列表、提示框）都是"解析完再在渲染树上动"的工序，脚注做不到 ——
+  // 裸 markdown-it 会把 `[^1]: …` 当成链接引用定义吃掉，定义正文再也拿不回来。
+  // 完整理由见 `footnote.ts` 的文件头。
+  footnotePlugin(created);
+
   // markdown-it 把 `fuzzyLink` 显式关着（`new LinkifyIt()` 之后又 `set({fuzzyLink:false})`），
   // 所以默认只认带协议的 URL 和邮箱，**不认裸域名** `www.example.com`。
   // 而 GFM 的 autolink 扩展要认它（spec「Autolinks (extension)」11 个用例里 8 个在测裸域名）。
@@ -162,6 +174,12 @@ const CONTAINERS: Readonly<Record<string, string>> = {
   tr_open: 'tr',
   th_open: 'th',
   td_open: 'td',
+  // 脚注区（`footnote.ts` 在 token 流末尾追加的那一组）。语义上是"文末注释列表"，
+  // 用 `<section>` + `<ol>` 而不是 `<div>` + `<ul>`：脚注天然有序（编号即引用顺序），
+  // 而 `<section>` 让这块在无障碍树里成为一个可跳转的区域。
+  footnote_block_open: 'section',
+  footnote_list_open: 'ol',
+  footnote_item_open: 'li',
 };
 
 /** 行内容器 → 标签名。 */
@@ -413,6 +431,20 @@ function renderInline(
         nodes.push(renderImage(token, context));
         break;
 
+      // 脚注引用 `[^1]` 与脚注项末尾的返回链接。两个都是行内 token，但**落点不同**，
+      // 所以两处都要认：
+      //
+      // * `footnote_ref` 只出现在正文的行内流里
+      // * `footnote_anchor` 在"末块是段落"时被追加进那个段落的行内流（这里），
+      //   在"末块是列表 / 代码块 / 空定义"时成了脚注项的直接子节点（`renderBlock`）
+      case 'footnote_ref':
+        nodes.push(footnoteRefElement(token));
+        break;
+
+      case 'footnote_anchor':
+        nodes.push(footnoteAnchorElement(token));
+        break;
+
       default:
         // `*_close`（由上面的容器分支消费）以及将来新增的 token 类型。
         break;
@@ -547,6 +579,13 @@ function renderBlock(
     };
   }
 
+  if (token.type === 'footnote_anchor') {
+    // 返回链接落在脚注项**直接子节点**上的那一形态（末块是列表 / 代码块 / 空定义）。
+    // 它在语法上是行内元素，却站在块的位置上 —— 因为脚注项里确实只剩它一个。
+    // 落在段落里的那一形态走 `renderInline`，两个 case 不是重复。
+    return { nodes: [footnoteAnchorElement(token)], next: index + 1 };
+  }
+
   if (token.type === 'inline') {
     const children = token.children;
     return {
@@ -592,7 +631,13 @@ function renderBlock(
       cursor = step.next > cursor ? step.next : cursor + 1;
     }
 
-    const attrs: Record<string, string> = { ...alignment(token) };
+    // 属性来源有两处：表格单元格的对齐（`data-align`），以及脚注容器
+    // （`data-footnotes` / 脚注项的 `id`）。两者不会落在同一个 token 上，
+    // 合并只是省一个分支 —— `footnoteContainerAttrs` 对别的 token 一律返回 `{}`。
+    const attrs: Record<string, string> = {
+      ...alignment(token),
+      ...footnoteContainerAttrs(token),
+    };
 
     // 有序列表的起始序号：从 1 开始时 markdown-it 根本不写这个属性
     // （HTML 默认就是 1），从 3 开始时才必须落出来，否则 `3.` 会渲染成 `1.`。

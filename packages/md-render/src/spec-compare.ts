@@ -28,7 +28,15 @@ import { renderDocument } from './render.ts';
  * 剥的是"我们加的装饰"，不是"我们不认同规范"。每一条都能说清来路：
  * `id`/`data-level` 给大纲跳转用，`data-block` 给 M1 的块注册表定位，
  * `data-language` 给将来的高亮器，`data-external`/`rel` 标记外链归宿，
- * `loading`/`decoding` 是图片懒加载，`data-callout` 是提示框的类型（`> [!NOTE]`）。
+ * `loading`/`decoding` 是图片懒加载。
+ *
+ * ## 哪些 `data-*` **不在**这张名单里（判据同样是"来路"）
+ *
+ * `data-callout`（提示框）与 `data-footnotes` / `data-footnote-ref` /
+ * `data-footnote-backref`（脚注）**不剥**。它们只可能出现在两份语料根本不覆盖的
+ * 构造上（alert 与脚注都不在 GFM 0.29 里，含 `[^` 的用例是 0 条）。真撞上时
+ * 差异也不止一个属性：提示框会把 `[!NOTE]` 那行文字从树里去掉，脚注会多出
+ * 一个 `<section>` —— 剥属性盖不住结构差异，留着反而能红给你看。
  *
  * ⚠️ 这张名单有**自毁风险**：如果某个装饰在渲染器里被删掉了，剥离空转，
  * 两道门禁依然全绿 —— 名单悄悄变成一句空话。所以有一组专门的测试
