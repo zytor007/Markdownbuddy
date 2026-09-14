@@ -11,24 +11,11 @@
  *
  * 这个盲区的形状很具体：**1166 条规范断言全绿，而用户可能看到一片空白**。
  *
- * ## 没有 jsdom，用一个"录制式替身"
+ * ## 没有 jsdom，用录制式替身（夹具在 `fake-dom.ts`）
  *
- * `mount.ts` 一共只用 6 个 DOM API：`createElement` / `createTextNode` /
- * `setAttribute` / `append` / `createDocumentFragment` / `replaceChildren`。
- * 替身把这 6 个实现成"记录调用 + 攒出一棵结构相同的树"，于是不需要浏览器、
- * 不需要 jsdom，也不用往依赖里加任何东西。
- *
- * 替身不是 mock：它是一个最小的 `Document` 实现，`mount.ts` 一行都不用改，
- * 也拿不到"这是测试"的信号。**它验证的是"我们调了哪些 API、参数是什么、
- * 什么顺序"**；不验证"浏览器的 `append` 语义确实是那个语义" —— 那是 DOM
- * 规范保证的，不属于我们该测的东西。
- *
- * 替身自带的两个硬断言（不是记录，是直接抛）：
- *
- * * `setAttribute` 的值必须是 `string`。`render.ts` 的 `attr()` 刻意做了
- *   强制转换（markdown-it 会给有序列表塞数字型的 `start`），这里让它在
- *   **整份语料**上被验证，而不是只测一个样例。
- * * `DocumentFragment` 必须被展开。它要是漏进了树里，浏览器不会渲染它的内容。
+ * 替身实现的是落地层真正用到的那几个 DOM API，逐条语义与两条硬断言写在
+ * [`./fake-dom.ts`] 的文件头。抽成独立模块是因为 `math/paint.test.ts` 要用同一套 ——
+ * 两份替身一旦分叉，"两处验的是同一个 DOM 契约"就没人保证了。
  *
  * ## 核心那条断言
  *
@@ -36,6 +23,10 @@
  * **两条落地路径必须产出同一棵树**。因为 `html.ts` 已被 1166 条规范断言守住，
  * 这条等式成立就意味着 `mount.ts` 的正确性被**传递地**证明了，
  * 而不是靠"看起来没问题"。
+ *
+ * ⚠️ 这条对账只在**不注入公式渲染器**时成立：注入后行内公式会被画成 KaTeX 的
+ * HTML 字符串，而替身不解析 HTML（见 `fake-dom.ts`）。替身对此**报错**而不是
+ * 静默给出空子树 —— 有一条用例专门钉住这件事。
  */
 
 import assert from 'node:assert/strict';
@@ -43,148 +34,43 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import katex from 'katex';
+
+import { createFakeDom, fakeElement, mountAll, toRenderTree } from './fake-dom.ts';
 import { serializeHtml } from './html.ts';
 import { createNode, renderInto } from './mount.ts';
+import { createKatexRenderer, KATEX_RENDERER_NAME } from './math/katex.ts';
+import { createMathRegistry, type MathRegistry } from './math/tex.ts';
 import { type RenderNode } from './node.ts';
 import { renderDocument } from './render.ts';
 
 // ---------------------------------------------------------------------------
-// 录制式 DOM 替身
+// 夹具
 // ---------------------------------------------------------------------------
 
-interface FakeText {
-  readonly kind: 'text';
-  readonly text: string;
-}
-
-interface FakeFragment {
-  readonly kind: 'fragment';
-  readonly children: FakeNode[];
-  append(...nodes: FakeNode[]): void;
-}
-
-interface FakeElement {
-  readonly kind: 'element';
-  readonly tag: string;
-  readonly attrs: Record<string, string>;
-  readonly children: FakeNode[];
-  setAttribute(name: string, value: string): void;
-  append(...nodes: FakeNode[]): void;
-  replaceChildren(...nodes: FakeNode[]): void;
-}
-
-type FakeNode = FakeFragment | FakeElement | FakeText;
-
-/** 一次替身 DOM 会话：掏出一个 `Document` 替身和一份调用日志。 */
-interface FakeDom {
-  readonly document: Document;
-  readonly log: string[];
-}
-
-function createFakeDom(): FakeDom {
-  const log: string[] = [];
-
-  /** `append` / `replaceChildren` 的共有语义：碎片要被展开，不能整体塞进去。 */
-  const expand = (target: FakeNode[], nodes: readonly FakeNode[]): void => {
-    for (const node of nodes) {
-      if (node.kind === 'fragment') {
-        target.push(...node.children);
-      } else {
-        target.push(node);
-      }
-    }
-  };
-
-  const makeElement = (tag: string): FakeElement => {
-    const attrs: Record<string, string> = {};
-    const children: FakeNode[] = [];
-
-    return {
-      kind: 'element',
-      tag,
-      attrs,
-      children,
-
-      setAttribute(name, value) {
-        // 见文件头：这不是记录，是断言。
-        if (typeof value !== 'string') {
-          throw new TypeError(`<${tag}> 的 ${name} 属性不是字符串（拿到 ${typeof value}）`);
-        }
-        log.push(`setAttribute <${tag}> ${name}=${JSON.stringify(value)}`);
-        attrs[name] = value;
-      },
-
-      append(...nodes) {
-        log.push(`append → <${tag}>`);
-        expand(children, nodes);
-      },
-
-      replaceChildren(...nodes) {
-        log.push(`replaceChildren → <${tag}>`);
-        children.length = 0;
-        expand(children, nodes);
-      },
-    };
-  };
-
-  const doc = {
-    createTextNode(text: string): FakeText {
-      log.push(`createTextNode ${JSON.stringify(text)}`);
-      return { kind: 'text', text };
-    },
-
-    createElement: makeElement,
-
-    createDocumentFragment(): FakeFragment {
-      log.push('createDocumentFragment');
-      const children: FakeNode[] = [];
-      return {
-        kind: 'fragment',
-        children,
-        append(...nodes) {
-          expand(children, nodes);
-        },
-      };
-    },
-  };
-
-  // 这个 cast 是**类型形式**，不是"绕过检查"：替身实现的就是 mount.ts 用到的
-  // 那 6 个方法，其余 Document 成员 mount.ts 从不触碰（真碰了就是这里报
-  // undefined，而不是静默通过）。
-  return { document: doc as unknown as Document, log };
-}
-
-/** 替身攒出的树 → 渲染树。碎片出现即为缺陷。 */
-function toRenderTree(nodes: readonly FakeNode[]): RenderNode[] {
-  return nodes.map((node): RenderNode => {
-    if (node.kind === 'text') {
-      return { kind: 'text', text: node.text };
-    }
-    if (node.kind === 'fragment') {
-      throw new Error('DocumentFragment 漏进了树里 —— 它的内容不会被渲染出来');
-    }
-    return {
-      kind: 'element',
-      tag: node.tag,
-      attrs: { ...node.attrs },
-      children: toRenderTree(node.children),
-    };
-  });
-}
-
-function fakeElement(fake: FakeDom, tag: string): FakeElement {
-  return (fake.document.createElement as (tag: string) => FakeElement)(tag);
+/** 真 KaTeX 的注册表 —— 行内公式的用例要的是"真的画出来了"，不是"调了渲染器"。 */
+function realMath(): MathRegistry {
+  return createMathRegistry([[KATEX_RENDERER_NAME, createKatexRenderer(katex)]]);
 }
 
 /**
- * 把一批渲染节点挂进替身文档，并收窄回替身类型。
+ * 取第 0 块的第 `index` 个子元素，并断言它确实是那个公式节点。
  *
- * `createNode` 的签名返回 DOM 标准的 `Node`，而我们明知替身给的是 `FakeNode`。
- * 这个 cast 是整个测试里**唯一**的类型谎言，并且有运行时兜底：真拿到不是替身的
- * 对象，`toRenderTree` 立刻会炸，而不是静默放过。
+ * 前置断言不是啰嗦：样例文档的结构一旦变了（比如 `$x^2$` 不再被认成公式），
+ * 后面所有断言都会在 `undefined` 上空转，而"空转绿"比"红"难发现得多。
  */
-function mountAll(nodes: readonly RenderNode[], doc: Document): FakeNode[] {
-  return nodes.map((node) => createNode(node, doc) as unknown as FakeNode);
+function nthChild(nodes: readonly RenderNode[], index: number): RenderNode {
+  const parent = nodes[0];
+  assert.equal(parent?.kind, 'element', '样例文档的第 0 块应当是元素');
+  if (parent?.kind !== 'element') {
+    throw new Error('不可达');
+  }
+  const child = parent.children[index];
+  assert.equal(child?.kind, 'element', `第 0 块的第 ${index} 个子节点应当是元素`);
+  if (child?.kind !== 'element') {
+    throw new Error('不可达');
+  }
+  return child;
 }
 
 // ---------------------------------------------------------------------------
@@ -367,4 +253,153 @@ test('空元素不塞子节点', () => {
       assert.deepEqual(node.children, [], `<${tag}> 应当没有子节点`);
     }
   }
+});
+
+// ---------------------------------------------------------------------------
+// 行内公式：同步渲染（`MountOptions.math`）
+// ---------------------------------------------------------------------------
+
+test('行内公式在建树时同步渲染 —— 注入渲染器后 span 里是 KaTeX 的产物', () => {
+  const fake = createFakeDom();
+  const { nodes } = renderDocument('当 $x^2$ 时。\n', {});
+
+  // 前置自检：`$x^2$` 真的被认成了行内公式，否则下面每一条都在空转。
+  const before = nthChild(nodes, 1);
+  assert.equal(before.kind === 'element' ? before.attrs['data-math'] : undefined, 'inline');
+
+  const mounted = mountAll(nodes, fake.document, { math: realMath() });
+  const span = mounted[0];
+  assert.equal(span?.kind === 'element' ? span.tag : '', 'p');
+  if (span?.kind !== 'element') {
+    throw new Error('不可达');
+  }
+
+  const formula = span.children[1];
+  assert.equal(formula?.kind, 'element', '段落里第 2 个子节点应当是公式 span');
+  if (formula?.kind !== 'element') {
+    throw new Error('不可达');
+  }
+
+  assert.equal(formula.tag, 'span', '行内公式应当是 <span>，不能是 <div>（那是块级）');
+  assert.equal(
+    formula.attrs['data-math-state'],
+    'rendered',
+    '画完之后必须留下状态属性 —— 界面据此判断要不要加"未能渲染"的样式',
+  );
+  assert.match(
+    formula.innerHTML ?? '',
+    /class="katex"/,
+    'span 的内容应当被换成 KaTeX 的真实产物',
+  );
+  assert.deepEqual(
+    formula.children,
+    [],
+    'innerHTML 会替换全部子节点 —— 兜底的 `x^2` 文本不该还挂在上面',
+  );
+
+  // 兜底文本**从未被建出来**（不是"建了又删"）。这条证明的是"提前 return"，
+  // 而不是"先挂再覆盖" —— 后者会白白造一个文本节点，M2 上一乘块数就是浪费。
+  assert.deepEqual(
+    fake.log.filter((line) => line === 'createTextNode "x^2"'),
+    [],
+    '兜底源码文本不该被建出来再丢掉',
+  );
+});
+
+test('不注入渲染器时行内公式原样保留源码 —— "没接链路"与"渲染失败"是两种状态', () => {
+  const fake = createFakeDom();
+  const { nodes } = renderDocument('当 $x^2$ 时。\n', {});
+
+  const mounted = mountAll(nodes, fake.document);
+  const span = mounted[0];
+  if (span?.kind !== 'element') {
+    throw new Error('不可达');
+  }
+
+  const formula = span.children[1];
+  assert.equal(formula?.kind, 'element');
+  if (formula?.kind !== 'element') {
+    throw new Error('不可达');
+  }
+
+  assert.equal(
+    formula.attrs['data-math-state'],
+    undefined,
+    '没注入渲染器时**不该**有状态属性 —— 那否则等于把"链路没接"谎报成"渲染过了"',
+  );
+  assert.deepEqual(
+    formula.children,
+    [{ kind: 'text', text: 'x^2' }],
+    '兜底文本必须原样留着，用户至少能看到自己写的是什么',
+  );
+});
+
+test('块级公式不在这里渲染 —— 它属于 isHeavy 的延迟挂载路径', () => {
+  // 这条是"行内同步 / 块级延迟"那处分流的**反向断言**。
+  // 没有它的话，`createNode` 里那个 `isInlineMath` 条件被删掉也照样全绿 ——
+  // 而删掉之后块级公式会被画**两次**（建树一次 + registry.mount 一次）。
+  const fake = createFakeDom();
+  const { nodes } = renderDocument('$$\nx^2 + y^2\n$$\n', {});
+
+  const before = nodes[0];
+  assert.equal(
+    before?.kind === 'element' ? before.attrs['data-block'] : undefined,
+    'math',
+    '前置自检：样例应当产出一个公式块',
+  );
+
+  const mounted = mountAll(nodes, fake.document, { math: realMath() });
+  const block = mounted[0];
+  if (block?.kind !== 'element') {
+    throw new Error('不可达');
+  }
+
+  assert.equal(
+    block.attrs['data-math-state'],
+    undefined,
+    '块级公式的挂载由 registry.mount() 负责，建树时不该画',
+  );
+  assert.deepEqual(
+    block.children,
+    [{ kind: 'text', text: 'x^2 + y^2' }],
+    '块级公式的兜底源码文本必须还在（延迟挂载之前，用户看到的是它）',
+  );
+  assert.equal(block.innerHTML, null, '建树路径不该碰 innerHTML');
+});
+
+test('对账路径上注入渲染器会当场报错，而不是静默给出空子树', () => {
+  // 替身不解析 HTML，所以设过 innerHTML 的元素没法参与"两条落地路径一致"的对账。
+  // 这条钉住"报错"这个选择：静默传下去的话，对账会拿一棵空子树去比，
+  // 结论会是"一致" —— 一个彻头彻尾的假绿。
+  const { nodes } = renderDocument('当 $x^2$ 时。\n', {});
+  const fake = createFakeDom();
+
+  assert.throws(
+    () => toRenderTree(mountAll(nodes, fake.document, { math: realMath() })),
+    /innerHTML/,
+    '设过 innerHTML 的替身节点进了对账路径必须报错',
+  );
+});
+
+test('renderInto 把渲染器透传给每个块 —— 忘了透传，块内侧的公式就全不渲染', () => {
+  // `renderInto` 是应用层真正的入口（建整篇文档）。它的第四个参数不往下传的话，
+  // 单看 `createNode` 那一层什么都对，而整篇文档一个公式都没画。
+  const fake = createFakeDom();
+  const container = fakeElement(fake, 'main');
+  const { nodes } = renderDocument('当 $x^2$ 时。\n', {});
+
+  renderInto(container as unknown as Element, nodes, fake.document, { math: realMath() });
+
+  const para = container.children[0];
+  assert.equal(para?.kind === 'element' ? para.tag : '', 'p', '前置自检：根下应当是个段落');
+  if (para?.kind !== 'element') {
+    throw new Error('不可达');
+  }
+  const formula = para.children[1];
+  assert.equal(formula?.kind === 'element' ? formula.attrs['data-math'] : undefined, 'inline');
+  assert.equal(
+    formula?.kind === 'element' ? formula.attrs['data-math-state'] : undefined,
+    'rendered',
+    'renderInto 必须把 options 透传下去',
+  );
 });

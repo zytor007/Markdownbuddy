@@ -17,9 +17,26 @@
  * （Fenwick 更新 O(log n)）。所以估算的目标不是"一次算准"，而是
  * **不要让 spacer 差出一个屏幕** —— 差一个屏幕，滚动条就会跳。
  * 下面每个公式的注释都写明了它忽略了什么，方便 M2 拿到实测数据后决定要不要补。
+ *
+ * ## 这个文件里的 DOM 在哪
+ *
+ * 判定（`match`）、估算（`estimateHeight`）、优先级都是**纯数据**。唯一的 DOM 触点是
+ * **公式插件的 mounter** —— 它是 `math/paint.ts` 的薄接线，只写（`innerHTML` /
+ * `textContent`），不建节点、也不读全局 `document`。
+ *
+ * 它在这里而不在 `mount.ts`，是因为 `registry.ts` 从 T1 就定下的规矩：
+ * **各块的 mounter 填进本表的同一条记录里**（"这一块的一切"只有一个定义处）。
+ * 而 `mount.ts` 在依赖方向上**低于**本文件，反过来 import 会倒挂。
+ *
+ * 于是"注册表 / 内置插件表不碰 DOM"这条性质由 `registry.test.ts` 的 DOM 哨兵守着：
+ * 它把 `globalThis.document` 换成抛异常的取值器，再把公开 API 全走一遍。
+ * 哨兵不会拦住 mounter —— 因为 mounter 只在有人**传进真实元素**时才执行，
+ * 而那种调用本来就是要碰 DOM 的。
  */
 
 import { blockTag, blockText, lineCount, visualWidth } from './block.ts';
+import { paintMath } from './math/paint.ts';
+import { type MathRegistry } from './math/tex.ts';
 import { flattenText, type RenderNode, isElement } from './node.ts';
 import { FALLBACK_BLOCK_NAME, type BlockPlugin } from './registry.ts';
 
@@ -68,9 +85,66 @@ export const DEFAULT_BLOCK_METRICS: BlockMetrics = {
   mathLineHeight: 42,
 };
 
+/**
+ * 内置插件表的**可选能力**。
+ *
+ * 与 `BlockMetrics` 同一个理由（注入而非依赖）：`md-render` 的运行时依赖仍然
+ * 只有 markdown-it，KaTeX 由应用层装、由应用层注入。
+ */
+export interface BuiltinPluginOptions {
+  /**
+   * 公式渲染器链。**没注入就没有 mounter** —— 届时 `registry.mount()` 会点名报错，
+   * 而不是安静地挂出一块空白（`registry.ts` 的既定约定）。
+   *
+   * 注入它等于应用层声明"我要渲染公式"；不注入则是"公式只当纯文本看"，
+   * 两者都是合法状态，但**不能是同一个状态** —— 这就是"没有 mounter 就抛错"的意义。
+   */
+  readonly math?: MathRegistry;
+}
+
 /** 一段文字按全宽字折算后要占几行。至少一行 —— 空段落也占一行。 */
 function wrappedLines(text: string, charsPerLine: number): number {
   return Math.max(1, Math.ceil(visualWidth(text) / charsPerLine));
+}
+
+/**
+ * 造公式块的 mounter。**没注入渲染器就返回 `undefined`**。
+ *
+ * 为什么不给一个"什么都不做"的 mounter：那会让 `registry.mount()` 成功返回一个
+ * 空白元素，把"公式渲染链路没接"伪装成"这块内容本来就空"。两者在界面上长得一样，
+ * 在排查时的代价却差一个量级。
+ */
+function makeMathMounter(math: MathRegistry | undefined): BlockPlugin['mount'] | undefined {
+  if (math === undefined) {
+    return undefined;
+  }
+
+  return (el, context) => {
+    const paint = (node: RenderNode): void => {
+      if (paintMath(el, node, math) === null) {
+        // `match` 认下的块却读不出公式源码 = 两处判据分叉了。当场炸，
+        // 而不是把一块空白留给用户 —— 这正是 `registry.mount` 不肯静默的理由。
+        throw new Error(
+          '公式块插件拿到了读不出公式的节点：match 的判据（data-block="math"）' +
+            '与 paintMath 的判据（data-math + 源码）必须一致。',
+        );
+      }
+    };
+
+    paint(context.block.node);
+
+    return {
+      update(next) {
+        paint(next);
+      },
+      // KaTeX 的产物是**静态 DOM**：没有实例、没有监听、没有定时器。
+      // 虚拟化回收元素时整个丢掉即可。所以这里是空实现 —— 不是"忘了写清理"，
+      // 而是"确实没有可清理的东西"（有变更再加，不要预先写个假的）。
+      destroy() {
+        // 有意为空。
+      },
+    };
+  };
 }
 
 /** 直接子元素里指定标签的个数。 */
@@ -124,8 +198,11 @@ function assertMetrics(metrics: BlockMetrics): void {
  */
 export function makeBuiltinPlugins(
   metrics: BlockMetrics = DEFAULT_BLOCK_METRICS,
+  options: BuiltinPluginOptions = {},
 ): readonly BlockPlugin[] {
   assertMetrics(metrics);
+
+  const mathMount = makeMathMounter(options.math);
 
   const paragraphLike = (text: string): number =>
     wrappedLines(text, metrics.charsPerLine) * metrics.lineHeight + metrics.paragraphGap;
@@ -186,6 +263,11 @@ export function makeBuiltinPlugins(
         const lines = Math.max(1, lineCount(blockText(block)));
         return lines * metrics.mathLineHeight + metrics.paragraphGap;
       },
+      // 条件展开而不是 `mount: mathMount`：`exactOptionalPropertyTypes` 下
+      // "没这个属性"与"属性是 undefined"是两种状态，而 `registry.mount()`
+      // 只认前者（`plugin.mount === undefined`）。写 `mount: undefined`
+      // 会被类型系统当场拒绝 —— 这是它在帮我们守规矩，不是在找麻烦。
+      ...(mathMount === undefined ? {} : { mount: mathMount }),
     },
 
     // ── 50：有专属标签的块级容器 ────────────────────────────────────────

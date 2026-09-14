@@ -14,10 +14,11 @@
  *   syntax.ts           定界符识别（块 + 行内规则）+ 节点形态
  *   tex.ts              渲染契约 + 有序渲染器链（失败降级成"能读的源码"）
  *   katex.ts            KaTeX 适配器（注入式；生产依赖不引 katex）
+ *   paint.ts            公式 → 元素（`innerHTML` / `textContent`）← 只写不建
  * html.ts     渲染树 → HTML 字符串             ← 与 cmark 逐字节对齐
  * block.ts    渲染树 → 块（顶层节点 + 身份）
  * registry.ts 块插件注册表（判定 / 估算 / 调度）← 纯数据
- * blocks.ts   内置块插件表（估算公式在这）      ← 纯数据
+ * blocks.ts   内置块插件表（估算公式 + 公式的 mounter）← 判定/估算是纯数据
  * code/       T2 代码块契约层                  ← 纯数据
  *   language.ts         围栏 info → 规范语言 id（未知语言保留原文）
  *   fold.ts             折叠账本（阈值 / 可见+隐藏=总数）
@@ -30,13 +31,20 @@
  *   width.ts            列宽（单位是全角字符宽）
  *   sort.ts             稳定排序 + 全序比较器
  *   plan.ts             渲染计划（唯一接缝：排序 → 列宽 → 是否横滚）
- * mount.ts    渲染树 → DOM                     ← 唯一的平台适配层
+ * mount.ts    渲染树 → DOM（**建**节点树）       ← 平台适配层
+ * fake-dom.ts 录制式 DOM 替身（只给测试用）      ← 不在运行时链路上
  * ```
  *
  * 核心（`slug` / `node` / `render` / `tasklist` / `callout` / `footnote` / `html` /
  * `block` / `registry` / `blocks` / `code/*` / `table/*` / `math/*`）
  * 不引用任何 DOM 或框架 API，因此能在裸 Node 里直接测试、能原样跨 Worker 边界传递。
  * 桌面端只用到 `mount.ts` 这一句适配，React 前端再用它包一个容器组件。
+ *
+ * ⚠️ 唯一的例外是公式的**渲染**：KaTeX / MathJax 只有 `renderToString()` 这一个
+ * 出口，拿不到"TeX → 结构化片段"的中间层，所以树里只带源码、HTML 在 `math/paint.ts`
+ * 里画上去（它是全包**唯一**把字符串当 HTML 注入的地方，安全论证写在那个文件头）。
+ * 于是 DOM 侧的边界是两条：`mount.ts` **建**节点树、`math/paint.ts` **换**子树内容，
+ * 两者都只吃传进来的元素、都不读全局 `document`。
  *
  * `html.ts` 除了"导出 HTML"之外还有个作用：有了它才能拿 CommonMark 官方 spec
  * 做精确比对（见 `spec.test.ts`）—— 正确性因此是可验证的，而不是靠信心。
@@ -76,7 +84,7 @@ export {
 export type { BlockHandle, BlockMountContext, BlockPlugin, BlockRegistry } from './registry.ts';
 
 export { BUILTIN_PLUGINS, DEFAULT_BLOCK_METRICS, makeBuiltinPlugins } from './blocks.ts';
-export type { BlockMetrics } from './blocks.ts';
+export type { BlockMetrics, BuiltinPluginOptions } from './blocks.ts';
 
 // ── T2 · 代码块（纯数据部分） ────────────────────────────────────────────
 export {
@@ -134,6 +142,7 @@ export {
 export type { PrismLike, PrismTokenLike, PrismTokenStream } from './code/prism.ts';
 
 export { createNode, renderInto } from './mount.ts';
+export type { MountOptions } from './mount.ts';
 
 // ── T3 · 表格（纯数据部分） ──────────────────────────────────────────────
 export { classifyCell, isNumericCell, numericValue } from './table/number.ts';
@@ -230,3 +239,12 @@ export {
   KATEX_RENDERER_NAME,
 } from './math/katex.ts';
 export type { KatexLike } from './math/katex.ts';
+
+// ── T4d 收尾 · 公式的 DOM 侧（唯一把字符串当 HTML 注入的地方） ───────────
+export {
+  isInlineMath,
+  MATH_STATE_ATTR,
+  MATH_STATE_DEGRADED,
+  MATH_STATE_RENDERED,
+  paintMath,
+} from './math/paint.ts';

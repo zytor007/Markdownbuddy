@@ -12,8 +12,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import katex from 'katex';
+
 import { type Block, splitBlocks } from './block.ts';
 import { BUILTIN_PLUGINS, DEFAULT_BLOCK_METRICS, makeBuiltinPlugins, type BlockMetrics } from './blocks.ts';
+import { createFakeDom, fakeElement, type FakeElement } from './fake-dom.ts';
+import { createKatexRenderer, KATEX_RENDERER_NAME } from './math/katex.ts';
+import { MATH_STATE_ATTR, MATH_STATE_DEGRADED, MATH_STATE_RENDERED } from './math/paint.ts';
+import { mathElement } from './math/syntax.ts';
+import { createMathRegistry, type MathRegistry } from './math/tex.ts';
+import { createNode } from './mount.ts';
 import { element, text, type RenderNode } from './node.ts';
 import { createRegistry, FALLBACK_BLOCK_NAME } from './registry.ts';
 import { renderDocument } from './render.ts';
@@ -380,4 +388,178 @@ test('内置插件的优先级分组被钉住（解析顺序不是随便排的�
   for (const plugin of ordered) {
     assert.ok(fallbackPriority < plugin.priority, `兜底优先级必须低于 ${plugin.name}`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// 公式的 mounter（`BuiltinPluginOptions.math`）
+// ---------------------------------------------------------------------------
+
+/** 真 KaTeX 的注册表。挂载要验的是"真的画出来了"，不是"调了渲染器"。 */
+function kaTeXRegistry(): MathRegistry {
+  return createMathRegistry([[KATEX_RENDERER_NAME, createKatexRenderer(katex)]]);
+}
+
+/** 替身元素 → `BlockPlugin.mount` 要的 `HTMLElement`（形式 cast，见 `fake-dom.ts`）。 */
+function asElement(el: FakeElement): HTMLElement {
+  return el as unknown as HTMLElement;
+}
+
+/** 拿一篇样例的第一个块，并前置断言它确实是公式块。 */
+function firstBlock(markdown: string): Block {
+  const block = splitBlocks(renderDocument(markdown).nodes)[0];
+  assert.ok(block !== undefined, '前置自检：样例应当产出一个块');
+  assert.equal(registry.resolve(block).name, 'math', `前置自检：「${markdown}」应当是公式块`);
+  return block;
+}
+
+test('没注入渲染器时挂载公式块**点名报错** —— 不许把"链路没接"伪装成"这块本来就空"', () => {
+  // 这是 `registry.ts` 从 T1 就定下的约定：没有 mounter 是合法的，
+  // 但 `mount()` 必须抛一条点名的错误，而不是安静地挂出一块空白。
+  const fake = createFakeDom();
+  const el = fakeElement(fake, 'div');
+
+  assert.throws(
+    () => registry.mount(firstBlock('$$x^2$$'), asElement(el)),
+    /"math" 还没有 mounter/,
+  );
+  assert.deepEqual(fake.log, [], '报错之前不该碰元素 —— 失败要停在配置层，别留下半个 DOM');
+});
+
+test('注入渲染器后挂载公式块：源码换成 KaTeX 产物，状态是 rendered', () => {
+  const fake = createFakeDom();
+  const block = firstBlock('$$\nf(x) = x^2\n$$');
+  // 用**真实建树路径**造元素 —— `registry.mount()` 的入参本来就是它，
+  // `data-latex` 这些属性是 `createNode` 按渲染树逐条设上去的，不是油漆刷的。
+  const el = createNode(block.node, fake.document) as unknown as FakeElement;
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+
+  const handle = mounter.mount(block, asElement(el));
+
+  assert.equal(el.attrs[MATH_STATE_ATTR], MATH_STATE_RENDERED);
+  assert.match(el.innerHTML ?? '', /class="katex"/);
+  assert.equal(
+    el.attrs['data-latex'],
+    'f(x) = x^2',
+    'data-latex 必须留着 —— 增量更新（handle.update）靠它重读源码',
+  );
+  assert.equal(el.attrs['data-block'], 'math');
+  assert.equal(typeof handle.destroy, 'function', '挂载必须交回一个可 destroy 的 handle');
+});
+
+test('注入空的渲染器链 → 挂载后是降级状态，源码文本原样保留', () => {
+  const fake = createFakeDom();
+  const el = fakeElement(fake, 'div');
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: createMathRegistry() }));
+
+  mounter.mount(firstBlock('$$x^2$$'), asElement(el));
+
+  assert.equal(el.attrs[MATH_STATE_ATTR], MATH_STATE_DEGRADED);
+  assert.equal(el.textContent, 'x^2', '§3 T4：降级为可读源码而不是空白');
+  assert.equal(el.innerHTML, null);
+});
+
+test('注入渲染器只**增加** mounter，不动判定 / 估算 / 重组件标记', () => {
+  // 少了这条，注入要是顺手改了别的（比如把 math 的优先级调了），没人会发现。
+  const bare = createRegistry(makeBuiltinPlugins(METRICS));
+  const withMath = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+
+  const samples = ['$$x^2$$', '```math\n\\frac{1}{2}\n```', '当 $a$ 时。\n', '# 标题\n'];
+  let checked = 0;
+  for (const markdown of samples) {
+    for (const block of splitBlocks(renderDocument(markdown).nodes)) {
+      assert.equal(withMath.resolve(block).name, bare.resolve(block).name, markdown);
+      assert.equal(withMath.estimateHeight(block), bare.estimateHeight(block), markdown);
+      assert.equal(withMath.isHeavy(block), bare.isHeavy(block), markdown);
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= samples.length, '前置自检：样例应当覆盖到每一个块');
+
+  // 反向断言：两边的**挂载能力**确实不同 —— 否则上面那三条只是"两处都没接"。
+  const fake = createFakeDom();
+  assert.throws(() => bare.mount(firstBlock('$$x^2$$'), asElement(fakeElement(fake, 'div'))), /mounter/);
+  assert.doesNotThrow(() =>
+    withMath.mount(firstBlock('$$x^2$$'), asElement(fakeElement(fake, 'div'))),
+  );
+});
+
+test('handle.update 用新源码重画，且**两个方向**都跟着变', () => {
+  const fake = createFakeDom();
+  const el = fakeElement(fake, 'div');
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+
+  const handle = mounter.mount(firstBlock('$$x^2$$'), asElement(el));
+  assert.equal(el.attrs[MATH_STATE_ATTR], MATH_STATE_RENDERED);
+
+  const update = handle.update;
+  assert.ok(update !== undefined, 'update 必须实现 —— 增量更新靠它，否则整块要重建');
+  if (update === undefined) {
+    throw new Error('不可达');
+  }
+
+  // 换成一个**渲染必然失败**的宏，走的是"新源码 → 新结果"的真实路径。
+  update(mathElement('\\notacommand{y}', true));
+  assert.equal(
+    el.attrs[MATH_STATE_ATTR],
+    MATH_STATE_DEGRADED,
+    '新源码渲染失败时必须换成源码 —— 留着上一次的 KaTeX 产物就是"显示着错内容却不报错"',
+  );
+  assert.equal(el.textContent, '\\notacommand{y}');
+
+  // 再换回一个好公式：确认是双向的，而不是"一旦降级就回不去"。
+  update(mathElement('y^2', true));
+  assert.equal(el.attrs[MATH_STATE_ATTR], MATH_STATE_RENDERED);
+  assert.match(el.innerHTML ?? '', /class="katex"/);
+
+  // KaTeX 的产物是静态 DOM，没有实例 / 监听 / 定时器要清 ——
+  // 所以 destroy 是空实现。这里钉的是"它存在且可调用"（契约要它）。
+  assert.equal(typeof handle.destroy, 'function');
+  assert.doesNotThrow(() => handle.destroy());
+});
+
+test('match 认下的块一定画得出来 —— 两处判据分叉的症状是"用户看到一块空白"', () => {
+  // `match` 判 `data-block="math"`，`paintMath` 判 `data-math` + 源码。
+  // 两处判据要是分叉了，`mount` 会抛（`blocks.ts` 里的显式检查），
+  // 而用户看到的是这一块**什么都没有**。这条把语料里每一种公式形态都走一遍。
+  const fake = createFakeDom();
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+
+  const samples = ['$$x^2$$', '```math\n\\frac{1}{2}\n```', '$$\na\nb\n$$', '$$\\begin{cases}1&2\\end{cases}$$'];
+  let mounted = 0;
+  for (const markdown of samples) {
+    for (const block of splitBlocks(renderDocument(markdown).nodes)) {
+      assert.doesNotThrow(() => mounter.mount(block, asElement(fakeElement(fake, 'div'))), markdown);
+      mounted += 1;
+    }
+  }
+  assert.equal(mounted, samples.length, '前置自检：每个样例应当恰好一个公式块');
+});
+
+test('行内公式**不**被 math 插件认领，也就没有块级挂载可谈', () => {
+  // 与 `mount.ts` 的"行内同步渲染"配成一对：行内公式待在 `<p>` 里，
+  // 由 paragraph 兜着（它的渲染发生在建树时，不经过块注册表）。
+  const fake = createFakeDom();
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+
+  const blocks = splitBlocks(renderDocument('当 $x^2$ 时。\n').nodes);
+  assert.equal(blocks.length, 1, '前置自检：整篇只有一个段落块');
+  const block = blocks[0];
+  assert.ok(block !== undefined);
+  assert.equal(mounter.resolve(block).name, 'paragraph');
+
+  // paragraph 没有 mounter（今天没有），所以**这条**会点名报错 —— 而不是走公式那条路。
+  assert.throws(() => mounter.mount(block, asElement(fakeElement(fake, 'p'))), /"paragraph" 还没有 mounter/);
+});
+
+test('匹配上了却读不出公式的节点会当场抛错 —— 判据分叉不许变成"一块空白"', () => {
+  // `match` 判的是 `data-block="math"`，`paintMath` 还要求 `data-math` 是
+  // inline / display 之一。两处判据分叉时（比如有人给公式块换了属性名），
+  // 症状是「一块空白，且没有任何报错」—— 这条把那个形状造出来。
+  const fake = createFakeDom();
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+
+  const broken: Block = blockOf('div', { 'data-block': 'math' }, [text('x^2')]);
+  assert.equal(mounter.resolve(broken).name, 'math', '前置自检：它确实被 math 插件认下了');
+
+  assert.throws(() => mounter.mount(broken, asElement(fakeElement(fake, 'div'))), /读不出公式/);
 });
