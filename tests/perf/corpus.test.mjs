@@ -22,11 +22,16 @@ import {
   LARGE_SECTIONS,
   LINES_PER_SECTION,
   PARAGRAPH_CHARS,
+  TABLE_BLANK_EVERY,
+  TABLE_COLUMNS,
+  TABLE_DISTINCT_NAMES,
+  TABLE_ROWS,
   TARGET_BYTES,
   TARGET_LINES,
   describeDocument,
   makeDocument,
   makeLargeDocument,
+  makeTable,
 } from './corpus.mjs';
 
 /** 目标量级的容差带。语料只需"压到量级"，不必逐字节钉死。 */
@@ -178,4 +183,90 @@ test('节数非法时抛错，而不是安静地产出空文档', () => {
       `sections=${String(bad)} 应当抛错（安静返回空文档会让基准量一个空跑）`,
     );
   }
+});
+
+// ---------------------------------------------------------------------------
+// 表格语料（排序基准的输入）
+// ---------------------------------------------------------------------------
+
+test('表格语料造出 TABLE_ROWS 行表体，而且是一张连续的表', () => {
+  const markdown = makeTable();
+  const lines = markdown.split('\n');
+
+  assert.equal(lines.length, TABLE_ROWS + 3, `应当 ${TABLE_ROWS} 行表体 + 表头 + 分隔行 + 结尾空行`);
+  assert.equal(lines[lines.length - 1], '', '以换行结尾（与 makeDocument 同款）');
+  assert.equal(lines[0], '| 名称 | 数量 | 单价 | 备注 |');
+  assert.match(lines[1] ?? '', /^\| --- \| ---: \| ---: \| :--- \|$/, '分隔行要带显式对齐');
+
+  const body = lines.slice(2, lines.length - 1);
+  assert.equal(body.length, TABLE_ROWS);
+  for (const line of body) {
+    assert.ok(line.startsWith('| ') && line.endsWith(' |'), `不是表格行：${line}`);
+    assert.equal(line.split('|').length - 2, TABLE_COLUMNS, `列数不对：${line}`);
+  }
+
+  // 表格中间出现空行会被切成两张表（或退化成段落）—— 那样基准量的就不是一张大表了。
+  assert.ok(!markdown.includes('\n\n'), '表格语料里出现了空行');
+});
+
+test('表格语料里有大量并列（稳定性才有东西可测）', () => {
+  const body = makeTable().split('\n').slice(2, -1);
+  const names = new Set(body.map((line) => line.split('|')[1]?.trim()));
+
+  assert.equal(names.size, TABLE_DISTINCT_NAMES, `名称列应当只有 ${TABLE_DISTINCT_NAMES} 个取值`);
+  assert.ok(
+    body.length >= names.size * 10,
+    `并列太少（${body.length} 行 / ${names.size} 个取值）—— "稳定"这条断言会变成空测`,
+  );
+});
+
+test('数量列非单调、带千分位，而且有重复值', () => {
+  const body = makeTable().split('\n').slice(2, -1);
+  const counts = body.map((line) => line.split('|')[2]?.trim() ?? '');
+
+  // 单调递增的列排完序几乎不动任何行 —— 那基准就是一个空跑。
+  const values = counts.map((text) => Number(text.replace(/,/g, '')));
+  assert.ok(
+    values.some((value, index) => index > 0 && value < (values[index - 1] ?? 0)),
+    '数量列必须非单调，否则排序几乎不移动任何行',
+  );
+  assert.ok(
+    counts.some((text) => text.includes(',')),
+    '要有一个以上带千分位的写法，否则解析里的"摘逗号"那条分支在基准里是空的',
+  );
+  assert.ok(new Set(values).size < values.length, '要有重复值');
+  assert.ok(values.every((value) => Number.isInteger(value) && value > 0), '数量列应当全是正整数');
+});
+
+test('备注列每 TABLE_BLANK_EVERY 行有一个空值', () => {
+  // 空值必须真的出现在语料里，否则"空值永远排最后"在基准里无从验证。
+  const body = makeTable().split('\n').slice(2, -1);
+  const notes = body.map((line) => line.split('|')[4]?.trim() ?? '');
+  const blanks = notes.filter((note) => note === '');
+
+  assert.equal(blanks.length, Math.floor(TABLE_ROWS / TABLE_BLANK_EVERY));
+  assert.ok(notes.some((note) => note !== ''), '不能整列都是空');
+});
+
+test('单价列带货币符号', () => {
+  const body = makeTable().split('\n').slice(2, -1);
+  const prices = body.map((line) => line.split('|')[3]?.trim() ?? '');
+
+  assert.ok(prices.every((price) => price.startsWith('¥')), '单价列应当都带货币符号');
+});
+
+test('表格语料是确定性的，行数非法时抛错', () => {
+  assert.equal(makeTable(20), makeTable(20));
+  assert.equal(makeTable(), makeTable(TABLE_ROWS));
+
+  for (const bad of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(
+      () => makeTable(bad),
+      `rows=${String(bad)} 应当抛错（安静返回空表格会让基准量一个空跑）`,
+    );
+  }
+});
+
+test('1000 行这个量级就是验收条款里的那个数', () => {
+  assert.equal(TABLE_ROWS, 1000, `T3 验收写的是 1000 行排序，现在算出 ${TABLE_ROWS}`);
 });

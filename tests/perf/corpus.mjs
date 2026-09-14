@@ -134,3 +134,71 @@ export function describeDocument(markdown) {
 export function makeLargeDocument() {
   return makeDocument(LARGE_SECTIONS);
 }
+
+// ---------------------------------------------------------------------------
+// 表格语料（排序基准用）
+// ---------------------------------------------------------------------------
+
+/** 表格基准的默认行数 —— T3 验收条款里写的"1000 行"。 */
+export const TABLE_ROWS = 1000;
+
+/** 一次排序要读的列数（名称 / 数量 / 单价 / 备注）。 */
+export const TABLE_COLUMNS = 4;
+
+/** 名称列的取值个数。**刻意小于行数** —— 于是有大量并列，稳定性才有东西可测。 */
+export const TABLE_DISTINCT_NAMES = 50;
+
+/** 每几行放一个空单元格。空值必须真的出现在语料里，否则"空值排最后"是空测。 */
+export const TABLE_BLANK_EVERY = 5;
+
+/**
+ * 千分位格式化。
+ *
+ * 让"数字解析"这条路径在基准里真的被走到：`数量` 列每 3 行就有一个带逗号的写法，
+ * 而 `number.ts` 的解析要摘逗号。全用纯数字的话，那条分支在基准里是空的。
+ */
+function withThousands(value) {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/**
+ * 造一行表体。
+ *
+ * 四列各自负责一条真实的代码路径：
+ *
+ * * `名称` —— 只有 50 个取值 → 大量并列，用来验**稳定**（并列保持文档顺序）
+ * * `数量` —— `((index × 271) % 397 + 1) × 37`，范围 **[37, 14689]**：
+ *   **非单调**（排序真的会移动行）、**有重复**（397 个取值铺 1000 行）、
+ *   **且大部分超过 1000**（所以每 3 行那个千分位写法**真的会带逗号**）。
+ *   ⚠️ 上一版写的是 `(index × 37) % 997 + 1`，值域最大 997 ——
+ *   `withThousands()` 对四位以下的数**是个空操作**，于是"摘逗号"那条分支
+ *   在基准里从来没被走到过。`corpus.test.mjs` 里那条断言就是照这个来的。
+ * * `单价` —— 带货币符号，走 `stripCurrency()`
+ * * `备注` —— 每 5 行一个空值，用来验**空值永远排最后**
+ */
+function tableRow(index) {
+  const name = `项 ${(index % TABLE_DISTINCT_NAMES) + 1}`;
+  const count = (((index * 271) % 397) + 1) * 37;
+  const countText = index % 3 === 0 ? withThousands(count) : String(count);
+  const price = `¥${((index * 13) % 500) + 0.5}`;
+  const note = index % TABLE_BLANK_EVERY === 0 ? '' : `第 ${index} 行`;
+  return `| ${name} | ${countText} | ${price} | ${note} |`;
+}
+
+/**
+ * 生成一张 `rows` 行（不含表头）的 GFM 表格。
+ *
+ * 表体在第 2 列写 `---:`、第 4 列写 `:---`，于是"显式对齐"与"自动判定"
+ * 两条路径都在这份语料里 —— 排序按哪一列都要能走通。
+ */
+export function makeTable(rows = TABLE_ROWS) {
+  if (!Number.isInteger(rows) || rows < 1) {
+    throw new Error(`rows 必须是正整数，收到 ${String(rows)}`);
+  }
+
+  const lines = ['| 名称 | 数量 | 单价 | 备注 |', '| --- | ---: | ---: | :--- |'];
+  for (let index = 1; index <= rows; index += 1) {
+    lines.push(tableRow(index));
+  }
+  return `${lines.join('\n')}\n`;
+}

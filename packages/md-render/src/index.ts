@@ -147,3 +147,18 @@ export {
   resolveAlignment,
 } from './table/columns.ts';
 export type { ColumnKind } from './table/columns.ts';
+
+export {
+  columnWidths,
+  MAX_COLUMN_CH,
+  MIN_COLUMN_CH,
+  naturalColumnWidths,
+  totalWidth,
+} from './table/width.ts';
+export type { ColumnWidth, ColumnWidthOptions } from './table/width.ts';
+
+export { columnSortKeys, compareCellText, nextSortDirection, sortRows } from './table/sort.ts';
+export type { SortDirection, SortKey, SortState } from './table/sort.ts';
+
+export { tablePlan } from './table/plan.ts';
+export type { TablePlan, TablePlanOptions } from './table/plan.ts';
