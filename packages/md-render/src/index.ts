@@ -19,7 +19,10 @@
  * html.ts     渲染树 → HTML 字符串             ← 与 cmark 逐字节对齐
  * block.ts    渲染树 → 块（顶层节点 + 身份）
  * registry.ts 块插件注册表（判定 / 估算 / 调度）← 纯数据
- * blocks.ts   内置块插件表（估算公式 + 公式的 mounter）← 判定/估算是纯数据
+ * blocks.ts   内置块插件表（估算公式 + 公式/图片的 mounter）← 判定/估算是纯数据
+ * image/      T4e 图片块                        ← 判据纯数据；figure 与灯箱在 DOM 侧
+ *   figure.ts           图注判据 + 换标签成 <figure> + 灯箱触发器
+ *   lightbox.ts         灯箱控制器（遮罩 / Esc / 焦点）← 只在 DOM 侧
  * code/       T2 代码块契约层                  ← 纯数据
  *   language.ts         围栏 info → 规范语言 id（未知语言保留原文）
  *   fold.ts             折叠账本（阈值 / 可见+隐藏=总数）
@@ -264,3 +267,20 @@ export {
   MATH_STATE_RENDERED,
   paintMath,
 } from './math/paint.ts';
+
+// ── T4e · 图片块（图注 + 灯箱，**全在 DOM 侧**） ─────────────────────────
+//
+// ⚠️ 这两个模块的产物**不进渲染树也不进 HTML**：`figure` / `figcaption` 只在
+// `mount.ts` 那条通道上生成。谁把 `figureNode` 接进 `render.ts`，
+// CommonMark / GFM 两道门禁会当场红（判据写在 `image/figure.ts` 的头注里）。
+export {
+  createImageMounter,
+  FIGURE_CAPTION_ATTR,
+  figureLightboxImage,
+  figureNode,
+  imageFigure,
+} from './image/figure.ts';
+export type { ImageFigure, LightboxFactory } from './image/figure.ts';
+
+export { createLightbox, LIGHTBOX_ATTR, LIGHTBOX_OPEN } from './image/lightbox.ts';
+export type { Lightbox, LightboxImage } from './image/lightbox.ts';

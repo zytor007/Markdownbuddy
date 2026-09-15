@@ -328,7 +328,7 @@ test('不注入渲染器时行内公式原样保留源码 —— "没接链路"�
     '没注入渲染器时**不该**有状态属性 —— 那否则等于把"链路没接"谎报成"渲染过了"',
   );
   assert.deepEqual(
-    formula.children,
+    toRenderTree(formula.children),
     [{ kind: 'text', text: 'x^2' }],
     '兜底文本必须原样留着，用户至少能看到自己写的是什么',
   );
@@ -360,7 +360,7 @@ test('块级公式不在这里渲染 —— 它属于 isHeavy 的延迟挂载路
     '块级公式的挂载由 registry.mount() 负责，建树时不该画',
   );
   assert.deepEqual(
-    block.children,
+    toRenderTree(block.children),
     [{ kind: 'text', text: 'x^2 + y^2' }],
     '块级公式的兜底源码文本必须还在（延迟挂载之前，用户看到的是它）',
   );

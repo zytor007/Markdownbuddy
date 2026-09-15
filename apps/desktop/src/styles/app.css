@@ -596,6 +596,74 @@ body {
   background: var(--mb-color-bg-subtle);
 }
 
+/* ── 图片块与图注 ─────────────────────────────────────────────────────
+   这一块的 `<figure>` / `<figcaption>` 是**渲染器在 DOM 侧**生成的
+   （渲染树与 HTML 里仍然是 `<p><img></p>`，理由见 md-render 的
+   `image/figure.ts`）。所以这里的样式规则只对阅读视图生效，
+   不影响"导出 HTML"那条通道 —— 那条通道本来就不该出现 figure。 */
+
+.app-prose figure {
+  /* 块间距由 figure 给，图自己不要再撑一次 —— 上下会变成两个段落那么空。 */
+  margin: var(--mb-prose-block-gap) 0;
+}
+
+.app-prose figure > :is(img, a > img) {
+  margin: 0 auto;
+}
+
+/* 只有**裸图**能点开放大（作者给了链接的图，点击该去链接）。
+   用 `figure > img` 而不是 `figure img`：后者会连 `figure > a > img` 一起选中。 */
+.app-prose figure > img {
+  cursor: zoom-in;
+}
+
+.app-prose figcaption {
+  /* 与图之间留一口气，但不至于断成两块。 */
+  margin-top: var(--mb-space-2);
+  color: var(--mb-color-fg-muted);
+  /* 图注是二级信息：降一档字号、降一档颜色。
+     不再往下取 2xs（0.625rem）—— 图注是要读的，不是脚注。 */
+  font-size: var(--mb-text-xs);
+  line-height: var(--mb-leading-ui);
+  text-align: center;
+}
+
+/* ── 图片灯箱 ─────────────────────────────────────────────────────────
+   遮罩挂在 `document.body` 上（不在正文里），所以下面用的是**标记属性**
+   —— 那个属性由 md-render 的 `LIGHTBOX_ATTR` 定义，值固定是 `open`
+   （关闭后遮罩整个从文档里摘掉，所以没有别的值）。 */
+
+[data-lightbox='open'] {
+  position: fixed;
+  /* `inset` 而不是四个 0 分开写：一处漏写就会露出一条缝。 */
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--mb-space-6);
+  /* 半透明底仍然以令牌为输入（文件头规则 1）：浅色主题下是白纱、
+     深色主题下是黑纱，不需要为两个主题各写一条。 */
+  background: color-mix(in srgb, var(--mb-color-bg) 88%, transparent);
+  /* 点背景 = 关闭。给个"戳破"的光标，让这条交互看得见。 */
+  cursor: zoom-out;
+  /* 遮罩是**被程序聚焦**的（`tabindex="-1"`），不是为了键盘导航 ——
+     给整个视口描一圈焦点框只会更乱。 */
+  outline: none;
+}
+
+[data-lightbox='open'] img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--mb-radius-lg);
+  cursor: default;
+  /* 一层贴边 + 一层投影：浅色主题下靠投影把图和白底分开，
+     深色主题下靠贴边的描边。两者都是用令牌算出来的。 */
+  box-shadow:
+    0 0 0 1px var(--mb-color-border),
+    0 24px 60px color-mix(in srgb, var(--mb-color-fg) 24%, transparent);
+}
+
 /* ── 公式 ─────────────────────────────────────────────────────────── */
 
 /* 公式的观感有两层来源，别混：

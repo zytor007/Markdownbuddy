@@ -22,7 +22,7 @@ import { test } from 'node:test';
 
 import katex from 'katex';
 
-import { createFakeDom, fakeElement, type FakeDom, type FakeElement } from '../fake-dom.ts';
+import { createFakeDom, fakeElement, toRenderTree, type FakeDom, type FakeElement } from '../fake-dom.ts';
 import { element, text } from '../node.ts';
 import { createKatexRenderer, KATEX_RENDERER_NAME } from './katex.ts';
 import {
@@ -205,7 +205,10 @@ test('整条链失败：内容换成**源码**，状态是 degraded，且元素�
     '界面底线上显示的是**源码**（§3 T4 的验收原话：降级为可读源码而不是空白）',
   );
   assert.deepEqual(
-    el.children,
+    // 走 `toRenderTree` 而不是直接比 `el.children`：替身节点身上还有 `parentNode`
+    // / `listeners` 这些**替身自己的**字段，直接比会把断言绑在替身的形状上 ——
+    // 今后往替身里加一个字段就会让一批断言变红，而那些断言与"内容对不对"无关。
+    toRenderTree(el.children),
     [{ kind: 'text', text: '\\notacommand{x}' }],
     '降级后的子树形状与渲染树里的兜底文本一致 —— 对账路径因此仍然成立',
   );
@@ -271,7 +274,7 @@ test('降级会**覆盖**上一次的成功产物 —— 否则 update() 时用�
     '状态属性没跟着变的话，界面会一直显示"渲染成功"的样式',
   );
   assert.deepEqual(
-    el.children,
+    toRenderTree(el.children),
     [{ kind: 'text', text: '\\broken{y}' }],
     '元素内容必须换成新源码 —— 留着上一次的 KaTeX 产物就是"显示着错误内容却不报错"',
   );

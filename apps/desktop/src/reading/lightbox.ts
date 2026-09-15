@@ -1,0 +1,59 @@
+/**
+ * 灯箱的**应用层接线** —— 回答"遮罩挂到哪个元素里"，并让它在换文档时收得掉。
+ *
+ * ## 为什么注入的是"工厂"而不是"实例"
+ *
+ * `md-render` 侧不能自己去读 `document.body`：那个包一条全局 `document` 都不读
+ * （见它的 `index.ts`），测试也跑在裸 Node 里。所以"挂到哪儿"由应用决定，
+ * 通过 `BuiltinPluginOptions.lightbox` 传进去。
+ *
+ * 传的是 `(doc) => Lightbox` 而不是现成的实例，理由很实际：`blocks.ts` 里的
+ * 插件表是**模块级常量**，在 import 时就被造出来了 —— 那时候 `document.body`
+ * 还不该被碰（而且碰了就没法在 Node 里 import 这个模块做测试）。
+ * 工厂只在**第一块图片真的挂载时**才被调用。
+ *
+ * ## 为什么这里还要再记一份（`md-render` 已经按文档记过一次）
+ *
+ * 两处 `WeakMap` 回答的是两个不同的问题，都不是多余：
+ *
+ * * `md-render` 那份 —— "**一个文档一个灯箱**"。它保证两块图片共用同一个遮罩，
+ *   而不是各弹一个（`image/figure.ts` 里有断言钉着）。
+ * * 这一份 —— "**关得掉**"。`closeLightbox()` 得够得着那个实例。
+ *   没有它，`mountDocument` 就没法在换文档时把上一份的遮罩收掉。
+ */
+
+import { createLightbox, type Lightbox } from '@markdownbuddy/md-render';
+
+/** 每个文档一个灯箱。用 `WeakMap` 而不是普通 `Map`：文档换掉了就该被回收。 */
+const lightboxes = new WeakMap<Document, Lightbox>();
+
+/**
+ * 取这个文档的灯箱（没有就造一个）。
+ *
+ * 遮罩挂在 `body` 上而不是正文容器里：正文容器有 `overflow: hidden` 与 `transform`
+ * 之类的祖先（滚动、`position` 都在那里），`position: fixed` 在那种祖先下会被
+ * 限制成"相对最近的变换祖先" —— 遮罩就盖不满窗口了。
+ */
+export function appLightbox(doc: Document): Lightbox {
+  const existing = lightboxes.get(doc);
+  if (existing !== undefined) {
+    return existing;
+  }
+
+  const created = createLightbox(doc.body);
+  lightboxes.set(doc, created);
+  return created;
+}
+
+/**
+ * 收掉这个文档里开着的灯箱（**幂等**）。
+ *
+ * 调用点只有一个：`mountDocument()` 在换文档时。换文档**不会**卸载 `DocumentBody`
+ * （`nodes` 变了而已），而遮罩挂在 `document.body` 上 —— 不收掉它就会留在屏幕上
+ * 挡着新文档，唯一的出路是按 Esc。
+ *
+ * 没开过灯箱的文档调它什么都不做（`WeakMap` 里查不到就直接返回，不碰 DOM）。
+ */
+export function closeLightbox(doc: Document): void {
+  lightboxes.get(doc)?.close();
+}

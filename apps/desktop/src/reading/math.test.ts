@@ -35,7 +35,7 @@ import {
   text,
   type RenderNode,
 } from '@markdownbuddy/md-render';
-import { createFakeDom, fakeElement, type FakeElement } from '@markdownbuddy/md-render/fake-dom';
+import { createFakeDom, fakeElement, toRenderTree, type FakeElement } from '@markdownbuddy/md-render/fake-dom';
 
 import { BLOCKS, mountBlocks, mountDocument } from './blocks.ts';
 import { MATH, MOUNT_OPTIONS } from './math.ts';
@@ -160,7 +160,12 @@ test('块级公式是**两段式**：renderInto 之后仍是源码，mountBlocks
     undefined,
     '建树阶段不该画块级公式 —— 画了的话它会被画两次，延迟挂载也就白做了',
   );
-  assert.deepEqual(block.children, [{ kind: 'text', text: 'f(x) = x^2' }]);
+  // ⚠️ 比"内容"而不是比"替身节点"：替身的元素/文本节点带着 `parentNode` /
+  // `listeners` / `innerHTML` 这些记录字段，直接 `deepEqual(block.children, …)`
+  // 会把断言的成败绑在替身的内部形状上 —— 替身加一个字段，这条与公式无关的
+  // 用例就红了（本轮加 `tagName` 时它正是这么红的）。走 `toRenderTree` 之后，
+  // 比的是"这棵树渲染出来是什么样"。
+  assert.deepEqual(toRenderTree(block.children), [{ kind: 'text', text: 'f(x) = x^2' }]);
 
   mountBlocks(asElement(container), nodes);
 

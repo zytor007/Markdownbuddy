@@ -35,6 +35,7 @@ import {
   type RenderNode,
 } from '@markdownbuddy/md-render';
 
+import { appLightbox, closeLightbox } from './lightbox.ts';
 import { MATH, MOUNT_OPTIONS } from './math.ts';
 
 /**
@@ -42,9 +43,12 @@ import { MATH, MOUNT_OPTIONS } from './math.ts';
  *
  * 单例的理由与 `MATH` 相同：注册表是有状态的（插件表、解析顺序），每次挂载都
  * 新建一份等于反复重建同一张表。
+ *
+ * `lightbox` 传的是**工厂**（`appLightbox`）而不是实例：这个常量在 import 时
+ * 就被求值，而那时候还不该碰 `document.body`（见 `lightbox.ts` 的头注）。
  */
 export const BLOCKS: BlockRegistry = createRegistry(
-  makeBuiltinPlugins(DEFAULT_BLOCK_METRICS, { math: MATH }),
+  makeBuiltinPlugins(DEFAULT_BLOCK_METRICS, { math: MATH, lightbox: appLightbox }),
 );
 
 /**
@@ -54,6 +58,10 @@ export const BLOCKS: BlockRegistry = createRegistry(
  * 所以 `host.children` 与 `nodes`（以及 `splitBlocks(nodes)`）是同序同长的。
  * 这条对应关系**当场断言**：哪天有人在正文外面包一层容器，错位挂载会把公式画到
  * 别人的元素上 —— 那种症状是"内容串了"，比报错难查得多。
+ *
+ * 图片块在这里把 `<p>` **换成了 `<figure>`**（`image/figure.ts`），但这条对应关系
+ * 不受影响：换的是同一个位置上的那一个元素，**数量与顺序都没变**。
+ * 这也是"换标签"能放心做在挂载阶段的原因 —— 它不改变块的边界。
  */
 export function mountBlocks(host: Element, nodes: readonly RenderNode[]): BlockHandle[] {
   const blocks = splitBlocks(nodes);
@@ -90,14 +98,15 @@ export function mountBlocks(host: Element, nodes: readonly RenderNode[]): BlockH
 }
 
 /**
- * 把一篇渲染树挂进容器：**先建树、再挂重块**。返回需要保管的手柄。
+ * 把一篇渲染树挂进容器：**先收灯箱、再建树、再挂重块**。返回需要保管的手柄。
  *
- * 两步分开是架构决定的（行内公式必须建树时同步完成，块级公式要留给虚拟化决定
- * 时机），但对调用方来说它们是同一件事 —— "把这篇文档显示出来"。所以合成一个
- * 函数，组件那边就只剩生命周期管理：挂载时调它、卸载时把交回的手柄逐个 destroy。
+ * 三步分开是架构决定的（行内公式必须建树时同步完成，块级公式要留给虚拟化决定
+ * 时机，灯箱是文档级状态），但对调用方来说它们是同一件事 —— "把这篇文档显示出来"。
+ * 所以合成一个函数，组件那边就只剩生命周期管理：挂载时调它、卸载时把交回的手柄
+ * 逐个 destroy。
  *
- * 合起来还有个实际好处：**"两步都做了"因此可测**。如果让组件自己去调两次，
- * 漏掉任何一处都只表现为"某些公式显示成源码"，而测试碰不到组件
+ * 合起来还有个实际好处：**"每一步都做了"因此可测**。如果让组件自己去调几次，
+ * 漏掉任何一处都只表现为"某些公式显示成源码""遮罩留在屏幕上"，而测试碰不到组件
  * （没有 jsdom，React 组件在这套测试里是盲区）。
  */
 export function mountDocument(
@@ -105,6 +114,12 @@ export function mountDocument(
   nodes: readonly RenderNode[],
   doc: Document = document,
 ): BlockHandle[] {
+  // 换文档时先收掉上一份开着的灯箱。**必须在这里收**：换文档不会卸载
+  // `DocumentBody`（`nodes` 变了而已），而遮罩挂在 `document.body` 上 ——
+  // 不收就会留在屏幕上挡着新文档，唯一的出路是按 Esc（见 `lightbox.ts`）。
+  // 幂等，没开过灯箱时什么都不做。
+  closeLightbox(doc);
+
   renderInto(host, nodes, doc, MOUNT_OPTIONS);
   return mountBlocks(host, nodes);
 }

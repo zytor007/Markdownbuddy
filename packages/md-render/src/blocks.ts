@@ -20,11 +20,15 @@
  *
  * ## 这个文件里的 DOM 在哪
  *
- * 判定（`match`）、估算（`estimateHeight`）、优先级都是**纯数据**。唯一的 DOM 触点是
- * **公式插件的 mounter** —— 它是 `math/paint.ts` 的薄接线，只写（`innerHTML` /
- * `textContent`），不建节点、也不读全局 `document`。
+ * 判定（`match`）、估算（`estimateHeight`）、优先级都是**纯数据**。DOM 触点只有
+ * 两个 mounter：
  *
- * 它在这里而不在 `mount.ts`，是因为 `registry.ts` 从 T1 就定下的规矩：
+ * * **公式** —— `math/paint.ts` 的薄接线，只写（`innerHTML` / `textContent`），
+ *   不建节点、也不读全局 `document`；
+ * * **图片** —— `image/figure.ts` 的换标签 + 灯箱接线，用 `el.ownerDocument`
+ *   建节点、用 `el.parentNode` 换标签，同样**不读全局 `document`**。
+ *
+ * 两个都在这里而不在 `mount.ts`，是因为 `registry.ts` 从 T1 就定下的规矩：
  * **各块的 mounter 填进本表的同一条记录里**（"这一块的一切"只有一个定义处）。
  * 而 `mount.ts` 在依赖方向上**低于**本文件，反过来 import 会倒挂。
  *
@@ -35,6 +39,7 @@
  */
 
 import { blockTag, blockText, lineCount, visualWidth } from './block.ts';
+import { createImageMounter, imageFigure, type LightboxFactory } from './image/figure.ts';
 import { paintMath } from './math/paint.ts';
 import { type MathRegistry } from './math/tex.ts';
 import { flattenText, type RenderNode, isElement } from './node.ts';
@@ -58,6 +63,17 @@ export interface BlockMetrics {
   readonly rowExtra: number;
   /** 图表块的**固定**占位高度（§4.2：对图表给一个固定占位高度）。 */
   readonly chartHeight: number;
+  /**
+   * 图片块的**固定**占位高度 —— 图片本身的高度。
+   *
+   * 与 `chartHeight` 同一个处境：**这张图多高，渲染树里没有**（Markdown 没有
+   * 表达"图片尺寸"的语法），所以只能给固定占位。真正的修正途径是图片解码完之后
+   * 的实测回填（M2 的 Fenwick 更新），不是把公式编得更巧。
+   *
+   * 取 240 而不是 `chartHeight` 那个 360：正文里插入的图以截图、示意图居多，
+   * 高过一整屏的图反而不常见；估高了的代价比估矮了更糟（spacer 撑出一个空屏）。
+   */
+  readonly imageHeight: number;
   /**
    * 显示模式公式**每行源码**占的高度。
    *
@@ -83,6 +99,7 @@ export const DEFAULT_BLOCK_METRICS: BlockMetrics = {
   rowExtra: 12,
   chartHeight: 360,
   mathLineHeight: 42,
+  imageHeight: 240,
 };
 
 /**
@@ -100,6 +117,18 @@ export interface BuiltinPluginOptions {
    * 两者都是合法状态，但**不能是同一个状态** —— 这就是"没有 mounter 就抛错"的意义。
    */
   readonly math?: MathRegistry;
+  /**
+   * 灯箱工厂：**遮罩挂到哪个元素里**由应用层决定（`(doc) => createLightbox(doc.body)`）。
+   *
+   * 与 `math` 不同，不注入**不会**让 `registry.mount()` 抛错 —— 图片块的
+   * mounter 在没灯箱时照样工作（换 figure、出图注），只是点击不放大。
+   * 理由是两者的"缺省状态"不一样：没 KaTeX 时公式**没有别的正确形态**
+   * （源码不是"渲染结果"），而没灯箱时 figure + 图注本身就是一个完整正确的形态。
+   *
+   * 工厂而不是实例：模块加载时 `document.body` 还不一定在（而且那样一来
+   * 测试里 import 一下这个包就得有 DOM）。详见 `image/figure.ts` 的头注。
+   */
+  readonly lightbox?: LightboxFactory;
 }
 
 /** 一段文字按全宽字折算后要占几行。至少一行 —— 空段落也占一行。 */
@@ -193,8 +222,14 @@ function assertMetrics(metrics: BlockMetrics): void {
  * |---|---|---|
  * | 60 | `code` `table` `chart` `math` | 带专属属性的结构块 —— 判定要用到 `data-*`，比标签名更具体 |
  * | 50 | `heading` `list` `blockquote` `raw-html` `hr` | 有专属标签的块级容器 |
+ * | 45 | `image` | 标签就是 `p`，只能靠**内容**认；比"有专属标签"那一档弱，比通用段落强 |
  * | 40 | `paragraph` | 最通用的那一个，永远排在具体块后面 |
  * | −∞ | `fallback` | 兜底：只有前面全不认才轮到它 |
+ *
+ * `image` 单独占一档（而不是并进 50）是想让"判据的强弱"在数字上看得见：
+ * 50 那一档判标签（`h1`…`h6` / `ul` / `blockquote`…），而 45 这一档得把
+ * 子节点结构读一遍（`imageFigure`）。将来若有别的"内容判据"的块，
+ * 它该落在 45 而不是 50。
  */
 export function makeBuiltinPlugins(
   metrics: BlockMetrics = DEFAULT_BLOCK_METRICS,
@@ -203,6 +238,7 @@ export function makeBuiltinPlugins(
   assertMetrics(metrics);
 
   const mathMount = makeMathMounter(options.math);
+  const imageMount = createImageMounter(options.lightbox);
 
   const paragraphLike = (text: string): number =>
     wrappedLines(text, metrics.charsPerLine) * metrics.lineHeight + metrics.paragraphGap;
@@ -314,6 +350,35 @@ export function makeBuiltinPlugins(
       isHeavy: false,
       match: (block) => blockTag(block) === 'div' && attrIs(block, 'data-raw-html', 'true'),
       estimateHeight: (block) => paragraphLike(blockText(block)),
+    },
+
+    // ── 45：内容判据的块（标签是通用的 `p`，靠子节点结构认） ──────────
+    {
+      // 图片块：`p` 里恰好一张图（裸图或被链接包着的图）。
+      //
+      // ⚠️ **在树里它仍然是 `<p><img></p>`** —— 换成 `figure` 是 DOM 侧的事。
+      // 理由与判据全部写在 `image/figure.ts` 的头注里（一句话版：两份 spec 语料
+      // 有 40 条"段落只含一张图"的用例，把 p 换成 figure 会当场打破
+      // CommonMark 652 / GFM 672 两道门禁，而 `spec-compare` 只剥属性不剥结构）。
+      //
+      // `isHeavy: true`：图片是 §4.2 点名的"视口优先 + 懒加载"那一类。
+      // ⚠️ 今天**还没有**任何懒加载机制 —— `isHeavy` 是给 M2 的虚拟化读的声明，
+      // 顺手标上它是因为"这张图要不要在视口外先解码"的答案现在就已经确定了。
+      name: 'image',
+      priority: 45,
+      isHeavy: true,
+      match: (block) => imageFigure(block.node) !== null,
+      estimateHeight: (block) => {
+        // 忽略：图片自身的宽高比（树里没有）。所以给固定占位（见 `imageHeight`），
+        // 与 `chart` 同一个立场。图注倒是能估 —— 它是文本，按 measure 折算行数。
+        const caption = imageFigure(block.node)?.caption ?? '';
+        const captionLines = caption === '' ? 0 : wrappedLines(caption, metrics.charsPerLine);
+        return metrics.imageHeight + captionLines * metrics.lineHeight + metrics.paragraphGap;
+      },
+      // 无条件给 mount：图片块的 mounter **总是**存在（哪怕没注入灯箱）。
+      // 这与公式那条条件展开不同 —— 那边的 mounter 是"渲染器接上了没有"的一部分，
+      // 这边换 figure / 出图注是"这一块本来该有的样子"，不依赖任何注入。
+      mount: imageMount,
     },
 
     // ── 40：最通用的段落 ────────────────────────────────────────────────

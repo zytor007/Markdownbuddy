@@ -37,6 +37,7 @@ const METRICS: BlockMetrics = {
   rowExtra: 4,
   chartHeight: 300,
   mathLineHeight: 33,
+  imageHeight: 250,
 };
 
 const registry = createRegistry(makeBuiltinPlugins(METRICS));
@@ -85,6 +86,12 @@ test('登记表覆盖了 render.ts 今天会产出的全部块级标签', () => 
     ['$$x^2$$', 'math'],
     ['```math\nx^2\n```', 'math'],
     ['---', 'hr'],
+    ['![图](a.png)', 'image'],
+    ['![图](a.png "图注")', 'image'],
+    ['[![图](a.png)](https://example.com)', 'image'],
+    // 反向：段落里**还有文字**时不许被 image 抢走 —— 判据是"恰好一张图"，
+    // 放宽成"段里有图"会让大量带图正文被套上 figure。
+    ['看这张 ![图](a.png) 吧', 'paragraph'],
   ];
 
   for (const [markdown, expected] of cases) {
@@ -228,6 +235,37 @@ test('公式块被标成重组件（KaTeX 属于"视口优先 + 延迟挂载"那
   assert.equal(registry.isHeavy(blockOf('span', { 'data-math': 'inline' })), false);
 });
 
+test('图片块按"固定图高 + 图注行数"估算（图本身的尺寸树里没有）', () => {
+  // `METRICS.imageHeight` = 250、`lineHeight` = 20、`paragraphGap` = 5、
+  // `charsPerLine` = 10。
+  const image = (attrs: Record<string, string>): Block => blockOf('p', {}, [element('img', attrs, [])]);
+
+  // 没有图注：250 + 0 + 5 = 255。
+  assert.equal(registry.estimateHeight(image({ src: 'a.png' })), 255);
+  // 图注恰好一行全宽字：250 + 20 + 5 = 275。
+  assert.equal(registry.estimateHeight(image({ src: 'a.png', title: '中文中文中文中文中文' })), 275);
+  // 图注三行：250 + 3 × 20 + 5 = 315。写成固定高度的话这条会红。
+  assert.equal(registry.estimateHeight(image({ src: 'a.png', title: '中'.repeat(25) })), 315);
+  // 空白 title 等于没写（与 `captionOf` 同一口径，两处不一致会算出多一行的 spacer）。
+  assert.equal(registry.estimateHeight(image({ src: 'a.png', title: '   ' })), 255);
+});
+
+test('图片块被标成重组件（§4.2 把图片列进"视口优先 + 懒加载"）', () => {
+  const blocks = splitBlocks(renderDocument('![图](a.png)\n').nodes);
+  assert.equal(blocks.length, 1, '前置自检：样例应当只有一个块');
+  assert.equal(registry.isHeavy(blocks[0]!), true);
+});
+
+test('段落里**带文字**的图不是图片块 —— 那只是一段有图的正文', () => {
+  // 与"认领表覆盖"那条里的反向用例配成一对：这里从 `imageFigure` 的判据侧再看一遍。
+  // 放宽成"段里有图"的话，`看这张 ![图](a.png) 吧` 会被套上 figure，
+  // 而那段文字会被卷进图注区域。
+  const withText = splitBlocks(renderDocument('看这张 ![图](a.png) 吧\n').nodes)[0];
+  assert.ok(withText !== undefined);
+  assert.equal(registry.resolve(withText).name, 'paragraph');
+  assert.equal(registry.isHeavy(withText), false);
+});
+
 test('每一块都能给出有限的正高度（虚拟化的底线）', () => {
   const markdown = [
     '# 标题',
@@ -255,6 +293,8 @@ test('每一块都能给出有限的正高度（虚拟化的底线）', () => {
     '---',
     '',
     '<div>裸 HTML</div>',
+    '',
+    '![图](a.png "图注")',
   ].join('\n');
 
   for (const block of splitBlocks(renderDocument(markdown).nodes)) {
@@ -372,7 +412,7 @@ test('内置插件的优先级分组被钉住（解析顺序不是随便排的�
     );
   }
   // 2) 段落是"最通用"的那一个，必须排在所有具体块之后。
-  for (const specific of ['heading', 'list', 'blockquote', 'hr', 'code', 'table', 'chart']) {
+  for (const specific of ['heading', 'list', 'blockquote', 'hr', 'code', 'table', 'chart', 'math', 'image']) {
     assert.ok(
       priorityOf('paragraph') < priorityOf(specific),
       `段落应当排在 ${specific} 之后（更通用的判定优先级更低）`,
@@ -381,6 +421,11 @@ test('内置插件的优先级分组被钉住（解析顺序不是随便排的�
   // 3) 三个"带专属属性的结构块"共用最高档，且判定的属性比标签名更具体。
   assert.equal(priorityOf('code'), priorityOf('table'));
   assert.equal(priorityOf('table'), priorityOf('chart'));
+  // 3b) 图片块单独一档：它的标签就是 `p`，判据是**内容**（子节点结构），
+  //     所以必须比"判标签"那一档低、比通用段落高。并进 50 的话，
+  //     "判据强弱"这件事在数字上就看不见了。
+  assert.ok(priorityOf('image') < priorityOf('blockquote'), 'image 应当低于判标签的那一档');
+  assert.ok(priorityOf('image') > priorityOf('paragraph'));
   // 4) 兜底不在公开列表里，但它的优先级必须低于所有人。
   assert.equal(nameOf(FALLBACK_BLOCK_NAME), -1, '兜底不该出现在 plugins() 里');
   const raw = makeBuiltinPlugins(METRICS);
@@ -422,6 +467,10 @@ test('没注入渲染器时挂载公式块**点名报错** —— 不许把"链�
     () => registry.mount(firstBlock('$$x^2$$'), asElement(el)),
     /"math" 还没有 mounter/,
   );
+  // ⚠️ 这条断言依赖一个替身的细节：`createElement` **不记 log**（记 log 的是
+  // `setAttribute` / `append` / `textContent` 这些）。所以"log 是空的"读作
+  // **"没碰那个传进来的元素"**，而不是"什么都没造出来"。
+  // 谁哪天给 `createElement` 加上记 log，这条会红 —— 那是对的，改注释别改断言。
   assert.deepEqual(fake.log, [], '报错之前不该碰元素 —— 失败要停在配置层，别留下半个 DOM');
 });
 
