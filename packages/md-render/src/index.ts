@@ -35,14 +35,25 @@
  *   width.ts            列宽（单位是全角字符宽）
  *   sort.ts             稳定排序 + 全序比较器
  *   plan.ts             渲染计划（唯一接缝：排序 → 列宽 → 是否横滚）
+ * virtual/    T6 块级虚拟化                    ← 纯数据（**判据全部可在裸 Node 里跑**）
+ *   fenwick.ts          高度索引（树状数组：前缀和 / 单点更新 / 定位 都是 O(log n)）
+ *   heights.ts          双轨高度模型（估算值**永不**被实测覆盖 + 实测回填）
+ *   compensate.ts       回填后的滚动补偿 + 整篇重排的锚点（"不跳"的落点）
+ *   viewport.ts         滑动窗口（该挂哪几块 + 上下 spacer）
  * mount.ts    渲染树 → DOM（**建**节点树）       ← 平台适配层
  * fake-dom.ts 录制式 DOM 替身（只给测试用）      ← 不在运行时链路上
  * ```
  *
  * 核心（`slug` / `node` / `render` / `tasklist` / `callout` / `footnote` / `html` /
- * `block` / `registry` / `blocks` / `code/*` / `table/*` / `math/*`）
+ * `block` / `registry` / `blocks` / `code/*` / `table/*` / `math/*` / `virtual/*`）
  * 不引用任何 DOM 或框架 API，因此能在裸 Node 里直接测试、能原样跨 Worker 边界传递。
  * 桌面端只用到 `mount.ts` 这一句适配，React 前端再用它包一个容器组件。
+ *
+ * ⚠️ `virtual/*` 的纯度不是"反正没 import DOM"那种巧合，它是**设计前提**：
+ * "回填之后滚动位置不跳"这条验收，如果判据落在 DOM 上就只能等真机 E2E；
+ * 拆成"纯数据算补偿量"之后，`applyMeasurement` 的返回值可以在裸 Node 里断言
+ * （含那条**顺序**判据 —— 它写反了不会有任何报错）。DOM 侧将来只做两件事：
+ * 量高度、把 `scrollTop` 写回去。
  *
  * ⚠️ 唯一的例外是公式的**渲染**：KaTeX / MathJax 只有 `renderToString()` 这一个
  * 出口，拿不到"TeX → 结构化片段"的中间层，所以树里只带源码、HTML 在 `math/paint.ts`
@@ -284,3 +295,29 @@ export type { ImageFigure, LightboxFactory } from './image/figure.ts';
 
 export { createLightbox, LIGHTBOX_ATTR, LIGHTBOX_OPEN } from './image/lightbox.ts';
 export type { Lightbox, LightboxImage } from './image/lightbox.ts';
+
+// ── T6 · 块级虚拟化（纯数据核心） ────────────────────────────────────────
+//
+// ⚠️ 这一层的四个模块是**判据**，不是接线：DOM 侧（T6b）只负责量高度、
+// 调 `applyMeasurement`、把 `scrollTop` 写回去。任何"顺手在 React 组件里
+// 再算一遍补偿"的写法都会让这里的一整套断言失去意义。
+export { createFenwick, HeightIndexError } from './virtual/fenwick.ts';
+export type { FenwickTree } from './virtual/fenwick.ts';
+
+export { createHeightModel } from './virtual/heights.ts';
+export type { HeightModel } from './virtual/heights.ts';
+
+export {
+  anchorScrollTop,
+  applyMeasurement,
+  readAnchor,
+  resizeCompensation,
+} from './virtual/compensate.ts';
+export type { MeasurementOutcome, ScrollAnchor } from './virtual/compensate.ts';
+
+export {
+  computeViewport,
+  DEFAULT_MAX_LIVE,
+  DEFAULT_VIEWPORT_BUFFER,
+} from './virtual/viewport.ts';
+export type { ViewportOptions, ViewportWindow } from './virtual/viewport.ts';

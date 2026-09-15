@@ -12,7 +12,7 @@
     "src"
   ],
   "scripts": {
-    "test": "node --test src/*.test.ts src/code/*.test.ts src/table/*.test.ts src/math/*.test.ts src/image/*.test.ts",
+    "test": "node --test src/*.test.ts src/code/*.test.ts src/table/*.test.ts src/math/*.test.ts src/image/*.test.ts src/virtual/*.test.ts",
     "check": "tsc -p tsconfig.json"
   },
   "dependencies": {
