@@ -607,7 +607,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>25,281</b> 字 · 约 <b>63</b> 分钟<br>
+      <b>25,355</b> 字 · 约 <b>63</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -842,6 +842,11 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td>Playwright E2E</td>
 <td>浏览器环境</td>
 <td>找到能起 headless 的环境（或改用真机 + tauri-driver）</td>
+</tr>
+<tr>
+<td><strong>10MB 文档滚动 ≥ 55fps</strong>（M2 的验收）</td>
+<td>需真机/浏览器 —— 帧率只能真机量；纯数据侧的判据（补偿 / 窗口 / 索引）已在 T6a 全部断言</td>
+<td>接完 T6b 后在真机开 devtools 量长任务与掉帧；<code>requestAnimationFrame</code> 间隔的 p95 才是判据，不看平均帧率</td>
 </tr>
 <tr>
 <td>Windows 代码签名</td>
