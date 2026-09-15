@@ -40,12 +40,17 @@
  *   heights.ts          双轨高度模型（估算值**永不**被实测覆盖 + 实测回填）
  *   compensate.ts       回填后的滚动补偿 + 整篇重排的锚点（"不跳"的落点）
  *   viewport.ts         滑动窗口（该挂哪几块 + 上下 spacer）
+ * workers/    T7 Worker 池                      ← 纯数据（真 Worker 由应用层注入）
+ *   circuit.ts          熔断状态机（连续失败 / 冷却退避 / 半开只放一个探测）
+ *   pool.ts             池：选 Worker + 看门狗 + 崩溃路由（N 只 Worker 当**一条** transport）
+ *   compose.ts          组装：把"看门狗 < 客户端超时"用代码强制下来
  * mount.ts    渲染树 → DOM（**建**节点树）       ← 平台适配层
  * fake-dom.ts 录制式 DOM 替身（只给测试用）      ← 不在运行时链路上
  * ```
  *
  * 核心（`slug` / `node` / `render` / `tasklist` / `callout` / `footnote` / `html` /
- * `block` / `registry` / `blocks` / `code/*` / `table/*` / `math/*` / `virtual/*`）
+ * `block` / `registry` / `blocks` / `code/*` / `table/*` / `math/*` / `virtual/*` /
+ * `workers/*`）
  * 不引用任何 DOM 或框架 API，因此能在裸 Node 里直接测试、能原样跨 Worker 边界传递。
  * 桌面端只用到 `mount.ts` 这一句适配，React 前端再用它包一个容器组件。
  *
@@ -328,3 +333,44 @@ export type { ViewportOptions, ViewportWindow } from './virtual/viewport.ts';
 // 却每滚动一帧就丢掉整窗口的 DOM 状态（图片重新解码 / 灯箱监听重接）。
 export { planMount } from './virtual/plan.ts';
 export type { LiveRange, MountPlan } from './virtual/plan.ts';
+
+// ── T7 · Worker 池（纯数据核心；真 Worker 由应用层 spawn） ────────────────
+//
+// 三层，各自只回答一个问题，**判据全在纯数据里**：
+//
+// ```text
+// compose.ts  组装：把"看门狗 < 客户端超时"这个顺序**用代码强制**下来
+//                 （不让调用方自己传客户端超时 —— 传了就可能反）
+// pool.ts     池：这条请求送去哪儿、什么时候算它没救了（崩溃 / 看门狗 / 熔断）
+// circuit.ts  熔断：还要不要相信 Worker 这条路（连续失败 / 冷却 / 半开探测）
+// ```
+//
+// ⚠️ 池是"一条 transport"，**id 认领只在 `code/worker-protocol.ts` 一处** ——
+// 池不做第二遍判断（陈旧回包照样转发，客户端按 id 丢弃）。
+// ⚠️ 每一条"送不出去"的路径都指向必填的 `fallback`（主线程）：熔断 / 池空 /
+// 大小为 0 / Worker 崩溃 / 看门狗到点 / `post` 抛错。丢一条 = 那个 Promise 永不 resolve。
+export {
+  createCircuitBreaker,
+} from './workers/circuit.ts';
+export type {
+  CircuitBreaker,
+  CircuitOptions,
+  CircuitSnapshot,
+  CircuitState,
+} from './workers/circuit.ts';
+
+export {
+  createWorkerPool,
+  MAX_POOL_SIZE,
+  POOL_WATCHDOG_MS,
+  resolvePoolSize,
+  resolveWatchdogMs,
+} from './workers/pool.ts';
+export type { PoolOptions, PoolStatus, PoolWorker, WorkerPool } from './workers/pool.ts';
+
+export {
+  CLIENT_TIMEOUT_MARGIN_MS,
+  createPooledHighlight,
+  resolveClientTimeoutMs,
+} from './workers/compose.ts';
+export type { PooledHighlight } from './workers/compose.ts';

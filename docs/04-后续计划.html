@@ -598,7 +598,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t6-m2-a-块级虚拟化-t6a-纯数据核心-t6b-视口挂载接线-已完成仅-55fps-真机验收待做" data-target="t6-m2-a-块级虚拟化-t6a-纯数据核心-t6b-视口挂载接线-已完成仅-55fps-真机验收待做">T6 · M2-a 块级虚拟化 🟢 T6a 纯数据核心 + T6b 视口挂载接线 已完成（仅 55fps 真机验收待做）</a>
 <a class="toc-link lvl-3" href="#t6b-视口挂载接线-完成2026-09-15" data-target="t6b-视口挂载接线-完成2026-09-15">T6b · 视口挂载接线 ✅ 完成（2026-09-15）</a>
 <a class="toc-link lvl-3" href="#t6b-收尾-老入口收口-完成2026-09-15" data-target="t6b-收尾-老入口收口-完成2026-09-15">T6b 收尾 · 老入口收口 ✅ 完成（2026-09-15）</a>
-<a class="toc-link lvl-2" href="#t7-m2-b-worker-池" data-target="t7-m2-b-worker-池">T7 · M2-b Worker 池</a>
+<a class="toc-link lvl-2" href="#t7-m2-b-worker-池-t7a-纯数据核心已完成真-worker-接线待做" data-target="t7-m2-b-worker-池-t7a-纯数据核心已完成真-worker-接线待做">T7 · M2-b Worker 池 🟡 T7a 纯数据核心已完成（真 Worker 接线待做）</a>
+<a class="toc-link lvl-3" href="#t7a-纯数据核心三层47-条断言" data-target="t7a-纯数据核心三层47-条断言">T7a · 纯数据核心（三层，47 条断言）</a>
 <a class="toc-link lvl-2" href="#t8-m2-c-图形块" data-target="t8-m2-c-图形块">T8 · M2-c 图形块</a>
 <a class="toc-link lvl-2" href="#t9-m3-编辑态与导航" data-target="t9-m3-编辑态与导航">T9 · M3 编辑态与导航</a>
 <a class="toc-link lvl-2" href="#t10-m4-a-表格交互-l1-l2" data-target="t10-m4-a-表格交互-l1-l2">T10 · M4-a 表格交互 L1 / L2</a>
@@ -609,7 +610,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>28,076</b> 字 · 约 <b>70</b> 分钟<br>
+      <b>29,908</b> 字 · 约 <b>75</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -691,9 +692,9 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td>44 项规范检查，不通过则不产物</td>
 </tr>
 <tr>
-<td><code>packages/md-render</code> 渲染树 + 虚拟化核心</td>
-<td class="num">716</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong>均为纯数据（DOM 侧只有四条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> 与 <code>mathjax-full</code> 作为<strong>运行时</strong>依赖装在应用层</td>
+<td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池</td>
+<td class="num">763</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装，真 Worker 由应用层 spawn）<strong>均为纯数据（DOM 侧只有四条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> 与 <code>mathjax-full</code> 作为</strong>运行时</strong>依赖装在应用层</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
@@ -722,10 +723,11 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 896 / 工具 112 / 性能 20 / 分发 113 断言</strong>
-（前端 896 = <code>md-tokens</code> 30 + <code>md-render</code> 716 + 外壳 TS 150 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 120 / 前端 943 / 工具 112 / 性能 20 / 分发 113 断言</strong>
+（前端 943 = <code>md-tokens</code> 30 + <code>md-render</code> 763 + 外壳 TS 150 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
-外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;）。</p>
+外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;；
+<code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条：17 熔断 + 24 池 + 6 组装）。</p>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
 <li><strong>测试框架用 <code>node --test</code>，不用 Vitest / jsdom。</strong> §6.1 那张表已过时。
@@ -984,7 +986,8 @@ T9 的表格原地编辑依赖 T3；T10 依赖 T3；T11 的表格导出依赖 T3
 图省事直接返回切坏的结果，用户复制出去的代码就是坏的，而他在界面上看到的还是对的。</li>
 <li><strong>Worker 任何失败都 100% 降级。</strong> 抛错 / 超时 / 畸形回包 / 错误回包 / 通道挂了
 全部收敛到本地纯文本；<code>dispose</code> 时挂起请求<strong>就地降级</strong>，不许留下永不 resolve 的 Promise。
-并把 §6.4 的熔断红线提前到这里落地。</li>
+并把 §4.6 的熔断红线提前到这里落地（T2 定的是<strong>契约</strong>；真正的熔断状态机在 T7a 的
+<code>workers/circuit.ts</code>。此前这里误写成 §6.4，那是无障碍那一节）。</li>
 </ol>
 <p><strong>另外两条容易静默出错的判据</strong></p>
 <ul>
@@ -2361,9 +2364,82 @@ viewport 20）；<code>packages/md-render</code> 的 test glob 与 <code>index.t
 <li>⚠️ <strong>&quot;10MB 文档滚动 ≥ 55fps&quot; 仍然没量</strong> —— 需要真机/浏览器（§2.3 的解除条件）。
 接线已完成，这条<strong>随时可量</strong>；本批<strong>不声称</strong>它通过。</li>
 </ul>
-<h3 id="t7-m2-b-worker-池" class="h-3"><a class="anchor" href="#t7-m2-b-worker-池" aria-label="本节链接">#</a>T7 · M2-b Worker 池</h3>
+<h3 id="t7-m2-b-worker-池-t7a-纯数据核心已完成真-worker-接线待做" class="h-3"><a class="anchor" href="#t7-m2-b-worker-池-t7a-纯数据核心已完成真-worker-接线待做" aria-label="本节链接">#</a>T7 · M2-b Worker 池 🟡 T7a 纯数据核心已完成（真 Worker 接线待做）</h3>
 <p>池 + 超时熔断 + <strong>崩溃 100% 降级回主线程</strong>（红线：不许有&quot;Worker 挂了就白屏&quot;的路径）。
 <strong>验收</strong>：主动 kill Worker 后应用仍可正常阅读。</p>
+<h4 id="t7a-纯数据核心三层47-条断言" class="h-4"><a class="anchor" href="#t7a-纯数据核心三层47-条断言" aria-label="本节链接">#</a>T7a · 纯数据核心（三层，47 条断言）</h4>
+<p>按&quot;先纯数据核心 + 测试，再接 UI&quot;的次序，本批只做能不碰浏览器就判对错的那三层；
+真 Worker 的 <code>spawn</code> 与 React 界面接线（T7b）留后。</p>
+<div class="code-block has-lang"><span class="code-lang">text</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>compose.ts  组装：把"看门狗 &lt; 客户端超时"这个顺序**用代码强制**下来
+pool.ts     池：这条请求送去哪儿、什么时候算它没救了（选 Worker / 看门狗 / 崩溃路由）
+circuit.ts  熔断：还要不要相信 Worker 这条路（连续失败 / 冷却退避 / 半开探测）
+</code></pre></div>
+<p><strong>分成这三层的理由</strong>：<code>id 认领只有一处实现</code>（<code>code/worker-protocol.ts</code>），池完全不碰
+&quot;这个回包是哪一条请求的&quot;；池只回答&quot;该送去哪儿、什么时候算它没救了&quot;；熔断只看
+&quot;最近连续失败几次、现在几点&quot;。于是每一层都能在裸 Node 里逐条断言。</p>
+<p><strong>八条静默失效，每条都有断言</strong>（这些都是&quot;不报错、只在特定组合下复现&quot;的形态）：</p>
+<ol>
+<li>Worker 崩溃时它在途的请求必须<strong>全部</strong>有着落 —— 只处理最后一条的写法，症状是文档里
+某几块代码永远停在源码（其余正常），不报错。</li>
+<li>看门狗到点要<strong>真的杀 Worker</strong> —— 只降级那一条、把 Worker 留着，它会继续吃掉后面所有
+任务（每条都等 5s）。</li>
+<li>熔断期间新请求<strong>直接走主线程</strong>，不排队 —— 排队 = 界面停住等一个已知坏掉的通道。</li>
+<li>失败按&quot;<strong>Worker 死亡</strong>&quot;记一次，不按请求记 —— 一次崩溃带 20 条在途，按请求记会 20 次
+失败，阈值再小也一次打穿、退避直接顶到上限。</li>
+<li><code>dispose</code> 时在途请求<strong>就地收尾</strong> —— 漏了就是永不 resolve 的 Promise。</li>
+<li>主线程那条路的<strong>回包也要转发</strong> —— 降级出去的请求如果回包没人转，客户端只能等自己的
+超时：界面照常、只是白等一轮，且最后那个结果会被自己丢掉。</li>
+<li><strong>半开探测必须落在某只 Worker 上。</strong> 这条是设计过程中改出来的真 bug（见下）。</li>
+<li><strong>崩溃之后要把池补回来</strong> —— 只降级不重建的话，一次崩溃就让整个会话永久跑在主线程上。</li>
+</ol>
+<p><strong>第 7 条是怎么发现的</strong>（值得留档）：最初的写法是&quot;先问熔断器、再选 Worker&quot;。于是
+<code>allow()</code> 在 <code>open</code> 到期时领走那唯一一个半开探测名额，紧接着发现池是空的 → 转主线程 ——
+<strong>没有任何人会向上报结果</strong>，熔断器永远停在 <code>half-open</code>：既不恢复、也不放行、池子也永远
+补不回来，而这一切<strong>不报错</strong>。而&quot;池被打空&quot;恰恰是熔断最典型的前置状态（崩溃正是触发熔断
+的原因），所以这不是边角情形，是<strong>主路径</strong>。修法不是调换两行顺序，而是把语义写对：
+<strong>谁决定重建</strong> —— 池空时先问熔断器：说不行（冷却未到）就安静走主线程、<strong>不消耗探测名额</strong>；
+说行就<strong>用这一次请求驱动 <code>refill()</code></strong>，补出来的 Worker 接住它，于是回包 / 报错 / 看门狗
+三条路都能给熔断器上报。契约收敛成一句可检查的话：</p>
+<blockquote class="quote"><p><strong>领走探测名额的那条请求，永远写在某只 Worker 的账上。</strong></p>
+</blockquote>
+<p>另一处顺手改出来的：池空 + 熔断允许 + <code>spawn</code> 仍失败 ⇒ 这是一次<strong>通道故障</strong>（不是&quot;还没
+反应&quot;），要把领走的探测名额交代掉，不能让它悬着。</p>
+<p><strong>看门狗必须小于客户端超时 —— 这条顺序由代码强制，不靠文档约定。</strong>
+倒过来的症状同样隐蔽且<strong>间歇</strong>（只在 Worker 真的卡住时出现）：客户端先超时 → 它把请求
+收尾成纯文本并划掉 id → 看门狗随后才醒、把请求转主线程 → 主线程算出<strong>真结果</strong>、回包也到
+了 → 但 id 早已收尾，回包按 id 认领时被<strong>丢弃</strong> —— 界面一切正常，只是那几块代码<strong>永远</strong>
+保持纯文本。做法是<strong>不让调用方传客户端超时</strong>：<code>resolveClientTimeoutMs(生效的看门狗) = 看门狗 + 1000</code>，而&quot;生效的看门狗&quot;用的是与池<strong>同一个</strong>守卫（<code>resolveWatchdogMs</code>），
+两边不可能算出不同的顺序。同时把同一组 <code>setTimeoutFn</code> / <code>clearTimeoutFn</code> 传给池与客户端 ——
+否则&quot;谁先醒&quot;在测试里根本不可验（只会让用例悄悄变慢 6 秒，而不是变红）。</p>
+<p><strong>突变验证：55 处 → 捕获 51 / 等价 4 / 逃逸 0 / 锚点失效 0 / 套件损坏 0</strong>
+（<code>node /tmp/mutate-workers.mjs</code>，全套 90 秒内跑完）。第一轮跑出 <strong>5 处逃逸</strong>，
+逐条都是<strong>夹具/锚点没造出区分条件</strong>，不是实现有问题 —— 这类结论只跑一遍是得不出来的：</p>
+<ul>
+<li>「<code>open</code> 期间的失败不许移动熔断时刻」：助手把时刻写死成 <code>0</code>，而余波报失败传的也是 0，
+于是 <code>openAt(now)</code> 塞进 <code>open</code> 分支里结果一样 → <strong>助手改成可传时刻</strong>。</li>
+<li>「探测成功要复位冷却」：前置里冷却从没被退避加深过（复位前后同值），断言恒真 →
+<strong>前置改成&quot;先失败一轮让它翻倍到 2000&quot;</strong>。</li>
+<li>「<code>dispose</code> 之后再用不许静默丢弃」：「拆掉之后没人听」把差别吃掉了 → 用例<strong>重新订阅一次</strong>
+再断言（问的是&quot;池还愿不愿意答&quot;，而不是&quot;有没有人听&quot;）。</li>
+<li>「转主线程时不清看门狗」：锚点选错了（只删了 <code>inflight.delete</code>，那句在 <code>killWorker</code>
+里已被 <code>clear()</code> 覆盖，是<strong>空操作</strong>）→ 锚点改成包含清定时器那一段。</li>
+<li>「客户端超时不与池共用注入的定时器」：断言全绿、只是慢了 6 秒 → 补
+<code>setup.timers() === 2</code>（一条请求排<strong>两</strong>只定时器，且两只都在注入的时钟上）。</li>
+</ul>
+<p>3 条 <code>equivalent</code> 都写了论证并进了白名单（含 stale 自检）：<code>openAt</code> / <code>reset</code> 里的
+<code>probeTaken</code> 复位、<code>pickWorker</code> 里的 <code>dead</code> 跳过 —— 后者是<strong>实测确认</strong>那道守卫当前不可达
+（<code>killWorker</code> 已经 <code>splice</code> 摘掉了），守卫留着是因为重入的代价不对称。<code>pool.ts</code> 里那段
+&quot;诚实说明&quot;的注释就是照这个结论写的，没有把它说成&quot;有测试守着&quot;。</p>
+<p><strong>T7a 验收</strong></p>
+<ul>
+<li><code>node --test src/workers/*.test.ts</code> → <strong>47 全绿</strong>（17 熔断 + 24 池 + 6 组装）</li>
+<li><code>pnpm test</code> <strong>943</strong>（<code>md-tokens</code> 30 + <code>md-render</code> 763 + 外壳 150）全绿；<code>pnpm check</code> 三包 <code>tsc</code> 干净</li>
+<li>其余门禁同批全绿：<code>pnpm test:tools</code> · <code>pnpm test:perf</code>（20）· <code>pnpm tokens</code>（44 项规范 + 产物无差异）
+· <code>pnpm licenses:js</code> · <code>cargo test --workspace</code>（120）· <code>sh packaging/tests/*.test.sh</code>（113）</li>
+<li>⚠️ <strong>&quot;主动 kill Worker 后应用仍可正常阅读&quot;这条端到端验收本批做不到</strong>：它要真 Worker +
+真界面（T7b）。本批用替身把<strong>每一条</strong>降级路径的判据都钉住了，但<strong>不声称</strong>端到端已通过。</li>
+<li>⚠️ 顺带记一笔口径：<code>md-render</code> <strong>716 → 763</strong>、前端合计 <strong>896 → 943</strong>（§1 的表与合计行已同步）。</li>
+</ul>
 <h3 id="t8-m2-c-图形块" class="h-3"><a class="anchor" href="#t8-m2-c-图形块" aria-label="本节链接">#</a>T8 · M2-c 图形块</h3>
 <p>Mermaid（Worker + 视口优先 + 结果缓存 + 主题重渲染）· D2（WASM）· 统一 Viewer（缩放/平移/全屏/导出）
 · ECharts / Chart.js 围栏（懒加载）· 错误态统一降级为源码块。
