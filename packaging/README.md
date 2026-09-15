@@ -38,10 +38,12 @@ packaging/
 ├── install.sh                    macOS / Linux 一行命令安装（通道 B）
 ├── uninstall.sh                  对应的卸载脚本
 ├── check-adhoc-signature.sh      签名判据（release.yml 调用，见 §3 规则 2）
+├── verify-release-tarball.sh     解包发布产物、把里面的 .app 交给上面那份判据
 ├── tests/
 │   ├── install_sh.test.sh                 install.sh 的替身式测试（43 条断言）
 │   ├── uninstall_sh.test.sh               uninstall.sh 的测试（19 条断言）
-│   └── check_adhoc_signature.test.sh      签名判据的测试（15 条断言）
+│   ├── check_adhoc_signature.test.sh      签名判据的测试（15 条断言）
+│   └── verify_release_tarball.test.sh     回读侧的测试（36 条断言）
 ├── scoop/
 │   └── markdownbuddy.json        Scoop manifest（通道 A）
 └── winget/
@@ -57,16 +59,23 @@ packaging/
 sh packaging/tests/install_sh.test.sh
 sh packaging/tests/uninstall_sh.test.sh
 sh packaging/tests/check_adhoc_signature.test.sh
+sh packaging/tests/verify_release_tarball.test.sh
 ```
 
 它们不 mock 业务逻辑：sha256 用系统真工具算、tar 真解压、文件系统是真的，只把
 `curl`（换成读本地夹具目录）和 `codesign`（换成按用例报告签名形态）两个**外部命令**
-放在 PATH 前面顶掉。
+放在 PATH 前面顶掉。回读那一套连 `tar` 都不换 —— 解包正是可能丢掉签名的那一步，
+换掉它等于在测替身。
 
 `check-adhoc-signature.sh` 单独抽成文件，是因为它此前位于 `release.yml` 的
 `run:` 块里 —— **只在发版时执行过，而没有任何人能在本地跑它**。判定规则只在
 一个可执行、可测试的地方存在，与 `install.sh` 里内嵌的那份是同一套判据
 （`install.sh` 必须自包含，无法共享代码，所以那一份由 `install_sh.test.sh` 单独钉住）。
+
+`verify-release-tarball.sh` 出于同一个理由单独成文件：它是**回读侧**，验的是
+用户真正下载的那个 `.tar.gz` 解出来的 `.app`，而不是构建目录里的那份。它**不**
+重写判据 —— 解包、定位、把 `.app` 交给 `check-adhoc-signature.sh`，并把对方的
+`0/1/2` 原样透传（"产物是坏的"和"没得查"必须还能分辨）。
 
 CI 在 ubuntu 和 macos 两个 runner 上各跑一遍，因为安装路径本身分叉
 （macOS 是 `.app` 包，Linux 是 AppImage + `.desktop`）。
@@ -96,13 +105,18 @@ kernel: load code signature error 2 for file "..." (AppleSystemPolicy)
 ASP: Security policy would not allow process
 ```
 
-进程被 `SIGKILL`，**没有控制台输出、没有堆栈**，极难排查。所以 CI 里固定做两件事：
+进程被 `SIGKILL`，**没有控制台输出、没有堆栈**，极难排查。所以 CI 里固定做三件事：
 
 1. `codesign --force --deep --sign - MarkdownBuddy.app`
 2. 跑 `sh packaging/check-adhoc-signature.sh <app>`，断言它**不是** linker-signed
    （见下面那条，别改成只看 `Signature=adhoc`）
+3. 打包之后再跑 `sh packaging/verify-release-tarball.sh <tarball> MarkdownBuddy.app`：
+   把刚做出来的 `.tar.gz` 解开，对里面那个 `.app` 重跑**同一套**判据
 
 **顺序也很重要**：先签名、再打包。反过来会让 `.tar.gz` 里留下过期签名。
+而这条规则此前只是写在文档里：第 1、2 步验的都是构建目录里的 `.app`，没有任何
+东西回头看落在磁盘上的产物，所以把两步调换照样全绿。第 3 步就是为它加的 ——
+它也是整条链上**唯一**盯着"用户真正会拿到的那份字节"的检查。
 
 #### ⚠️ 判据说反了就等于没有校验
 
@@ -157,7 +171,7 @@ CI 依次完成：
 
 | 阶段 | 动作 |
 |---|---|
-| `build` | 四目标矩阵构建（2× macOS / Linux / Windows），macOS 签名 + 校验，生成分发用 `.tar.gz`，Windows 生成便携 zip |
+| `build` | 四目标矩阵构建（2× macOS / Linux / Windows），macOS 签名 → 校验 → 打包 → **解包回读校验**，Windows 生成便携 zip |
 | `publish` | 汇总产物 → 生成 `SHA256SUMS` → 生成 `latest.json`（自动更新清单）→ 建 GitHub Release |
 | `distribute` | 更新 Scoop 桶 manifest → 提 winget PR（两者都是可选的，缺 token 就跳过，不阻塞发布） |
 

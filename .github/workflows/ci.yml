@@ -275,6 +275,12 @@ jobs:
   #
   # **两个平台都要跑。** 签名那一组用例只在 macOS 上可达，而 Linux 走的是完全
   # 不同的安装路径（AppImage + .desktop 项），两边互相替代不了。
+  #
+  # 还跑 `verify-release-tarball.sh`：同一套判据的**回读侧**。release.yml 的
+  # build 阶段验的是构建目录里的 `.app`，而用户下载的是 `.tar.gz`；两者只在
+  # "先签名、再打包"成立时才是同一份字节。这条顺序规则在 README §3 里写着，
+  # 此前却没有任何东西执行它 —— 调换两步或打包后再动一次 bundle，所有门禁
+  # 照样全绿，用户拿到的包在 macOS 15+ 被 SIGKILL 且没有控制台输出。
   packaging:
     name: Packaging scripts (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -296,11 +302,12 @@ jobs:
         if: runner.os == 'Linux'
         run: shellcheck -s sh -S warning packaging/*.sh packaging/tests/*.sh
 
-      - name: Installer / uninstaller tests
+      - name: Distribution script tests
         run: |
           sh packaging/tests/install_sh.test.sh
           sh packaging/tests/uninstall_sh.test.sh
           sh packaging/tests/check_adhoc_signature.test.sh
+          sh packaging/tests/verify_release_tarball.test.sh
 
   # ---------------------------------------------------------------------------
   # 5. 桌面外壳（Rust 侧，三平台）

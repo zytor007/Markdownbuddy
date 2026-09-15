@@ -594,7 +594,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t2-m1-b-代码块-纯数据层已完成含-prism-适配器" data-target="t2-m1-b-代码块-纯数据层已完成含-prism-适配器">T2 · M1-b 代码块 🟡 纯数据层已完成（含 Prism 适配器）</a>
 <a class="toc-link lvl-2" href="#t3-m1-c-表格-l0-纯数据层已完成t3a-t3b" data-target="t3-m1-c-表格-l0-纯数据层已完成t3a-t3b">T3 · M1-c 表格 L0 🟡 纯数据层已完成（T3a + T3b）</a>
 <a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块-t4at4e-全部完成仅-cls-实测待做" data-target="t4-m1-d-公式与其余块-t4at4e-全部完成仅-cls-实测待做">T4 · M1-d 公式与其余块 🟢 T4a–T4e 全部完成（仅 CLS 实测待做）</a>
-<a class="toc-link lvl-2" href="#t5-m1-e-签名链路核实" data-target="t5-m1-e-签名链路核实">T5 · M1-e 签名链路核实</a>
+<a class="toc-link lvl-2" href="#t5-m1-e-签名链路核实-完成" data-target="t5-m1-e-签名链路核实-完成">T5 · M1-e 签名链路核实 🟢 完成</a>
 <a class="toc-link lvl-2" href="#t6-m2-a-块级虚拟化" data-target="t6-m2-a-块级虚拟化">T6 · M2-a 块级虚拟化</a>
 <a class="toc-link lvl-2" href="#t7-m2-b-worker-池" data-target="t7-m2-b-worker-池">T7 · M2-b Worker 池</a>
 <a class="toc-link lvl-2" href="#t8-m2-c-图形块" data-target="t8-m2-c-图形块">T8 · M2-c 图形块</a>
@@ -607,7 +607,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>22,496</b> 字 · 约 <b>56</b> 分钟<br>
+      <b>23,930</b> 字 · 约 <b>60</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -664,7 +664,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M6</strong> 开源发布</td>
 <td>🟡 部分提前</td>
-<td>packaging 五通道 + release 四目标 + 签名校验已就绪；签名证书 / updater / 文档站 / 首发待办</td>
+<td>packaging 五通道 + release 四目标 + 签名链路<strong>含发布产物回读</strong>已就绪；签名证书 / updater / 文档站 / 首发待办</td>
 </tr>
 </tbody>
 </table></div>
@@ -715,12 +715,12 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packaging/</code> 五通道</td>
-<td class="num">77 断言</td>
-<td>签名判据 + 安装脚本</td>
+<td class="num">113 断言</td>
+<td>签名判据 + <strong>发布产物解包回读</strong> + 安装脚本</td>
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 753 / 工具 112 / 性能 20 / 分发 77 断言</strong>
+<p>合计 <strong>Rust 120 / 前端 753 / 工具 112 / 性能 20 / 分发 113 断言</strong>
 （前端 753 = <code>md-tokens</code> 30 + <code>md-render</code> 607 + 外壳 TS 116 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起）。</p>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
@@ -2047,9 +2047,75 @@ gzip 843.95 kB，<strong>无体积告警</strong> —— 3072 那条线没被碰
 </ul>
 <p><strong>T4 待做</strong> —— <strong>CLS 实测</strong>（验收点名的那条，需要真实浏览器 —— 本机 headless Chrome 起不来，
 见 §2.2 的解除条件）。</p>
-<h3 id="t5-m1-e-签名链路核实" class="h-3"><a class="anchor" href="#t5-m1-e-签名链路核实" aria-label="本节链接">#</a>T5 · M1-e 签名链路核实</h3>
-<p>核实 M1 的&quot;macOS ad-hoc 签名链路打通&quot;是否已由 <code>packaging/check-adhoc-signature.sh</code> +
-<code>release.yml</code> 完整覆盖；缺什么补什么。<strong>多半是核实即结。</strong></p>
+<h3 id="t5-m1-e-签名链路核实-完成" class="h-3"><a class="anchor" href="#t5-m1-e-签名链路核实-完成" aria-label="本节链接">#</a>T5 · M1-e 签名链路核实 🟢 完成</h3>
+<p><strong>核实结论：核心链路是完整的，缺的是最后一环 —— 此前没有任何东西验过用户实际下载的那个文件。</strong></p>
+<p>三处已就位（不是&quot;看起来在&quot;，是逐个核过）：</p>
+<ol>
+<li><strong>判据只有一份</strong>：<code>packaging/check-adhoc-signature.sh</code> 的判据是&quot;<code>codesign -dvvv</code> 报告里
+有 <code>Signature=adhoc</code> <strong>且不出现 <code>linker-signed</code></strong>&quot;。单独看 <code>Signature=adhoc</code>、以及
+<code>codesign --verify --deep --strict</code>，对 linker-signed 的二进制<strong>都成立</strong> —— 那种包在
+macOS 15+ 被 Apple System Policy SIGKILL 且无控制台输出。所以只有 <code>flags=</code> 那一行能判。</li>
+<li><strong>判据真的被执行</strong>：<code>release.yml</code> 的 build job 里 <code>codesign --force --deep --sign -</code> 之后
+紧跟 <code>sh packaging/check-adhoc-signature.sh &quot;$APP&quot;</code>，失败即 <code>exit 1</code>。</li>
+<li><strong>判据本身被测</strong>：<code>packaging/tests/</code> 的套件由 CI 的 <code>packaging</code> job 在 <strong>ubuntu + macos 两个
+runner</strong> 上各跑一遍 —— 不再有&quot;只在发版时才跑、没人跑过&quot;的判据。<code>install.sh</code> 因必须自包含而
+<strong>内嵌</strong>了同一套规则的第二份实现，由 <code>install_sh.test.sh</code> 单独钉住（两份的关键信号逐字一致，
+已比对）。</li>
+</ol>
+<p><strong>缺口（本轮补上）：整条链验的是构建目录里的 <code>.app</code>，而用户下载的是 <code>.tar.gz</code>。</strong></p>
+<p><code>release.yml</code> 里此前<strong>没有任何一次解包</strong>：判据验的是 <code>$BUNDLE_ROOT/macos/MarkdownBuddy.app</code>，
+打包步骤只有一句 <code>tar -czf</code>。于是 README §3 规则 2 里那句&quot;<strong>顺序也很重要</strong>：先签名、再打包&quot;
+成了一条<strong>没人执行的规则</strong> —— 把两步调换、或在签名后加任何一笔改写 bundle 的操作，所有门禁
+照样全绿：工作区那份是好的，归档里那份是过期的，而失败只出现在用户机器上（SIGKILL、无输出）。</p>
+<p>补法沿用本项目已经确立的先例（判据不能内联在 <code>run:</code> 里 —— 内联等于没人跑过）：</p>
+<ul>
+<li><strong>新增 <code>packaging/verify-release-tarball.sh</code></strong>：解包发布产物 → 定位 <code>.app</code> → <strong>把它交给
+<code>check-adhoc-signature.sh</code></strong>，并把对方的 <code>0/1/2</code> <strong>原样透传</strong>。它不重写判据
+（&quot;再写一遍等于多一份没人测过的实现&quot;），只负责&quot;解包 + 定位 + 转交&quot;。</li>
+<li><strong>新增 <code>packaging/tests/verify_release_tarball.test.sh</code>（36 条断言）</strong>，接进 CI 的 <code>packaging</code>
+门禁；<code>release.yml</code> 在打包之后加一步 <code>Verify the published tarball still carries the signature (macOS)</code>（产物路径经 <code>$GITHUB_ENV</code> 显式交接，不靠&quot;猜下一步的工作目录&quot;）。</li>
+<li>语义仍是三态：<strong>1 = 产物是坏的</strong>（tar 解不开 / 里面没有期望的 <code>.app</code> / 签名不够），
+<strong>2 = 没得查</strong>（tarball 不在 / 没 <code>tar</code> / 没 <code>codesign</code> / 找不到同类判据脚本）。</li>
+</ul>
+<p><strong>两处设计上的用心（都是写测试时才想到的）</strong></p>
+<ul>
+<li><strong>替身必须记录它收到的路径</strong>：<code>codesign</code> 替身若只按模式回答，那么&quot;验解包后的 <code>.app</code>&quot;与
+&quot;验那个 <code>.tar.gz</code> 本身&quot;的<strong>结果完全一样</strong> —— 后者照样 exit 0，只是验错了东西。所以替身把每次
+调用的参数追加进日志，断言&quot;<code>-dvvv</code> 的路径以 <code>/MarkdownBuddy.app</code> 结尾&quot;且&quot;归档名从不出现在
+codesign 的参数里&quot;。突变 M409 正是这一条，也是本批最该防住的一个。</li>
+<li><strong>新脚本里两个&quot;没得查&quot;的分支一开始没有任何用例指着</strong>：缺同类判据脚本、缺 <code>tar</code>。两处都补了
+用例；后者靠一条<strong>显式枚举</strong>的精简 <code>PATH</code> —— 整份复制宿主 <code>PATH</code> 会把 <code>codesign</code> / <code>tar</code>
+一起带回来，用例就会&quot;因为错误的原因通过&quot;。</li>
+</ul>
+<p><strong>T5 突变验证（M401–M418）：18 处 → 捕获 18 / 等价 0 / 逃逸 0 / 锚点失效 0 / 套件损坏 0。</strong>
+累计 <strong>159 处 / 捕获 154 / 等价 5 / 逃逸 0 / 锚点失效 0</strong>。本批多了一个判定类别：</p>
+<ul>
+<li><strong><code>harness-break</code>（测试套件自己坏了）</strong>：被突变的是 shell，而 shell 的测试脚本就是判据本身。
+&quot;退出码非 0&quot;因此有两种成因 —— 断言真的红了（有 <code>FAIL</code> 行）与<strong>整个套件根本没跑起来</strong>。
+后者混进&quot;捕获&quot;就是假绿：它会让<strong>任何</strong>突变都显示成被抓到。所以单独成一类且必须为 0；
+基线还顺带断言&quot;113 条断言一条不少&quot;，防的是&quot;0 个测试、退出 0&quot;那类静默全绿。</li>
+<li>等价白名单本批<strong>为空</strong>，且不是没来得及填：这里每条突变都改变了一个被断言的退出码或输出，
+没有&quot;改了但不改变可观察行为&quot;的余地。</li>
+</ul>
+<p>⚠️ <strong>突变脚本自身踩的坑（已修，并写进技能）</strong>：脚本原先只挂 <code>SIGINT</code>，而超时/被中断时收到的是
+<strong><code>SIGTERM</code></strong> —— 进程直接死掉、<code>finally</code> 不执行，磁盘上留下<strong>半突变态</strong>。本批就中了一次
+（M405 把 <code>ls -1 ... | sed</code> 换成 <code>:</code> 留在文件里），下一轮测试报出 &quot;35 passed, 1 failed&quot;，
+一度被当成 flaky 去查随机性，直到 <code>sh -x</code> 打出一行 <code>+ :</code> 才认出是残留突变。
+<strong>半突变态比不做突变验证更糟</strong>：它让之后每一次测试结论都不可信。现在 <code>SIGTERM</code> / <code>SIGHUP</code> /
+未捕获异常都会还原源码，且每条突变前打印进度 —— 被杀时能立刻定位在飞的是哪一条。</p>
+<p><strong>T5 验收</strong></p>
+<ul>
+<li>四个打包套件全绿：<strong>15 + 43 + 19 + 36 = 113 条断言</strong>（README §2 的条数逐条对得上）</li>
+<li>两个工作流 YAML 解析通过（<code>yaml.safe_load</code>），build job 的步骤顺序为
+<code>Build → Sign and verify (macOS) → Package distributable tarball (macOS) → Verify the published tarball (macOS) → Collect artifacts</code></li>
+<li>顺带核过两条&quot;声明 vs 实现&quot;，都属实：README §5 说的两处占位哈希<strong>确实仍是 64 个 <code>0</code></strong>；
+<code>release.yml</code> 顶部注释<strong>自己就写明</strong>了&quot;这里用可移动主标签、首发前要钉到 commit SHA&quot;，
+不是撒谎的注释</li>
+<li>新增文件 2 个：<code>packaging/verify-release-tarball.sh</code> · <code>packaging/tests/verify_release_tarball.test.sh</code></li>
+<li>⚠️ <strong><code>shellcheck</code> 本机没有</strong>，这一条只能靠 CI 的 <code>packaging</code> job（<code>shellcheck -s sh -S warning</code>）
+来验；新脚本按该约束写（无未引用变量、无未加引号的展开）</li>
+</ul>
+<p><strong>T5 待做</strong> —— 无。</p>
 <h3 id="t6-m2-a-块级虚拟化" class="h-3"><a class="anchor" href="#t6-m2-a-块级虚拟化" aria-label="本节链接">#</a>T6 · M2-a 块级虚拟化</h3>
 <p>Fenwick 高度索引（<strong>纯数据，可单测</strong>）→ 视口挂载 → 实测高度回填 O(log n)。
 <strong>验收</strong>：10MB 文档滚动 ≥ 55fps；滚动位置在高度回填后不跳。</p>

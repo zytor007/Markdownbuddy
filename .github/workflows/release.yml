@@ -303,6 +303,10 @@ jobs:
           OUT="${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz"
           BUNDLE_DIR="$(dirname "$BUNDLE")"
 
+          # 下一步要回读这个文件，而每个 `run:` 块是独立的 shell，所以路径要显式
+          # 交接出去。写成绝对路径，免得下一步换了工作目录就静默指向别处。
+          echo "TARBALL=$(pwd)/$OUT" >> "$GITHUB_ENV"
+
           # Drop Tauri's own updater archive so the published artifact and the
           # signed archive are guaranteed to be the same bytes.
           rm -f "$BUNDLE_DIR/$APP_NAME.app.tar.gz" "$BUNDLE_DIR/$APP_NAME.app.tar.gz.sig"
@@ -325,6 +329,29 @@ jobs:
             echo "updater disabled - shipping the tarball without a .sig"
             ls -l "$OUT"
           fi
+
+      # -----------------------------------------------------------------------
+      # macOS: read the artifact back.
+      #
+      # Everything above verified the .app sitting in the build directory. What
+      # users download is the .tar.gz. Those are the same bytes only if signing
+      # really happened before packaging - the rule README §3 states as
+      # "顺序也很重要：先签名、再打包". Until this step existed, nothing executed
+      # that rule: swapping the two steps, or adding anything that rewrites the
+      # bundle after signing, left every gate green. The workspace copy stays
+      # good, the archive ships stale, and it surfaces as an Apple System Policy
+      # SIGKILL on a user's machine with no console output.
+      #
+      # The judgement is not re-implemented here. verify-release-tarball.sh
+      # unpacks, locates the .app, and delegates to check-adhoc-signature.sh, so
+      # there is still exactly one copy of the rule; its tests live in
+      # packaging/tests/ and run in the `packaging` job of ci.yml. Assert on the
+      # thing you produced, not on the thing you meant to produce.
+      # -----------------------------------------------------------------------
+      - name: Verify the published tarball still carries the signature (macOS)
+        if: startsWith(matrix.os, 'macos')
+        shell: bash
+        run: sh packaging/verify-release-tarball.sh "$TARBALL" "$APP_NAME.app"
 
       # -----------------------------------------------------------------------
       # Windows: build a portable zip for the Scoop manifest. It needs no
