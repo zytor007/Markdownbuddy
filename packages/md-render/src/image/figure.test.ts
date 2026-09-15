@@ -221,8 +221,9 @@ interface Mounted {
 /**
  * 走一遍真实路径：`renderInto` 建树 → `registry.mount()` 挂载。
  *
- * 两者与 `mountBlocks` 里那两步同序（`apps/desktop` 的 `mountDocument` 就是这么串的），
- * 所以这里验的是**产品里真会发生的那条路径**，不是"直接调 mounter"。
+ * 这两步与产品里那两步同序（虚拟化的 `attachBlocks` 也是"先 `createNode` 插进正文、
+ * 再 `registry.mount`"），所以这里验的是**产品里真会发生的那条路径**，不是"直接调
+ * mounter"。差别只剩"谁来选这个块"：产品里是滑动窗口，这里是整篇。
  */
 function mountImage(markdown: string, options: { lightbox?: boolean } = {}): Mounted {
   const fake = createFakeDom();

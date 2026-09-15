@@ -170,8 +170,10 @@ export function figureNode(figure: ImageFigure): ElementNode {
  * figure"，那条判据就有两份实现（插件一份、建树一份），而 `mount.ts` 的定位是
  * "很薄、没有测试之外的逻辑"。
  *
- * `mountBlocks` 的"块与元素一一对应"靠的是**数量与顺序**，换标签不影响它 ——
- * 这一条在 `apps/desktop/src/reading/blocks.ts` 的注释里也补了说明。
+ * 换标签**不改变块的边界**（同一个位置、数量与顺序都没变），所以按窗口现建现插的
+ * 虚拟化不受影响。但要留意的是另一件事：`elements` 映射里存的会是**换之前**那个
+ * `<p>`，所有"拿旧引用去操作 DOM"的地方都会操作到一个游离节点 —— 那条静默故障记在
+ * `apps/desktop/src/reading/virtual.ts` 的 `refreshElements` 里（每帧从 DOM 回读）。
  *
  * ## 为什么用 `parentNode.replaceChild` 而不是 `el.replaceWith`
  *
@@ -229,7 +231,8 @@ export function createImageMounter(
     const parent = el.parentNode;
     if (parent === null) {
       throw new Error(
-        '图片块拿到的元素没有父节点 —— 换标签要求它已经挂在文档里（`mountBlocks` 交出来的就是 host.children 里的元素）。',
+        '图片块拿到的元素没有父节点 —— 换标签要求它已经挂在文档里（挂载路径是' +
+          '"先 insertBefore 进正文、再 registry.mount"，元素此刻应当已经有父节点）。',
       );
     }
 

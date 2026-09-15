@@ -597,6 +597,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t5-m1-e-签名链路核实-完成" data-target="t5-m1-e-签名链路核实-完成">T5 · M1-e 签名链路核实 🟢 完成</a>
 <a class="toc-link lvl-2" href="#t6-m2-a-块级虚拟化-t6a-纯数据核心-t6b-视口挂载接线-已完成仅-55fps-真机验收待做" data-target="t6-m2-a-块级虚拟化-t6a-纯数据核心-t6b-视口挂载接线-已完成仅-55fps-真机验收待做">T6 · M2-a 块级虚拟化 🟢 T6a 纯数据核心 + T6b 视口挂载接线 已完成（仅 55fps 真机验收待做）</a>
 <a class="toc-link lvl-3" href="#t6b-视口挂载接线-完成2026-09-15" data-target="t6b-视口挂载接线-完成2026-09-15">T6b · 视口挂载接线 ✅ 完成（2026-09-15）</a>
+<a class="toc-link lvl-3" href="#t6b-收尾-老入口收口-完成2026-09-15" data-target="t6b-收尾-老入口收口-完成2026-09-15">T6b 收尾 · 老入口收口 ✅ 完成（2026-09-15）</a>
 <a class="toc-link lvl-2" href="#t7-m2-b-worker-池" data-target="t7-m2-b-worker-池">T7 · M2-b Worker 池</a>
 <a class="toc-link lvl-2" href="#t8-m2-c-图形块" data-target="t8-m2-c-图形块">T8 · M2-c 图形块</a>
 <a class="toc-link lvl-2" href="#t9-m3-编辑态与导航" data-target="t9-m3-编辑态与导航">T9 · M3 编辑态与导航</a>
@@ -608,7 +609,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>26,713</b> 字 · 约 <b>67</b> 分钟<br>
+      <b>28,076</b> 字 · 约 <b>70</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -645,7 +646,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
 <td>🟡 <strong>部分提前</strong></td>
-<td>a 已完成（§3 T6a + T6b：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口 4 个纯数据模块 109 条断言 + 应用层视口挂载接线）；只剩 <strong>55fps 真机验收</strong></td>
+<td>a 已完成（§3 T6a + T6b：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口 4 个纯数据模块 109 条断言 + 应用层视口挂载接线；老入口 <code>mountDocument</code> / <code>mountBlocks</code> 已收口删除）；只剩 <strong>55fps 真机验收</strong></td>
 </tr>
 <tr>
 <td><strong>M3</strong> 编辑态与导航完整</td>
@@ -696,7 +697,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 52 · TS 152</td>
+<td class="num">Rust 52 · TS 150</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算）</td>
 </tr>
 <tr>
@@ -721,9 +722,10 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 898 / 工具 112 / 性能 20 / 分发 113 断言</strong>
-（前端 898 = <code>md-tokens</code> 30 + <code>md-render</code> 716 + 外壳 TS 152 —— 顺手把口径写在这里，
-免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起）。</p>
+<p>合计 <strong>Rust 120 / 前端 896 / 工具 112 / 性能 20 / 分发 113 断言</strong>
+（前端 896 = <code>md-tokens</code> 30 + <code>md-render</code> 716 + 外壳 TS 150 —— 顺手把口径写在这里，
+免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
+外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;）。</p>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
 <li><strong>测试框架用 <code>node --test</code>，不用 Vitest / jsdom。</strong> §6.1 那张表已过时。
@@ -1777,7 +1779,7 @@ markdown-it 的 <code>code</code> 规则判据逐字相同、且排在 <code>mat
 </tr>
 <tr>
 <td><code>reading/blocks.ts</code></td>
-<td>应用唯一的块注册表 <code>BLOCKS</code> + <code>mountBlocks</code>（调用 <code>registry.mount()</code>）+ <code>mountDocument</code>（建树 → 挂块，一步到位）</td>
+<td>应用唯一的块注册表 <code>BLOCKS</code>（当时还带 <code>mountBlocks</code>（调用 <code>registry.mount()</code>）+ <code>mountDocument</code>（建树 → 挂块，一步到位），<strong>这两个已在 T6b 收口时删掉</strong>，见下）</td>
 </tr>
 <tr>
 <td><code>reading/DocumentBody.tsx</code></td>
@@ -1785,17 +1787,22 @@ markdown-it 的 <code>code</code> 规则判据逐字相同、且排在 <code>mat
 </tr>
 <tr>
 <td><code>reading/math.test.ts</code></td>
-<td>11 条接线用例（真 KaTeX + <code>md-render</code> 导出的替身）</td>
+<td>11 条接线用例（真 KaTeX + <code>md-render</code> 导出的替身）—— <strong>T6b 起 14 条</strong>，入口换成 <code>mountVirtualDocument</code></td>
 </tr>
 </tbody>
 </table></div>
-<blockquote class="quote"><p><strong>T4d 之后的两处变化（以 §3 T6b 为准）</strong></p>
+<blockquote class="quote"><p><strong>T4d 之后的三处变化（以 §3 T6b 为准）</strong></p>
 <p>① <code>DocumentBody.tsx</code> 已改走 <code>mountVirtualDocument</code>：只挂视口附近那几块，上下用占位块补足总高；
 <code>registry.mount()</code> 的调用点随之从&quot;一次全挂&quot;移到了控制器的 <code>attachBlocks</code>（筛选判据仍是
 <code>mount !== undefined</code>，没有变）。
-② <code>mountDocument</code> / <code>mountBlocks</code> 现在<strong>只有测试在用</strong> —— <code>math.test.ts</code> / <code>lightbox.test.ts</code>
-拿它当&quot;建树 + 挂块一步到位&quot;的地基。这是一条<strong>已知收口项</strong>：要么把它降级成内部辅助、要么让
-那两个套件改走新入口；<strong>不能长期留一条&quot;只有测试走的路&quot;假装是生产路径</strong>。</p>
+② <code>mountDocument</code> / <code>mountBlocks</code> 曾经<strong>只有测试在用</strong> —— <code>math.test.ts</code> / <code>lightbox.test.ts</code>
+拿它当&quot;建树 + 挂块一步到位&quot;的地基。<strong>这条收口项已经在 T6b 收尾时做掉了：两个函数删掉，
+两个套件改走 <code>mountVirtualDocument</code></strong>（理由与删掉的两条用例见 §3 T6b 的&quot;老入口收口&quot;）。
+留着它的代价不是&quot;多几十行&quot;，而是<strong>测试守的是一条没人走的路</strong> —— 真入口上同一处漏了
+（比如忘了收灯箱、判据写成了 <code>isHeavy</code>），那些用例照旧全绿。
+③ <code>reading/blocks.ts</code> 现在只剩 <code>BLOCKS</code> 一个导出；原来由那两个函数承担的三件事各有归属：
+逐块 <code>createNode</code> 与 <code>mount !== undefined</code> 那道判据进了 <code>virtual.ts</code> 的 <code>attachBlocks</code>，
+换文档时的 <code>closeLightbox</code> 进了 <code>mountVirtualDocument</code> 的开头。</p>
 </blockquote>
 <p><strong><code>katex</code> 从 devDependency 提成应用层的运行时依赖</strong> —— 依赖方向是单向的：<strong>谁决定用哪个
 TeX 引擎，谁装它</strong>。<code>md-render</code> 里 <code>KatexLike</code> 是结构类型、包里没有 <code>import 'katex'</code>，
@@ -2254,7 +2261,8 @@ viewport 20）；<code>packages/md-render</code> 的 test glob 与 <code>index.t
 <code>src/virtual/*.test.ts</code> 因此从 78 涨到 <strong>109</strong>。</p>
 <p><strong>T6b 突变验证</strong>：整套（M501–M583，含 T6b 的 15 条新条目）
 <strong>83 处 → 捕获 75 / 等价 8 / 逃逸 0 / 锚点失效 0 / 套件损坏 0</strong>。
-脚本按上一批留的告示改了：<strong>两个套件一起跑</strong>（<code>md-render/virtual</code> 109 条 + <code>apps/desktop</code> 152 条），
+脚本按上一批留的告示改了：<strong>两个套件一起跑</strong>（<code>md-render/virtual</code> 109 条 + <code>apps/desktop</code> 152 条
+—— 当时的口径；收口后下游是 150，见下面的&quot;老入口收口&quot;），
 基线自检连<strong>两个包</strong>的 <code>tsc</code> 一起跑。三件值得记的事：</p>
 <ul>
 <li><strong>一条真逃逸，是用例的错</strong>：把 <code>attachBlocks</code> 的插入顺序从&quot;从右往左&quot;改成&quot;从前往后&quot;，第一版用例
@@ -2271,10 +2279,83 @@ viewport 20）；<code>packages/md-render</code> 的 test glob 与 <code>index.t
 所以它的突变<strong>一条都没收</strong>。缓解办法不是&quot;以后补&quot;，而是<strong>把判据全推出去</strong>：组件的 effect 里只剩
 &quot;量、写、挂&quot;，凡是能判对错的都进了 <code>virtual.ts</code> / <code>scroll.ts</code>（两者的突变都在清单里）；
 坐标换算那条也为此从组件里搬到了 <code>scroll.ts</code> 的 <code>contentOrigin</code>。</p>
+<h4 id="t6b-收尾-老入口收口-完成2026-09-15" class="h-4"><a class="anchor" href="#t6b-收尾-老入口收口-完成2026-09-15" aria-label="本节链接">#</a>T6b 收尾 · 老入口收口 ✅ 完成（2026-09-15）</h4>
+<p>T6b 的验收做完了，但留了一条<strong>自己写下来的债</strong>：<code>blocks.ts</code> 的 <code>mountDocument</code> /
+<code>mountBlocks</code> 已经没有生产调用者（<code>DocumentBody.tsx</code> 改走 <code>mountVirtualDocument</code> 了），
+却还在给 <code>math.test.ts</code> / <code>lightbox.test.ts</code> 当地基。这一轮把它还掉。</p>
+<p><strong>为什么这不是&quot;命名洁癖&quot;</strong>：那两个套件断言的正是<strong>接线</strong>（<code>MOUNT_OPTIONS</code> 传没传到、
+块级公式有没有人调 <code>registry.mount()</code>、插件表有没有把灯箱工厂接上、换文档有没有收遮罩）。
+它们跑在一条生产<strong>不再执行</strong>的代码路径上，于是真入口上同一处漏了，用例照旧全绿 ——
+<code>lightbox.test.ts</code> 里&quot;点图弹出灯箱 / Esc 关掉 / 按文档记账&quot;三条尤其吃这条：
+<code>virtual.test.ts</code> 只覆盖了&quot;<strong>换文档时把上一份的遮罩收掉</strong>&quot;，
+&quot;灯箱<strong>打开</strong>&quot;这条端到端证据全在老入口上。</p>
+<p><strong>改了什么</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>动作</th>
+<th>位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>入口换成 <code>mountVirtualDocument</code> + 一次覆盖全文的 <code>sync</code></td>
+<td><code>math.test.ts</code>（16 → 14 条）· <code>lightbox.test.ts</code>（6 条，数量不变）</td>
+</tr>
+<tr>
+<td>两个函数删掉，该文件只剩 <code>BLOCKS</code></td>
+<td><code>reading/blocks.ts</code></td>
+</tr>
+<tr>
+<td>两处指着 <code>mountBlocks</code> 的文案改掉（一条注释、一句抛错信息）</td>
+<td><code>image/figure.ts</code>（抛错信息里 <code>/没有父节点/</code> 那半段保留 —— <code>figure.test.ts</code> 断言着它）</td>
+</tr>
+<tr>
+<td>一条注释里的&quot;<code>mountDocument</code> 就是这么串的&quot;改掉</td>
+<td><code>image/figure.test.ts</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>为什么&quot;块级公式两段式&quot;那条没换成新入口</strong>：那一条要<strong>看中间状态</strong>（&quot;建树阶段不该画
+块级公式&quot;），而虚拟化把两步紧挨在一起（<code>attachBlocks</code> 里 <code>createNode</code> 之后立刻
+<code>BLOCKS.mount</code>），中间态在外层观察不到。所以它直接调那两个原语 —— 判据本身没变。</p>
+<p><strong>删掉的两条用例，以及各自的替代</strong>（写在这里而不是悄悄去掉）</p>
+<ul>
+<li>「块与元素对不上时当场抛错」—— 验的是 <code>mountBlocks</code> 自己那句数量断言。虚拟化路径上
+<strong>不存在这个前提</strong>：元素按窗口现建现插，&quot;第 i 个块配第 i 个元素&quot;由插入顺序保证，
+判据在 <code>virtual.test.ts</code> 的「DOM 顺序始终是连续升序」与「首次 sync：只挂窗口那几块，
+且顺序与下标一致」里。</li>
+<li>「挂载交回的手柄可以 destroy」—— <strong>它本来就没有牙</strong>：样例用的是公式块，而公式块的
+<code>destroy()</code> 是<strong>有意为空</strong>的实现（KaTeX 产物是静态 DOM，没有实例 / 监听 / 定时器可清，
+见 <code>md-render/src/blocks.ts</code> 里 math 插件那段注）。真正有清理动作的是图片块的句柄，
+那条带牙的用例在 <code>image/figure.test.ts</code>（断言 <code>removeEventListener &lt;img&gt; click</code> 进了流水）。</li>
+</ul>
+<p><strong>新夹具带自检，而且自检的牙是验过的</strong>：两个套件的新夹具都先断言两件事 ——
+窗口覆盖全文（<code>[start, end] === [0, count]</code>）、正文结构是 <code>[上占位, 各块…, 下占位]</code>
+（数量对上就同时证明&quot;占位只有两个&quot;与&quot;整篇都真的插进了 DOM&quot;），然后才把剥掉占位的块数组
+交出去。少了它们，&quot;<code>blocks[i]</code> 就是第 i 块&quot;这条前提在窗口没收满时会<strong>静默不成立</strong>。</p>
+<p>⚠️ 自检的牙不是靠推理，是<strong>实测</strong>出来的：把它改成&quot;视口 300px&quot;跑一遍 —— <strong>全绿</strong>。
+原因是这些样例文档太短（默认 <code>buffer=60</code> 块，两三块的文档怎么都进窗口），
+所以又写了个一次性探针量真实边界：</p>
+<div class="code-block has-lang"><span class="code-lang">text</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>200 段 + 300px  →  count 200，window [0, 67]   ← 窗口不覆盖全文，自检会红
+200 段 + 1e9px  →  count 200，window [0, 200]  ← 夹具该走的那条
+2   段 + 300px  →  count 2，  window [0, 2]    ← buffer 60 兜住了，所以短文用例不红
+</code></pre></div>
+<p><strong>最要紧的一条证据：入口改对了，断言才真的接在生产路径上。</strong> 把
+<code>mountVirtualDocument</code> 开头那句 <code>closeLightbox(doc)</code> 去掉，改后的
+<code>lightbox.test.ts</code> 第 4 条<strong>当场红</strong>（<code># fail 1</code>）——改之前它守的是另一条路。
+顺带那条用例里还多钉了一件事：<code>destroy()</code> <strong>不碰</strong>灯箱（遮罩还在），
+所以后面那次消失只可能来自新入口里的 <code>closeLightbox</code>，把&quot;是谁收的&quot;分开了。</p>
+<p><strong>突变验证：整套重跑，结论与 T6b 完全一致。</strong> 83 处 → <strong>捕获 75 / 等价 8 / 逃逸 0 /
+锚点失效 0 / 套件损坏 0</strong>。这一条是<strong>必须做</strong>的 —— 删用例有可能连牙一起删掉，
+而&quot;捕获数不变&quot;正是&quot;删掉的都是没有承重的那两条&quot;的证据。顺带确认删 <code>blocks.ts</code> 没有制造
+锚点失效（本来就没有锚点指着它）。</p>
+<p><strong>口径变化</strong>：外壳 TS <strong>152 → 150</strong>、前端合计 <strong>898 → 896</strong>（§1 的表与合计行已同步）。</p>
 <p><strong>T6 验收（T6b 部分）</strong></p>
 <ul>
-<li><code>node --test src/virtual/*.test.ts</code> → <strong>109 全绿</strong>；应用层 <code>node --test src/**/*.test.ts</code> → <strong>152 全绿</strong></li>
-<li><code>pnpm test</code> <strong>898</strong>（<code>md-tokens</code> 30 + <code>md-render</code> 716 + 外壳 152）全绿；<code>pnpm check</code> 三包 <code>tsc</code> 干净</li>
+<li><code>node --test src/virtual/*.test.ts</code> → <strong>109 全绿</strong>；应用层 <code>node --test src/**/*.test.ts</code> → <strong>150 全绿</strong>
+（T6b 当时是 152；收口删掉两条无牙/无前提的用例，见上）</li>
+<li><code>pnpm test</code> <strong>896</strong>（<code>md-tokens</code> 30 + <code>md-render</code> 716 + 外壳 150）全绿；<code>pnpm check</code> 三包 <code>tsc</code> 干净</li>
 <li>其余门禁同批全绿：<code>pnpm test:tools</code> · <code>pnpm test:perf</code>（20）· <code>pnpm tokens</code>（44 项规范 + 产物无差异）
 · <code>pnpm licenses:js</code> · <code>cargo test --workspace</code>（120）· <code>sh packaging/tests/*.test.sh</code>（113）</li>
 <li>⚠️ <strong>&quot;10MB 文档滚动 ≥ 55fps&quot; 仍然没量</strong> —— 需要真机/浏览器（§2.3 的解除条件）。
