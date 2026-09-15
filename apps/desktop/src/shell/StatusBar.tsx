@@ -14,14 +14,32 @@
  * 刻意**不做**的事：不提供"统一行尾"的一键按钮。那属于用户主动的格式转换
  * （`md-fs` 有 `convert_line_endings`），放在 M3 的编辑态里更合适 ——
  * 阅读态里放一个会重写整个文件的按钮，太容易被误点。
+ *
+ * ## 高亮降级徽标（T7b）
+ *
+ * 代码高亮跑在 Worker 池里，池有熔断与看门狗；任何一条失败路径都**降级回主线程**
+ * （方案 §4.6：宁可慢，不能白屏）。于是"现在走的是主线程"是一个用户**应该知道**
+ * 的状态：它不是错误，但它解释了两件事 —— 为什么大段代码会让滚动略钝，
+ * 以及为什么值得点一下"重试"。
+ *
+ * 徽标本身就是一个按钮：点它 = `revive()`（复位熔断、把池补满）。
+ * 这比"只显示不给动作"好，因为能看到这个徽标的人恰好就是想修它的人。
+ * 它也是 `revive` 在生产上的**唯一**调用者 —— 没有它，那个方法就只有测试在走。
  */
+
+import { useSyncExternalStore } from 'react';
 
 import { useAppStore } from '../app/store.ts';
 import { formatBytes, formatPercent } from '../app/format.ts';
+import { HIGHLIGHT } from '../reading/highlight.ts';
 
 export function StatusBar() {
   const document = useAppStore((state) => state.document);
   const progress = useAppStore((state) => state.progress);
+  // ⚠️ `getSnapshot` 必须是**引用稳定**的：`HIGHLIGHT.status()` 返回的是缓存过的
+  // 快照对象，没变化时两次调用给同一个引用 —— 否则 React 会认为它一直在变，
+  // 于是**无限重渲染**（而这是不会报错的那种挂法，只是风扇会响）。
+  const highlight = useSyncExternalStore(HIGHLIGHT.subscribe, HIGHLIGHT.status);
 
   if (!document) {
     return (
@@ -40,6 +58,23 @@ export function StatusBar() {
       </span>
 
       <span className="app-status-spacer" />
+
+      {highlight.degraded ? (
+        <button
+          type="button"
+          className="app-status-item app-status-action"
+          data-tone="warning"
+          onClick={() => {
+            HIGHLIGHT.revive();
+          }}
+          title={
+            `代码高亮暂时走主线程（原因：${highlight.degradedReason ?? '未知'}）。` +
+            `内容完全正常，只是大段代码会稍慢。点一下可以再试一次 Worker。`
+          }
+        >
+          已降级为主线程高亮 · 重试
+        </button>
+      ) : null}
 
       {document.lineEndings.mixed ? (
         <span className="app-status-item" title="文件里混用了多种行尾。保存时会逐行原样写回，不会被统一。">

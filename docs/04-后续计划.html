@@ -598,8 +598,9 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t6-m2-a-块级虚拟化-t6a-纯数据核心-t6b-视口挂载接线-已完成仅-55fps-真机验收待做" data-target="t6-m2-a-块级虚拟化-t6a-纯数据核心-t6b-视口挂载接线-已完成仅-55fps-真机验收待做">T6 · M2-a 块级虚拟化 🟢 T6a 纯数据核心 + T6b 视口挂载接线 已完成（仅 55fps 真机验收待做）</a>
 <a class="toc-link lvl-3" href="#t6b-视口挂载接线-完成2026-09-15" data-target="t6b-视口挂载接线-完成2026-09-15">T6b · 视口挂载接线 ✅ 完成（2026-09-15）</a>
 <a class="toc-link lvl-3" href="#t6b-收尾-老入口收口-完成2026-09-15" data-target="t6b-收尾-老入口收口-完成2026-09-15">T6b 收尾 · 老入口收口 ✅ 完成（2026-09-15）</a>
-<a class="toc-link lvl-2" href="#t7-m2-b-worker-池-t7a-纯数据核心已完成真-worker-接线待做" data-target="t7-m2-b-worker-池-t7a-纯数据核心已完成真-worker-接线待做">T7 · M2-b Worker 池 🟡 T7a 纯数据核心已完成（真 Worker 接线待做）</a>
+<a class="toc-link lvl-2" href="#t7-m2-b-worker-池-t7a-纯数据核心-t7b-真-worker-接线-已完成仅主动-kill-worker-的真机验收待做" data-target="t7-m2-b-worker-池-t7a-纯数据核心-t7b-真-worker-接线-已完成仅主动-kill-worker-的真机验收待做">T7 · M2-b Worker 池 🟢 T7a 纯数据核心 + T7b 真 Worker 接线 已完成（仅主动 kill Worker 的真机验收待做）</a>
 <a class="toc-link lvl-3" href="#t7a-纯数据核心三层47-条断言" data-target="t7a-纯数据核心三层47-条断言">T7a · 纯数据核心（三层，47 条断言）</a>
+<a class="toc-link lvl-3" href="#t7b-真-worker-接线-完成2026-09-15" data-target="t7b-真-worker-接线-完成2026-09-15">T7b · 真 Worker 接线 ✅ 完成（2026-09-15）</a>
 <a class="toc-link lvl-2" href="#t8-m2-c-图形块" data-target="t8-m2-c-图形块">T8 · M2-c 图形块</a>
 <a class="toc-link lvl-2" href="#t9-m3-编辑态与导航" data-target="t9-m3-编辑态与导航">T9 · M3 编辑态与导航</a>
 <a class="toc-link lvl-2" href="#t10-m4-a-表格交互-l1-l2" data-target="t10-m4-a-表格交互-l1-l2">T10 · M4-a 表格交互 L1 / L2</a>
@@ -610,7 +611,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>29,908</b> 字 · 约 <b>75</b> 分钟<br>
+      <b>31,842</b> 字 · 约 <b>80</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -642,12 +643,12 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M1</strong> 表格 · 代码 · 公式</td>
 <td>🟡 <strong>进行中</strong></td>
-<td>a 渲染架构地基（块组件注册表）已完成；b 代码块的<strong>纯数据契约层</strong>已完成（§3 T2），Prism 适配 / Worker / 界面待做；c 表格的<strong>纯数据层</strong>已完成（§3 T3a/T3b），sticky 表头 / 横向滚动 / 窄屏降级待做；d 任务列表已完成（§3 T4a）、提示框已完成（§3 T4b）、脚注已完成（§3 T4c）、<strong>公式已完成</strong>（§3 T4d：纯数据层 + mount 层渲染 + 应用层接线 + <strong>MathJax 降级</strong>）、<strong>图片（图注 + 灯箱）已完成</strong>（§3 T4e，全在 DOM 侧），CLS 实测待做。例外：macOS ad-hoc 签名链路已提前落地</td>
+<td>a 渲染架构地基（块组件注册表）已完成；b 代码块的<strong>纯数据契约层 + Prism 适配器</strong>已完成（§3 T2），高亮链路的 Worker 与界面接线已完成（§3 T7b），代码块的界面（语言标签 / 复制 / &gt;30 行折叠）待做；c 表格的<strong>纯数据层</strong>已完成（§3 T3a/T3b），sticky 表头 / 横向滚动 / 窄屏降级待做；d 任务列表已完成（§3 T4a）、提示框已完成（§3 T4b）、脚注已完成（§3 T4c）、<strong>公式已完成</strong>（§3 T4d：纯数据层 + mount 层渲染 + 应用层接线 + <strong>MathJax 降级</strong>）、<strong>图片（图注 + 灯箱）已完成</strong>（§3 T4e，全在 DOM 侧），CLS 实测待做。例外：macOS ad-hoc 签名链路已提前落地</td>
 </tr>
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
 <td>🟡 <strong>部分提前</strong></td>
-<td>a 已完成（§3 T6a + T6b：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口 4 个纯数据模块 109 条断言 + 应用层视口挂载接线；老入口 <code>mountDocument</code> / <code>mountBlocks</code> 已收口删除）；只剩 <strong>55fps 真机验收</strong></td>
+<td>a 已完成（§3 T6a + T6b：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口 4 个纯数据模块 109 条断言 + 应用层视口挂载接线；老入口 <code>mountDocument</code> / <code>mountBlocks</code> 已收口删除）；b 已完成（§3 T7a + T7b：熔断 / 池 / 组装三层 47 条 + 协议三面 + 真 Worker 接线与状态栏降级徽标）；<strong>c（图形块）未开始</strong>。剩 <strong>55fps 真机验收</strong> 与 <strong>&quot;主动 kill Worker&quot;真机验收</strong></td>
 </tr>
 <tr>
 <td><strong>M3</strong> 编辑态与导航完整</td>
@@ -693,13 +694,13 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池</td>
-<td class="num">763</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装，真 Worker 由应用层 spawn）<strong>均为纯数据（DOM 侧只有四条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> 与 <code>mathjax-full</code> 作为</strong>运行时</strong>依赖装在应用层</td>
+<td class="num">785</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算）<strong>均为纯数据（DOM 侧只有</strong>五</strong>条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 52 · TS 150</td>
-<td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算）</td>
+<td class="num">Rust 52 · TS 172</td>
+<td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试）</td>
 </tr>
 <tr>
 <td><code>tools/</code> 三道 CI 门禁</td>
@@ -723,11 +724,13 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 943 / 工具 112 / 性能 20 / 分发 113 断言</strong>
-（前端 943 = <code>md-tokens</code> 30 + <code>md-render</code> 763 + 外壳 TS 150 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 120 / 前端 987 / 工具 112 / 性能 20 / 分发 113 断言</strong>
+（前端 987 = <code>md-tokens</code> 30 + <code>md-render</code> 785 + 外壳 TS 172 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;；
-<code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条：17 熔断 + 24 池 + 6 组装）。</p>
+<code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条（17 熔断 + 24 池 + 6 组装），
+再到 785 是 T7b 的 22 条（10 画布 + 6 协议两面 + 6 code mounter）；
+外壳从 150 涨到 172 是 T7b 的 22 条（6 装载清单与守卫 + 16 Worker 接线））。</p>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
 <li><strong>测试框架用 <code>node --test</code>，不用 Vitest / jsdom。</strong> §6.1 那张表已过时。
@@ -2364,12 +2367,12 @@ viewport 20）；<code>packages/md-render</code> 的 test glob 与 <code>index.t
 <li>⚠️ <strong>&quot;10MB 文档滚动 ≥ 55fps&quot; 仍然没量</strong> —— 需要真机/浏览器（§2.3 的解除条件）。
 接线已完成，这条<strong>随时可量</strong>；本批<strong>不声称</strong>它通过。</li>
 </ul>
-<h3 id="t7-m2-b-worker-池-t7a-纯数据核心已完成真-worker-接线待做" class="h-3"><a class="anchor" href="#t7-m2-b-worker-池-t7a-纯数据核心已完成真-worker-接线待做" aria-label="本节链接">#</a>T7 · M2-b Worker 池 🟡 T7a 纯数据核心已完成（真 Worker 接线待做）</h3>
+<h3 id="t7-m2-b-worker-池-t7a-纯数据核心-t7b-真-worker-接线-已完成仅主动-kill-worker-的真机验收待做" class="h-3"><a class="anchor" href="#t7-m2-b-worker-池-t7a-纯数据核心-t7b-真-worker-接线-已完成仅主动-kill-worker-的真机验收待做" aria-label="本节链接">#</a>T7 · M2-b Worker 池 🟢 T7a 纯数据核心 + T7b 真 Worker 接线 已完成（仅主动 kill Worker 的真机验收待做）</h3>
 <p>池 + 超时熔断 + <strong>崩溃 100% 降级回主线程</strong>（红线：不许有&quot;Worker 挂了就白屏&quot;的路径）。
 <strong>验收</strong>：主动 kill Worker 后应用仍可正常阅读。</p>
 <h4 id="t7a-纯数据核心三层47-条断言" class="h-4"><a class="anchor" href="#t7a-纯数据核心三层47-条断言" aria-label="本节链接">#</a>T7a · 纯数据核心（三层，47 条断言）</h4>
 <p>按&quot;先纯数据核心 + 测试，再接 UI&quot;的次序，本批只做能不碰浏览器就判对错的那三层；
-真 Worker 的 <code>spawn</code> 与 React 界面接线（T7b）留后。</p>
+真 Worker 的 <code>spawn</code> 与 React 界面接线留到 T7b（已完成，见下）。</p>
 <div class="code-block has-lang"><span class="code-lang">text</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>compose.ts  组装：把"看门狗 &lt; 客户端超时"这个顺序**用代码强制**下来
 pool.ts     池：这条请求送去哪儿、什么时候算它没救了（选 Worker / 看门狗 / 崩溃路由）
 circuit.ts  熔断：还要不要相信 Worker 这条路（连续失败 / 冷却退避 / 半开探测）
@@ -2439,6 +2442,84 @@ circuit.ts  熔断：还要不要相信 Worker 这条路（连续失败 / 冷却
 <li>⚠️ <strong>&quot;主动 kill Worker 后应用仍可正常阅读&quot;这条端到端验收本批做不到</strong>：它要真 Worker +
 真界面（T7b）。本批用替身把<strong>每一条</strong>降级路径的判据都钉住了，但<strong>不声称</strong>端到端已通过。</li>
 <li>⚠️ 顺带记一笔口径：<code>md-render</code> <strong>716 → 763</strong>、前端合计 <strong>896 → 943</strong>（§1 的表与合计行已同步）。</li>
+</ul>
+<h4 id="t7b-真-worker-接线-完成2026-09-15" class="h-4"><a class="anchor" href="#t7b-真-worker-接线-完成2026-09-15" aria-label="本节链接">#</a>T7b · 真 Worker 接线 ✅ 完成（2026-09-15）</h4>
+<p>把 T7a 那三层接进应用、并接到界面上。仍守&quot;先纯数据核心 + 测试，再接 UI&quot;：
+<strong>新增的判据只有一处落在 DOM 上</strong>（<code>code/paint.ts</code> 那条画布），其余全在裸 Node 可验。</p>
+<div class="code-block has-lang"><span class="code-lang">text</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>packages/md-render（仍是纯数据层）           apps/desktop（接线）
+code/worker-protocol.ts  协议三面            reading/prism.ts             28 行副作用 import 的**物理清单**
+  ├ 客户端（T7a 已有）                        reading/highlight.ts         真 Worker 的 spawn / 状态快照 / 饿汉单例
+  ├ installHighlightWorker ← Worker 侧         reading/highlight.worker.ts  三行入口（self → PRISM）
+  └ createDirectTransport  ← 主线程就地算      shell/StatusBar.tsx          降级徽标 + 重试按钮
+code/paint.ts            高亮结果 → DOM       reading/blocks.ts            code 插件注入 HIGHLIGHT
+blocks.ts 的 makeCodeMounter（异步重画 + 降级）
+</code></pre></div>
+<p><strong>协议三面收进同一个文件。</strong> 客户端 / Worker 侧入口 / 主线程就地算的 <code>kind</code> / <code>id</code> 口径必须一致，
+而不一致的<strong>症状</strong>是<strong>高亮永远不发生、也不报错</strong>（回包按 id 认领不到就被静默丢弃）。
+放在一起改一侧时另一侧就在眼前 —— 比&quot;两个文件加一份文档约定&quot;可靠。</p>
+<p><strong>画布用建节点，不拼 HTML。</strong> 公式那条路只有 <code>renderToString()</code> 一个出口，所以 <code>math/paint.ts</code>
+是全包唯一的字符串注入点（要单独写安全论证）；代码高亮不一样 —— <code>HighlightResult</code> 给的是
+<strong>结构化 token</strong> <code>{ text, scope }</code>，于是 <code>code/paint.ts</code> 建 <code>span[data-scope]</code> 与裸文本节点，
+&quot;忘了转义 <code>&lt;script&gt;</code>&quot;这一类 bug 在结构上<strong>不存在</strong>。作用域写<strong>属性</strong>而不是 <code>class</code>：
+Prism 的类型名允许含空格（<code>foo bar</code>），拼进 <code>class</code> 会被拆成两个类、静默少几个颜色。</p>
+<p><strong>状态属性打在 <code>code</code> 上（不是 <code>pre</code>）</strong>：画在哪个元素上，状态就打在那个元素上 ——
+&quot;这个函数碰了什么&quot;看签名就知道。<strong>没有 <code>pending</code> 状态</strong>：属性缺席就是&quot;还没画&quot;，
+<code>rendered</code> / <code>degraded</code> 两个值只用来区分&quot;画完了&quot;与&quot;画完了但降级&quot;（两者的界面处理不同）。</p>
+<p><strong><code>isHeavy</code> 保持 <code>false</code>。</strong> 方案 §4.2 / §4.6 把&quot;代码高亮&quot;列进过重组件，但那是高亮还在
+<strong>主线程</strong>上跑的年代；今天主线程只剩&quot;把 token 画成 span&quot;（无初始化成本），延迟挂载没有收益。
+另外&quot;高亮改不了行高&quot;是<strong>结构性</strong>的：<code>highlight.ts</code> 出口保证 <code>tokens.join('') === source</code>，
+字符数 / 行数 / 字体全不变，所以异步重画之后<strong>不需要</strong>让虚拟化重新量那一块。</p>
+<p><strong>四件接线上的静默故障</strong>（每条都有断言）：</p>
+<ol>
+<li><code>spawn</code> 的两种&quot;造不出来&quot;（环境没有 <code>Worker</code>／<code>new Worker</code> 抛错）必须<strong>返回 <code>null</code></strong> 而不是抛
+—— 抛出去的症状是<strong>应用起不来</strong>，而不是&quot;高亮降级&quot;。</li>
+<li><code>wrapWorker</code> 漏掉 <code>onError</code> ⇒ Worker 崩了池要等看门狗 5s 才发现；漏掉 <code>terminate</code> ⇒
+看门狗&quot;杀了&quot;一只还在跑的 Worker，池越补越多。</li>
+<li><strong>回包与错误都要快照遍历订阅者。</strong> 池的 <code>settle</code> / <code>killWorker</code> 就在回调里退订，
+<code>Set</code> 的活遍历会静默漏掉后面的订阅者 —— 症状是&quot;某几块代码永远不高亮&quot; /
+&quot;某一层永远不知道这只 Worker 死了&quot;。</li>
+<li><strong>状态快照的引用必须稳定。</strong> <code>useSyncExternalStore</code> 在 <code>getSnapshot()</code> 每次返回新对象时
+会<strong>无限重渲染</strong>（不报错，只是风扇响）。所以 <code>HighlightStatus</code> 收成 <code>{ degraded, degradedReason }</code>
+并缓存，只在 <code>degraded</code> 真的变过时换引用。</li>
+</ol>
+<p><strong>为什么 Prism 要 28 行副作用 import，以及那条防漂移门禁。</strong> 上游 Prism 就是&quot;核心 + 一堆
+往全局 <code>Prism.languages</code> 上挂语法的组件脚本&quot;，装载只能写成<strong>有顺序的</strong>副作用 import
+（<code>prism-cpp.js</code> 里是 <code>extend('c', …)</code>，漏了 <code>c</code> 会在<strong>模块求值期</strong>抛，整个应用起不来）。
+于是顺序的<strong>真源</strong>（<code>resolveComponentLoadOrder()</code> 的拓扑排序）与<strong>物理清单</strong>（那 28 行）
+分处两个包 —— 门禁的做法是<strong>读 <code>prism.ts</code> 的源码文本</strong>、按书写顺序抽出清单、与真源<strong>逐项比对</strong>。
+读文本而不是读一个导出的数组：数组会变成<strong>第二份清单</strong>，改了一处忘了另一处时门禁照绿。</p>
+<p><strong>已知代价（写下来，不掩饰）</strong>：Prism 在 1 个主线程 + 最多 4 只 Worker 里<strong>各装一份</strong>
+（&quot;能跨 Worker 边界传结构化数据&quot;这条设计红线的直接代价 —— 高亮器不能共享）。
+真要省，方向是调小池或按需切分语言表，<strong>不是</strong>让两条路径用两份不同的 tokenizer
+（那会让&quot;刷新一下高亮就变了&quot;变成可能）。</p>
+<p><strong>已知不同步窗口</strong>：Worker 在&quot;<strong>没有请求在途</strong>时自己崩掉&quot;，状态栏要等到<strong>下一次高亮</strong>才反映
+（采样点只有三个：一条高亮走完 / <code>revive()</code> / <code>dispose()</code>）。影响只是标记晚一拍，功能不受影响
+（池会把活交给主线程）。要让标记严格实时，得给 <code>workers/</code> 加一层订阅 —— 那是 T7a 那三层的
+接口变更，不在本批。</p>
+<p><strong>突变验证：46 处 → 捕获 44 / 等价 2 / 逃逸 0 / 锚点失效 0 / 套件损坏 0</strong>
+（<code>node /tmp/mutate-t7b.mjs</code>，三条套件 + 两个 tsc 项目，65 秒内跑完）</p>
+<p>第一轮跑出 <strong>1 处逃逸</strong>：把 <code>span.append(createTextNode(…))</code> 换成 <code>span.textContent = …</code>。
+排查方式不是猜，而是<strong>去读替身的实现</strong> —— <code>fake-dom.ts</code> 里 <code>textContent</code> 的 setter 是
+<strong>按规范</strong>做的（先清空子节点，再 push 一个真的文本节点），所以两种写法在替身上<strong>也</strong>等价。
+紧接着发现 <code>paint.ts</code> 里那段注释声称&quot;替身里 <code>textContent</code> 只是一个字段、不会建子节点&quot; ——
+<strong>注释在撒谎</strong>，已按实现改成实话（&quot;这一行是可读性取舍，不是正确性要求&quot;）。
+两处 <code>equivalent</code> 都写了论证并进了白名单（含 stale 自检）：另一处是
+&quot;去掉 <code>typeof Worker === 'undefined'</code> 那道判断&quot; —— 环境没有 <code>Worker</code> 时 <code>new Worker(…)</code> 抛
+<code>ReferenceError</code>，被同一个 <code>catch</code> 接住、结果逐位相同，也就是<strong>实测确认</strong>它是空操作。</p>
+<p><strong>T7b 验收</strong></p>
+<ul>
+<li><code>node --test src/code/*.test.ts</code> → <strong>144 全绿</strong>（含画布 10 条）；<code>node --test src/blocks.test.ts</code> → <strong>38</strong>；
+<code>node --test src/reading/*.test.ts</code> → <strong>82</strong>（装载清单与守卫 6 + Worker 接线 16）</li>
+<li><code>pnpm test</code> <strong>987</strong>（<code>md-tokens</code> 30 + <code>md-render</code> 785 + 外壳 172）全绿；<code>pnpm check</code> 三包 <code>tsc</code> 干净</li>
+<li>其余门禁同批全绿：<code>pnpm test:tools</code>（71 + 33 + 8 = 112）· <code>pnpm test:perf</code>（20）
+· <code>pnpm tokens</code>（44 项规范 + 产物无差异）· <code>pnpm licenses:js</code> · <code>cargo test --workspace</code>（120）
+· <code>sh packaging/tests/*.test.sh</code>（113）</li>
+<li>⚠️ <strong>&quot;主动 kill Worker 后应用仍可正常阅读&quot;这条端到端验收本批</strong>仍然<strong>做不到</strong>：它要真 Worker +
+真界面 + 可用的浏览器环境（本机起不来 headless Chrome，见 §2.3）。本批把 <code>spawn</code> / 回包 /
+错误 / 降级 / 状态快照<strong>每一条接线的判据</strong>都用替身 + <strong>真 Prism</strong> 钉住了（含&quot;在途请求碰上
+Worker 崩溃仍完成&quot;这条），但<strong>不声称</strong>端到端已通过。</li>
+<li>⚠️ 口径：<code>md-render</code> <strong>763 → 785</strong>（+22）、外壳 TS <strong>150 → 172</strong>（+22）、前端合计 <strong>943 → 987</strong>
+（§1 的表、表下那行合计、以及 <code>packages/md-render</code> 那条的&quot;DOM 边界四条 → <strong>五条</strong>&quot;都已同步）。</li>
 </ul>
 <h3 id="t8-m2-c-图形块" class="h-3"><a class="anchor" href="#t8-m2-c-图形块" aria-label="本节链接">#</a>T8 · M2-c 图形块</h3>
 <p>Mermaid（Worker + 视口优先 + 结果缓存 + 主题重渲染）· D2（WASM）· 统一 Viewer（缩放/平移/全屏/导出）

@@ -1009,6 +1009,28 @@ body {
   font-weight: var(--mb-weight-medium);
 }
 
+/* 降级徽标是**可以点**的状态项（点一下 = 重试 Worker）。
+   `button` 默认带边框 / 内边距 / 自己的字号，这里压平成与其它状态项一致的样子 ——
+   只在 hover 与 focus 时给出"它是可点的"这条信息。 */
+.app-status-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.app-status-action:hover {
+  text-decoration: underline;
+}
+
+.app-status-action:focus-visible {
+  outline: 2px solid var(--mb-color-accent);
+  outline-offset: 2px;
+  border-radius: var(--mb-radius-sm);
+}
+
 .app-status-path {
   max-width: 40%;
   overflow: hidden;

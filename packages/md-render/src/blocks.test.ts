@@ -16,6 +16,14 @@ import katex from 'katex';
 
 import { type Block, splitBlocks } from './block.ts';
 import { BUILTIN_PLUGINS, DEFAULT_BLOCK_METRICS, makeBuiltinPlugins, type BlockMetrics } from './blocks.ts';
+import { type CodeToken, type HighlightResult } from './code/highlight.ts';
+import {
+  findCodeChild,
+  HIGHLIGHT_STATE_ATTR,
+  HIGHLIGHT_STATE_DEGRADED,
+  HIGHLIGHT_STATE_RENDERED,
+  type HighlightSource,
+} from './code/paint.ts';
 import { createFakeDom, fakeElement, type FakeElement } from './fake-dom.ts';
 import { createKatexRenderer, KATEX_RENDERER_NAME } from './math/katex.ts';
 import { MATH_STATE_ATTR, MATH_STATE_DEGRADED, MATH_STATE_RENDERED } from './math/paint.ts';
@@ -611,4 +619,186 @@ test('匹配上了却读不出公式的节点会当场抛错 —— 判据分叉
   assert.equal(mounter.resolve(broken).name, 'math', '前置自检：它确实被 math 插件认下了');
 
   assert.throws(() => mounter.mount(broken, asElement(fakeElement(fake, 'div'))), /读不出公式/);
+});
+
+// ---------------------------------------------------------------------------
+// 代码块的 mounter（`BuiltinPluginOptions.highlight`）
+// ---------------------------------------------------------------------------
+
+/** 一个可以手动放行的 `HighlightSource` —— 用来把"结果什么时候回来"握在手里。 */
+interface ManualSource extends HighlightSource {
+  readonly calls: Array<{ readonly language: string; readonly source: string }>;
+  resolve(tokens: readonly CodeToken[], degraded?: boolean): void;
+  reject(error: unknown): void;
+}
+
+function manualSource(): ManualSource {
+  const calls: Array<{ readonly language: string; readonly source: string }> = [];
+  let settle: ((value: HighlightResult) => void) | null = null;
+  let fail: ((error: unknown) => void) | null = null;
+
+  return {
+    calls,
+    highlight(language, source) {
+      calls.push({ language, source });
+      return new Promise<HighlightResult>((resolve, reject) => {
+        settle = resolve;
+        fail = reject;
+      });
+    },
+    resolve(tokens, degraded = false) {
+      assert.ok(settle !== null, '前置自检：得先有人来要高亮');
+      (settle as (value: HighlightResult) => void)({
+        language: 'js',
+        degraded,
+        degradedReason: degraded ? 'no-tokenizer' : null,
+        tokens,
+      });
+    },
+    reject(error) {
+      assert.ok(fail !== null, '前置自检：得先有人来要高亮');
+      (fail as (error: unknown) => void)(error);
+    },
+  };
+}
+
+/** 让挂起的微任务跑完（mounter 的高亮是异步的）。 */
+async function flush(): Promise<void> {
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+/** 拿一篇样例的第一个块，并前置断言它确实是代码块。 */
+function codeBlock(markdown: string): Block {
+  const block = splitBlocks(renderDocument(markdown).nodes)[0];
+  assert.ok(block !== undefined, '前置自检：样例应当产出一个块');
+  assert.equal(registry.resolve(block).name, 'code', `前置自检：「${markdown}」应当是代码块`);
+  return block;
+}
+
+const CODE_MARKDOWN = '```js\nconst a = 1;\n```\n';
+const CODE_SOURCE = 'const a = 1;\n';
+
+test('没注入高亮来源时挂载代码块**点名报错** —— 不许把"链路没接"伪装成"这块是纯文本"', () => {
+  const fake = createFakeDom();
+
+  assert.throws(
+    () => registry.mount(codeBlock(CODE_MARKDOWN), asElement(fakeElement(fake, 'pre'))),
+    /"code" 还没有 mounter/,
+  );
+  // 与 math 那条同一个形态：报错要停在配置层，别在元素上留下半个 DOM。
+  assert.deepEqual(fake.log, []);
+});
+
+test('注入之后挂载代码块：异步画上 span，状态是 rendered，data-language 还在', async () => {
+  const fake = createFakeDom();
+  const block = codeBlock(CODE_MARKDOWN);
+  // 走**真实建树路径**：`registry.mount()` 的入参就是它，`pre > code` 是
+  // `createNode` 建出来的，不是油漆刷的。
+  const el = createNode(block.node, fake.document) as unknown as FakeElement;
+  const source = manualSource();
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: source }));
+
+  const handle = mounter.mount(block, asElement(el));
+
+  // 同步段：请求已经发出去了（带上**原始**语言，归一化是 highlight 自己的事）。
+  assert.deepEqual(source.calls, [{ language: 'js', source: CODE_SOURCE }]);
+  const code = findCodeChild(el as unknown as Element) as unknown as FakeElement;
+  assert.ok(code !== null, '前置自检：建树必须产出 pre > code');
+  assert.equal(
+    code.attrs[HIGHLIGHT_STATE_ATTR],
+    undefined,
+    '还没画完时**没有**状态属性 —— 属性缺席就是"还没画"',
+  );
+
+  source.resolve([
+    { text: 'const', scope: 'keyword' },
+    { text: ' a = 1;\n', scope: null },
+  ]);
+  await flush();
+
+  assert.equal(code.attrs[HIGHLIGHT_STATE_ATTR], HIGHLIGHT_STATE_RENDERED);
+  assert.equal(code.children.length, 2, '两个片段 → 两个子节点');
+  // `data-language` 是"这块是什么语言"的唯一载体（语言标签 / 复制 / 下次高亮都读它）。
+  assert.equal(code.attrs['data-language'], 'js');
+  assert.equal(typeof handle.destroy, 'function');
+});
+
+test('destroy 之后回来的结果**不许**画 —— 虚拟化会复用下标，画错块不报错', async () => {
+  const fake = createFakeDom();
+  const block = codeBlock(CODE_MARKDOWN);
+  const el = createNode(block.node, fake.document) as unknown as FakeElement;
+  const source = manualSource();
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: source }));
+  const code = findCodeChild(el as unknown as Element) as unknown as FakeElement;
+  assert.ok(code !== null);
+
+  const handle = mounter.mount(block, asElement(el));
+  // 正常路径上 destroy 与"结果回来"的先后是随机的：滚出窗口就拆，而 Worker 往返
+  // 还在飞。这条把那个顺序**固定**成"先拆后回"，因为它是会出错的那一半。
+  handle.destroy();
+  source.resolve([{ text: CODE_SOURCE, scope: 'keyword' }]);
+  await flush();
+
+  assert.equal(
+    code.attrs[HIGHLIGHT_STATE_ATTR],
+    undefined,
+    '拆掉之后回来的结果不许碰元素 —— 那个 code 元素可能已经属于别的块了',
+  );
+  assert.equal(fake.log.filter((line) => line.startsWith('replaceChildren')).length, 0);
+});
+
+test('注入的来源没守约（reject）→ 画成降级态，内容仍然逐字符完整', async () => {
+  const fake = createFakeDom();
+  const block = codeBlock(CODE_MARKDOWN);
+  const el = createNode(block.node, fake.document) as unknown as FakeElement;
+  const source = manualSource();
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: source }));
+  const code = findCodeChild(el as unknown as Element) as unknown as FakeElement;
+  assert.ok(code !== null);
+
+  mounter.mount(block, asElement(el));
+  source.reject(new Error('来源炸了'));
+  await flush();
+
+  // `HighlightSource` 承诺永不 reject，所以这条属于"注入进来的东西没守约"。
+  // 处理方式是**降级而不是静默**：内容照旧完整，状态属性让"链路坏了"看得见。
+  assert.equal(code.attrs[HIGHLIGHT_STATE_ATTR], HIGHLIGHT_STATE_DEGRADED);
+  assert.equal(code.children.length, 1, '降级结果是一条纯文本 token');
+});
+
+test('元素里没有 <code> 子元素时当场抛 —— 判据分叉不许变成"一块不高亮的代码"', () => {
+  const fake = createFakeDom();
+  const block = codeBlock(CODE_MARKDOWN);
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: manualSource() }));
+
+  // 手搓一个 `pre`（绕过 `createNode`）：`match` 认它（`data-block=code` 由块决定，
+  // 与元素无关），但里面没有 `code` 可画。
+  assert.throws(
+    () => mounter.mount(block, asElement(fakeElement(fake, 'pre'))),
+    /没有 <code> 子元素/,
+  );
+});
+
+test('注入高亮来源只**增加** mounter，不动判定 / 估算 / 重组件标记', () => {
+  const withHighlight = createRegistry(makeBuiltinPlugins(METRICS, { highlight: manualSource() }));
+  const samples = [CODE_MARKDOWN, '```\n裸围栏\n```\n', '普通段落。\n', '$$x^2$$\n'];
+  let checked = 0;
+
+  for (const markdown of samples) {
+    for (const block of splitBlocks(renderDocument(markdown).nodes)) {
+      assert.equal(withHighlight.resolve(block).name, registry.resolve(block).name, markdown);
+      assert.equal(withHighlight.estimateHeight(block), registry.estimateHeight(block), markdown);
+      assert.equal(withHighlight.isHeavy(block), registry.isHeavy(block), markdown);
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= samples.length, '前置自检：样例应当覆盖到每一个块');
+
+  // 反向断言：两边的**挂载能力**确实不同 —— 否则上面那三条只是"两处都没接"。
+  const fake = createFakeDom();
+  const el = createNode(codeBlock(CODE_MARKDOWN).node, fake.document) as unknown as FakeElement;
+  assert.throws(() => registry.mount(codeBlock(CODE_MARKDOWN), asElement(el)), /还没有 mounter/);
+  assert.doesNotThrow(() => withHighlight.mount(codeBlock(CODE_MARKDOWN), asElement(el)));
 });

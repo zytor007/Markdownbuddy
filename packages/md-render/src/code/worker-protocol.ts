@@ -16,6 +16,25 @@
  * **块 B 的代码被渲染到了块 A 的位置**。这在外观上完全正常（语法也是对的），
  * 只有肉眼比对才能发现。所以：回包 id 与待决请求 id 不一致时**丢弃**、
  * 不许 resolve。这一条单独有断言（见 `worker-protocol.test.ts`）。
+ *
+ * ## 协议的**两侧**都在这个文件里（T7b 补上的那一侧）
+ *
+ * ```text
+ * 主线程                                        Worker 侧
+ * ┌──────────────────────────────┐   postMessage   ┌───────────────────────────┐
+ * │ createHighlightClient        │ ──────────────► │ installHighlightWorker    │
+ * │   （id 认领 / 超时 / 降级）    │ ◄────────────── │   → respondToHighlight    │
+ * └──────────────────────────────┘                 └───────────────────────────┘
+ *              ▲ 同一条传输也可以是 createDirectTransport（主线程就地算）
+ * ```
+ *
+ * 三件事都收在这里，是因为**它们是同一个协议的三面**：只要有一面的
+ * `kind` / `id` 口径与另外两面不一致，症状就是"高亮永远不发生，也没有报错"。
+ * 分成几个文件之后，"改协议只改了一处"这件事就没人守着了。
+ *
+ * ⚠️ 与 `mount.ts`（全包唯一碰 DOM 的模块）不同，这两侧**都不读全局**：
+ * 作用域（`postMessage` / `addEventListener` 的宿主）一律**由参数传进来**。
+ * 于是"纯数据层不碰平台"这条性质仍然成立，且两侧都能在裸 Node 里用替身测。
  */
 
 import {
@@ -253,6 +272,93 @@ export function createHighlightClient(
       for (const [id, entry] of [...pending.entries()]) {
         settle(id, plainResult(entry.language, entry.source, 'client-disposed'));
       }
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Worker 侧
+// ---------------------------------------------------------------------------
+
+/**
+ * Worker 侧的作用域：只要 `postMessage` 与 `addEventListener('message', …)`。
+ *
+ * 刻意**不写成** `DedicatedWorkerGlobalScope`：那需要 `lib: ["WebWorker"]`，
+ * 而这个包（以及应用层）都在 DOM lib 下编译，两者一起引会打架。结构类型让
+ * "真的 worker 全局对象"与"测试里那个记流水的小对象"都能传进来。
+ */
+export interface HighlightWorkerScope {
+  postMessage(message: HighlightResponse): void;
+  addEventListener(type: 'message', handler: (event: { readonly data: unknown }) => void): void;
+}
+
+/**
+ * 把 Worker 侧接起来：**来一条消息 → 算 → 回一条**。这就是"真 Worker 的入口"。
+ *
+ * 三件事值得写下来：
+ *
+ * 1. **`event.data` 原样喂给 `respondToHighlight`，这里不做任何校验。** 跨边界过来的
+ *    东西在类型系统里不受约束，而校验**只有一处**（`respondToHighlight` 里那段
+ *    `kind !== 'highlight'` 的运行时检查）。在这里再判一遍 = 多一个没人守着的实现，
+ *    而且两份判据一旦分叉，表现是"某类请求静默没有回包"。
+ * 2. **不给 `postMessage` 套 try。** `respondToHighlight` 承诺不抛，所以这里唯一可能
+ *    抛的是 `postMessage` 本身（通道已关）。那种情况下没有任何补救动作可做，而
+ *    "吞掉它"只会让主线程去等一个永远不会来的回包 —— 让它把 Worker 打挂、由
+ *    `onError` 走整只降级，反而是有出路的那条路。
+ * 3. **不返回退订函数。** Worker 的监听活到 Worker 结束，返回一个"什么都不做"的
+ *    退订函数是**撒谎**（调用方会以为卸掉了）。真需要卸的时候给
+ *    `HighlightWorkerScope` 加上 `removeEventListener` 再返回，别先占个位。
+ */
+export function installHighlightWorker(
+  scope: HighlightWorkerScope,
+  registry: HighlightRegistry,
+): void {
+  scope.addEventListener('message', (event: { readonly data: unknown }): void => {
+    scope.postMessage(respondToHighlight(event.data as HighlightRequest, registry));
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 主线程就地算的那条传输（降级目的地）
+// ---------------------------------------------------------------------------
+
+/**
+ * 一条**同步**的传输：`post` 进来就地算完、就地投给订阅者。
+ *
+ * 这就是池的 `fallback`（"主线程执行路径"）在应用层的实现：Worker 通道不可用时，
+ * 请求走它，于是**结果还是真的高亮**，不是纯文本。
+ *
+ * ## 为什么同步，而不是"排进 microtask"
+ *
+ * 异步投递会多出一拍，而那一拍是**纯风险**：客户端已经 `pending.set` 了这条请求，
+ * 中间任何一次 `dispose` 都能让它降级成纯文本。同步投递让这条路径的语义最简单 ——
+ * `post()` 返回时，那条 Promise 已经 settle 了。
+ *
+ * 这条性质有断言守着（`transport.post(req)` 之后**不 await** 就能看到订阅者被调过），
+ * 因为它是"看不出来"的那一类：改成 `queueMicrotask` 之后所有用例照旧全绿，
+ * 只有 `dispose` 与它抢跑时才会露出来。
+ *
+ * ⚠️ 代价写在这里：主线程高亮是**阻塞**的，一大段代码会卡住这一帧。这是降级路径
+ * 应有的代价（方案 §4.6 要的是"宁可慢，不能白屏"），不是可以顺手优化的地方。
+ */
+export function createDirectTransport(registry: HighlightRegistry): HighlightTransport {
+  const subscribers = new Set<(response: HighlightResponse) => void>();
+
+  return {
+    post(request) {
+      const response = respondToHighlight(request, registry);
+      // 快照再遍历：**这一轮装了几个就发几个**。回调里退订（自己或别人）都不改变
+      // 本轮名单 —— `Set` 的活遍历会在"删掉还没访问到的那个"时静默少发一条，
+      // 症状是"某几块代码永远不高亮"，而没有任何报错。
+      for (const handler of [...subscribers]) {
+        handler(response);
+      }
+    },
+    subscribe(handler) {
+      subscribers.add(handler);
+      return () => {
+        subscribers.delete(handler);
+      };
     },
   };
 }

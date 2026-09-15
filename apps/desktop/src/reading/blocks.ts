@@ -39,6 +39,7 @@ import {
 } from '@markdownbuddy/md-render';
 
 import { appLightbox } from './lightbox.ts';
+import { HIGHLIGHT } from './highlight.ts';
 import { MATH } from './math.ts';
 
 /**
@@ -46,7 +47,16 @@ import { MATH } from './math.ts';
  *
  * `math` 传的是**渲染器注册表**（不是实例化的渲染器）：块插件在 `mount()` 时才去
  * 问它，所以"用哪个 TeX 引擎"这个决定仍然只在 `math.ts` 里做一次。
+ *
+ * `highlight` 传的是**运行时**（`HIGHLIGHT`）而不是裸客户端：代码块的 mounter
+ * 只认识 `HighlightSource` 那个接口，而"这条请求走完要采样一次状态"是应用层的
+ * 事（`highlight.ts`）。把它包在注入进来的对象里，块插件就完全不需要知道
+ * Worker 池、熔断、状态栏这些东西存在。
  */
 export const BLOCKS: BlockRegistry = createRegistry(
-  makeBuiltinPlugins(DEFAULT_BLOCK_METRICS, { math: MATH, lightbox: appLightbox }),
+  makeBuiltinPlugins(DEFAULT_BLOCK_METRICS, {
+    math: MATH,
+    lightbox: appLightbox,
+    highlight: HIGHLIGHT,
+  }),
 );

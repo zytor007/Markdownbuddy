@@ -27,7 +27,9 @@
  *   language.ts         围栏 info → 规范语言 id（未知语言保留原文）
  *   fold.ts             折叠账本（阈值 / 可见+隐藏=总数）
  *   highlight.ts        tokenizer 契约 + 逐字符覆盖校验 |
- *   worker-protocol.ts  Worker 协议 + 100% 降级客户端  |
+ *   worker-protocol.ts  协议三面：客户端 / Worker 侧入口 / 主线程传输 |
+ *   paint.ts            高亮结果 → 换掉 code 的子树（建 span，不拼 HTML）← 只换不建
+ *   plan.ts             代码块 → 界面要的四样（源码 / 标签 / 折叠 / 高亮）
  * table/      T3 表格契约层                    ← 纯数据
  *   number.ts           单元格数值判定（保守；排序与对齐共用一份）
  *   model.ts            渲染树 → 表格模型（与树不共享引用）
@@ -146,6 +148,26 @@ export type {
 
 export { codePlan, readCodeBlock } from './code/plan.ts';
 export type { CodeBlockSource, CodePlan } from './code/plan.ts';
+
+// 高亮的**两侧**（T7b 补齐）。协议的三面都在 `worker-protocol.ts` 里：
+// 客户端（id 认领 / 超时 / 降级）、Worker 侧入口、主线程就地算的那条传输。
+export { createDirectTransport, installHighlightWorker } from './code/worker-protocol.ts';
+export type { HighlightWorkerScope } from './code/worker-protocol.ts';
+
+// ── T7b · 代码块的 DOM 侧（画高亮） ──────────────────────────────────────
+//
+// 与公式相反，这里**不需要**注入 HTML 字符串：高亮结果是结构化 token
+// （`{ text, scope }`），`paintHighlight` 建节点而不是拼 HTML，
+// 于是"转义"这一层根本不存在。安全论证与状态属性口径写在 `code/paint.ts` 头注。
+export {
+  findCodeChild,
+  HIGHLIGHT_SCOPE_ATTR,
+  HIGHLIGHT_STATE_ATTR,
+  HIGHLIGHT_STATE_DEGRADED,
+  HIGHLIGHT_STATE_RENDERED,
+  paintHighlight,
+} from './code/paint.ts';
+export type { HighlightSource } from './code/paint.ts';
 
 export {
   createPrismHighlightRegistry,

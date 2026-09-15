@@ -21,14 +21,17 @@
  * ## 这个文件里的 DOM 在哪
  *
  * 判定（`match`）、估算（`estimateHeight`）、优先级都是**纯数据**。DOM 触点只有
- * 两个 mounter：
+ * 三个 mounter：
  *
  * * **公式** —— `math/paint.ts` 的薄接线，只写（`innerHTML` / `textContent`），
  *   不建节点、也不读全局 `document`；
  * * **图片** —— `image/figure.ts` 的换标签 + 灯箱接线，用 `el.ownerDocument`
- *   建节点、用 `el.parentNode` 换标签，同样**不读全局 `document`**。
+ *   建节点、用 `el.parentNode` 换标签，同样**不读全局 `document`**；
+ * * **代码** —— `code/paint.ts` 的换子树（`replaceChildren` + 建 span/text），
+ *   同样只碰传进来的元素。与公式相反，它**不需要**注入 HTML 字符串：
+ *   高亮结果给的是结构化 token（安全论证写在那个文件头）。
  *
- * 两个都在这里而不在 `mount.ts`，是因为 `registry.ts` 从 T1 就定下的规矩：
+ * 三个都在这里而不在 `mount.ts`，是因为 `registry.ts` 从 T1 就定下的规矩：
  * **各块的 mounter 填进本表的同一条记录里**（"这一块的一切"只有一个定义处）。
  * 而 `mount.ts` 在依赖方向上**低于**本文件，反过来 import 会倒挂。
  *
@@ -39,6 +42,9 @@
  */
 
 import { blockTag, blockText, lineCount, visualWidth } from './block.ts';
+import { plainResult } from './code/highlight.ts';
+import { findCodeChild, paintHighlight, type HighlightSource } from './code/paint.ts';
+import { readCodeBlock } from './code/plan.ts';
 import { createImageMounter, imageFigure, type LightboxFactory } from './image/figure.ts';
 import { paintMath } from './math/paint.ts';
 import { type MathRegistry } from './math/tex.ts';
@@ -129,6 +135,19 @@ export interface BuiltinPluginOptions {
    * 测试里 import 一下这个包就得有 DOM）。详见 `image/figure.ts` 的头注。
    */
   readonly lightbox?: LightboxFactory;
+  /**
+   * 高亮来源。**没注入就没有 mounter** —— 与 `math` 同一条约定（`registry.mount()`
+   * 会点名报错，而不是安静地挂出一块不高亮的代码）。
+   *
+   * 为什么不给一个"直接把源码原样画上去"的默认 mounter：那会把"高亮链路没接"
+   * 伪装成"这块代码本来就该是这个颜色"。两者在界面上长得一样，排查时的代价却
+   * 差一个量级 —— 这正是 `registry.ts` 里"没有 mounter 是合法状态，但不能与
+   * 有 mounter 混为一谈"的由来。
+   *
+   * 注入的是**异步来源**（`HighlightSource`），因为真实现是"Worker 池 + 主线程降级"。
+   * 这也是它比 `math` 多出来的一层：公式是同步渲染，代码高亮永远是异步的。
+   */
+  readonly highlight?: HighlightSource;
 }
 
 /** 一段文字按全宽字折算后要占几行。至少一行 —— 空段落也占一行。 */
@@ -171,6 +190,96 @@ function makeMathMounter(math: MathRegistry | undefined): BlockPlugin['mount'] |
       // 而是"确实没有可清理的东西"（有变更再加，不要预先写个假的）。
       destroy() {
         // 有意为空。
+      },
+    };
+  };
+}
+
+/**
+ * 造代码块的 mounter。**没注入高亮来源就返回 `undefined`**（理由同 `makeMathMounter`）。
+ *
+ * ## 这个 mounter 是**异步**的，所以它有两条别人没有的责任
+ *
+ * 1. **`destroy()` 必须取消在途的那次高亮。** 虚拟化会频繁拆块（滚出窗口就拆），
+ *    而高亮要走一次 Worker 往返。不取消的话，结果回来时会去改一个**可能已经属于
+ *    别的块**的元素 —— 虚拟化复用下标，`code` 元素被回收再分配是正常现象。
+ *    症状是"某块代码偶尔显示成另一块的内容"，而且极难复现。
+ * 2. **不许在异步回调里抛。** 这是一个游离的定时器/微任务，抛出去没有调用方接得住
+ *    （`registry.mount()` 早就返回了）。所以判据不一致那两处的报错**都在同步段**里炸。
+ *
+ * ## 有意**不提供** `update`
+ *
+ * `BlockHandle.update` 是可选成员，而今天应用层**没有任何调用者**
+ * （`virtual.ts` 只调 `destroy`；文档一变就整篇重建）。写一个没人走的 `update`
+ * 等于多一条没人守着的路径 —— 与本项目删 `mountDocument` 是同一条理由：
+ * 测试守一条没人走的路，比不写它更糟。
+ *
+ * ## 高亮改不了高度，所以画完之后**不需要**重新量
+ *
+ * 这是这一批最容易被误判的地方：异步改 DOM 之后 spacer 会不会不准？答案是**不会**，
+ * 而且理由是结构性的 —— 高亮只把**同一段字符**切成带作用域的片段
+ * （`highlight.ts` 的出口保证 `tokens.join('') === source`），字符数、行数、
+ * 字体、行高、内边距一个都没变。估算公式用的 `lineCount(codeContent(node))`
+ * 本来就是按源码行数算的，与高亮无关。
+ *
+ * 反过来说：如果哪天这里要**增删字符**（行号栏、折叠态的省略号），这条前提就没了，
+ * 届时必须让虚拟化重新量那一块，而不是指望估算还准。
+ */
+function makeCodeMounter(highlight: HighlightSource | undefined): BlockPlugin['mount'] | undefined {
+  if (highlight === undefined) {
+    return undefined;
+  }
+
+  return (el, context) => {
+    const read = readCodeBlock(context.block);
+    if (read === null) {
+      // 与公式那条同一个形态：`match` 认下的块却读不出素材 = 两处判据分叉了。
+      throw new Error(
+        '代码块插件拿到了读不出源码的节点：match 的判据（pre[data-block="code"]）' +
+          '与 readCodeBlock 必须一致。',
+      );
+    }
+
+    // **同步**定位要画的元素。找不到就当场炸 —— 建树（`mount.ts`）一定产出
+    // `pre > code`，找不到说明有人绕过 `createNode` 手搓了元素。
+    // 放在同步段里炸而不是等异步回调：那时没有调用方接得住。
+    const code = findCodeChild(el);
+    if (code === null) {
+      throw new Error(
+        '代码块元素里没有 <code> 子元素：建树（mount.ts 的 pre > code）与这里必须一致。',
+      );
+    }
+
+    let cancelled = false;
+
+    // 用两参 `then(ok, err)` 而不是 `.catch()`：后者会把 `ok`（也就是 `paintHighlight`）
+    // 抛出的异常也吸进错误分支，于是同一个元素被画两次；而实现里的 bug 应当以
+    // unhandled rejection 的形式**大声**冒出来，不该被降级路径顺手接住。
+    void highlight.highlight(read.rawLanguage, read.source).then(
+      (result) => {
+        if (!cancelled) {
+          paintHighlight(code, result);
+        }
+      },
+      (error: unknown) => {
+        if (cancelled) {
+          return;
+        }
+        // 注入进来的来源没守约（`HighlightSource` 承诺永不 reject）。**不许静默**：
+        // 画成降级态 —— 内容照旧逐字符完整，而状态属性让"这条链路坏了"看得见。
+        const message = error instanceof Error ? error.message : String(error);
+        paintHighlight(
+          code,
+          plainResult(read.rawLanguage, read.source, `highlight-source-rejected: ${message}`),
+        );
+      },
+    );
+
+    return {
+      // ⚠️ 只置标志，一律**不动 DOM**：块被拆掉之后那个 `code` 元素可能已经不在
+      // 文档里，更糟的是虚拟化复用下标 —— 它可能已经属于别的块了。
+      destroy() {
+        cancelled = true;
       },
     };
   };
@@ -238,6 +347,7 @@ export function makeBuiltinPlugins(
   assertMetrics(metrics);
 
   const mathMount = makeMathMounter(options.math);
+  const codeMount = makeCodeMounter(options.highlight);
   const imageMount = createImageMounter(options.lightbox);
 
   const paragraphLike = (text: string): number =>
@@ -248,15 +358,27 @@ export function makeBuiltinPlugins(
     {
       name: 'code',
       priority: 60,
+      // `isHeavy` 保持 `false`：§4.2 / §4.6 把"代码高亮"列进过"重组件延迟挂载"那一类，
+      // 但那是**高亮还在主线程上跑**的年代。今天高亮走 Worker 池
+      // （`workers/compose.ts`），主线程只剩"把 token 画成 span"这一步 ——
+      // 既没有初始化成本，也没有能靠"接近视口"省掉的解析工作。
+      // （懒加载机制本身也还没有消费者：`isHeavy` 是给 M2 的 `IntersectionObserver` 读的声明。）
       isHeavy: false,
       match: (block) => blockTag(block) === 'pre' && attrIs(block, 'data-block', 'code'),
       estimateHeight: (block) => {
         // 忽略：软换行（长行在窄容器里折行）。代码块通常横向滚动，不折行。
         // 行数走 `lineCount` 这个单一真源 —— 折叠判定（T2）用的是同一个函数，
         // 否则"估算说 31 行、折叠说 30 行"，阈值两侧的行为会不一致。
+        //
+        // ⚠️ 这条估算**不因高亮而失效**：高亮只切字符、不改字符（见
+        // `makeCodeMounter` 那段"高亮改不了高度"）。
         const lines = lineCount(codeContent(block.node));
         return lines * metrics.codeLineHeight + metrics.codePadding;
       },
+      // 条件展开而不是 `mount: codeMount`：`exactOptionalPropertyTypes` 下
+      // "没这个属性"与"属性是 undefined"是两种状态，而 `registry.mount()`
+      // 只认前者。理由与 math 那条逐字相同。
+      ...(codeMount === undefined ? {} : { mount: codeMount }),
     },
     {
       name: 'table',
