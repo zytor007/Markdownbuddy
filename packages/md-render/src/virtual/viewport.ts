@@ -111,6 +111,54 @@ function safeMeasure(value: number): number {
 }
 
 /**
+ * 夹到 `[0, size]` 的整数。
+ *
+ * 只特判 `NaN`：`Math.trunc(±Infinity)` 仍是 ±Infinity，`Math.max` / `Math.min`
+ * 会把它夹到位；而 `NaN` 会在三步算术里一路穿过去（`Math.min(NaN, size)` 还是 `NaN`）。
+ */
+function clampIndex(value: number, size: number): number {
+  if (Number.isNaN(value)) {
+    return 0;
+  }
+  return Math.min(Math.max(Math.trunc(value), 0), size);
+}
+
+/**
+ * 窗口上下该留多高的占位 —— **这条公式的真源**。
+ *
+ * 之所以单独抽出来（而不是只写在 `computeViewport` 里）：占位高必须反映
+ * **当前**模型。而 `computeViewport` 的返回值是一次**快照** —— 调用方拿到它之后
+ * 还要去挂块、量高度、回填，这些都会改 `total()`，于是快照里的 `bottomSpacer`
+ * 立刻过期。DOM 层在回填之后必须重取一次占位高，走的就应该是这个函数 ——
+ * 而不是把 `total - offsetOf(end)` 再抄一遍（抄一遍就等于让滚动条长度
+ * 有两个实现，而它们迟早会对不上，且不报错）。
+ *
+ * 夹取而不是抛：调用点有一个在滚动帧里（与 `computeViewport` 同立场）。
+ *
+ * 顺带一条能成立的强不变量：**上占位 + 窗口内容高度 + 下占位 === 总高**，
+ * 对**任何**输入都成立（`end` 非有限时退化成 `start`，于是窗口内容高度是 0）。
+ * 滚动条长度就是靠它守恒的。
+ */
+export function spacerHeights(
+  model: HeightModel,
+  start: number,
+  end: number,
+): { readonly top: number; readonly bottom: number } {
+  const size = model.count;
+  const from = clampIndex(start, size);
+  // `Math.max(end, from)` 让反向区间不产出负高度；`end` 非有限时退化成 `from`
+  // （`Math.max(NaN, from)` 是 `NaN`，会一路穿到 `offsetOf` 里去）。
+  const to = clampIndex(Number.isFinite(end) ? Math.max(end, from) : from, size);
+  return {
+    top: model.offsetOf(from),
+    // `Math.max(0, …)` 是冗余防御（`offsetOf(to) <= total` 恒成立 —— 见突变验证里的
+    // 等价条目）。留在原处是为了**任何**情况下都不产出负 spacer：负的占位高会让
+    // 浏览器算出荒谬的滚动范围，而这类事故不值得靠"论证它不可能"来避免。
+    bottom: Math.max(0, model.total() - model.offsetOf(to)),
+  };
+}
+
+/**
  * 算出这一帧该挂哪一段。
  *
  * 纯函数：给同样的模型与滚动位置，永远得到同一个窗口 —— 于是"窗口算错了"
@@ -160,15 +208,15 @@ export function computeViewport(
     }
   }
 
+  // 占位高走 `spacerHeights` —— 那条公式只有一处实现（见它的头注：
+  // DOM 层在回填之后也要用它重取一次，因为这里的返回值是**快照**）。
+  const spacers = spacerHeights(model, start, end);
+
   return {
     start,
     end,
-    topSpacer: model.offsetOf(start),
-    // `Math.max(0, ...)` 同样是冗余防御（`offsetOf(end) <= total` 恒成立 ——
-    // 见突变验证里的等价条目）。留在原处是为了**任何**情况下都不产出负 spacer：
-    // 负的占位高会让浏览器算出荒谬的滚动范围，而这类事故不值得靠"论证它不可能"
-    // 来避免。
-    bottomSpacer: Math.max(0, model.total() - model.offsetOf(end)),
+    topSpacer: spacers.top,
+    bottomSpacer: spacers.bottom,
     total: model.total(),
   };
 }

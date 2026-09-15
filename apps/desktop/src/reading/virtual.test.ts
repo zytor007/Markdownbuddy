@@ -1,0 +1,812 @@
+/**
+ * 视口挂载接线的测试 —— **应用层把纯数据层的结论如实执行了**没有。
+ *
+ * ## 这一层验什么、不验什么
+ *
+ * 判据本身（该挂哪几块、补偿多少、锚点摆哪）全部在 `md-render` 的 `virtual/` 里，
+ * 那边有 100+ 条断言在裸 Node 里跑。这里**不复述**那些判据，只验三件事：
+ *
+ * 1. **纯数据的结论真的落到 DOM 上了**（挂的是窗口那几块、占位高写对了）；
+ * 2. **改动是最小的**（保留的块**不重建**、集合关系与窗口的差集完全一致）；
+ * 3. **回填与补偿走的是同一个入口**（`applyMeasurement` 算出来的位置被如实返回）；
+ * 4. **窗口外的锚点也算得出位置**（`anchorTop`）—— 这一条是给两条老路补的：
+ *    `getElementById` 找不到没挂的标题、量 DOM 量不到没挂的标题，而两者失效时
+ *    都**不报错**，只是"点目录没反应""当前章节跳错"。
+ *
+ * ## 观测手段刻意独立于生产代码
+ *
+ * "哪块挂在哪个位置"不去查控制器内部（那等于拿实现验实现），而是**读元素上的文字**
+ * —— 文档是 `第 N 段。`，所以从 DOM 里认得出它是第几块。顺序错、块串位这类静默
+ * 故障因此可断言，而且验的是"用户看到的顺序"。
+ *
+ * ## 矩形要手工注入，而且默认全 0
+ *
+ * 替身没有布局引擎。默认 `getBoundingClientRect()` 全 0 ⇒ **不发生回填** ⇒
+ * 挂载与窗口逻辑可以单独验（不让测量掺进来）。要验测量时再按需要注入矩形 ——
+ * 注意 `top` 必须按真实布局给（相邻块要接得上），因为**块占的高度是相邻两块
+ * `top` 之差**，不是元素自己的 `height`（后者不含外边距）。
+ */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  anchorScrollTop,
+  element,
+  readAnchor,
+  renderDocument,
+  spacerHeights,
+  text,
+  type ViewportWindow,
+} from '@markdownbuddy/md-render';
+import {
+  createFakeDom,
+  fakeElement,
+  type FakeDom,
+  type FakeElement,
+} from '@markdownbuddy/md-render/fake-dom';
+
+import {
+  mountVirtualDocument,
+  SPACER_ATTR,
+  SPACER_BOTTOM,
+  SPACER_TOP,
+  type VirtualDocument,
+} from './virtual.ts';
+
+// ---------------------------------------------------------------------------
+// 夹具
+// ---------------------------------------------------------------------------
+
+/** 替身元素 → 真实元素类型（形式 cast，见 `math.test.ts` 同款）。 */
+function asElement(element: FakeElement): Element {
+  return element as unknown as Element;
+}
+
+interface Harness {
+  readonly fake: FakeDom;
+  readonly host: FakeElement;
+  readonly controller: VirtualDocument;
+}
+
+/**
+ * 挂一篇文档。
+ *
+ * `buffer` / `maxLive` 调小是为了让窗口**真的**只覆盖一小段 —— 用默认值
+ * （60 / 320）时几十块的样例会整个进窗口，虚拟化根本没发生，而所有断言照样绿。
+ */
+function mount(markdown: string, options = { buffer: 1, maxLive: 8 }): Harness {
+  const fake = createFakeDom();
+  const host = fakeElement(fake, 'article');
+  const { nodes } = renderDocument(markdown, {});
+  const controller = mountVirtualDocument(asElement(host), nodes, fake.document, options);
+  return { fake, host, controller };
+}
+
+/** `count` 个段落，内容各不同 —— 从文字就能认出是第几块。 */
+function paragraphs(count: number): string {
+  return Array.from({ length: count }, (_, index) => `第 ${index} 段。`).join('\n\n');
+}
+
+/** 窗口覆盖的下标。 */
+function rangeOf(window: ViewportWindow): number[] {
+  const out: number[] = [];
+  for (let index = window.start; index < window.end; index += 1) {
+    out.push(index);
+  }
+  return out;
+}
+
+/** 集合差 `a \ b`（保持升序）。 */
+function without(a: readonly number[], b: readonly number[]): number[] {
+  const excluded = new Set(b);
+  return a.filter((value) => !excluded.has(value));
+}
+
+function spacerOf(host: FakeElement, which: string): FakeElement {
+  const found = host.children.find(
+    (child) => child.kind === 'element' && child.attrs[SPACER_ATTR] === which,
+  );
+  assert.ok(found?.kind === 'element', `前置自检：找不到 ${which} 占位块`);
+  return found;
+}
+
+/** 当前挂着的块元素（去掉两个 spacer），按 DOM 顺序。 */
+function liveBlocks(host: FakeElement): FakeElement[] {
+  return host.children.filter(
+    (child): child is FakeElement =>
+      child.kind === 'element' && child.attrs[SPACER_ATTR] === undefined,
+  );
+}
+
+/** 从元素的文字里认出它是第几块 —— 独立于生产代码的观测。 */
+function blockIndexOf(element: FakeElement): number {
+  const text = element.children[0];
+  assert.ok(
+    text?.kind === 'text',
+    `前置自检：块元素的第一子节点应当是文本，实得 ${text?.kind ?? '空'}`,
+  );
+  const matched = /^第 (\d+) 段。$/.exec(text.text);
+  assert.ok(matched !== null, `前置自检：认不出块，文字是 ${JSON.stringify(text.text)}`);
+  return Number(matched[1]);
+}
+
+/** DOM 里挂着的块下标，按顺序。 */
+function mountedIndexes(host: FakeElement): number[] {
+  return liveBlocks(host).map(blockIndexOf);
+}
+
+/** 读 spacer 的高度（px）。 */
+function spacerPx(host: FakeElement, which: string): number {
+  const raw = spacerOf(host, which).style.height;
+  const value = Number.parseFloat(raw);
+  assert.ok(Number.isFinite(value), `占位高不是数字：${JSON.stringify(raw)}`);
+  return value;
+}
+
+/** log 里有多少条"摘掉节点"的记录。 */
+function removeCount(fake: FakeDom): number {
+  return fake.log.filter((line) => line.startsWith('remove ')).length;
+}
+
+/** log 里有多少条插入记录。 */
+function insertCount(fake: FakeDom): number {
+  return fake.log.filter((line) => line.startsWith('insertBefore ')).length;
+}
+
+/** log 里有多少条写 `style.height` 的记录。 */
+function styleWrites(fake: FakeDom): number {
+  return fake.log.filter((line) => line.startsWith('style.height ←')).length;
+}
+
+// ---------------------------------------------------------------------------
+// 首次挂载
+// ---------------------------------------------------------------------------
+
+test('首次 sync：只挂窗口那几块，且顺序与下标一致', () => {
+  const { host, controller } = mount(paragraphs(50));
+  const result = controller.sync(0, 300);
+  const expected = rangeOf(result.window);
+
+  // 前置自检：这个样例必须**真的**触发虚拟化（窗口远小于文档）。
+  assert.ok(expected.length < 50, `前置自检：窗口覆盖了 ${expected.length} / 50 块，虚拟化没发生`);
+
+  assert.deepEqual(mountedIndexes(host), expected, '挂着的必须是窗口那一段，且顺序正确');
+  assert.equal(host.children.length, expected.length + 2, '子节点 = 块 + 两个占位');
+});
+
+test('首次 sync：`added` 就是整个窗口，`removed` 为空', () => {
+  const { controller } = mount(paragraphs(50));
+  const result = controller.sync(0, 300);
+
+  assert.deepEqual(result.added, rangeOf(result.window));
+  assert.deepEqual(result.removed, []);
+});
+
+test('占位高是纯数据层算出来的那三个数（如实执行）', () => {
+  const { host, controller } = mount(paragraphs(50));
+  controller.sync(0, 300);
+  // 再滚一段，让上下占位都不为 0（首屏的上占位恒为 0，验不出"写对了"）。
+  const result = controller.sync(1200, 300);
+
+  const expected = spacerHeights(controller.model, result.window.start, result.window.end);
+  // 前置自检：这一格两个占位都该大于 0 —— 否则"写对了"可能只是"都写了 0"。
+  assert.ok(expected.top > 0 && expected.bottom > 0, `前置自检：占位应当都大于 0，实得 ${JSON.stringify(expected)}`);
+
+  assert.equal(spacerPx(host, SPACER_TOP), expected.top);
+  assert.equal(spacerPx(host, SPACER_BOTTOM), expected.bottom);
+});
+
+test('文档第一屏：上占位是 0，下占位吃满', () => {
+  const { host, controller } = mount(paragraphs(50));
+  const result = controller.sync(0, 300);
+
+  assert.equal(result.window.start, 0, '前置自检：滚到顶时窗口应当从第 0 块开始');
+  assert.equal(spacerPx(host, SPACER_TOP), 0);
+  assert.ok(spacerPx(host, SPACER_BOTTOM) > 0);
+});
+
+test('空文档：什么都不挂，两个占位都是 0', () => {
+  const { host, controller } = mount('');
+  const result = controller.sync(0, 300);
+
+  assert.equal(controller.count, 0);
+  assert.deepEqual(mountedIndexes(host), []);
+  assert.equal(spacerPx(host, SPACER_TOP), 0);
+  assert.equal(spacerPx(host, SPACER_BOTTOM), 0);
+  assert.deepEqual(result.added, []);
+  assert.deepEqual(result.removed, []);
+});
+
+// ---------------------------------------------------------------------------
+// 最小性：滚动只动两端，保留的块**不许重建**
+// ---------------------------------------------------------------------------
+
+test('滚动之后：拆的恰好是旧窗口减新窗口，挂的恰好是新窗口减旧窗口', () => {
+  // 两个方向都滚一遍。这条同时验了"挂的内容对"与"改动最小" ——
+  // 全拆全挂的实现会让 `removed` 多出一堆本该保留的块。
+  const { controller } = mount(paragraphs(60));
+  const first = controller.sync(0, 300);
+  let previous = first;
+
+  for (const scrollTop of [400, 1500, 700, 30]) {
+    const next = controller.sync(scrollTop, 300);
+    const oldRange = rangeOf(previous.window);
+    const newRange = rangeOf(next.window);
+
+    assert.deepEqual(
+      next.removed,
+      without(oldRange, newRange),
+      `scrollTop=${scrollTop} 时拆掉的集合不对`,
+    );
+    assert.deepEqual(
+      next.added,
+      without(newRange, oldRange),
+      `scrollTop=${scrollTop} 时新挂的集合不对`,
+    );
+    previous = next;
+  }
+});
+
+test('滚动之后：保留块是**同一个元素对象** —— 不许拆了重建', () => {
+  // 这条是整个模块最值钱的判据。全拆全挂的实现能通过上面那条集合断言
+  // （拆挂的集合一模一样），但它把 DOM 状态全丢了：图片重新解码、灯箱监听重接、
+  // 横向滚动归零、焦点丢失 —— 而且每帧重建整窗口的元素，虚拟化白做。
+  const { host, controller } = mount(paragraphs(60));
+  const first = controller.sync(0, 300);
+
+  const kept = new Map<number, FakeElement>();
+  for (const element of liveBlocks(host)) {
+    kept.set(blockIndexOf(element), element);
+  }
+
+  // 只滚一小段：窗口两端各多挂 `buffer` 块，滚得太远重叠区会缩到一两块 ——
+  // 那样这条断言就是在"几乎没有重叠"上验，抓不到"整窗口重建"。
+  controller.sync(100, 300);
+
+  const after = new Map<number, FakeElement>();
+  for (const element of liveBlocks(host)) {
+    after.set(blockIndexOf(element), element);
+  }
+
+  let overlap = 0;
+  for (const [index, element] of kept) {
+    if (!after.has(index)) {
+      continue;
+    }
+    overlap += 1;
+    assert.equal(
+      after.get(index),
+      element,
+      `块 ${index} 被拆了重建 —— 它的 DOM 状态（解码 / 监听 / 滚动位置）全丢了`,
+    );
+  }
+  // 前置自检：重叠区必须非空，否则这条断言空转。
+  assert.ok(overlap > 1, `前置自检：应当有多块留在窗口里，实得 ${overlap}`);
+  assert.ok(
+    overlap < rangeOf(first.window).length,
+    '前置自检：窗口应当真的移动过（否则"保留"是必然的）',
+  );
+});
+
+test('DOM 顺序始终是连续升序（内容不许错位）', () => {
+  const { host, controller } = mount(paragraphs(60));
+  controller.sync(0, 300);
+
+  for (const scrollTop of [200, 500, 900, 1400, 1800]) {
+    controller.sync(scrollTop, 300);
+    const mounted = mountedIndexes(host);
+    assert.ok(mounted.length > 0, `scrollTop=${scrollTop} 时窗口不该为空`);
+    for (let i = 1; i < mounted.length; i += 1) {
+      assert.equal(
+        mounted[i],
+        mounted[i - 1]! + 1,
+        `scrollTop=${scrollTop} 时 DOM 顺序断了：${mounted.join(',')}`,
+      );
+    }
+  }
+});
+
+test('同一位置连调两次：第二次一个 DOM 动作都不做', () => {
+  const { fake, host, controller } = mount(paragraphs(60));
+  controller.sync(400, 300);
+
+  const before = removeCount(fake) + insertCount(fake);
+  const second = controller.sync(400, 300);
+
+  assert.deepEqual(second.added, []);
+  assert.deepEqual(second.removed, []);
+  assert.equal(removeCount(fake) + insertCount(fake), before, '第二次不该碰任何元素');
+  assert.equal(second.scrolledTo, null);
+  assert.deepEqual(mountedIndexes(host), mountedIndexes(host));
+});
+
+// ---------------------------------------------------------------------------
+// 测量与补偿
+// ---------------------------------------------------------------------------
+
+test('矩形量不到（全 0）时不回填，也不要求写滚动位置', () => {
+  // 替身默认给全 0 矩形，正对应真机上"元素还没布局"那一瞬间。
+  const { controller } = mount(paragraphs(20));
+  const result = controller.sync(0, 3000);
+
+  assert.equal(controller.model.measuredCount(), 0, '量到 0 就不该回填（0 会把整块算没）');
+  assert.equal(result.scrolledTo, null, '没有补偿时不许让调用方去写 scrollTop');
+});
+
+test('回填取的是**相邻两块 top 之差**，不是元素自己的高', () => {
+  // `getBoundingClientRect().height` 是 border-box，不含外边距。段距（21px）、
+  // 标题的上下留白都在外边距里 —— 拿 height 当块高会让每块都少一截，
+  // 500 块的文档能少几千像素，滚动条长度直接失真。
+  const { fake, host, controller } = mount(paragraphs(3), { buffer: 0, maxLive: 32 });
+  controller.sync(0, 5000);
+  const blocks = liveBlocks(host);
+  assert.equal(blocks.length, 3, '前置自检：视口够高，三块都该在窗口里');
+
+  // 手工"布局"：块间距 100，而每块自己的盒子只有 40。
+  blocks.forEach((element, index) => {
+    fake.setRect(element, { top: index * 100, height: 40 });
+  });
+
+  controller.sync(0, 5000);
+
+  assert.equal(controller.model.measuredCount(), 3);
+  assert.equal(controller.model.height(0), 100, '第 0 块占 100（含与下一块之间的空隙）');
+  assert.equal(controller.model.height(1), 100);
+  assert.equal(controller.model.height(2), 40, '窗口最后一块没有下一块可比，退回自身高度');
+});
+
+test('量到 0 / 负数不回填，保住估算值', () => {
+  // 元素还没布局（刚插入、`display: none`）时矩形是全 0。把 0 回填进去，模型会
+  // 认为这一块不占地方，补偿量随之变成一个巨大的负数 —— 内容直接跳走。
+  const { fake, host, controller } = mount(paragraphs(3), { buffer: 0, maxLive: 32 });
+  controller.sync(0, 5000);
+
+  const blocks = liveBlocks(host);
+  fake.setRect(blocks[0]!, { top: 0, height: 0 });
+  fake.setRect(blocks[1]!, { top: 0, height: 0 });
+  fake.setRect(blocks[2]!, { top: 0, height: 0 });
+  controller.sync(0, 5000);
+
+  assert.equal(controller.model.measuredCount(), 0, '量到 0 一律不回填');
+  assert.equal(
+    controller.model.height(0),
+    controller.model.estimate(0),
+    '没回填就该还是估算值',
+  );
+});
+
+test('补偿：块在锚点上方变高 → 返回要写回的滚动位置', () => {
+  // 0 号块整块在滚动锚点（500）上方，它变高 ⇒ 下面的一切被推下去 ⇒ 滚动位置必须
+  // 补回来，否则用户正在读的那一段会突然往下滑走。
+  // 文档要够长、缓冲要够大：锚点必须落在**窗口中部**，窗口里才有"整块位于锚点上方"
+  // 的块 —— 只有那种块才该补偿（锚点所在的那一块长高时顶边不动，补了反而是凭空跳动）。
+  const { fake, host, controller } = mount(paragraphs(40), { buffer: 5, maxLive: 32 });
+  controller.sync(500, 300);
+
+  const blocks = liveBlocks(host);
+  assert.ok(blocks.length >= 2, '前置自检：至少要挂两块');
+  assert.equal(blocks[0]!.kind, 'element', '前置自检');
+
+  // 0 号块"变高了"：它自己的盒子变高，下一块被顶下去。
+  const oldHeight = controller.model.estimate(0);
+  fake.setRect(blocks[0]!, { top: 0, height: oldHeight + 150 });
+  fake.setRect(blocks[1]!, { top: oldHeight + 150, height: 40 });
+
+  // 视口高度与第一次**保持一致**：换一个视口会让窗口重新划分（`maxLive` 还会削上方），
+  // 于是注入的那个块可能落到窗口之外，而"窗口外的块不被测量"是另一条正确行为 ——
+  // 这条用例会以"没补偿"的面目失败，看起来像补偿坏了。
+  const result = controller.sync(500, 300);
+
+  assert.ok(
+    result.scrolledTo !== null,
+    '第 0 块整块在锚点上方变高，就该补偿 —— 返回 null 意味着用户正在读的那段会往下滑',
+  );
+  assert.ok(
+    result.scrolledTo > 500,
+    `补偿之后位置应当变大，实得 ${String(result.scrolledTo)}`,
+  );
+});
+
+test('块级公式：虚拟化的挂载路径上真的有人调了 `registry.mount()`', () => {
+  // 漏了这一步的症状是"行内公式都渲染了、块级公式全还是 `$$…$$` 源码"，不报错。
+  // 虚拟化改的正是挂载路径，所以这条必须跟着走一遍。
+  const { host, controller } = mount('$$\nf(x) = x^2\n$$\n');
+  controller.sync(0, 3000);
+
+  const blocks = liveBlocks(host);
+  assert.equal(blocks.length, 1, '前置自检：样例应当只有一个块');
+  assert.equal(blocks[0]!.attrs['data-block'], 'math', '前置自检：它应当是公式块');
+  assert.match(
+    blocks[0]!.innerHTML ?? '',
+    /katex|mjx-container/,
+    '块级公式必须被渲染成产物（仍是源码 = 没人调 mount）',
+  );
+});
+
+test('非有限的滚动位置 / 视口高不抛，且占位高始终有限非负', () => {
+  const { host, controller } = mount(paragraphs(30));
+
+  for (const [scrollTop, height] of [
+    [Number.NaN, 300],
+    [0, Number.NaN],
+    [Number.POSITIVE_INFINITY, 300],
+    [-50, -10],
+  ] as const) {
+    controller.sync(scrollTop, height);
+    for (const which of [SPACER_TOP, SPACER_BOTTOM]) {
+      const value = spacerPx(host, which);
+      assert.ok(
+        Number.isFinite(value) && value >= 0,
+        `scrollTop=${scrollTop} height=${height} 时 ${which} 占位是 ${value}`,
+      );
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 回填之后重算窗口
+// ---------------------------------------------------------------------------
+
+test('回填让视口对应的块变少时，窗口跟着收窄并补拆', () => {
+  // 估算与实测差好几倍是常态（一行 CJK 与一行拉丁字母差两倍宽）。回填之后
+  // "视口落在哪几块"会变，所以模型更新完必须**重算一次窗口** —— 少了这一步，
+  // 屏幕上会留着已经不在视口里的块，而视口真正该显示的那块没挂上：
+  // 症状是一块**空白**。
+  const { fake, host, controller } = mount(paragraphs(3), { buffer: 0, maxLive: 32 });
+  const first = controller.sync(0, 100);
+
+  // 前置自检：估算之下视口覆盖了不止一块（否则"收窄"无从谈起）。
+  assert.ok(
+    first.window.end - first.window.start > 1,
+    `前置自检：估算下窗口应当不止一块，实得 ${JSON.stringify(first.window)}`,
+  );
+
+  const blocks = liveBlocks(host);
+  // 每块实测 500px（盒子 480 + 20 空隙）—— 视口只有 100px 高，一块就盖满了。
+  blocks.forEach((element, index) => {
+    fake.setRect(element, { top: index * 500, height: 480 });
+  });
+
+  const settled = controller.sync(0, 100);
+
+  assert.ok(
+    settled.window.end - settled.window.start < first.window.end - first.window.start,
+    `回填之后窗口应当收窄：${JSON.stringify(first.window)} → ${JSON.stringify(settled.window)}`,
+  );
+  assert.ok(settled.removed.length > 0, '收窄意味着要把用不上的块补拆掉');
+  assert.deepEqual(
+    mountedIndexes(host),
+    rangeOf(settled.window),
+    '屏幕上挂着的必须正好是新窗口',
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 重排
+// ---------------------------------------------------------------------------
+
+test('reflow：整篇重排之后滚动位置按锚点摆回去（不跳）', () => {
+  const { controller } = mount(paragraphs(40));
+  controller.sync(1200, 300);
+
+  // 新估算值是原来的一倍多：锚点块与块内偏移不变 ⇒ 摆回去的位置应当明显变大。
+  const estimates = Array.from({ length: 40 }, () => 200);
+  const result = controller.reflow(1200, 300, estimates);
+
+  assert.ok(
+    result.scrolledTo !== null && result.scrolledTo > 1200,
+    `重排后应当把锚点摆回去（要写回位置），实得 ${String(result.scrolledTo)}`,
+  );
+  assert.equal(
+    controller.model.measuredCount(),
+    0,
+    'reflow 之后实测值应当全部作废（换了一组估算，旧的没有意义）',
+  );
+});
+
+test('refit：丢掉实测值回落到估算，并把窗口重挂一遍', () => {
+  const { fake, host, controller } = mount(paragraphs(3), { buffer: 0, maxLive: 32 });
+  controller.sync(0, 5000);
+
+  const blocks = liveBlocks(host);
+  assert.equal(blocks.length, 3, '前置自检：视口够高，三块都该在窗口里');
+  blocks.forEach((element, index) => {
+    fake.setRect(element, { top: index * 100, height: 80 });
+  });
+  controller.sync(0, 5000);
+  assert.equal(controller.model.measuredCount(), 3, '前置自检：先要真的量到几块');
+
+  const result = controller.refit(0, 5000);
+
+  assert.equal(controller.model.measuredCount(), 0, 'refit 必须丢掉全部实测值');
+  assert.equal(
+    controller.model.height(0),
+    controller.model.estimate(0),
+    '丢掉实测之后高度应当回落到估算',
+  );
+  assert.ok(result.window.end > result.window.start, '重挂之后仍然要有块在窗口里');
+  assert.deepEqual(mountedIndexes(host), rangeOf(result.window));
+});
+
+// ---------------------------------------------------------------------------
+// 卸载与换文档
+// ---------------------------------------------------------------------------
+
+test('卸载：destroy 之后正文里一个节点都不剩', () => {
+  const { fake, host, controller } = mount(paragraphs(30));
+  controller.sync(0, 300);
+
+  const before = removeCount(fake);
+  assert.ok(host.children.length > 2, '前置自检：先要有块挂着');
+
+  controller.destroy();
+
+  assert.equal(host.children.length, 0, '占位块也要清掉');
+  assert.ok(removeCount(fake) > before, 'destroy 应当把元素逐个摘掉（不是只清空数组）');
+});
+
+test('换文档时先把上一份开着的遮罩收掉', () => {
+  // 换文档不会卸载 `DocumentBody`（`nodes` 变了而已），而遮罩挂在 `document.body` 上 ——
+  // 不收就会留在屏幕上挡着新文档，唯一的出路是按 Esc。
+  const fake = createFakeDom();
+  const host = fakeElement(fake, 'article');
+  const body = (fake.document as unknown as { body: FakeElement }).body;
+
+  const images = renderDocument('![图](a.png "标题")\n', {});
+  const first = mountVirtualDocument(asElement(host), images.nodes, fake.document, {
+    buffer: 0,
+    maxLive: 8,
+  });
+  first.sync(0, 3000);
+
+  const figure = liveBlocks(host)[0];
+  assert.ok(figure !== undefined, '前置自检：图片块应当挂上了');
+  const image = figure.children[0];
+  assert.equal(image?.kind, 'element', '前置自检：figure 里应当有元素');
+  if (image?.kind === 'element') {
+    fake.click(image);
+  }
+  assert.ok(body.children.length > 0, '前置自检：点图之后应当出现遮罩');
+
+  const second = renderDocument('第 0 段。\n', {});
+  mountVirtualDocument(asElement(host), second.nodes, fake.document, { buffer: 0, maxLive: 8 });
+
+  assert.deepEqual(body.children, [], '换文档必须把上一份的遮罩收掉');
+});
+
+// ---------------------------------------------------------------------------
+// 锚点定位（窗口外的标题）
+// ---------------------------------------------------------------------------
+
+/**
+ * 开头一个标题、结尾一个标题，中间垫足够多的段落把结尾那一个推出窗口。
+ *
+ * 块数固定是 42（`# 头` + 40 段 + `## 尾`），但用例里一律用 `controller.count`
+ * 现算，不写死 —— 写死的话，哪天渲染器把标题包成一层，数字悄悄变了也没人发现。
+ */
+function withTailHeading(): string {
+  return `# 头\n\n${paragraphs(40)}\n## 尾\n`;
+}
+
+test('anchorTop：窗口外的标题也算得出位置（DOM 里此刻没有它）', () => {
+  const { controller } = mount(withTailHeading());
+  const result = controller.sync(0, 300);
+  const tail = controller.count - 1;
+
+  // 前置自检：这一格必须真的"在窗口外"，否则这条用例什么都没验到。
+  assert.ok(result.window.end <= tail, `前置自检：窗口已经盖到第 ${tail} 块了`);
+
+  // 期望值用**朴素前缀和**另算一遍。拿 `model.offsetOf` 当答案等于拿实现验实现 ——
+  // 前缀和是 Fenwick 树要维护的那个量，两套算法对上才算数。
+  let sum = 0;
+  for (let index = 0; index < tail; index += 1) {
+    sum += controller.model.height(index);
+  }
+  assert.ok(sum > 0, '前置自检：前缀和应当大于 0');
+
+  assert.equal(controller.anchorTop('头'), 0, '第一个标题就在内容原点');
+  assert.equal(controller.anchorTop('尾'), sum, '窗口外的锚点也要算得出来');
+});
+
+test('anchorTop：不存在的锚点返回 null，而不是把索引守卫的异常漏出去', () => {
+  // `model.offsetOf` 对越界下标是**抛**（守卫在纯数据层，见 `heights.ts`）。
+  // 这里如果先把 `undefined` 递进去再判，症状是"点一个不存在的锚点让渲染器崩了"。
+  const { controller } = mount(withTailHeading());
+
+  assert.equal(controller.anchorTop('没有这个标题'), null);
+
+  // 反向断言：真锚点必须给得出数 —— 否则"实现里恒返回 null"也能让上一条变绿。
+  assert.notEqual(controller.anchorTop('头'), null);
+});
+
+test('anchorTop：只有 `h1`–`h6` 且带 id 的块算锚点', () => {
+  const fake = createFakeDom();
+  const host = fakeElement(fake, 'article');
+  const nodes = [
+    element('p', { id: '带 id 的段落' }, [text('正文')]),
+    element('h2', {}, [text('没有 id 的标题')]),
+    element('h3', { id: '真锚点' }, [text('真标题')]),
+  ];
+  const controller = mountVirtualDocument(asElement(host), nodes, fake.document, {
+    buffer: 0,
+    maxLive: 8,
+  });
+
+  assert.equal(controller.anchorTop('带 id 的段落'), null, '段落不是标题，不该进锚点表');
+  assert.equal(controller.anchorTop('没有 id 的标题'), null, '没有 id 的标题无从定位');
+  // 反向：真锚点必须命中，位置是**前两块之和**（第 3 块的下标是 2）。
+  assert.equal(
+    controller.anchorTop('真锚点'),
+    controller.model.height(0) + controller.model.height(1),
+  );
+});
+
+test('anchorTop 读的是**活的**模型：回填之后位置跟着走', () => {
+  const { fake, host, controller } = mount(withTailHeading(), { buffer: 0, maxLive: 32 });
+  controller.sync(0, 5000);
+
+  const before = controller.anchorTop('尾');
+  assert.ok(before !== null && before > 0, `前置自检：尾锚点应当有正位置，实得 ${String(before)}`);
+
+  // 手工"布局"：每块占 200，比估算高得多。
+  liveBlocks(host).forEach((element, index) => {
+    fake.setRect(element, { top: index * 200, height: 40 });
+  });
+  controller.sync(0, 5000);
+
+  const after = controller.anchorTop('尾');
+  assert.ok(controller.model.measuredCount() > 0, '前置自检：先要真的量到几块');
+  assert.ok(
+    after !== null && after > before,
+    `回填之后尾锚点必须往下挪（建时快照的话它不会变）：${String(before)} → ${String(after)}`,
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 一帧里的另外两步：按新模型重算窗口、占位写的幂等、重排的返回值
+// ---------------------------------------------------------------------------
+
+test('回填改变了布局：同一帧里按**新**模型重算窗口，多出来的块当场拆掉', () => {
+  // 这是"一帧四步"的第 4 步。少了它，滚动条长度按估算走、屏幕上的内容按实测摆，
+  // 两者对不上 —— 而且不报错，只是滚动条越滚越离谱。
+  const { fake, host, controller } = mount(paragraphs(40));
+  const first = controller.sync(0, 300);
+
+  // 手工"布局"：每块 400，比估算高得多。于是同一个 300px 视口只装得下一两块，
+  // 回填之后窗口必须**收窄**。
+  liveBlocks(host).forEach((element, index) => {
+    fake.setRect(element, { top: index * 400, height: 400 });
+  });
+
+  const result = controller.sync(0, 300);
+
+  assert.ok(controller.model.measuredCount() > 0, '前置自检：先要真的量到几块');
+  assert.ok(
+    result.window.end < first.window.end,
+    `前置自检：回填之后窗口应当收窄（${first.window.end} → ${result.window.end}）`,
+  );
+  assert.deepEqual(
+    mountedIndexes(host),
+    rangeOf(result.window),
+    '窗口收窄之后多出来的块必须当场拆掉，否则它们一直留在 DOM 里白占内存',
+  );
+});
+
+test('占位高只在**值真的变了**才写（否则会自造一个观察者循环）', () => {
+  // 外层（`DocumentBody`）用 `ResizeObserver` 感知宽度变化，而它观察的正是在
+  // 占位块撑起来的正文。无条件重写 `style.height` 会让"内容尺寸动过"每帧都成立 ——
+  // 回调里再同步一次，于是滚一下就是无限循环。这条守卫就是那个刹车。
+  const { fake, controller } = mount(paragraphs(50));
+  controller.sync(0, 300);
+
+  const before = styleWrites(fake);
+  assert.ok(before > 0, '前置自检：第一次总得把占位高写上去');
+
+  controller.sync(0, 300);
+
+  assert.equal(styleWrites(fake), before, '同一个窗口再 sync 一次不该再碰 style.height');
+});
+
+test('reflow / refit 的返回值里带**锚点的绝对位置**（不能是 `null`）', () => {
+  // `sync` 只会报**补偿量**，而重排之后要写的是锚点的绝对位置 —— 两者不是一回事。
+  // 少了这一句，调用方拿到 `null` 就什么都不做：屏幕上留着旧尺度下的像素值，
+  // 而内容已经按新尺度排好了，于是整篇跳到一个谁也没打算去的地方。
+  const { controller } = mount(paragraphs(40), { buffer: 5, maxLive: 32 });
+  controller.sync(500, 300);
+
+  // 期望值用导出的两个纯函数另算一遍（它们在 `md-render` 里有自己的用例）。
+  const anchor = readAnchor(controller.model, 500);
+  const expected = anchorScrollTop(controller.model, anchor);
+  assert.ok(expected > 0, `前置自检：锚点应当在文档中部，实得 ${expected}`);
+
+  const estimates = Array.from({ length: controller.count }, (_, index) =>
+    controller.model.estimate(index),
+  );
+
+  assert.equal(controller.reflow(500, 300, estimates).scrolledTo, expected, 'reflow');
+  assert.equal(controller.refit(500, 300).scrolledTo, expected, 'refit');
+});
+
+// ---------------------------------------------------------------------------
+// 换过标签的块（图片块的 mounter 会把 `<p>` 换成 `<figure>`）
+// ---------------------------------------------------------------------------
+
+/**
+ * 挂一篇"开头就是图片"的文档。
+ *
+ * 图片块的 mounter（`image/figure.ts`）会把 `<p>` **换掉**，于是挂在 DOM 里的
+ * 元素与"建出来的那个"不是同一个节点 —— 这是本项目唯一会换元素的地方，
+ * 也是映射（下标 → 节点）唯一会失真的地方。两条用例都靠它。
+ */
+function mountWithFigure(): Harness {
+  const fake = createFakeDom();
+  const host = fakeElement(fake, 'article');
+  const { nodes } = renderDocument(`![图](a.png)\n\n${paragraphs(40)}\n`, {});
+  const controller = mountVirtualDocument(asElement(host), nodes, fake.document, {
+    buffer: 1,
+    maxLive: 8,
+  });
+  return { fake, host, controller };
+}
+
+/** 正文里此刻挂着几张图（`<figure>` 或 `<p>` 里的 `<img>` 都不算，只数 figure 标签）。 */
+function figureCount(host: FakeElement): number {
+  return liveBlocks(host).filter((child) => child.tag === 'figure').length;
+}
+
+test('拆块时摘掉的是 DOM 里**真实**那个节点（mounter 换过标签）', () => {
+  // 映射里若还存着换之前那个 `<p>`，拆块就成了空操作 —— `<figure>` 永远留在正文里，
+  // 而它对应的块早就不在窗口里了。症状是"内容重复 / 内存泄漏"，不报错。
+  const { host, controller } = mountWithFigure();
+  controller.sync(0, 300);
+  assert.equal(figureCount(host), 1, '前置自检：图片块应当挂上并换成了 figure');
+
+  // 滚到文档另一头：图片块出窗口，必须被真的摘掉。
+  const result = controller.sync(2000, 300);
+
+  assert.equal(result.removed.includes(0), true, '前置自检：第 0 块（图片）应当在这一帧被拆掉');
+  assert.equal(figureCount(host), 0, '换过标签的块也要摘得掉');
+});
+
+test('refit 之后不重复：换过标签的块也要被拆干净', () => {
+  // `refit` 先 `detachAll` 再重挂。拆的时候拿的若是游离的旧引用，
+  // `<figure>` 会留在正文里，而重挂又插一份新的 —— 同一块内容出现两次。
+  const { host, controller } = mountWithFigure();
+  controller.sync(0, 300);
+
+  const result = controller.refit(0, 300);
+
+  assert.equal(result.window.start, 0, '前置自检：重排之后窗口应当还在开头');
+  assert.equal(figureCount(host), 1, '重排之后每个块只该有一份');
+});
+
+// ---------------------------------------------------------------------------
+// 向上滚动（新块要插在**前面**）
+// ---------------------------------------------------------------------------
+
+test('向上滚动：新挂的块插在最前面，DOM 顺序仍然是升序', () => {
+  // 插块是**从右往左**做的，这决定了向上滚时新块的位置。写成从头往后插，
+  // 新块的"右邻"大多还没进 DOM，只能落到末尾 —— 顺序于是错乱。
+  //
+  // ⚠️ 往回滚的幅度必须**小到留下几块**：跨度一大，新旧窗口就互不相邻，
+  // 两端各自升序、整体也升序，插错位置在那格恰好看不出来（实测过：2000 → 600
+  // 时窗口从 [40,48) 跳到 [12,20)，旧块全被拆了，两种写法产出同一个 DOM）。
+  const { host, controller } = mount(paragraphs(60));
+  const down = controller.sync(2000, 300);
+  assert.ok(down.window.start > 6, '前置自检：先滚到文档中部去');
+
+  const back = controller.model.offsetOf(down.window.start - 4);
+  const result = controller.sync(back, 300);
+
+  const kept = rangeOf(down.window).filter(
+    (index) => index >= result.window.start && index < result.window.end,
+  );
+  assert.ok(result.added.length > 0, '前置自检：往回滚应当挂上一批新块');
+  assert.ok(kept.length > 0, '前置自检：必须留下几块 —— 新旧窗口不相邻时这条用例验不出东西');
+  assert.ok(
+    Math.min(...result.added) < Math.min(...kept),
+    '前置自检：新挂的块必须落在保留下来的那些块**前面**',
+  );
+  assert.deepEqual(mountedIndexes(host), rangeOf(result.window), '往上滚时新块要插在最前面');
+});

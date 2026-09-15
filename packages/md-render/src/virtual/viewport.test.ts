@@ -25,7 +25,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createHeightModel, type HeightModel } from './heights.ts';
-import { computeViewport, DEFAULT_MAX_LIVE, DEFAULT_VIEWPORT_BUFFER } from './viewport.ts';
+import { computeViewport, DEFAULT_MAX_LIVE, DEFAULT_VIEWPORT_BUFFER, spacerHeights } from './viewport.ts';
 
 /** 固定种子的线性同余发生器（失败必须可复现）。 */
 function prng(seed: number): () => number {
@@ -413,4 +413,84 @@ test('实测回填之后窗口跟着变（挂载与回填是一个闭环）', ()
   assert.equal(after.start, 0, '内容下移之后，同一个滚动位置落到了第 0 块里');
   assert.equal(after.topSpacer, 0);
   assert.equal(after.total, 900);
+});
+
+// ---------------------------------------------------------------------------
+// 占位高（`spacerHeights`）—— 那条公式的**唯一**真源
+// ---------------------------------------------------------------------------
+
+test('占位高：上占位 + 窗口内容高度 + 下占位 === 总高', () => {
+  // 这条守恒就是"滚动条长度"的定义。漏掉任何一项，滚动条都会与内容对不上，
+  // 而这件事平时没人会去比。
+  const model = createHeightModel([30, 40, 50, 60, 70]);
+  const start = 1;
+  const end = 4;
+  const { top, bottom } = spacerHeights(model, start, end);
+  const content = model.offsetOf(end) - model.offsetOf(start);
+
+  assert.equal(top, 30);
+  assert.equal(bottom, 70);
+  assert.equal(top + content + bottom, model.total());
+});
+
+test('占位高：`computeViewport` 用的是同一个公式（回归）', () => {
+  // 钉住"公式只有一份"。`computeViewport` 内部若把 `total - offsetOf(end)` 抄一遍，
+  // 两份实现会各自演化；分叉时的症状是滚动条长度与内容对不上 —— 不报错。
+  const model = createHeightModel([12, 34, 56, 78, 90, 11]);
+  for (const scrollTop of [0, 50, 137, 200, 280, 360]) {
+    const window = computeViewport(model, scrollTop, 60, { buffer: 1 });
+    const spacers = spacerHeights(model, window.start, window.end);
+    assert.equal(window.topSpacer, spacers.top, `scrollTop=${scrollTop} 的上占位不一致`);
+    assert.equal(window.bottomSpacer, spacers.bottom, `scrollTop=${scrollTop} 的下占位不一致`);
+  }
+});
+
+test('占位高：空文档、空窗口、整段覆盖全文', () => {
+  const empty = createHeightModel([]);
+  assert.deepEqual(spacerHeights(empty, 0, 0), { top: 0, bottom: 0 });
+
+  const model = createHeightModel([10, 20, 30]);
+  // 空窗口（start === end）：上占位是那个位置的偏移，下占位是它之后剩下的。
+  assert.deepEqual(spacerHeights(model, 2, 2), { top: 30, bottom: 30 });
+  // 整段覆盖全文：上下都留 0 —— 这是"不虚拟化"那一档，两条路径应当重合。
+  assert.deepEqual(spacerHeights(model, 0, 3), { top: 0, bottom: 0 });
+});
+
+test('占位高：越界的 start / end 夹回文档范围，不抛', () => {
+  // 调用点在滚动帧里：抛出去会被吞掉（与 `computeViewport` 同一立场）。
+  const model = createHeightModel([10, 20, 30]);
+  assert.deepEqual(spacerHeights(model, -5, 99), { top: 0, bottom: 0 });
+  assert.deepEqual(spacerHeights(model, 99, 200), { top: 60, bottom: 0 });
+});
+
+test('占位高：反向区间（end < start）不产出负的下占位', () => {
+  const model = createHeightModel([10, 20, 30]);
+  // `end` 被抬到 `start`：窗口内容高度算作 0，下占位是 `start` 之后的全部。
+  const { top, bottom } = spacerHeights(model, 2, 0);
+  assert.equal(top, 30);
+  assert.equal(bottom, 30, '负占位高会让浏览器算出荒谬的滚动范围');
+});
+
+test('占位高：任何脏输入下守恒都成立，绝不产出 NaN', () => {
+  // 浏览器对 `height: NaNpx` 的处理是**整条声明作废**（回落 auto），滚动条随之错乱。
+  // 这里同时要求"有限非负"与"守恒" —— 后者比前者强，能咬住"夹了一半"的实现。
+  const model = createHeightModel([10, 20, 30, 40]);
+  const inputs: readonly (readonly [number, number])[] = [
+    [Number.NaN, 1],
+    [1, Number.NaN],
+    [Number.NaN, Number.NaN],
+    [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY],
+    [-10, -20],
+    [2.7, 3.9],
+  ];
+
+  for (const [start, end] of inputs) {
+    const { top, bottom } = spacerHeights(model, start, end);
+    assert.ok(Number.isFinite(top) && top >= 0, `start=${start} end=${end} 的上占位是 ${top}`);
+    assert.ok(Number.isFinite(bottom) && bottom >= 0, `start=${start} end=${end} 的下占位是 ${bottom}`);
+    assert.ok(
+      top + bottom <= model.total(),
+      `start=${start} end=${end}：占位合计 ${top + bottom} 超过了总高 ${model.total()}`,
+    );
+  }
 });

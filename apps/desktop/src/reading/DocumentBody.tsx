@@ -1,30 +1,64 @@
 /**
  * 正文区域。
  *
- * 这个组件把三件事收在一个地方，因为它们互相依赖、分开写反而更绕：
+ * 这个组件把四件事收在一个地方，因为它们互相依赖、分开写反而更绕：
  *
- * 1. **挂载渲染树**。走 `renderInto` 直接操作 DOM，而不是把节点交给 React
- *    渲染。理由见 `md-render/README.md`：块级虚拟化（M2）要由渲染器自己
- *    决定挂载时机，正文一旦进了 React 协调器，那件事就做不成了。
- *    React 管外壳，渲染器管正文 —— 分工在这儿划清。
+ * 1. **按视口挂载渲染树**。走 `mountVirtualDocument` 直接操作 DOM，而不是把节点
+ *    交给 React 渲染。理由见 `md-render/README.md`：块级虚拟化要由渲染器自己决定
+ *    挂载时机，正文一旦进了 React 协调器，那件事就做不成了。React 管外壳，
+ *    渲染器管正文 —— 分工在这儿划清。**只有视口附近那几块真的在 DOM 里**，
+ *    文档再长，节点数也是有界的。
  *
- * 2. **报告阅读位置**。滚动事件的频率是每帧好几次，所以用 rAF 合并、
+ * 2. **驱动虚拟化**。滚动时把 `scrollTop` / `clientHeight` 交给控制器，并把
+ *    它算出的补偿**写回**滚动容器（那一行赋值是这一层唯一的算术职责，别的都在
+ *    `virtual.ts` 与 `md-render` 的纯数据模块里）。
+ *
+ * 3. **报告阅读位置**。滚动事件的频率是每帧好几次，所以用 rAF 合并、
  *    并且只在数值真的变了才写 store（`setProgress` 里有阈值判断）。
  *
- * 3. **拦截外链**。渲染器只负责把"这是外链"标出来（`data-external`），
+ * 4. **拦截外链**。渲染器只负责把"这是外链"标出来（`data-external`），
  *    怎么处理是外壳的事。不拦的话，点一个 https 链接会让 WebView
  *    直接导航走 —— 应用整个消失，只剩一个网页。
+ *
+ * ## 虚拟化改了这里的哪三个前提
+ *
+ * 这三条都是"改完不报错、只是行为不对"，所以逐条写在明处：
+ *
+ * * **`getElementById` 不再找得到每一个标题** —— 窗口外的标题不在 DOM 里。
+ *   大纲与页内锚点因此要多一条路（注册定位器，见 effect 1）。
+ * * **标题位置不能再靠量 DOM** —— 量到的只会是当前窗口里那几个，"当前章节"
+ *   会越滚越少、越滚越错。改成读高度模型：模型坐标才是这套虚拟化的坐标系
+ *   （占位块的高度按它写、补偿量按它算），两套坐标之间只差正文内容原点一段。
+ * * **`scrollHeight` 在第一次驱动之前不是真值** —— 正文里一个块都没有、占位高
+ *   还是 0。所以恢复阅读位置那一步必须排在首次驱动之后（effect 顺序即依赖）。
  */
 
 import { type Heading, type RenderNode } from '@markdownbuddy/md-render';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useEffect, useRef } from 'react';
 
-import { mountDocument } from './blocks.ts';
-import { scrollToHeading } from './scroll.ts';
+import {
+  contentOrigin,
+  preferredScrollBehavior,
+  scrollToHeading,
+  setHeadingLocator,
+} from './scroll.ts';
+import { mountVirtualDocument, type VirtualDocument } from './virtual.ts';
 
 /** 判定"当前章节"时，从容器顶部往下算的偏移量上限。 */
 const ACTIVE_LINE_MAX_PX = 120;
+
+/**
+ * 正文里此刻写着的字号倍数。
+ *
+ * 读的是 `<html>` 的**内联**样式，因为那是 `preferences.ts` 写它的地方
+ * （`root.style.setProperty('--app-doc-scale', …)`）；`app.css` 里那份是兜底值。
+ * 用内联值比较是因为它便宜 —— 这条判据跑在 `MutationObserver` 里，而
+ * `getComputedStyle` 会强制样式解析。
+ */
+function docScale(element: Element): string {
+  return (element as HTMLElement).style.getPropertyValue('--app-doc-scale');
+}
 
 interface DocumentBodyProps {
   readonly nodes: readonly RenderNode[];
@@ -46,6 +80,8 @@ export function DocumentBody({
 }: DocumentBodyProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const articleRef = useRef<HTMLElement>(null);
+  /** 视口挂载的控制器。effect 1 里建、卸载时销毁。 */
+  const controllerRef = useRef<VirtualDocument | null>(null);
 
   // 回调每次渲染都是新函数（store 的 action 是稳定的，但包装它的箭头函数不是），
   // 用 ref 转一手，免得它们进 effect 依赖数组、把观察器反复拆了重建。
@@ -56,32 +92,63 @@ export function DocumentBody({
   activeRef.current = onActive;
   consumedRef.current = onRestoreConsumed;
 
-  // ── 1. 挂载 ──────────────────────────────────────────────────────────
+  // ── 1. 挂载（只挂视口附近那几块） ────────────────────────────────────
   useEffect(() => {
     const host = articleRef.current;
-    if (!host) {
+    const root = scrollRef.current;
+    if (!host || !root) {
       return;
     }
 
-    // 两件事都在 `mountDocument` 里：**建树**（行内公式在建树时同步渲染）与
-    // **挂重块**（块级公式走 `registry.mount()`，将来虚拟化也走这条）。分开的
-    // 理由见 `blocks.ts` —— 行内必须同步，块级要留给虚拟化决定时机。
-    const handles = mountDocument(host, nodes);
+    // 建树（行内公式在建树时同步渲染）与挂重块（块级公式走 `registry.mount()`）
+    // 都在这里，只是**只挂窗口那几块**：上下用占位块补足总高。窗口内部的重组件
+    // 还要不要渲染、什么时候渲染，由各自的 `IntersectionObserver` 决定 ——
+    // 那是另一层（"要不要现在渲染"），与窗口边界（"在不在 DOM 里"）不混。
+    const controller = mountVirtualDocument(host, nodes);
+    controllerRef.current = controller;
 
-    // 卸载时逐个 destroy：今天的公式是静态 DOM、destroy 是空操作，
-    // 但契约要求"虚拟化频繁 destroy 也不漏东西"，这条路径现在就得是通的。
-    return () => {
-      for (const handle of handles) {
-        handle.destroy();
+    // 窗口外的标题不在 DOM 里，`getElementById` 找不到它 —— 点大纲会**静默**
+    // 没反应。注册一条备用路径（见 `scroll.ts`）。
+    setHeadingLocator((id) => {
+      const top = controller.anchorTop(id);
+      if (top === null) {
+        // 文档里没有这个锚点（比如外链指向别的文件的标题）。静默 —— 与原生
+        // 路径"目标不存在就什么都不做"同一个口径。
+        return;
       }
+
+      // 先把容器滚到模型算出的位置：模型坐标 + 内容原点 = 滚动坐标。
+      root.scrollTop = contentOrigin(root, host) + top;
+
+      // 立刻**同步**驱动一次虚拟化 —— 目标块由此进入窗口、真元素出现。
+      // 同步做完的原因：中间一旦让出线程（哪怕一帧），屏幕上就会闪一次
+      // "滚到位置了但那里是空白"。
+      const result = controller.sync(root.scrollTop, root.clientHeight);
+      if (result.scrolledTo !== null) {
+        root.scrollTop = result.scrolledTo;
+      }
+
+      // 再交给浏览器做精确对齐：它会一并算上 `scroll-margin-top`（标题不该正好
+      // 顶在窗口边缘），而高度模型里没有这条信息。走到这里元素一定已经挂上了；
+      // 真没有（比如锚点在别处）就当没这回事。
+      const element = host.ownerDocument.getElementById(id);
+      element?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' });
+    });
+
+    // 卸载时把控制权交回去并拆干净：契约要求"虚拟化频繁 destroy 也不漏东西"。
+    return () => {
+      setHeadingLocator(null);
+      controllerRef.current = null;
+      controller.destroy();
     };
   }, [nodes]);
 
-  // ── 2. 测量 + 滚动上报 ────────────────────────────────────────────────
+  // ── 2. 驱动虚拟化 + 测量 + 滚动上报 ──────────────────────────────────
   useEffect(() => {
     const root = scrollRef.current;
     const article = articleRef.current;
-    if (!root || !article) {
+    const controller = controllerRef.current;
+    if (!root || !article || !controller) {
       return;
     }
 
@@ -90,25 +157,21 @@ export function DocumentBody({
     let frame = 0;
 
     /**
-     * 重新测量标题位置。
+     * 重新算各标题的位置。
      *
-     * 用 `getBoundingClientRect` 的差值而不是 `offsetTop`：后者是相对
-     * **最近的定位祖先**，一旦将来有人给正文里加个 `position: relative`
-     * 的包裹层，测量就会静默错位。`scrollTop` 的差值只依赖两件事，
-     * 没有这种隐藏耦合。
+     * **不再用 DOM 量**：虚拟化之后窗口外的标题根本不在 DOM 里，`querySelector`
+     * 找不到它们 —— 旧写法会让 `offsets` 随滚动越变越短，二分出来的"当前章节"
+     * 于是静默跳错。改成读高度模型，它才是这套虚拟化的坐标系：占位块的高度按
+     * 它写、回填后的补偿按它算，所以"模型坐标 + 内容原点"就是滚动坐标。
      */
     const measure = (): void => {
-      const rootTop = root.getBoundingClientRect().top;
+      const origin = contentOrigin(root, article);
       offsets = [];
 
       for (const heading of headings) {
-        // 标题 id 来自 slugify，可能含汉字。`CSS.escape` 保证它作为选择器合法。
-        const element = root.querySelector(`#${CSS.escape(heading.id)}`);
-        if (element instanceof HTMLElement) {
-          offsets.push({
-            id: heading.id,
-            top: element.getBoundingClientRect().top - rootTop + root.scrollTop,
-          });
+        const top = controller.anchorTop(heading.id);
+        if (top !== null) {
+          offsets.push({ id: heading.id, top: origin + top });
         }
       }
     };
@@ -135,36 +198,94 @@ export function DocumentBody({
     };
 
     const report = (): void => {
-      frame = 0;
-
       const scrollable = root.scrollHeight - root.clientHeight;
       progressRef.current(scrollable > 0 ? root.scrollTop / scrollable : 1);
       activeRef.current(activeAt(root.scrollTop));
     };
 
-    const onScroll = (): void => {
-      // 滚动事件一帧能来好几次；合并成一次上报。
+    /** 一帧：先按视口重算窗口（可能报回一个新位置），再重新定位与上报。 */
+    const drive = (): void => {
+      frame = 0;
+
+      const result = controller.sync(root.scrollTop, root.clientHeight);
+
+      // 补偿量由 `applyMeasurement` 算出来，这里只负责写回去 —— **顺序反了就是
+      // 静默失效**（补偿按旧位置算、内容按新位置摆，越滚越偏）。`null` = 没有
+      // 补偿，那就一个字节都不写：写一个相等的值会打断滚动惯性。
+      if (result.scrolledTo !== null) {
+        root.scrollTop = result.scrolledTo;
+      }
+
+      measure();
+      report();
+    };
+
+    const schedule = (): void => {
+      // 滚动事件一帧能来好几次；合并成一次。
       if (frame === 0) {
-        frame = requestAnimationFrame(report);
+        frame = requestAnimationFrame(drive);
       }
     };
 
-    measure();
-    // 首帧先报一次，免得空文档时进度条停在 0、状态栏也没有章节名。
-    report();
-    root.addEventListener('scroll', onScroll, { passive: true });
-
-    // 内容尺寸变了（图片加载完、窗口缩放、字号调整）就得重新测量。
-    // 观察正文本身而不是容器：容器尺寸不变时内容一样会长高。
-    const observer = new ResizeObserver(() => {
+    /**
+     * 整篇重排：丢掉全部实测高度、回落到估算，再把锚点摆回去。
+     *
+     * 两个触发源共用这一份（宽度变化、字号变化）—— 写两遍的话，只改一处就成了
+     * 静默的不一致：一处重排、另一处看着旧尺寸的实测值算滚动位置。
+     */
+    const reflow = (): void => {
+      const result = controller.refit(root.scrollTop, root.clientHeight);
+      if (result.scrolledTo !== null) {
+        root.scrollTop = result.scrolledTo;
+      }
       measure();
       report();
+    };
+
+    measure();
+    // 首帧同步做一次：正文里此刻一个块都没有、占位高还是 0，`scrollHeight`
+    // 也就不是真值 —— 下面恢复阅读位置那一步要用它。
+    drive();
+    root.addEventListener('scroll', schedule, { passive: true });
+
+    // 宽度变化 = 整篇重排：段落按新宽度换行，**所有实测高度当场作废**。
+    // 只盯**宽度**：占位块的高度就是控制器自己写的，"高度变了"也当成重排会立刻
+    // 自造一个死循环（改高度 → 观察器回调 → 重排 → 再改高度）。这也是
+    // `virtual.ts` 里那句"值没变就不写 `style.height`"守卫存在的原因。
+    let lastWidth = root.clientWidth;
+    const resizeObserver = new ResizeObserver(() => {
+      if (root.clientWidth === lastWidth) {
+        return;
+      }
+      lastWidth = root.clientWidth;
+      reflow();
     });
-    observer.observe(article);
+    resizeObserver.observe(root);
+
+    // 字号变化：容器宽度没变、正文的盒子尺寸也没变（重排的是每一行），
+    // `ResizeObserver` 收不到任何通知 —— 但实测高度**全部作废**。
+    // 倍数写在 `<html>` 的内联样式上，所以盯那个属性；值真的变了才重排，
+    // 免得别的主题类改动也触发一次 O(n) 的重排。
+    const html = article.ownerDocument.documentElement;
+    let lastScale = docScale(html);
+    const scaleObserver = new MutationObserver(() => {
+      const scale = docScale(html);
+      if (scale === lastScale) {
+        return;
+      }
+      lastScale = scale;
+      reflow();
+    });
+    scaleObserver.observe(html, { attributes: true, attributeFilter: ['style'] });
+
+    // 这一帧排在所有 effect 之后跑：恢复阅读位置那一步（effect 3）改的是
+    // `scrollTop`，而窗口要按新位置重算才知道该挂哪几块。
+    schedule();
 
     return () => {
-      root.removeEventListener('scroll', onScroll);
-      observer.disconnect();
+      root.removeEventListener('scroll', schedule);
+      resizeObserver.disconnect();
+      scaleObserver.disconnect();
       if (frame !== 0) {
         cancelAnimationFrame(frame);
       }
@@ -178,6 +299,9 @@ export function DocumentBody({
       return;
     }
 
+    // 这一步必须排在 effect 2 的首次驱动**之后**：`scrollHeight` 由占位块撑起来，
+    // 而占位高要等第一次 `sync` 才写上去。顺序反了的话，比例会乘在一个
+    // "只有内边距那么高"的假高度上 —— 恢复出来的位置几乎永远是顶部。
     const scrollable = root.scrollHeight - root.clientHeight;
     if (scrollable > 0) {
       root.scrollTop = scrollable * restoreTo;
@@ -201,7 +325,9 @@ export function DocumentBody({
       const href = anchor.getAttribute('href') ?? '';
 
       // 页内锚点：交给容器自己滚，避免修改 URL 的 hash（WebView 里那会把
-      // 历史记录搞乱，而用户只是想跳个标题）。
+      // 历史记录搞乱，而用户只是想跳个标题）。目标在窗口外时由注册的定位器
+      // 接管 —— 这条路在这里是**看不出来**的，所以别把 `scrollToHeading`
+      // 内联成一句 `getElementById`。
       if (href.startsWith('#')) {
         event.preventDefault();
         scrollToHeading(href.slice(1));

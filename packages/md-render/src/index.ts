@@ -319,5 +319,12 @@ export {
   computeViewport,
   DEFAULT_MAX_LIVE,
   DEFAULT_VIEWPORT_BUFFER,
+  spacerHeights,
 } from './virtual/viewport.ts';
 export type { ViewportOptions, ViewportWindow } from './virtual/viewport.ts';
+
+// 挂载计划（T6b）：把"上一帧挂着哪几块"与"这一帧该挂哪几块"变成**最小**的拆装动作。
+// 判据的核心是"重叠区不许重挂"—— 全拆全挂的实现能通过其余每条断言，
+// 却每滚动一帧就丢掉整窗口的 DOM 状态（图片重新解码 / 灯箱监听重接）。
+export { planMount } from './virtual/plan.ts';
+export type { LiveRange, MountPlan } from './virtual/plan.ts';

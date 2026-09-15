@@ -26,6 +26,9 @@
  * | `document.body` | 惰性造一个（真文档也有）。灯箱的遮罩挂在它下面 |
  * | `innerHTML = s` | **清空子节点**，并记下 `s`；**不解析**（见下） |
  * | `textContent = s` | **清空子节点**，放一个文本节点 `s`（真 DOM 的语义） |
+ * | `insertBefore(new, ref)` | 插到 `ref` **之前**（`ref` 为 `null` 则追加到末尾）。`ref` 不是子节点时**抛** NotFoundError —— 与 `replaceChild` 同一个立场 |
+ * | `style.height = s` | 常驻的样式对象，**只有 `height` 实现**（虚拟化的 spacer 靠它撑高）；写入记 log |
+ * | `getBoundingClientRect()` | 返回 `fake.setRect()` 注入的矩形，**默认全 0**（真 DOM 对未渲染元素也是这样，是规范行为不是宽容）。每次读记 log |
  *
  * ## 为什么要实现 `parentNode` 与"摘下来"的语义
  *
@@ -88,6 +91,8 @@ export interface FakeText {
   readonly text: string;
   /** 真 DOM 的 `Node.parentNode`。**生产代码只读**；写它的只有替身自己。 */
   parentNode: FakeElement | FakeFragment | null;
+  /** 把自己从父节点上摘下来（真 DOM 的 `ChildNode.remove`，文本节点也有）。 */
+  remove(): void;
 }
 
 /** 替身文档碎片。它**不允许**出现在最终的树里（见 `toRenderTree`）。 */
@@ -102,6 +107,42 @@ export interface FakeFragment {
    */
   readonly parentNode: null;
   append(...nodes: FakeNode[]): void;
+}
+
+/**
+ * 替身元素的行内样式。
+ *
+ * 真 DOM 的 `el.style` 是**一个常驻对象**（`CSSStyleDeclaration`），读两次拿到的是
+ * 同一个引用。所以替身也返回同一个对象 —— 读一次存下来再拿去改，必须仍然生效。
+ *
+ * 只实现 `height`：虚拟化的占位块（spacer）就靠它撑高度，而它是本项目唯一直接写的
+ * 样式属性。写入记进 log（`style.height ← <div> 320px`），于是"占位高算错了"这件事
+ * 在断言里是可读的。
+ *
+ * 其余属性一律**不实现** —— 真 DOM 上设 `el.style.color` 不会报错，替身上会
+ * （`undefined` 不是对象）。这是有意的：本项目该写哪些样式属性是可枚举的，
+ * 顺手多写一个应当被看见，而不是被一个宽容的替身吞掉。
+ */
+export interface FakeStyle {
+  height: string;
+}
+
+/**
+ * 替身元素的 `getBoundingClientRect()` 返回值（真 DOM 的 `DOMRect` 子集）。
+ *
+ * `top` 是**可注入**的，因为虚拟化算"这一块占多少内容高度"用的是相邻两块 `top` 之差
+ * （见 `FakeDom.setRect`）：`height` 只是 border-box，不含外边距，拿它当块高会把
+ * 段距整个丢掉。
+ */
+export interface FakeRect {
+  readonly x: number;
+  readonly y: number;
+  readonly top: number;
+  readonly left: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly width: number;
+  readonly height: number;
 }
 
 /** 替身元素。 */
@@ -146,6 +187,32 @@ export interface FakeElement {
   focus(): void;
   /** 把自己从父节点上摘下来。没有父节点时什么都不做（真 DOM 的 `ChildNode.remove`）。 */
   remove(): void;
+  /**
+   * 在 `referenceNode` **之前**插入；`referenceNode` 是 `null` 时追加到末尾。
+   *
+   * 虚拟化要靠它把窗口内的块**按序**摆好 —— 位置错了不会报错，只会让内容错位
+   * （与 `replaceChild` 的道理相同）。`referenceNode` 不是自己的子节点时**抛**，
+   * 与真 DOM 的 `NotFoundError` 对齐。
+   */
+  insertBefore(newNode: FakeNode, referenceNode: FakeNode | null): FakeNode;
+  /**
+   * 行内样式。虚拟化把 spacer 的高度写在这里。
+   *
+   * **是取值器，不是方法**：生产代码写的是 `el.style.height = …`，
+   * 实现成 `style()` 的话那句在替身上会静默变成一个新增的属性。
+   */
+  readonly style: FakeStyle;
+  /**
+   * 量这个元素的盒子。
+   *
+   * 替身没有布局引擎，所以默认返回**全 0**（真 DOM 对未渲染元素也是这样，
+   * 这是规范行为而不是宽容）。测试用 `fake.setRect(el, { height: 42 })` 注入
+   * 想要的高度 —— 虚拟化的"实测回填"就靠它复现。
+   *
+   * 每次调用记进 log：`getBoundingClientRect <div>`。于是"只量了新挂上的那几块"
+   * 这条断言写得出来，而"量了 320 次"这种退化也会被看见。
+   */
+  getBoundingClientRect(): FakeRect;
   /** 监听表。**替身内部用**，测试不该直接读它（用 `fake.log` 看注册流水）。 */
   readonly listeners: Map<string, Set<FakeListener>>;
 }
@@ -163,6 +230,22 @@ export interface FakeDom {
   keydown(key: string): FakeEvent;
   /** 当前聚焦的替身元素 —— 真 DOM 的 `document.activeElement`。 */
   activeElement(): FakeElement | null;
+  /**
+   * 给某个元素"布局"出矩形 —— 之后 `getBoundingClientRect()` 就返回它。
+   *
+   * 只覆盖传进来的那几项（未给的一律按 0）。没有这一步，虚拟化的实测回填
+   * 在替身上永远只能量到 0，而"量到 0 就别回填"恰好是它自己的一条判据 ——
+   * 于是所有回填相关的用例都会**因为错误的原因**通过。
+   *
+   * ⚠️ **矩形之间的自洽由调用方负责**。虚拟化算"这一块占多少内容高度"用的是
+   * **相邻两块 `top` 之差**（`height` 是 border-box，不含外边距，用它会把段距丢了），
+   * 所以测试得按真实布局给 `top`：第 `i+1` 块的 `top` 应当等于第 `i` 块的
+   * `top + 它占的高度`。给不自洽的矩形不会报错，只会让断言验一个不存在的布局。
+   */
+  setRect(
+    element: FakeElement,
+    rect: { readonly top?: number; readonly width?: number; readonly height?: number },
+  ): void;
 }
 
 /**
@@ -180,6 +263,13 @@ export function createFakeDom(): FakeDom {
   let focusedNode: FakeElement | null = null;
   /** 惰性造的 `<body>`。真文档一定有，替身按需给（没人问就不造）。 */
   let bodyElement: FakeElement | null = null;
+  /**
+   * 每个元素被"布局"出来的尺寸。
+   *
+   * `WeakMap` 而不是元素上的一个字段：尺寸是**文档替身**的属性，不是元素的 ——
+   * 把它挂在元素上会让 `toRenderTree` 的对账多出一个不该参与比较的字段。
+   */
+  const rects = new WeakMap<FakeElement, { top: number; width: number; height: number }>();
 
   /** 造一个事件对象。两个内部标记用闭包变量，接口上只暴露只读视图。 */
   const makeEvent = (type: string, target: FakeNode | null, key?: string): FakeEvent => {
@@ -338,9 +428,32 @@ export function createFakeDom(): FakeDom {
     owner.children.length = 0;
   };
 
+  /**
+   * 造一个替身文本节点。**不记 log**（调用方自己决定记什么）。
+   *
+   * `createTextNode` 与 `textContent` 赋值两处共用：文本节点的形状（含 `remove`）
+   * 只能有一份定义，否则改了一处、另一处的节点会在别处以 `not a function` 炸掉。
+   */
+  const makeText = (text: string, parent: FakeElement | FakeFragment | null): FakeText => {
+    const node: FakeText = {
+      kind: 'text',
+      text,
+      parentNode: parent,
+      // 真 DOM 里 `remove()` 来自 `ChildNode`，文本节点也有（`CharacterData` →
+      // `Node` → `ChildNode`）。虚拟化卸载块时是**统一**调 `remove()` 的，
+      // 分不出也不必分"这是元素还是裸文本" —— 所以替身必须给文本节点这一项，
+      // 否则"顶层裸文本块"这条路径在替身上会以 `not a function` 炸掉。
+      remove(): void {
+        log.push('remove <text>');
+        detach(node);
+      },
+    };
+    return node;
+  };
+
   function createTextNode(text: string): FakeText {
     log.push(`createTextNode ${JSON.stringify(text)}`);
-    return { kind: 'text', text, parentNode: null };
+    return makeText(text, null);
   }
 
   function makeElement(tag: string): FakeElement {
@@ -348,6 +461,22 @@ export function createFakeDom(): FakeDom {
     // 而对象字面量里的 getter / setter 正好能同时做到"留痕"和"存值"。
     let innerHTML: string | null = null;
     let textContent: string | null = null;
+
+    // 行内样式：真 DOM 的 `el.style` 是**常驻**的同一个对象（读两次拿到同一引用），
+    // 所以这里建一次、每次读都返回它。只实现 `height` —— 理由见 `FakeStyle`。
+    let styleHeight = '';
+    const style: FakeStyle = {
+      get height(): string {
+        return styleHeight;
+      },
+      set height(value: string) {
+        if (typeof value !== 'string') {
+          throw new TypeError(`<${tag}>.style.height 收到的不是字符串（拿到 ${typeof value}）`);
+        }
+        log.push(`style.height ← <${tag}> ${JSON.stringify(value)}`);
+        styleHeight = value;
+      },
+    };
 
     const element = {
       kind: 'element' as const,
@@ -396,7 +525,7 @@ export function createFakeDom(): FakeDom {
         innerHTML = null;
         clearChildren(element);
         if (value !== '') {
-          element.children.push({ kind: 'text', text: value, parentNode: element });
+          element.children.push(makeText(value, element));
         }
       },
 
@@ -477,6 +606,54 @@ export function createFakeDom(): FakeDom {
         // `detach` 自己会处理"没有父节点"（真 DOM 的 `remove()` 也不会抛）。
         detach(element);
       },
+
+      insertBefore(newNode: FakeNode, referenceNode: FakeNode | null): FakeNode {
+        if (referenceNode === null) {
+          log.push(`insertBefore <${tag}> → 末尾`);
+          attach(element, [newNode]);
+          return newNode;
+        }
+
+        const index = element.children.indexOf(referenceNode);
+        if (index < 0) {
+          // 与 `replaceChild` 同一个立场：真 DOM 抛 NotFoundError。
+          // 静默追加到末尾会让"插到那一块之前"这条路径看起来成功了。
+          throw new Error(
+            `<${tag}>.insertBefore 的 referenceNode 不是它的子节点 —— 真 DOM 会抛 NotFoundError。`,
+          );
+        }
+
+        log.push(`insertBefore <${tag}> <${describe(newNode)}> → <${describe(referenceNode)}> 之前`);
+        const moved = newNode.kind === 'fragment' ? newNode.children.slice() : [newNode];
+        if (newNode.kind === 'fragment') {
+          newNode.children.length = 0;
+        }
+        for (const child of moved) {
+          detach(child);
+          reparent(child, element);
+        }
+        element.children.splice(index, 0, ...moved);
+        return newNode;
+      },
+
+      style,
+
+      getBoundingClientRect(): FakeRect {
+        log.push(`getBoundingClientRect <${tag}>`);
+        const size = rects.get(element) ?? { top: 0, width: 0, height: 0 };
+        // 一个原点在 `left: 0` 的盒子。虚拟化读 `top` 与 `height`，其余给出自洽的值，
+        // 免得将来有人读了别的字段却拿到 `undefined` —— 那会变成 `NaN` 一路传下去。
+        return {
+          x: 0,
+          y: size.top,
+          top: size.top,
+          left: 0,
+          right: size.width,
+          bottom: size.top + size.height,
+          width: size.width,
+          height: size.height,
+        };
+      },
     };
 
     return element;
@@ -502,6 +679,18 @@ export function createFakeDom(): FakeDom {
   return {
     document: doc,
     log,
+
+  setRect(
+    element: FakeElement,
+    rect: { readonly top?: number; readonly width?: number; readonly height?: number },
+  ): void {
+    const top = typeof rect.top === 'number' && Number.isFinite(rect.top) ? rect.top : 0;
+    const width = typeof rect.width === 'number' && Number.isFinite(rect.width) ? rect.width : 0;
+    const height =
+      typeof rect.height === 'number' && Number.isFinite(rect.height) ? rect.height : 0;
+    log.push(`setRect <${element.tag}> top=${top} ${width}×${height}`);
+    rects.set(element, { top, width, height });
+  },
 
     click(target: FakeElement): FakeEvent {
       log.push(`click → <${target.tag}>`);

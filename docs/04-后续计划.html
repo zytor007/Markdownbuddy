@@ -595,7 +595,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t3-m1-c-表格-l0-纯数据层已完成t3a-t3b" data-target="t3-m1-c-表格-l0-纯数据层已完成t3a-t3b">T3 · M1-c 表格 L0 🟡 纯数据层已完成（T3a + T3b）</a>
 <a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块-t4at4e-全部完成仅-cls-实测待做" data-target="t4-m1-d-公式与其余块-t4at4e-全部完成仅-cls-实测待做">T4 · M1-d 公式与其余块 🟢 T4a–T4e 全部完成（仅 CLS 实测待做）</a>
 <a class="toc-link lvl-2" href="#t5-m1-e-签名链路核实-完成" data-target="t5-m1-e-签名链路核实-完成">T5 · M1-e 签名链路核实 🟢 完成</a>
-<a class="toc-link lvl-2" href="#t6-m2-a-块级虚拟化-t6a-纯数据核心-完成t6b-挂载接线待做" data-target="t6-m2-a-块级虚拟化-t6a-纯数据核心-完成t6b-挂载接线待做">T6 · M2-a 块级虚拟化 🟡 T6a 纯数据核心 ✅ 完成，T6b 挂载接线待做</a>
+<a class="toc-link lvl-2" href="#t6-m2-a-块级虚拟化-t6a-纯数据核心-t6b-视口挂载接线-已完成仅-55fps-真机验收待做" data-target="t6-m2-a-块级虚拟化-t6a-纯数据核心-t6b-视口挂载接线-已完成仅-55fps-真机验收待做">T6 · M2-a 块级虚拟化 🟢 T6a 纯数据核心 + T6b 视口挂载接线 已完成（仅 55fps 真机验收待做）</a>
+<a class="toc-link lvl-3" href="#t6b-视口挂载接线-完成2026-09-15" data-target="t6b-视口挂载接线-完成2026-09-15">T6b · 视口挂载接线 ✅ 完成（2026-09-15）</a>
 <a class="toc-link lvl-2" href="#t7-m2-b-worker-池" data-target="t7-m2-b-worker-池">T7 · M2-b Worker 池</a>
 <a class="toc-link lvl-2" href="#t8-m2-c-图形块" data-target="t8-m2-c-图形块">T8 · M2-c 图形块</a>
 <a class="toc-link lvl-2" href="#t9-m3-编辑态与导航" data-target="t9-m3-编辑态与导航">T9 · M3 编辑态与导航</a>
@@ -607,7 +608,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>25,355</b> 字 · 约 <b>63</b> 分钟<br>
+      <b>26,713</b> 字 · 约 <b>67</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -644,7 +645,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
 <td>🟡 <strong>部分提前</strong></td>
-<td>a 的<strong>纯数据核心</strong>已完成（§3 T6a：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口，78 条断言 + 68 处突变验证）；视口挂载接线与 55fps 验收待做（T6b）</td>
+<td>a 已完成（§3 T6a + T6b：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口 4 个纯数据模块 109 条断言 + 应用层视口挂载接线）；只剩 <strong>55fps 真机验收</strong></td>
 </tr>
 <tr>
 <td><strong>M3</strong> 编辑态与导航完整</td>
@@ -690,13 +691,13 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树 + 虚拟化核心</td>
-<td class="num">685</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块</strong>均为纯数据（DOM 侧只有四条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> 与 <code>mathjax-full</code> 作为<strong>运行时</strong>依赖装在应用层</td>
+<td class="num">716</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong>均为纯数据（DOM 侧只有四条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> 与 <code>mathjax-full</code> 作为<strong>运行时</strong>依赖装在应用层</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 52 · TS 116</td>
-<td>类型检查</td>
+<td class="num">Rust 52 · TS 152</td>
+<td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算）</td>
 </tr>
 <tr>
 <td><code>tools/</code> 三道 CI 门禁</td>
@@ -720,8 +721,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 831 / 工具 112 / 性能 20 / 分发 113 断言</strong>
-（前端 831 = <code>md-tokens</code> 30 + <code>md-render</code> 685 + 外壳 TS 116 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 120 / 前端 898 / 工具 112 / 性能 20 / 分发 113 断言</strong>
+（前端 898 = <code>md-tokens</code> 30 + <code>md-render</code> 716 + 外壳 TS 152 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起）。</p>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
@@ -845,8 +846,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><strong>10MB 文档滚动 ≥ 55fps</strong>（M2 的验收）</td>
-<td>需真机/浏览器 —— 帧率只能真机量；纯数据侧的判据（补偿 / 窗口 / 索引）已在 T6a 全部断言</td>
-<td>接完 T6b 后在真机开 devtools 量长任务与掉帧；<code>requestAnimationFrame</code> 间隔的 p95 才是判据，不看平均帧率</td>
+<td>需真机/浏览器 —— 帧率只能真机量</td>
+<td><strong>接线（T6b）已完成，随时可量</strong>：在真机开 devtools 量长任务与掉帧；<code>requestAnimationFrame</code> 间隔的 p95 才是判据，不看平均帧率</td>
 </tr>
 <tr>
 <td>Windows 代码签名</td>
@@ -1780,7 +1781,7 @@ markdown-it 的 <code>code</code> 规则判据逐字相同、且排在 <code>mat
 </tr>
 <tr>
 <td><code>reading/DocumentBody.tsx</code></td>
-<td>组件那侧只剩生命周期：挂载调 <code>mountDocument</code>、卸载把交回的手柄逐个 <code>destroy()</code></td>
+<td>组件那侧只剩生命周期：挂载调 <code>mountDocument</code>、卸载把交回的手柄逐个 <code>destroy()</code> —— ⚠️ <strong>T6b 起改走 <code>mountVirtualDocument</code></strong>（见 §3 T6）</td>
 </tr>
 <tr>
 <td><code>reading/math.test.ts</code></td>
@@ -1788,6 +1789,14 @@ markdown-it 的 <code>code</code> 规则判据逐字相同、且排在 <code>mat
 </tr>
 </tbody>
 </table></div>
+<blockquote class="quote"><p><strong>T4d 之后的两处变化（以 §3 T6b 为准）</strong></p>
+<p>① <code>DocumentBody.tsx</code> 已改走 <code>mountVirtualDocument</code>：只挂视口附近那几块，上下用占位块补足总高；
+<code>registry.mount()</code> 的调用点随之从&quot;一次全挂&quot;移到了控制器的 <code>attachBlocks</code>（筛选判据仍是
+<code>mount !== undefined</code>，没有变）。
+② <code>mountDocument</code> / <code>mountBlocks</code> 现在<strong>只有测试在用</strong> —— <code>math.test.ts</code> / <code>lightbox.test.ts</code>
+拿它当&quot;建树 + 挂块一步到位&quot;的地基。这是一条<strong>已知收口项</strong>：要么把它降级成内部辅助、要么让
+那两个套件改走新入口；<strong>不能长期留一条&quot;只有测试走的路&quot;假装是生产路径</strong>。</p>
+</blockquote>
 <p><strong><code>katex</code> 从 devDependency 提成应用层的运行时依赖</strong> —— 依赖方向是单向的：<strong>谁决定用哪个
 TeX 引擎，谁装它</strong>。<code>md-render</code> 里 <code>KatexLike</code> 是结构类型、包里没有 <code>import 'katex'</code>，
 它装 KaTeX 只为了&quot;喂真库才发现上游行为变了&quot;。</p>
@@ -2121,7 +2130,7 @@ codesign 的参数里&quot;。突变 M409 正是这一条，也是本批最该�
 来验；新脚本按该约束写（无未引用变量、无未加引号的展开）</li>
 </ul>
 <p><strong>T5 待做</strong> —— 无。</p>
-<h3 id="t6-m2-a-块级虚拟化-t6a-纯数据核心-完成t6b-挂载接线待做" class="h-3"><a class="anchor" href="#t6-m2-a-块级虚拟化-t6a-纯数据核心-完成t6b-挂载接线待做" aria-label="本节链接">#</a>T6 · M2-a 块级虚拟化 🟡 T6a 纯数据核心 ✅ 完成，T6b 挂载接线待做</h3>
+<h3 id="t6-m2-a-块级虚拟化-t6a-纯数据核心-t6b-视口挂载接线-已完成仅-55fps-真机验收待做" class="h-3"><a class="anchor" href="#t6-m2-a-块级虚拟化-t6a-纯数据核心-t6b-视口挂载接线-已完成仅-55fps-真机验收待做" aria-label="本节链接">#</a>T6 · M2-a 块级虚拟化 🟢 T6a 纯数据核心 + T6b 视口挂载接线 已完成（仅 55fps 真机验收待做）</h3>
 <p>Fenwick 高度索引（<strong>纯数据，可单测</strong>）→ 视口挂载 → 实测高度回填 O(log n)。
 <strong>验收</strong>：10MB 文档滚动 ≥ 55fps（真机项）；滚动位置在高度回填后不跳。</p>
 <p><strong>为什么先做&quot;纯数据核心&quot;（T6a）</strong>：两条验收里只有一条能自动化 —— &quot;滚动 ≥55fps&quot; 必须真机
@@ -2188,18 +2197,89 @@ viewport 20）；<code>packages/md-render</code> 的 test glob 与 <code>index.t
 <li><strong>一个多出来的 <code>+1</code> 让上界断言失去牙</strong>：预算上界原写成&quot;真实可见块数 + 1&quot;，那个 <code>1</code> 恰好给
 &quot;<code>anchorEnd</code> 多算一块&quot;留了豁免。改成按<strong>实现语义</strong>算（<code>naiveWindowSpan</code>）之后豁免才消失。</li>
 </ul>
-<p><strong>T6 验收（T6a 部分）</strong></p>
+<p><strong>T6a 验收</strong></p>
 <ul>
-<li><code>node --test src/virtual/*.test.ts</code> → <strong>78 全绿</strong>；<code>pnpm --filter @markdownbuddy/md-render check</code> 干净</li>
-<li><code>packages/md-render</code> 全量 <strong>685</strong> 全绿（本批把 607 抬到 685）</li>
+<li><code>node --test src/virtual/*.test.ts</code> 当时 → <strong>78 全绿</strong>；<code>pnpm --filter @markdownbuddy/md-render check</code> 干净</li>
 <li>新增文件 8 个（4 源 + 4 测试）；<code>index.ts</code> 补 <code>virtual/</code> 一节与依赖图</li>
-<li>⚠️ <strong>&quot;10MB 文档滚动 ≥ 55fps&quot; 本机量不了</strong> —— 需要真机/浏览器（§2.3 的解除条件）。
-本批<strong>不声称</strong>这条已通过。</li>
 </ul>
-<p><strong>T6b 待做（接线，未做）</strong> —— 视口挂载（<code>IntersectionObserver</code> 优先级）· spacer 的 DOM 渲染 ·
-滚动驱动挂载 · 把 <code>applyMeasurement</code> 接进 <code>DocumentBody.tsx</code> / <code>blocks.ts</code>。
-⚠️ 接线之后<strong>突变脚本必须把应用层套件一起跑</strong>：到那时&quot;只有下游才抓得到&quot;的突变
-（回填没接进 DOM、滚动位置没读回来）不跑下游就会被误报成等价或逃逸。</p>
+<h4 id="t6b-视口挂载接线-完成2026-09-15" class="h-4"><a class="anchor" href="#t6b-视口挂载接线-完成2026-09-15" aria-label="本节链接">#</a>T6b · 视口挂载接线 ✅ 完成（2026-09-15）</h4>
+<p>接线刻意分成两层：<strong>判据全部留在 <code>md-render</code> 里</strong>，应用层只做&quot;量、写、挂&quot;。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>它做什么</th>
+<th>最容易写错的那一条</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>virtual/plan.ts</code>（新）</td>
+<td>从&quot;上一帧挂着的区间&quot;与&quot;这一帧的窗口&quot;算<strong>最小</strong>拆装动作</td>
+<td>重叠区<strong>既不许在 <code>remove</code> 也不许在 <code>add</code></strong> —— 全拆全挂会丢 DOM 状态（解码 / 监听 / 滚动位置），虚拟化也就白做了</td>
+</tr>
+<tr>
+<td><code>virtual/viewport.ts</code>（改）</td>
+<td>抽出 <code>spacerHeights()</code> 作占位高的<strong>唯一真源</strong></td>
+<td><code>computeViewport</code> 返回的 spacer 是<strong>快照</strong>：回填改了 <code>total()</code> 之后就过期，DOM 层必须回填后<strong>重取</strong>（抽之前 <code>planMount</code> 还把这份过期数据透传出去过）</td>
+</tr>
+<tr>
+<td><code>reading/virtual.ts</code>（新）</td>
+<td>应用层控制器：算窗口 → 拆 / 挂 → 测量 → 用<strong>新</strong>模型重算窗口与占位 → 写 spacer</td>
+<td><code>elements</code> 映射必须每帧<strong>从 DOM 回读</strong>（<code>registry.mount()</code> 会换元素：图片块 <code>&lt;p&gt;</code> → <code>&lt;figure&gt;</code>，存旧引用 = 内容重复 / 泄漏，都不报错）；<code>scrolledTo === null</code> 时<strong>一个字节都不写</strong> <code>scrollTop</code>（写相等的值会打断惯性滚动）</td>
+</tr>
+<tr>
+<td><code>reading/DocumentBody.tsx</code>（改）</td>
+<td>滚动驱动 <code>sync</code>、把补偿写回容器、宽度与字号变化走 <code>refit</code>、外链拦截照旧</td>
+<td>组件里<strong>一行判据都不许再算</strong> —— 写第二份的代价不是&quot;多几行&quot;，而是&quot;生产里跑着一份没人测过的实现&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>虚拟化连带改掉的三个前提</strong>（都是&quot;不报错、只是行为不对&quot;，所以逐条写在明处）：</p>
+<ol>
+<li><strong><code>getElementById</code> 不再找得到每一个标题</strong> —— 窗口外的标题根本不在 DOM 里，点目录<strong>静默</strong>没反应。
+补了一条路：控制器按渲染树认锚点（<code>anchorTop</code>），<code>scroll.ts</code> 先走原生 <code>scrollIntoView</code>
+（它最准，还算上 <code>scroll-margin-top</code>），查不到才交给注册的定位器 —— 后者把容器滚到模型算出的
+位置、<strong>同步</strong>驱动一次（目标块由此进窗口）、再交给浏览器做精确对齐。</li>
+<li><strong>标题位置不能再靠量 DOM</strong> —— 量到的只会是当前窗口里那几个，<code>offsets</code> 随滚动越变越短，
+&quot;当前章节&quot;于是静默跳错。改成读高度模型：模型坐标<strong>才是</strong>这套虚拟化的坐标系
+（占位高按它写、补偿按它算），两者只差正文内容原点那一段（<code>contentOrigin</code>，用矩形差值量，
+不写死 <code>.app-prose</code> 的内边距）。</li>
+<li><strong><code>scrollHeight</code> 在第一次驱动之前不是真值</strong> —— 正文里一个块都没有、占位高还是 0。
+所以&quot;恢复上次阅读位置&quot;那一步必须排在首次驱动之后（effect 顺序即依赖）。</li>
+</ol>
+<p><strong>T6b 产出</strong>：新增 <code>virtual/plan.ts</code> + <code>reading/virtual.ts</code> 两个源文件；测试新增
+<code>plan.test.ts</code>（25）· <code>spacerHeights</code> 守恒式（viewport 20 → 26）· <code>reading/virtual.test.ts</code>（30）·
+<code>reading/scroll.test.ts</code>（4 → 10，含锚点定位与坐标换算）。
+<code>src/virtual/*.test.ts</code> 因此从 78 涨到 <strong>109</strong>。</p>
+<p><strong>T6b 突变验证</strong>：整套（M501–M583，含 T6b 的 15 条新条目）
+<strong>83 处 → 捕获 75 / 等价 8 / 逃逸 0 / 锚点失效 0 / 套件损坏 0</strong>。
+脚本按上一批留的告示改了：<strong>两个套件一起跑</strong>（<code>md-render/virtual</code> 109 条 + <code>apps/desktop</code> 152 条），
+基线自检连<strong>两个包</strong>的 <code>tsc</code> 一起跑。三件值得记的事：</p>
+<ul>
+<li><strong>一条真逃逸，是用例的错</strong>：把 <code>attachBlocks</code> 的插入顺序从&quot;从右往左&quot;改成&quot;从前往后&quot;，第一版用例
+<strong>没抓住</strong> —— 因为回滚幅度太大（scrollTop 2000 → 600），新旧窗口 [40,48) 与 [12,20) <strong>互不相邻</strong>，
+旧块全被拆掉、两端各自升序，两种写法产出同一个 DOM。把回滚压到&quot;必须留下几块&quot;（4 块）之后才咬住。
+→ 结论写进了用例注释：<strong>判据要落在&quot;新旧窗口相邻&quot;那一格</strong>。</li>
+<li><strong>两条锚点失效（M561 / M566）</strong>：抽出 <code>spacerHeights</code> 之后，旧锚点文本（<code>topSpacer: model.offsetOf(start),</code>）
+在源码里已经不存在。这正是锚点纪律的价值 —— 重构会让锚点<strong>静默打偏</strong>，而打偏的突变既不算捕获
+也不算逃逸，必须当场修，否则报告上&quot;逃逸 0&quot;是假的。</li>
+<li><strong>突变的措辞也是判据</strong>：M541 的说明原写着&quot;等价&quot;，实际单删那一处就会被抓到（同款守卫在两处，
+<strong>两处一起删</strong>才是 M568）。说明与判定不一致就是撒谎，已改。</li>
+</ul>
+<p><strong>已知盲区（写出来，不藏着）</strong>：<code>DocumentBody.tsx</code> 是 React 组件，这套测试跑不了它（没有 jsdom），
+所以它的突变<strong>一条都没收</strong>。缓解办法不是&quot;以后补&quot;，而是<strong>把判据全推出去</strong>：组件的 effect 里只剩
+&quot;量、写、挂&quot;，凡是能判对错的都进了 <code>virtual.ts</code> / <code>scroll.ts</code>（两者的突变都在清单里）；
+坐标换算那条也为此从组件里搬到了 <code>scroll.ts</code> 的 <code>contentOrigin</code>。</p>
+<p><strong>T6 验收（T6b 部分）</strong></p>
+<ul>
+<li><code>node --test src/virtual/*.test.ts</code> → <strong>109 全绿</strong>；应用层 <code>node --test src/**/*.test.ts</code> → <strong>152 全绿</strong></li>
+<li><code>pnpm test</code> <strong>898</strong>（<code>md-tokens</code> 30 + <code>md-render</code> 716 + 外壳 152）全绿；<code>pnpm check</code> 三包 <code>tsc</code> 干净</li>
+<li>其余门禁同批全绿：<code>pnpm test:tools</code> · <code>pnpm test:perf</code>（20）· <code>pnpm tokens</code>（44 项规范 + 产物无差异）
+· <code>pnpm licenses:js</code> · <code>cargo test --workspace</code>（120）· <code>sh packaging/tests/*.test.sh</code>（113）</li>
+<li>⚠️ <strong>&quot;10MB 文档滚动 ≥ 55fps&quot; 仍然没量</strong> —— 需要真机/浏览器（§2.3 的解除条件）。
+接线已完成，这条<strong>随时可量</strong>；本批<strong>不声称</strong>它通过。</li>
+</ul>
 <h3 id="t7-m2-b-worker-池" class="h-3"><a class="anchor" href="#t7-m2-b-worker-池" aria-label="本节链接">#</a>T7 · M2-b Worker 池</h3>
 <p>池 + 超时熔断 + <strong>崩溃 100% 降级回主线程</strong>（红线：不许有&quot;Worker 挂了就白屏&quot;的路径）。
 <strong>验收</strong>：主动 kill Worker 后应用仍可正常阅读。</p>
