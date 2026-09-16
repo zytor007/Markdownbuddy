@@ -25,18 +25,26 @@ import {
   type FakeElement,
 } from '../fake-dom.ts';
 import { element, flattenText, text, type ElementNode } from '../node.ts';
+import { type GraphTheme } from './cache-key.ts';
+import { createGraphResultCache, type GraphResultCache } from './cache.ts';
 import {
   createGraphMounter,
   GRAPH_ID_PREFIX,
   GRAPH_NOTE_ATTR,
+  GRAPH_OPEN_ATTR,
+  GRAPH_OPEN_VIEWER,
   GRAPH_STATE_ATTR,
   GRAPH_STATE_DEGRADED,
   GRAPH_STATE_RENDERED,
   type GraphRenderOutcome,
+  type GraphRenderSource,
   type GraphSvgParser,
   type GraphTranslator,
+  type GraphViewerEntry,
+  type GraphViewerRequest,
 } from './paint.ts';
 import { readGraphBlock } from './plan.ts';
+import { GRAPH_VIEWER_ACTION_ATTR } from './viewer.ts';
 
 const SOURCE = 'graph TD\n  A[开始] --> B{判断}\n  B -->|是| C[结束]\n';
 const GOOD_SVG = '<svg viewBox="0 0 10 10"><g class="node"/></svg>';
@@ -321,4 +329,293 @@ test('元素没有父节点时当场抛（换标签的前提）', () => {
     () => mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node } }),
     /没有父节点/,
   );
+});
+
+// ---------------------------------------------------------------------------
+// 结果缓存 · 主题重渲染 · Viewer 入口 · 高度上报
+//
+// 这四件是 T8c 尾巴接进来的，各自的坏法都是静默的：
+//
+// * 缓存不生效 ⇒ 只是慢（没人看得出来），但**缓存串台**（键少一维）会让两块图
+//   显示同一张 —— 界面上完全正常；
+// * 主题变了不重渲染 ⇒ 换主题后图还是旧配色（mermaid 把颜色内联在 SVG 里）；
+// * Viewer 入口把**节点**传出去 ⇒ 正文那块图当场空掉，关掉 Viewer 也回不来；
+// * 换标签不报高度 ⇒ 模型里这一块下面所有块的坐标全是旧的，滚过去一片空白。
+// ---------------------------------------------------------------------------
+
+/** 一条可复用的挂载夹具：能连续挂多块、能拿到引擎调用记录与高度上报次数。 */
+function harness(
+  outcomes: readonly GraphRenderOutcome[],
+  options: {
+    readonly cache?: GraphResultCache;
+    readonly theme?: () => GraphTheme;
+    readonly registerRedraw?: (redraw: () => void) => () => void;
+    readonly openViewer?: GraphViewerEntry;
+    /** 适配器上挂不挂版本号（不挂 = 不该走缓存）。 */
+    readonly withVersion?: boolean;
+    readonly source?: string;
+  } = {},
+) {
+  const fake = createFakeDom();
+  const base = sourceOf(...outcomes);
+  const render: GraphRenderSource =
+    options.withVersion === false ? base.render : Object.assign(base.render, { version: '12.0.0' });
+
+  const mount = createGraphMounter({
+    render,
+    parseSvg,
+    translate,
+    ...(options.cache === undefined ? {} : { cache: options.cache }),
+    ...(options.theme === undefined ? {} : { theme: options.theme }),
+    ...(options.registerRedraw === undefined ? {} : { registerRedraw: options.registerRedraw }),
+    ...(options.openViewer === undefined ? {} : { openViewer: options.openViewer }),
+  });
+
+  let heightChanges = 0;
+  const handles: { destroy(): void }[] = [];
+
+  return {
+    fake,
+    calls: base.calls,
+    /** 已挂上的块（换标签**之后**的元素）。 */
+    mounted: [] as FakeElement[],
+    heightChanges: () => heightChanges,
+    handle: (index = 0): { destroy(): void } => {
+      const found = handles[index];
+      assert.ok(found !== undefined, `第 ${String(index)} 块还没挂上`);
+      return found;
+    },
+    /** 挂一块，返回换标签之后那个元素。 */
+    async add(id: string, rect: { readonly width: number; readonly height: number }): Promise<FakeElement> {
+      const node = graphNode(ENGINE, options.source ?? SOURCE);
+      const [pre] = mountAll([node], fake.document);
+      assert.ok(pre !== undefined && pre.kind === 'element', '夹具没造出元素');
+      const element = pre as unknown as FakeElement;
+      bodyOf(fake).append(element);
+      // 缓存键的宽高是**挂载那一刻**量的，所以矩形要在 mount 之前注入。
+      fake.setRect(element, rect);
+
+      handles.push(
+        mount(element as unknown as HTMLElement, {
+          block: { id, index: 0, node },
+          onHeightChange: () => {
+            heightChanges += 1;
+          },
+        }),
+      );
+      await settle();
+
+      const children = bodyOf(fake).children;
+      const current = children[children.length - 1];
+      assert.ok(current !== undefined && current.kind === 'element', '文档里没有元素');
+      const figure = current as FakeElement;
+      this.mounted.push(figure);
+      return figure;
+    },
+  };
+}
+
+/** 在 figure 里找"放大查看"按钮。 */
+function openButtonOf(figure: FakeElement): FakeElement | undefined {
+  return figure.children.find(
+    (child): child is FakeElement =>
+      child.kind === 'element' && child.attrs[GRAPH_OPEN_ATTR] === GRAPH_OPEN_VIEWER,
+  );
+}
+
+const RECT = { width: 800, height: 360 };
+
+test('【05-T8 验收】结果缓存命中：同键两次 → 引擎只被调一次', async () => {
+  const cache = createGraphResultCache(8);
+  const rig = harness([ok()], { cache, theme: () => 'light' });
+
+  const first = await rig.add('b0', RECT);
+  const second = await rig.add('b1', RECT);
+
+  assert.equal(rig.calls.length, 1, '同键第二次又渲染了一遍 —— 缓存没生效');
+  assert.equal(cache.hits, 1);
+  assert.equal(cache.size, 1);
+  // 反向断言：命中的那一块**真的画出来了**，不是"跳过渲染于是留了个空块"。
+  assert.equal(second.attrs[GRAPH_STATE_ATTR], GRAPH_STATE_RENDERED, '缓存命中却是个降级块');
+  assert.equal(second.children.length, first.children.length, '缓存命中的块与真渲染的块形状不同');
+});
+
+test('换主题 → 键变了 → 必须重渲染（不是命中）', async () => {
+  const cache = createGraphResultCache(8);
+  let theme: GraphTheme = 'light';
+  const rig = harness([ok(), ok()], { cache, theme: () => theme });
+
+  await rig.add('b0', RECT);
+  theme = 'dark';
+  const second = await rig.add('b1', RECT);
+
+  assert.equal(rig.calls.length, 2, '换主题后复用了旧配色那张图 —— 这就是"换主题后图还是旧颜色"');
+  assert.equal(second.attrs[GRAPH_STATE_ATTR], GRAPH_STATE_RENDERED);
+});
+
+test('换宽高 → 键变了 → 必须重渲染', async () => {
+  const cache = createGraphResultCache(8);
+  const rig = harness([ok(), ok()], { cache, theme: () => 'light' });
+
+  await rig.add('b0', RECT);
+  await rig.add('b1', { width: 500, height: 360 });
+
+  assert.equal(rig.calls.length, 2, '不同宽度复用了同一张图 —— 排版会错位');
+});
+
+test('只注入 `cache` 没注入 `theme` → **不**缓存（键少一维就不用缓存）', async () => {
+  const cache = createGraphResultCache(8);
+  const rig = harness([ok(), ok()], { cache });
+
+  await rig.add('b0', RECT);
+  await rig.add('b1', RECT);
+
+  assert.equal(rig.calls.length, 2, '缺主题维还走了缓存 —— 换主题后必然还是旧配色');
+  assert.equal(cache.size, 0);
+});
+
+test('适配器上没挂版本号 → **不**缓存', async () => {
+  const cache = createGraphResultCache(8);
+  const rig = harness([ok(), ok()], { cache, theme: () => 'light', withVersion: false });
+
+  await rig.add('b0', RECT);
+  await rig.add('b1', RECT);
+
+  assert.equal(rig.calls.length, 2, '缺版本维还走了缓存 —— 升级引擎后用户看到的还是旧图');
+  assert.equal(cache.size, 0);
+});
+
+test('降级**不**写缓存（它反映的是"此刻的失败"，不是可复用的内容）', async () => {
+  const cache = createGraphResultCache(8);
+  const rig = harness([fail('engine-threw')], { cache, theme: () => 'light' });
+
+  const figure = await rig.add('b0', RECT);
+
+  assert.equal(figure.attrs[GRAPH_STATE_ATTR], GRAPH_STATE_DEGRADED, '夹具没造出降级');
+  assert.equal(cache.size, 0, '降级被缓存了 —— 下一次会直接画出上一次的失败');
+});
+
+test('重画登记：调一次 → 重新渲染并**换掉** DOM 里那一块', async () => {
+  const redraws: (() => void)[] = [];
+  const cache = createGraphResultCache(8);
+  const rig = harness([ok(GOOD_SVG), ok('<svg viewBox="0 0 99 99"><g class="node"/></svg>')], {
+    cache,
+    theme: () => 'light',
+    registerRedraw: (redraw) => {
+      redraws.push(redraw);
+      return () => undefined;
+    },
+  });
+
+  await rig.add('b0', RECT);
+  assert.equal(redraws.length, 1, '没登记重画 —— 主题变更时这块图永远不会重画');
+
+  // 应用层换主题时会**先清缓存**再重画（旧条目按旧主题的键存的，永远命中不了）。
+  cache.clear();
+  const trigger = redraws[0];
+  assert.notEqual(trigger, undefined);
+  (trigger as () => void)();
+  await settle();
+
+  assert.equal(rig.calls.length, 2, '重画没有真的重新渲染');
+  const after = rig.mounted[rig.mounted.length - 1];
+  assert.notEqual(after, undefined);
+  assert.equal(after?.attrs[GRAPH_STATE_ATTR], GRAPH_STATE_RENDERED);
+});
+
+test('`destroy` 之后重画不再改 DOM（登记被注销了）', async () => {
+  let unregistered = 0;
+  const rig = harness([ok(), ok()], {
+    theme: () => 'light',
+    cache: createGraphResultCache(8),
+    registerRedraw: () => () => {
+      unregistered += 1;
+    },
+  });
+
+  const figure = await rig.add('b0', RECT);
+  rig.handle(0).destroy();
+
+  assert.equal(unregistered, 1, 'destroy 没注销重画 —— 迟到的重画会改一个已经作废的元素');
+  assert.equal(figure.attrs[GRAPH_STATE_ATTR], GRAPH_STATE_RENDERED);
+});
+
+test('注入了 `openViewer` → figure 里多一个"放大查看"按钮，文字来自注入', async () => {
+  const requests: GraphViewerRequest[] = [];
+  const rig = harness([ok()], {
+    openViewer: { label: '放大查看', open: (request) => requests.push(request) },
+  });
+
+  const figure = await rig.add('b0', RECT);
+  const button = openButtonOf(figure);
+
+  assert.notEqual(button, undefined, '没出按钮');
+  assert.equal(button?.tag, 'button');
+  assert.equal(button?.attrs['type'], 'button', '默认 type=submit，落进 form 里会提交并刷新页面');
+  assert.equal(button?.attrs['aria-label'], '放大查看');
+  assert.equal(button?.attrs[GRAPH_VIEWER_ACTION_ATTR], undefined, '正文的入口不该用遮罩里那套动作属性');
+});
+
+test('没注入 `openViewer` → **一个按钮都不建**（反向断言）', async () => {
+  const rig = harness([ok()]);
+  const figure = await rig.add('b0', RECT);
+
+  assert.equal(openButtonOf(figure), undefined);
+  assert.equal(figure.children.length, 1, 'figure 里只该有那个 SVG');
+});
+
+test('点按钮交出去的是**字符串**，且正文那块 SVG **还在**', async () => {
+  const requests: GraphViewerRequest[] = [];
+  const rig = harness([ok()], {
+    openViewer: { label: '放大查看', open: (request) => requests.push(request) },
+  });
+
+  const figure = await rig.add('b0', RECT);
+  const button = openButtonOf(figure);
+  assert.notEqual(button, undefined);
+  rig.fake.click(button as FakeElement);
+
+  assert.equal(requests.length, 1, '按钮点了没反应');
+  // ⚠️ 这一条是本批最容易踩的坑：交出去节点的话，Viewer 把它 `append` 进自己的遮罩
+  // 会**从正文移走** —— 正文那块图当场空掉，关掉 Viewer 也回不来，且不报错。
+  assert.equal(requests[0]?.svg, GOOD_SVG, '交出去的不是原始字符串');
+  assert.equal(typeof requests[0]?.svg, 'string');
+  assert.equal(figure.children.length, 2, '正文里的 SVG 不见了 —— 交出去的必须是字符串，不是节点');
+  assert.equal(figure.children[0]?.kind, 'element', '第一个子节点应当是 SVG');
+});
+
+test('交给 Viewer 的固有尺寸是从 `viewBox` 读出来的（不是量 DOM）', async () => {
+  const requests: GraphViewerRequest[] = [];
+  const rig = harness([ok('<svg viewBox="0 0 220 140"><g class="node"/></svg>')], {
+    openViewer: { label: '放大查看', open: (request) => requests.push(request) },
+  });
+
+  const figure = await rig.add('b0', RECT);
+  rig.fake.click(openButtonOf(figure) as FakeElement);
+
+  assert.deepEqual(requests[0]?.content, { width: 220, height: 140 });
+});
+
+test('读不出 `viewBox` → 尺寸给 0×0（Viewer 据此退回 100% 居中）', async () => {
+  const requests: GraphViewerRequest[] = [];
+  const rig = harness([ok('<svg><g class="node"/></svg>')], {
+    openViewer: { label: '放大查看', open: (request) => requests.push(request) },
+  });
+
+  const figure = await rig.add('b0', RECT);
+  rig.fake.click(openButtonOf(figure) as FakeElement);
+
+  assert.deepEqual(requests[0]?.content, { width: 0, height: 0 });
+});
+
+test('换标签之后**报高度**（成功与降级两条路都要报）', async () => {
+  // 骨架 `<pre>` 与真产物 `<figure>` 的高度几乎不会相同。不报的话，模型里
+  // 这一块下面所有块的坐标全是旧的 —— 滚过去露出一片空白，且不报错。
+  const okRig = harness([ok()]);
+  await okRig.add('b0', RECT);
+  assert.equal(okRig.heightChanges(), 1, '成功那条路没报高度');
+
+  const failRig = harness([fail('engine-threw')]);
+  await failRig.add('b0', RECT);
+  assert.equal(failRig.heightChanges(), 1, '降级那条路没报高度（小字会多占一行）');
 });

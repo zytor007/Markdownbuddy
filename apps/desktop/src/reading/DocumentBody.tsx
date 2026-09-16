@@ -43,7 +43,9 @@ import {
   scrollToHeading,
   setHeadingLocator,
 } from './scroll.ts';
-import { mountVirtualDocument, type VirtualDocument } from './virtual.ts';
+import { watchGraphTheme } from './graph.ts';
+import { createProximityWatcher } from './proximity.ts';
+import { mountVirtualDocument, type VirtualDocument, type VirtualDocumentOptions } from './virtual.ts';
 
 /** 判定"当前章节"时，从容器顶部往下算的偏移量上限。 */
 const ACTIVE_LINE_MAX_PX = 120;
@@ -101,10 +103,16 @@ export function DocumentBody({
     }
 
     // 建树（行内公式在建树时同步渲染）与挂重块（块级公式走 `registry.mount()`）
-    // 都在这里，只是**只挂窗口那几块**：上下用占位块补足总高。窗口内部的重组件
-    // 还要不要渲染、什么时候渲染，由各自的 `IntersectionObserver` 决定 ——
-    // 那是另一层（"要不要现在渲染"），与窗口边界（"在不在 DOM 里"）不混。
-    const controller = mountVirtualDocument(host, nodes);
+    // 都在这里，只是**只挂窗口那几块**：上下用占位块补足总高。
+    //
+    // 窗口内部的重组件还要不要渲染、什么时候渲染，由 `createProximityWatcher`
+    // 决定（"要不要现在渲染"），与窗口边界（"在不在 DOM 里"）不混 ——
+    // 观察器以**滚动容器**为根：`rootMargin` 是相对它算的，而正文容器有自己的
+    // 内边距与滚动位置，拿浏览器窗口当根会让"提前 200px"变成另一件事。
+    // 环境里没有 `IntersectionObserver` 时它交回 `null`，那一路退回"进窗口就挂"。
+    const proximity = createProximityWatcher(root);
+    const virtual: VirtualDocumentOptions = proximity === null ? {} : { proximity };
+    const controller = mountVirtualDocument(host, nodes, host.ownerDocument, {}, virtual);
     controllerRef.current = controller;
 
     // 窗口外的标题不在 DOM 里，`getElementById` 找不到它 —— 点大纲会**静默**
@@ -242,6 +250,21 @@ export function DocumentBody({
       report();
     };
 
+    const html = article.ownerDocument.documentElement;
+
+    // ── 主题：把**真值**推给图块运行时 ──────────────────────────────────
+    //
+    // 图块的颜色是引擎**内联**画在 SVG 里的，换 CSS 对已经画出来的那张图毫无作用
+    // （§4.5 点名"这一条极易踩坑"）。所以主题一变就得重画，而"变了"必须有人通知：
+    // `watchGraphTheme` 盯两个来源 —— `<html data-mb-theme>` 的属性变化（用户显式
+    // 选了亮 / 暗）与系统配色（**跟随系统**时它才是真值，而那是默认档位）。
+    // 少了后者，用户把系统切成暗色，界面跟着变了（令牌层是纯 CSS），只有图还是浅色。
+    //
+    // ⚠️ 这一句必须排在下面 `drive()` **之前**：第一帧就会挂上块，而块在挂载那一刻
+    // 就把主题写进了缓存键 —— 顺序反了的话，首屏那几张图是浅色的，切一下主题才恢复。
+    // `watchGraphTheme` 顺带把当前真值推一次（运行时的初值是中性的 `light`）。
+    const stopTheme = watchGraphTheme(html);
+
     measure();
     // 首帧同步做一次：正文里此刻一个块都没有、占位高还是 0，`scrollHeight`
     // 也就不是真值 —— 下面恢复阅读位置那一步要用它。
@@ -278,7 +301,6 @@ export function DocumentBody({
     // `ResizeObserver` 收不到任何通知 —— 但实测高度**全部作废**。
     // 倍数写在 `<html>` 的内联样式上，所以盯那个属性；值真的变了才重排，
     // 免得别的主题类改动也触发一次 O(n) 的重排。
-    const html = article.ownerDocument.documentElement;
     let lastScale = docScale(html);
     const scaleObserver = new MutationObserver(() => {
       const scale = docScale(html);
@@ -299,6 +321,7 @@ export function DocumentBody({
       unsubscribeDrive();
       resizeObserver.disconnect();
       scaleObserver.disconnect();
+      stopTheme();
       if (frame !== 0) {
         cancelAnimationFrame(frame);
       }

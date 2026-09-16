@@ -1,5 +1,5 @@
 /**
- * 代码块装具 + 表格（T3c）的**样式契约**。
+ * 代码块装具 / 表格（T3c）/ 图块与 Viewer（T8c）的**样式契约**。
  *
  * ## 为什么这几条值得单独写用例
  *
@@ -13,9 +13,10 @@
  *    那部分内容就再也拿不回来了。
  * 3. **`code` 的盒子形态**：`max-height` / `overflow` 对**行内**盒不生效 ——
  *    `code` 默认就是行内。少了 `display: block`，折叠态看起来就是"样式没写"。
- * 4. **属性名的两侧**：属性名是 `chrome.ts` / `table/paint.ts` 导出的常量（生产
- *    代码用它们建节点），CSS 按字面量选。谁把常量改了名，样式会**静默全部失效**
- *    —— 那块代码照样能跑，只是没有标签、没有按钮样式、没有折叠、没有 sticky。
+ * 4. **属性名的两侧**：属性名是 `chrome.ts` / `table/paint.ts` / `graph/paint.ts` /
+ *    `graph/viewer.ts` / `reading/virtual.ts` 导出的常量（生产代码用它们建节点），
+ *    CSS 按字面量选。谁把常量改了名，样式会**静默全部失效** —— 那块代码照样能跑，
+ *    只是没有标签、没有按钮样式、没有折叠、没有 sticky、图不居中。
  * 5. **sticky 表头的四件事缺一不可**（`position/top`、不透明底色、跟盒子的下边线、
  *    盖住正文的层叠）：任何一条少掉，症状都是"表头没粘住"或"表头滑起来缺一条线"，
  *    而它们**全都不报错**。
@@ -24,6 +25,11 @@
  *    spacer 与真实内容错位 —— 滚过去露白。
  * 7. **卡片降级必须有守卫**：无条件 `display: none` 掉表头，会把"没有表头的表"
  *    变成一堆没有名字的值（那种表降级不出卡片）。
+ * 8. **Viewer 的坐标约定**（`transform-origin: 0 0` 挂在**产物**上、舞台不许有
+ *    `transform` / `padding`）：这条耦合的另一半在 `graph/zoom.ts` 的纯数学里，
+ *    分叉的症状是"适应窗口越点越大""围绕光标缩放会偏"—— 而倍率读数全是对的。
+ * 9. **骨架高度不许写死在 CSS 里**：那个数只有 `estimateHeight` 知道，
+ *    硬编一个会与估算分叉，而分叉的表现是**滚动时跳**。
  *
  * ## 这里的做法：读 CSS 当文本
  *
@@ -51,11 +57,24 @@ import {
   COPY_FAILED,
   FOLD_COLLAPSED,
   FOLD_THRESHOLD,
+  GRAPH_NOTE_ATTR,
+  GRAPH_OPEN_ATTR,
+  GRAPH_STATE_ATTR,
+  GRAPH_STATE_DEGRADED,
+  GRAPH_STATE_RENDERED,
+  GRAPH_VIEWER_ACTION_ATTR,
+  GRAPH_VIEWER_ATTR,
+  GRAPH_VIEWER_BAR_ATTR,
+  GRAPH_VIEWER_OPEN,
+  GRAPH_VIEWER_REDUCED_MOTION_ATTR,
+  GRAPH_VIEWER_STAGE_ATTR,
   SORT_ASCENDING,
   SORT_DESCENDING,
   TABLE_LABEL_ATTR,
   TABLE_SORT_ATTR,
 } from '@markdownbuddy/md-render';
+
+import { SKELETON_ATTR } from '../reading/virtual.ts';
 
 /**
  * 读 `app.css` 的原文，并**去掉注释**。
@@ -285,4 +304,128 @@ test('表格样式的属性名与 table/paint.ts 导出的一致（改名不许�
   for (const state of [SORT_ASCENDING, SORT_DESCENDING]) {
     assert.ok(css.includes(`[${ARIA_SORT_ATTR}='${state}']`), `缺少 ${state} 态的样式`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// 图块 / 骨架 / 图形 Viewer（T8c 尾巴）
+// ---------------------------------------------------------------------------
+
+const STAGE_SELECTOR = `[${GRAPH_VIEWER_STAGE_ATTR}='true']`;
+const VIEWER_SELECTOR = `[${GRAPH_VIEWER_ATTR}='${GRAPH_VIEWER_OPEN}']`;
+/** 被变换的那个元素：Viewer 舞台里的**产物**。 */
+const VIEWER_ARTWORK = `${STAGE_SELECTOR} > svg`;
+
+test('图块样式的属性名与 graph/paint.ts 导出的一致（改名不许静默失效）', () => {
+  const css = readAppCss();
+
+  // 与代码块、表格那两条同一个立场。图块这条尤其安静：属性名改了之后，
+  // 图**照样显示**（它是 `<svg>`，浏览器不认属性也画得出来），只是不再居中、
+  // 降级时那一行小字也不再有颜色 —— 看起来像"样式没写完"。
+  for (const attr of [GRAPH_STATE_ATTR, GRAPH_NOTE_ATTR, GRAPH_OPEN_ATTR]) {
+    assert.ok(css.includes(`[${attr}`), `app.css 里没有任何规则选中 [${attr}]`);
+  }
+
+  // 两个状态是**属性值**，同样来自 `paint.ts`。`rendered` 那条是载荷性的：
+  // 居中的规则只许挂在它上面（见下一条用例）。
+  for (const state of [GRAPH_STATE_RENDERED, GRAPH_STATE_DEGRADED]) {
+    assert.ok(
+      css.includes(`[${GRAPH_STATE_ATTR}='${state}']`),
+      `缺少 ${state} 态的样式 —— 两个状态的外观是分开的`,
+    );
+  }
+});
+
+test('居中的规则只挂在 `rendered` 上（降级态的源码必须左对齐）', () => {
+  const css = readAppCss();
+
+  // 无条件给整个 `figure` 居中，会把降级态里的**源码块**（`pre > code`）也居中：
+  // 一行一段歪在中间，代码完全读不下去 —— 而它不报错，看起来像"排版没调好"。
+  //
+  // 这里不能用 `ruleBody`：那条路径要求"规则存在"，而本用例要防的恰好是
+  // "**任何**一条选中图块的规则都在居中"。所以按选择器扫一遍。
+  const centered = /([^{}]*\[data-block='graph'\][^{}]*)\{\s*[^}]*text-align:\s*center[^}]*\}/g;
+  const selectors = [...css.matchAll(centered)].map((match) => (match[1] ?? '').trim());
+
+  assert.equal(selectors.length, 1, `居中图块的规则应当只有一条，实得 ${selectors.length} 条`);
+  assert.ok(
+    (selectors[0] ?? '').includes(`[${GRAPH_STATE_ATTR}='${GRAPH_STATE_RENDERED}']`),
+    `唯一那条必须带 rendered 守卫，实得「${selectors[0] ?? ''}」`,
+  );
+});
+
+test('骨架样式的属性名与 reading/virtual.ts 导出的一致', () => {
+  // 骨架标记只在"被推迟挂载的重块"上出现，而且挂上之后会被**摘掉**。
+  // 属性名分叉的症状是"骨架看起来跟普通块一样"—— 而那正好也是
+  // "视口优先没生效"的样子，两件事混在一起没法分。
+  assert.ok(
+    readAppCss().includes(`[${SKELETON_ATTR}]`),
+    `app.css 里没有任何规则选中 [${SKELETON_ATTR}]`,
+  );
+});
+
+test('骨架高度不许写死在 CSS 里（那个数只有估算函数知道）', () => {
+  // ⚠️ 反向断言。骨架的高度是 `estimateHeight` 的产物，由 `virtual.ts` 写在行内
+  // `min-height` 上。CSS 在这里硬编一个（比如 `min-height: 360px`）会与估算**分叉**，
+  // 而分叉的表现正是 `docs/05` 点名的"滚动时跳"—— 不报错、只在滚动时看得出来。
+  const body = ruleBody(readAppCss(), `.app-prose [${SKELETON_ATTR}]`);
+  for (const name of ['height', 'min-height', 'max-height']) {
+    assert.equal(declared(body, name), null, `骨架的高度只许来自估算函数，CSS 里不许写 ${name}`);
+  }
+});
+
+test('Viewer 样式的属性名与 graph/viewer.ts 导出的一致', () => {
+  const css = readAppCss();
+
+  // 遮罩 / 舞台 / 控制条 / 动作按钮 / 减少动态效果，五个都是跨文件契约。
+  // 少了任何一个，Viewer 都还能打开 —— 只是不铺满、不居中、按钮没样式，
+  // 而"能打开"会让人以为它是好的。
+  for (const attr of [
+    GRAPH_VIEWER_ATTR,
+    GRAPH_VIEWER_STAGE_ATTR,
+    GRAPH_VIEWER_BAR_ATTR,
+    GRAPH_VIEWER_ACTION_ATTR,
+    GRAPH_VIEWER_REDUCED_MOTION_ATTR,
+  ]) {
+    assert.ok(css.includes(`[${attr}`), `app.css 里没有任何规则选中 [${attr}]`);
+  }
+
+  assert.ok(css.includes(VIEWER_SELECTOR), `遮罩的规则要按值选：${VIEWER_SELECTOR}`);
+});
+
+test('舞台不许有 transform，`transform-origin: 0 0` 必须挂在**产物**上', () => {
+  const css = readAppCss();
+
+  // ⚠️ 这一条钉的是 `graph/zoom.ts` 的**坐标约定**（那个文件里点名说
+  // "那条耦合落在 app.css，由一条跨文件门禁钉住"）：
+  //
+  // * `graphTransform` 给出 `translate(x, y) scale(s)`，而"内容在屏幕上的位置 =
+  //   容器原点 + (x, y)"只在 `transform-origin` 是左上角时成立。默认值 `50% 50%`
+  //   会让缩放中心跑到图中心 —— 锚点算法、拖拽手感、"适应窗口"全都错，
+  //   而控制条上显示的倍率仍然是对的。
+  // * 舞台**同时**是"量可见区尺寸"与"量手势原点"的对象，而
+  //   `getBoundingClientRect()` 返回的是**变换之后**的矩形。给舞台写 transform，
+  //   `scale(2)` 之后"容器"也变成 2 倍 ⇒ `fitGraphView` 拿放大后的容器再算比例 ⇒
+  //   每点一次"适应窗口"就再放大一档（正反馈，直到顶到 8× 上限）。
+  assert.equal(
+    declared(ruleBody(css, STAGE_SELECTOR), 'transform'),
+    null,
+    '舞台被变换了 —— 它同时是量容器尺寸的对象，两者必须分开',
+  );
+  assert.equal(
+    declared(ruleBody(css, VIEWER_ARTWORK), 'transform-origin'),
+    '0 0',
+    `transform-origin 必须钉在产物上（${VIEWER_ARTWORK}），且是左上角`,
+  );
+});
+
+test('舞台不许有 padding（它的矩形就是坐标原点）', () => {
+  // `graph/zoom.ts` 的坐标原点是"容器左上角"，而产物靠 `top: 0; left: 0` 钉在
+  // 舞台的 **padding 盒**原点、`getBoundingClientRect()` 给的却是舞台的**边框盒**
+  // 位置。舞台一旦有内边距，两者就差那一段 —— 缩放与拖拽整体偏一个固定量，
+  // 而没有任何报错。
+  assert.equal(
+    declared(ruleBody(readAppCss(), STAGE_SELECTOR), 'padding'),
+    null,
+    '舞台的内边距会让坐标原点与产物原点差一截',
+  );
 });

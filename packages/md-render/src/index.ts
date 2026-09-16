@@ -498,6 +498,8 @@ export {
   createGraphMounter,
   GRAPH_ID_PREFIX,
   GRAPH_NOTE_ATTR,
+  GRAPH_OPEN_ATTR,
+  GRAPH_OPEN_VIEWER,
   GRAPH_STATE_ATTR,
   GRAPH_STATE_DEGRADED,
   GRAPH_STATE_RENDERED,
@@ -510,7 +512,32 @@ export type {
   GraphSvgParser,
   GraphSvgSuccess,
   GraphTranslator,
+  GraphViewerEntry,
+  GraphViewerRequest,
 } from './graph/paint.ts';
+
+export { createGraphViewer } from './graph/viewer.ts';
+export {
+  GRAPH_ACTION_ACTUAL,
+  GRAPH_ACTION_CLOSE,
+  GRAPH_ACTION_FIT,
+  GRAPH_ACTION_ZOOM_IN,
+  GRAPH_ACTION_ZOOM_OUT,
+  GRAPH_VIEWER_ACTION_ATTR,
+  GRAPH_VIEWER_ATTR,
+  GRAPH_VIEWER_BAR_ATTR,
+  GRAPH_VIEWER_OPEN,
+  GRAPH_VIEWER_REDUCED_MOTION_ATTR,
+  GRAPH_VIEWER_STAGE_ATTR,
+  GRAPH_WHEEL_STEP,
+  GRAPH_ZOOM_STEP,
+} from './graph/viewer.ts';
+export type {
+  GraphViewer,
+  GraphViewerLabels,
+  GraphViewerOptions,
+  GraphViewerPayload,
+} from './graph/viewer.ts';
 
 export { GRAPH_BLOCK_ATTR, readGraphBlock } from './graph/plan.ts';
 export type { GraphBlock } from './graph/plan.ts';
@@ -520,6 +547,7 @@ export {
   clampGraphView,
   DEFAULT_GRAPH_SCALE,
   fitGraphView,
+  graphTransform,
   IDENTITY_GRAPH_VIEW,
   isFiniteGraphView,
   MAX_GRAPH_SCALE,
@@ -530,3 +558,8 @@ export {
   zoomGraphView,
 } from './graph/zoom.ts';
 export type { GraphSize, GraphView } from './graph/zoom.ts';
+
+export { createGraphResultCache, DEFAULT_GRAPH_CACHE_LIMIT } from './graph/cache.ts';
+export type { GraphResultCache } from './graph/cache.ts';
+
+export { readViewBox } from './graph/view-box.ts';

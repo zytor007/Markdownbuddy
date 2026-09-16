@@ -41,6 +41,36 @@
  * 正确定义。窗口最后一块没有下一块可比，退回它自己的 `height`：误差是**一块的
  * 外边距**，不累积。
  *
+ * ## "在 DOM 里"与"该不该现在叫引擎"是**两个**问题
+ *
+ * 这一层只管前者。窗口比视口大（上下各留一段 buffer），所以总有一批块在 DOM 里
+ * 但看不见 —— 而引擎（mermaid / KaTeX / 图片解码）启动一次很贵，用户却可能只是
+ * 飞快地滚过去。
+ *
+ * 后者交给注入的 `ProximityWatcher`（`proximity.ts`）：重块（`registry.isHeavy`）
+ * 进窗口时**只建节点**（那就是骨架，打上 `SKELETON_ATTR`），等它离视口不到 200px
+ * 再把 mounter 叫起来。两层的边界就一句话：**这一层决定"存不存在"，观察器决定
+ * "什么时候初始化"**。混在一起写的话，两边都会以为自己管了另一件事。
+ *
+ * ⚠️ "重不重"（`isHeavy`）与"有没有 mounter"是**两个判据，都要**：
+ * `chart` 是 `isHeavy` 却没有生产者（契约先落、渲染后到），拿 `isHeavy` 单独筛会
+ * 在合法文档上抛"还没有 mounter"这种看起来像 bug 的配置错误；而只筛 `mount`
+ * 则等于没做视口优先（每个有 mounter 的块都立刻挂）。
+ *
+ * ## 骨架必须**占住估算高度**
+ *
+ * 推迟挂载的那一块在 DOM 里是一份"半成品"（mermaid 块的源码、没画出来的公式），
+ * 它自然的高度远小于渲染之后。而 `measureWindow` 会把它当普通块**实测回填**进
+ * 高度模型 —— 于是模型按 86px 记、真产物挂上来是 360px。
+ *
+ * 回填发生在前、挂载发生在后，中间那一段里 `total()`（滚动条长度）与
+ * 后面所有块的坐标都是错的：**滚过去就是跳**，而没有任何报错。
+ *
+ * 所以推迟时按 `estimateHeight` 写一个 `minHeight`，挂上时摘掉。这与
+ * `docs/01` §4.4 的"用预估高度占位，不显示跳动的高度"是同一件事。
+ * 注意这里**不需要**新的估算分支：`estimateHeight` 本来就由插件提供，
+ * 新块型忘了写估算的症状（滚动时跳）与这一段是同一个 —— 见 `docs/05` 的提醒。
+ *
  * ## `sync` 不碰滚动容器
  *
  * 它**读不进** `scrollTop`、也**写不出** `scrollTop` —— 两个都是参数与返回值。
@@ -58,6 +88,7 @@ import {
   readAnchor,
   spacerHeights,
   splitBlocks,
+  type Block,
   type BlockHandle,
   type HeightModel,
   type LiveRange,
@@ -70,6 +101,7 @@ import {
 import { BLOCKS } from './blocks.ts';
 import { closeLightbox } from './lightbox.ts';
 import { MOUNT_OPTIONS } from './math.ts';
+import { type ProximityWatcher } from './proximity.ts';
 
 /** 上下占位块上的标记属性。样式挂在 `[data-spacer]` 上，不要按标签选。 */
 export const SPACER_ATTR = 'data-spacer';
@@ -77,6 +109,36 @@ export const SPACER_ATTR = 'data-spacer';
 export const SPACER_TOP = 'top';
 /** 下占位。 */
 export const SPACER_BOTTOM = 'bottom';
+
+/**
+ * "这一块还是骨架"的标记属性 —— 只有**被推迟挂载的重块**会带上它。
+ *
+ * 挂上之后**必须摘掉**：留着的话 CSS 会一直把已经渲染好的块按骨架画（比如调暗），
+ * 而"图渲染出来了但还是灰的"看起来像渲染失败。
+ *
+ * 值恒为 `'true'`：判据是"有没有这个属性"，不是它的取值。写成 `"false"` 再靠 CSS
+ * 挑取值，就多了一条"值写错了但属性还在"的静默路径。
+ */
+export const SKELETON_ATTR = 'data-mb-skeleton';
+
+/**
+ * 视口优先调度需要的注入（§4.2）。
+ *
+ * 与 `ViewportOptions` 分开是**必须**的：那个类型是 `md-render` 的纯数据判据
+ * （直接喂给 `computeViewport`），往里塞 DOM 侧的东西会让"判据零 DOM 依赖"
+ * 这条不变量当场破掉。
+ */
+export interface VirtualDocumentOptions {
+  /**
+   * 重块的"接近视口"观察器。省略 = 重块进窗口就立刻挂（T8 之前的行为）。
+   *
+   * 省略不是"功能关掉了"，而是**降级路径**：裸 Node 里没有 `IntersectionObserver`
+   * （`pnpm test` 就在那里跑），老 WebView 也可能没有 —— 那时候立刻挂是唯一
+   * 能用的行为，而不是错误。
+   */
+  readonly proximity?: ProximityWatcher;
+}
+
 
 /** 一次 `sync` 做了什么 —— 全部是纯数据，测试直接断言它。 */
 export interface SyncResult {
@@ -199,9 +261,11 @@ export function mountVirtualDocument(
   nodes: readonly RenderNode[],
   doc: Document = document,
   options: ViewportOptions = {},
+  virtual: VirtualDocumentOptions = {},
 ): VirtualDocument {
   const blocks = splitBlocks(nodes);
   const model = createHeightModel(blocks.map((block) => BLOCKS.estimateHeight(block)));
+  const proximity = virtual.proximity ?? null;
 
   /**
    * 标题锚点 → 块号。
@@ -247,6 +311,14 @@ export function mountVirtualDocument(
   const elements = new Map<number, ChildNode>();
   /** 有 mounter 的块的句柄。没有 mounter 的块（段落 / 列表…）不进这里。 */
   const handles = new Map<number, BlockHandle>();
+  /**
+   * **推迟挂载**的重块：下标 → 它当前那个元素。
+   *
+   * 它同时是"这一块还是骨架"的唯一判据（值相等才算数，见 `attachBlocks` 里那段）。
+   * 只存下标不存元素是不行的：同一个下标在换文档 / 换窗口之后会指向另一个节点，
+   * 而观察器的回调可能在那一刻才到。
+   */
+  const deferred = new Map<number, ChildNode>();
   /** 上一帧挂着的区间。`null` = 还没挂过。 */
   let live: LiveRange | null = null;
   /** 等着被驱动的调用方（见 `VirtualDocument.onNeedsDrive`）。 */
@@ -304,14 +376,70 @@ export function mountVirtualDocument(
     }
   };
 
-  /** 拆掉一批块：先 destroy 再摘节点。 */
+  /**
+   * 拆掉一批块：先 destroy 再摘节点，顺手退订"接近视口"。
+   *
+   * 退订不能省：`IntersectionObserver` 会**强引用**它观察的元素，而拆掉的块已经
+   * 游离了 —— 不退订就是一个只增不减的泄漏；而且回调真的来了的话，那一块会被
+   * 挂到一个**已经不在文档里**的节点上（渲染完也回不到屏幕上，`handles` 还被记错）。
+   */
   const detachBlocks = (indexes: readonly number[]): void => {
     for (const index of indexes) {
       handles.get(index)?.destroy();
       handles.delete(index);
-      elements.get(index)?.remove();
+
+      const element = elements.get(index);
       elements.delete(index);
+      if (element === undefined) {
+        continue;
+      }
+      // `deferred.delete` 的返回值就是"它当时还是骨架"—— 只有那时才需要退订。
+      if (deferred.delete(index)) {
+        proximity?.unwatch(element as unknown as Element);
+      }
+      element.remove();
     }
+  };
+
+  /**
+   * 真正把 mounter 叫起来。**推迟与不推迟两条路唯一的挂载入口。**
+   *
+   * 抽出来是因为"挂"这件事有三个必须一起做的动作：摘骨架标记、登记句柄、把
+   * `onHeightChange` 接上。写两遍的话漏掉任何一个都是静默故障 —— 漏了摘标记，
+   * 已经渲染好的块会被 CSS 一直当骨架画。
+   *
+   * 摘标记只看 `deferred` 里有没有它（不是无条件 `removeAttribute`）：没被推迟过的
+   * 块本来就没有那个属性，无条件摘会给每一次重块挂载都记一条无意义的 DOM 动作。
+   */
+  const mountBlock = (index: number, block: Block, element: ChildNode): void => {
+    const node = element as unknown as Element;
+    if (deferred.delete(index)) {
+      node.removeAttribute(SKELETON_ATTR);
+      // 摘掉骨架占位高（见 `attachBlocks` 里那段）：真产物自己多高就是多高。
+      // 留着的话，一张比估算矮的图会在下面留一段空白 —— 而"图下面多了一块白"
+      // 看起来像渲染器的问题。
+      (node as unknown as HTMLElement).style.minHeight = '';
+    }
+
+    handles.set(
+      index,
+      BLOCKS.mount(block, node as HTMLElement, {
+        // 这一块**自己**改了高度（用户展开了折叠的代码块、骨架换成了真产物）：
+        // 把它的实测值作废，再请调用方驱动一帧 —— 那一帧里 `measureWindow` 会
+        // 重量它、并按老规矩补偿滚动位置（`applyMeasurement` 只补"整体位于锚点
+        // 上方的块"，而刚变过的那一块必然横跨锚点，所以补偿量是 0、视口不该动）。
+        //
+        // ⚠️ **不在这里立刻重量**：此刻浏览器还没按新尺寸重排，读布局会强制一次
+        // 同步重排，而且读到的可能是半路状态。作废 + 让常规那一帧去量，
+        // 是复用同一条回填路径 —— 权重算法只有一份。
+        onHeightChange: () => {
+          model.forget(index);
+          for (const listener of [...driveListeners]) {
+            listener();
+          }
+        },
+      }),
+    );
   };
 
   /**
@@ -337,27 +465,38 @@ export function mountVirtualDocument(
       // 判据与 `blocks.ts` 的 `mountBlocks` **逐字一致**：这个插件**有没有** mounter，
       // 而不是它"重不重"（`chart` 也是 `isHeavy` 却没有生产者，拿 `isHeavy` 筛会抛
       // "还没有 mounter" 这种看起来像 bug 的配置错误，而且出现在合法文档上）。
-      if (BLOCKS.resolve(block).mount !== undefined) {
-        handles.set(
-          index,
-          BLOCKS.mount(block, element as HTMLElement, {
-            // 这一块**自己**改了高度（用户展开了折叠的代码块）：把它的实测值作废，
-            // 再请调用方驱动一帧 —— 那一帧里 `measureWindow` 会重量它、并按老规矩
-            // 补偿滚动位置（`applyMeasurement` 只补"整体位于锚点上方的块"，而
-            // 用户刚点过的那一块必然横跨锚点，所以补偿量是 0、视口不该动）。
-            //
-            // ⚠️ **不在这里立刻重量**：此刻浏览器还没按新尺寸重排，读布局会强制一次
-            // 同步重排，而且读到的可能是半路状态。作废 + 让常规那一帧去量，
-            // 是复用同一条回填路径 —— 权重算法只有一份。
-            onHeightChange: () => {
-              model.forget(index);
-              for (const listener of [...driveListeners]) {
-                listener();
-              }
-            },
-          }),
-        );
+      if (BLOCKS.resolve(block).mount === undefined) {
+        continue;
       }
+
+      // 视口优先（§4.2）：重块进窗口**只建节点**（那就是骨架），等它离视口不到
+      // 200px 再叫引擎。没注入观察器时退回"立刻挂" —— 那正是 T8 之前的行为，
+      // 也是裸 Node 里唯一走得通的那条路。
+      if (proximity !== null && BLOCKS.isHeavy(block)) {
+        const target = element as unknown as HTMLElement;
+        deferred.set(index, element);
+        target.setAttribute(SKELETON_ATTR, 'true');
+        // 骨架要**占住估算高度**（`docs/01` §4.4 的"用预估高度占位，不显示跳动的
+        // 高度"）。不占的话，`measureWindow` 会把骨架按"源码那几行字"的身高回填进
+        // 模型 —— 模型按 86px 记、真产物挂上来是 360px，而回填发生在前、挂载发生在后：
+        // 那一段里滚动条长度是错的，滚过去就是跳。
+        //
+        // 写 `minHeight` 而不是 `height`：源码比估算还长时（一个几十行的 mermaid 块）
+        // 不该把内容裁掉。
+        target.style.minHeight = `${BLOCKS.estimateHeight(block)}px`;
+        proximity.watch(target, () => {
+          // 到这一刻之前可能已经变过：块被拆掉了、或者窗口挪走又挪回来了
+          // （`elements` 里那个下标已经指着另一个节点）。只有"这个下标仍然指着
+          // 这个元素"才挂 —— 否则会给一个游离的节点起渲染。
+          if (deferred.get(index) !== element) {
+            return;
+          }
+          mountBlock(index, block, element);
+        });
+        continue;
+      }
+
+      mountBlock(index, block, element);
     }
   };
 
@@ -472,7 +611,10 @@ export function mountVirtualDocument(
       handle.destroy();
     }
     handles.clear();
-    for (const element of elements.values()) {
+    for (const [index, element] of elements) {
+      if (deferred.delete(index)) {
+        proximity?.unwatch(element as unknown as Element);
+      }
       element.remove();
     }
     elements.clear();
@@ -536,6 +678,11 @@ export function mountVirtualDocument(
       // `sync` 往**已经被清空的宿主**里重新挂回内容（宿主已不属于我们）。
       // 调用方那边也会退订（同一个集合两个出口都能收），这里是兜底。
       driveListeners.clear();
+      // 观察器是**注入**的，但它的生命周期归这里：调用方（`DocumentBody`）为
+      // 每个文档建一个，而这个控制器就是那个文档。不 disconnect 的话，
+      // 一只观察器会一直活着，且强引用着所有被观察过的元素。
+      proximity?.disconnect();
+      deferred.clear();
     },
   };
 }

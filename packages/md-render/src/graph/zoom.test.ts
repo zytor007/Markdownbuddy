@@ -24,6 +24,7 @@ import {
   clampGraphView,
   DEFAULT_GRAPH_SCALE,
   fitGraphView,
+  graphTransform,
   IDENTITY_GRAPH_VIEW,
   isFiniteGraphView,
   MAX_GRAPH_SCALE,
@@ -369,4 +370,74 @@ test('isFiniteGraphView 真的会红（不是恒真的装饰）', () => {
   assert.equal(isFiniteGraphView({ scale: 1, x: 0, y: Number.NaN }), false);
   assert.equal(isFiniteGraphView({ scale: Number.POSITIVE_INFINITY, x: 0, y: 0 }), false);
   assert.equal(isFiniteGraphView({ scale: 1, x: 0, y: 0 }), true);
+});
+
+// ---------------------------------------------------------------------------
+// 视图 → `transform` 字符串
+// ---------------------------------------------------------------------------
+
+/** 把 `graphTransform` 的输出解析回三个数。格式不对就交回 `null`。 */
+function parseTransform(value: string): { scale: number; x: number; y: number } | null {
+  const match = /^translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\((-?[\d.]+)\)$/.exec(value);
+  if (match === null) {
+    return null;
+  }
+  return { x: Number(match[1]), y: Number(match[2]), scale: Number(match[3]) };
+}
+
+test('中性视图 → `translate(0px, 0px) scale(1)`', () => {
+  assert.equal(graphTransform(IDENTITY_GRAPH_VIEW), 'translate(0px, 0px) scale(1)');
+});
+
+test('缩放与平移如实写进字符串', () => {
+  assert.equal(graphTransform({ scale: 2.5, x: -40, y: 12 }), 'translate(-40px, 12px) scale(2.5)');
+});
+
+test('**round-trip**：输出能被解析回原来的三个数（格式与值一起钉）', () => {
+  const view = { scale: 1.75, x: -123.5, y: 8 };
+  const parsed = parseTransform(graphTransform(view));
+
+  assert.notEqual(parsed, null, '格式不是 `translate(<x>px, <y>px) scale(<s>)` —— CSS 会整条忽略');
+  assert.deepEqual(parsed, view);
+});
+
+test('`translate` 必须在 `scale` **之前**（顺序反了平移量会被一起缩放）', () => {
+  // CSS 的变换从右往左作用：`translate(x,y) scale(s)` 把内容点映到 `(x + s·cx, y + s·cy)`，
+  // 那才是 `zoom.ts` 的坐标约定。写成 `scale(s) translate(x,y)` 得到的是
+  // `(s·(x + cx), s·(y + cy))` —— 手感不对（拖动同样距离，图只动 `s` 倍）但看不出是 bug。
+  const value = graphTransform({ scale: 2, x: 10, y: 20 });
+  assert.ok(
+    value.indexOf('translate') < value.indexOf('scale'),
+    `translate 排在了 scale 后面：${value}`,
+  );
+});
+
+test('缩放在出口处被夹进 `[MIN, MAX]`（不夹的话 1e300 会原样写进去）', () => {
+  assert.equal(graphTransform({ scale: 1e300, x: 0, y: 0 }), `translate(0px, 0px) scale(${MAX_GRAPH_SCALE})`);
+  assert.equal(graphTransform({ scale: 1e-300, x: 0, y: 0 }), `translate(0px, 0px) scale(${MIN_GRAPH_SCALE})`);
+});
+
+test('三个分量喂坏值，输出里**不含** `NaN` / `Infinity`', () => {
+  // 这是本函数存在的全部理由：`NaN` 写进 `transform` 之后元素**整个消失**，
+  // 而 `data-graph-state` 还写着 `rendered` —— "图不见了"看起来像引擎没渲染出来。
+  const bad = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  for (const value of bad) {
+    for (const view of [
+      { scale: value, x: 0, y: 0 },
+      { scale: 1, x: value, y: 0 },
+      { scale: 1, x: 0, y: value },
+    ]) {
+      const text = graphTransform(view);
+      assert.ok(!/NaN|Infinity/.test(text), `坏值漏进了 transform：${text}`);
+      const parsed = parseTransform(text);
+      assert.notEqual(parsed, null, `坏值让格式崩了：${text}`);
+      assert.equal(isFiniteGraphView(parsed as GraphView), true);
+    }
+  }
+});
+
+test('坏分量被换成**中性值**（不是"夹取擦掉就完事"）', () => {
+  const broken = { scale: Number.NaN, x: Number.NaN, y: Number.NaN };
+  const neutral = { scale: DEFAULT_GRAPH_SCALE, x: 0, y: 0 };
+  assert.equal(graphTransform(broken), graphTransform(neutral));
 });

@@ -1067,6 +1067,208 @@ body {
   }
 }
 
+/* ── 图块（Mermaid）与图形 Viewer ────────────────────────────────────
+ *
+ * 三样东西共用这一段：正文里的图块（`figure[data-block="graph"]`）、推迟挂载时
+ * 的**骨架**（`[data-mb-skeleton]`）、以及全屏 Viewer（遮罩挂在 `document.body`
+ * 上，不在正文里）。
+ *
+ * 结构由 md-render 决定 —— `graph/paint.ts`（图块）、`graph/viewer.ts`（Viewer）、
+ * `apps/desktop/src/reading/virtual.ts`（骨架）。这里只消费它们的**标记属性**，
+ * 与图片灯箱同一条约定：属性名是跨文件的契约，一侧改名，样式会**整体**静默失效
+ * （图还在，只是没居中、没底色、缩放不动），而不会有任何报错。
+ *
+ * ⚠️ 本段的数值（`60vh`、`0.12s`）是**参考值**：效果要靠真机肉眼验收
+ * （本机跑不了 headless 浏览器，见 `docs/04` §2.3）。改之前先把改前改后的截图
+ * 并排看。 */
+
+/* 渲染成功那一态才居中。降级态里装着**源码块**（`pre > code`），
+   居中的话代码会一段一段歪在中间 —— 源码要左对齐才读得下去。 */
+.app-prose [data-block='graph'][data-graph-state='rendered'] {
+  text-align: center;
+}
+
+/* `max-height: 60vh` 是 `docs/01` §4.4 的容器规范：超过一屏的图让**它自己**滚，
+   而不是把整页撑长。`max-width: 100%` 同理 —— 宽图撑破版心的后果是整页出现
+   横向滚动条、正文所有行跟着移位。 */
+.app-prose [data-block='graph'] > svg {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  max-height: 60vh;
+}
+
+/* 图块右下角那个"放大查看"入口。做得比图本身安静：它是一个**附加动作**，
+   抢了图的视觉重心就本末倒置了。 */
+.app-prose [data-block='graph'] > [data-graph-open] {
+  display: inline-block;
+  margin-top: var(--mb-space-2);
+  padding: var(--mb-space-1) var(--mb-space-3);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-md);
+  background: transparent;
+  color: var(--mb-color-fg-muted);
+  font: inherit;
+  font-size: var(--mb-text-xs);
+  cursor: pointer;
+}
+
+.app-prose [data-block='graph'] > [data-graph-open]:hover {
+  border-color: var(--mb-color-border-strong);
+  color: var(--mb-color-fg);
+}
+
+/* 降级那一行小字。用警示色把"没渲染出来"这件事变得**可见** ——
+   否则用户会以为文档本来就长这样（与公式的降级态同一个立场）。
+   注意源码块本身仍然按 `.app-prose pre` 的样式走：降级形态是
+   "源码 + 一行小字"，不是"一块红色报错框"（§4.4）。 */
+.app-prose [data-block='graph'][data-graph-state='degraded'] > [data-graph-note] {
+  margin: var(--mb-space-2) 0 0;
+  font-size: var(--mb-text-xs);
+  line-height: var(--mb-leading-ui);
+  color: var(--mb-color-warning);
+}
+
+/* ── 骨架（视口优先推迟挂载的重块） ─────────────────────────────────
+ *
+ * 标记属性由 `reading/virtual.ts` 的 `SKELETON_ATTR` 定义，值恒为 `true`
+ * （判据是"有没有这个属性"）。挂上真产物之后会被**摘掉**，所以下面这些规则
+ * 不会留在渲染好的块上。
+ *
+ * ⚠️ 高度**不在这里**：它是 `estimateHeight` 的产物，由 `virtual.ts` 写在行内
+ * `min-height` 上。CSS 拿不到那个数，在这里硬编一个只会与估算分叉 ——
+ * 而"骨架比估算矮"的表现正是**滚动时跳**。
+ *
+ * 选择器带 `.app-prose` 前缀是为了**盖过块自己的底色**：骨架落在 `<pre>` 上时
+ * （mermaid 块），`.app-prose pre` 的背景会把它挡住，脉冲就白做了。 */
+
+.app-prose [data-mb-skeleton] {
+  border-radius: var(--mb-radius-md);
+  /* 从**前景色**算出来，而不是写死一个灰：浅色主题下是淡淡一层灰、
+     深色主题下是淡淡一层白。两个主题各写一条是多余的一份口径。 */
+  background-color: color-mix(in srgb, var(--mb-color-fg) 4%, transparent);
+  animation: mb-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+/* 只脉冲**底色**，不动 `opacity`：骨架里已经看得见内容（源码文本、正在解码的
+   图），整体调透明度会让它们一起闪。 */
+@keyframes mb-skeleton-pulse {
+  0%,
+  100% {
+    background-color: color-mix(in srgb, var(--mb-color-fg) 3%, transparent);
+  }
+
+  50% {
+    background-color: color-mix(in srgb, var(--mb-color-fg) 9%, transparent);
+  }
+}
+
+/* ── 图形 Viewer（全屏遮罩） ────────────────────────────────────────
+ *
+ * 与图片灯箱同一个处境：遮罩挂在 `document.body` 上，所以下面用的是**标记
+ * 属性**。关闭后遮罩整个从文档里摘掉 —— `data-graph-viewer` 没有第二个值。
+ *
+ * `z-index` 比灯箱（100）高一档：两者不会同时开着，但万一同开，后开的那个
+ * 该在上面。 */
+
+[data-graph-viewer='open'] {
+  position: fixed;
+  /* `inset` 而不是四个 0 分开写：一处漏写就会露出一条缝。 */
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--mb-color-bg) 94%, transparent);
+  /* 遮罩是**被程序聚焦**的（`tabindex="-1"`），不是为了键盘导航 ——
+     给整个视口描一圈焦点框只会更乱。 */
+  outline: none;
+  animation: mb-viewer-in 0.12s ease-out;
+}
+
+@keyframes mb-viewer-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* 控制条常驻在顶部，不做 hover 才出现：正文里的图块是静态的，没有"悬停层级"
+   可用；常驻还顺带让键盘用户一眼看到 Tab 的去处。 */
+[data-graph-viewer-bar='true'] {
+  flex: 0 0 auto;
+  display: flex;
+  gap: var(--mb-space-2);
+  justify-content: center;
+  padding: var(--mb-space-3);
+}
+
+/* 按钮按**动作标记属性**选，而不是按 `button` 标签选：属性是跨文件的契约
+   （`viewer.ts` 建按钮时写的就是它），而"这个盒子里的所有 button"在将来
+   往控制条里加别的东西时会一起命中。 */
+[data-graph-viewer-bar='true'] [data-graph-action] {
+  /* reset：浏览器给的默认字号 / 内边距 / 边框在遮罩上很难看，而且五个按钮
+     要长得一样。 */
+  font: inherit;
+  padding: var(--mb-space-1) var(--mb-space-3);
+  border: 1px solid var(--mb-color-border-strong);
+  border-radius: var(--mb-radius-md);
+  background: var(--mb-color-bg);
+  color: var(--mb-color-fg);
+  cursor: pointer;
+}
+
+[data-graph-viewer-bar='true'] [data-graph-action]:hover {
+  background: var(--mb-color-bg-subtle);
+}
+
+/* 舞台 = **容器**（可见区）。它自己**不许**有 `transform` —— 变换写在产物上，
+   而它同时是"量可见区尺寸"与"量手势原点"的对象：`getBoundingClientRect()`
+   返回的是**变换之后**的矩形，写在它身上会让"容器"跟着图一起长大
+   （"适应窗口"越点越大）。理由全文见 `graph/viewer.ts` 的文件头。 */
+[data-graph-viewer-stage='true'] {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+}
+
+[data-graph-viewer-stage='true']:active {
+  cursor: grabbing;
+}
+
+/* 产物 = **内容**。钉在舞台左上角：`graph/zoom.ts` 的坐标约定是"内容盒左上角
+   相对容器左上角的位移"，那条约定要成立，内容的原点就必须**就是**容器的原点 ——
+   靠 `top` / `left` 在结构上保证，而不是靠算术去还原。
+   （也**不给舞台写 `padding`**：那会让"容器的 padding 盒原点"与"舞台的矩形"
+   差一截，而差的这一截没有任何报错。） */
+[data-graph-viewer-stage='true'] > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* ⚠️ 这一条是**跨文件的坐标约定**，不是外观。`graphTransform` 给出
+     `translate(x, y) scale(s)`，而"内容在屏幕上的位置 = 容器原点 + (x, y)"
+     只在 `transform-origin` 是**左上角**时成立。默认值 `50% 50%` 会让缩放中心
+     跑到图中心 —— 锚点算法、拖拽手感、"适应窗口"全都错，而控制条上显示的倍率
+     仍然是对的。`styles/app.test.ts` 有一条门禁钉住它（`graph/zoom.ts` 的注里
+     也点名了这条耦合）。 */
+  transform-origin: 0 0;
+}
+
+/* 减少动态效果。这一条**冗余**：全局那条 `@media (prefers-reduced-motion: reduce)`
+   已经把所有动画按到 0.01ms。两处都留着是因为判据的来源不同 —— 媒体查询由 CSS
+   自己判，而这个属性是 JS 在**打开那一刻**判的（`viewer.ts` 的
+   `GRAPH_VIEWER_REDUCED_MOTION_ATTR`）。它们在同一种情况下给出同一个结论，
+   而在"打开之后系统设置才变"这类边界上，只有媒体查询那条会跟上。 */
+[data-graph-viewer='open'][data-graph-reduced-motion='true'],
+[data-graph-viewer='open'][data-graph-reduced-motion='true'] * {
+  animation: none !important;
+  transition: none !important;
+}
+
 /* ── 提示条 ───────────────────────────────────────────────────────── */
 
 .app-banners {

@@ -42,3 +42,4 @@ tests/perf/results/
 # 助手的工作数据（会话记忆、验证截图、临时产物）。
 # 这个仓库是要公开的，个人工作笔记不该跟着进去。
 .workbuddy/
+.workbuddy-ai/

@@ -39,12 +39,15 @@ import {
   FOLD_COLLAPSED,
   FOLD_EXPANDED,
   FOLD_THRESHOLD,
+  MATH_STATE_ATTR,
+  MATH_STATE_RENDERED,
   readAnchor,
   renderDocument,
   SORT_ASCENDING,
   spacerHeights,
   TABLE_SORT_ATTR,
   text,
+  type RenderNode,
   type ViewportWindow,
 } from '@markdownbuddy/md-render';
 import {
@@ -55,8 +58,11 @@ import {
   type FakeNode,
 } from '@markdownbuddy/md-render/fake-dom';
 
+import { BLOCKS } from './blocks.ts';
+import { type ProximityWatcher } from './proximity.ts';
 import {
   mountVirtualDocument,
+  SKELETON_ATTR,
   SPACER_ATTR,
   SPACER_BOTTOM,
   SPACER_TOP,
@@ -1093,4 +1099,338 @@ test('表格：表头按钮在生产挂载路径上真的建了出来，点它�
   assert.equal(controller.model.height(0), controller.model.estimate(0), '作废之后回落到估算');
 
   off();
+});
+
+// ---------------------------------------------------------------------------
+// 视口优先调度（§4.2）：重块等"接近视口"才叫引擎
+// ---------------------------------------------------------------------------
+//
+// 这一组验的是**两层的接缝**：`virtual.ts` 决定"块在不在 DOM 里"，注入的
+// `ProximityWatcher` 决定"什么时候初始化"。缝没接好的坏法都是静默的 ——
+// 重块永远停在骨架（图不出来）、或者一进窗口就全挂（等于没做视口优先）。
+
+/** 窗口撑到覆盖全文 —— 这些用例验的是调度，不是窗口怎么算。 */
+const WHOLE_DOCUMENT = 1e9;
+
+/** 一块图片：`isHeavy` + 有 mounter，且 mounter 把 `<p>` 换成 `<figure>`（最好观测）。 */
+const IMAGE = '![甲](甲.png)\n';
+
+/** 一块块级公式：`isHeavy` + 有 mounter，而它的 mounter **原地**画（不换标签）。 */
+const FORMULA = '$$\nx^2\n$$\n';
+
+/** 可驱动的接近观察器。 */
+interface FakeProximity {
+  readonly watcher: ProximityWatcher;
+  /** 被观察过的元素，按顺序。 */
+  readonly watched: readonly Element[];
+  /** 被退订过的元素，按顺序。 */
+  readonly unwatched: readonly Element[];
+  /** `disconnect()` 被调过几次。 */
+  readonly disconnects: number;
+  /** 报告"这个元素接近视口了"。没被观察过时**当场失败**（前置自检）。 */
+  hit(element: Element): void;
+  /**
+   * 报告"这个元素接近视口了"，**即使它已经被退订**。
+   *
+   * 真机上 `IntersectionObserver` 的回调是**排队**的：块被拆掉（`unobserve`）
+   * 与一个已经排进队列的回调之间隔着一次任务切换。所以"回调在退订之后才到"
+   * 是真实存在的时序，而 `hit()` 复现不出来（它先查登记表）。
+   */
+  stale(element: Element): void;
+}
+
+function fakeProximity(): FakeProximity {
+  const handlers = new Map<Element, () => void>();
+  /** 曾经登记过的回调，**退订不清**（用来复现迟到的回调，见 `stale`）。 */
+  const everSeen = new Map<Element, () => void>();
+  const watched: Element[] = [];
+  const unwatched: Element[] = [];
+  let disconnects = 0;
+
+  const watcher: ProximityWatcher = {
+    watch(element, onNear) {
+      watched.push(element);
+      handlers.set(element, onNear);
+      everSeen.set(element, onNear);
+    },
+    unwatch(element) {
+      unwatched.push(element);
+      handlers.delete(element);
+    },
+    disconnect() {
+      disconnects += 1;
+      handlers.clear();
+    },
+  };
+
+  return {
+    watcher,
+    watched,
+    unwatched,
+    get disconnects(): number {
+      return disconnects;
+    },
+    hit(element) {
+      const onNear = handlers.get(element);
+      assert.notEqual(onNear, undefined, '前置自检：这个元素没被观察过');
+      handlers.delete(element);
+      (onNear as () => void)();
+    },
+    stale(element) {
+      const onNear = everSeen.get(element);
+      assert.notEqual(onNear, undefined, '前置自检：这个元素从没被观察过');
+      (onNear as () => void)();
+    },
+  };
+}
+
+/** 挂一篇文档，并注入一个可驱动的观察器。 */
+function mountHeavy(
+  markdown: string,
+  options = { buffer: 1, maxLive: 8 },
+): Harness & { readonly proximity: FakeProximity } {
+  const fake = createFakeDom();
+  const host = fakeElement(fake, 'article');
+  const { nodes } = renderDocument(markdown, {});
+  const proximity = fakeProximity();
+  const controller = mountVirtualDocument(asElement(host), nodes, fake.document, options, {
+    proximity: proximity.watcher,
+  });
+  return { fake, host, controller, proximity };
+}
+
+/** 挂一篇**手搓的**渲染树（`renderDocument` 产不出 `chart` 那种块）。 */
+function mountNodes(
+  nodes: readonly RenderNode[],
+  options = { buffer: 1, maxLive: 8 },
+): Harness & { readonly proximity: FakeProximity } {
+  const fake = createFakeDom();
+  const host = fakeElement(fake, 'article');
+  const proximity = fakeProximity();
+  const controller = mountVirtualDocument(asElement(host), nodes, fake.document, options, {
+    proximity: proximity.watcher,
+  });
+  return { fake, host, controller, proximity };
+}
+
+/** 第一块渲染节点（`renderDocument` 一定产出至少一块时用）。 */
+function firstNode(markdown: string): RenderNode {
+  const { nodes } = renderDocument(markdown, {});
+  const first = nodes[0];
+  assert.notEqual(first, undefined, `前置自检：${markdown} 应当产出一个块`);
+  return first as RenderNode;
+}
+
+/** 第一块挂上去的那个元素（去掉占位之后）。 */
+function firstBlockOf(host: FakeElement): FakeElement {
+  const first = liveBlocks(host)[0];
+  assert.notEqual(first, undefined, '前置自检：第一块应当挂上了');
+  return first as FakeElement;
+}
+
+test('夹具自检：图片块与公式块都是"有 mounter 的重块"', () => {
+  // 少任何一个条件这一组用例都会**因为错误的原因**通过：没有 mounter 就不会
+  // 推迟（`mount === undefined` 那条提前返回），不重就不会被观察。
+  for (const markdown of [IMAGE, FORMULA]) {
+    const block = { id: 'b0', index: 0, node: firstNode(markdown) };
+    assert.notEqual(BLOCKS.resolve(block).mount, undefined, `${markdown} 应当有 mounter`);
+    assert.equal(BLOCKS.isHeavy(block), true, `${markdown} 应当是重块`);
+  }
+});
+
+test('不注入观察器时：重块进窗口就**立刻挂**（降级路径）', () => {
+  // 裸 Node 里没有 `IntersectionObserver`，老 WebView 也可能没有 —— 那时"立刻挂"
+  // 是唯一能用的行为。这一条是它的**反向断言**：没有它，一个"永远只打骨架"的
+  // 实现会通过上面所有用例（骨架也确实挂上了），而图永远不出来。
+  const { host, controller } = mount(IMAGE);
+  controller.sync(0, WHOLE_DOCUMENT);
+
+  assert.equal(firstBlockOf(host).tag, 'figure', '没注入观察器时应当立刻挂');
+});
+
+test('注入观察器时：重块进窗口**只建骨架**，并登记进观察器', () => {
+  const { host, controller, proximity } = mountHeavy(IMAGE);
+  controller.sync(0, WHOLE_DOCUMENT);
+
+  const skeleton = firstBlockOf(host);
+  assert.equal(skeleton.tag, 'p', '重块不该在进窗口时就变成 figure —— 视口优先没生效');
+  assert.equal(skeleton.attrs[SKELETON_ATTR], 'true', '骨架标记没打上（CSS 就没有钩子）');
+  assert.equal(proximity.watched.length, 1, '没登记进观察器 —— 它永远不会被挂载');
+  assert.equal(proximity.watched[0], asElement(skeleton));
+});
+
+test('命中之后才真的挂上（`<p>` → `<figure>`）', () => {
+  const { host, controller, proximity } = mountHeavy(IMAGE);
+  controller.sync(0, WHOLE_DOCUMENT);
+  const skeleton = firstBlockOf(host);
+
+  proximity.hit(asElement(skeleton));
+
+  assert.equal(firstBlockOf(host).tag, 'figure', '命中之后没挂上 —— 图永远停在骨架上');
+});
+
+test('骨架标记在挂上之后**摘掉**（公式块原地渲染，标记留着会被一直当骨架画）', () => {
+  // 为什么用公式块而不是图片块：图片块的 mounter 把 `<p>` 换成 `<figure>`，
+  // 标记跟着那个 `<p>` 一起消失 —— "摘标记"这件事在它身上**看不出来**。
+  // 公式块的 mounter 是原地画的（`paintMath` 改的是同一个 `div`），
+  // 标记不摘的话，一个已经渲染好的公式会一直被 CSS 当骨架画（比如调暗）。
+  const { host, controller, proximity } = mountHeavy(FORMULA);
+  controller.sync(0, WHOLE_DOCUMENT);
+  const skeleton = firstBlockOf(host);
+  assert.equal(skeleton.attrs[SKELETON_ATTR], 'true', '前置自检：应当是骨架');
+
+  proximity.hit(asElement(skeleton));
+
+  const mounted = firstBlockOf(host);
+  assert.equal(mounted, skeleton, '前置自检：公式块的 mounter 应当原地画（不换标签）');
+  assert.equal(mounted.attrs[SKELETON_ATTR], undefined, '标记没摘');
+  assert.equal(
+    mounted.attrs[MATH_STATE_ATTR],
+    MATH_STATE_RENDERED,
+    '前置自检：公式应当渲染成功（否则"摘了标记"这件事本身没意义）',
+  );
+});
+
+test('骨架**占住估算高度**（不占的话它会按源码的身高被回填进模型）', () => {
+  // 这一条守的是"滚动时跳"：`measureWindow` 会把骨架当普通块实测回填，
+  // 而它自然的高度远小于渲染之后。模型按 86px 记、真产物挂上来是 360px ——
+  // 回填在前、挂载在后，那一段里滚动条长度与后面所有块的坐标都是错的。
+  const { host, controller } = mountHeavy(FORMULA);
+  controller.sync(0, WHOLE_DOCUMENT);
+
+  const skeleton = firstBlockOf(host);
+  const expected = `${BLOCKS.estimateHeight({ id: 'b0', index: 0, node: firstNode(FORMULA) })}px`;
+  assert.equal(skeleton.style.minHeight, expected, '骨架必须按估算高度占位');
+});
+
+test('挂上之后**摘掉**占位高（留着会让矮于估算的图下面多一段白）', () => {
+  const { host, controller, proximity } = mountHeavy(FORMULA);
+  controller.sync(0, WHOLE_DOCUMENT);
+  const skeleton = firstBlockOf(host);
+  assert.notEqual(skeleton.style.minHeight, '', '前置自检：骨架应当有占位高');
+
+  proximity.hit(asElement(skeleton));
+
+  assert.equal(firstBlockOf(host).style.minHeight, '', '占位高没摘 —— 真产物自己多高就是多高');
+});
+
+test('非重块**立刻**就有内容（推迟只针对重块）', () => {
+  // 写成"所有块都推迟"的话，段落会一直空着 —— 而它连观察器都不该进。
+  const { host, controller, proximity } = mountHeavy(`第 0 段。\n\n${IMAGE}`);
+  controller.sync(0, WHOLE_DOCUMENT);
+
+  const [paragraph, image] = liveBlocks(host);
+  assert.notEqual(paragraph, undefined, '前置自检：两块都该挂上');
+  assert.notEqual(image, undefined, '前置自检：两块都该挂上');
+  const para = paragraph as FakeElement;
+  const picture = image as FakeElement;
+
+  assert.equal(proximity.watched.length, 1, '只有图片块该被观察');
+  assert.equal(proximity.watched[0], asElement(picture), '被观察的应当是图片块（第 1 块）');
+  assert.equal(para.attrs[SKELETON_ATTR], undefined, '段落不该带骨架标记');
+  assert.equal(picture.attrs[SKELETON_ATTR], 'true', '前置自检：图片块是骨架');
+});
+
+test('`isHeavy` 但**没有 mounter** 的块不推迟（`chart` 就是这种）', () => {
+  // 判据是"有没有 mounter" **且** "重不重"，两个都要。只筛 `isHeavy` 会在
+  // `registry.mount()` 上抛"还没有 mounter" —— 一个出现在**合法文档**上的、
+  // 看起来像 bug 的配置错误（`chart` 是"契约先落、生产者后到"的那种块）。
+  const chart = element('div', { 'data-block': 'chart' });
+  assert.equal(BLOCKS.isHeavy({ id: 'b0', index: 0, node: chart }), true, '前置自检：chart 是重块');
+  assert.equal(
+    BLOCKS.resolve({ id: 'b0', index: 0, node: chart }).mount,
+    undefined,
+    '前置自检：chart 今天没有生产者',
+  );
+
+  const { host, controller, proximity } = mountNodes([chart, element('p', {}, [text('正文。')])]);
+  controller.sync(0, WHOLE_DOCUMENT);
+
+  assert.deepEqual(proximity.watched, [], '没有 mounter 的重块也被观察了');
+  assert.equal(firstBlockOf(host).attrs[SKELETON_ATTR], undefined, '它不该带骨架标记');
+  assert.equal(firstBlockOf(host).tag, 'div');
+});
+
+test('块被拆掉时**退订**（观察器不许强引用游离的节点）', () => {
+  const { host, controller, proximity } = mountHeavy(`${IMAGE}\n\n${paragraphs(30)}`, {
+    buffer: 1,
+    maxLive: 8,
+  });
+  controller.sync(0, 300);
+  const skeleton = firstBlockOf(host);
+  assert.equal(skeleton.attrs[SKELETON_ATTR], 'true', '前置自检：第 0 块应当是骨架');
+
+  // 滚到很后面：第 0 块被拆掉。
+  controller.sync(100000, 300);
+
+  assert.equal(
+    proximity.unwatched.includes(asElement(skeleton)),
+    true,
+    '拆掉的块没退订 —— 观察器会一直强引用它，而且回调会把引擎挂到一个游离节点上',
+  );
+});
+
+test('`destroy()` 断开观察器', () => {
+  const { controller, proximity } = mountHeavy(IMAGE);
+  controller.sync(0, WHOLE_DOCUMENT);
+  assert.equal(proximity.disconnects, 0, '前置自检：还没 destroy');
+
+  controller.destroy();
+
+  assert.equal(proximity.disconnects, 1, '观察器没断 —— 一只观察器会一直活着');
+});
+
+test('有 mounter 但**不重**的块不推迟（判据是两个都要）', () => {
+  // 另一半判据的反向断言。上面那条（`chart` 有 `isHeavy` 没 mounter）守的是
+  // "有没有 mounter"，这条守的是"重不重"：
+  //
+  // 只筛 `mount` 的话，**每个**有 mounter 的块都会推迟 —— 代码块（高亮）与表格
+  // （sticky 表头 + 排序）都会先挂一个骨架。症状不是"坏了"，而是"一屏代码要等
+  // 滚到眼前才亮"：视口优先变成了"什么都要等"，而 §4.2 点名要延迟的只有
+  // Mermaid / KaTeX / 图表那几种重引擎。
+  const { host, controller, proximity } = mountHeavy('```js\nconst a = 1;\n```\n');
+  controller.sync(0, WHOLE_DOCUMENT);
+
+  const code = firstBlockOf(host);
+  assert.notEqual(BLOCKS.resolve({ id: 'b0', index: 0, node: firstNode('```js\nx\n```\n') }).mount, undefined,
+    '前置自检：代码块应当有 mounter（否则这条用例验的是别的东西）');
+  assert.equal(proximity.watched.length, 0, '代码块被观察了 —— 推迟的判据放宽成了"有 mounter 就行"');
+  assert.equal(code.attrs[SKELETON_ATTR], undefined, '代码块不该是骨架');
+});
+
+test('迟到的"接近"回调不许把**别的**元素挂上（块挪走又挪回来）', () => {
+  // 真机上 `IntersectionObserver` 的回调是排队的：块被拆掉（`unobserve`）与一个
+  // 已经排进队列的回调之间隔着一次任务切换。而"同一个下标"在窗口挪动之后会指向
+  // **另一个**节点。
+  //
+  // 少一句判据的后果不是"多挂一次"：`mountBlock` 里 `deferred.delete(index)` 会
+  // 把**新**那个元素的登记也删掉，于是它此后再也不会被挂载 —— 屏幕上永远是一块
+  // 骨架，而没有任何报错。
+  const filler = '一段填充。\n\n'.repeat(40);
+  const { host, controller, proximity } = mountHeavy(`${IMAGE}\n${filler}`, {
+    buffer: 1,
+    maxLive: 8,
+  });
+
+  controller.sync(0, 100);
+  const first = liveBlocks(host)[0] as FakeElement;
+  assert.equal(first.attrs[SKELETON_ATTR], 'true', '前置自检：图片块应当是骨架');
+
+  // 挪走（图片块离开窗口）再挪回来（同一个下标、**另一个**元素）。
+  controller.sync(100000, 100);
+  controller.sync(0, 100);
+  const second = liveBlocks(host)[0] as FakeElement;
+  assert.notEqual(second, first, '前置自检：挪回来之后应当是另一个节点');
+  assert.equal(second.attrs[SKELETON_ATTR], 'true', '前置自检：新节点也是骨架');
+
+  // 迟到的回调报的是**旧**元素。
+  proximity.stale(asElement(first));
+  // 新元素自己的回调照常来 —— 它必须仍然挂得上。
+  proximity.hit(asElement(second));
+
+  assert.equal(
+    (liveBlocks(host)[0] as FakeElement).tag,
+    'figure',
+    '迟到的那次把新元素的登记一起删了 —— 这块图再也挂不上',
+  );
 });

@@ -50,12 +50,7 @@ import { foldPlan } from './code/fold.ts';
 import { plainResult } from './code/highlight.ts';
 import { findCodeChild, paintHighlight, type HighlightSource } from './code/paint.ts';
 import { codeChrome } from './code/plan.ts';
-import {
-  createGraphMounter,
-  type GraphRenderSource,
-  type GraphSvgParser,
-  type GraphTranslator,
-} from './graph/paint.ts';
+import { createGraphMounter, type GraphMounterOptions } from './graph/paint.ts';
 import { readGraphBlock } from './graph/plan.ts';
 import { createImageMounter, imageFigure, type LightboxFactory } from './image/figure.ts';
 import { paintMath } from './math/paint.ts';
@@ -142,21 +137,24 @@ export const DEFAULT_BLOCK_METRICS: BlockMetrics = {
 };
 
 /**
- * 图块的渲染链路。三项都是**注入**的，`md-render` 一个真实现都不持有。
+ * 图块的渲染链路。每一项都是**注入**的，`md-render` 一个真实现都不持有。
  *
  * 与 `math` / `highlight` 同一条口径（引擎只出现在 devDependency 与测试里），
- * 但多一项：`parseSvg`。理由见 `graph/paint.ts` 头注 —— 把 SVG 字符串变成节点
- * 要么走 `DOMParser`（`md-render` 不读全局，且测试替身刻意没有它），
- * 要么走 `innerHTML`（红线 8 说那是全包唯一一处，而图块的安全前提前提完全不同）。
+ * 但多几项，各自都有"不注入就退化成另一种合法状态"的明确后果：
+ *
+ * | 注入项 | 不注入时 |
+ * |---|---|
+ * | `render` | 图块插件**整条不注册** ⇒ ```mermaid 落到 `code` 插件上 |
+ * | `parseSvg` | 同上（它是 `render` 那条链路的一部分） |
+ * | `translate` | 同上 |
+ * | `cache` / `theme` | 每块都渲染（**不缓存**）—— 两者必须一起给，键少一维就会"换主题后还是旧配色" |
+ * | `registerRedraw` | 主题变更时已经挂着的图**不会**重画（mermaid 把颜色内联在 SVG 里，换 CSS 无效） |
+ * | `openViewer` | 正文里**不出**"放大查看"按钮 |
+ *
+ * 直接复用 `GraphMounterOptions` 而不是再抄一遍字段：两处各有一份口径迟早分叉，
+ * 而分叉的表现是"某一项注入了却不起作用"（不报错）。
  */
-export interface GraphRenderOptions {
-  /** 引擎适配器（`createMermaidAdapter` 的产物就长这样）。 */
-  readonly render: GraphRenderSource;
-  /** SVG 字符串 → 节点。真机是 `DOMParser` + `importNode`。 */
-  readonly parseSvg: GraphSvgParser;
-  /** `{ key, params }` → 人话（降级时那一行小字）。 */
-  readonly translate: GraphTranslator;
-}
+export type GraphRenderOptions = GraphMounterOptions;
 
 /**
  * 内置插件表的**可选能力**。

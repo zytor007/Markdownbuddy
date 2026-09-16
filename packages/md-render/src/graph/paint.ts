@@ -77,14 +77,43 @@
  * 虚拟化不受影响 —— 但 `elements` 映射里存的会是**换之前**那个 `<pre>`，
  * 所有"拿旧引用去操作 DOM"的地方都会操作到一个游离节点。那条静默故障记在
  * `apps/desktop/src/reading/virtual.ts` 的 `refreshElements` 里（每帧从 DOM 回读）。
+ *
+ * ## 换标签之后必须**报高度**
+ *
+ * 骨架（`<pre>`，高度按估算的 `chartHeight`）与真产物（`<figure>` 里那张 SVG）
+ * 高度几乎不会相同。不报的话，高度模型里这一块**下面所有块的坐标全是旧的** ——
+ * 滚过去露出一片空白，而且没有任何报错（与"用户展开折叠的代码块"是同一条通道）。
+ *
+ * ## 缓存：查得到就**不渲染**
+ *
+ * `cache` + `theme` + 适配器上的 `version` 三样都注入了才走缓存（键要那四个维度，
+ * 少一个就不是"同一张图"）。**缓存里存的是 SVG 字符串**（理由写在 `graph/cache.ts`
+ * 头注：节点被 `append` 到第二处会从第一处**移走**）。
+ *
+ * ⚠️ 缓存算不出键时**跳过缓存、照常渲染**，不抛。`graphCacheKey` 自己对非有限的
+ * 宽高是抛的，但那个坏值来自**测量**（不是配置），而这里跑在虚拟化的帧循环里 ——
+ * 为一次量歪了把整篇文档的渲染炸掉，代价与收益完全不成比例。
+ * （"非有限 → 抛"这条判据本身仍然由 `cache-key.test.ts` 守着。）
+ *
+ * ## Viewer 入口是**可选**的
+ *
+ * `openViewer` 没注入就不出那个按钮（红线 14 的口径：链路没接就不给入口）。
+ * 正文里那个按钮与遮罩里的控制条是**两套**标记（`data-graph-open` vs
+ * `data-graph-action`）：前者在正文里、后者只在遮罩存在时存在，
+ * CSS 要分别给它们定位 —— 共用一个属性只会让两边的选择器互相打架。
  */
 
 import { createNode } from '../mount.ts';
 import { element, text } from '../node.ts';
 import { type BlockPlugin } from '../registry.ts';
+import { graphCacheKey, type GraphTheme } from './cache-key.ts';
+import { type GraphResultCache } from './cache.ts';
 import { graphFallback, type GraphFailure, type GraphNote } from './fallback.ts';
 import { type GraphEngine } from './kind.ts';
 import { readGraphBlock } from './plan.ts';
+import { readViewBox } from './view-box.ts';
+import { type GraphViewerPayload } from './viewer.ts';
+import { type GraphSize } from './zoom.ts';
 
 /** 画完之后打在块上的状态属性。CSS 据此给未渲染 / 降级的图块一个样式。 */
 export const GRAPH_STATE_ATTR = 'data-graph-state';
@@ -111,6 +140,18 @@ export const GRAPH_NOTE_ATTR = 'data-graph-note';
  * 再加一个前缀 —— 加前缀是为了万一将来有别的块型也用块 id 当元素 id 时不撞。
  */
 export const GRAPH_ID_PREFIX = 'mb-graph-';
+
+/**
+ * 正文里那个"放大查看"按钮上的标记属性，值固定是 `viewer`。
+ *
+ * 与遮罩里控制条用的 `data-graph-action`（`graph/viewer.ts`）**刻意分开**：
+ * 那个只在遮罩存在时存在、那个在正文里，CSS 要分别给它们定位（一个跟着块走、
+ * 一个固定在屏幕角上）。共用一个属性只会让两边的选择器互相打架。
+ */
+export const GRAPH_OPEN_ATTR = 'data-graph-open';
+
+/** `GRAPH_OPEN_ATTR` 的值。 */
+export const GRAPH_OPEN_VIEWER = 'viewer';
 
 /** 把 SVG 字符串变成节点。**解析不出来返回 `null`**（调用方据此降级）。 */
 export interface GraphSvgParser {
@@ -152,7 +193,35 @@ export type GraphRenderOutcome = GraphSvgSuccess | GraphSvgFailure;
  */
 export interface GraphRenderSource {
   (input: { readonly id: string; readonly source: string }): Promise<GraphRenderOutcome>;
+  /**
+   * 引擎版本号（进缓存键的第四维）。
+   *
+   * **由适配器挂在函数上**（`createMermaidAdapter` 的 `Object.assign`），因为缓存是
+   * **先查后渲染**：键必须在渲染之前就能算出来，而"版本"要到产物回来才知道。
+   * 省略 = 不缓存（键缺一维就不该用缓存，见文件头）。
+   */
+  readonly version?: string;
 }
+
+/**
+ * 打开 Viewer 的入口。**没注入就不出那个按钮。**
+ *
+ * `label` 由应用层给（`md-render` 不产出用户可见的文字，T12 加语言表时不必改这一层）。
+ */
+export interface GraphViewerEntry {
+  /** 按钮的可见文字与无障碍名称。 */
+  readonly label: string;
+  /** 拿到产物与固有尺寸，去打开 Viewer。 */
+  readonly open: (request: GraphViewerRequest) => void;
+}
+
+/**
+ * 打开 Viewer 时要给它的东西 = Viewer 的 payload 去掉文案。
+ *
+ * 写成 `Omit` 而不是再抄一遍字段：Viewer 那边将来多一个必填字段时，
+ * 这里会**编译错**而不是悄悄少给一样东西。
+ */
+export type GraphViewerRequest = Omit<GraphViewerPayload, 'label'>;
 
 /** 造图块 mounter 需要的东西。全部注入，`md-render` 不持有任何一个的真实现。 */
 export interface GraphMounterOptions {
@@ -162,6 +231,32 @@ export interface GraphMounterOptions {
   readonly parseSvg: GraphSvgParser;
   /** 文案查表。 */
   readonly translate: GraphTranslator;
+  /**
+   * 渲染结果缓存。省略 = 每块都渲染。
+   *
+   * ⚠️ 它**必须**与 `theme` 一起注入才生效：缓存键要"源码 + 主题 + 宽高 + 引擎版本"
+   * 四维，缺主题那一维就会"换主题后还是旧配色"（`graph/cache-key.ts` 头注那张表）。
+   * 与其用一个猜的主题填进去，不如干脆不缓存。
+   */
+  readonly cache?: GraphResultCache;
+  /**
+   * 当前主题。省略 = 不参与缓存键 ⇒ 不缓存。
+   *
+   * 做成**函数**而不是值：主题是会话里会变的东西，而 mounter 是在挂载那一刻建的
+   * （值会被冻在那个时刻，换主题后新挂的块还用旧主题渲染）。
+   */
+  readonly theme?: () => GraphTheme;
+  /**
+   * 登记"重画这一块"。返回注销函数。
+   *
+   * 主题变更时应用层要**重渲染已经挂着的图**（§4.5 明确写了"这一条极易踩坑"）：
+   * mermaid 把颜色**内联**在 SVG 里，换 CSS 对已经画出来的那张图毫无作用。
+   * 应用层持有一份登记表，换主题时逐个调 —— 于是"哪些图还挂着"这件事只有
+   * 虚拟化知道（它才知道窗口里有哪几块），而"主题变了"只有应用层知道。
+   */
+  readonly registerRedraw?: (redraw: () => void) => () => void;
+  /** Viewer 入口。省略 = 不出那个按钮。 */
+  readonly openViewer?: GraphViewerEntry;
 }
 
 /**
@@ -187,7 +282,7 @@ export interface GraphMounterOptions {
 export function createGraphMounter(
   options: GraphMounterOptions,
 ): NonNullable<BlockPlugin['mount']> {
-  const { render, parseSvg, translate } = options;
+  const { render, parseSvg, translate, cache, theme, registerRedraw, openViewer } = options;
 
   return (el, context) => {
     const block = readGraphBlock(context.block.node);
@@ -211,12 +306,89 @@ export function createGraphMounter(
 
     let cancelled = false;
 
+    /**
+     * 当前**真的挂在文档里**的那个元素。
+     *
+     * ⚠️ 不能一直拿 `el`（参数里那个 `<pre>`）：第一次换标签之后它就**游离**了，
+     * 再拿它去 `replaceChild` 会抛 `NotFoundError` —— 而这正是"重画"（主题变更）
+     * 那条路必然走到的第二遍。`virtual.ts` 的 `refreshElements` 里记着同族的坑
+     * （"所有拿旧引用去操作 DOM 的地方都会操作到一个游离节点"），这里是它在
+     * 块内部的对应物。
+     */
+    let live: Element = el;
+
     /** 把 `figure` 换上去。成功与失败**都**走这里，形态只差里面的子节点。 */
     const swapIn = (built: Element): void => {
-      parent.replaceChild(built, el);
+      parent.replaceChild(built, live);
+      live = built;
+      // 换标签改了高度：骨架 `<pre>` 的高度按估算来，真产物按引擎来，两者几乎不会
+      // 相同。不报的话，模型里这一块**下面所有块的坐标全是旧的**（见文件头）。
+      context.onHeightChange?.();
+    };
+
+    /**
+     * 缓存键。**算不出来就是 `null`**（跳过缓存），不抛 —— 理由见文件头。
+     *
+     * 量的是元素自己的矩形：宽高进键是为了"不同宽度不共用同一张图"，
+     * 而挂载这一刻能拿到的尺寸只有这一份（真机上 `append` 之后读它会强制一次布局，
+     * 拿到的是真实值）。
+     */
+    const cacheKey = ((): string | null => {
+      const version = render.version;
+      const currentTheme = theme?.();
+      if (cache === undefined || currentTheme === undefined || version === undefined) {
+        return null;
+      }
+      const rect = el.getBoundingClientRect();
+      try {
+        return graphCacheKey({
+          engine: block.engine,
+          engineVersion: version,
+          source: block.source,
+          theme: currentTheme,
+          width: rect.width,
+          height: rect.height,
+        });
+      } catch {
+        // 量歪了（非有限的矩形）⇒ 这一次不缓存，但**照常渲染**。
+        return null;
+      }
+    })();
+
+    /** 画"渲染成功"的块（缓存命中与真渲染两条路共用）。 */
+    const paintRendered = (svgText: string, svg: Element): void => {
+      swapIn(buildRendered(doc, svgText, svg, openViewer));
+    };
+
+    const degrade = (failure: GraphFailure): void => {
+      swapIn(buildDegraded(doc, block, failure, translate));
     };
 
     const renderOnce = async (): Promise<void> => {
+      // ── 先查缓存 ──────────────────────────────────────────────────────
+      if (cache !== undefined && cacheKey !== null) {
+        const cached = cache.get(cacheKey);
+        if (cached !== null) {
+          if (cancelled) {
+            return;
+          }
+          const svg = parseSvg(cached, doc);
+          if (svg === null) {
+            // 缓存里的东西解析不出来（不该发生）。按 `not-svg` 降级，
+            // **不**"悄悄再渲染一遍" —— 后者会把"缓存坏了"这件事彻底抹掉。
+            degrade({
+              engine: block.engine,
+              reason: 'not-svg',
+              detail: '缓存里的产物解析不出元素',
+            });
+            return;
+          }
+          paintRendered(cached, svg);
+          return;
+        }
+      }
+
+      // ── 真渲染 ────────────────────────────────────────────────────────
       let outcome: GraphRenderOutcome;
       try {
         outcome = await render({
@@ -239,7 +411,7 @@ export function createGraphMounter(
       }
 
       if (!outcome.ok) {
-        swapIn(buildDegraded(doc, block, outcome.failure, translate));
+        degrade(outcome.failure);
         return;
       }
 
@@ -247,18 +419,20 @@ export function createGraphMounter(
       if (svg === null) {
         // 引擎说成功了，但产物解析不出元素 —— 按 `not-svg` 记（`fallback.ts` 里
         // 那一条说的正是"引擎换了 API、或给回来一个 HTML 包装"）。
-        swapIn(
-          buildDegraded(
-            doc,
-            block,
-            { engine: outcome.engine, reason: 'not-svg', detail: '产物解析不出元素' },
-            translate,
-          ),
-        );
+        degrade({
+          engine: outcome.engine,
+          reason: 'not-svg',
+          detail: '产物解析不出元素',
+        });
         return;
       }
 
-      swapIn(buildRendered(doc, svg));
+      // 只缓存**渲染成功且解析成功**的产物：降级形态每次都要重画（它便宜，
+      // 而且它反映的是"此刻的失败"，不是可以复用的内容）。
+      if (cache !== undefined && cacheKey !== null) {
+        cache.set(cacheKey, outcome.svg);
+      }
+      paintRendered(outcome.svg, svg);
     };
 
     // 用两参 `then(ok, err)` 而不是 `.catch()`：后者会把 `ok` 抛出的异常也吸进
@@ -272,9 +446,18 @@ export function createGraphMounter(
       throw error;
     });
 
+    // 登记"重画这一块"：主题变更时应用层会逐个调（见 `GraphMountOptions.registerRedraw`）。
+    // 登记表在**应用层**：它才知道主题变了；而"哪些图还挂着"只有虚拟化知道。
+    const unregisterRedraw = registerRedraw?.(() => {
+      void renderOnce().then(undefined, (error: unknown) => {
+        throw error;
+      });
+    });
+
     return {
       destroy() {
         cancelled = true;
+        unregisterRedraw?.();
       },
     };
   };
@@ -287,12 +470,38 @@ export function createGraphMounter(
  * 属性跟着语义走。⚠️ 这不影响 spec 门禁 —— 那道门禁跑的是 `render.ts` 的
  * **序列化输出**（那时还是 `pre[data-block="code"]`），挂载后的 DOM 不在它的
  * 视野里（与 `image/figure.ts` 的 `p → figure` 是同一条分工）。
+ *
+ * `openViewer` 没注入时**一个按钮都不建**（红线 14：链路没接就不给入口）。
+ * 建了的话它带的是**原始字符串**而不是节点：Viewer 会把节点 `append` 进自己的遮罩，
+ * 而 `append` 是**移动**语义 —— 正文里那块图会当场空掉，且关掉 Viewer 也回不来。
  */
-function buildRendered(doc: Document, svg: Element): Element {
+function buildRendered(
+  doc: Document,
+  svgText: string,
+  svg: Element,
+  openViewer: GraphViewerEntry | undefined,
+): Element {
   const figure = doc.createElement('figure');
   figure.setAttribute('data-block', 'graph');
   figure.setAttribute(GRAPH_STATE_ATTR, GRAPH_STATE_RENDERED);
   figure.append(svg);
+
+  if (openViewer !== undefined) {
+    // 固有尺寸从**字符串**上读（`readViewBox`）：它是产物自带的、与布局无关的量。
+    // 读不出来给 0×0，Viewer 据此退回"100% 居中"（那是明确的降级形态）。
+    const content: GraphSize = readViewBox(svgText) ?? { width: 0, height: 0 };
+    const button = doc.createElement('button');
+    // 默认 `type` 是 `submit`：万一这一块落进 `<form>` 里，点一下会提交并刷新页面。
+    button.setAttribute('type', 'button');
+    button.setAttribute(GRAPH_OPEN_ATTR, GRAPH_OPEN_VIEWER);
+    button.setAttribute('aria-label', openViewer.label);
+    button.textContent = openViewer.label;
+    button.addEventListener('click', () => {
+      openViewer.open({ svg: svgText, content });
+    });
+    figure.append(button);
+  }
+
   return figure;
 }
 

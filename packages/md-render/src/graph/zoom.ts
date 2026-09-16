@@ -241,3 +241,42 @@ export function panGraphView(
 export function isFiniteGraphView(view: GraphView): boolean {
   return Number.isFinite(view.scale) && Number.isFinite(view.x) && Number.isFinite(view.y);
 }
+
+/**
+ * 视图状态 → CSS `transform` 的值。
+ *
+ * ## 为什么这条序列化要单独有一个函数
+ *
+ * 它是"图在屏幕上长什么样"的**唯一出口**，而它的坏法特别安静：
+ * `NaN` 写进 `transform` 之后，那个元素**整个消失**（规范里含 `NaN` 的变换矩阵
+ * 是无效的，元素不绘制），控制台一片安静，`data-graph-state` 还写着 `rendered`。
+ * 于是"图不见了"这件事看起来像"引擎没渲染出来"，而真正的问题在这一行字符串上。
+ *
+ * 做成纯函数之后，这条性质可以在裸 Node 里被断言 —— `zoom.test.ts` 把 `NaN` /
+ * `±Infinity` 喂进每一个公开函数（含本函数），并断言输出里**不含** `NaN`。
+ *
+ * ## `translate` 在前、`scale` 在后，且元素必须 `transform-origin: 0 0`
+ *
+ * CSS 的变换按"从右往左"作用到坐标上，所以 `translate(x, y) scale(s)` 把内容点
+ * `(cx, cy)` 映到 `(x + s·cx, y + s·cy)` —— 这正是本文件的坐标约定
+ * （"内容在屏幕上的位置 = 容器原点 + (x, y)"、"显示尺寸 = 内容尺寸 × scale"）。
+ *
+ * ⚠️ 写成 `scale` 在前会得到 `(s·(x + cx), s·(y + cy))`：平移量被**一起缩放**了，
+ * 于是"缩小到 0.5 之后拖动同样的距离，图只动一半" —— 手感不对但看不出是 bug。
+ * 而 `transform-origin` 的默认值是 `50% 50%`，**不是**左上角：不改它的话缩放
+ * 中心跑到元素中心，本文件里那套"缩放中心是容器原点"的锚点算法全部失效。
+ * 那条耦合落在 CSS 上（`app.css`），由一条跨文件门禁钉住（见
+ * `apps/desktop/src/styles/app.test.ts`）。
+ *
+ * ## 本函数**不**夹取
+ *
+ * 夹取（`clampGraphView`）需要容器与内容尺寸，而这里只有视图状态。调用方
+ * （Viewer）在每次改动之后都已经夹过一遍，写进来的是合法视图。这里只做
+ * **非有限**兜底：那是"值本身坏了"，与"值合法但没夹取"是两回事。
+ */
+export function graphTransform(view: GraphView): string {
+  const scale = clampGraphScale(view.scale);
+  const x = finiteOr(view.x, 0);
+  const y = finiteOr(view.y, 0);
+  return `translate(${x}px, ${y}px) scale(${scale})`;
+}

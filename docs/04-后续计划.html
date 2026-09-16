@@ -605,6 +605,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t8a-纯数据核心packagesmd-rendersrcgraph79-条断言-完成2026-09-16" data-target="t8a-纯数据核心packagesmd-rendersrcgraph79-条断言-完成2026-09-16">T8a · 纯数据核心（packages/md-render/src/graph/，79 条断言）✅ 完成（2026-09-16）</a>
 <a class="toc-link lvl-3" href="#t8b-mermaid-适配器graphmermaidts42-条断言-完成2026-09-16" data-target="t8b-mermaid-适配器graphmermaidts42-条断言-完成2026-09-16">T8b · Mermaid 适配器（graph/mermaid.ts，42 条断言）✅ 完成（2026-09-16）</a>
 <a class="toc-link lvl-3" href="#t8c-图块接线第八条-dom-边界-graph-插件-门禁-完成2026-09-16" data-target="t8c-图块接线第八条-dom-边界-graph-插件-门禁-完成2026-09-16">T8c · 图块接线（第八条 DOM 边界 + graph 插件 + 门禁）✅ 完成（2026-09-16）</a>
+<a class="toc-link lvl-3" href="#t8c-尾巴-视口优先调度-主题变更重渲染-第九条边界viewer-完成2026-09-16" data-target="t8c-尾巴-视口优先调度-主题变更重渲染-第九条边界viewer-完成2026-09-16">T8c 尾巴 · 视口优先调度 + 主题变更重渲染 + 第九条边界（Viewer）✅ 完成（2026-09-16）</a>
 <a class="toc-link lvl-2" href="#t9-m3-编辑态与导航" data-target="t9-m3-编辑态与导航">T9 · M3 编辑态与导航</a>
 <a class="toc-link lvl-2" href="#t10-m4-a-表格交互-l1-l2" data-target="t10-m4-a-表格交互-l1-l2">T10 · M4-a 表格交互 L1 / L2</a>
 <a class="toc-link lvl-2" href="#t11-m4-b-导出" data-target="t11-m4-b-导出">T11 · M4-b 导出</a>
@@ -614,7 +615,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>40,634</b> 字 · 约 <b>102</b> 分钟<br>
+      <b>42,565</b> 字 · 约 <b>106</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -651,7 +652,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
 <td>🟡 <strong>部分提前</strong></td>
-<td>a 已完成（§3 T6a + T6b：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口 4 个纯数据模块 109 条断言 + 应用层视口挂载接线；老入口 <code>mountDocument</code> / <code>mountBlocks</code> 已收口删除）；b 已完成（§3 T7a + T7b：熔断 / 池 / 组装三层 47 条 + 协议三面 + 真 Worker 接线与状态栏降级徽标）；<strong>c 进行中</strong> —— §3 T8a 已完成（<code>graph/</code> 四个纯数据模块 79 条断言）、<strong>T8b 已完成</strong>（Mermaid 适配器 42 条断言，含&quot;不抛但产物是错误图&quot;那条独立用例）、<strong>T8c 已完成</strong>（图块接线 23 条 + 外壳 7 条 + 门禁 10 条：<code>graph</code> 插件 priority 65 严格高于 <code>code</code>、第八条 DOM 边界走 <code>DOMParser</code> + <code>importNode</code> 而非 <code>innerHTML</code>、<code>innerHTML</code> 白名单门禁落地），<strong>T8d 待做</strong>；⚠️ T8c 的<strong>第九条边界（Viewer）本轮未做</strong>，见 §2.3。剩 <strong>55fps 真机验收</strong> 与 <strong>&quot;主动 kill Worker&quot;真机验收</strong></td>
+<td>a 已完成（§3 T6a + T6b：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口 4 个纯数据模块 109 条断言 + 应用层视口挂载接线；老入口 <code>mountDocument</code> / <code>mountBlocks</code> 已收口删除）；b 已完成（§3 T7a + T7b：熔断 / 池 / 组装三层 47 条 + 协议三面 + 真 Worker 接线与状态栏降级徽标）；<strong>c 进行中</strong> —— §3 T8a 已完成（<code>graph/</code> 四个纯数据模块 79 条断言）、<strong>T8b 已完成</strong>（Mermaid 适配器 42 条断言，含&quot;不抛但产物是错误图&quot;那条独立用例）、<strong>T8c 已完成</strong>（图块接线 23 条 + 外壳 7 条 + 门禁 10 条：<code>graph</code> 插件 priority 65 严格高于 <code>code</code>、第八条 DOM 边界走 <code>DOMParser</code> + <code>importNode</code> 而非 <code>innerHTML</code>、<code>innerHTML</code> 白名单门禁落地），<strong>T8c 尾巴已完成</strong>（第九条 DOM 边界 Viewer + 视口优先调度 + 主题变更重渲染，见 §3 T8c 尾巴），<strong>T8d 待做</strong>；⚠️ 图块链路的<strong>真机观感与 <code>mermaid</code> 安装</strong>仍欠，见 §2.3。剩 <strong>55fps 真机验收</strong> 与 <strong>&quot;主动 kill Worker&quot;真机验收</strong></td>
 </tr>
 <tr>
 <td><strong>M3</strong> 编辑态与导航完整</td>
@@ -697,13 +698,13 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池 + 图形块</td>
-<td class="num">970</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong> / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）+ Mermaid 适配器（T8b：注入式，<strong>不</strong> import mermaid；抛异常与&quot;不抛但产物是 mermaid 自己的错误图&quot;两类都判成失败，返回值是判别联合而不是抛错）<strong>均为纯数据（DOM 侧</strong>八</strong>条边界 —— T8c 新增第八条 <code>graph/paint.ts</code>，见 §3 T8c；T8b <strong>没有</strong>新增边界，它一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code>：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写四个属性 + 按模型重排行序</strong>（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩 + <strong>T8c 的 <code>graph/paint.ts</code></strong>（第八条：<code>DOMParser</code> + <code>importNode</code> 换 SVG 子树，<strong>不是</strong> <code>innerHTML</code> —— 那条规矩仍是全包唯一一处，且 T8c 起有脚本守着），全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为</strong>运行时**依赖装在应用层</td>
+<td class="num">1062</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong> / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）+ Mermaid 适配器（T8b：注入式，<strong>不</strong> import mermaid；抛异常与&quot;不抛但产物是 mermaid 自己的错误图&quot;两类都判成失败，返回值是判别联合而不是抛错）<strong>均为纯数据（DOM 侧</strong>九</strong>条边界 —— T8c 新增第八条 <code>graph/paint.ts</code>，T8c 尾巴新增第九条 <code>graph/viewer.ts</code>（缩放 / 平移 / 全屏遮罩；<code>transform</code> 写在</strong>产物<strong>上而不是舞台上 —— 舞台同时是&quot;量可见区尺寸&quot;与&quot;量手势原点&quot;的对象，而 <code>getBoundingClientRect()</code> 返回的是</strong>变换之后<strong>的矩形，写在它身上会让&quot;适应窗口&quot;变成正反馈），见 §3 T8c；T8b <strong>没有</strong>新增边界，它一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code>：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写四个属性 + 按模型重排行序</strong>（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩 + <strong>T8c 的 <code>graph/paint.ts</code></strong>（第八条：<code>DOMParser</code> + <code>importNode</code> 换 SVG 子树，<strong>不是</strong> <code>innerHTML</code> —— 那条规矩仍是全包唯一一处，且 T8c 起有脚本守着）+ <strong>T8c 尾巴的 <code>graph/viewer.ts</code></strong>（第九条），全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为</strong>运行时**依赖装在应用层</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 52 · TS 198</td>
-<td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>的跨文件门禁），以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言））</td>
+<td class="num">Rust 52 · TS 279</td>
+<td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>的跨文件门禁），以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与<strong>订阅版</strong> —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>；不叫 <code>.test.</code> 所以不进产物））</td>
 </tr>
 <tr>
 <td><code>tools/</code> 三道 CI 门禁</td>
@@ -727,8 +728,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 1198 / 工具 122 / 性能 20 / 分发 113 断言</strong>
-（前端 1198 = <code>md-tokens</code> 30 + <code>md-render</code> 970 + 外壳 TS 198 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 120 / 前端 1371 / 工具 122 / 性能 20 / 分发 113 断言</strong>
+（前端 1371 = <code>md-tokens</code> 30 + <code>md-render</code> 1062 + 外壳 TS 279 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;；
 <code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条（17 熔断 + 24 池 + 6 组装），
@@ -750,7 +751,14 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <code>md-render</code> 从 947 涨到 970 是 T8c 的 23 条（8 <code>graph/plan.test.ts</code> 图块读取 +
 11 <code>graph/paint.test.ts</code> 第八条边界 + 4 <code>blocks.test.ts</code> 的图块插件与<strong>优先级</strong>断言），
 外壳从 191 涨到 198 是 T8c 的 7 条（<code>reading/graph.test.ts</code>：4 接线 + 3 <code>parseSvg</code>），
-<code>tools/</code> 从 71 涨到 81 是 T8c 的 10 条（<code>check-dom-boundaries.test.mjs</code> —— 门禁自己的牙）。
+<code>tools/</code> 从 71 涨到 81 是 T8c 的 10 条（<code>check-dom-boundaries.test.mjs</code> —— 门禁自己的牙）；
+<code>md-render</code> 从 970 涨到 1062 是 <strong>T8c 尾巴</strong>的 92 条（41 新建 <code>graph/viewer.test.ts</code>
+第九条边界 + 15 新建 <code>graph/view-box.test.ts</code> viewBox 解析 + 15 新建 <code>graph/cache.test.ts</code>
+结果缓存 + 7 <code>graph/zoom.test.ts</code> 的 <code>graphTransform</code> 序列化 + 14 <code>graph/paint.test.ts</code>
+的 Viewer 入口与坏值），外壳从 198 涨到 279 是同一批的 81 条（13 新建 <code>reading/graphViewer.test.ts</code></li>
+<li>13 新建 <code>reading/media.test.ts</code> 媒体查询的安全读法与订阅 + 12 新建 <code>reading/proximity.test.ts</code>
+接近观察器 + 23 <code>reading/graph.test.ts</code> 的 <code>GRAPH</code> 注入与 <code>watchGraphTheme</code> + 13
+<code>reading/virtual.test.ts</code> 的视口优先调度 + 7 <code>styles/app.test.ts</code> 的图块 / 骨架 / Viewer 样式门禁）。
 <strong>T8a/T8b 外壳未动</strong>（那两批都是纯数据层，不碰 DOM）。）</li>
 </ul>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
@@ -935,17 +943,17 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><strong>图块渲染位置：口径已定 —— 主线程 + 视口优先</strong>（T8c 开工前与用户确认，<strong>已解除</strong>）</td>
-<td>上面那条冲突的三个选项里选了 <strong>A</strong>：图块<strong>不进 Worker 池</strong>，用 <code>IntersectionObserver</code>（提前 200px）只渲染视口附近的。于是 <code>code/worker-protocol.ts</code> 的 <code>kind</code> <strong>不加</strong> <code>graph</code> —— 那条&quot;接池后超时值要重算（看门狗 &lt; 客户端超时）&quot;的坑<strong>不会踩到</strong>（没有新的任务类型进池）。⚠️ 但<strong>视口优先的调度本身本轮未做</strong>：今天 <code>registry.mount()</code> 仍是一次性全挂，<code>isHeavy: true</code> 只是声明、还没有消费者（与 <code>chart</code> / <code>math</code> 同一处境）</td>
-<td></td>
+<td>上面那条冲突的三个选项里选了 <strong>A</strong>：图块<strong>不进 Worker 池</strong>，用 <code>IntersectionObserver</code>（提前 200px）只渲染视口附近的。于是 <code>code/worker-protocol.ts</code> 的 <code>kind</code> <strong>不加</strong> <code>graph</code> —— 那条&quot;接池后超时值要重算（看门狗 &lt; 客户端超时）&quot;的坑<strong>不会踩到</strong>（没有新的任务类型进池）</td>
+<td>✅ <strong>视口优先的调度已在 T8c 尾巴落地</strong>：<code>reading/proximity.ts</code>（提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走&quot;立刻挂&quot;的降级）+ <code>virtual.ts</code> 的骨架分支（<code>isHeavy</code> 从&quot;声明&quot;变成&quot;有消费者&quot;，骨架按 <code>estimateHeight</code> 占位）。<code>chart</code> 仍是有 <code>isHeavy</code> 没有生产者（T8d 补）</td>
 </tr>
 <tr>
-<td><strong>T8c 的第九条边界（Viewer：缩放 / 平移 / 全屏遮罩）本轮未做</strong>（<strong>不是</strong>外部受阻，是排期）</td>
-<td>纯数据状态机（<code>graph/zoom.ts</code>，28 条断言）T8a 已完成，缺的是 DOM 接线 + CSS（<code>apps/desktop/src/styles/app.css</code>）。做的时候照 <code>image/lightbox.ts</code>：Esc 关闭、焦点管理（Tab 不许跑到遮罩后面）、滚轮与指针要 <code>passive: false</code> 才能 <code>preventDefault</code>、<code>prefers-reduced-motion</code> 下禁过渡。<strong>解除条件</strong>：单独一批，或并进 T8d</td>
-<td></td>
+<td><strong>Viewer 的真机观感与&quot;适应窗口&quot;手感</strong>（T8c 尾巴的验收）</td>
+<td>需真机 <strong>且</strong>需 mermaid —— 今天 mermaid 装不上 ⇒ 图块降级成源码块 ⇒ 正文那个&quot;放大查看&quot;按钮<strong>根本不存在</strong>，Viewer 在真机上走不到。而它的判据有一半落在布局上（本机没有布局引擎）</td>
+<td>装上 mermaid 之后：打开一篇含 mermaid 图的文档，点&quot;放大查看&quot;，看①遮罩是否铺满窗口、②滚轮围绕光标缩放是否&quot;光标下那一点不动&quot;、③拖拽手感（拖同样的距离图动同样的距离）、④&quot;适应窗口&quot;连点三次<strong>不该越放越大</strong>、⑤&quot;原始大小&quot;是 1 个 viewBox 单位 = 1px。门禁已钉住 <code>transform-origin: 0 0</code> 与&quot;舞台不许有 transform / padding&quot;（那三条是这些观感的<strong>结构前提</strong>），但结构对不等于手感对</td>
 </tr>
 <tr>
-<td><strong><code>mermaid</code> 仍未装上</strong>（截至 T8c 收口）</td>
-<td>用户在 T8c 开工前选了&quot;现在就装&quot;，但收口时 <code>node_modules/.pnpm/mermaid@12.0.0/</code> 里只有一个空的 <code>node_modules</code> 子目录（T8b 那次失败 <code>pnpm add</code> 的残留），lockfile 里 0 次提及。<strong>影响面已被隔离</strong>：<code>md-render</code> 侧完全不受影响（注入式，测试全用 stub）；<code>apps/desktop/src/reading/graph.ts</code> 用<strong>运行时</strong>动态 <code>import()</code> 并捕获失败 ⇒ 装不上时图块降级成源码块（&quot;引擎报错&quot;那一路），<strong>不会</strong>让 <code>pnpm test</code> / <code>pnpm check</code> 变红。<strong>解除条件</strong>：在普通终端跑 <code>pnpm add -D mermaid --filter @markdownbuddy/md-render</code></td>
+<td><strong><code>mermaid</code> 仍未装上</strong>（截至 T8c 尾巴收口）</td>
+<td>用户在 T8c 开工前选了&quot;现在就装&quot;，但 T8c 与尾巴两轮收口时 <code>node_modules/.pnpm/mermaid@12.0.0/</code> 里都只有一个空的 <code>node_modules</code> 子目录（T8b 那次失败 <code>pnpm add</code> 的残留），lockfile 里 0 次提及。<strong>影响面已被隔离</strong>：<code>md-render</code> 侧完全不受影响（注入式，测试全用 stub）；<code>apps/desktop/src/reading/graph.ts</code> 用<strong>运行时</strong>动态 <code>import()</code> 并捕获失败 ⇒ 装不上时图块降级成源码块（&quot;引擎报错&quot;那一路），<strong>不会</strong>让 <code>pnpm test</code> / <code>pnpm check</code> 变红。<strong>解除条件</strong>：在普通终端跑 <code>pnpm add -D mermaid --filter @markdownbuddy/md-render</code></td>
 <td></td>
 </tr>
 </tbody>
@@ -3055,13 +3063,79 @@ ECharts / Chart.js）。选了前者，三个收益：</p>
 而<strong>不是</strong> <code>pre</code> 判据 —— 把 <code>node.tag !== 'pre'</code> 整条删掉它照旧绿。补成&quot;带 <code>code</code> 子元素的
 <code>div</code>&quot;之后才承重（与 T8a 那两条逃逸同源：<strong>判据要落在被守卫的那个量上</strong>）</li>
 </ul>
-<p><strong>T8c 未做（不计入已完成，见 §2.3）</strong></p>
+<h4 id="t8c-尾巴-视口优先调度-主题变更重渲染-第九条边界viewer-完成2026-09-16" class="h-4"><a class="anchor" href="#t8c-尾巴-视口优先调度-主题变更重渲染-第九条边界viewer-完成2026-09-16" aria-label="本节链接">#</a>T8c 尾巴 · 视口优先调度 + 主题变更重渲染 + 第九条边界（Viewer）✅ 完成（2026-09-16）</h4>
+<p><strong>开工前与用户确认的四个口径</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>决定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① T8c 还剩三件尾巴，下一批怎么走</td>
+<td><strong>先补 T8c 尾巴</strong>（不并进 T8d —— 三件尾巴互相咬合：骨架的高度、主题的缓存键、Viewer 的坐标约定都落在同一批 CSS 上）</td>
+</tr>
+<tr>
+<td>② 图表围栏本批做哪几个引擎</td>
+<td><strong>Chart.js + ECharts</strong>（留给 T8d）</td>
+</tr>
+<tr>
+<td>③ D2 与 Vega-Lite 本批做吗</td>
+<td><strong>都不做</strong>（Vega-Lite 要执行表达式，安全面大，§4.5 默认禁用）</td>
+</tr>
+<tr>
+<td>④ 引擎要进依赖树、装依赖被 fs broker 拦</td>
+<td><strong>用户在普通终端装</strong>（本批不装，见 §2.3）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>第九条 DOM 边界：<code>transform</code> 写在产物上，不写在舞台上</strong></p>
+<p>这一条是本批自己发现并改掉的结构问题，值得单独记。Viewer 的舞台同时承担两件事：<strong>量可见区尺寸</strong>（<code>containerSize</code>）与<strong>量手势锚点的原点</strong>（<code>anchorAt</code>）。而 <code>getBoundingClientRect()</code> 返回的是<strong>变换之后</strong>的矩形 —— 把 <code>transform</code> 写在舞台上，<code>scale(2)</code> 之后舞台自己的矩形也变成 2 倍：</p>
 <ul>
-<li><strong>第九条 DOM 边界（Viewer）</strong>：纯数据状态机（<code>graph/zoom.ts</code>）T8a 已完成，缺 DOM 接线 + CSS</li>
-<li><strong>视口优先的调度</strong>：<code>isHeavy: true</code> 已声明，但 <code>IntersectionObserver</code> 还没有消费者
-（与 <code>chart</code> / <code>math</code> 同一处境）</li>
-<li><strong>主题变更 → 清缓存 + 重渲染已挂载图</strong>：缓存键里有主题（T8a 已做），但没有那条接线与用例</li>
-<li><strong><code>mermaid</code> 仍未装上</strong>（用户选了&quot;现在就装&quot;，收口时仍未装）—— 影响面已隔离，见 §2.3</li>
+<li><code>fitGraphView</code> 拿放大后的容器再算比例 ⇒ <strong>正反馈</strong>：每点一次&quot;适应窗口&quot;就再放大一档，直到顶到 8× 上限；</li>
+<li><code>anchorAt</code> 减掉的 <code>left</code> / <code>top</code> 里含了当前位移 ⇒ 平移过之后&quot;围绕光标缩放&quot;偏掉。</li>
+</ul>
+<p>两处的共同点是<strong>控制条上的倍率读数仍然是对的</strong>，所以看起来像&quot;手感问题&quot;。改法是不靠算术还原，而是让这条不变量在<strong>结构上</strong>成立：产物 <code>position: absolute; top: 0; left: 0</code> 钉在舞台左上角，<code>transform</code> 只写它；舞台的 CSS 只给&quot;一个确定的可见区&quot;（<code>overflow: hidden</code> + <code>position: relative</code>，<strong>不许有</strong> <code>transform</code> / <code>padding</code>）。顺带修掉同源的一处：产物的显示尺寸被钉成 <code>readViewBox</code> 的固有尺寸（引擎产物自带 <code>width=&quot;100%&quot;</code>，不钉的话&quot;原始大小&quot;不是 1 个 viewBox 单位 = 1px）。</p>
+<p><strong>骨架必须占住估算高度</strong></p>
+<p>推迟挂载的块在 DOM 里是一份半成品（mermaid 块的源码、没画出来的公式），自然高度远小于渲染之后。而 <code>measureWindow</code> 会把它当普通块<strong>实测回填</strong>进高度模型 —— 模型按 86px 记、真产物挂上来是 360px，回填在前、挂载在后。所以推迟时按 <code>estimateHeight</code> 写一个 <code>minHeight</code>（<code>docs/01</code> §4.4 的&quot;用预估高度占位，不显示跳动的高度&quot;），挂上时摘掉。<strong>不需要新的估算分支</strong>：<code>estimateHeight</code> 本来就由插件提供，本批只是给它补了第一个消费者。</p>
+<p><strong>主题变更重渲染的两个来源</strong></p>
+<p><code>&lt;html data-mb-theme&gt;</code> 属性变化（用户显式选亮 / 暗）与 <code>prefers-color-scheme</code>（<strong>跟随系统</strong> —— 而这是默认档位）。少了第二个的症状很具体：用户把系统切成暗色，整个界面跟着变了（令牌层是纯 CSS，不需要 JS），<strong>只有图还是浅色</strong> —— 而它不产生任何属性变化，属性观察器一条都收不到。去重放在 <code>GraphRuntime.setTheme</code> 一处（值相同返回 <code>false</code> 且不重画不清缓存），于是两条路径只有一份判据。<code>watchGraphTheme</code> <strong>装的时候必须先推一次真值</strong>：<code>GRAPH_RUNTIME</code> 的初值是中性的 <code>light</code>（启动时读不到 <code>&lt;html&gt;</code>，模块在裸 Node 里也会被 import），不推的话&quot;系统暗色 + 跟随系统&quot;的用户首屏是浅色图。</p>
+<p><strong>验收</strong></p>
+<ul>
+<li><code>pnpm test</code> <strong>1371</strong>（30 + 1062 + 279）· <code>pnpm check</code> 三包 tsc · <code>cargo test --workspace</code> 120 ·
+<code>pnpm test:tools</code> <strong>81</strong> · <code>pnpm test:perf</code> 20 · <code>pnpm perf</code> PASS · <code>pnpm tokens</code> 44/44 ·
+<code>pnpm licenses:js</code> 通过</li>
+<li>突变验证 <strong>36 处 → 捕获 35 / 等价 1 / 逃逸 0 / 锚点失效 0</strong>（脚本 <code>/tmp/mutate-t8c-tail.mjs</code>，
+三套子集基线 131 / 115 / 15，含 2 处 <code>typeOnly</code>（跑 <code>tsc</code>）与 1 处显式整批改名）</li>
+<li><strong>首轮 5 处逃逸，分诊后 4 处是真没牙、1 处是突变自己写弱了</strong>（四类分诊的价值就在这里）：
+<ul>
+<li><code>V5</code>（<code>anchorAt</code> 不减 <code>left</code> / <code>top</code>）：替身的 <code>getBoundingClientRect().left</code> <strong>恒为 0</strong>，
+减法不可观测 —— 而真机上舞台在控制条下面，<code>top</code> 不是 0。<strong>扩了替身</strong>（<code>setRect</code> 支持 <code>left</code>）
+并补一条&quot;舞台不在视口原点时锚点按舞台自己的原点算&quot;（断言&quot;光标下那个内容点留在原地&quot;）</li>
+<li><code>X4</code>（把&quot;重块才推迟&quot;放宽成&quot;有 mounter 就推迟&quot;）：<code>mountHeavy</code> 用的段落<strong>没有 mounter</strong>
+（<code>resolve(block).mount === undefined</code> 那条提前返回挡在前面），于是这个放宽在夹具上不可观测。
+补一条<strong>代码块</strong>（有 mounter、<code>isHeavy: false</code>）的用例</li>
+<li><code>X8</code>（迟到的&quot;接近&quot;回调没有&quot;这个下标还指着这个元素吗&quot;的判据）：<code>FakeProximity.hit()</code>
+先查登记表，复现不出&quot;回调在退订之后才到&quot;这条真实时序。<strong>给夹具加了 <code>stale()</code></strong> 并补一条
+&quot;块挪走又挪回来，迟到的那次不许把新元素的登记一起删掉&quot;</li>
+<li><code>G3</code>（<code>attributeFilter</code> 写成别的属性名）：桩只记&quot;观察了谁&quot;、不记&quot;按什么过滤&quot; —— 而过滤写错
+的症状是观察器<strong>永远</strong>不被叫醒。<strong>扩了桩</strong>（记 <code>observations</code>）并在既有用例里断言完整选项</li>
+<li><code>C6</code>（把 <code>[data-graph-action]</code> 改成别的名字）：突变只改了<strong>两条规则里的一条</strong>，另一条还在，
+于是门禁（&quot;CSS 里有没有这个属性名&quot;）照旧通过 —— 是<strong>突变自己太弱</strong>，不是门禁没牙。
+给突变脚本加 <code>hits: N</code>（显式声明&quot;这是整批改名&quot;），改成 2 处一起改之后捕获</li>
+</ul>
+</li>
+<li><strong>未覆盖</strong>：<code>DocumentBody.tsx</code>（<code>.tsx</code>，<code>src/**/*.test.ts</code> 的 glob 到不了它）没有用例，
+它的接线只能靠真机验收 —— 与 T6b 的 <code>DocumentBody</code> 同一处境，不是本批新欠的债</li>
+</ul>
+<p><strong>T8c 尾巴未做（不计入已完成，见 §2.3）</strong></p>
+<ul>
+<li><strong><code>mermaid</code> 仍未装上</strong>（用户选了&quot;现在就装&quot;，两轮收口时仍未装）—— 影响面已隔离，见 §2.3</li>
+<li><strong>Viewer 的真机观感</strong>：门禁钉住了三条<strong>结构前提</strong>（<code>transform-origin: 0 0</code>、舞台不许有
+<code>transform</code> / <code>padding</code>），但&quot;适应窗口连点三次不会越放越大&quot;这类手感只能真机看</li>
+<li><strong><code>chart</code> 仍是&quot;有 <code>isHeavy</code> 没有生产者&quot;</strong>：契约先落、T8d 补渲染</li>
 </ul>
 <h3 id="t9-m3-编辑态与导航" class="h-3"><a class="anchor" href="#t9-m3-编辑态与导航" aria-label="本节链接">#</a>T9 · M3 编辑态与导航</h3>
 <p>CodeMirror 6 + <strong>StateField / StateEffect 装饰架构</strong>（红线：块级装饰不能用 ViewPlugin）

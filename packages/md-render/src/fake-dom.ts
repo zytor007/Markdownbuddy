@@ -17,18 +17,20 @@
  * |---|---|
  * | `createElement` / `createTextNode` | 建节点（文本节点逐字符记原文） |
  * | `setAttribute` | **断言值必须是 `string`**（见下） |
+ * | `removeAttribute` | 真 DOM 的 `Element.removeAttribute`。虚拟化用它摘掉"这一块还是骨架"的标记 —— 重块等接近视口才挂（§4.2 的视口优先），挂上之后那个标记必须**消失**：留着的话 CSS 会一直把已经渲染好的块按骨架画（`table/paint.ts` 那边选择不删属性是它自己的取舍，理由见那个文件） |
  * | `append` / `replaceChildren` | 展开 `DocumentFragment` —— 漏展开等于内容不显示；并**按规范把节点从原父节点摘下来**（见下） |
  * | `replaceChild(newChild, oldChild)` | 换标签用（图片块把 `p` 换成 `figure`）。摘旧的、挂新的、按原位置插入 |
  * | `parentNode` / `ownerDocument` | 真 DOM 的 `Node` 成员。前者是"摘下来"的前提，后者是 mounter 建新元素的来源 |
-| `firstChild` | 真 DOM 的 `Node.firstChild`，**含文本节点**（`children` 不含）。表格把表头内容搬进按钮时用它 —— 用 `children` 会在真机上丢掉表头文字 |
- * | `addEventListener` / `dispatchEvent` | 按**目标 → 逐级祖先 → 文档**派发；事件对象是 `FakeEvent`（只实现用到的那几个成员） |
+ * | `firstChild` | 真 DOM 的 `Node.firstChild`，**含文本节点**（`children` 不含）。表格把表头内容搬进按钮时用它 —— 用 `children` 会在真机上丢掉表头文字 |
+ * | `importNode(node, deep)` | 真 DOM 的 `Document.importNode`。应用侧的 `svg.ts`（第八条 DOM 边界的**真实现**）用它把 `DOMParser` 解析出的节点搬进本文档 —— 替身里只有一个文档身份，"搬"就是原样交回。`deep` 记进 log：浅拷贝的产物 SVG 子树是空的，图上一个元素都没有 |
+ * | `addEventListener` / `dispatchEvent` | 按**目标 → 逐级祖先 → 文档**派发；事件对象是 `FakeEvent`（只实现用到的那几个成员：`key` / `deltaY` / `clientX` / `clientY` / `pointerId`）。注册时给的 `passive` 会记进 log —— 替身没有浏览器的事件派发机制，"是不是 passive"在行为上无从体现，而它恰恰是载荷性的（见 `FakeElement.addEventListener`） |
  * | `focus()` / `document.activeElement` | 真 DOM 的焦点。灯箱要验"打开时焦点进遮罩、关闭时还给原来那个元素" |
  * | `remove()` | 把自己从父节点上摘下来。灯箱关闭时**整个摘掉遮罩**，靠的就是它 |
  * | `document.body` | 惰性造一个（真文档也有）。灯箱的遮罩挂在它下面 |
  * | `innerHTML = s` | **清空子节点**，并记下 `s`；**不解析**（见下） |
  * | `textContent = s` | **清空子节点**，放一个文本节点 `s`（真 DOM 的语义） |
  * | `insertBefore(new, ref)` | 插到 `ref` **之前**（`ref` 为 `null` 则追加到末尾）。`ref` 不是子节点时**抛** NotFoundError —— 与 `replaceChild` 同一个立场 |
- * | `style.height = s` | 常驻的样式对象，**只有 `height` 实现**（虚拟化的 spacer 靠它撑高）；写入记 log |
+ * | `style.height` / `style.minHeight` / `style.transform` | 常驻的样式对象，**只有这三个实现**（`height` 撑占位高、`minHeight` 撑骨架的估算高、`transform` 写缩放舞台），写入记 log；对象被 `Object.freeze` —— 写第四个样式属性当场抛，而不是安静地多出一个属性 |
  * | `getBoundingClientRect()` | 返回 `fake.setRect()` 注入的矩形，**默认全 0**（真 DOM 对未渲染元素也是这样，是规范行为不是宽容）。每次读记 log |
  *
  * ## 为什么要实现 `parentNode` 与"摘下来"的语义
@@ -76,6 +78,20 @@ export interface FakeEvent {
   readonly target: FakeNode | null;
   /** 键盘事件的键名（`'Escape'`）；非键盘事件是 `undefined`。 */
   readonly key: string | undefined;
+  /**
+   * 滚轮事件的纵向滚动量（`wheel`）。
+   *
+   * 不适用的事件类型上是 `0` —— 真 DOM 里 `WheelEvent` 之外的事件根本没有这个成员，
+   * 而替身的事件是**一个**对象（见文件头"它不是 mock"）：把用不到的字段定成 0，
+   * 比在每个处理器里判 `undefined` 更接近"真机上也读不到"这件事的**后果**
+   * （真机上读到的是 `undefined`，写进算术里就是 `NaN`）。
+   */
+  readonly deltaY: number;
+  /** 指针 / 滚轮的视口坐标。不适用的事件类型上是 `0`。 */
+  readonly clientX: number;
+  readonly clientY: number;
+  /** 指针事件的 id。不适用的事件类型上是 `0`。 */
+  readonly pointerId: number;
   readonly defaultPrevented: boolean;
   /** 冒泡是否已被 `stopPropagation()` 掐断。 */
   readonly stopped: boolean;
@@ -85,6 +101,14 @@ export interface FakeEvent {
 
 /** 事件处理函数。 */
 export type FakeListener = (event: FakeEvent) => void;
+
+/**
+ * 注册监听时的选项。只记 `passive` —— 它是本项目唯一**载荷性**的一项
+ * （理由见 `addEventListener` 的注）。
+ */
+export interface FakeListenerOptions {
+  readonly passive?: boolean;
+}
 
 /** 替身文本节点。 */
 export interface FakeText {
@@ -116,16 +140,44 @@ export interface FakeFragment {
  * 真 DOM 的 `el.style` 是**一个常驻对象**（`CSSStyleDeclaration`），读两次拿到的是
  * 同一个引用。所以替身也返回同一个对象 —— 读一次存下来再拿去改，必须仍然生效。
  *
- * 只实现 `height`：虚拟化的占位块（spacer）就靠它撑高度，而它是本项目唯一直接写的
- * 样式属性。写入记进 log（`style.height ← <div> 320px`），于是"占位高算错了"这件事
- * 在断言里是可读的。
+ * ## 实现哪些属性 = 生产代码**该写**哪些属性
  *
- * 其余属性一律**不实现** —— 真 DOM 上设 `el.style.color` 不会报错，替身上会
- * （`undefined` 不是对象）。这是有意的：本项目该写哪些样式属性是可枚举的，
- * 顺手多写一个应当被看见，而不是被一个宽容的替身吞掉。
+ * 今天三个，三个都是"某一层的唯一输出"：
+ *
+ * | 属性 | 谁写 | 不写会怎样 |
+ * |---|---|---|
+ * | `height` | `apps/desktop/src/reading/virtual.ts` 的占位块 | 占位高算错 = 滚动条长度失真 |
+ * | `minHeight` | 同上，**骨架**那一支 | 骨架以"源码块的身高"被回填进模型，真产物挂上来再长回去 = 滚动时跳 |
+ * | `transform` | `packages/md-render/src/graph/viewer.ts` 的**产物** | 图缩放 / 平移不动 |
+ *
+ * 三个都记进 log（`style.height ← <div> 320px`），于是"占位高算错了"与
+ * "`transform` 里混进了 `NaN`"这两件事在断言里都是可读的。
+ *
+ * ⚠️ 骨架写的是 `minHeight` 而**不是** `height`：源码比估算还长时不该裁它。
+ * 两者是同一个立场的两个出口（"给这一块一个确定的高度"），所以放在一起。
+ *
+ * ## 其余属性一律**写不进去**（`Object.freeze`）
+ *
+ * 这段注释以前写着"真 DOM 上设 `el.style.color` 不会报错，替身上会（`undefined`
+ * 不是对象）"—— 那句话是**假的**：`style` 就是一个普通对象，`style.color = 'red'`
+ * 会**安静地**加上一个属性，然后谁也不会发现。
+ *
+ * 现在它成真了：`Object.freeze` 之后，写一个没实现的样式属性在严格模式（ESM）
+ * 下当场抛 `TypeError`。这是有意的 —— 本项目该写哪些样式属性是可枚举的，
+ * 顺手多写一个应当被**看见**，而不是被一个宽容的替身吞掉。
+ * （`freeze` 不影响取值器 / 设值器：`style.height = …` 照旧调用那个 setter。）
  */
 export interface FakeStyle {
   height: string;
+  /**
+   * 骨架块的**估算**占位高（`virtual.ts` 的推迟分支）。
+   *
+   * 与 `height` 是同一个立场的两个出口：占位块撑"窗口之外那一段有多高"，
+   * 骨架撑"这一块还没渲染出来时有多高"。写 `minHeight` 而不是 `height`：
+   * 源码比估算长时（一个 60 行的 mermaid 块）不该把内容裁掉。
+   */
+  minHeight: string;
+  transform: string;
 }
 
 /**
@@ -185,12 +237,22 @@ export interface FakeElement {
   /** 最后一次 `textContent = …` 写进来的值；从没设过是 `null`。 */
   textContent: string | null;
   setAttribute(name: string, value: string): void;
+  /** 真 DOM 的 `Element.removeAttribute`。摘"这一块还是骨架"的标记用它（见文件头）。 */
+  removeAttribute(name: string): void;
   append(...nodes: FakeNode[]): void;
   replaceChildren(...nodes: FakeNode[]): void;
   /** 把 `newChild` 放在 `oldChild` 原来的位置上，并交回 `oldChild`。 */
   replaceChild(newChild: FakeNode, oldChild: FakeNode): FakeNode;
-  /** 注册监听。同一个函数注册两次只算一次（`Set` 的语义，与 DOM 一致）。 */
-  addEventListener(type: string, handler: FakeListener): void;
+  /**
+   * 注册监听。同一个函数注册两次只算一次（`Set` 的语义，与 DOM 一致）。
+   *
+   * `options` 只用于**记录**（`passive` 会进 log）：替身没有浏览器的事件派发机制，
+   * 所以"这条监听是不是 passive"在行为上无从体现。但它是**载荷性的** ——
+   * 滚轮监听忘了写 `{ passive: false }`，`preventDefault()` 在浏览器里会被忽略
+   * （整个页面跟着一起滚），而控制台只留一句警告、功能上"看起来"还是对的。
+   * 所以它必须**看得见**。
+   */
+  addEventListener(type: string, handler: FakeListener, options?: FakeListenerOptions): void;
   removeEventListener(type: string, handler: FakeListener): void;
   /** 触发一次事件：先在 `this` 上，再沿父链向上（真 DOM 的冒泡）。 */
   dispatchEvent(event: FakeEvent): boolean;
@@ -239,6 +301,28 @@ export interface FakeDom {
   click(target: FakeElement): FakeEvent;
   /** 触发一次 `keydown`：目标取当前聚焦元素，没有就是文档本身。 */
   keydown(key: string): FakeEvent;
+  /**
+   * 触发一次 `wheel`（滚轮）。
+   *
+   * @param at 光标位置（视口坐标）。省略则是 `{ x: 0, y: 0 }` ——
+   *   缩放锚点就是它，所以"围绕光标缩放"这条判据要靠它才验得出来。
+   */
+  wheel(
+    target: FakeElement,
+    deltaY: number,
+    at?: { readonly x: number; readonly y: number },
+  ): FakeEvent;
+  /**
+   * 触发一次指针事件（`pointerdown` / `pointermove` / `pointerup`）。
+   *
+   * 拖拽平移要三条一起用：按下在舞台上、移动与抬起**在文档上** ——
+   * 后者是真实行为（指针拖出元素之后 `pointermove` 仍然要收得到）。
+   */
+  pointer(
+    type: 'pointerdown' | 'pointermove' | 'pointerup',
+    target: FakeElement,
+    at: { readonly x: number; readonly y: number },
+  ): FakeEvent;
   /** 当前聚焦的替身元素 —— 真 DOM 的 `document.activeElement`。 */
   activeElement(): FakeElement | null;
   /**
@@ -248,6 +332,11 @@ export interface FakeDom {
    * 在替身上永远只能量到 0，而"量到 0 就别回填"恰好是它自己的一条判据 ——
    * 于是所有回填相关的用例都会**因为错误的原因**通过。
    *
+   * `left` / `top` 是**视口坐标**（真 DOM 的语义）。默认全 0 = "这个盒子在视口
+   * 原点上"，而真机上正文容器在标题栏下面、Viewer 的舞台在控制条下面 ——
+   * 都不在原点。要验"锚点按容器自己的原点算"那类判据，就必须给得出偏移
+   * （`viewer.test.ts` 有一条），否则减不减 `left` / `top` 在替身上没有区别。
+   *
    * ⚠️ **矩形之间的自洽由调用方负责**。虚拟化算"这一块占多少内容高度"用的是
    * **相邻两块 `top` 之差**（`height` 是 border-box，不含外边距，用它会把段距丢了），
    * 所以测试得按真实布局给 `top`：第 `i+1` 块的 `top` 应当等于第 `i` 块的
@@ -255,7 +344,12 @@ export interface FakeDom {
    */
   setRect(
     element: FakeElement,
-    rect: { readonly top?: number; readonly width?: number; readonly height?: number },
+    rect: {
+      readonly left?: number;
+      readonly top?: number;
+      readonly width?: number;
+      readonly height?: number;
+    },
   ): void;
 }
 
@@ -280,14 +374,31 @@ export function createFakeDom(): FakeDom {
    * `WeakMap` 而不是元素上的一个字段：尺寸是**文档替身**的属性，不是元素的 ——
    * 把它挂在元素上会让 `toRenderTree` 的对账多出一个不该参与比较的字段。
    */
-  const rects = new WeakMap<FakeElement, { top: number; width: number; height: number }>();
+  const rects = new WeakMap<FakeElement, { left: number; top: number; width: number; height: number }>();
 
   /** 造一个事件对象。两个内部标记用闭包变量，接口上只暴露只读视图。 */
-  const makeEvent = (type: string, target: FakeNode | null, key?: string): FakeEvent => {
+  const makeEvent = (
+    type: string,
+    target: FakeNode | null,
+    init: {
+      readonly key?: string;
+      readonly deltaY?: number;
+      readonly clientX?: number;
+      readonly clientY?: number;
+      readonly pointerId?: number;
+    } = {},
+  ): FakeEvent => {
     const event = {
       type,
       target,
-      key,
+      key: init.key,
+      // 用不到的字段缺省成 0（见 `FakeEvent` 的注）：真机上读不到时拿到的是
+      // `undefined`，而 `undefined` 进算术就是 `NaN` —— 给 0 至少让"没给位置"
+      // 表现得像"位置在原点"，断言里能读出一个具体的数。
+      deltaY: init.deltaY ?? 0,
+      clientX: init.clientX ?? 0,
+      clientY: init.clientY ?? 0,
+      pointerId: init.pointerId ?? 0,
       defaultPrevented: false,
       stopped: false,
       preventDefault(): void {
@@ -354,6 +465,23 @@ export function createFakeDom(): FakeDom {
     createElement: makeElement,
     createDocumentFragment,
     /**
+     * 真 DOM 的 `Document.importNode`。
+     *
+     * 应用侧的 `svg.ts` 用它把 `DOMParser` 解析出来的节点搬进本文档 —— 真 DOM 上
+     * 这一步是**必须**的（`append` 别的文档的节点会抛 `WrongDocumentError`）。
+     * 替身里只有一个文档身份，所以"搬"就是**原样交回**，不做深拷贝：
+     * 拷贝一份反而会让断言拿到一个与 `DOMParser` 桩无关的新节点，
+     * "舞台里挂着那张图"这条判据就变成了"挂着某个恰好也像图的东西"。
+     *
+     * `deep` 照样记进 log —— 它是**载荷性**的（浅拷贝的产物 SVG 子树是空的，
+     * 图上一个元素都没有），而"少传了那个 `true`"在替身上没有任何后果，
+     * 只能靠断言看得见。
+     */
+    importNode(node: FakeNode, deep?: boolean): FakeNode {
+      log.push(`importNode <${describe(node)}> deep=${String(deep === true)}`);
+      return node;
+    },
+    /**
      * 真 DOM 的 `document.activeElement`。
      *
      * 用取值器而不是方法，是因为生产代码读的就是这个属性名 ——
@@ -368,8 +496,8 @@ export function createFakeDom(): FakeDom {
       bodyElement ??= makeElement('body');
       return bodyElement;
     },
-    addEventListener(type: string, handler: FakeListener): void {
-      log.push(`addEventListener <document> ${type}`);
+    addEventListener(type: string, handler: FakeListener, options?: FakeListenerOptions): void {
+      log.push(`addEventListener <document> ${type}${describeListenerOptions(options)}`);
       const set = docListeners.get(type) ?? new Set<FakeListener>();
       set.add(handler);
       docListeners.set(type, set);
@@ -474,8 +602,10 @@ export function createFakeDom(): FakeDom {
     let textContent: string | null = null;
 
     // 行内样式：真 DOM 的 `el.style` 是**常驻**的同一个对象（读两次拿到同一引用），
-    // 所以这里建一次、每次读都返回它。只实现 `height` —— 理由见 `FakeStyle`。
+    // 所以这里建一次、每次读都返回它。实现哪几个属性、为什么只有这几个，见 `FakeStyle`。
     let styleHeight = '';
+    let styleMinHeight = '';
+    let styleTransform = '';
     const style: FakeStyle = {
       get height(): string {
         return styleHeight;
@@ -487,7 +617,33 @@ export function createFakeDom(): FakeDom {
         log.push(`style.height ← <${tag}> ${JSON.stringify(value)}`);
         styleHeight = value;
       },
+
+      get minHeight(): string {
+        return styleMinHeight;
+      },
+      set minHeight(value: string) {
+        if (typeof value !== 'string') {
+          throw new TypeError(`<${tag}>.style.minHeight 收到的不是字符串（拿到 ${typeof value}）`);
+        }
+        log.push(`style.minHeight ← <${tag}> ${JSON.stringify(value)}`);
+        styleMinHeight = value;
+      },
+
+      get transform(): string {
+        return styleTransform;
+      },
+      set transform(value: string) {
+        if (typeof value !== 'string') {
+          throw new TypeError(`<${tag}>.style.transform 收到的不是字符串（拿到 ${typeof value}）`);
+        }
+        log.push(`style.transform ← <${tag}> ${JSON.stringify(value)}`);
+        styleTransform = value;
+      },
     };
+    // 冻上：写一个**没实现**的样式属性（`style.color = …`）当场抛，而不是安静地
+    // 多出一个属性、谁也不会发现。`freeze` 不影响上面的取值器 / 设值器，
+    // 所以 `style.height = …` 照旧生效。理由见 `FakeStyle`。
+    Object.freeze(style);
 
     const element = {
       kind: 'element' as const,
@@ -554,6 +710,11 @@ export function createFakeDom(): FakeDom {
         element.attrs[name] = value;
       },
 
+      removeAttribute(name: string) {
+        log.push(`removeAttribute <${tag}> ${name}`);
+        delete element.attrs[name];
+      },
+
       append(...nodes: FakeNode[]) {
         log.push(`append → <${tag}>`);
         attach(element, nodes);
@@ -595,8 +756,8 @@ export function createFakeDom(): FakeDom {
         return oldChild;
       },
 
-      addEventListener(type: string, handler: FakeListener): void {
-        log.push(`addEventListener <${tag}> ${type}`);
+      addEventListener(type: string, handler: FakeListener, options?: FakeListenerOptions): void {
+        log.push(`addEventListener <${tag}> ${type}${describeListenerOptions(options)}`);
         const set = element.listeners.get(type) ?? new Set<FakeListener>();
         set.add(handler);
         element.listeners.set(type, set);
@@ -656,15 +817,17 @@ export function createFakeDom(): FakeDom {
 
       getBoundingClientRect(): FakeRect {
         log.push(`getBoundingClientRect <${tag}>`);
-        const size = rects.get(element) ?? { top: 0, width: 0, height: 0 };
-        // 一个原点在 `left: 0` 的盒子。虚拟化读 `top` 与 `height`，其余给出自洽的值，
-        // 免得将来有人读了别的字段却拿到 `undefined` —— 那会变成 `NaN` 一路传下去。
+        const size = rects.get(element) ?? { left: 0, top: 0, width: 0, height: 0 };
+        // 一个盒子。虚拟化读 `top` 与 `height`，Viewer 读 `left` / `top`（手势锚点
+        // 要的是"容器自己的原点"，而容器未必在视口原点上 —— 遮罩虽然 `inset: 0`，
+        // 舞台却在控制条**下面**）。其余字段给出自洽的值，免得将来有人读了别的
+        // 字段却拿到 `undefined` —— 那会变成 `NaN` 一路传下去。
         return {
-          x: 0,
+          x: size.left,
           y: size.top,
           top: size.top,
-          left: 0,
-          right: size.width,
+          left: size.left,
+          right: size.left + size.width,
           bottom: size.top + size.height,
           width: size.width,
           height: size.height,
@@ -698,14 +861,20 @@ export function createFakeDom(): FakeDom {
 
   setRect(
     element: FakeElement,
-    rect: { readonly top?: number; readonly width?: number; readonly height?: number },
+    rect: {
+      readonly left?: number;
+      readonly top?: number;
+      readonly width?: number;
+      readonly height?: number;
+    },
   ): void {
+    const left = typeof rect.left === 'number' && Number.isFinite(rect.left) ? rect.left : 0;
     const top = typeof rect.top === 'number' && Number.isFinite(rect.top) ? rect.top : 0;
     const width = typeof rect.width === 'number' && Number.isFinite(rect.width) ? rect.width : 0;
     const height =
       typeof rect.height === 'number' && Number.isFinite(rect.height) ? rect.height : 0;
-    log.push(`setRect <${element.tag}> top=${top} ${width}×${height}`);
-    rects.set(element, { top, width, height });
+    log.push(`setRect <${element.tag}> left=${left} top=${top} ${width}×${height}`);
+    rects.set(element, { left, top, width, height });
   },
 
     click(target: FakeElement): FakeEvent {
@@ -718,8 +887,28 @@ export function createFakeDom(): FakeDom {
     keydown(key: string): FakeEvent {
       log.push(`keydown ${JSON.stringify(key)}`);
       // 真 DOM 里键盘事件的目标是**当前聚焦的元素**（没有就是 body）。
-      const event = makeEvent('keydown', focusedNode, key);
+      const event = makeEvent('keydown', focusedNode, { key });
       fire(focusedNode, event);
+      return event;
+    },
+
+    wheel(target, deltaY, at = { x: 0, y: 0 }): FakeEvent {
+      log.push(`wheel → <${target.tag}> deltaY=${String(deltaY)} at ${String(at.x)},${String(at.y)}`);
+      const event = makeEvent('wheel', target, { deltaY, clientX: at.x, clientY: at.y });
+      fire(target, event);
+      return event;
+    },
+
+    pointer(type, target, at): FakeEvent {
+      log.push(`pointer ${type} → <${target.tag}> at ${String(at.x)},${String(at.y)}`);
+      const event = makeEvent(type, target, {
+        clientX: at.x,
+        clientY: at.y,
+        // 固定 1：真机上同一个手势的所有事件共用一个 id，而"认不认得出是自己的手势"
+        // 是拖拽路径要判的东西 —— 给它一个具体的数，断言里才看得见。
+        pointerId: 1,
+      });
+      fire(target, event);
       return event;
     },
 
@@ -727,6 +916,21 @@ export function createFakeDom(): FakeDom {
       return focusedNode;
     },
   };
+}
+
+/**
+ * 把监听选项写进 log。
+ *
+ * **没给选项时一个字符都不加** —— 现有的断言里有按整行比对的
+ * （`fake.log.includes('addEventListener <document> keydown')`），
+ * 给所有行都补一个空后缀会无端弄红它们。而 `passive` 才是载荷性的那一项
+ * （见 `FakeElement.addEventListener` 的注），所以只记它。
+ */
+function describeListenerOptions(options: FakeListenerOptions | undefined): string {
+  if (options === undefined || options.passive === undefined) {
+    return '';
+  }
+  return ` passive=${String(options.passive)}`;
 }
 
 /** log 里怎么称呼一个节点。 */
