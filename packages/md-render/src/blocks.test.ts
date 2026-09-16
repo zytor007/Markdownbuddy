@@ -1216,3 +1216,95 @@ test('把表格块挂到不是表格的元素上会当场抛 —— 树与 DOM �
 
   assert.throws(() => registry.mount(block, asElement(fakeElement(fake, 'div'))), /判据分叉/);
 });
+
+// ---------------------------------------------------------------------------
+// 图块插件（T8c）
+// ---------------------------------------------------------------------------
+
+/**
+ * 注入了图块渲染链路的注册表。
+ *
+ * 夹具的引擎**永远失败** —— 这几条断言不关心画得对不对（那是 `graph/paint.test.ts`
+ * 的事），只关心"**谁**被选出来"。
+ */
+const graphRegistry = createRegistry(
+  makeBuiltinPlugins(METRICS, {
+    graph: {
+      render: () =>
+        Promise.resolve({
+          ok: false,
+          failure: { engine: 'mermaid', reason: 'engine-threw', detail: '夹具' },
+        }),
+      parseSvg: () => null,
+      translate: (note) => note.key,
+    },
+  }),
+);
+
+/** 一个 ```mermaid 围栏产出的块，形状与 `render.ts` 的产物一致。 */
+function mermaidBlock(): Block {
+  return blockOf('pre', { 'data-block': 'code' }, [
+    element('code', { 'data-language': 'mermaid', class: 'language-mermaid' }, [
+      text('graph TD\n'),
+    ]),
+  ]);
+}
+
+test('【05-T8 验收】图块插件优先级**严格高于**代码块插件', () => {
+  const block = mermaidBlock();
+
+  // ① 两个插件**都认这个块** —— 这是优先级有意义的前提。
+  //    ⚠️ 没有这一条，下面那条"严格大于"就是一句空话：两个 `match` 不重叠时，
+  //    优先级永远不起作用，把 65 改成 1 也不会有人发现。
+  const claiming = graphRegistry
+    .plugins()
+    .filter((plugin) => plugin.match(block))
+    .map((plugin) => plugin.name)
+    .sort();
+  assert.deepEqual(
+    claiming,
+    ['code', 'graph'],
+    '认领这个块的不是 code + graph 两个插件 —— 优先级没有意义了',
+  );
+
+  // ② 选出来的是图块。
+  assert.equal(graphRegistry.resolve(block).name, 'graph');
+
+  // ③ 数字上**严格**大于（不是等于）。等于的话，同优先级按名字字典序排 ——
+  //    `chart` < `code` 侥幸成立，但那是**名字**在决定胜负，改个名就翻车。
+  const priorityOf = (name: string): number => {
+    const found = graphRegistry.plugins().find((plugin) => plugin.name === name);
+    assert.ok(found !== undefined, `插件表里没有 ${name}`);
+    return found.priority;
+  };
+  assert.ok(
+    priorityOf('graph') > priorityOf('code'),
+    `图块的优先级 ${priorityOf('graph')} 没有严格高于代码块的 ${priorityOf('code')}`,
+  );
+});
+
+test('没注入图块渲染链路时，```mermaid 落到代码块插件上（这就是降级路径）', () => {
+  // 文件顶部那个 `registry` 是**没注入** graph 的表。它代表"应用层没接图块"，
+  // 此时 ```mermaid 必须仍然可用 —— 渲染成一个带高亮的代码块（源码可读），
+  // 而不是落进兜底块变成一坨裸文本，也不是 `mount()` 的一句点名报错。
+  assert.equal(registry.resolve(mermaidBlock()).name, 'code');
+});
+
+test('图块插件不越界：普通代码块仍归代码块插件', () => {
+  const js = blockOf('pre', { 'data-block': 'code' }, [
+    element('code', { 'data-language': 'js' }, [text('let x = 1\n')]),
+  ]);
+  assert.equal(graphRegistry.resolve(js).name, 'code');
+  assert.equal(registry.resolve(js).name, 'code');
+});
+
+test('图块的估算用固定占位、且声明为 isHeavy（视口优先的前提）', () => {
+  const block = mermaidBlock();
+  // 图多高，渲染树里没有（引擎才知道）⇒ 给固定占位，靠实测回填修正（§4.2）。
+  assert.equal(graphRegistry.estimateHeight(block), METRICS.chartHeight);
+  // §4.2 / §4.6 把 Mermaid 列进"重组件延迟挂载"那一类。
+  assert.equal(graphRegistry.isHeavy(block), true);
+  // 没注入时这一块是普通代码块，高度按**代码**算 —— 两条路径的高度来源不同，
+  // 这是"注入了没有"在界面上的又一个可见差别。
+  assert.notEqual(registry.estimateHeight(block), METRICS.chartHeight);
+});

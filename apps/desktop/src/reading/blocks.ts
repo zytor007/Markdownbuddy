@@ -40,6 +40,7 @@ import {
 
 import { appLightbox } from './lightbox.ts';
 import { CLIPBOARD } from './clipboard.ts';
+import { GRAPH } from './graph.ts';
 import { HIGHLIGHT } from './highlight.ts';
 import { MATH } from './math.ts';
 
@@ -64,6 +65,7 @@ export const BLOCKS: BlockRegistry = createRegistry(
     math: MATH,
     lightbox: appLightbox,
     highlight: HIGHLIGHT,
+    graph: GRAPH,
     ...(CLIPBOARD === undefined ? {} : { clipboard: CLIPBOARD }),
   }),
 );

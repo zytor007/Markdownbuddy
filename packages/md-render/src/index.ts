@@ -111,7 +111,7 @@ export {
 export type { BlockHandle, BlockMountContext, BlockPlugin, BlockRegistry } from './registry.ts';
 
 export { BUILTIN_PLUGINS, DEFAULT_BLOCK_METRICS, makeBuiltinPlugins } from './blocks.ts';
-export type { BlockMetrics, BuiltinPluginOptions } from './blocks.ts';
+export type { BlockMetrics, BuiltinPluginOptions, GraphRenderOptions } from './blocks.ts';
 
 // ── T2 · 代码块（纯数据部分） ────────────────────────────────────────────
 export {
@@ -458,7 +458,8 @@ export type { PooledHighlight } from './workers/compose.ts';
 // `code` 插件与图块插件匹配到是**故意的** —— 图块插件不在 / 被禁用时要能降级成
 // 一个代码块（源码可读），而不是落进兜底块变成裸文本。真正要守的是
 // **注册表里图块插件的优先级严格高于代码块插件**（低了 = 围栏永远渲染成代码块、
-// 不报错）。那条断言在 `blocks.ts`（T8c 接线时补）。
+// 不报错）。那条断言**已补**在 `blocks.test.ts`（T8c）—— 它同时断言"两个插件
+// 都认这个块"（否则优先级不起作用）与"数字上严格大于"。
 export { GRAPH_ENGINES, graphEngineFor } from './graph/kind.ts';
 export type { GraphEngine } from './graph/kind.ts';
 
@@ -492,6 +493,27 @@ export type {
   MermaidRenderResult,
   MermaidSvg,
 } from './graph/mermaid.ts';
+
+export {
+  createGraphMounter,
+  GRAPH_ID_PREFIX,
+  GRAPH_NOTE_ATTR,
+  GRAPH_STATE_ATTR,
+  GRAPH_STATE_DEGRADED,
+  GRAPH_STATE_RENDERED,
+} from './graph/paint.ts';
+export type {
+  GraphMounterOptions,
+  GraphRenderOutcome,
+  GraphRenderSource,
+  GraphSvgFailure,
+  GraphSvgParser,
+  GraphSvgSuccess,
+  GraphTranslator,
+} from './graph/paint.ts';
+
+export { GRAPH_BLOCK_ATTR, readGraphBlock } from './graph/plan.ts';
+export type { GraphBlock } from './graph/plan.ts';
 
 export {
   clampGraphScale,

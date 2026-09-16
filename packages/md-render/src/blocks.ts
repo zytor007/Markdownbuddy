@@ -50,6 +50,13 @@ import { foldPlan } from './code/fold.ts';
 import { plainResult } from './code/highlight.ts';
 import { findCodeChild, paintHighlight, type HighlightSource } from './code/paint.ts';
 import { codeChrome } from './code/plan.ts';
+import {
+  createGraphMounter,
+  type GraphRenderSource,
+  type GraphSvgParser,
+  type GraphTranslator,
+} from './graph/paint.ts';
+import { readGraphBlock } from './graph/plan.ts';
 import { createImageMounter, imageFigure, type LightboxFactory } from './image/figure.ts';
 import { paintMath } from './math/paint.ts';
 import { type MathRegistry } from './math/tex.ts';
@@ -135,6 +142,23 @@ export const DEFAULT_BLOCK_METRICS: BlockMetrics = {
 };
 
 /**
+ * 图块的渲染链路。三项都是**注入**的，`md-render` 一个真实现都不持有。
+ *
+ * 与 `math` / `highlight` 同一条口径（引擎只出现在 devDependency 与测试里），
+ * 但多一项：`parseSvg`。理由见 `graph/paint.ts` 头注 —— 把 SVG 字符串变成节点
+ * 要么走 `DOMParser`（`md-render` 不读全局，且测试替身刻意没有它），
+ * 要么走 `innerHTML`（红线 8 说那是全包唯一一处，而图块的安全前提前提完全不同）。
+ */
+export interface GraphRenderOptions {
+  /** 引擎适配器（`createMermaidAdapter` 的产物就长这样）。 */
+  readonly render: GraphRenderSource;
+  /** SVG 字符串 → 节点。真机是 `DOMParser` + `importNode`。 */
+  readonly parseSvg: GraphSvgParser;
+  /** `{ key, params }` → 人话（降级时那一行小字）。 */
+  readonly translate: GraphTranslator;
+}
+
+/**
  * 内置插件表的**可选能力**。
  *
  * 与 `BlockMetrics` 同一个理由（注入而非依赖）：`md-render` 的运行时依赖仍然
@@ -184,6 +208,20 @@ export interface BuiltinPluginOptions {
    * 是这一层唯一需要宿主的能力。
    */
   readonly clipboard?: ClipboardWriter;
+  /**
+   * 图块的渲染链路。**没注入就没有图块插件** —— 与 `math` / `highlight` 同一条约定。
+   *
+   * ⚠️ 但"没有 mounter"在这里的表现与那两处**不一样**，这是有意的：
+   * 图块插件**整条不注册**（而不是"注册了但没有 mount"），于是
+   * `registry.resolve()` 会把 ```mermaid 交给 `code` 插件 ——
+   * 用户看到的是一个**带高亮的代码块**（mermaid 在 Prism 里有语法），
+   * 而不是 `registry.mount()` 的一句点名报错。
+   *
+   * 两种状态仍然区分得开：注入了却渲染失败 ⇒ 降级块（`data-graph-state="degraded"`
+   * + 一行小字）；没注入 ⇒ 代码块（`data-block="code"`、有代码块装具）。
+   * 后者是 `kind.ts` 头注承诺的降级路径，也是"图块插件不在也能用"的全部意义。
+   */
+  readonly graph?: GraphRenderOptions;
 }
 
 /** 一段文字按全宽字折算后要占几行。至少一行 —— 空段落也占一行。 */
@@ -403,6 +441,26 @@ function makeTableMounter(): NonNullable<BlockPlugin['mount']> {
   };
 }
 
+/**
+ * 造图块的 mounter。**没注入渲染链路就返回 `undefined`** —— 与公式 / 代码同款。
+ *
+ * ⚠️ 但 `undefined` 在这里的**后果**与那两处不同，值得写清楚：公式与代码的插件
+ * 照旧注册（`match` 照旧命中），只是没有 `mount`，于是 `registry.mount()` 会
+ * 点名报错。图块**整条不注册** —— 因为"图块插件不在"必须能让 ```mermaid
+ * 落到 `code` 插件上（见 `kind.ts` 头注与 `BuiltinPluginOptions.graph` 的注）。
+ *
+ * 这个差别不是随手定的：公式没有"别的正确形态"（源码不是渲染结果），
+ * 而 ```mermaid 的源码**本来就是一个合法的代码块**。
+ */
+function makeGraphMounter(
+  graph: GraphRenderOptions | undefined,
+): BlockPlugin['mount'] | undefined {
+  if (graph === undefined) {
+    return undefined;
+  }
+  return createGraphMounter(graph);
+}
+
 /** 直接子元素里指定标签的个数。 */
 function childCount(node: RenderNode, tag: string): number {
   if (!isElement(node)) {
@@ -447,6 +505,7 @@ function assertMetrics(metrics: BlockMetrics): void {
  *
  * | 优先级 | 谁 | 为什么 |
  * |---|---|---|
+ * | 65 | `graph` | **必须严格高于 `code`** —— 它与 `code` 认的是**同一个块**（`pre[data-block="code"]` + 引擎名语言），优先级是唯一的胜负判据。⚠️ 且它是**条件注册**的（没注入渲染链路就不进表），"不在"正是 ```mermaid 降级成代码块的机制 |
  * | 60 | `code` `table` `chart` `math` | 带专属属性的结构块 —— 判定要用到 `data-*`，比标签名更具体 |
  * | 50 | `heading` `list` `blockquote` `raw-html` `hr` | 有专属标签的块级容器 |
  * | 45 | `image` | 标签就是 `p`，只能靠**内容**认；比"有专属标签"那一档弱，比通用段落强 |
@@ -467,11 +526,12 @@ export function makeBuiltinPlugins(
   const mathMount = makeMathMounter(options.math);
   const codeMount = makeCodeMounter(options.highlight, options.clipboard);
   const imageMount = createImageMounter(options.lightbox);
+  const graphMount = makeGraphMounter(options.graph);
 
   const paragraphLike = (text: string): number =>
     wrappedLines(text, metrics.charsPerLine) * metrics.lineHeight + metrics.paragraphGap;
 
-  return [
+  const plugins: BlockPlugin[] = [
     // ── 60：带专属属性的结构块 ──────────────────────────────────────────
     {
       name: 'code',
@@ -653,6 +713,36 @@ export function makeBuiltinPlugins(
       match: () => true,
     },
   ];
+
+  // 图块插件**条件注册**（见 `makeGraphMounter` 的注）：没注入渲染链路时它
+  // 根本不进表，于是 ```mermaid 落到 `code` 插件上渲染成一个代码块。
+  //
+  // ⚠️ `priority: 65` 这个数是**判据的一部分**，不是随手挑的：它必须**严格大于**
+  // `code` 的 60。两个插件认的是**同一个块**（`pre[data-block="code"]` 且语言是
+  // 引擎名），所以"谁赢"完全由优先级决定。低了 = 图永远渲染不出来、被当代码块
+  // 高亮，**且没有任何报错**（`kind.ts` 头注里那条不变量）。
+  // `blocks.test.ts` 有一条断言专门钉这件事 —— 把 65 改成 60 它当场红。
+  //
+  // 位置（push 到末尾）不影响解析顺序：`createRegistry` 按优先级降序排，
+  // 与数组顺序无关。
+  if (graphMount !== undefined) {
+    plugins.push({
+      name: 'graph',
+      priority: 65,
+      // §4.2 / §4.6 把 Mermaid 列进"重组件延迟挂载"那一类（与 KaTeX、图表网格
+      // 一起等 `IntersectionObserver` 报"接近视口"才初始化），所以 `isHeavy: true`。
+      isHeavy: true,
+      // 判据就是 `readGraphBlock`（纯数据、裸 Node 可跑）—— 与 mounter 里重算的
+      // 是**同一个函数**，于是"match 认了、mounter 读不出"这条分叉在结构上不存在。
+      match: (block) => readGraphBlock(block.node) !== null,
+      // 与 `chart` 插件同一个立场：图多高，渲染树里没有（引擎才知道），
+      // 所以给固定占位，靠挂载后的实测回填修正（§4.2）。
+      estimateHeight: () => metrics.chartHeight,
+      mount: graphMount,
+    });
+  }
+
+  return plugins;
 }
 
 /** 默认尺寸下的内置插件表。 */
