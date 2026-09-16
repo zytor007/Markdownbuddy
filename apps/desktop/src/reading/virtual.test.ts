@@ -32,6 +32,7 @@ import { test } from 'node:test';
 
 import {
   anchorScrollTop,
+  ARIA_SORT_ATTR,
   CODE_FOLD_ATTR,
   CODE_TOGGLE_ATTR,
   element,
@@ -40,7 +41,9 @@ import {
   FOLD_THRESHOLD,
   readAnchor,
   renderDocument,
+  SORT_ASCENDING,
   spacerHeights,
+  TABLE_SORT_ATTR,
   text,
   type ViewportWindow,
 } from '@markdownbuddy/md-render';
@@ -49,6 +52,7 @@ import {
   fakeElement,
   type FakeDom,
   type FakeElement,
+  type FakeNode,
 } from '@markdownbuddy/md-render/fake-dom';
 
 import {
@@ -969,4 +973,124 @@ test('destroy 之后不再通知（宿主已经不属于我们了）', () => {
 
   assert.equal(drives.length, 0, '驱动监听必须随 destroy 一起清掉');
   assert.equal(liveBlocks(host).length, 0, '前置自检：块都该被拆掉了');
+});
+
+// ---------------------------------------------------------------------------
+// 表格的 mounter 在生产挂载路径上真的被调到了（T3c）
+// ---------------------------------------------------------------------------
+
+const TABLE_MARKDOWN = ['| n |', '| --- |', '| 3 |', '| 1 |', '| 2 |'].join('\n');
+
+/** 一个节点（含子树）的全部文字。 */
+function deepText(node: FakeNode): string {
+  if (node.kind === 'text') {
+    return node.text;
+  }
+  return node.children.map(deepText).join('');
+}
+
+/** 表体每一行的文字（格子之间用 `|` 连），按**此刻的**文档顺序。 */
+function tableRowsText(table: FakeElement): string[] {
+  const tbody = table.children.find(
+    (child): child is FakeElement => child.kind === 'element' && child.tag === 'tbody',
+  );
+  if (tbody === undefined) {
+    return [];
+  }
+  return tbody.children
+    .filter((child): child is FakeElement => child.kind === 'element' && child.tag === 'tr')
+    .map((row) =>
+      row.children
+        .filter(
+          (child): child is FakeElement =>
+            child.kind === 'element' && (child.tag === 'td' || child.tag === 'th'),
+        )
+        .map(deepText)
+        .join('|'),
+    );
+}
+
+/** 窗口里那张表。找不到就当场炸 —— 静默返回会让下面的断言全部空转。 */
+function liveTable(host: FakeElement): FakeElement {
+  for (const block of liveBlocks(host)) {
+    if (block.tag === 'table') {
+      return block;
+    }
+  }
+  throw new Error('前置自检：窗口里没有表格块（mounter 没被调到，或者它没进窗口）');
+}
+
+/**
+ * 挂一篇"开头就是表格"的文档，并把每块的矩形按固定台阶注入。
+ *
+ * 矩阵必须注入，理由与 `mountWithCode` 逐字相同：替身默认给全 0，而量到 0
+ * **不回填**，于是"实测值被作废"这件事在默认夹具下看不出来。
+ */
+function mountWithTable(): Harness {
+  const fake = createFakeDom();
+  const host = fakeElement(fake, 'article');
+  const { nodes } = renderDocument(`${TABLE_MARKDOWN}\n\n${paragraphs(20)}\n`, {});
+  const controller = mountVirtualDocument(asElement(host), nodes, fake.document, {
+    buffer: 0,
+    maxLive: 32,
+  });
+
+  controller.sync(0, 5000);
+  liveBlocks(host).forEach((block, index) => {
+    fake.setRect(block, { top: index * 300, height: 280 });
+  });
+  controller.sync(0, 5000);
+
+  return { fake, host, controller };
+}
+
+test('表格：表头按钮在生产挂载路径上真的建了出来，点它会重排 DOM 并请调用方再驱动一帧', () => {
+  // 这条守的是**接线**，不是判据：`paint.test.ts` / `blocks.test.ts` 已经证明了
+  // "按钮建得出、点了会排序"，而这里问的是"生产挂载路径（`virtual.ts` 的
+  // `attachBlocks`）有没有真的把 `BLOCKS.mount` 调到那张表上"。
+  // 漏了的症状是**静默**的：表还是那张表，只是不能排序、对齐也不生效。
+  const { fake, host, controller } = mountWithTable();
+
+  const table = liveTable(host);
+  const button = findWithAttr(table, TABLE_SORT_ATTR);
+  assert.ok(button !== null, '前置自检：表头里的排序按钮（没被调到就没有）');
+  assert.equal(button.attrs[TABLE_SORT_ATTR], '0', '属性值是列号');
+
+  const header = button.parentNode;
+  assert.ok(
+    header !== null && header.kind === 'element',
+    '前置自检：按钮应当挂在表头那个格子（`th`）里',
+  );
+  assert.equal(
+    header.attrs[ARIA_SORT_ATTR],
+    'none',
+    '建了按钮就该有 aria-sort —— 没排序时是 none（属性缺席 = 这张表没有排序这回事）',
+  );
+
+  assert.deepEqual(tableRowsText(table), ['3', '1', '2'], '前置自检：文档顺序');
+  assert.equal(controller.model.isMeasured(0), true, '前置自检：这一块已经被量到');
+  assert.notEqual(
+    controller.model.height(0),
+    controller.model.estimate(0),
+    '前置自检：注入的矩形要让实测值与估算不同 —— 否则"作废"看不出来',
+  );
+
+  const drives: number[] = [];
+  const off = controller.onNeedsDrive(() => {
+    drives.push(1);
+  });
+
+  fake.click(button);
+
+  assert.deepEqual(tableRowsText(table), ['1', '2', '3'], '行序真的变了（不是只换了个箭头）');
+  assert.equal(header.attrs[ARIA_SORT_ATTR], SORT_ASCENDING);
+  assert.equal(drives.length, 1, '行序变了 → 这一块的高度可能变 → 必须请调用方驱动一帧');
+  assert.equal(
+    controller.model.isMeasured(0),
+    false,
+    '实测值必须作废 —— 否则它一直用排序前的高度摆坐标（下面那些块跟着错，不报错）',
+  );
+  assert.equal(controller.model.height(0), controller.model.estimate(0), '作废之后回落到估算');
+
+  off();
 });

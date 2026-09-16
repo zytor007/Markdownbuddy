@@ -33,6 +33,15 @@ import { createNode } from './mount.ts';
 import { element, text, type RenderNode } from './node.ts';
 import { createRegistry, FALLBACK_BLOCK_NAME } from './registry.ts';
 import { renderDocument } from './render.ts';
+import { ALIGN_ATTR } from './table/model.ts';
+import {
+  ARIA_SORT_ATTR,
+  SORT_ASCENDING,
+  SORT_DESCENDING,
+  SORT_NONE,
+  TABLE_LABEL_ATTR,
+  TABLE_SORT_ATTR,
+} from './table/paint.ts';
 
 import {
   CODE_COPY_ATTR,
@@ -1022,4 +1031,188 @@ test('destroy 连装具一起收：在途的复制反馈不再写，在途的高
   assert.equal(copy.attrs[CODE_COPY_ATTR], COPY_IDLE, '复制反馈不许在拆掉之后写');
   const code = findCodeChild(el as unknown as Element) as unknown as FakeElement;
   assert.equal(code.attrs[HIGHLIGHT_STATE_ATTR], undefined, '高亮结果同样不许画');
+});
+
+// ---------------------------------------------------------------------------
+// 表格的 mounter（**无条件给**：对齐 / 列标签 / 排序都不依赖任何注入）
+// ---------------------------------------------------------------------------
+
+/**
+ * 把一段 Markdown 渲染成替身 DOM 里的 `table`，交出块与元素。
+ *
+ * ⚠️ 元素**必须**由同一棵树建出来（`createNode`）：表格的行序靠
+ * `TableRow.index`（原始行号）映射回 DOM，模型与 DOM 若来自两棵树，
+ * 症状是"顺序有点怪"而不是报错（`paint.test.ts` 的夹具是同一个形状）。
+ */
+function tableFixture(markdown: string): {
+  readonly fake: ReturnType<typeof createFakeDom>;
+  readonly block: Block;
+  readonly el: FakeElement;
+} {
+  const fake = createFakeDom();
+  const node = renderDocument(markdown).nodes[0];
+  assert.ok(node !== undefined, `前置自检：这段 Markdown 应当渲染出第一块：${markdown}`);
+  const block: Block = { id: 'b0', index: 0, node };
+  const el = createNode(node, fake.document) as unknown as FakeElement;
+  assert.equal(el.tag, 'table', '前置自检：第一块应当是一张表');
+  return { fake, block, el };
+}
+
+/** 替身元素的直接子元素里标签一致的那些。 */
+function taggedIn(el: FakeElement, tag: string): FakeElement[] {
+  return el.children
+    .filter((child): child is FakeElement => child.kind === 'element')
+    .filter((child) => child.tag === tag);
+}
+
+/** 一行的格子（`th` / `td`），按文档顺序 —— 与 `table/model.ts` 的口径一致。 */
+function rowCells(row: FakeElement): FakeElement[] {
+  return row.children
+    .filter((child): child is FakeElement => child.kind === 'element')
+    .filter((child) => child.tag === 'th' || child.tag === 'td');
+}
+
+/** 表头那一行的格子。 */
+function tableHeaderCells(table: FakeElement): FakeElement[] {
+  const thead = taggedIn(table, 'thead')[0];
+  const row = thead === undefined ? undefined : taggedIn(thead, 'tr')[0];
+  return row === undefined ? [] : rowCells(row);
+}
+
+/** 一个节点（含子树）的全部文字。 */
+function tableText(node: FakeNode): string {
+  if (node.kind === 'text') {
+    return node.text;
+  }
+  return node.children.map(tableText).join('');
+}
+
+/** 表体每一行的文字（格子之间用 `|` 连），按**此刻的**文档顺序。 */
+function tableBodyTexts(table: FakeElement): string[] {
+  const [tbody] = taggedIn(table, 'tbody');
+  if (tbody === undefined) {
+    return [];
+  }
+  return taggedIn(tbody, 'tr').map((row) => rowCells(row).map(tableText).join('|'));
+}
+
+/** 某一列表头的排序按钮。 */
+function sortButtonOf(table: FakeElement, column: number): FakeElement {
+  const cell = tableHeaderCells(table)[column];
+  assert.ok(cell !== undefined, `前置自检：第 ${String(column)} 列的表头`);
+  const buttons = taggedIn(cell, 'button');
+  assert.equal(buttons.length, 1, `前置自检：第 ${String(column)} 列恰好一个按钮`);
+  const button = buttons[0];
+  assert.ok(button !== undefined);
+  return button;
+}
+
+const TABLE_MARKDOWN = ['| 名 | 数 |', '| --- | --- |', '| 甲 | 1 |', '| 乙 | 20 |'].join('\n');
+
+test('表格的 mounter 无条件给：挂载即写整列对齐与列标签，并建出表头按钮', () => {
+  // 与代码块 / 公式块那两条"没注入就点名报错"**成对照**：表格什么注入都不需要
+  // （列类型判定、排序、对齐都在 md-render 内部算得出来），所以 `registry.mount`
+  // 不该报错 —— 报了就是"把一个本来就能用的能力伪装成没接上"。
+  const { block, el } = tableFixture(TABLE_MARKDOWN);
+  assert.equal(registry.resolve(block).name, 'table', '前置自检：这段 Markdown 解析成表格块');
+
+  assert.doesNotThrow(() => registry.mount(block, asElement(el)));
+
+  const headerCells = tableHeaderCells(el);
+  assert.equal(headerCells.length, 2, '前置自检：两列');
+  // 文本列左、数字列右。表头那一格**也要**写（漏掉就是"表头左、数据右"的错位）。
+  assert.equal(headerCells[0]?.attrs[ALIGN_ATTR], 'left');
+  assert.equal(headerCells[1]?.attrs[ALIGN_ATTR], 'right');
+  assert.notEqual(headerCells[0]?.attrs[ALIGN_ATTR], headerCells[1]?.attrs[ALIGN_ATTR]);
+
+  const [tbody] = taggedIn(el, 'tbody');
+  assert.ok(tbody !== undefined, '前置自检：有表体');
+  const rows = taggedIn(tbody, 'tr');
+  assert.equal(rows.length, 2, '前置自检：两行数据');
+  for (const row of rows) {
+    const line = rowCells(row);
+    assert.equal(line[0]?.attrs[ALIGN_ATTR], 'left', '文本列的数据格');
+    assert.equal(line[1]?.attrs[ALIGN_ATTR], 'right', '数字列的数据格');
+    // 列标签是窄屏卡片降级的素材（`app.css` 的 `content: attr(data-table-label)`）。
+    assert.equal(line[0]?.attrs[TABLE_LABEL_ATTR], '名');
+    assert.equal(line[1]?.attrs[TABLE_LABEL_ATTR], '数');
+  }
+
+  // 装具：属性值是**列号**，行为由 `paint.test.ts` 逐个钉过。
+  assert.equal(sortButtonOf(el, 0).attrs[TABLE_SORT_ATTR], '0');
+  assert.equal(sortButtonOf(el, 1).attrs[TABLE_SORT_ATTR], '1');
+});
+
+test('点表头走三态循环：真重排 DOM，并且每一次都报高度', () => {
+  const { fake, block, el } = tableFixture(['| n |', '| --- |', '| 3 |', '| 1 |', '| 2 |'].join('\n'));
+
+  let notified = 0;
+  const handle = registry.mount(block, asElement(el), {
+    onHeightChange: () => {
+      notified += 1;
+    },
+  });
+
+  assert.deepEqual(tableBodyTexts(el), ['3', '1', '2'], '前置自检：初始是文档顺序');
+  assert.equal(
+    notified,
+    0,
+    '前置自检：挂载本身不报高度 —— 挂载后的真实高度由虚拟化自己量（§4.2），' +
+      '这里报一次等于让每一块都白走一趟重量',
+  );
+
+  const button = sortButtonOf(el, 0);
+  const header = tableHeaderCells(el)[0];
+  assert.ok(header !== undefined);
+
+  fake.click(button);
+  assert.deepEqual(tableBodyTexts(el), ['1', '2', '3'], '升序：按**数值**排，不是按字符串');
+  assert.equal(header.attrs[ARIA_SORT_ATTR], SORT_ASCENDING);
+  assert.equal(notified, 1, '行序变了 → 这一块的高度可能变 → 必须报');
+
+  fake.click(button);
+  assert.deepEqual(tableBodyTexts(el), ['3', '2', '1']);
+  assert.equal(header.attrs[ARIA_SORT_ATTR], SORT_DESCENDING);
+  assert.equal(notified, 2);
+
+  fake.click(button);
+  assert.deepEqual(tableBodyTexts(el), ['3', '1', '2'], '第三次回到文档顺序');
+  assert.equal(header.attrs[ARIA_SORT_ATTR], SORT_NONE, '解除排序写 none，而不是删属性');
+  assert.equal(notified, 3);
+
+  // 拆块之后表头不再有人响应 —— 否则拆掉的块会继续改一份已经作废的 DOM。
+  handle.destroy();
+  fake.click(button);
+  assert.deepEqual(tableBodyTexts(el), ['3', '1', '2']);
+  assert.equal(notified, 3);
+});
+
+test('match 认下的每一种表格形态都挂得出来 —— 分叉的症状是"一张没增强的表"', () => {
+  const samples = [
+    TABLE_MARKDOWN, // 常规：thead + tbody
+    ['| 名 |', '| :---: |', '| 甲 |'].join('\n'), // 显式居中
+    ['| 名 | 数 |', '| --- | --- |'].join('\n'), // 只有表头、一行数据都没有
+    ['| 名 | 数 |', '| --- | --- |', '| **粗** | [链](a.md) |'].join('\n'), // 格子里有内联标记
+  ];
+
+  let mounted = 0;
+  for (const markdown of samples) {
+    const { block, el } = tableFixture(markdown);
+    assert.equal(registry.resolve(block).name, 'table', markdown);
+    assert.doesNotThrow(() => registry.mount(block, asElement(el)), markdown);
+    mounted += 1;
+  }
+  assert.equal(mounted, samples.length, '前置自检：每个样例各挂一次');
+});
+
+test('把表格块挂到不是表格的元素上会当场抛 —— 树与 DOM 两处判据分叉不许静默', () => {
+  // ⚠️ 这才是那个"分叉"的**可达**形态。`match` 与 `readTable` 读的是同一个
+  // `blockTag`（结构上不可能分歧），所以 `makeTableMounter` 里那句
+  // `readTable(...) === null` 的检查今天是收窄类型用的绊线；真正会分叉的是
+  // `readTable`（读**渲染树**）与 `readSkeleton`（读 **DOM**）—— 后者是前者的
+  // 重写，"第 j 行"的取法差一点，模型里的行号就映射不回 DOM 行。
+  // 症状是"排序之后某行不见了"或"顺序有点怪"，**不报错**。
+  const { fake, block } = tableFixture(TABLE_MARKDOWN);
+
+  assert.throws(() => registry.mount(block, asElement(fakeElement(fake, 'div'))), /判据分叉/);
 });

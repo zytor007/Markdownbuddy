@@ -849,7 +849,40 @@ body {
   min-height: 1px;
 }
 
-/* ── 表格（M0 保底版，M1 由 md-blocks-table 整体替换） ──────────────── */
+/* ── 表格（T3c：sticky 表头 + 表头排序 + 窄屏卡片降级） ──────────────── */
+
+/* 结构（`render.ts` 建骨架，`table/paint.ts` 写属性与装具）：
+ *
+ *   <table>
+ *     <thead>
+ *       <tr>
+ *         <th data-align="left"><button type="button" data-table-sort="0">名称</button></th>
+ *         …
+ *       </tr>
+ *     </thead>
+ *     <tbody>
+ *       <tr><td data-align="left" data-table-label="名称">甲</td>…</tr>
+ *       …
+ *     </tbody>
+ *   </table>
+ *
+ * 选择器一律走 `table/paint.ts` 导出的 `data-*` 常量（它们同时是跨文件契约：
+ * 生产代码用它们建节点，这里用它们选元素）。理由与代码块那一段逐字相同，
+ * `app.test.ts` 有门禁。
+ *
+ * ## 本批做三件事
+ *
+ * **sticky 表头**、**表头按钮的外形与三态指示**、**窄屏卡片降级**。
+ *
+ * ## 为什么没有"宽表横向滚动 + 右缘渐隐"
+ *
+ * §4.4 的 L0 还要那两条，但它们与 sticky 表头**在 CSS 上互斥**：一个
+ * `overflow-x: auto` 的容器会成为表头 `position: sticky` 的**最近滚动祖先**，
+ * 表头于是粘的是那个容器的滚动、而不是文档的 —— 文档滚起来表头就跟着走了，
+ * 看起来像"sticky 根本没写"。两者只能选一个，取舍要在真机上看着定
+ * （`docs/04` §2.3 的待办）。所以本批只做 sticky，而 `table/plan.ts` 的
+ * `tablePlan()` 仍然只有测试在调 —— "契约先落、消费者后到"，与 `isHeavy`
+ * / `chart` 同款。 */
 
 .app-prose table {
   width: 100%;
@@ -868,13 +901,86 @@ body {
   vertical-align: top;
 }
 
+/* ★ sticky 表头。
+ *
+ * `top` 相对**最近的滚动祖先**算，而那个祖先是 `.app-doc-scroll`
+ * （`overflow-y: auto`），不是窗口 —— 所以 `top: 0` 就是"贴在阅读区顶部"。
+ *
+ * ⚠️ 底边线用 `box-shadow` 画，**不用** `border-bottom`：`border-collapse:
+ * collapse` 之下边框是**表格**画的、不是单元格画的，表头滑上去之后那条线留在
+ * 原地 —— 症状是"表头一滑起来就没有下边框了"。`box-shadow` 跟着盒子走。
+ * 所以下面那句 `border-bottom: 0` 是必须的，否则会多出一条双线。
+ *
+ * ⚠️ 背景**必须不透明、且等于阅读底色**（`.app-main` 用的就是
+ * `--mb-color-bg`）：表头滑过正文时正文是从它下面穿过去的。半透明（或者顺手
+ * 用 `bg-subtle`）会在表头处露出一条错色的横带。
+ *
+ * ⚠️ 真机验收项：sticky 在 `border-collapse: collapse` 的表上能不能用取决于
+ * Chromium 版本（91+ 可以），而本机跑不了 headless 浏览器（`docs/04` §2.3）
+ * —— 这一条与上面那句 `box-shadow` 一起要在 Windows WebView2 上亲眼确认一次。 */
 .app-prose thead th {
-  border-bottom-color: var(--mb-color-border-strong);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mb-color-bg);
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--mb-color-border-strong);
   font-weight: var(--mb-weight-semibold);
   white-space: nowrap;
 }
 
-/* ★ 这条规则是有来历的。
+/* 表头里那枚排序按钮（`table/paint.ts` 建，属性值是列号）。
+ *
+ * ★ `font: inherit` 与 `padding: 0` 是**契约**不是审美：`blocks.ts` 的表高度
+ * 估算（`estimateHeight`）只数行数，没有为装具单列一项。按钮若带上默认的
+ * `font-size` / `line-height` / `padding`，表头行就会比估算高一点 —— 一张 40 行
+ * 的表差出几十像素，spacer 与真实内容对不上，滚过去露白。`app.test.ts` 有门禁。
+ *
+ * `appearance: none` 只去掉系统外观，**不去掉**键盘能力：Tab 能到、Enter / Space
+ * 能按、焦点环走上面那条全局 `:focus-visible`（§6.3 要求"全部交互可键盘完成"）。 */
+.app-prose thead th > [data-table-sort] {
+  appearance: none;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  /* 跟着 `th` 的 `data-align` 走 —— 数字列的表头文字要跟数据一起右对齐。 */
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.app-prose thead th > [data-table-sort]:hover {
+  color: var(--mb-color-accent);
+}
+
+/* 排序指示：箭头画在按钮**后面**，状态取自 `th` 上的 `aria-sort` —— 那正是
+ * `table/paint.ts` 写的、屏幕阅读器也读的同一个属性，不再另造一个类名。
+ *
+ * 未排序的列也占**同样宽度**的位置（`visibility: hidden`）：否则点一下排序，
+ * 那一列的宽度会突变，整张表的列宽跟着跳一下。 */
+.app-prose thead th > [data-table-sort]::after {
+  content: '↑';
+  visibility: hidden;
+  display: inline-block;
+  width: 1em;
+  margin-inline-start: var(--mb-space-1);
+  text-align: center;
+}
+
+.app-prose thead th[aria-sort='ascending'] > [data-table-sort]::after {
+  content: '↑';
+  visibility: visible;
+}
+
+.app-prose thead th[aria-sort='descending'] > [data-table-sort]::after {
+  content: '↓';
+  visibility: visible;
+}
+
+/* ★ 整列对齐。这条规则是有来历的。
  *
  * 最早只给 `td.num` 写了右对齐，结果表头没跟着走 —— 因为通用的
  * `th, td { text-align: left }` 在层叠里盖过了它，于是出现"表头左对齐、
@@ -884,8 +990,10 @@ body {
  * 压过上面的默认左对齐（(0,2,1) > (0,1,1)）。对齐是**整列**的属性，
  * 不是单个单元格的。
  *
- * 这是 M0 里唯一一处提前落地的表格能力；M1 的列级数字判定会自动产出
- * 同样的 `data-align`，届时样式不必再动。 */
+ * 属性名 `data-align` 的真源在 `table/model.ts` 的 `ALIGN_ATTR`，写它的
+ * 是 `table/paint.ts` 的 `paintColumns()`（两边都为了这件事动过：T3a 的列类型
+ * 判定、T3c 的表头 / 数据格都要写）。所以这条规则与生产代码是**同一份名字**，
+ * 改名会让对齐静默失效 —— `app.test.ts` 与 md-render 的突变门禁都钉着它。 */
 .app-prose :is(th, td)[data-align='right'] {
   text-align: right;
   /* 等宽数字 + 现代数字形状，数字列的个位才能对齐成一条直线。 */
@@ -898,6 +1006,65 @@ body {
 
 .app-prose :is(th, td)[data-align='left'] {
   text-align: left;
+}
+
+/* ── 窄屏卡片降级 ───────────────────────────────────────────────────
+ *
+ * 窄到放不下几列时，把每一行摊成一张卡片：每个格子上方用
+ * `content: attr(data-table-label)` 生成列名（属性由 `table/paint.ts` 写在
+ * **数据格**上，值就是表头那一格的文字）。表头随之隐藏 —— 列名已经进了
+ * 每张卡片。
+ *
+ * ⚠️ 守卫是 `:has(td[data-table-label])`，**不是**无条件 `display: none`
+ * 掉表头。没有标签的表降级不出可读的卡片（没有表头的表、表头某一格是空的
+ * 那种列）—— 那时隐藏表头等于把**唯一**的列信息也删掉，表格变成一堆没有名字
+ * 的值。与"没剪贴板就不出复制按钮"同一条立场：缺能力时保底形态必须仍然完整。
+ *
+ * ⚠️ 断点 40rem 是**另一件事**的阈值，刻意不复用侧栏那条 52rem：那条说的是
+ * "版心还够不够宽"，这条说的是"四列表格每一格还剩几个字"。40rem 之下每格只剩
+ * 两三个字，已经没得读了。
+ *
+ * ⚠️ 真机验收项（本机跑不了 headless 浏览器，见 `docs/04` §2.3）：把窗口收窄，
+ * 看卡片是不是"标签在上、值在下"、行与行之间有没有粘在一起。 */
+@media (max-width: 40rem) {
+  /* `display: block` 让 `tr` / `td` 各自成为盒子 —— 表格的匿名盒模型下，
+     给它们写的 `margin` / `border-radius` 是不生效的。 */
+  .app-prose table:has(td[data-table-label]),
+  .app-prose table:has(td[data-table-label]) tbody,
+  .app-prose table:has(td[data-table-label]) tr,
+  .app-prose table:has(td[data-table-label]) td {
+    display: block;
+    width: auto;
+  }
+
+  /* 列名已经写在每张卡片上了，表头留着只是把同一件事再说一遍。 */
+  .app-prose table:has(td[data-table-label]) thead {
+    display: none;
+  }
+
+  .app-prose table:has(td[data-table-label]) tr {
+    margin-bottom: var(--mb-space-3);
+    padding: var(--mb-space-3);
+    border: 1px solid var(--mb-color-border);
+    border-radius: var(--mb-radius-md);
+    background: var(--mb-color-bg-subtle);
+  }
+
+  .app-prose table:has(td[data-table-label]) td {
+    padding: var(--mb-space-1) 0;
+    border-bottom: 0;
+  }
+
+  /* 只有**有标签**的格子才生成列名 —— 表头是空的那一列（`paintColumns()`
+     故意不写属性）不该凭空多出一行空白。 */
+  .app-prose table:has(td[data-table-label]) td[data-table-label]::before {
+    content: attr(data-table-label);
+    display: block;
+    color: var(--mb-color-fg-subtle);
+    font-size: 0.86em;
+    font-weight: var(--mb-weight-medium);
+    line-height: var(--mb-leading-tight);
+  }
 }
 
 /* ── 提示条 ───────────────────────────────────────────────────────── */

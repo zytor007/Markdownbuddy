@@ -20,6 +20,7 @@
  * | `append` / `replaceChildren` | 展开 `DocumentFragment` —— 漏展开等于内容不显示；并**按规范把节点从原父节点摘下来**（见下） |
  * | `replaceChild(newChild, oldChild)` | 换标签用（图片块把 `p` 换成 `figure`）。摘旧的、挂新的、按原位置插入 |
  * | `parentNode` / `ownerDocument` | 真 DOM 的 `Node` 成员。前者是"摘下来"的前提，后者是 mounter 建新元素的来源 |
+| `firstChild` | 真 DOM 的 `Node.firstChild`，**含文本节点**（`children` 不含）。表格把表头内容搬进按钮时用它 —— 用 `children` 会在真机上丢掉表头文字 |
  * | `addEventListener` / `dispatchEvent` | 按**目标 → 逐级祖先 → 文档**派发；事件对象是 `FakeEvent`（只实现用到的那几个成员） |
  * | `focus()` / `document.activeElement` | 真 DOM 的焦点。灯箱要验"打开时焦点进遮罩、关闭时还给原来那个元素" |
  * | `remove()` | 把自己从父节点上摘下来。灯箱关闭时**整个摘掉遮罩**，靠的就是它 |
@@ -159,6 +160,16 @@ export interface FakeElement {
   readonly tagName: string;
   readonly attrs: Record<string, string>;
   readonly children: FakeNode[];
+  /**
+   * 真 DOM 的 `Node.firstChild` —— **含文本节点**，这正是它必须存在的原因。
+   *
+   * 表格的表头按钮要把表头原有的内容搬进按钮里（`table/paint.ts`），而
+   * `children` 在真 DOM 上**只有元素**：拿它逐个搬，`| 数量 |` 这种"整格就是
+   * 一个文字节点"的表头会把文字**丢掉**。而替身的 `children` 里恰好含文本节点，
+   * 于是那种写法在替身上反而是对的 —— 又一条"测试绿、真机错"。
+   * 生产代码用 `firstChild`，替身就按规范把它给出来。
+   */
+  readonly firstChild: FakeNode | null;
   /** 真 DOM 的 `Node.parentNode`。**生产代码只读**；写它的只有替身自己。 */
   parentNode: FakeElement | FakeFragment | null;
   /**
@@ -490,6 +501,11 @@ export function createFakeDom(): FakeDom {
 
       get ownerDocument(): Document {
         return doc;
+      },
+
+      get firstChild(): FakeNode | null {
+        // 取值器而不是方法：生产代码读的就是 `el.firstChild`（见接口上的注）。
+        return element.children[0] ?? null;
       },
 
       get innerHTML(): string | null {

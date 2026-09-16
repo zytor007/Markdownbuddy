@@ -29,6 +29,17 @@ import { type ElementNode, flattenText, isElement, type RenderNode } from '../no
 /** 单元格的对齐。`null` = 没写（后续由列的类型决定）。 */
 export type Align = 'left' | 'center' | 'right';
 
+/**
+ * 对齐属性名。**真源在这里**，三处用它：`render.ts` 写（来自分隔行的
+ * `style="text-align:…"`）、本模块读、`table/paint.ts` 写（整列判定出来的对齐）。
+ *
+ * 收成一处是因为它有第四个消费者：`app.css` 的 `:is(th, td)[data-align='right']`
+ * —— 改名字会让那一整段样式**静默失效**（表格还能看，只是数字列不再右对齐、
+ * 表头与数据格错位）。跨包契约的值要钉住，这是本项目一贯的做法
+ * （`apps/desktop/src/styles/app.test.ts` 拿这个常量去断言 CSS）。
+ */
+export const ALIGN_ATTR = 'data-align';
+
 /** 一个单元格。 */
 export interface TableCell {
   /** **可见文字**（`flattenText()` 的结果，不含 Markdown 标记）。 */
@@ -63,7 +74,7 @@ const KNOWN_ALIGNMENTS: ReadonlySet<string> = new Set(['left', 'center', 'right'
 
 /** 读 `data-align`。认不出的值（或没写）返回 `null`。 */
 function readAlign(attrs: Readonly<Record<string, string>>): Align | null {
-  const raw = attrs['data-align'];
+  const raw = attrs[ALIGN_ATTR];
   return raw !== undefined && KNOWN_ALIGNMENTS.has(raw) ? (raw as Align) : null;
 }
 

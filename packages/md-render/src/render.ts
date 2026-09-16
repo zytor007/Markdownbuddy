@@ -46,6 +46,7 @@ import {
   footnoteRefElement,
 } from './footnote.ts';
 import { displaySource, MATH_FENCE_LANGUAGE, mathElement, mathPlugin } from './math/syntax.ts';
+import { ALIGN_ATTR } from './table/model.ts';
 import { applyTaskLists } from './tasklist.ts';
 
 /** 渲染选项。 */
@@ -250,7 +251,7 @@ function attr(token: Token, name: string): string | undefined {
 function alignment(token: Token): Record<string, string> {
   const style = attr(token, 'style');
   const align = style ? TEXT_ALIGN.exec(style)?.[1] : undefined;
-  return align ? { 'data-align': align } : {};
+  return align ? { [ALIGN_ATTR]: align } : {};
 }
 
 /**

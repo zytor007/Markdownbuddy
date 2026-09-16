@@ -216,6 +216,7 @@ export { classifyCell, isNumericCell, numericValue } from './table/number.ts';
 export type { CellValue } from './table/number.ts';
 
 export {
+  ALIGN_ATTR,
   allCellTexts,
   cellAt,
   columnBodyTexts,
@@ -249,6 +250,20 @@ export type { SortDirection, SortKey, SortState } from './table/sort.ts';
 
 export { tablePlan } from './table/plan.ts';
 export type { TablePlan, TablePlanOptions } from './table/plan.ts';
+
+// ── T3c · 表格的界面层（DOM 边界第七条） ─────────────────────────────────
+export {
+  ARIA_SORT_ATTR,
+  buildTableChrome,
+  paintTable,
+  readSkeleton,
+  SORT_ASCENDING,
+  SORT_DESCENDING,
+  SORT_NONE,
+  TABLE_LABEL_ATTR,
+  TABLE_SORT_ATTR,
+} from './table/paint.ts';
+export type { TableChromeHandle, TableChromeHooks, TableSkeleton } from './table/paint.ts';
 
 // ── T4a · 任务列表（GFM 扩展，纯数据工序） ───────────────────────────────
 export { applyTaskLists, checkbox, matchTaskMarker } from './tasklist.ts';

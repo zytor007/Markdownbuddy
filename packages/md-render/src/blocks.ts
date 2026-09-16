@@ -21,7 +21,7 @@
  * ## 这个文件里的 DOM 在哪
  *
  * 判定（`match`）、估算（`estimateHeight`）、优先级都是**纯数据**。DOM 触点只有
- * 三个 mounter：
+ * 四个 mounter：
  *
  * * **公式** —— `math/paint.ts` 的薄接线，只写（`innerHTML` / `textContent`），
  *   不建节点、也不读全局 `document`；
@@ -31,8 +31,10 @@
  *   + 建 span/text），`code/chrome.ts` 建装具（头部条 / 折叠条 / 复制按钮）并管折叠。
  *   两者都只碰传进来的元素。与公式相反，它们**不需要**注入 HTML 字符串：
  *   高亮结果给的是结构化 token（安全论证写在那个文件头）。
+ * * **表格** —— `table/paint.ts` 建表头排序按钮 + 写四个属性 + 按模型重排行序。
+ *   同样只碰传进来的元素，也**不需要**任何注入（见 `makeTableMounter`）。
  *
- * 三个都在这里而不在 `mount.ts`，是因为 `registry.ts` 从 T1 就定下的规矩：
+ * 四个都在这里而不在 `mount.ts`，是因为 `registry.ts` 从 T1 就定下的规矩：
  * **各块的 mounter 填进本表的同一条记录里**（"这一块的一切"只有一个定义处）。
  * 而 `mount.ts` 在依赖方向上**低于**本文件，反过来 import 会倒挂。
  *
@@ -53,6 +55,9 @@ import { paintMath } from './math/paint.ts';
 import { type MathRegistry } from './math/tex.ts';
 import { flattenText, type RenderNode, isElement } from './node.ts';
 import { FALLBACK_BLOCK_NAME, type BlockPlugin } from './registry.ts';
+import { readTable } from './table/model.ts';
+import { buildTableChrome } from './table/paint.ts';
+import { nextSortDirection, sortRows, type SortState } from './table/sort.ts';
 
 /** 估算高度要用到的排版尺寸。单位统一是 px。 */
 export interface BlockMetrics {
@@ -334,6 +339,70 @@ function makeCodeMounter(
   };
 }
 
+/**
+ * 造表格的 mounter。**无条件给**（与图片块同一个立场）—— 整列对齐、列标签、
+ * 表头排序都不依赖任何注入：`md-render` 自己就能算，没有"链路没接"这种状态。
+ *
+ * ## 排序状态由这一层持有，于是它有一个已知的寿命
+ *
+ * 与折叠态（`buildCodeChrome` 的 `expanded`）同一个处境：状态在这个闭包里，
+ * 而虚拟化会把滚出视口的块**拆掉重建**，于是那一块回到文档顺序。
+ * 要跨卸载保住它，得把状态挪到应用层的 store（`README.md` 的"已知偏离"里
+ * 记着同一条，那一条说的是折叠）。
+ *
+ * 这里**不做**"把状态写进 DOM 属性再读回来"那一手：属性是界面状态，不是记忆；
+ * 读回来的那份还得判断来源可不可信 —— 而它解决不了根因（元素本身会被丢弃）。
+ *
+ * ## 排序之后为什么要报高度
+ *
+ * 行序变了 → `table-layout: auto` 重算列宽 → **这一块的高度可能变**。
+ * 不通知的话，高度模型里它下面所有块的坐标全是旧的：滚过去露出一片空白，
+ * 而且没有任何报错 —— 与折叠代码块走的是同一条通道、同一个理由。
+ */
+function makeTableMounter(): NonNullable<BlockPlugin['mount']> {
+  return (el, context) => {
+    const model = readTable(context.block);
+    if (model === null) {
+      // 收窄类型用的绊线，顺带把"分叉"这条留个落点（与 image / math / code
+      // 三条同款）。⚠️ 说清它今天**可达性**成什么样：`match` 与本句读的是
+      // **同一个** `blockTag`，所以结构上分不了叉 —— 这里不可能真炸。
+      // 真正会分叉的是 `readTable`（读**渲染树**）与 `paint.ts` 的
+      // `readSkeleton`（读 **DOM**）：后者是前者的重写，"第 j 行"的取法差一点，
+      // 模型里的行号就映射不回 DOM 行 —— 那一处的检查在 `paintOrder` 里，
+      // 也是唯一有测试专门喂坏输入的那一处。
+      throw new Error(
+        '表格块插件拿到了读不出表格的节点：match 的判据（table 标签）' +
+          '与 readTable 必须一致。',
+      );
+    }
+
+    let sort: SortState | null = null;
+
+    /** 重画：模型与排序状态**同一次**落下去（对齐从模型算，行序从模型读）。 */
+    const redraw = (): void => {
+      chrome.apply(sortRows(model, sort), sort);
+    };
+
+    const chrome = buildTableChrome(el, {
+      onSort(column) {
+        // 三态循环在 `sort.ts`：无 → 升 → 降 → 无；换一列从升序重来。
+        sort = nextSortDirection(sort, column);
+        redraw();
+        context.onHeightChange?.();
+      },
+    });
+
+    redraw();
+
+    return {
+      destroy() {
+        // 装具那边只有"监听"可摘（没有定时器、没有在途请求）：排序是同步的。
+        chrome.destroy();
+      },
+    };
+  };
+}
+
 /** 直接子元素里指定标签的个数。 */
 function childCount(node: RenderNode, tag: string): number {
   if (!isElement(node)) {
@@ -445,6 +514,11 @@ export function makeBuiltinPlugins(
         const rows = Math.max(1, countTag(block.node, 'tr'));
         return rows * (metrics.lineHeight + metrics.rowExtra) + metrics.paragraphGap;
       },
+      // 无条件给 mount（与 image 同款）。⚠️ 装具（表头按钮、`aria-sort`）**不改
+      // 表格的高度**：按钮在 CSS 里被 reset 成 `font: inherit` + `padding: 0`，
+      // 行盒与没有按钮时一样 —— 所以上面的估算不用为它加一项（这一点有 CSS
+      // 门禁钉着，见 `apps/desktop/src/styles/app.test.ts`）。
+      mount: makeTableMounter(),
     },
     {
       // ⚠️ 契约先落、生产者后到：图表的渲染在 M2（§4.5），但 §4.2 明确点名

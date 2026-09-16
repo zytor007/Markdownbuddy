@@ -1,5 +1,5 @@
 /**
- * 代码块装具的**样式契约**。
+ * 代码块装具 + 表格（T3c）的**样式契约**。
  *
  * ## 为什么这几条值得单独写用例
  *
@@ -13,9 +13,17 @@
  *    那部分内容就再也拿不回来了。
  * 3. **`code` 的盒子形态**：`max-height` / `overflow` 对**行内**盒不生效 ——
  *    `code` 默认就是行内。少了 `display: block`，折叠态看起来就是"样式没写"。
- * 4. **属性名的两侧**：属性名是 `chrome.ts` 导出的常量（生产代码用它们建节点），
- *    CSS 按字面量选。谁把常量改了名，样式会**静默全部失效** —— 那块代码照样能跑，
- *    只是没有标签、没有按钮样式、没有折叠。
+ * 4. **属性名的两侧**：属性名是 `chrome.ts` / `table/paint.ts` 导出的常量（生产
+ *    代码用它们建节点），CSS 按字面量选。谁把常量改了名，样式会**静默全部失效**
+ *    —— 那块代码照样能跑，只是没有标签、没有按钮样式、没有折叠、没有 sticky。
+ * 5. **sticky 表头的四件事缺一不可**（`position/top`、不透明底色、跟盒子的下边线、
+ *    盖住正文的层叠）：任何一条少掉，症状都是"表头没粘住"或"表头滑起来缺一条线"，
+ *    而它们**全都不报错**。
+ * 6. **表头按钮的 reset 与高度估算绑定**：`blocks.ts` 的表格估算只数行数，
+ *    没有为装具单列一项。按钮带上默认字号 / 行高 / 内边距，表头行就比估算高，
+ *    spacer 与真实内容错位 —— 滚过去露白。
+ * 7. **卡片降级必须有守卫**：无条件 `display: none` 掉表头，会把"没有表头的表"
+ *    变成一堆没有名字的值（那种表降级不出卡片）。
  *
  * ## 这里的做法：读 CSS 当文本
  *
@@ -31,6 +39,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  ALIGN_ATTR,
+  ARIA_SORT_ATTR,
   CODE_COPY_ATTR,
   CODE_FOLD_ATTR,
   CODE_FOLD_BAR_ATTR,
@@ -41,6 +51,10 @@ import {
   COPY_FAILED,
   FOLD_COLLAPSED,
   FOLD_THRESHOLD,
+  SORT_ASCENDING,
+  SORT_DESCENDING,
+  TABLE_LABEL_ATTR,
+  TABLE_SORT_ATTR,
 } from '@markdownbuddy/md-render';
 
 /**
@@ -169,5 +183,106 @@ test('装具的样式挂在 chrome.ts 导出的属性名上（改名不许静默
   // 复制反馈的两个状态是**属性值**，同样来自 `chrome.ts`。
   for (const state of [COPY_DONE, COPY_FAILED]) {
     assert.ok(css.includes(`[${CODE_COPY_ATTR}='${state}']`), `缺少 ${state} 态的样式`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 表格（T3c：sticky 表头 + 表头排序 + 窄屏卡片降级）
+// ---------------------------------------------------------------------------
+
+const TABLE_HEAD_SELECTOR = '.app-prose thead th';
+const TABLE_SORT_SELECTOR = `.app-prose thead th > [${TABLE_SORT_ATTR}]`;
+
+test('sticky 表头的四件事必须同时在：粘住、不透明底色、跟盒子的下边线、盖住正文', () => {
+  const body = ruleBody(readAppCss(), TABLE_HEAD_SELECTOR);
+
+  assert.equal(declared(body, 'position'), 'sticky', '不 sticky 就等于没做这件事');
+  assert.equal(
+    declared(body, 'top'),
+    '0',
+    '`top` 相对最近的滚动祖先（`.app-doc-scroll`）算，0 = 贴在阅读区顶部',
+  );
+
+  // 背景必须不透明，**且等于阅读底色**（`.app-main` 用的就是 `--mb-color-bg`）：
+  // 表头滑过正文时正文是从它下面穿过去的。写 `transparent` / 半透明 / 顺手用
+  // `bg-subtle` 都会露出内容或一条错色的横带。
+  assert.equal(
+    declared(body, 'background'),
+    'var(--mb-color-bg)',
+    '底色要与 .app-main 一致，否则表头处会出现一条错色的横带',
+  );
+
+  // 下边线必须是 `box-shadow` 而不是 `border-bottom`：`border-collapse: collapse`
+  // 之下边框由**表格**画、不是单元格画，表头滑上去之后线会留在原地 ——
+  // 症状是"表头一滑起来就没有下边框了"。所以 `border-bottom: 0` 也是必须的，
+  // 否则两条线叠成双线。
+  assert.equal(declared(body, 'border-bottom'), '0', 'border-bottom 会与 box-shadow 叠成双线');
+  assert.equal(
+    declared(body, 'box-shadow'),
+    'inset 0 -1px 0 var(--mb-color-border-strong)',
+    '下边线要跟着盒子走（box-shadow），不然一滑起来就没了',
+  );
+
+  // 没有 z-index 的话，后面那些带背景的块（代码块、卡片）会盖在表头上面。
+  assert.notEqual(declared(body, 'z-index'), null, '表头必须能盖住正文');
+});
+
+test('表头按钮 reset 到与表头文字同一个盒子（否则高度估算失真）', () => {
+  const body = ruleBody(readAppCss(), TABLE_SORT_SELECTOR);
+
+  // ⚠️ 这两条是**契约**：`blocks.ts` 的表高度估算只数行数，没有为装具单列一项
+  // （见 table 插件的 `estimateHeight`）。按钮若带上浏览器给的默认字号 / 行高 /
+  // 内边距，表头行就比估算高一点 —— 一张 40 行的表差出几十像素，spacer 与真实
+  // 内容对不上，滚过去露白，而**没有任何报错**。
+  assert.equal(declared(body, 'font'), 'inherit', '字号 / 行高 / 字体族都不许自带');
+  assert.equal(declared(body, 'padding'), '0', '内边距会撑高表头行');
+
+  // 点击区要铺满整格，否则只有文字那一小段可点（§6.3 要求排序可键盘完成，
+  // 而鼠标用户也不该被一个"文字大小的靶子"难住）。
+  assert.equal(declared(body, 'width'), '100%');
+
+  // 文字对齐跟随 `th` 的 `data-align` —— 数字列的表头要跟数据一起右对齐。
+  assert.equal(declared(body, 'text-align'), 'inherit');
+});
+
+test('窄屏卡片降级：表头只在**拿得到列标签**时才隐藏', () => {
+  const css = readAppCss();
+
+  // 无条件 `display: none` 掉表头，会把"没有表头的表"变成一堆没有名字的值 ——
+  // 那种表根本降级不出卡片（`paint.ts` 只在有表头文字时才写列标签）。
+  const hideThead = /([^{}]*thead[^{}]*)\{\s*display:\s*none;?\s*\}/g;
+  const selectors = [...css.matchAll(hideThead)].map((match) => (match[1] ?? '').trim());
+  assert.equal(selectors.length, 1, `隐藏表头的规则应当只有一条，实得 ${selectors.length} 条`);
+  assert.ok(
+    (selectors[0] ?? '').includes(`:has(td[${TABLE_LABEL_ATTR}])`),
+    `唯一那条必须带 :has(td[${TABLE_LABEL_ATTR}]) 守卫，实得「${selectors[0] ?? ''}」`,
+  );
+
+  // 列名用 `content: attr(…)` 取，取的就是 `paint.ts` 写在数据格上的那个属性。
+  assert.ok(
+    css.includes(`content: attr(${TABLE_LABEL_ATTR})`),
+    `列名要用 content: attr(${TABLE_LABEL_ATTR}) 取 —— 写在别的属性上就取不到`,
+  );
+  // 反向：生成列名的规则只许挂**有标签的**格子，否则表头是空的那一列会凭空多出
+  // 一行空白（`paintColumns()` 故意不写那个属性）。
+  assert.ok(
+    css.includes(`td[${TABLE_LABEL_ATTR}]::before`),
+    `生成列名的规则要挂在 td[${TABLE_LABEL_ATTR}] 上，不是所有 td 上`,
+  );
+});
+
+test('表格样式的属性名与 table/paint.ts 导出的一致（改名不许静默失效）', () => {
+  const css = readAppCss();
+
+  // 与代码块那条同一个理由：属性名是跨文件契约，一侧改了名字，样式会**整体**
+  // 静默失效 —— 表格还能看，只是没有 sticky、没有排序指示、卡片里没有列名。
+  for (const attr of [ALIGN_ATTR, TABLE_LABEL_ATTR, TABLE_SORT_ATTR, ARIA_SORT_ATTR]) {
+    assert.ok(css.includes(`[${attr}`), `app.css 里没有任何规则选中 [${attr}]`);
+  }
+
+  // 排序指示的两态取自 `aria-sort` 的**值**（`paint.ts` 写的，屏幕阅读器也读的
+  // 是同一个属性 —— 不再另造一个类名）。
+  for (const state of [SORT_ASCENDING, SORT_DESCENDING]) {
+    assert.ok(css.includes(`[${ARIA_SORT_ATTR}='${state}']`), `缺少 ${state} 态的样式`);
   }
 });
