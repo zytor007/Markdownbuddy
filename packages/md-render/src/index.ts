@@ -46,13 +46,18 @@
  *   circuit.ts          熔断状态机（连续失败 / 冷却退避 / 半开只放一个探测）
  *   pool.ts             池：选 Worker + 看门狗 + 崩溃路由（N 只 Worker 当**一条** transport）
  *   compose.ts          组装：把"看门狗 < 客户端超时"用代码强制下来
+ * graph/      T8 图形块                         ← 纯数据（引擎适配器由应用层注入）
+ *   kind.ts             围栏标识 → 引擎（复用 code/language.ts 的归一化）
+ *   cache-key.ts        结果缓存的键（源码 + 主题 + 宽高 + 引擎版本）
+ *   fallback.ts         失败 → 源码块 + 一行小字（可翻译的键 + 参数）
+ *   zoom.ts             缩放 / 平移状态机（夹取 + 非有限值挡在入口）
  * mount.ts    渲染树 → DOM（**建**节点树）       ← 平台适配层
  * fake-dom.ts 录制式 DOM 替身（只给测试用）      ← 不在运行时链路上
  * ```
  *
  * 核心（`slug` / `node` / `render` / `tasklist` / `callout` / `footnote` / `html` /
  * `block` / `registry` / `blocks` / `code/*` / `table/*` / `math/*` / `virtual/*` /
- * `workers/*`）
+ * `workers/*` / `graph/*`）
  * 不引用任何 DOM 或框架 API，因此能在裸 Node 里直接测试、能原样跨 Worker 边界传递。
  * 桌面端只用到 `mount.ts` 这一句适配，React 前端再用它包一个容器组件。
  *
@@ -436,3 +441,50 @@ export {
   resolveClientTimeoutMs,
 } from './workers/compose.ts';
 export type { PooledHighlight } from './workers/compose.ts';
+
+// ── T8 · 图形块（纯数据核心；引擎适配器由应用层注入） ─────────────────────
+//
+// 四个模块各自只回答一个问题，**判据全在纯数据里**：
+//
+// ```text
+// kind.ts       围栏标识 → 引擎（**复用** code/language.ts 的归一化，不自己写一遍）
+// cache-key.ts  结果缓存的键（源码 + 主题 + 宽高 + 引擎版本 —— 四维缺一不可）
+// fallback.ts   失败 → 源码块 + 一行小字（可翻译的 { key, params }，不是写死的中文）
+// zoom.ts       缩放 / 平移状态机（夹取 + 非有限值挡在入口）
+// ```
+//
+// ⚠️ `graph/kind.ts` 与 `code/language.ts` 是**交叉判据**：```mermaid 同时被
+// `code` 插件与图块插件匹配到是**故意的** —— 图块插件不在 / 被禁用时要能降级成
+// 一个代码块（源码可读），而不是落进兜底块变成裸文本。真正要守的是
+// **注册表里图块插件的优先级严格高于代码块插件**（低了 = 围栏永远渲染成代码块、
+// 不报错）。那条断言在 `blocks.ts`（T8c 接线时补）。
+export { GRAPH_ENGINES, graphEngineFor } from './graph/kind.ts';
+export type { GraphEngine } from './graph/kind.ts';
+
+export { GRAPH_CACHE_KEY_SEPARATOR, GraphCacheKeyError, graphCacheKey } from './graph/cache-key.ts';
+export type { GraphCacheKeyInput, GraphTheme } from './graph/cache-key.ts';
+
+export { GRAPH_FAILURE_REASONS, GRAPH_NOTE_KEYS, graphFallback } from './graph/fallback.ts';
+export type {
+  GraphFailure,
+  GraphFailureReason,
+  GraphNote,
+  GraphNoteKey,
+  GraphSourceFallback,
+} from './graph/fallback.ts';
+
+export {
+  clampGraphScale,
+  clampGraphView,
+  DEFAULT_GRAPH_SCALE,
+  fitGraphView,
+  IDENTITY_GRAPH_VIEW,
+  isFiniteGraphView,
+  MAX_GRAPH_SCALE,
+  MIN_GRAPH_SCALE,
+  normalizeGraphSize,
+  panGraphView,
+  resetGraphView,
+  zoomGraphView,
+} from './graph/zoom.ts';
+export type { GraphSize, GraphView } from './graph/zoom.ts';

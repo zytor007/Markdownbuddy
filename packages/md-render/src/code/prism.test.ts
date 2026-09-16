@@ -144,6 +144,30 @@ test('typst 被显式登记为"没有语法"，且因此不会被注册', () => 
   assert.equal(registry.highlight('x', 'typst').degraded, true);
 });
 
+test('"没有语法"名单里的每一个，Prism 里**真的**没有语法（反向断言）', () => {
+  // 上面那条（每个规范名要么有语法、要么被登记）只回答"没语法的都登记了吗"，
+  // **不回答"登记的都真没语法吗"**。把**有语法**的语言登记进这张表，会让它从
+  // 默认装载清单里静默消失 —— 症状与"漏登记"正好相反，但一样看不出来：
+  // 标签显示了、高亮永远不发生。
+  //
+  // T8 加 `chartjs` / `echarts` 时实测到这条洞（突变 M1506：把有 `prism-mermaid.js`
+  // 的 `mermaid` 也登记进去，整套测试**全绿**）。`mermaid` 在这里尤其要紧 ——
+  // 图块插件缺席时 ```mermaid 要降级成一个**带高亮**的代码块（见 `graph/kind.ts` 头注）。
+  for (const language of PRISM_LANGUAGES_WITHOUT_GRAMMAR) {
+    const key = PRISM_COMPONENT_FOR_LANGUAGE[language] ?? language;
+    assert.equal(
+      Prism.languages[key],
+      undefined,
+      `${language} 在 Prism 里**有**语法，不该被登记成"没有语法"（它会被从装载清单里漏掉）`,
+    );
+  }
+
+  assert.ok(
+    defaultPrismLanguages().includes('mermaid'),
+    'mermaid 有 prism-mermaid.js，必须留在默认装载清单里（图块插件缺席时它是带高亮的代码块）',
+  );
+});
+
 test('html 的组件名是 markup，但查表用 html 也能命中', () => {
   // 实测 Prism.languages.html === Prism.languages.markup。
   assert.equal(PRISM_COMPONENT_FOR_LANGUAGE.html, 'markup');

@@ -601,7 +601,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t7-m2-b-worker-池-t7a-纯数据核心-t7b-真-worker-接线-已完成仅主动-kill-worker-的真机验收待做" data-target="t7-m2-b-worker-池-t7a-纯数据核心-t7b-真-worker-接线-已完成仅主动-kill-worker-的真机验收待做">T7 · M2-b Worker 池 🟢 T7a 纯数据核心 + T7b 真 Worker 接线 已完成（仅主动 kill Worker 的真机验收待做）</a>
 <a class="toc-link lvl-3" href="#t7a-纯数据核心三层47-条断言" data-target="t7a-纯数据核心三层47-条断言">T7a · 纯数据核心（三层，47 条断言）</a>
 <a class="toc-link lvl-3" href="#t7b-真-worker-接线-完成2026-09-15" data-target="t7b-真-worker-接线-完成2026-09-15">T7b · 真 Worker 接线 ✅ 完成（2026-09-15）</a>
-<a class="toc-link lvl-2" href="#t8-m2-c-图形块" data-target="t8-m2-c-图形块">T8 · M2-c 图形块</a>
+<a class="toc-link lvl-2" href="#t8-m2-c-图形块-t8a-完成t8bt8d-待做" data-target="t8-m2-c-图形块-t8a-完成t8bt8d-待做">T8 · M2-c 图形块 🟡 T8a 完成（T8b–T8d 待做）</a>
+<a class="toc-link lvl-3" href="#t8a-纯数据核心packagesmd-rendersrcgraph79-条断言-完成2026-09-16" data-target="t8a-纯数据核心packagesmd-rendersrcgraph79-条断言-完成2026-09-16">T8a · 纯数据核心（packages/md-render/src/graph/，79 条断言）✅ 完成（2026-09-16）</a>
 <a class="toc-link lvl-2" href="#t9-m3-编辑态与导航" data-target="t9-m3-编辑态与导航">T9 · M3 编辑态与导航</a>
 <a class="toc-link lvl-2" href="#t10-m4-a-表格交互-l1-l2" data-target="t10-m4-a-表格交互-l1-l2">T10 · M4-a 表格交互 L1 / L2</a>
 <a class="toc-link lvl-2" href="#t11-m4-b-导出" data-target="t11-m4-b-导出">T11 · M4-b 导出</a>
@@ -611,7 +612,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>34,670</b> 字 · 约 <b>87</b> 分钟<br>
+      <b>36,848</b> 字 · 约 <b>92</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -648,7 +649,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
 <td>🟡 <strong>部分提前</strong></td>
-<td>a 已完成（§3 T6a + T6b：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口 4 个纯数据模块 109 条断言 + 应用层视口挂载接线；老入口 <code>mountDocument</code> / <code>mountBlocks</code> 已收口删除）；b 已完成（§3 T7a + T7b：熔断 / 池 / 组装三层 47 条 + 协议三面 + 真 Worker 接线与状态栏降级徽标）；<strong>c（图形块）未开始</strong>。剩 <strong>55fps 真机验收</strong> 与 <strong>&quot;主动 kill Worker&quot;真机验收</strong></td>
+<td>a 已完成（§3 T6a + T6b：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口 4 个纯数据模块 109 条断言 + 应用层视口挂载接线；老入口 <code>mountDocument</code> / <code>mountBlocks</code> 已收口删除）；b 已完成（§3 T7a + T7b：熔断 / 池 / 组装三层 47 条 + 协议三面 + 真 Worker 接线与状态栏降级徽标）；<strong>c 进行中</strong> —— §3 T8a 已完成（<code>graph/</code> 四个纯数据模块 79 条断言），T8b/T8c/T8d 待做。剩 <strong>55fps 真机验收</strong> 与 <strong>&quot;主动 kill Worker&quot;真机验收</strong></td>
 </tr>
 <tr>
 <td><strong>M3</strong> 编辑态与导航完整</td>
@@ -693,9 +694,9 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td>44 项规范检查，不通过则不产物</td>
 </tr>
 <tr>
-<td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池</td>
-<td class="num">826</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong> / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算）<strong>均为纯数据（DOM 侧只有</strong>七</strong>条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写四个属性 + 按模型重排行序</strong>（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层</td>
+<td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池 + 图形块</td>
+<td class="num">905</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong> / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）<strong>均为纯数据（DOM 侧只有</strong>七</strong>条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写四个属性 + 按模型重排行序</strong>（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为</strong>运行时**依赖装在应用层</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
@@ -724,8 +725,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 1047 / 工具 112 / 性能 20 / 分发 113 断言</strong>
-（前端 1047 = <code>md-tokens</code> 30 + <code>md-render</code> 826 + 外壳 TS 191 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 120 / 前端 1126 / 工具 112 / 性能 20 / 分发 113 断言</strong>
+（前端 1126 = <code>md-tokens</code> 30 + <code>md-render</code> 905 + 外壳 TS 191 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;；
 <code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条（17 熔断 + 24 池 + 6 组装），
@@ -737,7 +738,11 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 3 折叠自报高度 + 4 样式门禁）；
 <code>md-render</code> 从 804 涨到 826 是 T3c 的 22 条（18 表格界面 <code>table/paint.test.ts</code> +
 4 表格 mounter 接线），外壳从 186 涨到 191 是 T3c 的 5 条（1 生产挂载路径接线 +
-4 表格样式门禁）。）</li>
+4 表格样式门禁）；
+<code>md-render</code> 从 826 涨到 905 是 T8a 的 79 条（78 = <code>graph/</code> 四个纯数据模块 ——
+围栏判定 12 + 结果缓存键 22 + 失败降级模型 16 + 缩放平移状态机 28 —— 加上 1 条
+<code>code/prism.test.ts</code> 的反向断言：&quot;登记成<strong>没有语法</strong>的语言，Prism 里必须真的没有语法&quot;）。
+<strong>外壳未动</strong>（T8a 是纯数据层，不碰 DOM）。）</li>
 </ul>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
@@ -893,6 +898,21 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td><strong>列宽预测与宽表横向滚动</strong>（§4.4 的 L0 还剩两条）</td>
 <td>取舍未定 —— 它与 sticky 表头在 CSS 上<strong>互斥</strong>（<code>overflow-x: auto</code> 的容器会成为表头 <code>sticky</code> 的最近滚动祖先，表头粘的就不再是文档滚动）</td>
 <td>在真机上把两种形态各做一版看效果，再定&quot;宁可不要横滚也要 sticky&quot;还是反过来。<code>table/plan.ts</code> 的 <code>tablePlan()</code> <strong>契约先落</strong>（有断言、今天只有测试在调），接线等这个决定</td>
+</tr>
+<tr>
+<td><strong>Mermaid 30 节点 &lt; 100ms</strong>（T8 的验收之一）</td>
+<td>需真 DOM —— mermaid 内部用 <code>document</code> / <code>getBBox</code>，本机 headless Chrome 起不来，项目也<strong>不引 jsdom</strong>（§1.1 偏离 1）。T8 开工前的三个决策已明确取&quot;适配器契约 + 接线，渲染耗时标外部受阻&quot;</td>
+<td><strong>接线完成后随时可量</strong>：真机上打开一篇含 30 节点 mermaid 图的文档，在 devtools Performance 里量 <strong>Worker 内</strong>那一段 <code>render</code> 调用的耗时（不是主线程耗时）。另需一条对照：主线程没有被它阻塞</td>
+</tr>
+<tr>
+<td><strong>万节点图主线程阻塞率 &lt; 20%</strong>（基线 94.2%，T8 的验收之二）</td>
+<td>同上 —— 阻塞率只能在真机 devtools 上量</td>
+<td><strong>接线完成后随时可量</strong>：判据是 <code>requestAnimationFrame</code> 间隔的 <strong>p95</strong>（不看平均帧率 —— §2.2 已踩过&quot;随机红的门禁最后会被绕过&quot;）。对照是同一篇文档里图表块<strong>全部降到源码块</strong>时的 p95</td>
+</tr>
+<tr>
+<td><strong>Viewer 的 PNG 2x 导出</strong>（T8d）</td>
+<td>需 canvas + <code>toBlob</code> 的真实现，裸 Node 里没有（SVG 导出相反：序列化字符串就能断言）</td>
+<td>真机上点一次&quot;导出 PNG&quot;，看像素密度与背景是否符合 2x 预期。<strong>SVG 导出走自动化断言</strong>，PNG 只能真机</td>
 </tr>
 </tbody>
 </table></div>
@@ -2697,10 +2717,149 @@ Worker 崩溃仍完成&quot;这条），但<strong>不声称</strong>端到端�
 <li>⚠️ 口径：<code>md-render</code> <strong>763 → 785</strong>（+22）、外壳 TS <strong>150 → 172</strong>（+22）、前端合计 <strong>943 → 987</strong>
 （§1 的表、表下那行合计、以及 <code>packages/md-render</code> 那条的&quot;DOM 边界四条 → <strong>五条</strong>&quot;都已同步）。</li>
 </ul>
-<h3 id="t8-m2-c-图形块" class="h-3"><a class="anchor" href="#t8-m2-c-图形块" aria-label="本节链接">#</a>T8 · M2-c 图形块</h3>
+<h3 id="t8-m2-c-图形块-t8a-完成t8bt8d-待做" class="h-3"><a class="anchor" href="#t8-m2-c-图形块-t8a-完成t8bt8d-待做" aria-label="本节链接">#</a>T8 · M2-c 图形块 🟡 T8a 完成（T8b–T8d 待做）</h3>
 <p>Mermaid（Worker + 视口优先 + 结果缓存 + 主题重渲染）· D2（WASM）· 统一 Viewer（缩放/平移/全屏/导出）
 · ECharts / Chart.js 围栏（懒加载）· 错误态统一降级为源码块。
 <strong>验收</strong>：Mermaid 30 节点 &lt; 100ms；万节点图主线程阻塞率 &lt; 20%。</p>
+<p><strong>开工前先定的三件事（2026-09-16 与用户确认，三个都取&quot;稳&quot;的那一支）</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>决定</th>
+<th>后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mermaid 的性能验收怎么落</td>
+<td><strong>只做适配器契约 + 接线，渲染耗时标外部受阻</strong></td>
+<td>不引 jsdom（与 §1.1 偏离 1 的&quot;零构建依赖&quot;口径一致）。&quot;30 节点 &lt; 100ms&quot;与&quot;万节点阻塞率&quot;进 §2.3</td>
+</tr>
+<tr>
+<td>SVG 注入走 <code>innerHTML</code> 还是 <code>DOMParser</code></td>
+<td><strong><code>DOMParser</code> + <code>importNode</code>（注入式）</strong></td>
+<td>红线 8 的措辞不动（<code>math/paint.ts</code> 的 <code>innerHTML</code> 仍是全包唯一）。<strong>顺带补一条真门禁</strong> —— 那条规矩此前<strong>没有任何脚本在守</strong></td>
+</tr>
+<tr>
+<td>D2 与 Vega-Lite 是否本批就做</td>
+<td><strong>不做</strong>（本批只 Mermaid + 图表围栏）</td>
+<td><code>d2 / </code>vega-lite 会落到 <code>code</code> 插件上渲染成代码块 —— 诚实的降级，不是缺口</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>拆批</strong>：T8a 纯数据核心（<code>graph/</code>）→ T8b 渲染适配器 → T8c 接线（Worker 协议 + 第八/九条
+DOM 边界 + 视口优先 + 主题重渲染）→ T8d 图表围栏 + 统一降级 + <code>innerHTML</code> 白名单门禁。
+每批独立可提交（与 T2a–c / T3a–c 同款节奏）。</p>
+<h4 id="t8a-纯数据核心packagesmd-rendersrcgraph79-条断言-完成2026-09-16" class="h-4"><a class="anchor" href="#t8a-纯数据核心packagesmd-rendersrcgraph79-条断言-完成2026-09-16" aria-label="本节链接">#</a>T8a · 纯数据核心（<code>packages/md-render/src/graph/</code>，79 条断言）✅ 完成（2026-09-16）</h4>
+<p>四个模块各自只回答一个问题，判据全部能在裸 Node 里断言：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>回答什么</th>
+<th>关键约定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>graph/kind.ts</code></td>
+<td>这个围栏是不是图块、是哪个引擎</td>
+<td><strong>只调 <code>normalizeLanguage</code> 再查引擎集合</strong>，一行小写化都不自己写</td>
+</tr>
+<tr>
+<td><code>graph/cache-key.ts</code></td>
+<td>结果缓存的键</td>
+<td><strong>结构化键而不是 <code>hash()</code></strong> —— 见下</td>
+</tr>
+<tr>
+<td><code>graph/fallback.ts</code></td>
+<td>失败了怎么办</td>
+<td>产出 <code>{ kind:'source', language, source, note }</code>；<code>note</code> 是 <code>{ key, params }</code></td>
+</tr>
+<tr>
+<td><code>graph/zoom.ts</code></td>
+<td>缩放 / 平移状态机</td>
+<td>非有限值一律<strong>挡在入口</strong>；每个出口都是有限数</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>交叉判据：```mermaid 同时是代码块与图块，这是故意的</strong></p>
+<p><code>isKnownLanguage('mermaid')</code> 是 <code>true</code> —— 图块插件缺席 / 被禁用时它要能降级成一个<strong>代码块</strong>
+（源码可读），而不是落进兜底块变成裸文本。于是 T8a 顺手做了两件<strong>连带改动</strong>：</p>
+<ol>
+<li><code>code/language.ts</code> 加 <code>chart</code> / <code>chartjs</code> / <code>echarts</code> 三个别名（<code>mermaid</code> / <code>mmd</code> 本来就有）；</li>
+<li><code>code/prism.ts</code> 的 <code>PRISM_LANGUAGES_WITHOUT_GRAMMAR</code> 加 <code>chartjs</code> / <code>echarts</code> —— 实测
+prismjs 1.29 的 298 个语言里 <code>chart*</code> / <code>echart*</code> <strong>一个都没有</strong>；而 <code>mermaid</code> <strong>有</strong>
+<code>prism-mermaid.js</code>，所以<strong>不在</strong>那张表里（图块缺席时它是带高亮的代码块）。
+⚠️ 这一条<strong>门禁当场拦住过</strong>：<code>createPrismHighlightRegistry()</code> 会抛&quot;标签在、高亮不在&quot;。</li>
+</ol>
+<p>真正要守的不变量在<strong>注册表</strong>里：<strong>图块插件的优先级必须严格高于代码块插件</strong>（低了 = 围栏永远
+渲染成代码块、不报错）。那条断言落在 <code>blocks.ts</code> —— T8c 接线时补，那时才有两张表可以比。</p>
+<p><strong>缓存键为什么是拼接而不是 <code>hash()</code></strong></p>
+<p>§4.5 写的是 <code>hash(源码 + 主题 + 宽高 + 引擎版本)</code>。这里<strong>故意</strong>没做哈希：<strong>哈希会碰撞，而碰撞
+在这里是静默故障</strong> —— 两块不同的图撞上同一个键，用户看到&quot;这块图显示的是那一块的内容&quot;，
+两个产物都是合法 SVG、界面完全正常，只有肉眼比对才能发现。拼接不会碰撞：字段顺序固定、
+分隔符是 <code>\u0000</code>（不可能出现在引擎名 / 版本 / 主题 / 数字里），而唯一可能含它的 <code>source</code>
+<strong>前面先放了它的长度</strong> —— 于是最后一个字段的起点永远无歧义。这个映射是单射的，有对抗用例钉住
+（&quot;两条同长度但内容不同的源码&quot; / &quot;源码里含分隔符&quot; / &quot;源码整体就是另一组字段值&quot;）。</p>
+<p>四维缺一不可，每一条都对应一种&quot;不报错但界面错&quot;：缺主题 = 换主题后还是旧配色（mermaid 把颜色
+<strong>内联</strong>在 SVG 里，换 CSS 无效）· 缺宽高 = 不同宽度复用同一张图、排版错位 · 缺引擎版本 =
+升级引擎后用户看到的还是旧图。<strong>版本号必须从注入的适配器拿</strong> —— 手写常量等于这一维恒为常数。</p>
+<p><strong>两处刻意相反的口径（都写了理由，别统一）</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>处</th>
+<th>非有限输入</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>graph/cache-key.ts</code></td>
+<td><strong>抛</strong> <code>GraphCacheKeyError</code></td>
+<td>宽高只有一个来源（调用方自己量的）。夹取会让所有坏值<strong>共用一个键</strong> = 图互相串台</td>
+</tr>
+<tr>
+<td><code>graph/zoom.ts</code></td>
+<td>换成<strong>中性值</strong>（scale→1 / 位移→0 / 尺寸→0）</td>
+<td>既吃用户手势也吃测量值。为一次手势抛异常会把界面炸掉，正确反应是&quot;这一下不动&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>zoom.ts</code> 还刻意<strong>没有</strong>做&quot;非有限 → MAX / MIN&quot;：那会让一次坏手势把图猛地放大到 8× 或缩成一个点。
+宽高只做<strong>取整到整像素</strong>（杀亚像素抖动），<strong>不做更粗的分桶</strong> —— 分桶正是&quot;不同宽度复用同一张图&quot;。</p>
+<p><strong>T8a 突变验证 73 处：捕获 70 / 等价 3 / 逃逸 0 / 锚点失效 0 / 套件损坏 0 / 类型层未拦住 0</strong></p>
+<p>脚本 <code>/tmp/mutate-t8a.mjs</code>（基线通过数<strong>精确匹配</strong> + 锚点<strong>恰好命中一次</strong> + 等价白名单 stale 自检 +
+<code>SIGINT</code>/<code>SIGTERM</code>/<code>SIGHUP</code>/<code>uncaughtException</code> <strong>四信号都还原源码</strong>；2 处类型层突变改跑 <code>tsc</code>，
+判据是&quot;<code>satisfies Record&lt;GraphFailureReason, string&gt;</code> 必须报错&quot;）。</p>
+<p><strong>突变验证这一跑改了两处测试</strong>（&quot;最值钱的产出&quot;再次兑现）：</p>
+<ol>
+<li><code>zoom.test.ts</code> 原来只断言&quot;贴到上限后 <code>scale</code> 还是 MAX&quot; —— 而 <code>clampGraphView</code> 会在<strong>出口</strong>
+把 scale 夹回去，于是&quot;内层不夹&quot;的写法照样绿；<strong>真正坏掉的是偏移</strong>（越过上限再滚一下图会横向
+跳走，属&quot;放大三次之后找不到刚才看的地方&quot;那一类）。改成断言<strong>整个视图</strong> <code>deepEqual</code>。</li>
+<li><code>prism.ts</code> 的&quot;没有语法&quot;名单缺一条<strong>反向</strong>断言：既有那条只回答&quot;没语法的都登记了吗&quot;，
+<strong>不回答&quot;登记的都真没语法吗&quot;</strong> —— 把有语法的 <code>mermaid</code> 也登记进去，整套测试<strong>全绿</strong>，
+而它会被从默认装载清单里静默漏掉（症状与&quot;漏登记&quot;正好相反，一样看不出来）。补了穷举反向断言。</li>
+</ol>
+<p><strong>T8a 验收</strong></p>
+<ul>
+<li><code>tsc -p tsconfig.json</code> 干净 · <code>md-render</code> 包内 <strong>905</strong> 全绿，其中 <code>graph/</code> <strong>78</strong></li>
+<li><code>pnpm test</code> <strong>1126</strong>（30 + 905 + 191）全绿 · <code>cargo test --workspace</code> 120 · <code>pnpm test:tools</code> 71 ·
+<code>pnpm test:perf</code> 20 · <code>pnpm perf</code> PASS · <code>pnpm tokens</code> 44/44 · <code>pnpm licenses:js</code> 通过 ·
+<code>sh packaging/tests/*.test.sh</code> 15</li>
+<li>三个等价变换都写明了理由：长度字段 +1 · 长度与源码换位（都仍是元组的单射函数）·
+<code>zoomGraphView</code> 的&quot;缩放没变&quot;早退（新偏移算回来还是原值）</li>
+</ul>
+<p><strong>T8a 未做（不计入已完成）</strong></p>
+<ul>
+<li><strong>没有任何 DOM 侧改动</strong> —— 第八/九条边界、Worker 协议、视口优先、主题重渲染全在 T8c</li>
+<li><strong>Mermaid 30 节点 &lt; 100ms</strong> 与 <strong>万节点阻塞率 &lt; 20%</strong>：按决策 ① 进 §2.3</li>
+<li><strong>图块插件的优先级断言</strong>：<code>blocks.ts</code> 里还没有图块插件，T8c 补</li>
+<li><code>note</code> 目前只有渲染核心侧产出，<strong>应用层的 <code>t</code> 查表与中文文案</strong>要等 T12（i18n）——
+本批只保证&quot;新代码不再往渲染核心里写死中文&quot;</li>
+</ul>
 <h3 id="t9-m3-编辑态与导航" class="h-3"><a class="anchor" href="#t9-m3-编辑态与导航" aria-label="本节链接">#</a>T9 · M3 编辑态与导航</h3>
 <p>CodeMirror 6 + <strong>StateField / StateEffect 装饰架构</strong>（红线：块级装饰不能用 ViewPlugin）
 → 行内实时渲染 → 表格原地编辑 → 三态切换 + <code>Mod</code> 抽象层 → 命令面板 / 全文搜索 → 多标签 → 文件监听 + 外部变更横幅。

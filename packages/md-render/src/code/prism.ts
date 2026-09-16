@@ -145,8 +145,17 @@ export const PRISM_COMPONENT_FOR_LANGUAGE: Readonly<Record<string, string>> = {
  *
  * `typst`：prismjs 1.29 没有它（核对了 `components.json` 的 298 个语言）。
  * 它是 T11（Markdown → Typst 导出）会用到的高亮，届时要自己写 tokenizer 或换高亮器。
+ *
+ * `chartjs` / `echarts`（T8 加的）：这两个名字进别名表是为了让图块围栏在
+ * **图块插件缺席**时能降级成一个代码块（见 `graph/kind.ts` 头注）。而 prismjs
+ * 1.29 的 298 个语言里**一个 `chart` / `echart` 开头的都没有**（实测
+ * `components.json`：`chart*` / `echart*` 均为空）—— 于是它们会走到这里。
+ *
+ * ⚠️ 注意 `mermaid` **不在这张表里**：prismjs 有 `prism-mermaid.js`，
+ * 所以 ```mermaid 在图块插件缺席时是一个**带高亮**的代码块。这不是巧合，
+ * 是"降级也要好看"这条要求的兑现方式。
  */
-export const PRISM_LANGUAGES_WITHOUT_GRAMMAR: readonly string[] = ['typst'];
+export const PRISM_LANGUAGES_WITHOUT_GRAMMAR: readonly string[] = ['chartjs', 'echarts', 'typst'];
 
 /** 默认要注册的语言：别名表里的规范名，去掉纯文本与"没有语法"的那些。 */
 export function defaultPrismLanguages(): readonly string[] {

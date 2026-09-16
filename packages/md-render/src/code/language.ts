@@ -117,6 +117,15 @@ export const LANGUAGE_ALIASES: Readonly<Record<string, string>> = {
   // 图 / 文档
   mermaid: 'mermaid',
   mmd: 'mermaid',
+  // 图表引擎（T8）。加在这里而不是只加进 `graph/kind.ts`，是因为**同一个围栏
+  // 不可能既不是代码块又不是图块**：图块插件不在 / 被禁用时，```chart 这类围栏
+  // 要能落到 `code` 插件上渲染成一个**代码块**（源码可读），而不是落进兜底块
+  // 变成一坨裸文本。`graph/kind.ts` 的判据建立在这张表之上（它只调
+  // `normalizeLanguage` 再查引擎集合），`graph/kind.test.ts` 有一条断言钉住
+  // "每个引擎名在这张表里都必须是规范名"。
+  chart: 'chartjs',
+  chartjs: 'chartjs',
+  echarts: 'echarts',
   tex: 'latex',
   latex: 'latex',
   typst: 'typst',
