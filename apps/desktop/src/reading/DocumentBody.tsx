@@ -248,6 +248,18 @@ export function DocumentBody({
     drive();
     root.addEventListener('scroll', schedule, { passive: true });
 
+    // ── 块的**自报**：内容自己变了高度 ──────────────────────────────────
+    //
+    // 今天只有一处会走这条：用户展开 / 收起折叠的代码块。它不产生滚动事件，
+    // 也不改变容器宽度 —— 上面那个 `ResizeObserver` 与 `MutationObserver` **一条
+    // 都收不到**。不订阅的症状不是"少一次重排"，而是高度模型里那一块**下面所有块
+    // 的坐标全是旧的**：滚过去露出一片空白，而且没有任何报错。
+    //
+    // 控制器只负责说"该驱动了"（它拿不到 `scrollTop` / `clientHeight`，也不该替
+    // 我们写回去），所以这里复用的还是下面那一只 `schedule` —— 合并成同一帧、
+    // 走同一个 `drive`，量高度与补偿**只有一条路径**。
+    const unsubscribeDrive = controller.onNeedsDrive(schedule);
+
     // 宽度变化 = 整篇重排：段落按新宽度换行，**所有实测高度当场作废**。
     // 只盯**宽度**：占位块的高度就是控制器自己写的，"高度变了"也当成重排会立刻
     // 自造一个死循环（改高度 → 观察器回调 → 重排 → 再改高度）。这也是
@@ -284,6 +296,7 @@ export function DocumentBody({
 
     return () => {
       root.removeEventListener('scroll', schedule);
+      unsubscribeDrive();
       resizeObserver.disconnect();
       scaleObserver.disconnect();
       if (frame !== 0) {

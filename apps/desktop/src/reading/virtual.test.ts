@@ -32,7 +32,12 @@ import { test } from 'node:test';
 
 import {
   anchorScrollTop,
+  CODE_FOLD_ATTR,
+  CODE_TOGGLE_ATTR,
   element,
+  FOLD_COLLAPSED,
+  FOLD_EXPANDED,
+  FOLD_THRESHOLD,
   readAnchor,
   renderDocument,
   spacerHeights,
@@ -809,4 +814,159 @@ test('向上滚动：新挂的块插在最前面，DOM 顺序仍然是升序', (
     '前置自检：新挂的块必须落在保留下来的那些块**前面**',
   );
   assert.deepEqual(mountedIndexes(host), rangeOf(result.window), '往上滚时新块要插在最前面');
+});
+
+// ---------------------------------------------------------------------------
+// 块**自己**改了高度（用户展开折叠的代码块）
+// ---------------------------------------------------------------------------
+
+/** 一个 `lines` 行的围栏代码块（带语言，于是头部条上有个标签）。 */
+function codeBlock(lines: number): string {
+  const body = Array.from({ length: lines }, (_, index) => `let x${index} = ${index};`).join('\n');
+  return `\`\`\`rust\n${body}\n\`\`\``;
+}
+
+/**
+ * 深度优先找一个带某属性的后代元素。
+ *
+ * 装具是**嵌套**的：折叠按钮在折叠条那个 `div` 里，复制按钮在头部条那个 `div` 里。
+ * 只查直接子节点会找不到（而"找不到"在这里看起来像"折叠没建出来"）。判据用
+ * "属性存在"，不用标签名或类名 —— 属性名是 `chrome.ts` 导出的常量。
+ */
+function findWithAttr(root: FakeElement, attr: string): FakeElement | null {
+  for (const child of root.children) {
+    if (child.kind !== 'element') {
+      continue;
+    }
+    if (child.attrs[attr] !== undefined) {
+      return child;
+    }
+    const found = findWithAttr(child, attr);
+    if (found !== null) {
+      return found;
+    }
+  }
+  return null;
+}
+
+/** 窗口里那个折叠按钮。找不到就当场炸 —— 静默返回会让下面的断言全部空转。 */
+function foldToggle(host: FakeElement): FakeElement {
+  for (const block of liveBlocks(host)) {
+    const found = findWithAttr(block, CODE_TOGGLE_ATTR);
+    if (found !== null) {
+      return found;
+    }
+  }
+  throw new Error('前置自检：窗口里没有折叠按钮（代码块没挂上，或者没超过阈值）');
+}
+
+/**
+ * 挂一篇"开头就是长代码块"的文档，并把每块的矩形按固定台阶注入。
+ *
+ * 矩形必须注入：替身默认给全 0，而量到 0 **不回填**（那是"元素还没布局"）——
+ * 于是"实测值被作废"这件事在默认夹具下**看不出来**（本来就没实测值）。
+ */
+function mountWithCode(): Harness {
+  const fake = createFakeDom();
+  const host = fakeElement(fake, 'article');
+  const { nodes } = renderDocument(
+    `${codeBlock(FOLD_THRESHOLD + 5)}\n\n${paragraphs(20)}\n`,
+    {},
+  );
+  const controller = mountVirtualDocument(asElement(host), nodes, fake.document, {
+    buffer: 0,
+    maxLive: 32,
+  });
+
+  controller.sync(0, 5000);
+  liveBlocks(host).forEach((block, index) => {
+    fake.setRect(block, { top: index * 300, height: 280 });
+  });
+  controller.sync(0, 5000);
+
+  return { fake, host, controller };
+}
+
+test('展开折叠的代码块：那一块的实测值作废，并请调用方再驱动一帧', () => {
+  // 这条通道**没有别的触发源**：块自己改高度既不产生滚动事件，也不改变容器宽度
+  // （`DocumentBody` 的 `ResizeObserver` 盯的是宽度，`MutationObserver` 盯的是字号）。
+  // 不通知的后果不是"少一次重排"，而是高度模型里那一块**下面所有块**的坐标全是旧的
+  // —— 滚过去露出一片空白，而且**不报错**。
+  const { fake, host, controller } = mountWithCode();
+
+  const blocks = liveBlocks(host);
+  assert.equal(
+    blocks[0]?.attrs[CODE_FOLD_ATTR],
+    FOLD_COLLAPSED,
+    '前置自检：长代码块的初始态是折叠',
+  );
+  assert.equal(controller.model.isMeasured(0), true, '前置自检：代码块应当已经量到');
+  assert.notEqual(
+    controller.model.height(0),
+    controller.model.estimate(0),
+    '前置自检：注入的矩形要让实测值与估算不同 —— 否则"作废"看不出来',
+  );
+
+  const drives: number[] = [];
+  const off = controller.onNeedsDrive(() => {
+    drives.push(1);
+  });
+  const toggle = foldToggle(host);
+  const measuredBefore = controller.model.measuredCount();
+
+  fake.click(toggle);
+
+  assert.equal(blocks[0]?.attrs[CODE_FOLD_ATTR], FOLD_EXPANDED, '前置自检：点一下该切到展开态');
+  assert.equal(drives.length, 1, '折叠状态变了必须请调用方驱动一帧');
+  assert.equal(
+    controller.model.isMeasured(0),
+    false,
+    '那一块的实测值必须作废（否则它一直用折叠时的高度摆坐标）',
+  );
+  assert.equal(
+    controller.model.height(0),
+    controller.model.estimate(0),
+    '作废之后回落到估算，等常规那一帧重新量',
+  );
+  assert.equal(controller.model.measuredCount(), measuredBefore - 1, '只作废了它自己那一块');
+
+  off();
+});
+
+test('退订之后不再被通知', () => {
+  // 退订函数是 `onNeedsDrive` 的返回值。不退订不会报错，只会多一次"没人需要"的
+  // 驱动 —— 而这正是 `DocumentBody` 卸载时最容易漏的一句。
+  const { fake, host, controller } = mountWithCode();
+  const drives: number[] = [];
+
+  const off = controller.onNeedsDrive(() => {
+    drives.push(1);
+  });
+  const toggle = foldToggle(host);
+
+  fake.click(toggle);
+  assert.equal(drives.length, 1, '前置自检：退订之前应当是收得到的');
+  off();
+
+  fake.click(toggle);
+  assert.equal(drives.length, 1, '退订之后不该再收到通知');
+});
+
+test('destroy 之后不再通知（宿主已经不属于我们了）', () => {
+  // 拆干净之后一个迟到的通知会让 `sync` 往**已经被清空的宿主**里重新挂回内容。
+  // 监听器由 `destroy()` 兜底清掉（调用方那边也会退订，两个出口都能收）。
+  const { fake, host, controller } = mountWithCode();
+  const drives: number[] = [];
+  controller.onNeedsDrive(() => {
+    drives.push(1);
+  });
+
+  const toggle = foldToggle(host);
+  controller.destroy();
+
+  // 元素已经被摘出文档，但它的监听还在（监听是跟着元素走的）—— 正是"迟到通知"的形态。
+  fake.click(toggle);
+
+  assert.equal(drives.length, 0, '驱动监听必须随 destroy 一起清掉');
+  assert.equal(liveBlocks(host).length, 0, '前置自检：块都该被拆掉了');
 });

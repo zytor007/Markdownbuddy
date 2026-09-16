@@ -27,8 +27,9 @@
  *   不建节点、也不读全局 `document`；
  * * **图片** —— `image/figure.ts` 的换标签 + 灯箱接线，用 `el.ownerDocument`
  *   建节点、用 `el.parentNode` 换标签，同样**不读全局 `document`**；
- * * **代码** —— `code/paint.ts` 的换子树（`replaceChildren` + 建 span/text），
- *   同样只碰传进来的元素。与公式相反，它**不需要**注入 HTML 字符串：
+ * * **代码** —— 两个模块，各管一半：`code/paint.ts` 换 `code` 子树（`replaceChildren`
+ *   + 建 span/text），`code/chrome.ts` 建装具（头部条 / 折叠条 / 复制按钮）并管折叠。
+ *   两者都只碰传进来的元素。与公式相反，它们**不需要**注入 HTML 字符串：
  *   高亮结果给的是结构化 token（安全论证写在那个文件头）。
  *
  * 三个都在这里而不在 `mount.ts`，是因为 `registry.ts` 从 T1 就定下的规矩：
@@ -42,9 +43,11 @@
  */
 
 import { blockTag, blockText, lineCount, visualWidth } from './block.ts';
+import { buildCodeChrome, type ClipboardWriter } from './code/chrome.ts';
+import { foldPlan } from './code/fold.ts';
 import { plainResult } from './code/highlight.ts';
 import { findCodeChild, paintHighlight, type HighlightSource } from './code/paint.ts';
-import { readCodeBlock } from './code/plan.ts';
+import { codeChrome } from './code/plan.ts';
 import { createImageMounter, imageFigure, type LightboxFactory } from './image/figure.ts';
 import { paintMath } from './math/paint.ts';
 import { type MathRegistry } from './math/tex.ts';
@@ -63,6 +66,21 @@ export interface BlockMetrics {
   readonly codeLineHeight: number;
   /** 代码块上下内边距 + 边框的合计。 */
   readonly codePadding: number;
+  /**
+   * 代码块**头部条**的高度（语言标签 + 复制按钮那一条）。
+   *
+   * 它是估算的一项，而真值在 `app.css`（`--mb-code-head-h`，按 em 写以便跟随
+   * 版式缩放）——与 `codeLineHeight` / `codePadding` 同一个处境：**这两处的数
+   * 只求量级对得上**，准不准由挂载后的实测回填修正（§4.2）。
+   * 按默认字号反推：正文 16px × 代码块 0.92em = 14.72px，2em ≈ 29px。
+   */
+  readonly codeHeadHeight: number;
+  /**
+   * 折叠条（"展开全部（还有 N 行）"那一条）的高度。**只在可折叠的块上有**。
+   *
+   * 与 `codeHeadHeight` 同一处境，同样按默认字号反推（2em ≈ 29px）。
+   */
+  readonly codeFoldBarHeight: number;
   /** 标题行高。估算用单一值；各档字号的差异由 M2 的实测回填修正。 */
   readonly headingLineHeight: number;
   /** 表格行 / 列表项在行高之外额外占的间距。 */
@@ -101,6 +119,9 @@ export const DEFAULT_BLOCK_METRICS: BlockMetrics = {
   paragraphGap: 21,
   codeLineHeight: 20,
   codePadding: 26,
+  // 两条装具的高度（见 `codeHeadHeight` / `codeFoldBarHeight` 的注）。
+  codeHeadHeight: 29,
+  codeFoldBarHeight: 29,
   headingLineHeight: 32,
   rowExtra: 12,
   chartHeight: 360,
@@ -148,6 +169,16 @@ export interface BuiltinPluginOptions {
    * 这也是它比 `math` 多出来的一层：公式是同步渲染，代码高亮永远是异步的。
    */
   readonly highlight?: HighlightSource;
+  /**
+   * 剪贴板。**没注入就不出复制按钮** —— 与灯箱同一条立场，与 `math` / `highlight`
+   * 相反：缺了剪贴板，代码块本身仍是完整正确的形态（看得到、选得中、用户自己按
+   * 快捷键也能复制），所以它的缺席不该让挂载失败。
+   *
+   * 注入而不是直接读 `navigator.clipboard`：`md-render` 要能在裸 Node 里跑
+   * （`registry.test.ts` 的 DOM 哨兵会把全局换成抛异常的取值器），而写剪贴板
+   * 是这一层唯一需要宿主的能力。
+   */
+  readonly clipboard?: ClipboardWriter;
 }
 
 /** 一段文字按全宽字折算后要占几行。至少一行 —— 空段落也占一行。 */
@@ -214,29 +245,34 @@ function makeMathMounter(math: MathRegistry | undefined): BlockPlugin['mount'] |
  * 等于多一条没人守着的路径 —— 与本项目删 `mountDocument` 是同一条理由：
  * 测试守一条没人走的路，比不写它更糟。
  *
- * ## 高亮改不了高度，所以画完之后**不需要**重新量
+ * ## 高度这件事要分三段看，别混成一件
  *
- * 这是这一批最容易被误判的地方：异步改 DOM 之后 spacer 会不会不准？答案是**不会**，
- * 而且理由是结构性的 —— 高亮只把**同一段字符**切成带作用域的片段
- * （`highlight.ts` 的出口保证 `tokens.join('') === source`），字符数、行数、
- * 字体、行高、内边距一个都没变。估算公式用的 `lineCount(codeContent(node))`
- * 本来就是按源码行数算的，与高亮无关。
- *
- * 反过来说：如果哪天这里要**增删字符**（行号栏、折叠态的省略号），这条前提就没了，
- * 届时必须让虚拟化重新量那一块，而不是指望估算还准。
+ * 1. **高亮不改高度。** 它只把**同一段字符**切成带作用域的片段（`highlight.ts`
+ *    的出口保证 `tokens.join('') === source`），字符数、行数、字体、行高、内边距
+ *    一个都没变。所以画完之后**不需要**重新量。
+ * 2. **装具（头部条 / 折叠条）改高度**，但它改的是"一块代码块本来有多高"——
+ *    估算公式已经把那两条算进去了（见 code 插件的 `estimateHeight`），
+ *    所以它不需要任何额外通知。⚠️ 这一条直到 M1-b 末批才成立：在那之前代码块
+ *    压根没有装具，估算里也没有这两项。
+ * 3. **折叠是唯一"用户按下时才变高度"的动作**，它必须通知虚拟化
+ *    （`context.onHeightChange` → `virtual.ts` 把那一块标成待重量）。漏了不会
+ *    报错：高度模型里那一块**下面所有块的坐标全是旧的**，滚过去会露出一片空白。
  */
-function makeCodeMounter(highlight: HighlightSource | undefined): BlockPlugin['mount'] | undefined {
+function makeCodeMounter(
+  highlight: HighlightSource | undefined,
+  clipboard: ClipboardWriter | undefined,
+): BlockPlugin['mount'] | undefined {
   if (highlight === undefined) {
     return undefined;
   }
 
   return (el, context) => {
-    const read = readCodeBlock(context.block);
-    if (read === null) {
+    const chrome = codeChrome(context.block);
+    if (chrome === null) {
       // 与公式那条同一个形态：`match` 认下的块却读不出素材 = 两处判据分叉了。
       throw new Error(
         '代码块插件拿到了读不出源码的节点：match 的判据（pre[data-block="code"]）' +
-          '与 readCodeBlock 必须一致。',
+          '与 codeChrome 必须一致。',
       );
     }
 
@@ -252,10 +288,20 @@ function makeCodeMounter(highlight: HighlightSource | undefined): BlockPlugin['m
 
     let cancelled = false;
 
+    // 装具与高亮各管各的一半：装具是同步的（标签 / 复制 / 折叠），高亮是异步的。
+    // 装具先建 —— 它建出来的头部条与折叠条本来就应该**先于**高亮结果存在，
+    // 否则一块长代码会先显示成"没装具"的样子，然后头部条突然插进来把内容顶下去。
+    const chromeHandle = buildCodeChrome(el, chrome, {
+      ...(context.onHeightChange === undefined
+        ? {}
+        : { onHeightChange: context.onHeightChange }),
+      ...(clipboard === undefined ? {} : { clipboard }),
+    });
+
     // 用两参 `then(ok, err)` 而不是 `.catch()`：后者会把 `ok`（也就是 `paintHighlight`）
     // 抛出的异常也吸进错误分支，于是同一个元素被画两次；而实现里的 bug 应当以
     // unhandled rejection 的形式**大声**冒出来，不该被降级路径顺手接住。
-    void highlight.highlight(read.rawLanguage, read.source).then(
+    void highlight.highlight(chrome.rawLanguage, chrome.source).then(
       (result) => {
         if (!cancelled) {
           paintHighlight(code, result);
@@ -270,16 +316,19 @@ function makeCodeMounter(highlight: HighlightSource | undefined): BlockPlugin['m
         const message = error instanceof Error ? error.message : String(error);
         paintHighlight(
           code,
-          plainResult(read.rawLanguage, read.source, `highlight-source-rejected: ${message}`),
+          plainResult(chrome.rawLanguage, chrome.source, `highlight-source-rejected: ${message}`),
         );
       },
     );
 
     return {
-      // ⚠️ 只置标志，一律**不动 DOM**：块被拆掉之后那个 `code` 元素可能已经不在
-      // 文档里，更糟的是虚拟化复用下标 —— 它可能已经属于别的块了。
+      // ⚠️ 一律**不动 DOM**：`destroy()` 之后这个元素已经被虚拟化摘出文档，而
+      // **下标会被复用** —— 同一个下标下一次挂出来的是另一个元素（`attachBlocks`
+      // 每次都现建），旧那个就此作废。再往里写没有任何人能看到，只会让闭包一直
+      // 攥着它不放。所以两条异步路径（高亮、复制反馈）各自都要能被取消。
       destroy() {
         cancelled = true;
+        chromeHandle.destroy();
       },
     };
   };
@@ -347,7 +396,7 @@ export function makeBuiltinPlugins(
   assertMetrics(metrics);
 
   const mathMount = makeMathMounter(options.math);
-  const codeMount = makeCodeMounter(options.highlight);
+  const codeMount = makeCodeMounter(options.highlight, options.clipboard);
   const imageMount = createImageMounter(options.lightbox);
 
   const paragraphLike = (text: string): number =>
@@ -370,10 +419,16 @@ export function makeBuiltinPlugins(
         // 行数走 `lineCount` 这个单一真源 —— 折叠判定（T2）用的是同一个函数，
         // 否则"估算说 31 行、折叠说 30 行"，阈值两侧的行为会不一致。
         //
-        // ⚠️ 这条估算**不因高亮而失效**：高亮只切字符、不改字符（见
-        // `makeCodeMounter` 那段"高亮改不了高度"）。
+        // ⚠️ 估算按**初始态**算，而初始态是**折叠**的：>30 行的块第一眼只显示
+        // 30 行。不这么算的话，每个长代码块的 spacer 都会多撑出几百像素
+        // （50 行的块白白多算 20 行 × 行高），一堆块下来就是一屏的偏差。
+        // 用户手动展开之后不再回到估算 —— 那一步由实测回填写进模型，
+        // 且折叠按钮会把那一块标成待重量（见 `makeCodeMounter`）。
         const lines = lineCount(codeContent(block.node));
-        return lines * metrics.codeLineHeight + metrics.codePadding;
+        const fold = foldPlan(lines);
+        const chromeHeight =
+          metrics.codeHeadHeight + (fold.foldable ? metrics.codeFoldBarHeight : 0);
+        return fold.visibleLines * metrics.codeLineHeight + metrics.codePadding + chromeHeight;
       },
       // 条件展开而不是 `mount: codeMount`：`exactOptionalPropertyTypes` 下
       // "没这个属性"与"属性是 undefined"是两种状态，而 `registry.mount()`

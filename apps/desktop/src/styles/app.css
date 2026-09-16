@@ -516,6 +516,131 @@ body {
   background: none;
   font-family: inherit;
   font-size: inherit;
+  /* `max-content` 这一句是**承重**的，见下面"折叠裁剪"那段：命中折叠态时
+     `code` 会被 `overflow: hidden` 裁掉，而 `overflow` 是**两个方向一起**裁的。
+     块级 `code` 的宽度默认填满 `pre` 的内容盒，于是长行会在 `code` 内部横向溢出
+     ——一旦被裁，横滚条属于 `code`，而 `code` 是 `hidden`，用户再也没法看到右侧。
+     让 `code` 自己就有最长行的宽度，横向溢出仍然发生在 `pre` 上（`pre` 是
+     `overflow-x: auto`），`code` 内部不横向溢出，就只剩纵向被裁。 */
+  display: block;
+  min-width: max-content;
+}
+
+/* ── 代码块装具（头部条 / 折叠条，由 `md-render` 的 `code/chrome.ts` 建） ──
+ *
+ * 结构（建具的顺序即 DOM 顺序）：
+ *
+ *   <pre data-block="code" [data-code-fold="collapsed"]>
+ *     <div data-code-head>            ← 语言标签 + 复制按钮
+ *     <code>…</code>                  ← 正文（折叠时被裁的就是它）
+ *     <div data-code-fold-bar>        ← 折叠按钮（**必须在裁剪区之外**）
+ *   </pre>
+ *
+ * 选择器一律走 `data-*` 属性而不加类名：属性是 `chrome.ts` 导出的常量，
+ * 测试能引用同一份名字（类名是两处各写一遍的字面量）。
+ */
+
+.app-prose pre {
+  /* 装具那两条的高度。按 `em` 写，随正文字号倍数（`--app-doc-scale`）一起缩放。
+     估算公式里的 `codeHeadHeight` / `codeFoldBarHeight`（`blocks.ts` 的默认值 29）
+     就是按这里的 2em 反推的：正文 16px × 代码块 0.92em × 2 ≈ 29.4px。
+     两者只求量级对得上，准不准由挂载后的实测回填修正（§4.2）。 */
+  --mb-code-chrome-h: 2em;
+}
+
+.app-prose pre :is([data-code-head], [data-code-fold-bar]) {
+  display: flex;
+  align-items: center;
+  gap: var(--mb-space-3);
+  min-height: var(--mb-code-chrome-h);
+  /* 装具是**界面**，不是代码：`pre` 的 `white-space: pre` 会被继承，于是文案里的
+     空白被原样保留、而且永不折行。 */
+  white-space: normal;
+  font-family: var(--mb-font-sans);
+}
+
+.app-prose pre [data-code-head] {
+  /* 按钮永远靠右：没有语言标签时（``` 后面什么都不写）头部条里只剩它一个。 */
+  justify-content: flex-end;
+  margin-bottom: var(--mb-space-2);
+  padding-bottom: var(--mb-space-2);
+  border-bottom: 1px solid var(--mb-color-border);
+}
+
+/* 头部条**可能整个是空的**：围栏没写语言（没有标签）且宿主没注入剪贴板（没有复制
+   按钮）时，`chrome.ts` 建的仍是一个空的 `div`。留着它就会在每块代码上方多出一条
+   29px 的空白加一条横线 —— 而"没有语言标签的代码块"恰恰是最常见的那种。 */
+.app-prose pre [data-code-head]:empty {
+  display: none;
+}
+
+/* ⚠️ 不要给标签加 `text-transform`。用户写 ```C++ 就得显示 `C++`、
+   写 ```rust 就得显示 `rust` —— 标签显示的是**用户写的那个词**
+   （`plan.ts` 的 `rawLanguage`，不是归一化后的 id）。改显示形态与改内容是同一件事。 */
+.app-prose pre [data-code-lang] {
+  /* 占满剩余空间，把复制按钮顶到右边（`justify-content` 只解决"有标签"那一半）。 */
+  margin-inline-end: auto;
+  color: var(--mb-color-fg-subtle);
+  font-family: var(--mb-font-mono);
+  letter-spacing: 0.02em;
+}
+
+.app-prose pre [data-code-fold-bar] {
+  justify-content: center;
+  margin-top: var(--mb-space-2);
+  padding-top: var(--mb-space-2);
+  border-top: 1px solid var(--mb-color-border);
+}
+
+/* 复制按钮与折叠按钮。都是真 `<button>`（键盘 / 焦点环 / 禁用态由浏览器给），
+   这里只负责把它从系统默认外观改成正文里的一枚小控件。 */
+.app-prose pre :is([data-code-copy], [data-code-fold-toggle]) {
+  appearance: none;
+  min-height: 1.6em;
+  padding: 0 0.7em;
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-color-bg-raised);
+  color: var(--mb-color-fg-muted);
+  font: inherit;
+  font-family: var(--mb-font-sans);
+  cursor: pointer;
+}
+
+.app-prose pre :is([data-code-copy], [data-code-fold-toggle]):hover {
+  border-color: var(--mb-color-border-strong);
+  color: var(--mb-color-fg);
+}
+
+/* 复制反馈：状态写在属性上（`chrome.ts` 的 `CopyState`），文案由 JS 推出来。
+   这里只把两种结局染色，文案一个字都不在这里写 —— 否则两处各有一份文案。 */
+.app-prose pre [data-code-copy='done'] {
+  border-color: var(--mb-color-success);
+  color: var(--mb-color-success);
+}
+
+.app-prose pre [data-code-copy='failed'] {
+  border-color: var(--mb-color-danger);
+  color: var(--mb-color-danger);
+}
+
+/* ── 折叠裁剪 ─────────────────────────────────────────────────────── */
+
+/* ⚠️ **裁剪必须落在 `code` 上，不能落在 `pre` 上。** 折叠条在 `code` 下面，
+   裁 `pre` 会把"展开"按钮一起裁掉 —— 用户看到一块折起来的代码却点不到展开，
+   那部分内容**再也拿不回来**（它还在 DOM 里，但没有任何路过去）。
+
+   ⚠️ 那个 `30` 必须等于 `fold.ts` 的 `FOLD_THRESHOLD`：折叠态的可见行数
+   **恒等于**阈值，所以这里可以直接写死，不必每个块各写一个行数。
+   两个 30 的一致性有门禁钉住（`src/styles/app.test.ts`）。
+
+   `calc(30 * 1em * var(--mb-leading-latin))` 与 30 个真实行盒逐像素相等，
+   依据是两条：`pre` 是 `white-space: pre` + `text-wrap: nowrap`（一行就是一个
+   行盒、永不折行）；`--mb-leading-latin` 是**无单位**的数字 1.5（`em` 在 `code`
+   上算，而 `code` 的 `font-size: inherit` 自 `pre`，两者同一个字号）。 */
+.app-prose pre[data-code-fold='collapsed'] > code {
+  max-height: calc(30 * 1em * var(--mb-leading-latin));
+  overflow: hidden;
 }
 
 /* ── 引用 ─────────────────────────────────────────────────────────── */

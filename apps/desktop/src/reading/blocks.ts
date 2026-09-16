@@ -39,6 +39,7 @@ import {
 } from '@markdownbuddy/md-render';
 
 import { appLightbox } from './lightbox.ts';
+import { CLIPBOARD } from './clipboard.ts';
 import { HIGHLIGHT } from './highlight.ts';
 import { MATH } from './math.ts';
 
@@ -52,11 +53,17 @@ import { MATH } from './math.ts';
  * 只认识 `HighlightSource` 那个接口，而"这条请求走完要采样一次状态"是应用层的
  * 事（`highlight.ts`）。把它包在注入进来的对象里，块插件就完全不需要知道
  * Worker 池、熔断、状态栏这些东西存在。
+ *
+ * `clipboard` 与上面三个不同：它是**可能没有**的那一个（宿主不给剪贴板能力的
+ * 时候），而且没有它不该让挂载失败 —— 只是**不出复制按钮**。所以这里用条件展开：
+ * `exactOptionalPropertyTypes` 之下，"没有这个属性"与"属性是 undefined"是两种
+ * 状态，而 `md-render` 只认前者（与 `makeBuiltinPlugins` 里 `mount` 那两处同款）。
  */
 export const BLOCKS: BlockRegistry = createRegistry(
   makeBuiltinPlugins(DEFAULT_BLOCK_METRICS, {
     math: MATH,
     lightbox: appLightbox,
     highlight: HIGHLIGHT,
+    ...(CLIPBOARD === undefined ? {} : { clipboard: CLIPBOARD }),
   }),
 );

@@ -146,8 +146,33 @@ export type {
   HighlightTransport,
 } from './code/worker-protocol.ts';
 
-export { codePlan, readCodeBlock } from './code/plan.ts';
-export type { CodeBlockSource, CodePlan } from './code/plan.ts';
+export { codeChrome, codePlan, readCodeBlock } from './code/plan.ts';
+export type { CodeBlockSource, CodeChrome, CodePlan } from './code/plan.ts';
+
+// 代码块的**装具**（头部条 / 语言标签 / 复制按钮 / 折叠控件）—— 界面的 DOM 落点。
+export {
+  ARIA_EXPANDED_ATTR,
+  buildCodeChrome,
+  CODE_COPY_ATTR,
+  CODE_FOLD_ATTR,
+  CODE_FOLD_BAR_ATTR,
+  CODE_HEAD_ATTR,
+  CODE_LABEL_ATTR,
+  CODE_TOGGLE_ATTR,
+  COPY_DONE,
+  COPY_FAILED,
+  COPY_IDLE,
+  COPY_RESET_MS,
+  FOLD_COLLAPSED,
+  FOLD_EXPANDED,
+  foldToggleText,
+} from './code/chrome.ts';
+export type {
+  ClipboardWriter,
+  CodeChromeHandle,
+  CodeChromeHooks,
+  CopyState,
+} from './code/chrome.ts';
 
 // 高亮的**两侧**（T7b 补齐）。协议的三面都在 `worker-protocol.ts` 里：
 // 客户端（id 认领 / 超时 / 降级）、Worker 侧入口、主线程就地算的那条传输。

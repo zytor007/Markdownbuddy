@@ -46,8 +46,29 @@ export interface BlockHandle {
   destroy(): void;
 }
 
+/**
+ * 调用方（虚拟化）能给块插件的**额外能力**。
+ *
+ * 与 `block` 分开是因为来源不同：`block` 是"这一块是什么"（本模块自己就能给），
+ * 而这里的每一样都得由**调用方**提供 —— 只有它知道挂载之后发生了什么。
+ * 一律可选：插件必须能在没有它们的情况下工作，只是少了某一项行为。
+ */
+export interface BlockMountExtras {
+  /**
+   * 这一块**自己改了高度**（今天只有一处：用户展开了折叠的代码块）。
+   *
+   * 为什么必须由块上报，而不是让虚拟化自己发现：那件事**既不产生滚动事件、
+   * 也不改变容器宽度**，`DocumentBody` 的两条触发源都收不到。收不到的后果是
+   * 高度模型里那一块下面所有块的坐标全是旧的 —— 滚过去露出一片空白，
+   * 而没有任何报错。
+   *
+   * 没注入就是"没人需要知道"（比如在裸 Node 里单测这一层），插件照旧工作。
+   */
+  readonly onHeightChange?: () => void;
+}
+
 /** 挂载时给的上下文。 */
-export interface BlockMountContext {
+export interface BlockMountContext extends BlockMountExtras {
   /** 这一块本身。 */
   readonly block: Block;
 }
@@ -88,8 +109,12 @@ export interface BlockRegistry {
   estimateHeight(block: Block): number;
   /** 这一块要不要视口优先 / 懒加载。 */
   isHeavy(block: Block): boolean;
-  /** 把这一块挂到元素上。插件没有 mounter 时**抛错并点名**。 */
-  mount(block: Block, el: HTMLElement): BlockHandle;
+  /**
+   * 把这一块挂到元素上。插件没有 mounter 时**抛错并点名**。
+   *
+   * @param extras 调用方能给的额外能力（见 `BlockMountExtras`）。
+   */
+  mount(block: Block, el: HTMLElement, extras?: BlockMountExtras): BlockHandle;
   /** 除兜底外的插件，按解析顺序（优先级降序、同优先级名字升序）。 */
   plugins(): readonly BlockPlugin[];
 }
@@ -180,7 +205,7 @@ export function createRegistry(plugins: readonly BlockPlugin[]): BlockRegistry {
     isHeavy(block) {
       return resolve(block).isHeavy === true;
     },
-    mount(block, el) {
+    mount(block, el, extras) {
       const plugin = resolve(block);
       if (plugin.mount === undefined) {
         throw new BlockRegistryError(
@@ -188,7 +213,10 @@ export function createRegistry(plugins: readonly BlockPlugin[]): BlockRegistry {
             `各块的 DOM 渲染按里程碑补：代码 T2 · 表格 T3 · 公式 T4。`,
         );
       }
-      return plugin.mount(el, { block });
+      // 展开而不是分支：`{ ...undefined }` 是合法的空展开，于是"调用方没提供"
+      // 在上下文里就是"没有这个属性" —— 与 `exactOptionalPropertyTypes` 的
+      // "缺席 ≠ 显式 undefined"那条区分正好对上。
+      return plugin.mount(el, { block, ...extras });
     },
     plugins() {
       return ordered;

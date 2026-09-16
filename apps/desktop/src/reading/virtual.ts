@@ -146,6 +146,23 @@ export interface VirtualDocument {
   anchorTop(id: string): number | null;
   /** 高度模型（诊断 / 测试）。**不要拿它自己算窗口** —— 那是 `sync` 的事。 */
   readonly model: HeightModel;
+  /**
+   * 订阅"请再驱动一帧"（返回退订函数）。
+   *
+   * ## 为什么需要这条通道
+   *
+   * 有一条"内容变了、模型得跟着变"的路，`DocumentBody` 的两条触发源**都收不到**：
+   * 块**自己**改了高度（今天只有一处：用户展开了折叠的代码块）。它不产生滚动事件，
+   * 也不改变容器宽度。收不到的后果不是"少一次重排"，而是高度模型里那一块**下面
+   * 所有块的坐标全是旧的** —— 滚过去会露出一片空白，而且没有任何报错。
+   *
+   * ## 为什么是"请调用方驱动"而不是控制器自己驱动
+   *
+   * 控制器拿不到 `scrollTop` / `clientHeight`（它只有 `host`，没有滚动容器），
+   * 更不该替调用方写 `scrollTop` —— 写回去是调用方的职责（见 `SyncResult` 那段）。
+   * 所以这里只说"该驱动了"，参数与写入都留在 `DocumentBody`。
+   */
+  onNeedsDrive(listener: () => void): () => void;
   /** 拆掉全部块与占位，并逐个 destroy。 */
   destroy(): void;
 }
@@ -232,6 +249,8 @@ export function mountVirtualDocument(
   const handles = new Map<number, BlockHandle>();
   /** 上一帧挂着的区间。`null` = 还没挂过。 */
   let live: LiveRange | null = null;
+  /** 等着被驱动的调用方（见 `VirtualDocument.onNeedsDrive`）。 */
+  const driveListeners = new Set<() => void>();
 
   /**
    * 按当前模型把两个占位块的高度写对。
@@ -319,7 +338,25 @@ export function mountVirtualDocument(
       // 而不是它"重不重"（`chart` 也是 `isHeavy` 却没有生产者，拿 `isHeavy` 筛会抛
       // "还没有 mounter" 这种看起来像 bug 的配置错误，而且出现在合法文档上）。
       if (BLOCKS.resolve(block).mount !== undefined) {
-        handles.set(index, BLOCKS.mount(block, element as HTMLElement));
+        handles.set(
+          index,
+          BLOCKS.mount(block, element as HTMLElement, {
+            // 这一块**自己**改了高度（用户展开了折叠的代码块）：把它的实测值作废，
+            // 再请调用方驱动一帧 —— 那一帧里 `measureWindow` 会重量它、并按老规矩
+            // 补偿滚动位置（`applyMeasurement` 只补"整体位于锚点上方的块"，而
+            // 用户刚点过的那一块必然横跨锚点，所以补偿量是 0、视口不该动）。
+            //
+            // ⚠️ **不在这里立刻重量**：此刻浏览器还没按新尺寸重排，读布局会强制一次
+            // 同步重排，而且读到的可能是半路状态。作废 + 让常规那一帧去量，
+            // 是复用同一条回填路径 —— 权重算法只有一份。
+            onHeightChange: () => {
+              model.forget(index);
+              for (const listener of [...driveListeners]) {
+                listener();
+              }
+            },
+          }),
+        );
       }
     }
   };
@@ -486,9 +523,19 @@ export function mountVirtualDocument(
     get model() {
       return model;
     },
+    onNeedsDrive(listener) {
+      driveListeners.add(listener);
+      return () => {
+        driveListeners.delete(listener);
+      };
+    },
     destroy() {
       detachAll();
       host.replaceChildren();
+      // 拆干净之后不该再有人叫我们驱动：留着监听的话，一个迟到的通知会让
+      // `sync` 往**已经被清空的宿主**里重新挂回内容（宿主已不属于我们）。
+      // 调用方那边也会退订（同一个集合两个出口都能收），这里是兜底。
+      driveListeners.clear();
     },
   };
 }

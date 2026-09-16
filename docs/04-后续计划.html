@@ -591,7 +591,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#3-分批计划" data-target="3-分批计划">3. 分批计划</a>
 <a class="toc-link lvl-2" href="#t0-m0-收尾-已完成" data-target="t0-m0-收尾-已完成">T0 · M0 收尾 ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t1-m1-a-渲染架构块组件注册表42-已完成" data-target="t1-m1-a-渲染架构块组件注册表42-已完成">T1 · M1-a 渲染架构：块组件注册表（§4.2） ✅ 已完成</a>
-<a class="toc-link lvl-2" href="#t2-m1-b-代码块-纯数据层已完成含-prism-适配器" data-target="t2-m1-b-代码块-纯数据层已完成含-prism-适配器">T2 · M1-b 代码块 🟡 纯数据层已完成（含 Prism 适配器）</a>
+<a class="toc-link lvl-2" href="#t2-m1-b-代码块-已完成t2a-纯数据-t2b-prism-适配器-t2c-界面仍欠两条真机验收" data-target="t2-m1-b-代码块-已完成t2a-纯数据-t2b-prism-适配器-t2c-界面仍欠两条真机验收">T2 · M1-b 代码块 🟡 已完成（T2a 纯数据 / T2b Prism 适配器 / T2c 界面）；仍欠两条真机验收</a>
 <a class="toc-link lvl-2" href="#t3-m1-c-表格-l0-纯数据层已完成t3a-t3b" data-target="t3-m1-c-表格-l0-纯数据层已完成t3a-t3b">T3 · M1-c 表格 L0 🟡 纯数据层已完成（T3a + T3b）</a>
 <a class="toc-link lvl-2" href="#t4-m1-d-公式与其余块-t4at4e-全部完成仅-cls-实测待做" data-target="t4-m1-d-公式与其余块-t4at4e-全部完成仅-cls-实测待做">T4 · M1-d 公式与其余块 🟢 T4a–T4e 全部完成（仅 CLS 实测待做）</a>
 <a class="toc-link lvl-2" href="#t5-m1-e-签名链路核实-完成" data-target="t5-m1-e-签名链路核实-完成">T5 · M1-e 签名链路核实 🟢 完成</a>
@@ -611,7 +611,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>31,842</b> 字 · 约 <b>80</b> 分钟<br>
+      <b>33,075</b> 字 · 约 <b>83</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -643,7 +643,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M1</strong> 表格 · 代码 · 公式</td>
 <td>🟡 <strong>进行中</strong></td>
-<td>a 渲染架构地基（块组件注册表）已完成；b 代码块的<strong>纯数据契约层 + Prism 适配器</strong>已完成（§3 T2），高亮链路的 Worker 与界面接线已完成（§3 T7b），代码块的界面（语言标签 / 复制 / &gt;30 行折叠）待做；c 表格的<strong>纯数据层</strong>已完成（§3 T3a/T3b），sticky 表头 / 横向滚动 / 窄屏降级待做；d 任务列表已完成（§3 T4a）、提示框已完成（§3 T4b）、脚注已完成（§3 T4c）、<strong>公式已完成</strong>（§3 T4d：纯数据层 + mount 层渲染 + 应用层接线 + <strong>MathJax 降级</strong>）、<strong>图片（图注 + 灯箱）已完成</strong>（§3 T4e，全在 DOM 侧），CLS 实测待做。例外：macOS ad-hoc 签名链路已提前落地</td>
+<td>a 渲染架构地基（块组件注册表）已完成；b <strong>代码块已完成</strong>（§3 T2a 纯数据契约层 + Prism 适配器、T2c 界面：装具 / 复制 / &gt;30 行折叠 / 折叠自报高度；高亮链路的 Worker 与界面接线见 §3 T7b），但 T2 的两条验收（<strong>&quot;高亮不阻塞主线程&quot;</strong>、真机上 <code>navigator.clipboard</code> 的有无）仍欠实测（§2.3）；c 表格的<strong>纯数据层</strong>已完成（§3 T3a/T3b），sticky 表头 / 横向滚动 / 窄屏降级待做；d 任务列表已完成（§3 T4a）、提示框已完成（§3 T4b）、脚注已完成（§3 T4c）、<strong>公式已完成</strong>（§3 T4d：纯数据层 + mount 层渲染 + 应用层接线 + <strong>MathJax 降级</strong>）、<strong>图片（图注 + 灯箱）已完成</strong>（§3 T4e，全在 DOM 侧），CLS 实测待做。例外：macOS ad-hoc 签名链路已提前落地</td>
 </tr>
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
@@ -694,13 +694,13 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池</td>
-<td class="num">785</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层 / Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算）<strong>均为纯数据（DOM 侧只有</strong>五</strong>条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层</td>
+<td class="num">804</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态）/ Prism 适配器 / 表格契约层 / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算）<strong>均为纯数据（DOM 侧只有</strong>六</strong>条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 52 · TS 172</td>
-<td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试）</td>
+<td class="num">Rust 52 · TS 186</td>
+<td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名的跨文件门禁））</td>
 </tr>
 <tr>
 <td><code>tools/</code> 三道 CI 门禁</td>
@@ -724,13 +724,18 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 987 / 工具 112 / 性能 20 / 分发 113 断言</strong>
-（前端 987 = <code>md-tokens</code> 30 + <code>md-render</code> 785 + 外壳 TS 172 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 120 / 前端 1020 / 工具 112 / 性能 20 / 分发 113 断言</strong>
+（前端 1020 = <code>md-tokens</code> 30 + <code>md-render</code> 804 + 外壳 TS 186 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;；
 <code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条（17 熔断 + 24 池 + 6 组装），
 再到 785 是 T7b 的 22 条（10 画布 + 6 协议两面 + 6 code mounter）；
-外壳从 150 涨到 172 是 T7b 的 22 条（6 装载清单与守卫 + 16 Worker 接线））。</p>
+外壳从 150 涨到 172 是 T7b 的 22 条（6 装载清单与守卫 + 16 Worker 接线）；
+<code>md-render</code> 从 785 涨到 804 是 T2c 的 19 条（12 装具 <code>code/chrome.test.ts</code> + 3 <code>codeChrome</code></p>
+<ul>
+<li>4 代码块估算与装具接线），外壳从 172 涨到 186 是 T2c 的 14 条（7 剪贴板接线 +
+3 折叠自报高度 + 4 样式门禁）。）</li>
+</ul>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
 <li><strong>测试框架用 <code>node --test</code>，不用 Vitest / jsdom。</strong> §6.1 那张表已过时。
@@ -857,6 +862,16 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td><strong>接线（T6b）已完成，随时可量</strong>：在真机开 devtools 量长任务与掉帧；<code>requestAnimationFrame</code> 间隔的 p95 才是判据，不看平均帧率</td>
 </tr>
 <tr>
+<td><strong>&quot;高亮不阻塞主线程&quot;</strong>（T2 的验收）</td>
+<td>需真机 + devtools（长任务只能在浏览器里量）</td>
+<td>T7b 已把真 Worker 链路接通（池 + 100% 降级 + 状态栏徽标），缺的只是<strong>实测数据</strong>：真机打开带代码块的文档，量主线程长任务</td>
+</tr>
+<tr>
+<td><strong>真机上到底有没有 <code>navigator.clipboard</code></strong>（代码块复制按钮出不出来）</td>
+<td>需 WebView 真机 —— macOS 的 WKWebView 不保证暴露它</td>
+<td>T2c 的接线在<strong>缺失时返回 <code>undefined</code></strong>、于是不出复制按钮（合法降级，不是缺陷）。要在真机上确认落在哪一侧；若要跨平台一定要有复制，得接 <code>tauri-plugin-clipboard-manager</code>（新增 Rust + JS 依赖，属<strong>新决策</strong>，本批没做）</td>
+</tr>
+<tr>
 <td>Windows 代码签名</td>
 <td>SignPath Foundation 审核</td>
 <td>提交申请；未获批则先发未签名版，<strong>不阻塞发布</strong></td>
@@ -941,7 +956,7 @@ T9 的表格原地编辑依赖 T3；T10 依赖 T3；T11 的表格导出依赖 T3
 <li><code>cargo test --workspace</code> 全绿 · <code>pnpm test</code>（md-tokens 30 + md-render 109 + desktop TS 94）全绿</li>
 <li>突变验证：捕获 29 / 等价 5 / 逃逸 0</li>
 </ul>
-<h3 id="t2-m1-b-代码块-纯数据层已完成含-prism-适配器" class="h-3"><a class="anchor" href="#t2-m1-b-代码块-纯数据层已完成含-prism-适配器" aria-label="本节链接">#</a>T2 · M1-b 代码块 🟡 纯数据层已完成（含 Prism 适配器）</h3>
+<h3 id="t2-m1-b-代码块-已完成t2a-纯数据-t2b-prism-适配器-t2c-界面仍欠两条真机验收" class="h-3"><a class="anchor" href="#t2-m1-b-代码块-已完成t2a-纯数据-t2b-prism-适配器-t2c-界面仍欠两条真机验收" aria-label="本节链接">#</a>T2 · M1-b 代码块 🟡 已完成（T2a 纯数据 / T2b Prism 适配器 / T2c 界面）；仍欠两条真机验收</h3>
 <p>Prism 高亮（Worker 优先 + 主线程降级）· 语言标签 · 复制 · &gt;30 行折叠。
 <strong>验收</strong>：高亮不阻塞主线程（Worker 完成）；折叠阈值边界有断言；未知语言不抛、降级为纯文本。</p>
 <p>按执行原则 #1「先做纯数据核心 + 测试，再接 UI」，本批落<strong>可测的那一半</strong>，分两次提交。</p>
@@ -1027,13 +1042,14 @@ T2b 捕获 <strong>25</strong> / 等价 <strong>2</strong> / 逃逸 <strong>0</s
 <p>2 处确认为<strong>真等价</strong>并留了理由：<code>PRISM_COMPONENT_FOR_LANGUAGE</code> 在<strong>查表</strong>这一步可省
 （今天的每一处不一致都被 Prism 自己注册成了别名，它的真正用途在<strong>装载</strong>）；
 源码从整个 <code>pre</code> 取与从 <code>code</code> 子元素取结果相同（<code>code</code> 是唯一子元素）。</p>
-<p><strong>待做（本批未完成，不计入已完成）</strong></p>
+<p><strong>待做（不计入已完成）</strong></p>
 <ul>
-<li><strong>真 Worker 接线</strong>（<code>HighlightTransport</code> 的 <code>postMessage</code> 实现 + Worker 入口 +
-组件装载清单的 <code>import.meta.glob</code> 落地）—— 需要真实浏览器/Vite 环境</li>
-<li><strong>界面</strong>：语言标签 · 复制按钮 · 折叠交互（React 组件，属 <code>apps/desktop</code>）</li>
-<li><strong>&quot;高亮不阻塞主线程&quot;这条验收</strong>需要真实浏览器/Worker 环境才谈得上验证，
-本批只落了它的<strong>接缝</strong>（可注入的 transport 与 100% 降级），<strong>不声称已完成</strong></li>
+<li><strong>两条真机验收</strong>（都登记在 §2.3）：<strong>&quot;高亮不阻塞主线程&quot;</strong>、<strong>真机上到底有没有
+<code>navigator.clipboard</code></strong>。T2b / T7b / T2c 各自把<strong>接缝</strong>接上了（可注入的 transport 与
+100% 降级、缺失时<strong>不建复制按钮</strong>），但这两句话本身仍<strong>没有实测数据</strong>支撑 ——
+<strong>不声称已完成</strong>。</li>
+<li>原来记在这里的另两项已收口：<strong>真 Worker 接线</strong> → T7b（真 Worker 池 + 主线程降级 +
+状态栏徽标）；<strong>界面</strong>（语言标签 · 复制按钮 · 折叠交互）→ T2c（见下）。</li>
 </ul>
 <p><strong>验收（本批已完成部分）</strong></p>
 <ul>
@@ -1041,6 +1057,79 @@ T2b 捕获 <strong>25</strong> / 等价 <strong>2</strong> / 逃逸 <strong>0</s
 <li>折叠阈值边界（29/30/31）有断言 · 未知语言不抛 · 覆盖校验拦住 5 类切坏形态</li>
 <li>Prism 适配器：真 Prism 跑 20 组语言/边界输入的<strong>逐字符覆盖</strong>，全部不降级</li>
 <li>突变验证：T2a 捕获 48 / 等价 1 · T2b 捕获 25 / 等价 2 · <strong>合计逃逸 0</strong></li>
+</ul>
+<p><strong>T2c · 界面（已完成）</strong> —— 装具与三条接线，一件事：<strong>把已经验过的结论落到 DOM 上</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>落点</th>
+<th>内容</th>
+<th>关键约定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>packages/md-render/src/code/chrome.ts</code></td>
+<td>装具：头部条（语言标签 + 复制按钮）· 折叠条 · 折叠状态机</td>
+<td><strong>第六条 DOM 边界</strong>（建节点）。它只写状态属性，<strong>裁剪由 CSS 负责</strong></td>
+</tr>
+<tr>
+<td><code>code/plan.ts</code></td>
+<td>新增 <code>codeChrome()</code>（只给同步素材）；<code>codePlan()</code> 改为在它之上补语言与高亮</td>
+<td>挂载器用前者 —— 高亮永远是异步的，两者合成一条路就等于把&quot;同步素材&quot;也拖下水</td>
+</tr>
+<tr>
+<td><code>blocks.ts</code></td>
+<td>估算公式补上两条装具的高度；<code>makeCodeMounter</code> 注入 <code>onHeightChange</code> 与 <code>clipboard</code></td>
+<td>估按<strong>折叠态</strong>的可见行数算（&gt;30 行的块第一眼只显示 30 行）</td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/reading/clipboard.ts</code></td>
+<td><code>navigator.clipboard</code> → <code>ClipboardWriter</code></td>
+<td><code>bind</code> 是承重的（真机 <code>Illegal invocation</code>）；同步抛必须变成 reject；宿主没这个能力就<strong>一个按钮都不建</strong></td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/reading/virtual.ts</code> + <code>DocumentBody.tsx</code></td>
+<td><code>onHeightChange</code> → <code>model.forget(index)</code> → <code>onNeedsDrive</code> → <code>schedule()</code></td>
+<td>这条通道<strong>没有别的触发源</strong>：块自己改高度不产生滚动事件、容器宽度也没变</td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/styles/app.css</code></td>
+<td>装具样式 + 折叠裁剪</td>
+<td>裁剪落在 <code>code</code> 上；<code>code</code> 必须先变成块级盒</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>四条界面层的红线（各自都有可执行断言）</strong></p>
+<ol>
+<li><strong>裁剪落在 <code>code</code> 上，不落在 <code>pre</code> 上。</strong> 折叠条是 <code>code</code> 的兄弟、排在它后面 ——
+裁 <code>pre</code> 会把&quot;展开&quot;按钮一起裁掉，那部分内容就<strong>再也点不出来</strong>（还在 DOM 里，没有路过去）。</li>
+<li><strong>DOM 里一个字符都不许少。</strong> 折叠是<strong>视图</strong>：<code>code</code> 的文本在任何状态下都等于全文，
+复制给的也<strong>永远是全文</strong>（&quot;复制了可见的那 30 行&quot;只在折叠态下复现）。</li>
+<li><strong><code>code</code> 得先是块级盒</strong>，<code>max-height</code> / <code>overflow</code> 才生效；而 <code>overflow: hidden</code> 是
+<strong>两个方向一起</strong>裁的 —— 所以还得给它 <code>min-width: max-content</code>，否则长行的右侧被裁掉、
+横滚条也没了。</li>
+<li><strong>两个 30 不许分叉。</strong> <code>fold.ts</code> 的 <code>FOLD_THRESHOLD</code> 与 CSS 里那个 <code>30</code> 是同一件事的
+两半，门禁在 <code>apps/desktop/src/styles/app.test.ts</code>；它还顺手钉住<strong>装具的六个属性名</strong>与
+<code>chrome.ts</code> 导出的常量一致 —— 改名会让样式<strong>静默全部失效</strong>（代码块看起来只是&quot;朴素&quot;）。</li>
+</ol>
+<p><strong>验收（T2c）</strong></p>
+<ul>
+<li><code>pnpm check</code> 干净 · <code>pnpm test</code>（<code>md-tokens</code> 30 + <code>md-render</code> 804 + 外壳 186 = <strong>1020</strong>）全绿</li>
+<li>新用例：装具 12 · <code>codeChrome</code> 3 · 代码块估算与装具接线 4 · 剪贴板 7 · 折叠自报高度 3 ·
+样式门禁 4</li>
+<li>突变验证：<strong>30 处，捕获 30 / 等价 0 / 逃逸 0</strong>（<code>/tmp/mutate-m1b-ui.mjs</code>）。两个产出：
+<ul>
+<li><code>paintFold</code> 里那道 <code>if (!fold.foldable) return;</code> 被证明<strong>不可达</strong>（去掉它全套件照绿）——
+真正的判据只有 <code>buildCodeChrome</code> 那一处，于是<strong>删掉</strong>这道没人走得到的守卫；</li>
+<li>装具的<strong>顺序</strong>原本没人守（只数了个数）—— 补一条
+<code>layoutOf(pre) === ['head', 'code', 'bar']</code>，否则&quot;头部条插到末尾&quot;这种改法元素个数一个不差。</li>
+</ul>
+</li>
+<li><strong>没有测试守着的地方，明确写出来</strong>：<code>DocumentBody.tsx</code> 里那句
+<code>controller.onNeedsDrive(schedule)</code> 没有自动化测试（仓库里没有 <code>.test.tsx</code>、也不引 jsdom，
+见 §1.1）。本批只保证它的<strong>调用面</strong>（<code>virtual.ts</code> 的 <code>onNeedsDrive</code>，3 条用例）有判据 ——
+真机上&quot;展开折叠之后<strong>下面那一屏不露白</strong>&quot;仍属 §2.3 的真机项。</li>
 </ul>
 <h3 id="t3-m1-c-表格-l0-纯数据层已完成t3a-t3b" class="h-3"><a class="anchor" href="#t3-m1-c-表格-l0-纯数据层已完成t3a-t3b" aria-label="本节链接">#</a>T3 · M1-c 表格 L0 🟡 纯数据层已完成（T3a + T3b）</h3>
 <p>数字列判定与右对齐 · <strong>列宽稳定算法</strong> · sticky 表头 · 宽表横向滚动 · 窄屏卡片降级。

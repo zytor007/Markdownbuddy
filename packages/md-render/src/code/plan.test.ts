@@ -15,7 +15,7 @@ import { element, text } from '../node.ts';
 import { renderDocument } from '../render.ts';
 import { FOLD_THRESHOLD } from './fold.ts';
 import { PLAIN_TEXT } from './language.ts';
-import { codePlan, readCodeBlock } from './plan.ts';
+import { codeChrome, codePlan, readCodeBlock } from './plan.ts';
 import { createPrismHighlightRegistry, resolveComponentLoadOrder, type PrismLike } from './prism.ts';
 
 const require = createRequire(import.meta.url);
@@ -292,4 +292,45 @@ test('plan 里没有任何字段是 undefined（界面直接取值也不会炸�
     assert.ok(typeof plan.label === 'string');
     assert.ok(Number.isFinite(plan.fold.totalLines));
   }
+});
+
+// ---------------------------------------------------------------------------
+// 同步的那一半（`codeChrome`）
+// ---------------------------------------------------------------------------
+
+test('`codeChrome` 只给同步素材：没有高亮、也不需要 highlighter', () => {
+  const blocks = splitBlocks(renderDocument('```c++\nint x = 0;\n```\n').nodes);
+  const chrome = codeChrome(blocks[0]!);
+
+  assert.ok(chrome !== null);
+  assert.deepEqual(Object.keys(chrome).sort(), ['copyText', 'fold', 'label', 'rawLanguage', 'source']);
+  // `label` 仍是**用户写的那个词** —— 归一化只在 `codePlan` 里做（那是给 tokenizer 用的）。
+  assert.equal(chrome.label, 'c++');
+  assert.equal(chrome.copyText, chrome.source);
+  assert.equal(chrome.fold.foldable, false, '2 行不折');
+});
+
+test('`codeChrome` 与 `codePlan` 在共有的那几项上**逐字段相等**', () => {
+  // 两处各算一遍就会分叉（症状是"折叠按一种行数算、估算按另一种"）。
+  // 这条把"同步那半只有一份实现"钉住。
+  const markdown = `\`\`\`c++\n${'int x = 0;\n'.repeat(50)}\`\`\`\n`;
+  const block = splitBlocks(renderDocument(markdown).nodes)[0]!;
+
+  const chrome = codeChrome(block, { expanded: true });
+  const plan = codePlan(block, registry, { expanded: true });
+  assert.ok(chrome !== null && plan !== null);
+
+  for (const key of ['source', 'rawLanguage', 'label', 'fold', 'copyText'] as const) {
+    assert.deepEqual(plan[key], chrome[key], `${key} 在两处必须一致`);
+  }
+  // 反向：`codePlan` 确实**多**了那两样（否则上面那条只是因为两者本来就是同一个对象）。
+  assert.equal('highlight' in chrome, false);
+  assert.equal(plan.language, 'cpp');
+});
+
+test('`codeChrome` 对非代码块返回 null（与 `codePlan` 同一个判据）', () => {
+  const blocks = splitBlocks(renderDocument('普通段落。\n').nodes);
+
+  assert.equal(codeChrome(blocks[0]!), null);
+  assert.equal(codePlan(blocks[0]!, registry), null);
 });

@@ -24,7 +24,7 @@ import {
   HIGHLIGHT_STATE_RENDERED,
   type HighlightSource,
 } from './code/paint.ts';
-import { createFakeDom, fakeElement, type FakeElement } from './fake-dom.ts';
+import { createFakeDom, fakeElement, type FakeElement, type FakeNode } from './fake-dom.ts';
 import { createKatexRenderer, KATEX_RENDERER_NAME } from './math/katex.ts';
 import { MATH_STATE_ATTR, MATH_STATE_DEGRADED, MATH_STATE_RENDERED } from './math/paint.ts';
 import { mathElement } from './math/syntax.ts';
@@ -34,6 +34,17 @@ import { element, text, type RenderNode } from './node.ts';
 import { createRegistry, FALLBACK_BLOCK_NAME } from './registry.ts';
 import { renderDocument } from './render.ts';
 
+import {
+  CODE_COPY_ATTR,
+  CODE_FOLD_ATTR,
+  CODE_HEAD_ATTR,
+  CODE_LABEL_ATTR,
+  CODE_TOGGLE_ATTR,
+  COPY_IDLE,
+  FOLD_COLLAPSED,
+  FOLD_EXPANDED,
+} from './code/chrome.ts';
+
 /** 一组手挑的尺寸，让下面的断言可以写成精确数字。 */
 const METRICS: BlockMetrics = {
   lineHeight: 20,
@@ -41,6 +52,8 @@ const METRICS: BlockMetrics = {
   paragraphGap: 5,
   codeLineHeight: 12,
   codePadding: 8,
+  codeHeadHeight: 7,
+  codeFoldBarHeight: 9,
   headingLineHeight: 30,
   rowExtra: 4,
   chartHeight: 300,
@@ -188,17 +201,67 @@ test('空段落也占一行（不是 0）', () => {
   assert.equal(registry.estimateHeight(blockOf('p', {}, [])), 25);
 });
 
-test('代码块按行数估算', () => {
+test('代码块按行数估算（含头部条；够长时按**折叠态**算）', () => {
   const code = (body: string): Block =>
     blockOf('pre', { 'data-block': 'code' }, [element('code', {}, [text(body)])]);
+  const head = METRICS.codeHeadHeight;
+  const bar = METRICS.codeFoldBarHeight;
+  /** `n` 行代码（每行一个字符）。尾换行不算一行，所以这是精确的 n 行。 */
+  const lines = (n: number): string => 'a\n'.repeat(n);
 
-  // 3 行 → 3 × 12 + 8 = 44。
-  assert.equal(registry.estimateHeight(code('a\nb\nc\n')), 44);
+  // 前置自检：这两个尺寸在下面的数字里真被用到了，且不相等（写反了能看出来）。
+  assert.equal(head, 7);
+  assert.equal(bar, 9);
+
+  // 3 行 → 3 × 12 + 8 + 7 = 51。短块**没有**折叠条。
+  assert.equal(registry.estimateHeight(code('a\nb\nc\n')), 51);
   // 尾换行不算一行 —— 围栏代码块的正文总是以换行结尾，多算一行会让每个
   // 代码块都偏高 12px，一堆代码块下来 spacer 就偏出一屏。
-  assert.equal(registry.estimateHeight(code('a\n')), 20);
+  assert.equal(registry.estimateHeight(code('a\n')), 27);
   // 空代码块仍占一行。
-  assert.equal(registry.estimateHeight(code('')), 20);
+  assert.equal(registry.estimateHeight(code('')), 27);
+
+  // 阈值两侧：恰好 30 行**不折**，于是没有折叠条；31 行折，多一条折叠条
+  // 且只按可见的 30 行算。`>30` 写成 `>=30` 的话第一条会多 9px。
+  assert.equal(registry.estimateHeight(code(lines(30))), 30 * 12 + 8 + head);
+  assert.equal(registry.estimateHeight(code(lines(31))), 30 * 12 + 8 + head + bar);
+
+  // 长块按**可见行数**算，不是总行数：100 行 → 30 × 12 + 8 + 7 + 9 = 384。
+  // 改回"按总行数"（100 × 12 + … = 1224）这条会红 —— 而那正是长代码块
+  // spacer 多撑出一屏的原因。
+  assert.equal(registry.estimateHeight(code(lines(100))), 384);
+});
+
+test('估算里的两条装具尺寸都会真的用上（删任一项都要红）', () => {
+  const code = (body: string): Block =>
+    blockOf('pre', { 'data-block': 'code' }, [element('code', {}, [text(body)])]);
+  // 只改 `codeHeadHeight`，短块的高度必须跟着变 —— 否则那一项是死的。
+  const bigger = createRegistry(
+    makeBuiltinPlugins({ ...METRICS, codeHeadHeight: METRICS.codeHeadHeight + 100 }),
+  );
+  assert.equal(
+    bigger.estimateHeight(code('a\n')) - registry.estimateHeight(code('a\n')),
+    100,
+    'codeHeadHeight 必须进估算',
+  );
+  // 折叠条只在可折叠的块上：改它，短块**不动**、长块 +100。
+  const tallerBar = createRegistry(
+    makeBuiltinPlugins({ ...METRICS, codeFoldBarHeight: METRICS.codeFoldBarHeight + 100 }),
+  );
+  assert.equal(
+    tallerBar.estimateHeight(code('a\n')) - registry.estimateHeight(code('a\n')),
+    0,
+    '短块没有折叠条',
+  );
+  assert.equal(
+    tallerBar.estimateHeight(code('a\n'.repeat(100))) -
+      registry.estimateHeight(code('a\n'.repeat(100))),
+    100,
+  );
+
+  // 默认尺寸里这两项也是正的有限数（`assertMetrics` 只管注入的那一份）。
+  assert.ok(DEFAULT_BLOCK_METRICS.codeHeadHeight > 0);
+  assert.ok(DEFAULT_BLOCK_METRICS.codeFoldBarHeight > 0);
 });
 
 test('图表给固定占位高度', () => {
@@ -801,4 +864,162 @@ test('注入高亮来源只**增加** mounter，不动判定 / 估算 / 重组�
   const el = createNode(codeBlock(CODE_MARKDOWN).node, fake.document) as unknown as FakeElement;
   assert.throws(() => registry.mount(codeBlock(CODE_MARKDOWN), asElement(el)), /还没有 mounter/);
   assert.doesNotThrow(() => withHighlight.mount(codeBlock(CODE_MARKDOWN), asElement(el)));
+});
+
+// ---------------------------------------------------------------------------
+// 装具（头部条 / 复制 / 折叠）—— 挂载路径上的接线
+// ---------------------------------------------------------------------------
+
+/** 40 行的代码块：够长到该折叠（阈值 30）。 */
+const LONG_MARKDOWN = `\`\`\`c++\n${Array.from(
+  { length: 40 },
+  (_, i) => `int v${String(i)} = ${String(i)};`,
+).join('\n')}\n\`\`\`\n`;
+
+/** 手控的剪贴板：攒下每次写的内容，由用例决定什么时候成功 / 失败。 */
+function manualClipboard(): {
+  readonly written: string[];
+  settle(ok: boolean): void;
+  writeText(text: string): Promise<void>;
+} {
+  const written: string[] = [];
+  let resolve: (() => void) | null = null;
+  let reject: ((error: unknown) => void) | null = null;
+
+  return {
+    written,
+    writeText(text) {
+      written.push(text);
+      return new Promise<void>((ok, fail) => {
+        resolve = ok;
+        reject = fail;
+      });
+    },
+    settle(ok) {
+      assert.ok(resolve !== null, '前置自检：得先有人来写剪贴板');
+      if (ok) {
+        (resolve as () => void)();
+        return;
+      }
+      (reject as (error: unknown) => void)(new Error('没有权限'));
+    },
+  };
+}
+
+/** 整棵子树里带这个属性的第一个元素（装具是嵌套的：复制按钮在头部条里）。 */
+function findIn(element: FakeElement, attr: string): FakeElement | null {
+  for (const child of element.children) {
+    if (child.kind !== 'element') {
+      continue;
+    }
+    if (attr in child.attrs) {
+      return child;
+    }
+    const found = findIn(child, attr);
+    if (found !== null) {
+      return found;
+    }
+  }
+  return null;
+}
+
+/** 必须存在的装具元素（找不到就红，省得后面拿着 `null` 一路错下去）。 */
+function requireIn(element: FakeElement, attr: string): FakeElement {
+  const found = findIn(element, attr);
+  assert.ok(found !== null, `前置自检：<${element.tag}> 子树里应当有 ${attr}`);
+  return found;
+}
+
+/** 替身子树里的纯文本。 */
+function textOf(node: FakeNode): string {
+  if (node.kind === 'text') {
+    return node.text;
+  }
+  return node.children.map(textOf).join('');
+}
+
+/** 子节点的标签名（元素给标签、文本给 `#text`）。 */
+function tagsOf(element: FakeElement): string[] {
+  return element.children.map((child) => (child.kind === 'element' ? child.tag : `#${child.kind}`));
+}
+
+test('挂载代码块会连装具一起建，且 extras 一路传到折叠按钮上', () => {
+  const fake = createFakeDom();
+  const block = codeBlock(LONG_MARKDOWN);
+  const clipboard = manualClipboard();
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: manualSource(), clipboard }));
+  const el = createNode(block.node, fake.document) as unknown as FakeElement;
+
+  let changes = 0;
+  const handle = mounter.mount(block, asElement(el), {
+    onHeightChange: () => {
+      changes += 1;
+    },
+  });
+
+  // 头部条：标签是**用户写的那个词**（不是归一化后的 `cpp`），复制按钮在它里面。
+  const head = findIn(el, CODE_HEAD_ATTR);
+  assert.ok(head !== null, '头部条必须建出来');
+  const label = findIn(head, CODE_LABEL_ATTR);
+  assert.equal(label === null ? null : textOf(label), 'c++');
+  assert.notEqual(findIn(head, CODE_COPY_ATTR), null);
+
+  // 折叠：一上来是折叠态。
+  assert.equal(el.attrs[CODE_FOLD_ATTR], FOLD_COLLAPSED);
+  const toggle = findIn(el, CODE_TOGGLE_ATTR);
+  assert.ok(toggle !== null);
+  // 顺序：头部条在**前**、折叠条在**后** —— 头部条是"块头"，折叠条要落在裁剪区
+  // **之外**（见 `chrome.ts` 头注：裁 `pre` 会把折叠条一起裁掉，用户就点不到展开了）。
+  assert.deepEqual(tagsOf(el), ['div', 'code', 'div']);
+
+  // 点一下折叠按钮：装具自己翻状态，并且把"高度变了"报给**注册表一路传下来**的那个回调。
+  fake.click(toggle);
+  assert.equal(el.attrs[CODE_FOLD_ATTR], FOLD_EXPANDED);
+  assert.equal(changes, 1, 'extras 里的 onHeightChange 必须真的接到按钮上');
+
+  // 复制写的是**全文**（40 行 + 结尾换行 = 41 段），不是可见的 30 行。
+  fake.click(requireIn(el, CODE_COPY_ATTR));
+  assert.equal(clipboard.written[0]?.split('\n').length, 41);
+
+  assert.doesNotThrow(() => handle.destroy());
+});
+
+test('没注入剪贴板时挂载照旧成功，只是没有复制按钮', () => {
+  // 与 `highlight` / `math` 那条"没注入就点名报错"形成对照：剪贴板缺了，
+  // 代码块本身仍是完整正确的形态（看得到、选得中），所以它不该让挂载失败。
+  const fake = createFakeDom();
+  const block = codeBlock(LONG_MARKDOWN);
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: manualSource() }));
+  const el = createNode(block.node, fake.document) as unknown as FakeElement;
+
+  assert.doesNotThrow(() => {
+    mounter.mount(block, asElement(el));
+  });
+  assert.equal(findIn(el, CODE_COPY_ATTR), null);
+  // 反向：装具确实建了（否则"没有复制按钮"只是因为整块都没建）。
+  assert.notEqual(findIn(el, CODE_HEAD_ATTR), null);
+  assert.notEqual(findIn(el, CODE_TOGGLE_ATTR), null, '折叠与剪贴板无关');
+});
+
+test('destroy 连装具一起收：在途的复制反馈不再写，在途的高亮也不再画', async () => {
+  const fake = createFakeDom();
+  const block = codeBlock(CODE_MARKDOWN);
+  const clipboard = manualClipboard();
+  const source = manualSource();
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: source, clipboard }));
+  const el = createNode(block.node, fake.document) as unknown as FakeElement;
+
+  const handle = mounter.mount(block, asElement(el));
+  const copy = requireIn(el, CODE_COPY_ATTR);
+  fake.click(copy);
+  handle.destroy();
+
+  // 两条异步路径一起收（`destroy` 少收一条的症状是"偶尔看见别人的反馈"）。
+  clipboard.settle(true);
+  source.resolve([{ text: CODE_SOURCE, scope: null }]);
+  await flush();
+
+  assert.equal(copy.attrs[CODE_COPY_ATTR], COPY_IDLE, '复制反馈不许在拆掉之后写');
+  const code = findCodeChild(el as unknown as Element) as unknown as FakeElement;
+  assert.equal(code.attrs[HIGHLIGHT_STATE_ATTR], undefined, '高亮结果同样不许画');
 });
