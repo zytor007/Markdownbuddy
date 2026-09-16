@@ -601,8 +601,9 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t7-m2-b-worker-池-t7a-纯数据核心-t7b-真-worker-接线-已完成仅主动-kill-worker-的真机验收待做" data-target="t7-m2-b-worker-池-t7a-纯数据核心-t7b-真-worker-接线-已完成仅主动-kill-worker-的真机验收待做">T7 · M2-b Worker 池 🟢 T7a 纯数据核心 + T7b 真 Worker 接线 已完成（仅主动 kill Worker 的真机验收待做）</a>
 <a class="toc-link lvl-3" href="#t7a-纯数据核心三层47-条断言" data-target="t7a-纯数据核心三层47-条断言">T7a · 纯数据核心（三层，47 条断言）</a>
 <a class="toc-link lvl-3" href="#t7b-真-worker-接线-完成2026-09-15" data-target="t7b-真-worker-接线-完成2026-09-15">T7b · 真 Worker 接线 ✅ 完成（2026-09-15）</a>
-<a class="toc-link lvl-2" href="#t8-m2-c-图形块-t8a-完成t8bt8d-待做" data-target="t8-m2-c-图形块-t8a-完成t8bt8d-待做">T8 · M2-c 图形块 🟡 T8a 完成（T8b–T8d 待做）</a>
+<a class="toc-link lvl-2" href="#t8-m2-c-图形块-t8a-t8b-完成t8ct8d-待做" data-target="t8-m2-c-图形块-t8a-t8b-完成t8ct8d-待做">T8 · M2-c 图形块 🟡 T8a / T8b 完成（T8c–T8d 待做）</a>
 <a class="toc-link lvl-3" href="#t8a-纯数据核心packagesmd-rendersrcgraph79-条断言-完成2026-09-16" data-target="t8a-纯数据核心packagesmd-rendersrcgraph79-条断言-完成2026-09-16">T8a · 纯数据核心（packages/md-render/src/graph/，79 条断言）✅ 完成（2026-09-16）</a>
+<a class="toc-link lvl-3" href="#t8b-mermaid-适配器graphmermaidts42-条断言-完成2026-09-16" data-target="t8b-mermaid-适配器graphmermaidts42-条断言-完成2026-09-16">T8b · Mermaid 适配器（graph/mermaid.ts，42 条断言）✅ 完成（2026-09-16）</a>
 <a class="toc-link lvl-2" href="#t9-m3-编辑态与导航" data-target="t9-m3-编辑态与导航">T9 · M3 编辑态与导航</a>
 <a class="toc-link lvl-2" href="#t10-m4-a-表格交互-l1-l2" data-target="t10-m4-a-表格交互-l1-l2">T10 · M4-a 表格交互 L1 / L2</a>
 <a class="toc-link lvl-2" href="#t11-m4-b-导出" data-target="t11-m4-b-导出">T11 · M4-b 导出</a>
@@ -612,7 +613,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>36,848</b> 字 · 约 <b>92</b> 分钟<br>
+      <b>38,820</b> 字 · 约 <b>97</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -649,7 +650,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M2</strong> 图形与数据图表</td>
 <td>🟡 <strong>部分提前</strong></td>
-<td>a 已完成（§3 T6a + T6b：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口 4 个纯数据模块 109 条断言 + 应用层视口挂载接线；老入口 <code>mountDocument</code> / <code>mountBlocks</code> 已收口删除）；b 已完成（§3 T7a + T7b：熔断 / 池 / 组装三层 47 条 + 协议三面 + 真 Worker 接线与状态栏降级徽标）；<strong>c 进行中</strong> —— §3 T8a 已完成（<code>graph/</code> 四个纯数据模块 79 条断言），T8b/T8c/T8d 待做。剩 <strong>55fps 真机验收</strong> 与 <strong>&quot;主动 kill Worker&quot;真机验收</strong></td>
+<td>a 已完成（§3 T6a + T6b：高度索引 / 双轨高度模型 / 滚动补偿 / 滑动窗口 4 个纯数据模块 109 条断言 + 应用层视口挂载接线；老入口 <code>mountDocument</code> / <code>mountBlocks</code> 已收口删除）；b 已完成（§3 T7a + T7b：熔断 / 池 / 组装三层 47 条 + 协议三面 + 真 Worker 接线与状态栏降级徽标）；<strong>c 进行中</strong> —— §3 T8a 已完成（<code>graph/</code> 四个纯数据模块 79 条断言）、<strong>T8b 已完成</strong>（Mermaid 适配器 42 条断言，含&quot;不抛但产物是错误图&quot;那条独立用例），T8c/T8d 待做。剩 <strong>55fps 真机验收</strong> 与 <strong>&quot;主动 kill Worker&quot;真机验收</strong></td>
 </tr>
 <tr>
 <td><strong>M3</strong> 编辑态与导航完整</td>
@@ -695,8 +696,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池 + 图形块</td>
-<td class="num">905</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong> / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）<strong>均为纯数据（DOM 侧只有</strong>七</strong>条边界：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写四个属性 + 按模型重排行序</strong>（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为</strong>运行时**依赖装在应用层</td>
+<td class="num">947</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong> / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）+ Mermaid 适配器（T8b：注入式，<strong>不</strong> import mermaid；抛异常与&quot;不抛但产物是 mermaid 自己的错误图&quot;两类都判成失败，返回值是判别联合而不是抛错）<strong>均为纯数据（DOM 侧仍只有</strong>七</strong>条边界 —— T8b <strong>没有</strong>新增边界，它一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code>：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写四个属性 + 按模型重排行序</strong>（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩，全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为</strong>运行时**依赖装在应用层</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
@@ -725,8 +726,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 120 / 前端 1126 / 工具 112 / 性能 20 / 分发 113 断言</strong>
-（前端 1126 = <code>md-tokens</code> 30 + <code>md-render</code> 905 + 外壳 TS 191 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 120 / 前端 1168 / 工具 112 / 性能 20 / 分发 113 断言</strong>
+（前端 1168 = <code>md-tokens</code> 30 + <code>md-render</code> 947 + 外壳 TS 191 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;；
 <code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条（17 熔断 + 24 池 + 6 组装），
@@ -741,8 +742,11 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 4 表格样式门禁）；
 <code>md-render</code> 从 826 涨到 905 是 T8a 的 79 条（78 = <code>graph/</code> 四个纯数据模块 ——
 围栏判定 12 + 结果缓存键 22 + 失败降级模型 16 + 缩放平移状态机 28 —— 加上 1 条
-<code>code/prism.test.ts</code> 的反向断言：&quot;登记成<strong>没有语法</strong>的语言，Prism 里必须真的没有语法&quot;）。
-<strong>外壳未动</strong>（T8a 是纯数据层，不碰 DOM）。）</li>
+<code>code/prism.test.ts</code> 的反向断言：&quot;登记成<strong>没有语法</strong>的语言，Prism 里必须真的没有语法&quot;）；
+<code>md-render</code> 从 905 涨到 947 是 T8b 的 42 条（全在 <code>graph/mermaid.test.ts</code>：夹具自检 5 +
+注入守卫 7 + 引擎抛异常 3 + <strong>&quot;不抛但产物是 mermaid 自己的错误图&quot;4</strong> + 空输出与形态 7 +
+反向断言 5 + 透传 3 + 产出形状与跨模块契约 8）。
+<strong>外壳未动</strong>（T8a/T8b 都是纯数据层，不碰 DOM）。）</li>
 </ul>
 <h3 id="11-与方案的偏离已确认不再回改" class="h-3"><a class="anchor" href="#11-与方案的偏离已确认不再回改" aria-label="本节链接">#</a>1.1 与方案的偏离（已确认，不再回改）</h3>
 <ol>
@@ -913,6 +917,16 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td><strong>Viewer 的 PNG 2x 导出</strong>（T8d）</td>
 <td>需 canvas + <code>toBlob</code> 的真实现，裸 Node 里没有（SVG 导出相反：序列化字符串就能断言）</td>
 <td>真机上点一次&quot;导出 PNG&quot;，看像素密度与背景是否符合 2x 预期。<strong>SVG 导出走自动化断言</strong>，PNG 只能真机</td>
+</tr>
+<tr>
+<td><strong><code>mermaid</code> 装不进依赖树</strong>（T8b 发现的<strong>新</strong>环境受阻，波及 T8d）</td>
+<td>本机的进程级 fs broker 只放行工作区内的路径：<code>pnpm</code> 往 <code>~/Library/pnpm/store</code> 建 <code>projects/</code> 记账符号链接与包目录都被 <code>CODEBUDDY_BROKER_DENY</code> 拒掉。把 store 改到工作区内会被 pnpm 以 <code>ERR_PNPM_UNEXPECTED_STORE</code> 挡回 —— 那要求把<strong>整个 <code>node_modules</code> 重新链接</strong>，中途失败就没有可用的依赖树，风险不值得冒</td>
+<td><strong>一条命令</strong>：在<strong>普通终端</strong>（不经 broker）跑 <code>pnpm add -D mermaid --filter @markdownbuddy/md-render</code>。T8b 的适配器不受影响（注入式、<strong>不</strong> import mermaid），但 <strong>T8d 的&quot;懒加载不进主包&quot;体积 / chunk 判据依赖它</strong></td>
+</tr>
+<tr>
+<td><strong>mermaid 需要真 DOM —— 与 05-T8 &quot;真渲染在 Worker 里跑&quot; 的假设冲突</strong>（T8b 读源码确认，非猜测）</td>
+<td><code>mermaid@12.0.0</code> 的 <code>render</code> 直接用 <code>document.body</code> / <code>d3.select</code> / <code>DOMPurify</code>，<strong>没有</strong> MathJax 那种 <code>liteAdaptor</code> 式的无 DOM 后端；而现有 Worker 池是纯 <code>new Worker</code>（没有 DOM）。这是 <strong>T8c 开工前必须先定的口径</strong></td>
+<td>三选一：<strong>A</strong> 图形渲染放<strong>主线程</strong>，用 <code>registry.isHeavy</code> + 视口优先把成本压到看不见（建议）；<strong>B</strong> 为图块单起一个带 DOM 的宿主（iframe / 离屏那条路都绕不开测量失真）；<strong>C</strong> 引 <code>jsdom</code> 当 devDependency（只为测试，且 mermaid 在它里面还要 stub <code>getBBox</code>）。定下来之前 T8c 的 Worker 协议扩展不做</td>
 </tr>
 </tbody>
 </table></div>
@@ -2717,7 +2731,7 @@ Worker 崩溃仍完成&quot;这条），但<strong>不声称</strong>端到端�
 <li>⚠️ 口径：<code>md-render</code> <strong>763 → 785</strong>（+22）、外壳 TS <strong>150 → 172</strong>（+22）、前端合计 <strong>943 → 987</strong>
 （§1 的表、表下那行合计、以及 <code>packages/md-render</code> 那条的&quot;DOM 边界四条 → <strong>五条</strong>&quot;都已同步）。</li>
 </ul>
-<h3 id="t8-m2-c-图形块-t8a-完成t8bt8d-待做" class="h-3"><a class="anchor" href="#t8-m2-c-图形块-t8a-完成t8bt8d-待做" aria-label="本节链接">#</a>T8 · M2-c 图形块 🟡 T8a 完成（T8b–T8d 待做）</h3>
+<h3 id="t8-m2-c-图形块-t8a-t8b-完成t8ct8d-待做" class="h-3"><a class="anchor" href="#t8-m2-c-图形块-t8a-t8b-完成t8ct8d-待做" aria-label="本节链接">#</a>T8 · M2-c 图形块 🟡 T8a / T8b 完成（T8c–T8d 待做）</h3>
 <p>Mermaid（Worker + 视口优先 + 结果缓存 + 主题重渲染）· D2（WASM）· 统一 Viewer（缩放/平移/全屏/导出）
 · ECharts / Chart.js 围栏（懒加载）· 错误态统一降级为源码块。
 <strong>验收</strong>：Mermaid 30 节点 &lt; 100ms；万节点图主线程阻塞率 &lt; 20%。</p>
@@ -2748,9 +2762,12 @@ Worker 崩溃仍完成&quot;这条），但<strong>不声称</strong>端到端�
 </tr>
 </tbody>
 </table></div>
-<p><strong>拆批</strong>：T8a 纯数据核心（<code>graph/</code>）→ T8b 渲染适配器 → T8c 接线（Worker 协议 + 第八/九条
-DOM 边界 + 视口优先 + 主题重渲染）→ T8d 图表围栏 + 统一降级 + <code>innerHTML</code> 白名单门禁。
-每批独立可提交（与 T2a–c / T3a–c 同款节奏）。</p>
+<p><strong>拆批</strong>：T8a 纯数据核心（<code>graph/</code>，✅ 2026-09-16）→ <strong>T8b 渲染适配器（✅ 2026-09-16）</strong> →
+T8c 接线（Worker 协议 + 第八/九条 DOM 边界 + 视口优先 + 主题重渲染）→ T8d 图表围栏 + 统一降级 +
+<code>innerHTML</code> 白名单门禁。每批独立可提交（与 T2a–c / T3a–c 同款节奏）。</p>
+<p>⚠️ <strong>T8b 发现一处方案与现实的冲突，T8c 开工前必须先定</strong>（已进 §2.3）：05-T8 假设&quot;真渲染在
+Worker 里跑&quot;，但 <code>mermaid@12.0.0</code> 的 <code>render</code> 直接用 <code>document.body</code> / <code>d3.select</code> / <code>DOMPurify</code>，
+<strong>没有</strong> MathJax 那种 <code>liteAdaptor</code> 式的无 DOM 后端 —— 而现有 Worker 池是纯 <code>new Worker</code>。</p>
 <h4 id="t8a-纯数据核心packagesmd-rendersrcgraph79-条断言-完成2026-09-16" class="h-4"><a class="anchor" href="#t8a-纯数据核心packagesmd-rendersrcgraph79-条断言-完成2026-09-16" aria-label="本节链接">#</a>T8a · 纯数据核心（<code>packages/md-render/src/graph/</code>，79 条断言）✅ 完成（2026-09-16）</h4>
 <p>四个模块各自只回答一个问题，判据全部能在裸 Node 里断言：</p>
 <div class="table-wrap"><table>
@@ -2859,6 +2876,95 @@ prismjs 1.29 的 298 个语言里 <code>chart*</code> / <code>echart*</code> <st
 <li><strong>图块插件的优先级断言</strong>：<code>blocks.ts</code> 里还没有图块插件，T8c 补</li>
 <li><code>note</code> 目前只有渲染核心侧产出，<strong>应用层的 <code>t</code> 查表与中文文案</strong>要等 T12（i18n）——
 本批只保证&quot;新代码不再往渲染核心里写死中文&quot;</li>
+</ul>
+<h4 id="t8b-mermaid-适配器graphmermaidts42-条断言-完成2026-09-16" class="h-4"><a class="anchor" href="#t8b-mermaid-适配器graphmermaidts42-条断言-完成2026-09-16" aria-label="本节链接">#</a>T8b · Mermaid 适配器（<code>graph/mermaid.ts</code>，42 条断言）✅ 完成（2026-09-16）</h4>
+<p><code>createMermaidAdapter({ render, version })</code> —— <strong>不 import mermaid</strong>，引擎由应用层注入
+（与 Prism / KaTeX / MathJax 同一条口径：那三个只出现在 devDependency 与测试里）。</p>
+<p><strong>&quot;什么算失败&quot;是读源码实测出来的，不是猜的</strong>（05-T8 明确要求&quot;要读它的源码与产物确认，别猜&quot;）</p>
+<p>读的是 <code>mermaid@12.0.0</code> 的 <code>dist/mermaid.esm.min.mjs</code>（30198 字节）。结论与 05-T8 的猜测
+<strong>有一处不同</strong>，逐条记在 <code>mermaid.ts</code> 的文件头里：</p>
+<div class="table-wrap"><table>
+<thead class="num">
+<tr>
+<th>#</th>
+<th>实测结论</th>
+<th>证据（压缩后的变量名照抄）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="num">1</td>
+<td><strong>主要失败路径是抛异常</strong>：<code>mermaidAPI.render</code> 的两条 <code>catch</code> 都是&quot;先画错误图、<strong>再抛</strong>&quot;</td>
+<td><code>catch(x){ if(n.suppressErrorRendering) throw l(),x; E=await _.fromText(&quot;error&quot;), b=x }</code>，末尾还有 <code>if(b) throw b</code></td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td><strong>但确实有一条不抛的路径</strong>：围栏里只写一个 <code>error</code></td>
+<td><code>z(&quot;error&quot;, jr, t=&gt;t.toLowerCase().trim()===&quot;error&quot;)</code>，而 <code>jr</code> 的 <code>parser:{parse:()=&gt;{}}</code> 是<strong>空操作</strong> ⇒ <code>fromText</code> / <code>draw</code> 都成功、<code>render()</code> 正常 resolve</td>
+</tr>
+<tr>
+<td class="num">3</td>
+<td>错误产物的字符串标记</td>
+<td>6× <code>&lt;path class=&quot;error-icon&quot;&gt;</code> + 2× <code>&lt;text class=&quot;error-text&quot;&gt;</code>（文本 <code>Syntax error in text</code> 与 <code>mermaid version ${version}</code>）+ <code>viewBox=&quot;0 0 2412 512&quot;</code></td>
+</tr>
+<tr>
+<td class="num">4</td>
+<td>无障碍标记的值就是<strong>图型名</strong></td>
+<td><code>Io(A, svg, …)</code> → <code>He(svg, A)</code> → <code>role=&quot;graphics-document document&quot;</code> + <code>aria-roledescription=&quot;error&quot;</code></td>
+</tr>
+<tr>
+<td class="num">5</td>
+<td>产物形态随 <code>securityLevel</code> 变</td>
+<td><code>sandbox</code> → <strong><code>&lt;iframe&gt;</code></strong>；<code>strict</code>（<strong>默认</strong>，实测）/ <code>antiscript</code> → <code>&lt;svg&gt;</code>（过 mermaid 内联的 DOMPurify）；<code>loose</code> → <code>&lt;svg&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>于是判据有两道闸，两道都必要</strong>（第 1 条说明主要失败形态是抛异常；第 2 条说明&quot;查错误标记&quot;
+<strong>不是</strong>防御性摆设 —— 它挡的是一条用户真能踩到的路径）：</p>
+<ul>
+<li><strong>结构性</strong>：<code>result.diagramType === 'error'</code> —— 不依赖产物的字符串形态，最可靠</li>
+<li><strong>字符串</strong>：<code>aria-roledescription=&quot;error&quot;</code> / <code>class=&quot;error-icon&quot;</code> / <code>Syntax error in text</code>
+⚠️ 刻意<strong>不用</strong>裸的 <code>error-icon</code>：用户图里一个叫 <code>error-icon</code> 的节点会被误判成失败（有反向用例）</li>
+</ul>
+<p><strong>返回值是判别联合而不是抛错</strong>（与 <code>math/tex.ts</code> 那边刻意相反）：图块一个围栏只判出<strong>一个</strong>引擎，
+没有引擎之间的降级链，所以&quot;失败&quot;只需要一次<strong>分类</strong>，而分类结果就是 <code>GraphFailure</code>（带<strong>类型化</strong>的
+<code>reason</code>）。契约分界线是：<strong>&quot;图没画出来&quot;返回 <code>{ ok:false, failure }</code>（一个原因都不丢）；
+&quot;调用方写错了&quot;（注入的不是函数 / 版本号空 / <code>id</code> 空）当场抛 <code>TypeError</code></strong> ——
+<code>id</code> 写错若被降级成 <code>not-svg</code>，排查方向会被带到&quot;引擎坏了&quot;上。</p>
+<p><strong>版本号挂在适配器函数上</strong>（<code>Object.assign(renderOnce, { version })</code>），不是只留在 options 里：
+缓存是<strong>先查后渲染</strong>（命中就一次引擎都不调），而缓存键四维里有一维是版本号 ——
+调用方拿不到它就只能手写常量，那正是&quot;升级引擎后用户看到的还是旧图、且不报错&quot;的成因。</p>
+<p><strong><code>bindFunctions</code> 刻意不带出来</strong>（三条理由任一条成立即够）：它是<strong>函数</strong>，跨不了 Worker、进不了缓存键、
+也没法进渲染树（红线 8 的纯可序列化数据）；而产物<strong>要进缓存</strong>，重挂载时走缓存不重渲染 ——
+那时 <code>bindFunctions</code> 早没了，症状是&quot;第一次能点、滚走再滚回来点不动&quot;。<strong>已知取舍，不是遗漏。</strong></p>
+<p><strong>T8b 突变验证 55 处：捕获 52 / 等价 3 / 逃逸 0 / 锚点失效 0 / 套件损坏 0 / 等价判断错 0 / 类型层未拦住 0</strong></p>
+<p>脚本 <code>/tmp/mutate-t8b.mjs</code>（形态与 T8a 同一套；基线含 <code>md-render/graph</code> + <code>md-render</code> 全量，
+另<strong>只核对</strong> <code>apps/desktop</code> 全量；2 处类型层突变改跑 <code>tsc</code>）。三个等价变换都写明了理由：
+<code>trim()</code> 与 <code>trimStart()</code> 在 <code>startsWith</code> 面前等价 · <code>find(...)</code> 后面的 <code>?? ''</code> 是不可达分支 ·
+常量与它的字面值等价（这条用来验证白名单自检<strong>本身</strong>有效）。第一跑有 2 处<strong>锚点没命中</strong>
+（<code>] as const;</code> 的上下文猜错、<code>svg.includes(marker)</code> 在文件里出现两次）—— 修锚点后重跑才归零；
+这正是&quot;锚点恰好命中一次&quot;那条判据的价值。</p>
+<p><strong>T8b 收口时改掉的一处</strong>（测试抓到的）：<code>detail</code> 里原来用 <code>JSON.stringify(标记)</code>，于是
+<code>aria-roledescription=&quot;error&quot;</code> 被写成 <code>&quot;aria-roledescription=\&quot;error\&quot;&quot;</code> —— 反斜杠只会让读的人
+多停一秒。改成不加引号直接写；判据（&quot;detail 要点名命中的是哪一个&quot;）留着，对应的突变 M1633 会红。</p>
+<p><strong>T8b 验收</strong></p>
+<ul>
+<li><code>tsc -p tsconfig.json</code> 干净 · <code>md-render</code> 包内 <strong>947</strong> 全绿，其中 <code>graph/</code> <strong>120</strong>（T8a 78 + T8b 42）</li>
+<li><code>pnpm test</code> <strong>1168</strong>（30 + 947 + 191）全绿 · <code>cargo test --workspace</code> 120 · <code>pnpm test:tools</code> 71 ·
+<code>pnpm test:perf</code> 20 · <code>pnpm perf</code> PASS · <code>pnpm tokens</code> 44/44 · <code>pnpm licenses:js</code> 通过 ·
+<code>sh packaging/tests/*.test.sh</code> 15</li>
+<li>05-T8 的验收条目&quot;<strong>适配器两类错误各一条用例，断言源码字面文本还在</strong>&quot;：落在
+<code>graph/mermaid.test.ts</code> 的「【05-T8 验收】两类错误各一条」（① 引擎抛异常 / ② 不抛但产物是错误图；
+逐段找 <code>graph TD</code> / <code>A[开始]</code> / <code>B{判断}</code> / <code>B --&gt;|是| C[结束]</code> —— &quot;降级成空块&quot;过不了）</li>
+</ul>
+<p><strong>T8b 未做（不计入已完成）</strong></p>
+<ul>
+<li><strong>没有新增 DOM 边界</strong>（仍七条）：本文件一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code></li>
+<li><strong><code>src/index.ts</code> 的导出面没有突变覆盖</strong>：那份文件是纯转发清单，而全仓<strong>没有任何测试</strong>从包根
+import（<code>from '../index.ts'</code> 零命中）—— &quot;删掉一个导出&quot;当下测不到，写一条只断言&quot;导出还在&quot;的
+用例属于仪式。T8c 的接线会从包根取 <code>createMermaidAdapter</code>，那时它自然被覆盖</li>
+<li><strong><code>mermaid</code> 装不进依赖树</strong>（本机 fs broker 挡住）与 <strong>mermaid 需要真 DOM</strong>（与 05-T8 的
+&quot;真渲染在 Worker 里跑&quot;冲突）两件事都进了 §2.3，后者是 <strong>T8c 开工前必须先定的口径</strong></li>
 </ul>
 <h3 id="t9-m3-编辑态与导航" class="h-3"><a class="anchor" href="#t9-m3-编辑态与导航" aria-label="本节链接">#</a>T9 · M3 编辑态与导航</h3>
 <p>CodeMirror 6 + <strong>StateField / StateEffect 装饰架构</strong>（红线：块级装饰不能用 ViewPlugin）

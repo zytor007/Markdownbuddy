@@ -450,6 +450,7 @@ export type { PooledHighlight } from './workers/compose.ts';
 // kind.ts       围栏标识 → 引擎（**复用** code/language.ts 的归一化，不自己写一遍）
 // cache-key.ts  结果缓存的键（源码 + 主题 + 宽高 + 引擎版本 —— 四维缺一不可）
 // fallback.ts   失败 → 源码块 + 一行小字（可翻译的 { key, params }，不是写死的中文）
+// mermaid.ts    Mermaid 适配器（注入式，**不** import mermaid；两类错误都判成失败）
 // zoom.ts       缩放 / 平移状态机（夹取 + 非有限值挡在入口）
 // ```
 //
@@ -472,6 +473,25 @@ export type {
   GraphNoteKey,
   GraphSourceFallback,
 } from './graph/fallback.ts';
+
+export {
+  createMermaidAdapter,
+  hasMermaidError,
+  MERMAID_ENGINE,
+  MERMAID_ERROR_DIAGRAM_TYPE,
+  MERMAID_ERROR_MARKERS,
+  MERMAID_OUTPUT_MARKER,
+} from './graph/mermaid.ts';
+export type {
+  MermaidAdapter,
+  MermaidAdapterOptions,
+  MermaidFailure,
+  MermaidOutcome,
+  MermaidRender,
+  MermaidRenderInput,
+  MermaidRenderResult,
+  MermaidSvg,
+} from './graph/mermaid.ts';
 
 export {
   clampGraphScale,
