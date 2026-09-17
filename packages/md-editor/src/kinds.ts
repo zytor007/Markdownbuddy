@@ -1,0 +1,308 @@
+/**
+ * 语法节点名 → 装饰种类。**两张具名表 + 一张作用域表**，纯数据。
+ *
+ * ## 为什么节点名是"字符串表"而不是联合类型
+ *
+ * 表里的键来自 `@lezer/markdown` 的语法定义（如 `ATXHeading1` / `Emphasis`）。
+ * 它们是**上游的值**，不是本项目的类型 —— 写成联合类型等于把上游的命名
+ * 复制一份到类型层，而那份副本**没法被实测校验**（`tsc` 只会说"这个名字不在
+ * 联合里"，不会说"这个名字上游根本没有"）。
+ *
+ * 所以键是 `string`，而"这些名字上游真的存在"这件事由**一条用真语法树的用例**
+ * 守（`kinds.test.ts` 的 `NodeKindTableTest`）—— 它拿 `@lezer/markdown` 真解析
+ * 一份覆盖各构造的夹具，逐个断言表里的键**都出现过**。名字写错 ⇒ 当场红。
+ * 这与项目里"从上游源码读出来的规则要用参考实现实测校验"是同一条纪律。
+ *
+ * ## 为什么作用域表是**必填的穷尽表**
+ *
+ * `DECORATION_SCOPES` 的类型是 `Record<DecorationKind, DecorationScope>`：
+ * 新增一个 `DecorationKind` 而忘了给它定作用域，`tsc` 当场报错。
+ *
+ * 这条不能省 —— 作用域决定了**光标重叠时跳不跳过**（见 `plan.ts`），
+ * 而"块级装饰被误判成行内"的症状是：光标点进标题里，标题整行**塌回普通段落**，
+ * 也就是 §4.3 要消灭的那个"点格式化行时跳动"。它不报错，只是手感坏，
+ * 而手感坏了没人会想到是这里。
+ */
+
+import { type SourceRange, type SyntaxNode } from './syntax.ts';
+
+/**
+ * 装饰种类。**取值同时是"渲染成什么"的键**（应用层按它挑 widget）。
+ *
+ * 分两组：行内（只影响一行之内的字形）与块级（决定整行/整块的版式）。
+ * 两组的差别是**结构性的**，不只是分类：见 `DECORATION_SCOPES`。
+ *
+ * ⚠️ **`task` 是行内**，尽管它在语义上属于"块"。这是**实测**定下来的，
+ * 不是分类偏好：`@lezer/markdown` 里 `Task` 节点的区间是 `[92,105)`，
+ * 而那一行的行首在 `90`（`- [ ] todo item` 的 `-`）—— 它的 `from` **在行中**。
+ * 块级装饰要求区间覆盖整行（见 `DECORATION_SCOPES`），拿它当块级会当场违约。
+ * 真正要渲染的也不是那个 `Task` 外壳，而是它里面的 `TaskMarker`（`[ ]` / `[x]`）——
+ * 那是个三字符的行内替换，语义上本来就该是行内的。
+ */
+export type DecorationKind =
+  // ── 行内 ──
+  | 'strong'
+  | 'emphasis'
+  | 'strikethrough'
+  | 'inline-code'
+  | 'link'
+  | 'image'
+  | 'task'
+  | 'hide-mark'
+  // ── 块级 ──
+  | 'heading'
+  | 'blockquote'
+  | 'list'
+  | 'code-fence'
+  | 'graph-fence'
+  | 'table'
+  | 'thematic-break'
+  | 'html-block';
+
+/**
+ * 作用域。**三个值的差别不是"大小"，是"光标压住时跳不跳过"**。
+ *
+ * * `inline` —— 光标/选区与它重叠时**跳过**（§4.3 第 4 步：光标落在装饰范围内
+ *   就跳过该处，保证能编辑源码）。跳过是安全的：`**` 露出来只影响这一行的字形，
+ *   **行的版式不变**。
+ * * `block-layout` —— **永不跳过**。它对应 `Decoration.line({ class })`：只给这一行
+ *   挂一个 CSS 类，**一个字符都不替换**。跳掉它 = 光标点进去的瞬间整行塌回普通段落
+ *   = **版式跳动**（CLS ≠ 0）。光标在块里时要露出来的是**标记**（`hide-mark` 是行内），
+ *   不是块角色。
+ * * `block-replace` —— 光标/选区与它重叠时**跳过**，与 `inline` 同口径。
+ *   它对应 `Decoration.replace({ block: true, widget })`：**整块换成 widget**
+ *   （渲染好的代码块 / 图）。光标进到里面时必须露回源码，
+ *   否则**根本改不了**那一块的内容 —— 这是"整块替换"这个形态的固有代价，
+ *   不是可选项。
+ *
+ * ## ⚠️ `html-block` 为什么是 `block-layout` 而不是 `block-replace`
+ *
+ * HTML 块**确实**属于"整块换成别的东西"那一类，但编辑态要把它渲染出来，
+ * 就得把**白名单之后的 HTML 注入 DOM** —— 而全仓只有一条 `innerHTML` 边界
+ * （`math/paint.ts`，由 `tools/check-dom-boundaries.mjs` 守着），HTML 块的注入
+ * 要走渲染核心的挂载路径或另开一条 DOM 边界。两件事都**不属于"编辑内核地基"**。
+ *
+ * 所以本批如实降级：HTML 块显示**源码 + 样式**（版式类，永不跳过）。
+ * 要补时它只是把 `DECORATION_SCOPES` 里这一项改回 `block-replace`
+ * 再加一个 widget —— 改的时候记得**先读一遍上面那段**，别顺手开第二条边界。
+ *
+ * ## ⚠️ 为什么"块级永不跳过"要拆成两类
+ *
+ * 这两条规则的**方向是相反的**，而且各自都有一个具体的坏法：
+ *
+ * | 写法 | 症状 |
+ * |---|---|
+ * | 把 `block-layout` 当可跳过 | 光标点进标题 ⇒ 整行塌回普通段落 ⇒ **版式跳**（§4.3 约束②要消灭的正是它） |
+ * | 把 `block-replace` 当不可跳过 | 光标进到代码围栏里 ⇒ 整块还是渲染态 ⇒ **改不了源码**，而且**不报错** |
+ *
+ * 一条规则盖不住两边，所以作用域必须有三个值。这也解释了为什么"块级"这个词在本项目里
+ * 要说得更具体：**版式类**与**整块替换类**在光标面前的行为是相反的。
+ *
+ * ## 关于 `block-replace` 与"编辑态 CLS = 0"
+ *
+ * ⚠️ 诚实的边界：光标**进出** `block-replace` 时，那一段的高度**会**变（渲染好的
+ * 代码块/图和它的源码不等高）。这是**用户自己点进去**造成的，不是意外位移，
+ * 与 §4.3 要消灭的"点格式化行时的跳动"不是一回事 —— 后者是光标在任何位置都会抖。
+ * 所以 `lineRoleProfile` 只认 `block-layout`（见 `invariants.ts`），
+ * 而"进出围栏时**别的**行角色不变"另有一条判据。
+ *
+ * ## 块级的**结构**要求
+ *
+ * 两类块级都要求区间**覆盖整行**（`from` 在行首、`to` 在行尾或文件尾）：
+ *
+ * * `block-replace` —— 它替掉整行（含行内的换行），若从行中间开始，那半行会被切掉，
+ *   于是行数变了，版式就跳了；
+ * * `block-layout` —— 挂类的位置就是 `spec.from`，它必须在行首，否则会挂到别的行上。
+ *
+ * 语法树给的区间**不保证**满足它（实测：缩进代码块 `CodeBlock` 的 `from`
+ * 在四个空格**之后**），所以 `plan.ts` 会先**归一化到整行**再交出去。
+ */
+export type DecorationScope = 'inline' | 'block-layout' | 'block-replace';
+
+/**
+ * 作用域表。**穷尽表**（`Record<DecorationKind, …>`）—— 漏一个 `tsc` 就红。
+ */
+export const DECORATION_SCOPES: Readonly<Record<DecorationKind, DecorationScope>> = {
+  // 行内：光标压住就跳过
+  strong: 'inline',
+  emphasis: 'inline',
+  strikethrough: 'inline',
+  'inline-code': 'inline',
+  link: 'inline',
+  image: 'inline',
+  task: 'inline',
+  'hide-mark': 'inline',
+  // 版式类块级：永不跳过（一个字符都不替换）
+  heading: 'block-layout',
+  blockquote: 'block-layout',
+  list: 'block-layout',
+  table: 'block-layout',
+  'thematic-break': 'block-layout',
+  'html-block': 'block-layout',
+  // 整块替换类块级：光标压住就跳过（否则改不了那一块的内容）
+  'code-fence': 'block-replace',
+  'graph-fence': 'block-replace',
+};
+
+/**
+ * 是不是块级（两种都算）。用于"要不要归一化到整行"。
+ */
+export function isBlockScope(scope: DecorationScope): boolean {
+  return scope !== 'inline';
+}
+
+/**
+ * 节点名 → 装饰种类。**只列"要装饰的"**，不在表里的节点一律不管。
+ *
+ * ## 为什么是"白名单"而不是"黑名单"
+ *
+ * 语法树里有几十种节点（`Document` / `Paragraph` / `Escape` / `Entity` /
+ * `LinkTitle` / `CodeInfo` …）。黑名单（"除了这些都要装饰"）会在上游加一个新
+ * 节点类型时**静默多出一个装饰** —— 而那个装饰长什么样、会不会把内容藏起来，
+ * 没人知道。白名单的失败方向是相反的：新构造不装饰（它照旧显示成源码），
+ * 那是**诚实的降级**。
+ *
+ * ## 映射的口径
+ *
+ * * **多个节点名映到同一个种类**是刻意的：`ATXHeading1` … `ATXHeading6` 与
+ *   `SetextHeading1` / `SetextHeading2` 都是"标题"，应用层不需要为六档 + 两档
+ *   写八个 widget。真需要区分档位时，**用区间去问语法树**（或另开一个种类），
+ *   不要在这里加八行 —— 那会让"标题"这个概念有两个来源。
+ * * `BulletList` / `OrderedList` / `ListItem` 都映到 `list`：它们**区间重叠**
+ *   （实测三者都是 `[90,105)`），于是合并规则（见 `plan.ts`）会把它们收成
+ *   **一条**覆盖整个列表的装饰，而不是三层嵌套的重复装饰。
+ * * `Task` 外壳**不在表里** —— 它不产生装饰。要渲染的是它里面的 `TaskMarker`
+ *   （`[ ]` / `[x]`），那个映射到 `task` 并且是**行内**的（理由见 `DecorationKind`）。
+ * * `TableDelimiter` 在实测里出现两种形态：表头/数据行里的单个 `|`，
+ *   以及**整条分隔行** `| --- | --- |`（一个节点，实测 `[65,78)`）。
+ *   ⚠️ 它**不在表里** —— 见下面"刻意不藏"那一节。
+ * * 六个 `*Mark` 节点都映到 `hide-mark`：它们是"语法标记"，渲染时被 widget 替掉。
+ *   合并规则不会把它们粘起来（它们之间隔着正文）。
+ *
+ * ## ⚠️ 两类标记**刻意不藏** —— 这是真实缺口，不是遗漏
+ *
+ * 上面那六个标记藏掉之后都有**别的东西接替**它：`#` 由标题样式接替、`>` 由引用的
+ * 左边框接替、`**` 由加粗接替、围栏的 ``` 由代码块 widget 接替、`[` `]` `(` `)`
+ * 由链接的样式接替。下面这两类**没有**：
+ *
+ * | 不藏的标记 | 藏掉会怎样 |
+ * |---|---|
+ * | `ListMark`（`-` / `1.`） | 无序列表的圆点消失 ⇒ 那行看起来就是普通文字；有序列表的 `1.` 是**内容**（编号本身就是信息、起始值也由它定）⇒ **内容丢失** |
+ * | `TableDelimiter`（`\|`） | `\| a \| b \|` 变成 ` a  b `（列没有分隔）；而整条分隔行 `\| --- \| --- \|` 是**一个节点** ⇒ 那一行**整行变空** ⇒ 表格读不出来 |
+ *
+ * 接替它们需要一个 widget（渲染成 `•` / 编号 / 表格边框），而那分别是 T9b、T9c 的活。
+ * 在那之前这两类标记照旧显示成源码 —— 这是诚实的降级，比"圆点不见了""编号丢了"
+ * "表格塌了"都好。要补时给 `list` / `table` 加 widget 形态，**而不是在这里加回一行**。
+ *
+ * ## 刻意**不在**表里的（写清楚，免得下次有人以为是漏了）
+ *
+ * * `Paragraph` / `Document` —— 它们就是"什么都没有"，不需要装饰。
+ * * **`ListMark`** / **`TableDelimiter`** —— 见上一节（它们是"有意留着"，不是"漏了"）。
+ * * `Escape`（`\*`）/ `Entity`（`&amp;`）—— 渲染它们不是"藏起来"而是"换一种写法"
+ *   （`\*` → `*`）。本批的装饰计划只有 `{from,to,kind}`，表达不了"替换成什么"，
+ *   硬塞一个 `hide-mark` 会把字符**弄丢**。留给后续批（要加一个带载荷的种类）。
+ * * `CodeInfo` / `CodeText` / `URL` / `LinkTitle` / `TableHeader` / `TableRow` /
+ *   `TableCell` —— 它们的内容由**外层**装饰负责呈现，单独再装饰一次是重复。
+ * * **`graph-fence`** —— 这个种类**故意没有**节点名映射。它只可能由
+ *   `PlanInput.classifyFence` 注入产出：围栏是不是图，取决于**信息串的内容**
+ *   （` ```mermaid `），而信息串是 `CodeInfo` 节点的**文本**，不是节点类型。
+ *   让表里多一个键去映射 `FencedCode` 会造出"两个来源说同一件事"。
+ *
+ * ## ⚠️ 公式（`$…$` / `$$…$$`）本批**不支持** —— 这是个真实缺口，不是遗漏
+ *
+ * `@lezer/markdown` 的语法里**没有**数学节点：公式不是 GFM 的一部分，
+ * 也没有内置扩展。所以"行内/块级公式"这件事在编辑态**拿不到语法树的支持**，
+ * 要另外做（自定义 Lezer 扩展，或对源码做一次扫描）。
+ *
+ * 本批（T9a，编辑内核地基）不碰它，原因是它**不属于地基**：它要的是一个新的
+ * 语法来源，而不是装饰架构。**没有假装支持** —— 公式在编辑态照旧显示成源码，
+ * 那是诚实的降级。要补时在 `docs/04` §2.3 那条下面接着做。
+ */
+export const DECORATION_KINDS: Readonly<Record<string, DecorationKind>> = {
+  // 块级
+  ATXHeading1: 'heading',
+  ATXHeading2: 'heading',
+  ATXHeading3: 'heading',
+  ATXHeading4: 'heading',
+  ATXHeading5: 'heading',
+  ATXHeading6: 'heading',
+  SetextHeading1: 'heading',
+  SetextHeading2: 'heading',
+  Blockquote: 'blockquote',
+  BulletList: 'list',
+  OrderedList: 'list',
+  ListItem: 'list',
+  FencedCode: 'code-fence',
+  CodeBlock: 'code-fence',
+  Table: 'table',
+  HorizontalRule: 'thematic-break',
+  HTMLBlock: 'html-block',
+  // 行内
+  StrongEmphasis: 'strong',
+  Emphasis: 'emphasis',
+  Strikethrough: 'strikethrough',
+  InlineCode: 'inline-code',
+  Link: 'link',
+  Image: 'image',
+  TaskMarker: 'task',
+  // 语法标记（要被 widget 替掉的那些字符）
+  HeaderMark: 'hide-mark',
+  QuoteMark: 'hide-mark',
+  EmphasisMark: 'hide-mark',
+  StrikethroughMark: 'hide-mark',
+  CodeMark: 'hide-mark',
+  LinkMark: 'hide-mark',
+  // ⚠️ 这里**没有** `ListMark` 与 `TableDelimiter` —— 见上面"刻意不藏"那一节。
+};
+
+/**
+ * 查表。**查不到返回 `null`**（不是"兜底成 text"）。
+ *
+ * 返回 `null` 的语义很具体：这个节点不产生装饰，它的**源码照旧显示**。
+ * 兜底成某个种类会让"上游加了个新节点"变成"多出一块不知道是什么的装饰"。
+ */
+export function decorationKindFor(nodeName: string): DecorationKind | null {
+  return DECORATION_KINDS[nodeName] ?? null;
+}
+
+/**
+ * 取作用域。表是穷尽的，所以这里**不可能**返回 `undefined` —— 但入参是
+ * `DecorationKind`，也就是说调用方必须已经查过表。这样"给一个不在表里的
+ * 种类"这件事在类型层就不可能发生。
+ */
+export function decorationScopeOf(kind: DecorationKind): DecorationScope {
+  return DECORATION_SCOPES[kind];
+}
+
+/**
+ * `FencedCode` 的**信息串**（` ```mermaid ` 里的 `mermaid`）。
+ *
+ * 做法是找它的 `CodeInfo` 子节点再切源码 —— 而不是自己扫源码找 ``` 之后的词。
+ * 理由是**围栏的边界只有语法树说了算**：缩进三格以内的围栏、`~~~` 写的围栏、
+ * 出现在列表项里的围栏，自己扫都要重写一遍这些规则（而且一定会漏）。
+ *
+ * ⚠️ 缩进代码块（`CodeBlock`）**没有**信息串，返回 `null`。
+ */
+export function fenceInfoOf(source: string, node: SyntaxNode): string | null {
+  const info = node.children.find((child) => child.name === 'CodeInfo');
+  if (info === undefined) {
+    return null;
+  }
+  return source.slice(info.from, info.to);
+}
+
+/**
+ * 区间是否落在任何一个可见范围内。
+ *
+ * ⚠️ 判据是**相交**，不是**被包含** —— 这条容易写反，而写反的症状很具体：
+ * 视口顶部那半行（节点从视口上方开始、到视口里结束）**不装饰**，
+ * 于是滚动时顶部的行会"半截是渲染过的、半截是源码"。它不报错。
+ *
+ * 另一头也不该是"被包含"的反面：一个**包含**整个视口的大节点（一篇文档里
+ * 那个跨了几屏的代码围栏）必须装饰 —— 相交判据同样覆盖它。
+ */
+export function isVisible(range: SourceRange, visibleRanges: readonly SourceRange[]): boolean {
+  return visibleRanges.some(
+    (visible) => range.from < visible.to && range.to > visible.from,
+  );
+}

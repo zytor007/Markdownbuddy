@@ -1656,3 +1656,149 @@ body {
   background: var(--mb-color-danger-bg);
   color: var(--mb-color-danger);
 }
+
+/* ── 编辑态（T9a：实时预览装饰） ───────────────────────────────────────
+ *
+ * 类名由 `apps/desktop/src/editor/mapping.ts` 的 `CLASSES` 表定死，两侧由
+ * `editor/mapping.test.ts` 与 `styles/app.test.ts` 交叉检查 —— 与代码块 / 表格 /
+ * 图块那几条跨文件契约同一个立场：**一侧改名，样式会整体静默失效**
+ * （那块照样能编辑，只是没有样式，而"没有样式"看起来像"样式没写完"）。
+ *
+ * 作用域一律挂在 `.cm-editor` 之下。`.cm-editor` 是 CodeMirror 自己的根类
+ * （挂在 `EditorView.dom` 上，是它的公开契约），挂它之下可以保证这些规则
+ * **不漏到阅读态** —— 阅读态的 `h1` / `blockquote` 由上面那几段管，
+ * 两边的类名不同（`.app-prose h1` vs `.cm-md-heading`），不会互相误伤。
+ *
+ * 四种形态各自落到哪个 CM 装饰上，见 `livePreview.ts` 的 `decorationsFor`：
+ *
+ *   line    → `.cm-line` 上的类（版式类块级：标题 / 引用 / 列表 / 表格 / 分隔线 / HTML 块）
+ *   mark    → 行内 `<span>` 上的类（加粗 / 斜体 / 删除线 / 行内代码 / 链接 / 图片）
+ *   hide    → 没有类（`hide-mark` 只把标记藏掉）
+ *   widget  → 没有类（DOM 由 `WidgetPort` 造，样式属于那个端口）
+ *
+ * ## ⚠️ 两条硬约束
+ *
+ * 1. **版式类块级永不跳过**（`kinds.ts` 的 `DecorationScope`），所以这里的字号 /
+ *    底色在光标进出时**不会**闪 —— 那正是 `block-layout` 这个分类存在的理由。
+ * 2. **`.cm-line` 上不许写 `padding` / `text-indent` / `border-*`。** CM 用
+ *    `content.querySelector('.cm-line')` 取**第一行**的 `paddingLeft` / `paddingRight`
+ *    / `textIndent` 来算选区矩形的横向基准（实测 6.43.12 的 `rectanglesForRange`）。
+ *    给某一类行单独加内边距或左边框，会让**所有**行的选区矩形横向偏移那一段 ——
+ *    而它不报错，只是选区的边缘与文字差一两个像素。要视觉提示就用 `background`
+ *    与文字属性（颜色 / 字号 / 字重 / 字体族），它们不参与那个基准。
+ */
+
+/* 标题：六档字号，与阅读态的 h1…h6 同一套令牌 —— 编辑态与阅读态的字号分叉
+   会让"切到编辑态"看起来像换了份文档。档位来自 `data-md-level`（挂在行元素上）。 */
+.cm-editor .cm-md-heading {
+  font-weight: var(--mb-weight-heading);
+  line-height: var(--mb-leading-heading);
+}
+
+.cm-editor .cm-md-heading[data-md-level='1'] {
+  font-size: calc(var(--mb-text-h1) * var(--app-doc-scale));
+}
+
+.cm-editor .cm-md-heading[data-md-level='2'] {
+  font-size: calc(var(--mb-text-h2) * var(--app-doc-scale));
+}
+
+.cm-editor .cm-md-heading[data-md-level='3'] {
+  font-size: calc(var(--mb-text-h3) * var(--app-doc-scale));
+}
+
+.cm-editor .cm-md-heading[data-md-level='4'] {
+  font-size: calc(var(--mb-text-h4) * var(--app-doc-scale));
+}
+
+.cm-editor .cm-md-heading[data-md-level='5'] {
+  font-size: calc(var(--mb-text-h5) * var(--app-doc-scale));
+}
+
+.cm-editor .cm-md-heading[data-md-level='6'] {
+  font-size: calc(var(--mb-text-h6) * var(--app-doc-scale));
+  color: var(--mb-color-fg-muted);
+}
+
+/* 引用：`>` 被藏掉了（`QuoteMark` 归 `hide-mark`），接替它的是**底色 + 弱化色**。
+   这里不用左边框 —— 见上面那条硬约束（`.cm-line` 上不许写 `border-*`）。
+   多行引用的每一行各挂一份，行与行之间没有间距，视觉上连成一片。 */
+.cm-editor .cm-md-blockquote {
+  background: var(--mb-color-bg-subtle);
+  color: var(--mb-color-fg-muted);
+}
+
+/* 表格：竖线刻意**不藏**（见 `kinds.ts` 的"刻意不藏"），所以这里要做的是让
+   源码表格**能对齐** —— 等宽字体之下 `| a | b |` 的列才看得出是一列。
+   接替 `|` 需要一个表格 widget，那是 T9c 的活。 */
+.cm-editor .cm-md-table {
+  font-family: var(--mb-font-mono);
+  font-size: 0.92em;
+}
+
+/* 分隔线：`***` / `---` 按源码显示（`HorizontalRule` 不是标记节点，没有藏它），
+   给一个弱化色，让它读起来像"结构"而不是"正文"。 */
+.cm-editor .cm-md-thematic-break {
+  color: var(--mb-color-fg-subtle);
+}
+
+/* HTML 块：**如实降级**成源码 —— 要渲染它就得把白名单之后的 HTML 注入 DOM，
+   而全仓只有一条 `innerHTML` 边界（`math/paint.ts`），那不属于编辑内核地基。
+   所以这里的样式是"提示它是结构"，不是"它看起来像 HTML 渲染结果"。
+   （两条规则分开写，不共用选择器：`app.test.ts` 按选择器逐个取声明块。） */
+.cm-editor .cm-md-html-block {
+  color: var(--mb-color-fg-subtle);
+  font-family: var(--mb-font-mono);
+  font-size: 0.92em;
+}
+
+/* ── 行内 ──────────────────────────────────────────────────────────────
+ *
+ * ⚠️ 行内一律走 `mark`（加类），不走 `replace` + widget。理由见 `mapping.ts`：
+ * `replace` 会把**内层**装饰吞掉（内层落在被替换区间里），于是 `**a *b* c**`
+ * 里的 `*b*` 会显示成字面量。加类不会有这个问题，两层都活着。
+ */
+
+.cm-editor .cm-md-strong {
+  font-weight: var(--mb-weight-strong);
+}
+
+.cm-editor .cm-md-emphasis {
+  font-style: italic;
+}
+
+.cm-editor .cm-md-strikethrough {
+  text-decoration: line-through;
+}
+
+.cm-editor .cm-md-inline-code {
+  padding: 0.12em 0.36em;
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-color-code-bg);
+  font-family: var(--mb-font-mono);
+  font-size: 0.92em;
+}
+
+.cm-editor .cm-md-link {
+  color: var(--mb-color-link);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+/* 图片：**如实降级**成带样式的源码（`![alt](path)`）——
+   显示图片要解析相对路径（`md-fs` 的 base dir 那套），不属于编辑内核地基。
+   所以这里的样式是"提示它是图片"，不是"它看起来像图片"。 */
+.cm-editor .cm-md-image {
+  color: var(--mb-color-fg-subtle);
+  font-family: var(--mb-font-mono);
+  font-size: 0.92em;
+}
+
+/* ⚠️ 这里**没有** `.cm-md-list` 的规则 —— `list` 是本批唯一一个"有类但没有视觉
+ * 差异"的种类，理由：列表标记（`-` / `1.`）刻意不藏（见 `kinds.ts`），
+ * 所以缩进与标记都已由源码给出；而"列表的样子"要靠一个 widget（T9b）才算渲染。
+ * 这一条缺口由 `editor/mapping.ts` 的 `CLASSES_WITHOUT_STYLE` 显式记着，
+ * 并由 `styles/app.test.ts` 机器检查 —— 免得它看起来像"忘了写"。
+ */
+

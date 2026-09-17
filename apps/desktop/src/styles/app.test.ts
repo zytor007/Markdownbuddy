@@ -75,6 +75,8 @@ import {
 } from '@markdownbuddy/md-render';
 
 import { SKELETON_ATTR } from '../reading/virtual.ts';
+import { CLASSES, CLASSES_WITHOUT_STYLE, RENDER_MODES } from '../editor/mapping.ts';
+import { DECORATION_SCOPES, type DecorationKind } from '@markdownbuddy/md-editor';
 
 /**
  * 读 `app.css` 的原文，并**去掉注释**。
@@ -428,4 +430,120 @@ test('舞台不许有 padding（它的矩形就是坐标原点）', () => {
     null,
     '舞台的内边距会让坐标原点与产物原点差一截',
   );
+});
+
+// ---------------------------------------------------------------------------
+// 编辑态（T9a：实时预览装饰）
+// ---------------------------------------------------------------------------
+
+const EDITOR_SCOPE = '.cm-editor';
+
+/** 全部装饰种类。取自 `DECORATION_SCOPES` —— 它才是"种类有哪些"的真源。 */
+const KINDS = Object.keys(DECORATION_SCOPES) as DecorationKind[];
+
+/** 选择器：编辑态作用域下某个种类的类。 */
+function editorSelector(kind: DecorationKind): string {
+  return `${EDITOR_SCOPE} .${String(CLASSES[kind])}`;
+}
+
+test('编辑态的每个类都在 app.css 里有规则，或者被显式记进"本批无视觉差异"', () => {
+  const css = readAppCss();
+
+  // ⚠️ 这条用例守的是**两种"没有规则"分不开**这件事：
+  // 漏了 ⇒ 那一处的样式永远不生效（看起来像"样式没写完"）；
+  // 有意 ⇒ 本批确实不该有视觉差异，缺口记在 `docs/04` §2.3。
+  // 不写出来时两种情况在代码里长得一模一样。
+  const missing: string[] = [];
+  for (const kind of KINDS) {
+    const className = CLASSES[kind];
+    if (className === null) {
+      continue;
+    }
+    if (CLASSES_WITHOUT_STYLE.includes(kind)) {
+      // 反向：记进名单的种类**不许**偷偷有规则 —— 那会让名单变成谎话。
+      assert.equal(
+        css.includes(`.${className}`),
+        false,
+        `${kind} 记在 CLASSES_WITHOUT_STYLE 里，但 app.css 有 .${className} 的规则`,
+      );
+      continue;
+    }
+    if (!css.includes(`.${className}`)) {
+      missing.push(`${kind} → .${className}`);
+    }
+  }
+  assert.deepEqual(missing, [], `这些类在 app.css 里没有任何规则：${missing.join(', ')}`);
+});
+
+test('编辑态的类名与 `mapping.ts` 的表一一对上（改名不许静默失效）', () => {
+  const css = readAppCss();
+  // 与代码块 / 表格 / 图块那三条同一个立场：类名是跨文件契约，
+  // 一侧改名，样式整体失效而**没有报错** —— 那块照样能编辑，只是没有样式。
+  const styled = KINDS.filter(
+    (kind) => CLASSES[kind] !== null && !CLASSES_WITHOUT_STYLE.includes(kind),
+  );
+  assert.ok(styled.length >= 10, `该有样式的种类太少了（实得 ${styled.length} 个）`);
+  for (const kind of styled) {
+    assert.ok(css.includes(editorSelector(kind)), `app.css 里没有 ${editorSelector(kind)}`);
+  }
+});
+
+test('⚠️ `line` 形态的类上不许写 padding / text-indent / border（会让选区矩形整体偏移）', () => {
+  const css = readAppCss();
+
+  // CM 用 `content.querySelector('.cm-line')` 取**第一行**的 `paddingLeft` /
+  // `paddingRight` / `textIndent` 来算选区矩形的横向基准（实测 6.43.12 的
+  // `rectanglesForRange`）。给某一类行单独加内边距或左边框，会让**所有**行的
+  // 选区矩形横向偏移那一段 —— 不报错，只是选区边缘与文字差一两个像素。
+  //
+  // ⚠️ 约束**只对 `line` 形态成立**：那几种的类挂在 `.cm-line` 上。
+  // `mark` 形态的类挂在行内 `<span>` 上（`.cm-md-inline-code` 的 padding 是正常的，
+  // 它只影响那一段文字的盒子，不参与 `.cm-line` 的基准）。
+  const lineKinds = KINDS.filter(
+    (kind) =>
+      RENDER_MODES[kind] === 'line' &&
+      CLASSES[kind] !== null &&
+      // 名单里的种类本来就没有规则，`ruleBody` 找不到它 —— 跳掉。
+      // 它们的"没有规则"由上面那条用例正向守着。
+      !CLASSES_WITHOUT_STYLE.includes(kind),
+  );
+  assert.ok(lineKinds.length >= 5, `line 形态里该有规则的种类太少了（实得 ${lineKinds.length} 个）`);
+
+  const banned = [
+    'padding',
+    'padding-left',
+    'padding-right',
+    'padding-inline',
+    'padding-inline-start',
+    'padding-inline-end',
+    'text-indent',
+    'border',
+    'border-left',
+    'border-right',
+    'border-inline',
+    'border-inline-start',
+    'border-inline-end',
+  ];
+  const offenders: string[] = [];
+  for (const kind of lineKinds) {
+    const body = ruleBody(css, editorSelector(kind));
+    for (const name of banned) {
+      if (declared(body, name) !== null) {
+        offenders.push(`${editorSelector(kind)} { ${name} }`);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `这些规则会挪动选区基准：${offenders.join(' | ')}`);
+});
+
+test('标题六档都有字号规则（少一档就是"那一档没变大"）', () => {
+  const css = readAppCss();
+  // 档位来自 `mapping.ts` 写在行元素上的 `data-md-level`。
+  for (const level of ['1', '2', '3', '4', '5', '6']) {
+    const selector = `${EDITOR_SCOPE} .cm-md-heading[data-md-level='${level}']`;
+    assert.ok(css.includes(`${selector} {`), `缺少第 ${level} 档标题的规则`);
+    assert.notEqual(declared(ruleBody(css, selector), 'font-size'), null, `第 ${level} 档没有字号`);
+  }
+  // 档位属性的名字是 `mapping.ts` 写的，改名之后六档标题会全长一样。
+  assert.ok(css.includes('[data-md-level='), 'app.css 里没有任何规则选中 data-md-level');
 });

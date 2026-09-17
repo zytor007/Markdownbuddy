@@ -1,0 +1,234 @@
+/**
+ * 装饰种类 → **渲染形态**与 **DOM 属性**。纯数据，**零 CodeMirror 类型**。
+ *
+ * ## 为什么这张表要独立于 `livePreview.ts`
+ *
+ * 因为"某个种类渲染成什么"是个**决策**，而决策可以裸 Node 断言；
+ * `Decoration.line(...)` / `Decoration.mark(...)` 那些调用是**机制**，要真 DOM。
+ * 把决策抽出来，T9a 就有一条"16 个种类每个都有归宿"的机器判据 ——
+ * 漏一个的症状是"那一种构造在编辑态**什么都不发生**"（照旧显示源码），不报错。
+ *
+ * ## 四种形态
+ *
+ * | 形态 | CM 装饰 | 用在哪 |
+ * |---|---|---|
+ * | `line` | `Decoration.line({ class, attributes })` | **版式类块级**：一个字符都不替换，只给每行挂类 |
+ * | `mark` | `Decoration.mark({ class })` | 行内：加类，文字还是源码里的文字 |
+ * | `hide` | `Decoration.replace({})` | `hide-mark`：把 `**` / `#` / `|` 这些标记藏掉 |
+ * | `widget` | `Decoration.replace({ widget })` | 换成 DOM：复选框、代码块（块级时带 `block: true`） |
+ *
+ * ## 为什么"行内"不都用 `mark`
+ *
+ * `**粗体**` 加个类就够了（`hide-mark` 负责把 `**` 藏掉），而且**能嵌套** ——
+ * `**a *b* c**` 的两层标记都活着。换成 `replace` + widget 的话，外层那个
+ * `replace` 会把内层装饰**吞掉**（内层落在被替换区间里），于是 `*b*` 显示成字面量。
+ * 这就是"行内走 mark"的**唯一**理由，也是"块级才敢用 replace"的分界线。
+ *
+ * ## ⚠️ 两处**如实降级**（不假装支持）
+ *
+ * * `image` —— 要显示图片得解析相对路径（`md-fs` 的 base dir 那套），
+ *   不属于编辑内核地基。所以它是 `mark`：显示成**带样式的源码**。
+ * * `html-block` —— 要注入白名单后的 HTML，那要动 DOM 边界（见 `md-editor`
+ *   `kinds.ts` 里 `html-block` 那段）。所以它是 `line`：源码 + 样式。
+ *
+ * 两处都在 `docs/04` §2.3 记着，没当成完成。
+ */
+
+import {
+  lineEndAt,
+  lineStartAt,
+  walkSyntax,
+  type DecorationKind,
+  type SyntaxNode,
+} from '@markdownbuddy/md-editor';
+
+/** 四种渲染形态。**取值同时是"用哪个 CM 装饰"的键。** */
+export type RenderMode = 'line' | 'mark' | 'hide' | 'widget';
+
+/**
+ * 穷尽表：16 个种类一个不漏。漏一个 `tsc` 就红。
+ */
+export const RENDER_MODES: Readonly<Record<DecorationKind, RenderMode>> = {
+  // ── 行内：加类，文字保持源码原样 ──
+  strong: 'mark',
+  emphasis: 'mark',
+  strikethrough: 'mark',
+  'inline-code': 'mark',
+  link: 'mark',
+  image: 'mark', // 如实降级，见文件头注
+  // ── 行内：藏掉标记（无 widget） ──
+  'hide-mark': 'hide',
+  // ── 行内：换成 DOM（一个类表达不了） ──
+  task: 'widget',
+  // ── 版式类块级：每行挂一个类 ──
+  heading: 'line',
+  blockquote: 'line',
+  list: 'line',
+  table: 'line',
+  'thematic-break': 'line',
+  'html-block': 'line', // 如实降级，见文件头注
+  // ── 整块替换类块级：整块换成 DOM ──
+  'code-fence': 'widget',
+  'graph-fence': 'widget',
+};
+
+/**
+ * 穷尽表：每个种类的 CSS 类。`null` 表示"这个形态不用类"（`hide` 与 `widget`）。
+ *
+ * ⚠️ 与 `RENDER_MODES` **同一张表的两半**，所以有一条不变量守它们一致
+ * （`livePreview.test.ts` 的 `渲染形态与 CSS 类必须一一对上`）——
+ * 两张表各写一份的话，"某一种忘了加类"会让那一行悄悄失去样式，而**不报错**。
+ */
+export const CLASSES: Readonly<Record<DecorationKind, string | null>> = {
+  strong: 'cm-md-strong',
+  emphasis: 'cm-md-emphasis',
+  strikethrough: 'cm-md-strikethrough',
+  'inline-code': 'cm-md-inline-code',
+  link: 'cm-md-link',
+  image: 'cm-md-image',
+  'hide-mark': null,
+  task: null,
+  heading: 'cm-md-heading',
+  blockquote: 'cm-md-blockquote',
+  list: 'cm-md-list',
+  table: 'cm-md-table',
+  'thematic-break': 'cm-md-thematic-break',
+  'html-block': 'cm-md-html-block',
+  'code-fence': null,
+  'graph-fence': null,
+};
+
+/** 取渲染形态。表是穷尽的，所以这里不可能返回 `undefined`。 */
+export function renderModeOf(kind: DecorationKind): RenderMode {
+  return RENDER_MODES[kind];
+}
+
+/** 取 CSS 类。`null` 表示这个形态不用类。 */
+export function classOf(kind: DecorationKind): string | null {
+  return CLASSES[kind];
+}
+
+/**
+ * **有类、但本批没有任何视觉规则**的种类。
+ *
+ * ## 为什么要有这份名单
+ *
+ * `app.css` 里没有某条 `cm-md-*` 规则，有两种完全不同的原因：
+ *
+ * * **漏了** —— 那一处的样式永远不生效，而症状是"某一行看起来没样式"，
+ *   与"样式本来就该长这样"分不开；
+ * * **有意** —— 本批它确实不该有视觉差异，缺口记在别处（比如 `docs/04` §2.3）。
+ *
+ * 不写出来的话，两种情况在代码里长得一模一样。所以这里显式列一份，
+ * 并由 `styles/app.test.ts` 机器检查：**每个有类的种类，要么在 `app.css` 里
+ * 有规则，要么在这份名单里**。加进来必须是一次有意的编辑。
+ *
+ * ## 今天只有一项
+ *
+ * `list` —— 列表标记（`-` / `1.`）**刻意不藏**（见 `md-editor` 的 `kinds.ts`），
+ * 所以缩进与标记都已由源码给出；而"列表的样子"（圆点 / 编号）要靠一个 widget
+ * 才算渲染，那是 T9b 的活。到那时 `list` 会从这个名单里移出去。
+ */
+export const CLASSES_WITHOUT_STYLE: readonly DecorationKind[] = ['list'];
+
+/**
+ * 标题档位表。`ATXHeading1`…`ATXHeading6` 与 `SetextHeading1` / `2` 都在。
+ */
+const HEADING_LEVELS: Readonly<Record<string, number>> = {
+  ATXHeading1: 1,
+  ATXHeading2: 2,
+  ATXHeading3: 3,
+  ATXHeading4: 4,
+  ATXHeading5: 5,
+  ATXHeading6: 6,
+  SetextHeading1: 1,
+  SetextHeading2: 2,
+};
+
+/**
+ * 问语法树："`pos` 所在**那一行**上是第几档标题？" 不是标题返回 `null`。
+ *
+ * ## 为什么标题档位要"回头问语法树"，而不是往装饰计划里加一个字段
+ *
+ * 装饰计划是 `{from, to, kind}` —— **刻意不带载荷**（`md-editor` 的 `plan.ts` 头注：
+ * 没有地方放文本，装饰就永远改不了文档）。而"标题是第几档"不是**区间**，
+ * 是那个区间上**节点类型的细节**。硬塞进去等于给计划开一个"任意载荷"的口子，
+ * 而那个口子一旦开了，下一个人就会往里塞文本。
+ *
+ * `md-editor` 的 `kinds.ts` 对这件事的写法是："真需要区分档位时，**用区间去问语法树**
+ * （或另开一个种类）"。这里就是那个"问"。
+ *
+ * ## ⚠️ 为什么判据是"同一行"，不是"节点包含 pos"
+ *
+ * 因为块级装饰已经**归一化到整行**（`plan.ts` 第 ② 步）—— 于是传进来的 `pos`
+ * 是**行首**，而标题节点的 `from` 不一定在行首：
+ *
+ * | 源码 | 标题节点 | 行首 | "节点包含 pos" 会怎样 |
+ * |---|---|---|---|
+ * | `# hi` | `ATXHeading1[0,4)` | `0` | 命中 |
+ * | `> # hi` | `ATXHeading1[2,6)` | `0` | **`node.from > pos` ⇒ 整棵被剪掉 ⇒ 拿不到档位** |
+ *
+ * 也就是说"包含"口径下，**引用里的标题、列表项里的标题**全都静默降级成统一字号。
+ * 症状只是"这几行的标题看起来小了一号"，不报错 —— 所以这里改用行口径：
+ * **节点起点落在 `pos` 那一行上就算**（`node.from ∈ [行首, 行尾]`）。
+ *
+ * 行口径同时天然排除了相邻行：`# a\n# b` 里第一行的查找会剪掉第二个标题
+ * （`from = 4 > 行尾 = 3`），第二行会剪掉第一个（`to = 3 <= 行首 = 4`）。
+ */
+export function headingLevelAt(
+  root: SyntaxNode,
+  source: string,
+  pos: number,
+): number | null {
+  const lineStart = lineStartAt(source, pos);
+  const lineEnd = lineEndAt(source, lineStart);
+  let level: number | null = null;
+  walkSyntax(root, (node) => {
+    if (node.to <= lineStart || node.from > lineEnd) {
+      return false; // 整棵不在这一行上
+    }
+    const found = HEADING_LEVELS[node.name];
+    if (found !== undefined) {
+      level = found;
+      return false;
+    }
+    return undefined;
+  });
+  return level;
+}
+
+/**
+ * 一条 `line` 形态的装饰要挂的 DOM 属性。
+ *
+ * `class` 一定在；`data-md-level` 只有标题有（CSS 靠它区分六档 ——
+ * 只给一个 `cm-md-heading` 的话六档标题会长得一模一样）。
+ */
+export interface LineAttributes {
+  readonly class: string;
+  /** 额外属性。**值必须是字符串** —— CM 的属性表只收 `string`。 */
+  readonly attributes: Readonly<Record<string, string>>;
+}
+
+export function lineAttributesFor(
+  kind: DecorationKind,
+  root: SyntaxNode,
+  source: string,
+  pos: number,
+): LineAttributes {
+  const className = classOf(kind);
+  if (className === null) {
+    // 走到这里说明 `RENDER_MODES` 与 `CLASSES` 分叉了 —— 那是**编程错误**，
+    // 不是运行时状况。宁可在这里炸，也别悄悄挂一个空类。
+    throw new Error(`${kind} 是 line 形态却没有类 —— 两张表分叉了`);
+  }
+  if (kind !== 'heading') {
+    return { class: className, attributes: {} };
+  }
+  const level = headingLevelAt(root, source, pos);
+  if (level === null) {
+    // 语法树里找不到对应标题：**照常挂类，只是不带档位**（降级成统一字号），
+    // 而不是抛。理由是它可能真的发生（增量解析中途的树），而抛会让编辑器崩。
+    return { class: className, attributes: {} };
+  }
+  return { class: className, attributes: { 'data-md-level': String(level) } };
+}
