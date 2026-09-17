@@ -1,0 +1,115 @@
+MarkdownBuddy
+Copyright 2026 The MarkdownBuddy Authors
+
+This product is licensed under MIT OR Apache-2.0 — see LICENSE, LICENSE-MIT,
+LICENSE-APACHE.
+
+================================================================================
+ 第三方声明 / Third-party notices
+================================================================================
+
+本文件只收录**有实际义务**的第三方组件。其余宽松许可（MIT / ISC / BSD /
+Apache-2.0 / MPL-2.0 …）的依赖清单与逐条判定见：
+
+  * `tools/check-js-licenses.mjs`   —— JS 侧（`pnpm licenses:js`）
+  * `deny.toml`                     —— Rust 侧（`cargo deny check`）
+
+收录规则（两条都是硬要求，不是"顺手记一下"）：
+
+  1. **上游自带 `NOTICE` 文件的**必须原文照录 —— Apache-2.0 §4(d)："If the Work
+     includes a NOTICE text file as part of its distribution, then any Derivative
+     Works that You distribute must include a readable copy of the attribution
+     notices contained within such NOTICE file"。MIT 那一份则是"保留版权声明"
+     的直接要求。
+  2. **带 copyleft 条款的**（EPL / MPL 之类）必须写明来源与义务边界，并随包附
+     许可全文。
+
+这份清单**不是靠人记的**：`pnpm notice:check`（`tools/check-notice-obligations.mjs`）
+会扫依赖树，找出所有带 `NOTICE` 文件的包，缺一个就红。新增依赖时不必记得改这里 ——
+门禁会提醒。
+
+--------------------------------------------------------------------------------
+ Apache ECharts — echarts@6.1.0 — Apache-2.0
+ https://github.com/apache/echarts
+--------------------------------------------------------------------------------
+
+Apache ECharts
+Copyright 2017-2026 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (https://www.apache.org/).
+
+--------------------------------------------------------------------------------
+ es-toolkit — es-toolkit@1.52.0 — MIT
+ https://github.com/toss/es-toolkit
+--------------------------------------------------------------------------------
+
+es-toolkit
+
+Parts of the test suite and compatibility layer in es-toolkit/compat are
+derived from Lodash (https://github.com/lodash/lodash).
+
+Lodash copyright notice and MIT permission notice:
+
+Copyright OpenJS Foundation and other contributors <https://openjsf.org/>
+
+Based on Underscore.js, copyright Jeremy Ashkenas,
+DocumentCloud and Investigative Reporters & Editors <http://underscorejs.org/>
+
+This software consists of voluntary contributions made by many
+individuals. For exact contribution history, see the revision history
+available at https://github.com/lodash/lodash
+
+The following license applies to all parts of this software except as
+documented below:
+
+====
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+================================================================================
+ 弱 copyleft 组件 / Copyleft-style components
+================================================================================
+
+--------------------------------------------------------------------------------
+ elkjs — elkjs@0.9.3 — EPL-2.0
+ https://github.com/kieler/elkjs
+--------------------------------------------------------------------------------
+
+elkjs 是 `mermaid@12.0.0` 的**直接 `dependencies`**（用于 `flowchart-elk` 图型的
+ELK 布局）。本项目**原样使用、不修改它的任何源文件**，因此 EPL-2.0 的**文件级**
+copyleft 不传染本项目的代码。
+
+按 EPL-2.0 §3.1，随包分发须附本协议的副本：见 `LICENSES/EPL-2.0.txt`。
+
+放行这条依赖的完整理由（"为什么修不了"与"什么情况下回来复查"）记在
+`tools/check-js-licenses.mjs` 的 `EXEMPTIONS` 里，`pnpm licenses:js` 每次都会
+把它打出来 —— 一份只在出事时才被翻出来的豁免清单等于一份没人复核的清单。
+
+================================================================================
+ 已规划、尚未进入依赖树 / Planned, not yet in the tree
+================================================================================
+
+  * **Typst 编译器**（Apache-2.0）—— 随包分发时必须携带其 `NOTICE`
+    （`docs/02-实施方案.md` 的许可证表与 T11 的交接提示词都点名了）。
+    ⚠️ 它的 `NOTICE` 与本文件是**两份**（上游自带的那份必须原文照录），
+    构建期校验见 T11。
+  * **MathJax**（Apache-2.0）—— 上游**不带** `NOTICE` 文件，因此只需保留
+    许可声明，不触发 §4(d)。

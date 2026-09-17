@@ -36,6 +36,7 @@ import {
   GRAPH_STATE_ATTR,
   GRAPH_STATE_DEGRADED,
   GRAPH_STATE_RENDERED,
+  type GraphRenderInput,
   type GraphRenderOutcome,
   type GraphRenderSource,
   type GraphSvgParser,
@@ -45,6 +46,7 @@ import {
 } from './paint.ts';
 import { readGraphBlock } from './plan.ts';
 import { GRAPH_VIEWER_ACTION_ATTR } from './viewer.ts';
+import { GRAPH_FALLBACK_VIEWPORT } from './viewport.ts';
 
 const SOURCE = 'graph TD\n  A[开始] --> B{判断}\n  B -->|是| C[结束]\n';
 const GOOD_SVG = '<svg viewBox="0 0 10 10"><g class="node"/></svg>';
@@ -70,17 +72,24 @@ function graphNode(language: string = ENGINE, body: string = SOURCE): ElementNod
   ]);
 }
 
-/** 造一个渲染来源：按顺序吐出准备好的结果（用光了就一直给最后一条）。 */
+/**
+ * 造一个渲染来源：按顺序吐出准备好的结果（用光了就一直给最后一条）。
+ *
+ * ⚠️ 记的是**整份入参**（含 `engine` 与 `viewport`），不是只记 `id` / `source`：
+ * T8d 把这两项加进契约之后，它们是"分发层能不能按引擎挑适配器"与
+ * "引擎画的画布是不是量到的那一个"的唯一观测点 —— 不记下来，
+ * 那两条契约就没有任何用例在守（改了也不会红）。
+ */
 function sourceOf(...outcomes: readonly GraphRenderOutcome[]): {
-  readonly calls: { id: string; source: string }[];
-  readonly render: (input: { readonly id: string; readonly source: string }) => Promise<GraphRenderOutcome>;
+  readonly calls: GraphRenderInput[];
+  readonly render: (input: GraphRenderInput) => Promise<GraphRenderOutcome>;
 } {
-  const calls: { id: string; source: string }[] = [];
+  const calls: GraphRenderInput[] = [];
   let index = 0;
   return {
     calls,
     render(input) {
-      calls.push({ id: input.id, source: input.source });
+      calls.push(input);
       const outcome = outcomes[Math.min(index, outcomes.length - 1)];
       index += 1;
       if (outcome === undefined) {
@@ -98,7 +107,13 @@ function ok(svg: string = GOOD_SVG): GraphRenderOutcome {
 
 /** 一个失败的渲染结果。 */
 function fail(
-  reason: 'empty-output' | 'engine-missing' | 'engine-threw' | 'error-marker' | 'not-svg',
+  reason:
+    | 'bad-config'
+    | 'empty-output'
+    | 'engine-missing'
+    | 'engine-threw'
+    | 'error-marker'
+    | 'not-svg',
   detail = '夹具造的失败',
 ): GraphRenderOutcome {
   return { ok: false, failure: { engine: ENGINE, reason, detail } };
@@ -194,6 +209,102 @@ test('成功：引擎拿到的 id 带前缀、源码是块里的源码', async (
   assert.equal(source.calls.length, 1, '引擎被调了不止一次');
   assert.equal(source.calls[0]?.id, `${GRAPH_ID_PREFIX}b7`, 'id 没带前缀或没取块 id');
   assert.equal(source.calls[0]?.source, SOURCE, '传给引擎的不是块里的源码');
+});
+
+// ---------------------------------------------------------------------------
+// T8d 新增的两项入参：engine 与 viewport
+//
+// 这两条各自对应一种静默故障：
+//
+// * `engine` 丢了 ⇒ ```` ```echarts ```` 被喂给 mermaid，而 mermaid 会把 JSON 当图源码、
+//   抛一句语法错、降级成源码块 —— 看起来像"图表引擎坏了"，其实是分发没做；
+// * `viewport` 与缓存键**不是同一份测量** ⇒ 键按 800 存、图按 801 画，
+//   缓存永远命不中（像性能问题），或者更糟：命中时拿到一张按别的宽度画的图，
+//   而界面上看不出异常（SVG 会安静地缩放）。
+// ---------------------------------------------------------------------------
+
+test('【T8d】传给引擎的 `engine` 是**块自己的**引擎（不是写死的 mermaid）', async () => {
+  const rig = harness([ok()], { engine: 'echarts' });
+  await rig.add('b0', RECT);
+
+  assert.equal(rig.calls.length, 1);
+  // 夹具自检：这一块真的不是 mermaid —— 否则"写死 mermaid"也会通过。
+  assert.equal(readGraphBlock(graphNode('echarts'))?.engine, 'echarts');
+  assert.equal(
+    rig.calls[0]?.engine,
+    'echarts',
+    '分发层拿不到真正的引擎 —— ```echarts 会被喂给 mermaid，而降级成源码块看起来像引擎坏了',
+  );
+});
+
+test('【T8d】传给引擎的 `viewport` 是**量到的**尺寸（取整后）', async () => {
+  const rig = harness([ok()]);
+  await rig.add('b0', { width: 800.4, height: 360.6 });
+
+  assert.deepEqual(rig.calls[0]?.viewport, { width: 800, height: 361 });
+});
+
+test('【T8d】量歪了（矩形是 0）⇒ 引擎按**兜底**尺寸画，键也按兜底尺寸存', async () => {
+  const cache = createGraphResultCache(8);
+  const rig = harness([ok()], { cache, theme: () => 'light' });
+  await rig.add('b0', { width: 0, height: 0 });
+
+  // 引擎照常被调（§4.5：绝不空白），画布用文档化的兜底尺寸。
+  assert.equal(rig.calls.length, 1, '量不到尺寸就干脆不画了 —— 那会留下一块空白');
+  assert.deepEqual(rig.calls[0]?.viewport, GRAPH_FALLBACK_VIEWPORT);
+  assert.equal(cache.size, 1, '这一次没进缓存 —— 键算不出来时不缓存是 T8c 的行为，T8d 之后它不该再发生');
+
+  // ⚠️ 这一条才是"键与画布吃同一份数"的**判别性**断言：
+  // 第二块的矩形**正好等于兜底尺寸**。若第一块是用原始矩形（0×0）算的键，
+  // 第二块就会 miss（引擎被调第二次）；用 `viewport` 算则命中。
+  await rig.add('b1', GRAPH_FALLBACK_VIEWPORT);
+  assert.equal(rig.calls.length, 1, '键里存的是 0×0 而不是兜底尺寸 —— 缓存键与画布分叉了');
+  assert.equal(cache.hits, 1);
+});
+
+test('【T8d】缓存键的版本维是**按块自己的引擎**取的', async () => {
+  // 两个引擎共用一个"版本维"就是"升级 echarts 之后用户看到的还是旧图"的成因：
+  // 键里的版本维没变，缓存照命中。所以先钉住"问的是谁的版本"。
+  const rig = harness([ok(), ok()], { engine: 'echarts', versions: { echarts: '6.1.0' } });
+  await rig.add('b0', RECT);
+
+  assert.deepEqual(rig.versionCalls, ['echarts'], '问的不是块自己的引擎 —— 版本维会串');
+});
+
+test('【T8d】版本不知道的引擎**不缓存**，知道的照常缓存（两个引擎各管各的）', async () => {
+  const cache = createGraphResultCache(8);
+  // echarts 的版本**还不知道**（模块还没加载完），mermaid 的知道。
+  const rig = harness([ok(), ok(), ok()], {
+    cache,
+    theme: () => 'light',
+    versions: { mermaid: '12.0.0' },
+  });
+
+  // echarts 两块：都不缓存（键缺一维）⇒ 引擎被调两次。
+  await rig.add('e0', RECT, 'echarts');
+  await rig.add('e1', RECT, 'echarts');
+  assert.equal(rig.calls.length, 2, '版本不知道时不该缓存 —— 用一个猜的版本填键等于版本维恒为常数');
+
+  // mermaid 两块：版本知道 ⇒ 第二块命中。
+  const before = rig.calls.length;
+  await rig.add('m0', RECT, 'mermaid');
+  await rig.add('m1', RECT, 'mermaid');
+  assert.equal(rig.calls.length, before + 1, 'mermaid 的版本知道却没缓存 —— 键算错了');
+  assert.equal(cache.hits, 1);
+});
+
+test('【T8d】亚像素差异**不**导致重渲染（键与画布取整口径一致）', async () => {
+  const cache = createGraphResultCache(8);
+  const rig = harness([ok()], { cache, theme: () => 'light' });
+  // 两组数**取整后相同**（都落到 800×361）—— 这是这条用例的前提，写错了它守不住东西。
+  await rig.add('b0', { width: 800.4, height: 360.6 });
+  await rig.add('b1', { width: 800.2, height: 360.9 });
+
+  // 若缓存键与 `viewport` 的取整口径不一致，第二次会算出一个不同的键
+  // ⇒ 引擎被调第二次（这一条就会红）。
+  assert.equal(rig.calls.length, 1, '亚像素抖动让缓存失效了 —— 键与画布的取整口径分叉了');
+  assert.equal(cache.hits, 1);
+  assert.deepEqual(rig.calls[0]?.viewport, { width: 800, height: 361 });
 });
 
 // ---------------------------------------------------------------------------
@@ -354,12 +465,33 @@ function harness(
     /** 适配器上挂不挂版本号（不挂 = 不该走缓存）。 */
     readonly withVersion?: boolean;
     readonly source?: string;
+    /** 围栏上写哪个引擎标识（默认 `mermaid`）。用来验"块自己的引擎被原样交出去"。 */
+    readonly engine?: string;
+    /** 按引擎给的版本表（默认只给夹具引擎一个值）。`undefined` = 那个引擎的版本还不知道。 */
+    readonly versions?: Record<string, string | undefined>;
   } = {},
 ) {
   const fake = createFakeDom();
   const base = sourceOf(...outcomes);
+  /**
+   * 版本表：**按引擎**给版本（T8d 之后 `version` 是个函数，理由见
+   * `GraphRenderSource.version` 的注）。默认两个引擎都给同一个值 ——
+   * "每个引擎各是各的"那件事由专门的用例守（用 `versions` 选项覆盖）。
+   */
+  const versions: Record<string, string | undefined> = options.versions ?? {
+    [ENGINE]: '12.0.0',
+  };
+  /** 每次问版本时传进来的引擎名 —— "问的是谁的版本"只有记下来才看得见。 */
+  const versionCalls: string[] = [];
   const render: GraphRenderSource =
-    options.withVersion === false ? base.render : Object.assign(base.render, { version: '12.0.0' });
+    options.withVersion === false
+      ? base.render
+      : Object.assign(base.render, {
+          version: (engine: string): string | undefined => {
+            versionCalls.push(engine);
+            return versions[engine];
+          },
+        });
 
   const mount = createGraphMounter({
     render,
@@ -377,6 +509,7 @@ function harness(
   return {
     fake,
     calls: base.calls,
+    versionCalls,
     /** 已挂上的块（换标签**之后**的元素）。 */
     mounted: [] as FakeElement[],
     heightChanges: () => heightChanges,
@@ -385,9 +518,19 @@ function harness(
       assert.ok(found !== undefined, `第 ${String(index)} 块还没挂上`);
       return found;
     },
-    /** 挂一块，返回换标签之后那个元素。 */
-    async add(id: string, rect: { readonly width: number; readonly height: number }): Promise<FakeElement> {
-      const node = graphNode(ENGINE, options.source ?? SOURCE);
+    /**
+     * 挂一块，返回换标签之后那个元素。
+     *
+     * @param engine 覆盖这一块的围栏标识（默认用夹具那一档）。逐个块给，
+     *   是为了在同一篇"文档"里同时出现两个引擎 —— 多引擎的行为（版本维、
+     *   分发）只有那样才测得出来。
+     */
+    async add(
+      id: string,
+      rect: { readonly width: number; readonly height: number },
+      engine: string = options.engine ?? ENGINE,
+    ): Promise<FakeElement> {
+      const node = graphNode(engine, options.source ?? SOURCE);
       const [pre] = mountAll([node], fake.document);
       assert.ok(pre !== undefined && pre.kind === 'element', '夹具没造出元素');
       const element = pre as unknown as FakeElement;

@@ -30,6 +30,7 @@ import {
 } from '@markdownbuddy/md-render';
 
 import { mediaQueryMatches } from './media.ts';
+import { graphViewerActions } from './graphExport.ts';
 import { parseSvg } from './svg.ts';
 
 /**
@@ -75,6 +76,10 @@ export function appGraphViewer(doc: Document): GraphViewer {
   const created = createGraphViewer(doc.body, {
     parseSvg,
     labels: VIEWER_LABELS,
+    // 工具条上那三项要宿主能力的动作（全屏 / 导出 / 复制源码）。传空对象 =
+    // 三个都用真实现（`graphExport.ts`）。"这台机器有没有剪贴板"由那份实现
+    // 自己判（`CLIPBOARD` 是 `undefined` 时连按钮都不建）。
+    actions: graphViewerActions({}),
     prefersReducedMotion: () => mediaQueryMatches('(prefers-reduced-motion: reduce)'),
   });
   viewers.set(doc, created);

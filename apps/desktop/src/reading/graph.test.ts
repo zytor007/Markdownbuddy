@@ -15,6 +15,7 @@
  * | `parseSvg`（第八条边界） | 解析失败被当成渲染结果挂上去：一块空白，而 `data-graph-state` 写着 `rendered` |
  * | `GRAPH_RUNTIME` / `GRAPH` | 换主题后还是旧配色（缓存键缺一维）；换字号时全篇的图重渲染一遍 |
  * | `resolveGraphTheme` | "跟随系统"的用户拿到反的主题，而属性、令牌、媒体查询三处各自都"对" |
+ * | 【T8d】按引擎分发 + 版本维 | ```echarts 被喂给 mermaid（降级成源码块，看起来像"图表引擎坏了"）；版本维恒为常数 ⇒ 升级引擎后还是旧图 |
  */
 
 import assert from 'node:assert/strict';
@@ -261,6 +262,7 @@ test('`GRAPH.translate` 对每一条降级原因都有非空文案', () => {
   // 图没出来 —— §4.5 明令禁止的形态。`Record<GraphNoteKey, string>` 挡住了漏键，
   // 挡不住空串。
   const keys = [
+    'graph.note.badConfig',
     'graph.note.emptyOutput',
     'graph.note.engineMissing',
     'graph.note.engineThrew',
@@ -272,6 +274,132 @@ test('`GRAPH.translate` 对每一条降级原因都有非空文案', () => {
     const text = GRAPH.translate({ key, params: {} });
     assert.ok(text.length > 0, `${key} 没有文案`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// 【T8d】按引擎分发 + 版本维
+// ---------------------------------------------------------------------------
+
+/**
+ * 一条渲染请求（分发层的入参形状，见 `GraphRenderInput`）。
+ *
+ * ⚠️ 尺寸是**刻意挑的不整齐的数**（613×271），不是 400×300 那种。
+ * 理由：下面那条真引擎用例断言"产物的 `viewBox` 与请求的画布一致"，
+ * 而 400×300 恰好是 ECharts 的**默认画布**（`ssr: true` 且不给宽高时就是它）、
+ * 也像一个顺手写死的常量 —— 于是"分发层把尺寸丢了"与"尺寸传对了"在那个值上
+ * **分不出来**。挑一个没人会写死的数，`viewBox="0 0 613 271"` 就只可能来自这里。
+ */
+function request(
+  engine: 'chartjs' | 'echarts' | 'mermaid',
+  source: string,
+): { id: string; engine: typeof engine; source: string; viewport: { width: number; height: number } } {
+  return { id: 'mb-graph-b0', engine, source, viewport: { width: 613, height: 271 } };
+}
+
+test('【T8d】没有适配器的引擎 → `engine-missing` 降级，不是抛', async () => {
+  // `chartjs` 是 `GRAPH_ENGINES` 里**本批没实现**的那一个（`docs/04` §2.3：
+  // Chart.js 只能出 canvas、产不出 SVG，用户已定"只做 ECharts"）。
+  //
+  // 它同时是最省的一条判据：**不需要加载任何引擎**就能走到分发层的兜底分支。
+  // 而它守的坏法是"遇到没实现的引擎就抛" —— 那会让一块图把整篇文档的渲染炸掉，
+  // 而 §4.5 的口径是"错误态一律降级成源码块 + 一行小字，绝不显示报错框或空白"。
+  const outcome = await GRAPH.render(request('chartjs', '{"series":[]}'));
+
+  const failure = outcome.ok ? undefined : outcome.failure;
+  assert.notEqual(failure, undefined, 'chartjs 不该渲染成功 —— 本批没有它的适配器');
+  assert.equal(failure?.reason, 'engine-missing');
+  assert.equal(failure?.engine, 'chartjs', '失败记录里的引擎不是块自己的那个');
+  assert.match(failure?.detail ?? '', /还没有实现/, 'detail 没说清为什么没有');
+});
+
+test('【T8d】`GRAPH.render.version` 在引擎加载**之前**交回 `undefined`', () => {
+  // 这一条守的是 T8c 留下的一处**静默故障**：`GraphRenderSource.version` 从字符串
+  // 改成函数时，`GRAPH` 上**忘了挂**。后果不是报错，是 `render.version === undefined`
+  // ⇒ mounter 里 `cacheKey` 恒为 `null` ⇒ **应用里缓存从来没生效过**
+  // （每块图每次进视口都重画，看起来只是"滚动有点卡"）。
+  const version = GRAPH.render.version;
+  assert.equal(
+    typeof version,
+    'function',
+    '没挂 `version` ⇒ 缓存键缺一维 ⇒ 应用里缓存从不生效（T8c 就是这么静默了一整批）',
+  );
+
+  // 用 `chartjs` 而不是"某个还没加载的引擎"：它**永远**不会被加载（没有适配器），
+  // 所以这条断言与用例执行顺序无关。
+  assert.equal(version?.('chartjs'), undefined, 'chartjs 永远没有版本号 —— 有值就说明表被写脏了');
+});
+
+test('【T8d】真引擎分发：```echarts 交给 ECharts、```mermaid 交给 mermaid', async () => {
+  // ## 这条守的坏法是 T8d 新引入的：**```echarts 被喂给 mermaid**
+  //
+  // mermaid 会把 JSON 当成图源码、抛一句语法错、降级成源码块 —— 看起来像
+  // "图表引擎坏了"，其实是分发没做。而**每一道门禁都是绿的**：降级路径本身是好的。
+  //
+  // 判别性来自"两个引擎对同一份入参的结果不同"：JSON 喂给 mermaid 一定失败，
+  // 交给 ECharts 的 SSR 通路一定出真 SVG。
+  //
+  // ## 为什么两个引擎合成一条用例
+  //
+  // 真加载它们要付真代价（实测：mermaid ≈ 3.4s、echarts ≈ 1.8s，模块级缓存只在本
+  // 文件内生效）。拆成两条不会多测到任何东西，只会让 `pnpm test` 多花几秒 ——
+  // 所以这里分成两段，每段的断言都带自己的消息。
+  //
+  // ⚠️ 这份配置必须**真能画出来**：ECharts 对 `bar` 系列会拿默认的 `xAxisIndex: 0`
+  // 去查轴，缺 `xAxis` 就抛 `xAxis "0" not found`（实测）—— 那会走 `engine-threw`，
+  // 于是这条用例会因为**夹具写错**而红，看起来却像"分发没做"。
+  const source = JSON.stringify({
+    xAxis: { type: 'category', data: ['Mon', 'Tue', 'Wed'] },
+    yAxis: { type: 'value' },
+    series: [{ type: 'bar', data: [120, 200, 150] }],
+  });
+  const outcome = await GRAPH.render(request('echarts', source));
+
+  assert.equal(outcome.ok, true, '```echarts 没渲染成功 —— 多半是被喂给了 mermaid（JSON 不是图源码）');
+  if (outcome.ok) {
+    assert.equal(outcome.engine, 'echarts', '产物自报的引擎不是块自己的那个');
+    assert.match(outcome.svg, /^<svg/, 'ECharts 的 SSR 通路应当产出 SVG');
+    // 画布尺寸走的是请求里那个 `viewport`（`graph/viewport.ts` 的取整口径）。
+    // 613×271 是**故意挑的不整齐的数**（见 `request` 的注）：它既不是 ECharts 的
+    // 默认画布 300×150，也不是任何人会顺手写死的常量 —— 所以这个断言真的在验
+    // "尺寸是从请求里传下来的"。
+    assert.match(
+      outcome.svg,
+      /viewBox="0 0 613 271"/,
+      '产物的 viewBox 与请求的画布不一致 —— 引擎拿到的不是分发层量到的那份尺寸',
+    );
+
+    // 版本维填的是**真**版本号（T8c 时写死 `unknown`，等于这一维恒为常数）。
+    const version = GRAPH.render.version?.('echarts');
+    assert.equal(outcome.engineVersion, version, '适配器挂的版本号与版本表里的分叉了');
+    assert.match(version ?? '', /^\d+\.\d+\.\d+$/, `echarts 的版本号看着不对：${String(version)}`);
+    assert.notEqual(version, 'unknown', '版本维恒为常数 ⇒ 升级 echarts 之后用户看到的还是旧图');
+  }
+
+  // ── 第二段：mermaid ─────────────────────────────────────────────────────
+  //
+  // ⚠️ 裸 Node 里**没有 DOM**，所以 `mermaid.render()` 一定抛
+  // （实测 `document is not defined`）⇒ 结果是 `engine-threw` 的降级。
+  //
+  // 那条降级**证明不了**"分发对了"（mermaid 失败与"没分发"看起来一样），
+  // 能证明的是"**不是** `engine-missing`"—— 即分发层认下了这个引擎、真的去加载了它。
+  // 真机上的渲染由 mermaid 适配器自己的用例守着（`graph/mermaid.test.ts`）。
+  const mermaid = await GRAPH.render(request('mermaid', 'graph TD\n  A --> B\n'));
+  const failure = mermaid.ok ? undefined : mermaid.failure;
+  assert.equal(mermaid.ok, false, '裸 Node 里 mermaid 应当失败（没有 DOM）—— 成功反而说明有东西不对');
+  assert.notEqual(
+    failure?.reason,
+    'engine-missing',
+    '```mermaid 被当成"没有实现的引擎"了 —— 分发层的引擎名单分叉了',
+  );
+  assert.equal(failure?.engine, 'mermaid', '失败记录里的引擎不是块自己的那个');
+
+  // mermaid 的版本号只能从它的 `package.json` 读（ESM 入口不暴露版本）。
+  // 这条断言证明那条通路真的走通了 —— 读不到就会是 `undefined` ⇒ 不缓存。
+  assert.match(
+    GRAPH.render.version?.('mermaid') ?? '',
+    /^\d+\.\d+\.\d+$/,
+    'mermaid 的版本号没读到（它的 ESM 入口不暴露版本，得走 package.json）',
+  );
 });
 
 // ---------------------------------------------------------------------------

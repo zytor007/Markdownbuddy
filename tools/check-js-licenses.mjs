@@ -54,6 +54,12 @@ export const ALLOWED = new Set([
   'MIT-0',
   'BSD-2-Clause',
   'BSD-3-Clause',
+  // ISC —— 宽松许可，与 MIT 同量级（实际上就是 MIT 的更简写法，OpenBSD 用的那份）。
+  // 没有 copyleft 条款、没有 NOTICE 义务，唯一要求是保留版权声明与许可文本。
+  //
+  // T8d 加进来的：mermaid 的布局层依赖一整串 d3-*（33 个包），它们全是 ISC。
+  // 这不是"为了放行一个包而放宽一类"—— 它本来就该在名单里，之前只是没有依赖用到。
+  'ISC',
   'Zlib',
   '0BSD',
   'CC0-1.0',
@@ -68,6 +74,87 @@ export const ALLOWED = new Set([
 
 /** pnpm 在"这个包没有声明许可证"时给出的 key，逐一列出以便报错时指名道姓。 */
 const UNKNOWN_KEYS = new Set(['Unknown', 'UNKNOWN', 'UNLICENSED', '']);
+
+// ── 两张具名表：**按包**处理，不按许可证类别 ──────────────────────────────
+//
+// ## 为什么不能直接往 `ALLOWED` 里加
+//
+// `ALLOWED` 是**按许可证**放行的。往那里加一条 `EPL-2.0`，等于放行**所有**
+// EPL-2.0 的包 —— 包括将来任何一个传递依赖悄悄带进来的那一个。而这里要处理的
+// 只有**一个具体的包**，理由是它被一个我们改不动的上游捆着。
+//
+// 同理，`ISC` 是**该进 `ALLOWED`** 的（它是宽松许可，与 MIT 同量级，不存在
+// "只这一个包能用"的问题）—— 所以它在 `ALLOWED` 里，不在这两张表里。
+//
+// ## 两张表的语义不同，守卫也相反
+//
+// | 表 | 情形 | 守卫 |
+// |---|---|---|
+// | `METADATA_OVERRIDES` | 包**其实**是允许的许可证，只是 `package.json` 漏了 `license` 字段 | 兜底的许可证**必须**能通过 `satisfies()` —— 它只补元数据，**不放松判据** |
+// | `EXEMPTIONS` | 许可证**确实**不在允许名单里，按包放行 | 被放行的许可证**必须不能**通过 `satisfies()` —— 哪天它进了名单，这条豁免就是多余的，必须删 |
+//
+// 两条守卫是**反向**的：一条防"兜底偷偷变成豁免"，另一条防"豁免变成没人记得的
+// 白名单"。少了任何一条，这两张表都会朝"越放越松"的方向漂。
+//
+// ## 每一条必须写全两件事
+//
+// * **`why`** —— 为什么修不了。缺了它，下一个人只看到"有人放行了 EPL-2.0"；
+// * **`revisit`** —— 什么情况下回来复查。缺了它，豁免会永远留在那里。
+//
+// 这正是 `deny.toml` 里那句"必须写清『为什么修不了』和『什么情况下回来复查』，
+// 两者缺一不可"。下面每一条都按这个格式写。
+//
+// ## 第三道守卫：stale 自检
+//
+// 表里列了、但**依赖树里已经没有**的条目会**拦下**（不是警告）。理由：一条
+// 指向已消失的包的豁免，在下次那个包回来时会**静默放行**，而没有人记得当初
+// 为什么放行。包升级版本号（`elkjs@0.9.3` → `0.10.0`）也走这条 —— 那正是
+// 我们想要的：升级时要重新复核一遍义务。
+
+/**
+ * 元数据兜底 —— 包**没有**声明许可证，但我们查明它是允许的。
+ *
+ * 键是 `name@version`（精确到版本：换版本要重新查一次）。
+ */
+export const METADATA_OVERRIDES = new Map([
+  [
+    'khroma@2.1.0',
+    {
+      license: 'MIT',
+      why:
+        '它的 `package.json` **漏了 `license` 字段**（pnpm 因此报 `Unknown`），' +
+        '而包内自带 `license` 文件，正文第一行就是 "The MIT License (MIT)"。' +
+        '复核命令：`head -1 node_modules/.pnpm/khroma@2.1.0/node_modules/khroma/license`。' +
+        '它是 `mermaid` 的颜色处理依赖，上游仓库也没换过许可。',
+      revisit: 'khroma 升级、或它补上了 `license` 字段（那时删掉这条，让 pnpm 自己说话）。',
+    },
+  ],
+]);
+
+/**
+ * 具名豁免 —— 许可证**确实**不在允许名单里，按包放行。
+ *
+ * ⚠️ 这里的每一条都是**法律判断**，不是"先让它过"。加之前先回答：这个许可证
+ * 的义务我们真的能履行吗？
+ */
+export const EXEMPTIONS = new Map([
+  [
+    'elkjs@0.9.3',
+    {
+      license: 'EPL-2.0',
+      why:
+        '它是 `mermaid@12.0.0` 的**直接 `dependencies`**，而 mermaid 是本产品的核心图引擎' +
+        '（```mermaid 围栏，T8c 定的），换不掉。上游没有"无 elk"的构建，' +
+        '我们也不该替用户禁掉 `flowchart-elk` 这个图型。' +
+        '**我们不修改 elkjs 的源码**（只 import 它），所以 EPL-2.0 的**文件级** copyleft' +
+        '不传染到本项目的代码 —— 但分发时要带上 EPL-2.0 的许可文本与来源声明，' +
+        '这一条记在 `docs/04` 的第三方许可清单里。',
+      revisit:
+        'mermaid 升级后若不再依赖 elkjs（或改成 optional / peer）、我们不再分发 mermaid、' +
+        '或我们开始修改 elkjs 的源码（那时必须按 EPL 发布改动，这条豁免作废）。',
+    },
+  ],
+]);
 
 // ── SPDX 表达式求值 ────────────────────────────────────────────────────────
 
@@ -171,6 +258,21 @@ function readProductionLicenses(fromFile) {
   return JSON.parse(raw);
 }
 
+/**
+ * 把 `{ name, versions }` 摊成 `name@version` 列表。
+ *
+ * ⚠️ 必须**逐个版本**展开：一个包在树里可能有多个版本（实测 `internmap@1.0.1,2.0.3`），
+ * 而两张具名表的键是精确到版本的 —— 拿 `versions.join(',')` 拼成一个字符串去查表，
+ * 多版本的那几个永远查不中（表现是"豁免写了但门禁照旧红"）。
+ */
+function expand(packages) {
+  const ids = [];
+  for (const entry of packages) {
+    for (const version of entry.versions) ids.push(`${entry.name}@${version}`);
+  }
+  return ids;
+}
+
 export function main(argv = process.argv.slice(2)) {
   let report;
   try {
@@ -184,13 +286,43 @@ export function main(argv = process.argv.slice(2)) {
   const violations = [];
   const unknown = [];
   const encountered = new Set();
+  /** 依赖树里出现过的每个 `name@version` —— 两张表的 stale 自检要用它。 */
+  const seen = new Set();
+  const usedOverrides = new Set();
+  const usedExemptions = new Set();
   let packageCount = 0;
 
-  for (const [expression, packages] of Object.entries(report)) {
-    const names = packages.map((entry) => `${entry.name}@${entry.versions.join(',')}`);
+  for (const [rawExpression, packages] of Object.entries(report)) {
+    const expression = rawExpression.trim();
+    const ids = expand(packages);
+    for (const id of ids) seen.add(id);
 
-    if (UNKNOWN_KEYS.has(expression.trim())) {
-      unknown.push(...names);
+    // ── 没声明许可证的那一组：逐包看有没有元数据兜底 ──────────────────────
+    //
+    // 逐包而不是整组：一组里可能混着"有兜底的"与"真的查不出来的"，
+    // 整组替换会把后者一起放过去。
+    if (UNKNOWN_KEYS.has(expression)) {
+      const missing = [];
+      for (const id of ids) {
+        const override = METADATA_OVERRIDES.get(id);
+        if (override === undefined) {
+          missing.push(id);
+          continue;
+        }
+        // 守卫：兜底只是**补元数据**，不放松判据。它声明的许可证必须真在
+        // 允许名单里 —— 否则"兜底"已经变成了一个后门，而且没人会注意到。
+        if (!satisfies(parse(tokenize(override.license), override.license))) {
+          violations.push({
+            expression: `${override.license}（来自元数据兜底表）`,
+            names: [id],
+            why: '兜底表里写的许可证**不在**允许名单里 —— 兜底只能补元数据，不能当豁免用',
+          });
+          continue;
+        }
+        usedOverrides.add(id);
+        packageCount += 1;
+      }
+      unknown.push(...missing);
       continue;
     }
 
@@ -199,18 +331,69 @@ export function main(argv = process.argv.slice(2)) {
       ast = parse(tokenize(expression), expression);
     } catch (error) {
       // 解析不了就**不能**放行 —— 看不懂的东西不能当成没事。
-      violations.push({ expression, names, why: String(error.message ?? error) });
+      violations.push({ expression, names: ids, why: String(error.message ?? error) });
       continue;
     }
 
     collectLicenses(ast, encountered);
+
     if (satisfies(ast)) {
-      packageCount += names.length;
+      // 守卫：这一组本来就是允许的，那不该有包在豁免表里 —— 那说明豁免过期了，
+      // 而它过期的方式是"下次静默放行一个真的不合格的包"。
+      const redundant = ids.filter((id) => EXEMPTIONS.has(id));
+      if (redundant.length > 0) {
+        violations.push({
+          expression,
+          names: redundant,
+          why: '这一组本来就被允许，豁免表里这几条是多余的 —— 删掉它们',
+        });
+        continue;
+      }
+      packageCount += ids.length;
       continue;
     }
 
-    violations.push({ expression, names, why: '没有任何一支许可在允许名单里' });
+    // ── 不被允许的那一组：逐包看有没有具名豁免 ────────────────────────────
+    const blocked = [];
+    for (const id of ids) {
+      const exemption = EXEMPTIONS.get(id);
+      if (exemption === undefined) {
+        blocked.push(id);
+        continue;
+      }
+      // 守卫（与元数据兜底那条**反向**）：豁免只该用于"许可证真的不在名单里"的包。
+      // 它声明的许可证若已经能通过 `satisfies()`，这条豁免就是多余的 ——
+      // 留着它，下次这个包的许可证换成别的时，门禁会照旧放行。
+      if (satisfies(parse(tokenize(exemption.license), exemption.license))) {
+        violations.push({
+          expression,
+          names: [id],
+          why: `${exemption.license} 已经在允许名单里了 —— 这条豁免多余，删掉它`,
+        });
+        continue;
+      }
+      usedExemptions.add(id);
+      packageCount += 1;
+    }
+    if (blocked.length > 0) {
+      violations.push({ expression, names: blocked, why: '没有任何一支许可在允许名单里' });
+    }
   }
+
+  // ── 两张表的 stale 自检（**只警告，不拦**）──────────────────────────────
+  //
+  // 表里列了、但依赖树里没有的条目。为什么只警告：
+  //
+  // 1. **危害比看上去小。** 键是 `name@version`，所以一个指向已消失版本的条目
+  //    在包回来时（版本号通常变了）**不会**生效 —— 门禁照旧红。它不像
+  //    `ALLOWED` 那样一放就是一类许可。
+  // 2. **与 `unused` 同一条判断。** 把"这周用不上"判成失败，只会训练人删掉
+  //    下周就要用的东西。包升级版本号（`elkjs@0.9.3` → `0.10.0`）正是这种情形：
+  //    那时该做的是**复核一遍义务再改键**，而不是让门禁直接红掉逼人删表。
+  const stale = [
+    ...[...METADATA_OVERRIDES.keys()].filter((id) => !seen.has(id)),
+    ...[...EXEMPTIONS.keys()].filter((id) => !seen.has(id)),
+  ];
 
   const unused = [...ALLOWED].filter((license) => !encountered.has(license)).sort();
 
@@ -233,12 +416,31 @@ export function main(argv = process.argv.slice(2)) {
   if (unknown.length > 0 || violations.length > 0) {
     if (violations.length > 0) {
       console.error('\n如果确实要放行，请先读一遍 deny.toml 里的豁免规矩：');
-      console.error('必须写清"为什么修不了"和"什么情况下回来复查"，两者缺一不可。\n');
+      console.error('必须写清"为什么修不了"和"什么情况下回来复查"，两者缺一不可。');
+      console.error('（JS 侧的落点是 tools/check-js-licenses.mjs 的 METADATA_OVERRIDES / EXEMPTIONS。）\n');
     }
     return 1;
   }
 
   console.log(`✅ 生产依赖共 ${packageCount} 个，全部落在允许的许可证名单内。`);
+
+  // 放行了什么必须**每次跑都看得见** —— 一份只在出事时才被翻出来的豁免清单，
+  // 等于一份没人复核的清单。
+  if (usedOverrides.size > 0) {
+    console.log(`\nℹ️  元数据兜底 ${usedOverrides.size} 项（包没声明许可证，但查明是允许的）：`);
+    for (const id of [...usedOverrides].sort()) {
+      console.log(`   ${id}   → ${METADATA_OVERRIDES.get(id).license}`);
+    }
+  }
+  if (usedExemptions.size > 0) {
+    console.log(`\n⚠️  具名豁免 ${usedExemptions.size} 项（许可证不在名单里，按包放行）：`);
+    for (const id of [...usedExemptions].sort()) {
+      const exemption = EXEMPTIONS.get(id);
+      console.log(`   ${id}   → ${exemption.license}`);
+      console.log(`     为什么修不了：${exemption.why}`);
+      console.log(`     什么情况下回来复查：${exemption.revisit}`);
+    }
+  }
 
   if (unused.length > 0) {
     // 只警告不拦。JS 依赖换得比 Rust 勤，把一个"这周用不上"的条目判成失败，

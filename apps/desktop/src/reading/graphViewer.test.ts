@@ -34,6 +34,7 @@ import {
   GRAPH_ACTION_ACTUAL,
   GRAPH_ACTION_CLOSE,
   GRAPH_ACTION_FIT,
+  GRAPH_ACTION_FULLSCREEN,
   GRAPH_ACTION_ZOOM_IN,
   GRAPH_ACTION_ZOOM_OUT,
   GRAPH_VIEWER_ACTION_ATTR,
@@ -42,6 +43,7 @@ import {
   GRAPH_VIEWER_OPEN,
   GRAPH_VIEWER_REDUCED_MOTION_ATTR,
   GRAPH_VIEWER_STAGE_ATTR,
+  graphExportAction,
 } from '@markdownbuddy/md-render';
 import {
   createFakeDom,
@@ -50,6 +52,7 @@ import {
   type FakeElement,
 } from '@markdownbuddy/md-render/fake-dom';
 
+import { CLIPBOARD } from './clipboard.ts';
 import { GRAPH } from './graph.ts';
 import { appGraphViewer, closeGraphViewer, openGraphViewer } from './graphViewer.ts';
 import {
@@ -96,16 +99,20 @@ function stageSvg(body: FakeElement): FakeElement {
   return found as FakeElement;
 }
 
-/** 按动作名找控制条上的按钮。 */
-function actionOf(body: FakeElement, action: string): FakeElement {
+/** 遮罩里的控制条。 */
+function barOf(body: FakeElement): FakeElement {
   const overlay = overlayOf(body);
   assert.notEqual(overlay, null, '遮罩不在 —— 先 open');
   const bar = (overlay as FakeElement).children.find(
     (child) => child.kind === 'element' && child.attrs[GRAPH_VIEWER_BAR_ATTR] === 'true',
   );
   assert.notEqual(bar, undefined, `遮罩里找不到 ${GRAPH_VIEWER_BAR_ATTR} 的控制条`);
+  return bar as FakeElement;
+}
 
-  const found = (bar as FakeElement).children.find(
+/** 按动作名找控制条上的按钮。 */
+function actionOf(body: FakeElement, action: string): FakeElement {
+  const found = barOf(body).children.find(
     (child) => child.kind === 'element' && child.attrs[GRAPH_VIEWER_ACTION_ATTR] === action,
   );
   assert.notEqual(found, undefined, `控制条里没有动作 "${action}" 的按钮`);
@@ -209,7 +216,7 @@ test('遮罩挂在 `document.body` 上，不是正文容器里', () => {
   );
 });
 
-test('控制条上五个动作都在，文案是应用层给的那一套中文', () => {
+test('控制条上五个**核心**动作都在，文案是应用层给的那一套中文', () => {
   // `md-render` 不产出用户可见的文字（T12 加语言表时不必改它）—— 所以文案必须
   // 由这里注进去。注错的症状是按钮上一个字都没有（或写着别的动作的名字）。
   const fake = createFakeDom();
@@ -222,6 +229,25 @@ test('控制条上五个动作都在，文案是应用层给的那一套中文',
   assert.equal(actionOf(body, GRAPH_ACTION_ACTUAL).attrs['aria-label'], '原始大小');
   assert.equal(actionOf(body, GRAPH_ACTION_ZOOM_IN).attrs['aria-label'], '放大');
   assert.equal(actionOf(body, GRAPH_ACTION_ZOOM_OUT).attrs['aria-label'], '缩小');
+});
+
+test('【T8d】工具条上还多出**注入**的那几项（应用层真的把宿主能力接下去了）', () => {
+  // 这一条守的是接线本身：`appGraphViewer` 忘了传 `actions` 的话，Viewer 打开后
+  // 只是**少了几个按钮** —— 没有报错、没有控制台日志，用户只会觉得"这版还没做"。
+  //
+  // 三项里有几项由 `CLIPBOARD` 决定（`graphExport.ts` 的 `graphViewerActions`），
+  // 而它是模块级常量（import 那一刻读 `globalThis.navigator`）—— 裸 Node 的
+  // `navigator` 没有 `clipboard`，所以这里是**八**个按钮。前置自检先钉住这个前提。
+  const fake = createFakeDom();
+  const body = bodyOf(fake.document);
+  assert.equal(CLIPBOARD, undefined, '前置自检：这个进程里居然有剪贴板 —— 按钮数要改');
+
+  openWith(fake, '流程图');
+
+  assert.equal(actionOf(body, GRAPH_ACTION_FULLSCREEN).attrs['aria-label'], '全屏');
+  assert.equal(actionOf(body, graphExportAction('svg')).attrs['aria-label'], '导出 SVG');
+  assert.equal(actionOf(body, graphExportAction('png')).attrs['aria-label'], '导出 PNG 2x');
+  assert.equal(barOf(body).children.length, 8, '按钮数不对 —— 多了或少了');
 });
 
 test('舞台的无障碍名称是**内容名**，与"放大查看"（按钮文案）是两句话', () => {

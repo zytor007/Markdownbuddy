@@ -1199,7 +1199,7 @@ function mountHeavy(
   return { fake, host, controller, proximity };
 }
 
-/** 挂一篇**手搓的**渲染树（`renderDocument` 产不出 `chart` 那种块）。 */
+/** 挂一篇**手搓的**渲染树（`renderDocument` 产不出 `div[data-block="chart"]` 那种块）。 */
 function mountNodes(
   nodes: readonly RenderNode[],
   options = { buffer: 1, maxLive: 8 },
@@ -1331,12 +1331,53 @@ test('非重块**立刻**就有内容（推迟只针对重块）', () => {
   assert.equal(picture.attrs[SKELETON_ATTR], 'true', '前置自检：图片块是骨架');
 });
 
-test('`isHeavy` 但**没有 mounter** 的块不推迟（`chart` 就是这种）', () => {
-  // 判据是"有没有 mounter" **且** "重不重"，两个都要。只筛 `isHeavy` 会在
-  // `registry.mount()` 上抛"还没有 mounter" —— 一个出现在**合法文档**上的、
-  // 看起来像 bug 的配置错误（`chart` 是"契约先落、生产者后到"的那种块）。
+test('【T8d】不变量：`isHeavy` 的插件**都**有 mounter（否则下一条用例要重写）', () => {
+  // 这一条守的不是代码，是**下一条用例的守护者还在不在**。
+  //
+  // `virtual.ts` 里那两行判据是"先 `resolve(block).mount === undefined` → continue，
+  // 再 `isHeavy` → 骨架"。T8c 时有一条专门用例守着它：`chart` 当时是 `isHeavy`
+  // 却**没有生产者**（"契约先落、生产者后到"），于是"只筛 `isHeavy`"会让一个
+  // **合法文档**上出现"还没有 mounter"这种看起来像 bug 的报错。
+  //
+  // T8d 摘掉了 `chart` 插件（理由见 `blocks.ts` 的注：它在 T8c 之后没有生产者了），
+  // 于是今天**不存在**这种块 —— 那半条判据因此**没有输入**，下一条用例只能守
+  // 剩下的一半。这是诚实的现状，不是"已经守住了"。
+  //
+  // 留着这条不变量是为了：将来谁再加回一个"先落契约、后到生产者"的插件，
+  // 它会变红，提醒他"`virtual.ts` 的判据顺序需要一条自己的用例"——
+  // 而不是悄悄少一层保护。
+  const heavy = BLOCKS.plugins().filter((plugin) => plugin.isHeavy === true);
+  assert.ok(
+    heavy.length >= 1,
+    '前置自检：一个重块插件都没有，这个循环是空操作（等于没测）',
+  );
+
+  for (const plugin of heavy) {
+    assert.notEqual(
+      plugin.mount,
+      undefined,
+      `插件 ${plugin.name} 是 isHeavy 却没有 mounter —— 请给 virtual.ts 的判据顺序补一条用例`,
+    );
+  }
+});
+
+test('【T8d】没有生产者的块型不推迟、不观察（`chart` 摘掉之后走 fallback）', () => {
+  // 判据是"有没有 mounter" **且** "重不重"，两个都要。
+  //
+  // ⚠️ **这条用例的守护者换人了**：T8c 时它拿 `chart` 当例子（那时 `chart` 是
+  // `isHeavy` 却没有生产者），守的是判据的**顺序** —— 只筛 `isHeavy` 会在
+  // `registry.mount()` 上抛"还没有 mounter"，一个出现在**合法文档**上的、
+  // 看起来像 bug 的配置错误。T8d 摘掉 `chart` 之后，`div[data-block="chart"]`
+  // 走的是 `fallback` 插件（既不重也没有 mounter），于是这条用例现在守的是
+  // **未知块型**（fallback 路径）不推迟、不观察、不带骨架标记。
+  //
+  // 那半条判据今天没有输入这件事，由上一条不变量用例守着。
   const chart = element('div', { 'data-block': 'chart' });
-  assert.equal(BLOCKS.isHeavy({ id: 'b0', index: 0, node: chart }), true, '前置自检：chart 是重块');
+  assert.equal(
+    BLOCKS.isHeavy({ id: 'b0', index: 0, node: chart }),
+    false,
+    '前置自检：T8d 之后 chart 走 fallback，不该再是重块（是的话上面那条不变量该红了）',
+  );
   assert.equal(
     BLOCKS.resolve({ id: 'b0', index: 0, node: chart }).mount,
     undefined,
@@ -1346,7 +1387,7 @@ test('`isHeavy` 但**没有 mounter** 的块不推迟（`chart` 就是这种）'
   const { host, controller, proximity } = mountNodes([chart, element('p', {}, [text('正文。')])]);
   controller.sync(0, WHOLE_DOCUMENT);
 
-  assert.deepEqual(proximity.watched, [], '没有 mounter 的重块也被观察了');
+  assert.deepEqual(proximity.watched, [], '没有 mounter 的块也被观察了');
   assert.equal(firstBlockOf(host).attrs[SKELETON_ATTR], undefined, '它不该带骨架标记');
   assert.equal(firstBlockOf(host).tag, 'div');
 });
@@ -1381,8 +1422,9 @@ test('`destroy()` 断开观察器', () => {
 });
 
 test('有 mounter 但**不重**的块不推迟（判据是两个都要）', () => {
-  // 另一半判据的反向断言。上面那条（`chart` 有 `isHeavy` 没 mounter）守的是
-  // "有没有 mounter"，这条守的是"重不重"：
+  // 另一半判据的反向断言。上面两条（`chart` 走 fallback ⇒ 不推迟；不变量 ⇒
+  // 今天不存在"isHeavy 却没 mounter"的插件）守的是"**有没有 mounter**"，
+  // 这条守的是"**重不重**"：
   //
   // 只筛 `mount` 的话，**每个**有 mounter 的块都会推迟 —— 代码块（高亮）与表格
   // （sticky 表头 + 排序）都会先挂一个骨架。症状不是"坏了"，而是"一屏代码要等

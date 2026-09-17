@@ -139,10 +139,19 @@ test('raw-html 与 chart 今天都没有生产者，但契约先落（各配一�
   // 实测：`<div>裸 HTML 块</div>` 解析出来是 `paragraph`。
   assert.deepEqual(kindsFor('<div>裸 HTML 块</div>'), ['paragraph']);
 
-  // 两个"没有生产者"的插件因此只能用手造的块来验。它们不是死代码：
-  // 一个是 render.ts 已有的分支（等 HTML 开关打开），一个是 M2 的图表契约。
+  // 一个"没有生产者"的插件因此只能用手造的块来验。它不是死代码：
+  // 它是 render.ts 已有的分支（等 HTML 开关打开）。
   assert.equal(registry.resolve(blockOf('div', { 'data-raw-html': 'true' })).name, 'raw-html');
-  assert.equal(registry.resolve(blockOf('div', { 'data-block': 'chart' })).name, 'chart');
+
+  // ⚠️ T8d 摘掉了 `chart` 插件（原本认 `div[data-block="chart"]`）。这条断言是它的
+  // **反向断言**：那个形状现在**不该**被任何插件认领 —— 它要落到 `fallback` 上。
+  // 留着它，是为了让"哪天有人把 `chart` 加回来"这件事在测试里显形，
+  // 而不是变成一个悄悄多出来的匹配分支。
+  assert.equal(
+    registry.resolve(blockOf('div', { 'data-block': 'chart' })).name,
+    'fallback',
+    '`div[data-block="chart"]` 又被某个插件认领了 —— T8d 摘掉它是因为没有生产者（见 blocks.ts 的优先级表）',
+  );
 });
 
 test('一篇混合文档里每一块都被正确认领，且顺序与文档一致', () => {
@@ -273,14 +282,27 @@ test('估算里的两条装具尺寸都会真的用上（删任一项都要红�
   assert.ok(DEFAULT_BLOCK_METRICS.codeFoldBarHeight > 0);
 });
 
-test('图表给固定占位高度', () => {
-  // 产出图表的节点要等 M2，但占位高度的契约现在就定下来（§4.2 明确点名）。
-  assert.equal(registry.estimateHeight(blockOf('div', { 'data-block': 'chart' })), METRICS.chartHeight);
+test('T8d 摘掉 `chart` 插件之后，`div[data-block="chart"]` 不再有任何专属待遇', () => {
+  // T1 时它是"契约先落、生产者后到"的占位（§4.2 点名"对图表给一个固定占位高度"）。
+  // T8c 把图块定成 `pre[data-block="code"]` + 引擎名语言，T8d 又定下本批只做 ECharts
+  // （Chart.js 只能出 canvas、与整条 SVG 中心的管线冲突），于是那个生产者不会来。
+  //
+  // §4.2 的固定占位由 `graph` 插件承担 —— 它的 `estimateHeight` 同样是
+  // `metrics.chartHeight`、`isHeavy` 同样是 `true`，见本文件末尾那条用例。
+  const block = blockOf('div', { 'data-block': 'chart' });
+  assert.equal(registry.resolve(block).name, 'fallback', '这个形状又被某个插件认领了');
+  assert.notEqual(
+    registry.estimateHeight(block),
+    METRICS.chartHeight,
+    '还有插件在给这个形状固定占位 —— 那是被摘掉的 `chart` 插件又回来了',
+  );
+  assert.equal(registry.isHeavy(block), false, '还有插件把这个形状标成重组件');
 });
 
-test('图表被标成重组件（视口优先 + 懒加载）', () => {
-  assert.equal(registry.isHeavy(blockOf('div', { 'data-block': 'chart' })), true);
-  // 别的块都不是重组件 —— 全标成重组件等于"视口优先"失去意义。
+test('普通块都不是重组件（全标成重组件等于"视口优先"失去意义）', () => {
+  // 这条原本挂在被摘掉的 `chart` 用例里。摘插件不该把判据一起摘掉：
+  // `isHeavy` 是"要不要走视口优先调度"的开关，全标成 `true` 会让
+  // `virtual.ts` 把每一块都推迟 —— 而"推迟"的收益来自"大部分块不进视口"。
   for (const markdown of ['# 标题', '段落', '- 甲', '> 引用', '```\ncode\n```']) {
     const blocks = splitBlocks(renderDocument(markdown).nodes);
     for (const block of blocks) {
@@ -492,15 +514,27 @@ test('内置插件的优先级分组被钉住（解析顺序不是随便排的�
     );
   }
   // 2) 段落是"最通用"的那一个，必须排在所有具体块之后。
-  for (const specific of ['heading', 'list', 'blockquote', 'hr', 'code', 'table', 'chart', 'math', 'image']) {
+  //    ⚠️ 这份名单是**逐个写死**的（不是从 `registry.plugins()` 推出来的）：
+  //    从表里推的话，"某个具体块被摘掉了"这件事会静默通过。
+  for (const specific of ['heading', 'list', 'blockquote', 'hr', 'code', 'table', 'math', 'image']) {
     assert.ok(
       priorityOf('paragraph') < priorityOf(specific),
       `段落应当排在 ${specific} 之后（更通用的判定优先级更低）`,
     );
   }
-  // 3) 三个"带专属属性的结构块"共用最高档，且判定的属性比标签名更具体。
+  // 3) "带专属属性的结构块"共用最高档，且判定的属性比标签名更具体。
+  //    ⚠️ 名单**逐个写死**：T8d 之前这里还有第四个 `chart`（认
+  //    `div[data-block="chart"]`）—— 它没有生产者，已被摘掉（见 blocks.ts 的优先级表）。
+  //    写成"集合相等"而不是"计数相等"：计数相等会让"摘掉一个又加进来一个"静默通过。
   assert.equal(priorityOf('code'), priorityOf('table'));
-  assert.equal(priorityOf('table'), priorityOf('chart'));
+  assert.deepEqual(
+    ordered
+      .filter((plugin) => plugin.priority === priorityOf('code'))
+      .map((plugin) => plugin.name)
+      .sort(),
+    ['code', 'math', 'table'],
+    '60 档的插件集合变了 —— 多出来的那个多半是没有生产者的（`chart` 被摘掉就是这个原因）',
+  );
   // 3b) 图片块单独一档：它的标签就是 `p`，判据是**内容**（子节点结构），
   //     所以必须比"判标签"那一档低、比通用段落高。并进 50 的话，
   //     "判据强弱"这件事在数字上就看不见了。

@@ -256,3 +256,142 @@ export function parsedSvgDocument(root: unknown): unknown {
     documentElement: root,
   };
 }
+
+// ---------------------------------------------------------------------------
+// 下载（`graphExport.ts` 的 `downloadGraphBlob`）
+// ---------------------------------------------------------------------------
+
+/** 桩造出来的那个 `<a download>`。 */
+export interface DownloadAnchor {
+  /** 下载地址 —— 就是 `createObjectURL` 交回的那个。 */
+  href: string;
+  /** 存成什么文件名。 */
+  download: string;
+  rel: string;
+  /** 只实现 `display` 一项：生产代码写的是 `style.display = 'none'`。 */
+  readonly style: { display: string };
+  /** 被 `click()` 过几次。 */
+  readonly clicks: number;
+  click(): void;
+  remove(): void;
+}
+
+/**
+ * 桩造出来的下载地址的**模块级**序号。
+ *
+ * 见 `stubDownload` 里那句注：它必须跨用例唯一，否则"上一条用例的定时器飘到下一条"
+ * 这种泄漏会被"两边的地址都是 `blob:stub/0`"掩盖掉。
+ */
+let addressSeq = 0;
+
+/** 一次下载留下的全部痕迹。 */
+export interface DownloadStub extends GlobalStub {
+  /** 造出来的锚，按顺序。 */
+  readonly anchors: readonly DownloadAnchor[];
+  /** `createObjectURL` 交回的地址，按顺序。 */
+  readonly created: readonly string[];
+  /** `revokeObjectURL` 收到的地址，按顺序。 */
+  readonly revoked: readonly string[];
+  /** 地址 → 当初传进来的那个 blob。用来断言 MIME。 */
+  blobAt(url: string): Blob | undefined;
+  /** 此刻挂在 `body` 上的锚有几个。 */
+  readonly attached: number;
+}
+
+/**
+ * 给 `document` 与 `URL` 打桩，只为**下载**这一件事。
+ *
+ * ## 为什么不用 `md-render` 的替身 DOM
+ *
+ * 那一份是**完整替身**，而它的 `style` 是**冻上**的（只允许 `height` / `minHeight`
+ * / `transform`，写别的当场抛 —— 见 `FakeStyle`）。`downloadGraphBlob` 要写
+ * `style.display`，也要 `anchor.click()`（替身元素没有这个方法，替身把点击做成
+ * `fake.click(target)`）。为了应用层的一条判据去给渲染核心的替身加两个成员，
+ * 是把代价放错了地方 —— 而这一份桩只有**一个**消费者、三个成员。
+ *
+ * ## 为什么非要测它
+ *
+ * 因为它有一处**会静默错**的时序：`URL.revokeObjectURL` 不能在 `click()` 之后
+ * 立刻调 —— 那一刻浏览器可能还没开始读那个地址，结果是**一个 0 字节的文件**，
+ * 而下载动作本身"成功了"（文件名、进度条、完成提示都正常）。这条判据只有在
+ * 能看见"什么时候收的"时才存在。
+ */
+export function stubDownload(): DownloadStub {
+  const anchors: DownloadAnchor[] = [];
+  const created: string[] = [];
+  const revoked: string[] = [];
+  const blobs = new Map<string, Blob>();
+  const attached = new Set<DownloadAnchor>();
+
+  const url = {
+    createObjectURL(blob: Blob): string {
+      // ⚠️ 地址用**模块级**计数器，不是每次打桩从 0 数。
+      //
+      // 从 0 数的话，两个用例各自的第一个地址都是 `blob:stub/0` —— 于是
+      // "上一条用例排的定时器飘到下一条里、把地址收到了这一条的桩上"这种
+      // 跨用例泄漏**看起来完全正常**（两边都是 `blob:stub/0`）。第一版就是这样，
+      // 它在一条断言上表现为"收了两遍同一个地址"，而原因藏在另一个文件里。
+      const address = `blob:stub/${String(addressSeq)}`;
+      addressSeq += 1;
+      created.push(address);
+      blobs.set(address, blob);
+      return address;
+    },
+    revokeObjectURL(address: string): void {
+      revoked.push(address);
+    },
+  };
+
+  const doc = {
+    createElement(tag: string): DownloadAnchor {
+      if (tag !== 'a') {
+        throw new Error(`下载只该造 <a>，这里造了 <${tag}>`);
+      }
+      let clicks = 0;
+      const anchor: DownloadAnchor = {
+        href: '',
+        download: '',
+        rel: '',
+        style: { display: '' },
+        get clicks(): number {
+          return clicks;
+        },
+        click(): void {
+          clicks += 1;
+        },
+        remove(): void {
+          attached.delete(anchor);
+        },
+      };
+      anchors.push(anchor);
+      return anchor;
+    },
+    body: {
+      append(node: DownloadAnchor): void {
+        attached.add(node);
+      },
+    },
+  };
+
+  const documentStub = stubGlobal('document', doc);
+  const urlStub = stubGlobal('URL', url);
+  let restored = false;
+
+  return {
+    restore(): void {
+      if (restored) {
+        return;
+      }
+      restored = true;
+      urlStub.restore();
+      documentStub.restore();
+    },
+    anchors,
+    created,
+    revoked,
+    blobAt: (address: string): Blob | undefined => blobs.get(address),
+    get attached(): number {
+      return attached.size;
+    },
+  };
+}

@@ -23,12 +23,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createFakeDom, fakeElement, type FakeDom, type FakeElement } from '../fake-dom.ts';
+import { GRAPH_EXPORT_FORMATS, GRAPH_EXPORT_PREFIX, type GraphExportRequest } from './export.ts';
 import { type GraphSvgParser } from './paint.ts';
 import {
   createGraphViewer,
   GRAPH_ACTION_ACTUAL,
   GRAPH_ACTION_CLOSE,
+  GRAPH_ACTION_COPY_SOURCE,
   GRAPH_ACTION_FIT,
+  GRAPH_ACTION_FULLSCREEN,
   GRAPH_ACTION_ZOOM_IN,
   GRAPH_ACTION_ZOOM_OUT,
   GRAPH_VIEWER_ACTION_ATTR,
@@ -38,7 +41,9 @@ import {
   GRAPH_VIEWER_REDUCED_MOTION_ATTR,
   GRAPH_VIEWER_STAGE_ATTR,
   GRAPH_ZOOM_STEP,
+  graphExportAction,
   type GraphViewer,
+  type GraphViewerActions,
   type GraphViewerLabels,
   type GraphViewerOptions,
   type GraphViewerPayload,
@@ -745,4 +750,340 @@ function dispatchShiftTab(fake: FakeDom): { readonly defaultPrevented: boolean }
   };
   (element as FakeElement).dispatchEvent(event);
   return event;
+}
+
+// ---------------------------------------------------------------------------
+// 工具条上那四个**注入才出**的按钮（红线 14）
+//
+// 这一节守的是"宿主没给的能力不该长出按钮"。坏法是静默的：一个点了没反应的按钮
+// 在界面上与"功能坏了"分不开，而"少了一个按钮"没有任何报错。
+//
+// 另一半（"给了能力就得建对按钮、点下去要把对的东西交给宿主"）也在这里 ——
+// 那些判据在应用层验不到：应用层拿到的是 `GraphViewerActions`，而**谁去调它**
+// 是这一层的事。
+// ---------------------------------------------------------------------------
+
+/** 控制条上所有按钮的动作名，**按顺序**。 */
+function actionsOf(root: FakeElement): readonly (string | undefined)[] {
+  const overlay = overlayOf(root);
+  assert.notEqual(overlay, null, '遮罩不在 —— 先 open');
+  const bar = (overlay as FakeElement).children.find(
+    (child) => child.kind === 'element' && child.attrs[GRAPH_VIEWER_BAR_ATTR] === 'true',
+  );
+  assert.notEqual(bar, undefined, `遮罩里找不到 ${GRAPH_VIEWER_BAR_ATTR} 的控制条`);
+  return (bar as FakeElement).children
+    .filter((child): child is FakeElement => child.kind === 'element')
+    .map((child) => child.attrs[GRAPH_VIEWER_ACTION_ATTR]);
+}
+
+/**
+ * 一套"什么能力都有"的动作。
+ *
+ * ⚠️ **刻意不给它 `overrides` 参数**。`exactOptionalPropertyTypes` 之下
+ * "属性缺失"与"属性是 `undefined`"是两种状态：`{ ...full, copySource: undefined }`
+ * 在类型上过不去（而它恰好是"没给剪贴板"那条用例想造的状态）。
+ * 于是每条用例按自己需要写一个**字面量** —— 少一层间接，也就少一处能写错的地方。
+ */
+function fullActions(): GraphViewerActions {
+  return {
+    fullscreen: { label: '全屏', run: () => undefined },
+    export: {
+      formats: GRAPH_EXPORT_FORMATS,
+      labels: { svg: '导出 SVG', png: '导出 PNG 2x' },
+      run: () => undefined,
+    },
+    copySource: { label: '复制源码', run: () => undefined },
+  };
+}
+
+test('不给 `actions` 时控制条上**只有那五个**按钮（注入项一个都不出）', () => {
+  // 反向断言。少了它，"宿主没给能力却建出了按钮"这件事没有任何用例会红 ——
+  // 而那正是红线 14 要挡的东西。
+  const { root, viewer } = mount();
+
+  viewer.open(PAYLOAD);
+
+  assert.deepEqual(actionsOf(root), [
+    GRAPH_ACTION_ZOOM_OUT,
+    GRAPH_ACTION_ACTUAL,
+    GRAPH_ACTION_ZOOM_IN,
+    GRAPH_ACTION_FIT,
+    GRAPH_ACTION_CLOSE,
+  ]);
+});
+
+test('按钮顺序**逐字**按 §4.5：缩放组 → 适应窗口 → 全屏 → 导出 → 复制源码 → 关闭', () => {
+  // 顺序是这张表唯一的判据来源：`buildBar` 遍历 `actions.export.formats` 建按钮，
+  // 所以"导出两个按钮的先后"由 `GRAPH_EXPORT_FORMATS` 决定（§4.5 写的是
+  // 矢量在前），而"导出组排在哪儿"由这里决定。
+  const { root, viewer } = mount({ actions: fullActions() });
+
+  viewer.open(PAYLOAD);
+
+  assert.deepEqual(actionsOf(root), [
+    GRAPH_ACTION_ZOOM_OUT,
+    GRAPH_ACTION_ACTUAL,
+    GRAPH_ACTION_ZOOM_IN,
+    GRAPH_ACTION_FIT,
+    GRAPH_ACTION_FULLSCREEN,
+    graphExportAction('svg'),
+    graphExportAction('png'),
+    GRAPH_ACTION_COPY_SOURCE,
+    GRAPH_ACTION_CLOSE,
+  ]);
+});
+
+test('导出按钮的文案来自注入的 `labels`（渲染核心不产出用户可见的文字）', () => {
+  const { root, viewer } = mount({ actions: fullActions() });
+
+  viewer.open(PAYLOAD);
+
+  assert.equal(actionOf(root, graphExportAction('svg')).textContent, '导出 SVG');
+  assert.equal(actionOf(root, graphExportAction('png')).textContent, '导出 PNG 2x');
+  assert.equal(actionOf(root, GRAPH_ACTION_FULLSCREEN).textContent, '全屏');
+  assert.equal(actionOf(root, GRAPH_ACTION_COPY_SOURCE).textContent, '复制源码');
+});
+
+test('`formats` 只列一种时**只出一个**导出按钮（宿主能力的唯一表达）', () => {
+  // 本机（裸 Node / 没有 canvas）导不出 PNG —— 那件事由注入方**不把 `'png'`
+  // 列进去**表达，而不是 Viewer 去猜"这里有没有 canvas"。这条用例就是那个口径的
+  // 判据：列了才出，没列就不出。
+  const { root, viewer } = mount({
+    actions: {
+      export: {
+        formats: ['svg'],
+        labels: { svg: '导出 SVG', png: '导出 PNG 2x' },
+        run: () => undefined,
+      },
+    },
+  });
+
+  viewer.open(PAYLOAD);
+
+  const bar = actionsOf(root);
+  assert.ok(bar.includes(graphExportAction('svg')), `列了 SVG 却没建按钮：${bar.join(' / ')}`);
+  assert.ok(!bar.includes(graphExportAction('png')), `没列 PNG 却建了按钮：${bar.join(' / ')}`);
+  assert.equal(bar.length, 6, '只有那五个固定按钮 + 一个导出');
+});
+
+test('没给 `copySource` 时不建那个按钮（与"给了但写不出"是两种状态）', () => {
+  const { root, viewer } = mount({
+    actions: {
+      fullscreen: { label: '全屏', run: () => undefined },
+      export: {
+        formats: GRAPH_EXPORT_FORMATS,
+        labels: { svg: '导出 SVG', png: '导出 PNG 2x' },
+        run: () => undefined,
+      },
+    },
+  });
+
+  viewer.open(PAYLOAD);
+
+  const bar = actionsOf(root);
+  assert.ok(!bar.includes(GRAPH_ACTION_COPY_SOURCE), `没给剪贴板却建了复制按钮：${bar.join(' / ')}`);
+  assert.equal(bar.length, 8, '除了复制源码，别的都该在');
+});
+
+test('点全屏：交给宿主的是**遮罩元素本身**（不是舞台、不是 root）', () => {
+  // `run` 收到遮罩而不是"你自己去找"是有理由的（`GraphViewerActions` 的注）：
+  // 宿主自己 `querySelector` 一个属性，就等于"遮罩长什么样"有了第二份口径。
+  // 收到舞台的话，全屏的是那张图 —— 工具条跟着消失，而全屏之后正要用它。
+  const seen: unknown[] = [];
+  const { fake, root, viewer } = mount({
+    actions: {
+      fullscreen: {
+        label: '全屏',
+        run: (overlay) => {
+          seen.push(overlay);
+        },
+      },
+    },
+  });
+  viewer.open(PAYLOAD);
+
+  fakeClick(fake, root, GRAPH_ACTION_FULLSCREEN);
+
+  assert.equal(seen.length, 1, '全屏没被调用');
+  assert.equal(seen[0], overlayOf(root), '交给宿主的不是遮罩');
+  assert.notEqual(seen[0], stageOf(root), '交给宿主的是舞台 —— 全屏之后工具条会消失');
+});
+
+test('点导出：交给宿主的是**按那个格式算好**的一份请求', () => {
+  // "算好"这件事在 `graph/export.ts` 里已有一整套判据（`export.test.ts`）；
+  // 这里只验**接线**：点 SVG 那个按钮走的是 `'svg'`、点 PNG 那个走的是 `'png'`，
+  // 且产物与尺寸是**当前这张图**的。接反的症状是"点导出 SVG 得到一个 PNG"，
+  // 而它不报错 —— 用户只会觉得按钮名字写错了。
+  const seen: GraphExportRequest[] = [];
+  const { fake, root, viewer } = mount({
+    actions: {
+      export: {
+        formats: GRAPH_EXPORT_FORMATS,
+        labels: { svg: '导出 SVG', png: '导出 PNG 2x' },
+        run: (request) => {
+          seen.push(request);
+        },
+      },
+    },
+  });
+  viewer.open(PAYLOAD);
+
+  fakeClick(fake, root, graphExportAction('svg'));
+  fakeClick(fake, root, graphExportAction('png'));
+
+  assert.equal(seen.length, 2, '两个按钮不是各调一次');
+  const [svg, png] = seen as [GraphExportRequest, GraphExportRequest];
+
+  assert.equal(svg.format, 'svg');
+  assert.equal(svg.scale, 1);
+  assert.equal(svg.svg, SVG, '交回的不是这一份产物字符串');
+  assert.deepEqual(svg.raster, CONTENT, 'SVG 的画布应当就是固有尺寸');
+  assert.ok(svg.filename.endsWith('.svg'), `文件名扩展名不对：${svg.filename}`);
+
+  assert.equal(png.format, 'png');
+  assert.equal(png.scale, 2);
+  assert.equal(png.svg, SVG);
+  assert.deepEqual(png.raster, { width: CONTENT.width * 2, height: CONTENT.height * 2 });
+  assert.ok(png.filename.endsWith('.png'), `文件名扩展名不对：${png.filename}`);
+});
+
+test('点导出：产物与时间戳都是**点击那一刻**取的（不是建按钮那一刻）', () => {
+  // 两件事合成一条，因为它们是同一个错的两半：`buildBar` 只在第一次 `open` 时被
+  // 调用，已经开着时 `open` 走 `replaceContent`（控制条一个按钮都不重造）。
+  // 于是"建按钮时闭进回调的输入"在换图之后全是上一张图的：
+  //
+  // * 产物取早了 ⇒ 导出的是**上一张图**（文件名、扩展名、下载过程全对，只有内容错）；
+  // * 时间戳取早了 ⇒ 打开十分钟之后导出的文件名带的是十分钟前的时间。
+  const seen: GraphExportRequest[] = [];
+  const { fake, root, viewer } = mount({
+    actions: {
+      export: {
+        formats: ['svg'],
+        labels: { svg: '导出 SVG', png: '导出 PNG 2x' },
+        run: (request) => {
+          seen.push(request);
+        },
+      },
+    },
+  });
+  viewer.open(PAYLOAD);
+
+  const OTHER = '<svg viewBox="0 0 10 10"><circle r="1" /></svg>';
+  // 换图。控制条不重建 —— 这正是这条用例要用的那个事实。
+  viewer.open({ ...PAYLOAD, svg: OTHER });
+
+  const FIRST_AT = new Date(2026, 8, 16, 13, 5, 7).getTime();
+  const SECOND_AT = new Date(2026, 8, 16, 14, 30, 0).getTime();
+  const clock = stubClock(FIRST_AT);
+  try {
+    fakeClick(fake, root, graphExportAction('svg'));
+    clock.set(SECOND_AT);
+    fakeClick(fake, root, graphExportAction('svg'));
+  } finally {
+    clock.restore();
+  }
+
+  assert.equal(seen.length, 2, '两次点击不是各调一次');
+  assert.deepEqual(
+    seen.map((request) => request.svg),
+    [OTHER, OTHER],
+    '导出的是上一张图 —— 产物是建按钮那一刻闭进回调的',
+  );
+  assert.deepEqual(
+    seen.map((request) => request.filename),
+    [
+      `${GRAPH_EXPORT_PREFIX}20260916-130507.svg`,
+      `${GRAPH_EXPORT_PREFIX}20260916-143000.svg`,
+    ],
+    '两次导出的时间戳是同一个 —— 它取的是建按钮那一刻，不是点击那一刻',
+  );
+});
+
+test('点复制源码：交回的是**原始字符串**，不是舞台上那个节点', () => {
+  // 传节点的话，复制这条路就碰了 DOM，而节点可能已经被换掉（`replaceContent`）
+  // 或还挂在别处。这里用"换了图之后再复制"来验：拿到新字符串说明它读的是
+  // **当前**这一份，而不是建遮罩时闭住的那一份（与上一条同源）。
+  const seen: string[] = [];
+  const { fake, root, viewer } = mount({
+    actions: { copySource: { label: '复制源码', run: (svg) => seen.push(svg) } },
+  });
+  viewer.open(PAYLOAD);
+
+  const OTHER = '<svg viewBox="0 0 10 10"><circle r="1" /></svg>';
+  viewer.open({ ...PAYLOAD, svg: OTHER });
+  fakeClick(fake, root, GRAPH_ACTION_COPY_SOURCE);
+
+  assert.deepEqual(seen, [OTHER], '复制到的不是当前这一份产物字符串');
+});
+
+test('`actions` 只给一项时，另外三项一个按钮都不出（互不牵连）', () => {
+  // 条件展开容易写成"给了 `actions` 就全建"（比如用 `actions?.fullscreen` 建三个
+  // 按钮、各自在回调里判空）—— 那种写法的症状是空按钮。
+  const { root, viewer } = mount({
+    actions: { fullscreen: { label: '全屏', run: () => undefined } },
+  });
+
+  viewer.open(PAYLOAD);
+
+  assert.deepEqual(actionsOf(root), [
+    GRAPH_ACTION_ZOOM_OUT,
+    GRAPH_ACTION_ACTUAL,
+    GRAPH_ACTION_ZOOM_IN,
+    GRAPH_ACTION_FIT,
+    GRAPH_ACTION_FULLSCREEN,
+    GRAPH_ACTION_CLOSE,
+  ]);
+});
+
+/**
+ * 点一下控制条上某个动作的按钮。
+ *
+ * 走 `fake.click`（沿父链冒泡到文档）而不是直接调监听器：真机上的点击就是这样
+ * 到的，而"监听挂在按钮自己身上、点它就能到"这件事也该被验到。
+ */
+function fakeClick(fake: FakeDom, root: FakeElement, action: string): void {
+  fake.click(actionOf(root, action));
+}
+
+/**
+ * 一个**可控的时钟**：把全局 `Date` 换成"无参构造读 `current`"的替身。
+ *
+ * ## 为什么非要有它
+ *
+ * 导出文件名的时间戳只到**秒**（`markdownbuddy-graph-<yyyyMMdd-HHmmss>.svg`），
+ * 而"点两次导出"在同一秒里是常态。所以"时间戳是在点击那一刻取的、还是建按钮那一刻
+ * 取的"这件事，靠"两次点击的文件名不同"验不出来 —— 那个断言会**随机器快慢**时红时绿。
+ *
+ * 换成可控时钟之后，断言变成逐字符的：跳一小时再点第二次，文件名必须跟着跳。
+ * 建按钮时取的话两次都是第一个时刻，**必然**红。
+ *
+ * 只有**无参**构造被改写（生产代码里唯一用到的那种）；带参构造与 `Date.now()` 不动
+ * —— 这一层一个都不读，改了只会让这个替身比被测代码更复杂。
+ */
+function stubClock(start: number): { set(at: number): void; restore(): void } {
+  const Real = Date;
+  const target = globalThis as unknown as Record<string, unknown>;
+  const had = Object.prototype.hasOwnProperty.call(target, 'Date');
+  const original = target['Date'];
+  let current = start;
+
+  class Fixed extends Real {
+    constructor() {
+      super(current);
+    }
+  }
+  target['Date'] = Fixed;
+
+  return {
+    set(at: number): void {
+      current = at;
+    },
+    restore(): void {
+      if (had) {
+        target['Date'] = original;
+      } else {
+        Reflect.deleteProperty(target, 'Date');
+      }
+    },
+  };
 }

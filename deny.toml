@@ -111,6 +111,11 @@ allow = [
   # —— 宽松许可，与 MIT/Apache 同量级，无额外义务 ——
   "MIT-0",
   "BSD-3-Clause",
+  # ISC —— 与 MIT 同量级（MIT 的更简写法，OpenBSD 用的那份），无 copyleft、
+  # 无 NOTICE 义务，只需保留版权声明与许可文本。
+  # 与 `tools/check-js-licenses.mjs` 的 `ALLOWED` 保持一一对应：JS 侧的 mermaid
+  # 布局层依赖一整串 d3-*（33 个包，全是 ISC），Rust 侧目前还没遇到。
+  "ISC",
   "Zlib",
   "0BSD",
   "CC0-1.0",

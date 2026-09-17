@@ -5,7 +5,8 @@
  *
  * | 注入项 | 真实现 | 为什么在这儿 |
  * |---|---|---|
- * | `render` | `mermaid`（**动态** `import()`） | 引擎只出现在应用层（`md-render` 的运行时依赖仍然只有 markdown-it）。动态 import 让首屏不背 mermaid 的体积 —— 而且**包没装时也不会让 import 期炸**（`pnpm test` 能过） |
+ * | `render` | 按引擎分发的**分发层**（`renderGraph`）→ mermaid / ECharts（**动态** `import()`） | 引擎只出现在应用层（`md-render` 的运行时依赖仍然只有 markdown-it）。两个适配器的入参都比 `GraphRenderSource` **窄**，裁形状是这一层的活（见 `renderGraph` 的注） |
+ * | `version` | `ENGINE_VERSIONS` 表（按块自己的引擎查） | 缓存键的一维，且**必须在渲染之前**就能算出来（缓存是先查后渲染）。引擎懒加载 ⇒ 版本只能"加载完之后"才有，于是由本模块持表 |
  * | `parseSvg` | `DOMParser` + `importNode` | 第八条 DOM 边界。实现挪到了 `svg.ts` —— 正文与 Viewer 共用那一份 |
  * | `translate` | 写死的中文表 | 渲染核心只产出 `{ key, params }`（T8a 的设计），查表是应用层的事。⚠️ **T12 的 i18n 批要把这张表换掉** —— 那是这一批唯一的 i18n 债，写在这里是为了让它显眼 |
  * | `cache` / `theme` | `GRAPH_RUNTIME` | **必须一起给**：缓存键要"源码 + 主题 + 宽高 + 引擎版本"四维，缺主题那一维就会"换主题后还是旧配色" |
@@ -30,22 +31,32 @@
  *
  * 两个理由，都不是风格问题：
  *
- * 1. **包还没装。** `mermaid` 不在依赖树里（T8b 记录过：装它被进程级 fs broker 拦住，
- *    要在普通终端跑）。静态 import 会让 `pnpm test` 在 import 期就炸 —— 而这一层
- *    的全部意义是"引擎可以缺席，缺席时降级成源码块"。
+ * 1. **引擎可以缺席。** T8b 时包确实没装（装它被进程级 fs broker 拦住，要在普通终端跑），
+ *    静态 import 会让 `pnpm test` 在 import 期就炸；T8d 把 `mermaid@12.0.0` 与
+ *    `echarts@6.1.0` 装进 `apps/desktop` 之后这条**不再是当前状态**，但那条契约不变：
+ *    这一层的全部意义是"引擎加载失败时降级成源码块"，而静态 import 会让"加载失败"
+ *    变成"进程起不来"。
  * 2. **它很大。** 首屏不该为"这篇文档可能没有图"付 mermaid 的体积（§4.5 的懒加载口径）。
+ *    T8d 之后这条成了**唯一**理由，也正因为如此它才要**落成门禁**：`pnpm chunks:check`
+ *    在**产物**上验"引擎不在入口 chunk、且有 `import()` 接缝"（见 `tools/check-lazy-chunks.mjs`）。
  *
  * 加载失败 ⇒ `render` 交回一条 `engine-threw` 的失败记录 ⇒ 块降级成源码 + 一行小字。
  * **不抛异常、不静默**：`GraphRenderSource` 的契约就是"永不 reject"。
  */
 
 import {
+  createEChartsAdapter,
   createGraphResultCache,
   createMermaidAdapter,
+  type EChartsAdapter,
+  type EChartsRender,
+  type GraphEngine,
   type GraphFailure,
   type GraphNoteKey,
+  type GraphRenderInput,
   type GraphRenderOptions,
   type GraphRenderOutcome,
+  type GraphRenderSource,
   type GraphResultCache,
   type GraphTheme,
   type MermaidAdapter,
@@ -61,20 +72,29 @@ import { parseSvg } from './svg.ts';
 export { parseSvg };
 
 /**
- * 包名走变量，不走字面量。
+ * 引擎包名**只以字面量**出现在 `import()` 的位置，**一处都不留变量**。
  *
- * ⚠️ 这是**故意的**，两处后果都要知道：
+ * ⚠️ T8c 时这里写的是 `import(/* @vite-ignore *\/ MERMAID_PACKAGE)`，理由是"包还没装，
+ * 静态 import 会让 `pnpm test` 在 import 期就炸"。T8d 把包装上了（mermaid 12.0.0 与
+ * echarts 6.1.0 都进了 `apps/desktop` 的 dependencies），那条理由消失，
+ * 而它的代价开始显形：`@vite-ignore` 让打包器**不解析**这个说明符 ⇒ 产物里
+ * `import('mermaid')` 原样保留 ⇒ 浏览器解析不到 `node_modules` ⇒
+ * **图永远渲染不出来**（降级成源码块，不报错 —— §4.5 点名的静默故障形态）。
  *
- * * 打包器不会尝试解析它（`@vite-ignore`）—— 于是"包不存在"不会变成**构建失败**，
- *   只会在运行时变成一次降级。这是 T8c 想要的（引擎可以缺席）。
- * * 代价是打包后（静态资源）这个 import 也解析不到 `node_modules`。
- *   **T8d 的懒加载批要把它换成真正的动态 import + chunk 拆分**，那时包已经装好了，
- *   并且体积判据（§4.5）会一起落。
+ * 所以 T8d 把变量**只**留在 `loadEngine` 的形参上（那是个收 `() => Promise` 的
+ * 装载器，不碰说明符），两个调用点 `loadMermaid` / `loadECharts` 各自传**字面量**
+ * —— 字面量是打包器唯一能切 chunk 的形态，`pnpm build:desktop` 的体积判据
+ * 盯的就是它（见 §4.5 的懒加载口径）。
  */
-const MERMAID_PACKAGE: string = 'mermaid';
 
 /** mermaid 的 default export 里我们用得着的那两个成员。 */
 interface MermaidLike {
+  /**
+   * ⚠️ 声明了但**不读** —— 实测它的 ESM 入口**不暴露版本**
+   * （`mermaid.default.version` 是 `undefined`，`mermaidAPI` 上也没有）。
+   * 版本号只能从 `mermaid/package.json` 读（见 `ENGINE_VERSIONS` 的注）。
+   * 留着这一行是为了记下"这条路上没有版本"，免得下一个人再去试一遍。
+   */
   readonly version?: string;
   render(
     id: string,
@@ -83,39 +103,88 @@ interface MermaidLike {
   ): Promise<{ readonly svg: string; readonly diagramType?: string }>;
 }
 
-/**
- * 一行小字的文案表。
- *
- * `Record<GraphNoteKey, string>` 而不是 `Record<string, string>`：少写一个键会**编译错**，
- * 而"降级了但没有文案"在界面上是一片空白 —— 那正是 §4.5 明令禁止的形态。
- *
- * ⚠️ **T12 的 i18n 债就在这里**（`code/chrome.ts` 里那几处写死的中文是另一处）。
- */
-const NOTE_TEXT: Record<GraphNoteKey, string> = {
-  'graph.note.emptyOutput': '图画不出来（引擎交回了空白），已显示源码',
-  'graph.note.engineMissing': '图画不出来（没有可用的渲染引擎），已显示源码',
-  'graph.note.engineThrew': '图画不出来（引擎报错），已显示源码',
-  'graph.note.errorMarker': '图画不出来（源码里有语法错误），已显示源码',
-  'graph.note.notSvg': '图画不出来（引擎交回的不是图形），已显示源码',
-};
+/** ECharts 的命名空间里我们用得着的成员（SSR 通路，见 `graph/echarts.ts` 头注）。 */
+interface EChartsLike {
+  readonly version?: string;
+  init(
+    dom: unknown,
+    theme: unknown,
+    opts: {
+      readonly renderer: string;
+      readonly ssr: boolean;
+      readonly width: number;
+      readonly height: number;
+    },
+  ): {
+    setOption(option: unknown): void;
+    renderToSVGString(): string;
+    dispose(): void;
+  };
+}
 
 /**
- * 懒加载并缓存适配器。
+ * 每个引擎的**真实版本号** —— 引擎加载完就填进去。
  *
- * **缓存的是 Promise**（不是它的结果）：两块图同时进视口时只会加载一次引擎 ——
+ * ## 为什么必须由这一层持有
+ *
+ * 缓存键要"源码 + 主题 + 宽高 + **引擎版本**"四维（`graph/cache-key.ts` 头注），
+ * 而版本号得**在渲染之前**就能算出来（缓存是先查后渲染）。引擎是懒加载的，
+ * 所以版本只能"加载完之后"才有 —— 于是本模块持有一张表，
+ * `GRAPH.version(engine)` 按块自己的引擎去查。
+ *
+ * ⚠️ **不能**把它写成一个手写常量：那样在升级引擎时没有人会想起去改，
+ * 于是"引擎版本"这一维事实上恒为常数、等于没做。
+ *
+ * ## 版本号从哪来（两个引擎不一样，都是实测的）
+ *
+ * * **ECharts** —— `echarts.version` 就在模块命名空间上（实测 `'6.1.0'`）。
+ * * **Mermaid** —— 它的 ESM 入口**不暴露**版本（`mermaid.default.version` 是
+ *   `undefined`，`mermaidAPI` 上也没有），但它的 `package.json` 可以 import
+ *   （实测 `import('mermaid/package.json', { with: { type: 'json' } })` → `12.0.0`）。
+ *   这是一个**小 JSON**，与引擎本体是两个 chunk。
+ */
+const ENGINE_VERSIONS = new Map<GraphEngine, string>();
+
+/** 记一次版本号。**只填不覆盖**（同一个引擎只加载一次，重复填没有意义）。 */
+function rememberVersion(engine: GraphEngine, version: unknown): void {
+  if (typeof version === 'string' && version.trim() !== '' && !ENGINE_VERSIONS.has(engine)) {
+    ENGINE_VERSIONS.set(engine, version);
+  }
+}
+
+/**
+ * 懒加载并缓存适配器 —— **每个引擎一个 Promise**。
+ *
+ * 缓存的是 Promise（不是它的结果）：两块图同时进视口时只会加载一次引擎 ——
  * 缓存结果的话，第二个调用会在第一个还没 resolve 时又加载一遍。
  */
-let adapterPromise: Promise<MermaidAdapter> | null = null;
+const ADAPTERS = new Map<GraphEngine, Promise<unknown>>();
 
-function loadAdapter(): Promise<MermaidAdapter> {
-  adapterPromise ??= (async () => {
-    const loaded = (await import(/* @vite-ignore */ MERMAID_PACKAGE)) as {
-      readonly default?: MermaidLike;
-    } & Partial<MermaidLike>;
+/** 只加载一次。`loader` 里写**字面量**的说明符（见文件头那条注）。 */
+function loadEngine(engine: GraphEngine, loader: () => Promise<unknown>): Promise<unknown> {
+  const existing = ADAPTERS.get(engine);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const started = loader();
+  ADAPTERS.set(engine, started);
+  return started;
+}
 
+/** 加载 mermaid 的适配器。 */
+function loadMermaid(): Promise<MermaidAdapter> {
+  return loadEngine('mermaid', async () => {
+    // ⚠️ 字面量说明符：打包器据此把 mermaid 切成独立 chunk（首屏不背它的体积）。
+    const loaded = (await import('mermaid')) as { readonly default?: MermaidLike } & Partial<MermaidLike>;
     // ESM 与 CJS 两种形状都兜住：打包器不同、mermaid 的导出方式就可能不同，
     // 而这里判错的症状是"图永远渲染不出来"（`default` 是 undefined）。
     const mermaid = loaded.default ?? (loaded as MermaidLike);
+
+    // 版本号从 package.json 读（它的 ESM 入口不暴露版本，见 `ENGINE_VERSIONS` 的注）。
+    const pkg = (await import('mermaid/package.json', { with: { type: 'json' } })) as {
+      readonly default?: { readonly version?: string };
+    };
+    rememberVersion('mermaid', pkg.default?.version);
 
     return createMermaidAdapter({
       render: async (id, text, container) => {
@@ -127,20 +196,142 @@ function loadAdapter(): Promise<MermaidAdapter> {
         // 真出错的图仍然由**字符串标记**那道闸抓住（见 `graph/mermaid.ts` 头注）。
         return { svg: result.svg, diagramType: result.diagramType ?? 'unknown' };
       },
-      // ⚠️ **T8d 待办**：真版本号要从构建期注入。写死 `unknown` 的话，
-      // 缓存键的"引擎版本"那一维恒为常数 —— 升级 mermaid 之后用户看到的还是旧图
-      // （`graph/cache-key.ts` 头注里点名的三种静默故障之一）。
-      version: typeof mermaid.version === 'string' ? mermaid.version : 'unknown',
-    });
-  })();
-  return adapterPromise;
+      version: ENGINE_VERSIONS.get('mermaid') ?? 'unknown',
+    }) as MermaidAdapter;
+  }) as Promise<MermaidAdapter>;
+}
+
+/**
+ * 加载 ECharts 的适配器。
+ *
+ * 注入的 `render` 走 ECharts 的 **SSR 通路**（`renderer: 'svg'` + `ssr: true`），
+ * 与 `graph/echarts.ts` 头注里实测的那一段逐字一致 —— 那条通路不需要 DOM，
+ * 所以同一个实现在真机与裸 Node 里跑出来是同一个东西。
+ *
+ * ⚠️ `dispose()` 放在 `finally` 里：每渲染一块就 `init` 一个实例，不回收的话
+ * 每块泄漏一个（挂着定时器与事件），而"这篇文档有 800 张图"是完全正常的输入。
+ * 产物是**字符串**，所以回收实例不影响它。
+ */
+function loadECharts(): Promise<EChartsAdapter> {
+  return loadEngine('echarts', async () => {
+    const echarts = (await import('echarts')) as EChartsLike & { readonly default?: EChartsLike };
+    // ESM / CJS 两种形状都兜住（理由与 mermaid 那一处相同）。
+    const api = echarts.default ?? echarts;
+    rememberVersion('echarts', api.version);
+
+    const render: EChartsRender = async (config, viewport) => {
+      const chart = api.init(null, null, {
+        renderer: 'svg',
+        ssr: true,
+        width: viewport.width,
+        height: viewport.height,
+      });
+      try {
+        chart.setOption(config);
+        return { svg: chart.renderToSVGString() };
+      } finally {
+        chart.dispose();
+      }
+    };
+
+    return createEChartsAdapter({ render, version: ENGINE_VERSIONS.get('echarts') ?? 'unknown' });
+  }) as Promise<EChartsAdapter>;
 }
 
 /** 把"加载引擎失败"转成一条失败记录。 */
-function loadFailure(error: unknown): GraphFailure {
+function loadFailure(engine: GraphEngine, error: unknown): GraphFailure {
   const detail = error instanceof Error ? error.message : String(error);
-  return { engine: 'mermaid', reason: 'engine-threw', detail: `加载 mermaid 失败：${detail}` };
+  return { engine, reason: 'engine-threw', detail: `加载 ${engine} 失败：${detail}` };
 }
+
+/**
+ * 按引擎挑适配器 —— **分发层**。
+ *
+ * ## 为什么必须在这一层做，而不是让 `md-render` 认识引擎
+ *
+ * 渲染核心零运行时依赖（红线），所以 `graph/paint.ts` 只把 `engine` 交给注入的
+ * `render`，自己不 import 任何引擎。两个具体适配器的入参都比分发层的入参**窄**
+ * （mermaid 要容器、ECharts 要尺寸），所以它们**不能**直接赋进 `GraphRenderSource`
+ * —— 裁形状是这里的活（见 `GraphRenderInput` 的注）。
+ *
+ * ## 没有适配器的引擎：`engine-missing`，不是抛
+ *
+ * `graphEngineFor` 认下的引擎都在 `GRAPH_ENGINES` 里，而**本批只实现了两个**
+ * （见 `graph/kind.ts` 头注：D2 / Vega-Lite / Chart.js 都不做）。真遇到没实现的
+ * 那一个，走的是与"引擎报错"同一条降级路径 —— 源码块 + 一行小字，
+ * 而 `detail` 里点名是哪个引擎、为什么没有。
+ *
+ * ## `version` 为什么挂在这个函数上，而不是 `GRAPH` 的一个键
+ *
+ * 因为 `GraphRenderSource` 是个**可调用对象**：`version` 是它的一个属性
+ * （`graph/paint.ts`），而不是 `GraphMounterOptions` 的同级字段。写成
+ * `{ render, version }` 会编译错（`'version' does not exist in type
+ * 'GraphMounterOptions'`），而"顺手把它删掉让编译过"正是 T8c 那个静默故障的成因
+ * —— 应用里缓存从此再也没生效过（见 `GRAPH` 的注）。
+ *
+ * 写法与 `graph/echarts.ts` 里 `Object.assign(renderOnce, { version })` 同款。
+ */
+const renderGraph: GraphRenderSource = Object.assign(
+  async (input: GraphRenderInput): Promise<GraphRenderOutcome> => {
+    const { engine } = input;
+
+    if (engine === 'mermaid' || engine === 'echarts') {
+      let adapter: MermaidAdapter | EChartsAdapter;
+      try {
+        adapter = engine === 'mermaid' ? await loadMermaid() : await loadECharts();
+      } catch (error) {
+        // 引擎加载不出来也是一种失败，走同一条降级路径 —— 与"引擎报错"分开
+        // 只是为了 detail 里那句话更好读（`reason` 仍然是 `engine-threw`）。
+        return { ok: false, failure: loadFailure(engine, error) };
+      }
+      // 裁成那个适配器认的形状：`viewport` 只给 ECharts，`engine` 谁都不给
+      // （适配器自己知道自己是哪个引擎，再传一遍就是第二份口径）。
+      return engine === 'mermaid'
+        ? (adapter as MermaidAdapter)({ id: input.id, source: input.source })
+        : (adapter as EChartsAdapter)({
+            id: input.id,
+            source: input.source,
+            viewport: input.viewport,
+          });
+    }
+
+    return {
+      ok: false,
+      failure: {
+        engine,
+        reason: 'engine-missing',
+        detail: `本版本还没有实现 ${engine} 引擎（见 docs/04 §2.3）`,
+      },
+    };
+  },
+  {
+    /**
+     * 缓存键的第四维，**按块自己的引擎**取。
+     *
+     * 表里查不到（引擎还没加载完）⇒ `undefined` ⇒ mounter 不缓存。
+     * 这是**安全方向**：宁可多画一次，也不要拿一个猜的版本号去命中旧条目
+     * （`GraphRenderSource.version` 的注里写了代价 —— 每个引擎的前两次渲染不命中）。
+     */
+    version: (engine: GraphEngine): string | undefined => ENGINE_VERSIONS.get(engine),
+  },
+);
+
+/**
+ * 一行小字的文案表。
+ *
+ * `Record<GraphNoteKey, string>` 而不是 `Record<string, string>`：少写一个键会**编译错**，
+ * 而"降级了但没有文案"在界面上是一片空白 —— 那正是 §4.5 明令禁止的形态。
+ *
+ * ⚠️ **T12 的 i18n 债就在这里**（`code/chrome.ts` 里那几处写死的中文是另一处）。
+ */
+const NOTE_TEXT: Record<GraphNoteKey, string> = {
+  'graph.note.badConfig': '图画不出来（图表配置读不出来），已显示源码',
+  'graph.note.emptyOutput': '图画不出来（引擎交回了空白），已显示源码',
+  'graph.note.engineMissing': '图画不出来（没有可用的渲染引擎），已显示源码',
+  'graph.note.engineThrew': '图画不出来（引擎报错），已显示源码',
+  'graph.note.errorMarker': '图画不出来（源码里有语法错误），已显示源码',
+  'graph.note.notSvg': '图画不出来（引擎交回的不是图形），已显示源码',
+};
 
 /**
  * 图块运行时 —— 结果缓存、当前主题、以及"重画已经挂着的那几块"的登记表。
@@ -322,21 +513,23 @@ export function watchGraphTheme(
   };
 }
 
-/** 应用唯一的图块渲染链路。`blocks.ts` 把它注进 `BLOCKS`。 */
+/**
+ * 应用唯一的图块渲染链路。`blocks.ts` 把它注进 `BLOCKS`。
+ *
+ * ## ⚠️ T8d 修掉的一处静默故障：`version` 从来没挂上过
+ *
+ * T8c 把 `GraphRenderSource.version` 从字符串改成了函数，但**忘了给 `GRAPH` 挂上**。
+ * 后果不是报错，是 `render.version === undefined` ⇒ mounter 里
+ * `cacheKey` 恒为 `null` ⇒ **应用里缓存从来没生效过**：每块图每次进视口都重画一遍
+ * （mermaid 一次渲染几十毫秒，图表更久），而且没有任何迹象 ——
+ * 看起来只是"滚动有点卡"。
+ *
+ * 现在版本挂在 `renderGraph` 自己身上（`Object.assign`，见那个函数的注），
+ * 于是"缓存三件套"（`cache` + `theme` + `version`）在类型上就是一起给的，
+ * 少一个要显式删掉才会编译过。
+ */
 export const GRAPH: GraphRenderOptions = {
-  render(input) {
-    return (async (): Promise<GraphRenderOutcome> => {
-      let adapter: MermaidAdapter;
-      try {
-        adapter = await loadAdapter();
-      } catch (error) {
-        // 引擎加载不出来也是一种失败，走同一条降级路径 —— 与"引擎报错"分开
-        // 只是为了 detail 里那句话更好读（`reason` 仍然是 `engine-threw`）。
-        return { ok: false, failure: loadFailure(error) };
-      }
-      return adapter(input);
-    })();
-  },
+  render: renderGraph,
   parseSvg,
   translate: (note) => NOTE_TEXT[note.key],
   cache: GRAPH_RUNTIME.cache,

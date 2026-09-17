@@ -444,13 +444,16 @@ export type { PooledHighlight } from './workers/compose.ts';
 
 // ── T8 · 图形块（纯数据核心；引擎适配器由应用层注入） ─────────────────────
 //
-// 四个模块各自只回答一个问题，**判据全在纯数据里**：
+// 各模块各自只回答一个问题，**判据全在纯数据里**：
 //
 // ```text
 // kind.ts       围栏标识 → 引擎（**复用** code/language.ts 的归一化，不自己写一遍）
 // cache-key.ts  结果缓存的键（源码 + 主题 + 宽高 + 引擎版本 —— 四维缺一不可）
+// viewport.ts   量到的容器矩形 → 引擎画布尺寸（取整 + 兜底；引擎与缓存键**共用这一份**）
+// config.ts     图表围栏的配置 → 对象（**只认严格 JSON**，零 eval —— 安全决策）
 // fallback.ts   失败 → 源码块 + 一行小字（可翻译的 { key, params }，不是写死的中文）
 // mermaid.ts    Mermaid 适配器（注入式，**不** import mermaid；两类错误都判成失败）
+// echarts.ts    ECharts 适配器（注入式，走 SSR 通路 —— 它在裸 Node 里能真跑）
 // zoom.ts       缩放 / 平移状态机（夹取 + 非有限值挡在入口）
 // ```
 //
@@ -460,6 +463,10 @@ export type { PooledHighlight } from './workers/compose.ts';
 // **注册表里图块插件的优先级严格高于代码块插件**（低了 = 围栏永远渲染成代码块、
 // 不报错）。那条断言**已补**在 `blocks.test.ts`（T8c）—— 它同时断言"两个插件
 // 都认这个块"（否则优先级不起作用）与"数字上严格大于"。
+//
+// ⚠️ **多个引擎共用一个分发层**（T8d）：`graph/paint.ts` 的 `GraphRenderInput`
+// 里带着 `engine`，应用层的 `GRAPH.render` 按它挑适配器。两个具体适配器的入参
+// 都比它**窄**，所以不能直接赋进来 —— 分发是应用层的活，见 `GraphRenderInput` 的注。
 export { GRAPH_ENGINES, graphEngineFor } from './graph/kind.ts';
 export type { GraphEngine } from './graph/kind.ts';
 
@@ -506,6 +513,7 @@ export {
 } from './graph/paint.ts';
 export type {
   GraphMounterOptions,
+  GraphRenderInput,
   GraphRenderOutcome,
   GraphRenderSource,
   GraphSvgFailure,
@@ -520,7 +528,9 @@ export { createGraphViewer } from './graph/viewer.ts';
 export {
   GRAPH_ACTION_ACTUAL,
   GRAPH_ACTION_CLOSE,
+  GRAPH_ACTION_COPY_SOURCE,
   GRAPH_ACTION_FIT,
+  GRAPH_ACTION_FULLSCREEN,
   GRAPH_ACTION_ZOOM_IN,
   GRAPH_ACTION_ZOOM_OUT,
   GRAPH_VIEWER_ACTION_ATTR,
@@ -531,13 +541,25 @@ export {
   GRAPH_VIEWER_STAGE_ATTR,
   GRAPH_WHEEL_STEP,
   GRAPH_ZOOM_STEP,
+  graphExportAction,
 } from './graph/viewer.ts';
 export type {
   GraphViewer,
+  GraphViewerActions,
   GraphViewerLabels,
   GraphViewerOptions,
   GraphViewerPayload,
 } from './graph/viewer.ts';
+
+export {
+  GRAPH_EXPORT_FORMATS,
+  GRAPH_EXPORT_MIME,
+  GRAPH_EXPORT_PREFIX,
+  GRAPH_EXPORT_SCALE,
+  graphExportFilename,
+  graphExportRequest,
+} from './graph/export.ts';
+export type { GraphExportFormat, GraphExportRequest } from './graph/export.ts';
 
 export { GRAPH_BLOCK_ATTR, readGraphBlock } from './graph/plan.ts';
 export type { GraphBlock } from './graph/plan.ts';
@@ -563,3 +585,28 @@ export { createGraphResultCache, DEFAULT_GRAPH_CACHE_LIMIT } from './graph/cache
 export type { GraphResultCache } from './graph/cache.ts';
 
 export { readViewBox } from './graph/view-box.ts';
+
+export {
+  GRAPH_FALLBACK_VIEWPORT,
+  GRAPH_FALLBACK_VIEWPORT_FIELDS,
+  graphViewport,
+} from './graph/viewport.ts';
+
+export { parseGraphConfig } from './graph/config.ts';
+export type { GraphConfigResult } from './graph/config.ts';
+
+export {
+  createEChartsAdapter,
+  ECHARTS_ENGINE,
+  ECHARTS_OUTPUT_MARKER,
+} from './graph/echarts.ts';
+export type {
+  EChartsAdapter,
+  EChartsAdapterOptions,
+  EChartsFailure,
+  EChartsOutcome,
+  EChartsRender,
+  EChartsRenderInput,
+  EChartsRenderResult,
+  EChartsSvg,
+} from './graph/echarts.ts';

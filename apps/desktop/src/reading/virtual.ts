@@ -53,9 +53,9 @@
  * "什么时候初始化"**。混在一起写的话，两边都会以为自己管了另一件事。
  *
  * ⚠️ "重不重"（`isHeavy`）与"有没有 mounter"是**两个判据，都要**：
- * `chart` 是 `isHeavy` 却没有生产者（契约先落、渲染后到），拿 `isHeavy` 单独筛会
- * 在合法文档上抛"还没有 mounter"这种看起来像 bug 的配置错误；而只筛 `mount`
- * 则等于没做视口优先（每个有 mounter 的块都立刻挂）。
+ * 拿 `isHeavy` 单独筛，遇到"契约先落、生产者后到"的块（T8c 时的 `chart` 就是这种，
+ * T8d 已把它摘掉）会在合法文档上抛"还没有 mounter"这种看起来像 bug 的配置错误；
+ * 而只筛 `mount` 则等于没做视口优先（每个有 mounter 的块都立刻挂）。
  *
  * ## 骨架必须**占住估算高度**
  *
@@ -463,8 +463,10 @@ export function mountVirtualDocument(
       elements.set(index, element);
 
       // 判据与 `blocks.ts` 的 `mountBlocks` **逐字一致**：这个插件**有没有** mounter，
-      // 而不是它"重不重"（`chart` 也是 `isHeavy` 却没有生产者，拿 `isHeavy` 筛会抛
-      // "还没有 mounter" 这种看起来像 bug 的配置错误，而且出现在合法文档上）。
+      // 而不是它"重不重"（T8c 的 `chart` 是 `isHeavy` 却没有生产者，拿 `isHeavy` 筛
+      // 会抛"还没有 mounter"这种看起来像 bug 的配置错误，而且出现在合法文档上 ——
+      // T8d 摘掉了 `chart`，但这条判据顺序照旧：将来谁再加回那种插件，先 `continue`
+      // 掉没有 mounter 的这一步必须在 `isHeavy` 之前）。
       if (BLOCKS.resolve(block).mount === undefined) {
         continue;
       }

@@ -21,14 +21,48 @@
  * <div data-graph-viewer="open" role="dialog" aria-modal="true" tabindex="-1">
  *   <div data-graph-viewer-bar>
  *     <button data-graph-action="zoom-out">…</button>
+ *     <button data-graph-action="actual">…</button>
  *     <button data-graph-action="zoom-in">…</button>
  *     <button data-graph-action="fit">…</button>
- *     <button data-graph-action="actual">…</button>
+ *     <button data-graph-action="fullscreen">…</button>
+ *     <button data-graph-action="export-svg">…</button>
+ *     <button data-graph-action="export-png">…</button>
+ *     <button data-graph-action="copy-source">…</button>
  *     <button data-graph-action="close">…</button>
  *   </div>
  *   <div data-graph-viewer-stage><svg …></svg></div>
  * </div>
  * ```
+ *
+ * 顺序**逐字**是 `docs/02` §4.5 那张图：`[ − ] [ 100% ] [ + ] [ 适应窗口 ] [ 全屏 ]
+ * [ 导出 SVG ] [ 导出 PNG 2x ] [ 复制源码 ]`，关闭收尾。中间那四个**只有注入才在**
+ * （下一节）。
+ *
+ * ## 后面那四个按钮是**注入的**（红线 14：链路没接就不给入口）
+ *
+ * `docs/02` §4.5 的工具条有八项，前四项（缩放 / 100% / 适应窗口）与关闭是这一层
+ * 自己就能做完的纯算术；**全屏 / 导出 / 复制源码**都要宿主能力（`requestFullscreen`
+ * / `Blob` + 下载 / `navigator.clipboard`），而 `md-render` 的运行时依赖是**零**。
+ *
+ * 所以它们走与 `paint.ts` 的 `openViewer` 完全一样的口径：**宿主不给就不出按钮**。
+ * 于是"某个平台没有剪贴板权限"表现为**少一个按钮**，而不是一个点了没反应的按钮 ——
+ * 后者在界面上与"功能坏了"分不开。
+ *
+ * ⚠️ 按钮上打的是**动作名**（`data-graph-action="export-svg"`），而"哪个格式可导出"
+ * 由注入的 `actions.export.formats` 决定。**不做"支持但禁用"那种灰按钮**：
+ * 灰按钮要求用户在别处读到"为什么是灰的"，而这里根本没有那种地方。
+ *
+ * ## 控制条比产物活得久 ⇒ 用到产物的回调必须**现取**
+ *
+ * 已经开着时 `open()` 走 `replaceContent`（只换舞台里那张图），控制条**一个按钮
+ * 都不重造**。所以任何"建按钮时闭进回调的输入"在换图之后都是**上一张图**的：
+ *
+ * * 产物（导出 / 复制源码用）—— T8d 第一版就是这个错：换图之后导出的是上一张图，
+ *   而文件名、扩展名、下载过程**全都是对的**，只有内容错。现在读的是 `current`。
+ * * 导出文件名的时间戳 —— 同一类错：建按钮时取的话，"打开十分钟之后再导出"
+ *   的文件名带的是十分钟前的时间，而用户会以为文件是旧的。现在点击时取。
+ *
+ * 一句话：**凡是"点下去那一刻才该确定"的东西，都得是变量或当场求值**。
  *
  * ## `transform` 写在**产物**上，不写在舞台上
  *
@@ -79,6 +113,11 @@
  * 于是没人会怀疑到"上一次的视图被带过来了"。
  */
 
+import {
+  graphExportRequest,
+  type GraphExportFormat,
+  type GraphExportRequest,
+} from './export.ts';
 import { type GraphSvgParser } from './paint.ts';
 import {
   clampGraphView,
@@ -138,6 +177,23 @@ export const GRAPH_ACTION_ZOOM_IN = 'zoom-in';
 /** 缩小一档。 */
 export const GRAPH_ACTION_ZOOM_OUT = 'zoom-out';
 
+/** 全屏（**注入才出按钮**，见文件头那一节）。 */
+export const GRAPH_ACTION_FULLSCREEN = 'fullscreen';
+
+/** 复制源码（**注入才出按钮**）。 */
+export const GRAPH_ACTION_COPY_SOURCE = 'copy-source';
+
+/**
+ * 导出按钮的动作名：`export-svg` / `export-png`。
+ *
+ * 抽成函数而不是写两个常量：按钮是按 `actions.export.formats` **数据驱动**建出来的，
+ * 而"动作名与格式名必须对得上"这件事只有在**一处口径**时才不可能分叉 ——
+ * CSS 与测试都调它，而不是各自拼一遍字符串。
+ */
+export function graphExportAction(format: GraphExportFormat): string {
+  return `export-${format}`;
+}
+
 /** 点一次按钮的缩放倍率。 */
 export const GRAPH_ZOOM_STEP = 1.25;
 
@@ -180,6 +236,51 @@ export interface GraphViewerPayload {
   readonly label: string;
 }
 
+/**
+ * 工具条上那四个**要宿主能力**的按钮 —— 全部可选，没给就不出按钮。
+ *
+ * ## 为什么 label 与实现**绑在同一个对象里**
+ *
+ * 因为它们必须一起给。拆成"`labels` 里一个可选字段 + `actions` 里一个可选函数"
+ * 的话，"给了实现却忘了写文案"会建出一个**文字是 `undefined`** 的按钮
+ * （`textContent = undefined` 在 DOM 里是空串），而它在界面上只是一个**空按钮**。
+ * 绑在一起之后这种组合在类型上就不存在。
+ *
+ * ## `export.formats` 是"宿主能做什么"的**唯一**表达
+ *
+ * 本机（裸 Node / 没有 canvas）导不出 PNG —— 那件事由注入方**不把 `'png'` 列进去**
+ * 表达，而不是 Viewer 去猜"这里有没有 canvas"。于是"PNG 2x 在真机上才算数"这条
+ * 事实落在应用层一处，测试里也能直接注入一个只支持 svg 的宿主来断言按钮少了一个。
+ */
+export interface GraphViewerActions {
+  /**
+   * 全屏。宿主没实现（或平台不允许）就不给。
+   *
+   * ⚠️ `run` 收到的是**遮罩元素本身**，不是"你自己去找"。理由有两条：
+   *
+   * 1. 全屏的对象必须是遮罩（不是 `document.documentElement`）—— 全屏整个页面会
+   *    把工具条也带上，而那正是"放大看这张图"时用户要用的东西；
+   * 2. 宿主如果自己找，就得 `querySelector` 一个属性 —— 于是"遮罩长什么样"这件事
+   *    有了**第二份口径**（`md-render` 建它、应用层按属性找它），而两份口径分叉的
+   *    症状是"点了全屏，整个页面全屏了"。
+   */
+  readonly fullscreen?: { readonly label: string; readonly run: (overlay: Element) => void };
+  /**
+   * 导出。`formats` 里列出的格式**各出一个按钮**，顺序就是这里的顺序。
+   *
+   * `labels` 是 `Record<GraphExportFormat, string>`（两个键都必填）而不是
+   * `Partial`：只支持一种格式时另一个文案用不上，但"少写一个键会编译错"
+   * 比"运行时发现某个格式没文案于是静默少一个按钮"划算得多。
+   */
+  readonly export?: {
+    readonly formats: readonly GraphExportFormat[];
+    readonly labels: Readonly<Record<GraphExportFormat, string>>;
+    readonly run: (request: GraphExportRequest) => void;
+  };
+  /** 复制源码。宿主没有剪贴板能力（或用户没授权）就不给。 */
+  readonly copySource?: { readonly label: string; readonly run: (svg: string) => void };
+}
+
 /** 造 Viewer 需要的东西。 */
 export interface GraphViewerOptions {
   /**
@@ -192,6 +293,11 @@ export interface GraphViewerOptions {
   readonly parseSvg: GraphSvgParser;
   /** 界面文案。 */
   readonly labels: GraphViewerLabels;
+  /**
+   * 工具条上那四个要宿主能力的按钮。省略 = 一个都不出（只剩缩放 / 100% /
+   * 适应窗口 / 关闭）。
+   */
+  readonly actions?: GraphViewerActions;
   /**
    * 用户是否要求"减少动态效果"。省略 = 不要求。
    *
@@ -227,6 +333,12 @@ export interface GraphViewer {
 export function createGraphViewer(root: Element, options: GraphViewerOptions): GraphViewer {
   const doc = root.ownerDocument;
   const { parseSvg, labels } = options;
+  /**
+   * 宿主给的四个额外能力。**一个都没给**是正常配置（正文里的 Viewer 只需要
+   * 缩放与平移），所以这里不校验、也不抛 —— 与 `parseSvg` / `labels` 那种
+   * "缺了就必然坏"的注入不同。
+   */
+  const actions = options.actions;
   const reducedMotion = options.prefersReducedMotion ?? ((): boolean => false);
 
   let overlay: HTMLElement | null = null;
@@ -247,6 +359,19 @@ export function createGraphViewer(root: Element, options: GraphViewerOptions): G
   let view: GraphView | null = null;
   /** 内容的固有尺寸。关着的时候是 0×0。 */
   let content: GraphSize = { width: 0, height: 0 };
+  /**
+   * **当前**这一份产物 —— 导出 / 复制源码那两个动作要的东西。
+   *
+   * ⚠️ 它是一个可变状态，而不是"建按钮时闭住的那个参数"。T8d 第一版是后者
+   * （`buildBar(payload)` 把 `payload` 闭进回调），而 `buildBar` **只在第一次
+   * `open` 时**被调用 —— 已经开着时 `open` 走的是 `replaceContent`，控制条一个
+   * 按钮都不重造。于是"换图之后再点导出"导出的是**上一张图**：文件名对、扩展名对、
+   * 下载也成功，只是内容错了。复制源码同款。
+   *
+   * 与 `overlay` / `stage` / `artwork` 同一个立场：**凡是"点下去那一刻才该确定"
+   * 的东西，都得是变量，不是建按钮时的快照**（同一处的另一条是导出文件名的时间戳）。
+   */
+  let current: GraphViewerPayload | null = null;
   /**
    * 拖拽中的起点。存的是**按下那一刻的视图**，不是"上一帧的视图" ——
    * 平移量按"总位移"算而不是逐帧累加：累加会把每一帧的取整误差攒起来，
@@ -323,21 +448,85 @@ export function createGraphViewer(root: Element, options: GraphViewerOptions): G
     return button;
   }
 
+  /**
+   * 造工具条。顺序**逐字**按 `docs/02` §4.5 那张图：
+   * `[ − ] [ 100% ] [ + ] [ 适应窗口 ] [ 全屏 ] [ 导出 SVG ] [ 导出 PNG 2x ] [ 复制源码 ]`，
+   * 关闭收尾。
+   *
+   * ⚠️ T8d 之前这里的头四个是 `[−] [+] [适应窗口] [100%]`，而上面那句注释**当时
+   * 就写着"顺序按 §4.5"** —— 一份自认对齐、实际没对齐的注释比没有注释更坏。
+   * 顺手改成 §4.5 的顺序：缩放组三个（缩小 / 100% / 放大）在前、适应窗口收尾，
+   * 因为前三个是"一档一档调"，而适应窗口是"一次算完"。
+   *
+   * 后四个是**条件展开**的（红线 14）：宿主没给能力就一个按钮都不建。
+   * 注意建按钮**不读** `querySelectorAll` 也不读 DOM —— 每个按钮的动作直接闭在
+   * 回调里（见文件头"为什么不用 querySelectorAll"那一节）。
+   */
   function buildBar(): HTMLElement {
     const bar = doc.createElement('div');
     bar.setAttribute(GRAPH_VIEWER_BAR_ATTR, 'true');
 
-    const built = [
+    const built: HTMLButtonElement[] = [
       buildButton(GRAPH_ACTION_ZOOM_OUT, labels.zoomOut, () => {
         zoomBy(1 / GRAPH_ZOOM_STEP);
       }),
+      buildButton(GRAPH_ACTION_ACTUAL, labels.actual, actual),
       buildButton(GRAPH_ACTION_ZOOM_IN, labels.zoomIn, () => {
         zoomBy(GRAPH_ZOOM_STEP);
       }),
       buildButton(GRAPH_ACTION_FIT, labels.fit, fit),
-      buildButton(GRAPH_ACTION_ACTUAL, labels.actual, actual),
-      buildButton(GRAPH_ACTION_CLOSE, labels.close, close),
     ];
+
+    const { fullscreen, export: exportAction, copySource } = actions ?? {};
+
+    if (fullscreen !== undefined) {
+      built.push(
+        buildButton(GRAPH_ACTION_FULLSCREEN, fullscreen.label, () => {
+          // 遮罩在**点击那一刻**取（闭包读的是变量，不是建按钮时的快照）——
+          // 按钮是在 `buildOverlay` 里建的，那时 `overlay` 还没赋值。
+          const box = overlay;
+          if (box !== null) {
+            fullscreen.run(box);
+          }
+        }),
+      );
+    }
+
+    if (exportAction !== undefined) {
+      for (const format of exportAction.formats) {
+        built.push(
+          buildButton(graphExportAction(format), exportAction.labels[format], () => {
+            // ⚠️ 产物与时间戳都在**点击那一刻**取，不是建按钮那一刻。
+            //
+            // 时间戳取早了：打开 Viewer 十分钟之后再导出的文件名带的是十分钟前的
+            // 时间，而用户会以为文件是旧的。产物取早了：**换图之后导出的是上一张
+            // 图**（控制条不随 `replaceContent` 重建，见 `current` 的注）。
+            const live = current;
+            if (live === null) {
+              return;
+            }
+            exportAction.run(graphExportRequest(live, format, new Date()));
+          }),
+        );
+      }
+    }
+
+    if (copySource !== undefined) {
+      built.push(
+        buildButton(GRAPH_ACTION_COPY_SOURCE, copySource.label, () => {
+          // 传**原始字符串**而不是舞台上那个节点：复制这条路完全不该碰 DOM，
+          // 而节点可能已经被换掉（`replaceContent`）或还挂在别处。
+          // 字符串同样现取 —— 理由与上面那条相同。
+          const live = current;
+          if (live === null) {
+            return;
+          }
+          copySource.run(live.svg);
+        }),
+      );
+    }
+
+    built.push(buildButton(GRAPH_ACTION_CLOSE, labels.close, close));
 
     stops = built;
     for (const button of built) {
@@ -454,6 +643,9 @@ export function createGraphViewer(root: Element, options: GraphViewerOptions): G
     stage = null;
     artwork = null;
     stops = [];
+    // 产物一并清掉：留着它的话，一个已经游离的按钮被点到时会拿它去导出 ——
+    // 而那一份内容已经不在屏幕上了（见 `current` 的注）。
+    current = null;
     // 视图状态一并清掉：下一次打开是另一张图（见文件头"视图状态在 close 时清掉"）。
     view = null;
     content = { width: 0, height: 0 };
@@ -472,6 +664,10 @@ export function createGraphViewer(root: Element, options: GraphViewerOptions): G
   }
 
   function open(payload: GraphViewerPayload): void {
+    // 现取产物的那两个动作（导出 / 复制源码）读的是它，所以在**任何**分支之前
+    // 就得更新 —— 已经开着时下面会 `return`，放后面就漏掉了"换图"那条路。
+    current = payload;
+
     const existing = overlay;
     if (existing !== null) {
       replaceContent(payload);

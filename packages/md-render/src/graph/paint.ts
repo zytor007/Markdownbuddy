@@ -112,6 +112,7 @@ import { graphFallback, type GraphFailure, type GraphNote } from './fallback.ts'
 import { type GraphEngine } from './kind.ts';
 import { readGraphBlock } from './plan.ts';
 import { readViewBox } from './view-box.ts';
+import { graphViewport } from './viewport.ts';
 import { type GraphViewerPayload } from './viewer.ts';
 import { type GraphSize } from './zoom.ts';
 
@@ -181,26 +182,90 @@ export interface GraphSvgFailure {
 export type GraphRenderOutcome = GraphSvgSuccess | GraphSvgFailure;
 
 /**
- * 图块渲染来源 —— 适配器（`createMermaidAdapter` 的产物）就长这样。
+ * 一次渲染请求 —— 这是**分发层**的入参，不是某个具体适配器的入参。
+ *
+ * ## 为什么 T8d 要在这里加 `engine` 与 `viewport`
+ *
+ * T8c 时只有一个引擎（mermaid），所以入参里没有 `engine` —— 注入的那个函数
+ * 只能是 mermaid 的。T8d 之后 ```` ```echarts ```` 也会走到**同一个** mounter 上
+ * （`readGraphBlock` 读出的 `engine` 是 `'echarts'`），于是：
+ *
+ * * 没有 `engine` ⇒ 分不清该调哪个引擎。表现是"```echarts 被喂给 mermaid"，
+ *   而 mermaid 会把 JSON 当成图源码、抛一句语法错、降级成源码块 ——
+ *   **看起来像"图表引擎坏了"，其实是分发没做**；
+ * * 没有 `viewport` ⇒ ECharts 的 SSR 通路没有 DOM 可量，`width` / `height`
+ *   是必填。见 `graph/viewport.ts`。
+ *
+ * ## 为什么两个适配器的入参形状仍然更窄
+ *
+ * `MermaidAdapter` 收 `{ id, source, container? }`、`EChartsAdapter` 收
+ * `{ id, source, viewport }` —— 都比这里窄。于是**它们不能直接赋进来**
+ * （`strictFunctionTypes` 下参数逆变，窄的接不住宽的）。
+ *
+ * 这是**刻意**的：分发是应用层的活（`apps/desktop/src/reading/graph.ts` 的
+ * `GRAPH.render`），它按 `engine` 挑适配器、再把入参**裁成**那个适配器认的形状。
+ * 让两个适配器的入参都长成"分发层的入参"（都加一个用不上的 `engine`）
+ * 才是真的坏法：那会造出第二份"哪个引擎"的口径，而它与 `engine` 分叉的症状
+ * 是"echarts 的适配器收到 engine: 'mermaid'"、**不报错**。
+ */
+export interface GraphRenderInput {
+  /**
+   * 给引擎用的元素 id。**必须由调用方保证同一次会话内唯一**
+   * （mermaid 拿它当 SVG 的 id 与无障碍引用的根，见 `mermaid.ts`）。
+   */
+  readonly id: string;
+  /** 哪个引擎画它。分发层按它挑适配器。 */
+  readonly engine: GraphEngine;
+  /** 围栏里的源码原文，**原样**（含 `render.ts` 补的结尾换行）。 */
+  readonly source: string;
+  /**
+   * 画布尺寸。来源、取整口径与兜底都在 `graph/viewport.ts`。
+   *
+   * ⚠️ 它与缓存键吃的是**同一份测量**（见下面 `cacheKey` 的注）——
+   * 两处若分叉，表现是"键按 800 存、图按 801 画"，缓存永远命不中（像性能问题），
+   * 或者更糟：命中时拿到一张按别的宽度画的图，而界面上看不出异常。
+   */
+  readonly viewport: GraphSize;
+}
+
+/**
+ * 图块渲染来源 —— **分发层**（`GRAPH.render`）就长这样。
  *
  * **承诺永不 reject**：失败一律走 `{ ok: false, failure }`。这条与 `HighlightSource`
  * 的契约同款，理由也一样 —— 调用方在异步回调里没法接异常，让它以
  * unhandled rejection 的形式冒出来只会变成一个没人认领的报错。
  *
- * 参数形状刻意比 `MermaidRenderInput` **窄**（少一个可选的 `container`）：
- * 于是 `MermaidAdapter` 在 `strictFunctionTypes` 下能直接赋进来（参数逆变），
- * 而本模块不必 import `mermaid.ts` —— 图块这一层不认识任何具体引擎。
+ * ⚠️ 具体适配器（`MermaidAdapter` / `EChartsAdapter`）**不**直接实现这个接口：
+ * 它们的入参更窄，由分发层裁形状（理由见 `GraphRenderInput` 的注）。
  */
 export interface GraphRenderSource {
-  (input: { readonly id: string; readonly source: string }): Promise<GraphRenderOutcome>;
+  (input: GraphRenderInput): Promise<GraphRenderOutcome>;
   /**
-   * 引擎版本号（进缓存键的第四维）。
+   * **按引擎**取版本号（进缓存键的第四维）。
    *
-   * **由适配器挂在函数上**（`createMermaidAdapter` 的 `Object.assign`），因为缓存是
-   * **先查后渲染**：键必须在渲染之前就能算出来，而"版本"要到产物回来才知道。
-   * 省略 = 不缓存（键缺一维就不该用缓存，见文件头）。
+   * ## 为什么是函数，不是字符串
+   *
+   * T8c 时它是个字符串 —— 那时只有一个引擎，一个值就够了。T8d 之后有两个，
+   * 而一个字符串必然错：mermaid `12.0.0` 与 echarts `6.1.0` 共用一个"版本维"，
+   * 症状正是 T8a 那条口径要防的坏法 —— **升级 echarts 之后用户看到的还是旧图**
+   * （键里的版本维没变），而"为什么没生效"要查到缓存才想得到。
+   *
+   * 入参是 `GraphEngine`，于是"哪个引擎的版本"这件事**不可能**搞错：
+   * 调用方（mounter）手里只有块自己的 `engine`。
+   *
+   * ## 返回 `undefined` = "这个引擎的版本还不知道"
+   *
+   * 引擎是**懒加载**的（首屏不背它的体积），而版本号要等模块加载完才知道 ——
+   * 于是**第一次**渲染某个引擎时，这个函数只能交回 `undefined`。
+   * 那时**不缓存**（`undefined` 的语义与"没注入 `version`"完全一样）：
+   * 与其用一个猜的版本填进键里（那等于让版本维恒为常数），不如这一次不缓存。
+   *
+   * 代价是每个引擎的前两次渲染不命中（第一次不知道版本、第二次才存进去）。
+   * 一篇文章里同一张图出现三次以上就赚回来了 —— 而正确性没有第二种做法。
+   *
+   * 省略整个 `version` = 永远不缓存（键缺一维就不该用缓存，见文件头）。
    */
-  readonly version?: string;
+  readonly version?: (engine: GraphEngine) => string | undefined;
 }
 
 /**
@@ -327,32 +392,52 @@ export function createGraphMounter(
     };
 
     /**
+     * 画布尺寸 —— **量一次，喂两处**。
+     *
+     * 挂载这一刻量到的矩形同时喂给引擎（`render` 的 `viewport`）与缓存键。
+     * 只量一次是刻意的：两处若各量一次，`getBoundingClientRect()` 的亚像素抖动
+     * 会让它们差最后几位 —— 而"键按 800 存、图按 801 画"的表现是缓存永远命不中，
+     * 看起来像性能问题、查不到源头。
+     *
+     * 量的是元素自己的矩形：真机上 `append` 之后读它会强制一次布局，拿到的是真实值。
+     * 而图块的骨架**已经按估算高度占住位置**，所以这里量到的高度正好是
+     * "这块图在文档里占多高"—— 引擎按它画，换标签之后高度不变、滚动不跳
+     * （见 `graph/viewport.ts` 头注）。
+     */
+    const viewport = graphViewport(el.getBoundingClientRect());
+
+    /**
      * 缓存键。**算不出来就是 `null`**（跳过缓存），不抛 —— 理由见文件头。
      *
-     * 量的是元素自己的矩形：宽高进键是为了"不同宽度不共用同一张图"，
-     * 而挂载这一刻能拿到的尺寸只有这一份（真机上 `append` 之后读它会强制一次布局，
-     * 拿到的是真实值）。
+     * ⚠️ 宽高取的是上面那个 `viewport`，**不是**原始矩形。两处吃同一份数是刻意的：
+     *
+     * * 取原始矩形 ⇒ 亚像素抖动会让键与画布差最后几位（`getBoundingClientRect()`
+     *   给的是小数），表现是"键按 800 存、图按 801 画"—— 缓存永远命不中（像性能问题），
+     *   或者更糟：命中时拿到一张按别的宽度画的图，而界面上看不出异常（SVG 会安静地缩放）；
+     * * 取 `viewport` ⇒ 两者**恒等**（同一个对象里的两个字段），这条不变量不需要推理。
+     *
+     * T8c 时这里有一段 `try/catch`（"量歪了 ⇒ 不缓存"）。T8d 之后它**够不着**了：
+     * `graphViewport` 已经保证交出来的宽高是**有限正数**，而 `graphCacheKey` 只对
+     * 非有限 / 负数抛。留着一段没有输入的防御分支，比删掉它更危险 ——
+     * 它会让人以为"那条路还在走"。`graphCacheKey` 自己的守卫仍在，且由
+     * `cache-key.test.ts` 直接测（它的契约没有变，只是这个调用方不再能触发它）。
      */
     const cacheKey = ((): string | null => {
-      const version = render.version;
+      // 版本**按块自己的引擎**取 —— 两个引擎共用一个"版本维"就是"升级 echarts
+      // 之后还看到旧图"的成因（见 `GraphRenderSource.version` 的注）。
+      const version = render.version?.(block.engine);
       const currentTheme = theme?.();
       if (cache === undefined || currentTheme === undefined || version === undefined) {
         return null;
       }
-      const rect = el.getBoundingClientRect();
-      try {
-        return graphCacheKey({
-          engine: block.engine,
-          engineVersion: version,
-          source: block.source,
-          theme: currentTheme,
-          width: rect.width,
-          height: rect.height,
-        });
-      } catch {
-        // 量歪了（非有限的矩形）⇒ 这一次不缓存，但**照常渲染**。
-        return null;
-      }
+      return graphCacheKey({
+        engine: block.engine,
+        engineVersion: version,
+        source: block.source,
+        theme: currentTheme,
+        width: viewport.width,
+        height: viewport.height,
+      });
     })();
 
     /** 画"渲染成功"的块（缓存命中与真渲染两条路共用）。 */
@@ -393,7 +478,11 @@ export function createGraphMounter(
       try {
         outcome = await render({
           id: `${GRAPH_ID_PREFIX}${context.block.id}`,
+          // `engine` 是 T8d 加的：`readGraphBlock` 读出来是什么引擎，就交给
+          // 分发层去挑适配器。少了它，```echarts 会被喂给 mermaid。
+          engine: block.engine,
           source: block.source,
+          viewport,
         });
       } catch (error) {
         // 适配器**承诺**永不 reject（见 `GraphRenderSource`）。真 reject 了说明

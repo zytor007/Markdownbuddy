@@ -42,6 +42,7 @@ test('夹具自检：原因集合**逐个写死**（表与文案一起少一个�
   // 有人同时删掉一个原因和它的文案键，穷举会**照样全绿**（工作约定 18：
   // 测试引用常量时，常量的值要另写死一次）。
   assert.deepEqual([...GRAPH_FAILURE_REASONS].sort(), [
+    'bad-config',
     'empty-output',
     'engine-missing',
     'engine-threw',

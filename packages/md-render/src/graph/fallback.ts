@@ -32,6 +32,10 @@ import { type GraphEngine } from './kind.ts';
  *
  * 每一条都对应一类真实的坏法，没有"其它"这种兜不住的口袋：
  *
+ * * `bad-config` —— 围栏里的**配置读不出来**：不是合法 JSON、顶层不是对象、
+ *   或者是个空对象（画出来是空白）。⚠️ 它**只**在图表围栏上可能出现 ——
+ *   mermaid 的源码是文本、没有"配置"这一层（见 `config.ts` 头注：只认严格 JSON
+ *   是安全决策，不是风格偏好）。
  * * `engine-threw` —— 引擎抛了异常（最常见）。
  * * `error-marker` —— 引擎**没抛**，但交回来的产物里带着它自己的错误标记。
  *   ⚠️ 这是红线 11 的同款陷阱：MathJax 错误时画红框、照样返回**合法 HTML**，
@@ -47,6 +51,7 @@ import { type GraphEngine } from './kind.ts';
  * 每一个原因去查文案键（工作约定 19：共几处的数字要由脚本复算）。
  */
 export const GRAPH_FAILURE_REASONS = [
+  'bad-config',
   'empty-output',
   'engine-missing',
   'engine-threw',
@@ -73,6 +78,7 @@ export interface GraphFailure {
 
 /** 一行小字的文案键。应用层按它查语言表。 */
 export const GRAPH_NOTE_KEYS = {
+  'bad-config': 'graph.note.badConfig',
   'empty-output': 'graph.note.emptyOutput',
   'engine-missing': 'graph.note.engineMissing',
   'engine-threw': 'graph.note.engineThrew',
