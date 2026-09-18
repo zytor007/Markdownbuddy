@@ -619,7 +619,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>55,950</b> 字 · 约 <b>140</b> 分钟<br>
+      <b>56,353</b> 字 · 约 <b>141</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -661,7 +661,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M3</strong> 编辑态与导航完整</td>
 <td>🟡 <strong>进行中</strong></td>
-<td><strong>T9a 编辑内核地基已完成</strong>（§3 T9a）：新开 <code>packages/md-editor</code> <strong>纯数据层</strong> 171 条（装饰计划四步 / 三作用域跳过规则 / 两类标记<strong>刻意不藏</strong>）+ <code>apps/desktop/src/editor/</code> 的 CM6 接线 87 条（<code>StateField</code> 承载装饰、<code>ViewPlugin</code> <strong>只派发</strong>、<code>WidgetType.eq()</code> / <code>destroy()</code>）。<strong>两条红线都有机器判据</strong>：①块级装饰不许由 ViewPlugin 提供（<code>state.facet(EditorView.decorations)</code> 在裸 Node 里读得出&quot;来源是不是函数&quot;）②纯数据层不许 import CodeMirror。<strong>T9b 已完成</strong>（§3 T9b）：<strong>三态切换 + <code>Mod</code> 抽象层 + 编辑面板接线 + &quot;编辑 → 文档 → 磁盘&quot;那条保存通路</strong>。要点：三态进会话（Rust 三处 + TS 侧 <code>normalizeViewMode</code> 认不出来<strong>交回 <code>null</code></strong>，好让 bootstrap 区分&quot;会话说阅读&quot;与&quot;会话没说&quot;）、<code>resolveAccelerator</code> 三平台一张表（判定与提示从<strong>同一张 <code>SHORTCUTS</code></strong> 派生）+ <code>tools/check-mod-keys.mjs</code> 门禁扫 <code>metaKey</code> / <code>ctrlKey</code> / <code>platform</code> / <code>userAgent</code> 四个模式、保存通路的 <code>dirty</code> 是<strong>派生</strong>的（<code>savedText</code> vs <code>document.text</code>，不是维护出来的布尔量）+ <code>applySaveReport</code> 刷新并发令牌 + 失败按 <code>code</code> 查人话、<code>EditorPane</code> 只收两档且<strong>切档走 <code>Compartment</code> 重配不重建 view</strong>。<strong>T9c 的第一批（纯数据</strong>翻译层**）已完成**（§3 T9c）：<code>(行, 列) → 源文档区间</code> —— 21 条用例 + 突变 18 处（捕获 17 / 已知等价 1，等价那条用<strong>差分探针</strong>证过），顺带修掉 §1 里 <code>tools/</code> 那处<strong>第四次</strong>数字漂移。⚠️ <strong>T9c 的界面接线仍欠</strong>（widget / 派发 / md-fs 保存闸门），别按绿的记。剩 T9c 尾巴–T9e：表格原地编辑的界面 / 命令面板 + 全文搜索 + 多标签 / 文件监听 + 外部变更横幅。⚠️ 三条验收（<strong>输入延迟 &lt; 16ms</strong>、编辑态 CLS = 0、R1 的 E2E 冒烟）仍欠真机，见 §2.3</td>
+<td><strong>T9a 编辑内核地基已完成</strong>（§3 T9a）：新开 <code>packages/md-editor</code> <strong>纯数据层</strong> 171 条（装饰计划四步 / 三作用域跳过规则 / 两类标记<strong>刻意不藏</strong>）+ <code>apps/desktop/src/editor/</code> 的 CM6 接线 87 条（<code>StateField</code> 承载装饰、<code>ViewPlugin</code> <strong>只派发</strong>、<code>WidgetType.eq()</code> / <code>destroy()</code>）。<strong>两条红线都有机器判据</strong>：①块级装饰不许由 ViewPlugin 提供（<code>state.facet(EditorView.decorations)</code> 在裸 Node 里读得出&quot;来源是不是函数&quot;）②纯数据层不许 import CodeMirror。<strong>T9b 已完成</strong>（§3 T9b）：<strong>三态切换 + <code>Mod</code> 抽象层 + 编辑面板接线 + &quot;编辑 → 文档 → 磁盘&quot;那条保存通路</strong>。要点：三态进会话（Rust 三处 + TS 侧 <code>normalizeViewMode</code> 认不出来<strong>交回 <code>null</code></strong>，好让 bootstrap 区分&quot;会话说阅读&quot;与&quot;会话没说&quot;）、<code>resolveAccelerator</code> 三平台一张表（判定与提示从<strong>同一张 <code>SHORTCUTS</code></strong> 派生）+ <code>tools/check-mod-keys.mjs</code> 门禁扫 <code>metaKey</code> / <code>ctrlKey</code> / <code>platform</code> / <code>userAgent</code> 四个模式、保存通路的 <code>dirty</code> 是<strong>派生</strong>的（<code>savedText</code> vs <code>document.text</code>，不是维护出来的布尔量）+ <code>applySaveReport</code> 刷新并发令牌 + 失败按 <code>code</code> 查人话、<code>EditorPane</code> 只收两档且<strong>切档走 <code>Compartment</code> 重配不重建 view</strong>。<strong>T9c 的前两批（纯数据</strong>翻译层** + 往返/字节级判据）已完成**（§3 T9c）：<code>(行, 列) → 源文档区间</code>、改一格<strong>重新解析</strong>后结构不变、只有那一段字节变了（含&quot;打 `</td>
 </tr>
 <tr>
 <td><strong>M4</strong> 表格交互 · 导出 · 版式</td>
@@ -707,8 +707,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-editor</code> 编辑内核<strong>纯数据层</strong>（T9a 新增；T9c 加表格原地编辑的<strong>翻译层</strong>）</td>
-<td class="num">192</td>
-<td>零 CodeMirror、零 DOM 依赖 —— 注意这<strong>不是</strong>一条&quot;DOM 边界&quot;（边界说的是&quot;只有这里能碰 DOM&quot;），而是&quot;一个 DOM 类型都不出现&quot;：语法节点 → 装饰计划（<code>kinds.ts</code> 两张具名表 + 一张<strong>穷尽</strong>作用域表 / <code>lines.ts</code> 行边界与&quot;把一条块级拆成每行一条&quot; / <code>syntax.ts</code> 中性节点形状 + 半开相交 / <code>plan.ts</code> 四步 + 三作用域跳过规则 / <code>invariants.ts</code> <strong>独立于计划器</strong>的合法性检查器 + 行角色剖面 / <code>diff.ts</code> 结构化键 / 差分 / 门控 / <code>widgetKey</code> / <code>adapt.ts</code> 从 Lezer 树转中性形状（只走 <code>firstChild</code> / <code>nextSibling</code>，<strong>不</strong>读 <code>children</code>））。⚠️ 两条<strong>刻意</strong>的口径分叉，改任一处都会静默坏：<code>rangesIntersect</code> 用<strong>半开</strong>（相邻装饰不算相交）而 <code>selectionHits</code> 用<strong>闭</strong>（光标停在 <code>**粗体**</code> 紧后面也算压住）；<code>lineRoleProfile</code> <strong>只认</strong> <code>block-layout</code>（<code>block-replace</code> 与光标位置本来就有关，算进来&quot;与光标无关&quot;就恒真）。<strong>T9c 新增 <code>table.ts</code>（21 条，见 §3 T9c）</strong>：把&quot;用户点了第 2 行第 3 格&quot;翻译成&quot;源码里 <code>[from,to)</code> 那一段&quot;（红线 2 的前提 —— 翻译错一格，用户就会在<strong>别的地方</strong>看见改动且不报错）。区间取自编辑态那棵 Lezer 树（<code>TableCell</code> 带精确区间），空单元格没有节点、由相邻竖线推出；返回<strong>判别联合</strong> <code>cell</code> / <code>no-cell</code> / <code>out-of-range</code>。⚠️ 两条上游脾气是本批<strong>实测</strong>出来的：<strong>行节点的右边界在行尾</strong>（`</td>
+<td class="num">197</td>
+<td>零 CodeMirror、零 DOM 依赖 —— 注意这<strong>不是</strong>一条&quot;DOM 边界&quot;（边界说的是&quot;只有这里能碰 DOM&quot;），而是&quot;一个 DOM 类型都不出现&quot;：语法节点 → 装饰计划（<code>kinds.ts</code> 两张具名表 + 一张<strong>穷尽</strong>作用域表 / <code>lines.ts</code> 行边界与&quot;把一条块级拆成每行一条&quot; / <code>syntax.ts</code> 中性节点形状 + 半开相交 / <code>plan.ts</code> 四步 + 三作用域跳过规则 / <code>invariants.ts</code> <strong>独立于计划器</strong>的合法性检查器 + 行角色剖面 / <code>diff.ts</code> 结构化键 / 差分 / 门控 / <code>widgetKey</code> / <code>adapt.ts</code> 从 Lezer 树转中性形状（只走 <code>firstChild</code> / <code>nextSibling</code>，<strong>不</strong>读 <code>children</code>））。⚠️ 两条<strong>刻意</strong>的口径分叉，改任一处都会静默坏：<code>rangesIntersect</code> 用<strong>半开</strong>（相邻装饰不算相交）而 <code>selectionHits</code> 用<strong>闭</strong>（光标停在 <code>**粗体**</code> 紧后面也算压住）；<code>lineRoleProfile</code> <strong>只认</strong> <code>block-layout</code>（<code>block-replace</code> 与光标位置本来就有关，算进来&quot;与光标无关&quot;就恒真）。<strong>T9c 新增 <code>table.ts</code>（26 条，见 §3 T9c）</strong>：把&quot;用户点了第 2 行第 3 格&quot;翻译成&quot;源码里 <code>[from,to)</code> 那一段&quot;（红线 2 的前提 —— 翻译错一格，用户就会在<strong>别的地方</strong>看见改动且不报错）。区间取自编辑态那棵 Lezer 树（<code>TableCell</code> 带精确区间），空单元格没有节点、由相邻竖线推出；返回<strong>判别联合</strong> <code>cell</code> / <code>no-cell</code> / <code>out-of-range</code>。⚠️ 两条上游脾气是本批<strong>实测</strong>出来的：<strong>行节点的右边界在行尾</strong>（`</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
@@ -737,13 +737,13 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 122 / 前端 1866 / 工具 161 / 性能 20 / 分发 113 断言</strong>
-（前端 1866 = <code>md-tokens</code> 30 + <code>md-render</code> 1154 + <code>md-editor</code> 192 + 外壳 TS 490 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 122 / 前端 1871 / 工具 161 / 性能 20 / 分发 113 断言</strong>
+（前端 1871 = <code>md-tokens</code> 30 + <code>md-render</code> 1154 + <code>md-editor</code> 197 + 外壳 TS 490 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
 <strong>T9b 这一轮两处是同一批改的</strong>：外壳 <code>371 → 490</code> 与合计 <code>1726 → 1845</code>，没有留下第二次修正。
-<strong>T9c 这一轮只动 <code>md-editor</code>（<code>171 → 192</code>）与合计（<code>1845 → 1866</code>），外壳与工具未动。</strong>）
+<strong>T9c 这两批只动 <code>md-editor</code>（<code>171 → 192 → 197</code>）与合计（<code>1845 → 1866 → 1871</code>），外壳与工具未动。</strong>）
 ⚠️ <strong>第四次漂移已经修掉了（T9c 顺手核出来的）</strong>：<code>tools/</code> 那两行写着 <code>110 + 41 = 151</code>，
 而同一个小节的文字又说&quot;六道门禁 <strong>120</strong> + Python <strong>41</strong>&quot;、合计写 <strong>160</strong> —— 三个数互不相容，
 <strong>是 T8d 那一批带进来的</strong>（新加的 10 条只进了文字与合计，没进表里那一格；合计还少算 1）。
@@ -3749,8 +3749,23 @@ CM 按错误高度算视口，症状是&quot;滚到一半内容不再出现&quot
 <code>no-cell</code>（<strong>不替 markdown-it 补空</strong>）；比表头宽 ⇒ 多出来的格<strong>有区间但没有阅读态位置</strong>。
 行内代码 / 链接里的 <code>|</code> <strong>两边都切</strong>（都是&quot;先按竖线切、再解析行内&quot;），全角 <code>｜</code> 两边都不切。</li>
 </ol>
-<p><strong>验收（本批）</strong>：<code>table.test.ts</code> <strong>21 条</strong>（含 4 条专为突变逃逸补的）+ 突变 <strong>18 处</strong> →
-<strong>捕获 17 / 逃逸 0 / 已知等价 1（已证）</strong>。</p>
+<p><strong>验收（本批）</strong>：<code>table.test.ts</code> <strong>26 条</strong> + 突变 <strong>18 处</strong> → <strong>捕获 17 / 逃逸 0 / 已知等价 1（已证）</strong>。</p>
+<p>其中 <strong>4 条是专为突变逃逸补的</strong>（M2 / M7 / M13 / M14 的前提），另 <strong>5 条</strong>是第二批补的
+<strong>往返 / 字节级 / 行为钉</strong>：</p>
+<ul>
+<li><strong>往返</strong>（交接提示词点名要的那条）：改一格 → <strong>重新解析</strong> → 那一格读回新文字、邻居与行列数不变。
+&quot;纯文本切片看着对&quot;没有用，必须让<strong>真的语法树</strong>再读一遍。</li>
+<li><strong>字节级</strong>：只有 <code>[from,to)</code> 那一段变了（左右两段逐字节相同），且改一格<strong>必须真的改字节</strong>
+（防&quot;空操作&quot;也能让前两句成立）—— 配一条<strong>夹具自检</strong>：这个判据对&quot;把 <code>a</code> 换回 <code>a</code>&quot;必须报错。</li>
+<li><strong>行尾留白的后果</strong>：改中间那格不碰行尾那三格空格、也不多出一格（把上一轮那个真 bug
+钉在<strong>后果</strong>上，而不只是钉在&quot;表头报几格&quot;上）。</li>
+<li><strong>行为钉</strong>：在格子里打 <code>|</code> <strong>会真的切格</strong> —— 表头变 3 格而分隔行只定义 2 列 ⇒ 两侧都不再认它是表
+（退化成段落）；打 <code>\|</code> 不会。<strong>我们不替用户转义</strong>（源码是唯一真源）。widget 那批要想清
+&quot;粘贴时要不要转义&quot;。</li>
+</ul>
+<p>⚠️ <strong>如实记一笔</strong>：这 5 条<strong>没有</strong>改变突变捕获数（18 处重跑逐行一致）——
+区间类改动早被&quot;精确切片&quot;断言抓住了。所以它们是<strong>不变量 / 行为钉子</strong>，不是新的判断力来源；
+真正带牙的是那条<strong>夹具自检</strong>。别把它们记成&quot;又抓了几个 bug&quot;。</p>
 <p>⚠️ 关于那个&quot;已知等价&quot;：它不是&quot;看着像等价&quot;就放过了，而是<strong>差分探针</strong>跑出来的 ——
 对 19 条语料打印 <code>readTableCells</code> 的规范化输出，突变前后<strong>逐字节相同</strong>。
 <strong>这条手法本批第一次用，值得沿用</strong>（见 §4 原则 2 的补充）。⚠️ 但它只能<strong>证伪</strong>等价、

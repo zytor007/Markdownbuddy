@@ -83,6 +83,40 @@ function assertRowOrdered(
   }
 }
 
+/**
+ * 把 `[from, to)` 换成 `text`。
+ *
+ * ⚠️ 这**就是** CodeMirror 6 应用一次变更时的算术（`slice` + 插入），刻意手写在测试里，
+ * **不在生产代码里多造一个入口** —— 工作约定 21：没有生产调用者的函数 = 一条没人走的路。
+ * 生产上"把光标放进某一格"是 CM 的事务 + 光标定位，不需要这个函数。
+ */
+function splice(source: string, range: { readonly from: number; readonly to: number }, text: string): string {
+  return source.slice(0, range.from) + text + source.slice(range.to);
+}
+
+/**
+ * 断言"这次改动**只**动了那一段"（往返判据的字节级那一半）。
+ *
+ * ⚠️ 刻意**不写** `assert.equal(after, splice(before, range, text))` —— 那与调用方的
+ * `after` 是同一个算式，等于用自己证明自己（工作约定 3）。这里只钉两件事：
+ * 区间**左边**与**右边**逐字节相同，以及"真的变了"（防"空操作"也能让前两句成立）。
+ */
+function assertOnlyRangeChanged(
+  before: string,
+  after: string,
+  range: { readonly from: number; readonly to: number },
+  text: string,
+  why: string,
+): void {
+  assert.equal(after.slice(0, range.from), before.slice(0, range.from), `${why}：区间左边应当逐字节相同`);
+  assert.equal(
+    after.slice(range.from + text.length),
+    before.slice(range.to),
+    `${why}：区间右边应当逐字节相同`,
+  );
+  assert.notEqual(after, before, `${why}：改一格必须真的改字节`);
+}
+
 test('夹具自检：基本表真的解析成 Table，且表头/表体的格数与源码一致', () => {
   const source = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
   const { cells } = tableOf(source);
@@ -444,4 +478,128 @@ test('⚠️ 前提：行里的竖线全是单字符，整条分隔行挂在 `Ta
       }
     }
   }
+});
+
+test('夹具自检：`assertOnlyRangeChanged` 对"什么都没改"必须报错（否则它的反向断言是摆设）', () => {
+  // 工作约定 4：判据自己也要有牙。把 `a` 换回 `a` —— 字节完全没变，那种情况下
+  // "左右两段逐字节相同"**照样成立**，所以必须靠"真的变了"那一句拦住。
+  const source = '| a | b |\n| --- | --- |\n';
+  const same = splice(source, { from: 2, to: 3 }, 'a');
+  assert.equal(same, source, '前置：这一句真的什么都没改');
+
+  assert.throws(
+    () => {
+      assertOnlyRangeChanged(source, same, { from: 2, to: 3 }, 'a', '自检');
+    },
+    /必须真的改字节/,
+    '空操作必须被抓住',
+  );
+});
+
+test('⚠️ 往返：改完一格**重新解析**，那一格读回新文字、邻居与行列数不变', () => {
+  // 交接提示词要的那条往返断言：纯文本切片看着对没有用，得让**真的语法树**再读一遍。
+  const source = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
+  const { cells } = tableOf(source);
+
+  for (const [ref, text, why] of [
+    [{ row: 0, column: 0 }, 'X', '表头第 1 格'],
+    [{ row: 1, column: 1 }, 'yz', '表体第 2 格'],
+  ] as const) {
+    const target = cellAt(cells, ref);
+    assert.equal(target.kind, 'cell', `${why}：前置，这一格要能查到区间`);
+    if (target.kind !== 'cell') {
+      continue;
+    }
+
+    const patched = splice(source, target.range, text);
+    assertOnlyRangeChanged(source, patched, target.range, text, why);
+
+    const reparsed = tableOf(patched);
+    assertCell(cellAt(reparsed.cells, ref), patched, text, `${why}：往返后要读回新文字`);
+    assert.equal(reparsed.cells.header.cells.length, 2, `${why}：列数不变`);
+    assert.equal(reparsed.cells.body.length, 1, `${why}：行数不变`);
+
+    // 反向：**别的**格一个都不许受影响（只钉被改的那一格 = 区间跨过邻居也会过）。
+    const untouched: readonly (readonly [number, number, string])[] = [
+      [0, 1, 'b'],
+      [1, 0, '1'],
+      [1, 1, '2'],
+    ];
+    for (const [row, column, expected] of untouched) {
+      if (row === ref.row && column === ref.column) {
+        continue;
+      }
+      assertCell(
+        cellAt(reparsed.cells, { row, column }),
+        patched,
+        expected,
+        `${why}：改了 (${ref.row},${ref.column}) 之后 (${row},${column}) 不该动`,
+      );
+    }
+  }
+});
+
+test('⚠️ 往返：空格子写进内容之后，重新解析仍是同一张表（不是把表写坏）', () => {
+  const source = '| a |  | c |\n| --- | --- | --- |\n|  | 2 |  |\n';
+  const { cells } = tableOf(source);
+
+  const target = cellAt(cells, { row: 1, column: 0 });
+  assertCell(target, source, '  ', '表体第 1 格是空的（空格子必须可编辑）');
+  if (target.kind !== 'cell') {
+    return;
+  }
+
+  const patched = splice(source, target.range, ' x ');
+  assertOnlyRangeChanged(source, patched, target.range, ' x ', '空格子');
+
+  const reparsed = tableOf(patched);
+  assert.equal(reparsed.cells.header.cells.length, 3, '列数不变');
+  assert.equal(reparsed.cells.body[0]?.cells.length, 3, '行里的格数不变');
+  assertCell(cellAt(reparsed.cells, { row: 1, column: 0 }), patched, 'x', '写进去的那一格');
+  assertCell(cellAt(reparsed.cells, { row: 1, column: 1 }), patched, '2', '旁边那格不许动');
+  assert.equal(patched.split('\n')[2], '| x | 2 |  |', '写进去之后的形态与别处一致');
+});
+
+test('⚠️ 往返：行尾留白的那一行，改中间那格既不碰行尾、也不多出一格', () => {
+  // 这条把上一轮修掉的那个**真 bug**（行节点的右边界在行尾 ⇒ 幽灵格）钉在**后果**上：
+  // 修之前，重新解析之后会多出一格（内容是那三个空格），而列数就与分隔行对不上了。
+  const source = '| a | b |   \n| --- | --- |\n';
+  const { cells } = tableOf(source);
+
+  const target = cellAt(cells, { row: 0, column: 0 });
+  assertCell(target, source, 'a', '表头第 1 格');
+  if (target.kind !== 'cell') {
+    return;
+  }
+
+  const patched = splice(source, target.range, 'X');
+  assert.equal(patched.split('\n')[0], '| X | b |   ', '行尾那三格空格一个都不许动');
+
+  const reparsed = tableOf(patched);
+  assert.equal(reparsed.cells.header.cells.length, 2, '不许因为行尾留白多出一格');
+  assertCell(cellAt(reparsed.cells, { row: 0, column: 1 }), patched, 'b', '最后一格仍是 b');
+});
+
+test('⚠️ 在格子里打 `|` 会**真的切格**，转义 `\\|` 不会 —— 我们不替用户转义（源码是唯一真源）', () => {
+  // 这是**行为钉子**，不是缺陷：格子暴露的是**源码那一段**，用户在源码里打 `|` 就是切格。
+  // 后果很硬：表头变成 3 格而分隔行只定义 2 列 ⇒ 两侧都不再认它是表（退化成段落）。
+  // 记下来有两个用处：①widget 那批要想清"要不要在粘贴时转义"；②免得下一个人把它当 bug 查。
+  const source = '| a | b |\n| --- | --- |\n';
+  const { cells } = tableOf(source);
+  const target = cellAt(cells, { row: 0, column: 0 });
+  assertCell(target, source, 'a', '前置：表头第 1 格');
+  if (target.kind !== 'cell') {
+    return;
+  }
+
+  const broken = splice(source, target.range, 'a|b');
+  const brokenRoot = parseMarkdown(broken).root;
+  assert.equal(findNode(brokenRoot, 'Table'), null, '打一个裸 `|` 之后整张表不再成立');
+  assert.notEqual(findNode(brokenRoot, 'Paragraph'), null, '它退化成段落');
+
+  // 反向：转义的 `\|` 不切格，而且转义字符**原样留在格子里**（我们不替用户剥）。
+  const escaped = splice(source, target.range, 'a\\|b');
+  const escapedCells = tableOf(escaped).cells;
+  assert.equal(escapedCells.header.cells.length, 2, '转义竖线不切格');
+  assertCell(cellAt(escapedCells, { row: 0, column: 0 }), escaped, 'a\\|b', '转义竖线留在格子里');
 });
