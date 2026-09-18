@@ -80,3 +80,12 @@ export {
   type GateState,
   type PlanDiff,
 } from './diff.ts';
+
+export {
+  cellAt,
+  readTableCells,
+  type CellLookup,
+  type CellRef,
+  type TableCells,
+  type TableRowCells,
+} from './table.ts';
