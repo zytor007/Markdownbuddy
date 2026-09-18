@@ -204,6 +204,63 @@ export function readTableCells(node: SyntaxNode): TableCells | null {
 }
 
 /**
+ * 光标（源码偏移）落在**哪张表**里 —— `Table` 节点，或者 `null`。
+ *
+ * 用它的地方是 Tab 导航：拿到的偏移要先翻成"在哪张表里"，才谈得上"在哪一格"。
+ * 调用方拿到的 `Table` 节点直接喂 `readTableCells` 就行。
+ *
+ * ## 为什么这里**不用** `walkSyntax`
+ *
+ * `walkSyntax` 的访问函数返回 `false` 只剪掉**当前子树**，剪不掉"同一层的
+ * 兄弟"—— 而本函数要的是"找到就整个停下来"。用显式栈可以 `return`，
+ * 且顺带能做一条 `node.from > offset` 的剪枝（那一支的 `from` 只会更大）。
+ *
+ * ## 判据里那个 `from` 一侧真的不判吗
+ *
+ * 判的是 `node.from > offset ⇒ 跳过这一支`，命中条件是 `offset < node.to`。
+ * 看起来少了 `offset >= node.from` —— 但根节点 `from === 0`、负偏移时
+ * `node.from > offset` 立刻剪掉整棵树，于是负偏移**自然**落空，不必另写一道
+ * （与 `cellAtOffset` 里"不写 `offset < 0`"同一个理由：多写一条就是一条等价的
+ * 防御，突变验证会把它记成白名单，下一个人以为这里有两道闸）。
+ *
+ * ## 表格不嵌套，所以"第一个命中的"没有歧义
+ *
+ * GFM 的表格不能套表格（内层会被当成内容），所以前序遇到的第一个包含 `offset`
+ * 的 `Table` 就是唯一的那个。⚠️ 这一条是**前提**，`table.test.ts` 里那条
+ * "同行里的竖线全是单字符"风格的守卫守着它 —— 哪天上游允许嵌套了，
+ * 那条用例先红。
+ */
+export function tableAt(root: SyntaxNode, offset: number): SyntaxNode | null {
+  if (!Number.isInteger(offset)) {
+    return null;
+  }
+
+  // 显式栈 + 倒着压子节点 ⇒ 弹出顺序是**前序**（与 `walkSyntax` 同口径）。
+  const stack: SyntaxNode[] = [root];
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (node === undefined) {
+      continue;
+    }
+    // 这一支整体在光标之后 —— 子节点的 `from` 只会更大，整支跳过。
+    if (node.from > offset) {
+      continue;
+    }
+    if (node.name === 'Table' && offset < node.to) {
+      return node;
+    }
+    for (let index = node.children.length - 1; index >= 0; index -= 1) {
+      const child = node.children[index];
+      if (child !== undefined) {
+        stack.push(child);
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
  * 查一格的源码区间。
  *
  * 坐标是**阅读态**的（`TableRow.index` + 列号），不是源码里的第几行 ——
@@ -326,4 +383,120 @@ export function cellAtOffset(cells: TableCells, offset: number): CellRef | null 
   }
 
   return { row: found.index, column };
+}
+
+// ---------------------------------------------------------------------------
+// 下一格 / 上一格（Tab 与 Shift+Tab 要问的那两个问题）
+// ---------------------------------------------------------------------------
+
+/**
+ * 按 `CellRef.row` 的口径取一行。`null` = **这个行号不存在**。
+ *
+ * ⚠️ 与 `cells.body[row - 1]` 写两遍的差别不只是省一行：行号口径（表头 0、
+ * 表体从 1 起）是这个模块里最容易写错、错了又不报错的一件事（见文件头注末段），
+ * 所以它只该有**一处**落点。
+ */
+function rowOf(cells: TableCells, row: number): TableRowCells | null {
+  if (row === 0) {
+    return cells.header;
+  }
+  return cells.body[row - 1] ?? null;
+}
+
+/**
+ * `ref` 是不是**真的落在某一格上**。
+ *
+ * 生产路径上这个前提天然成立（`ref` 来自 `cellAtOffset`，它已经保证了
+ * `cells[column] !== undefined`），所以这道检查是**给杂散输入准备的**：
+ * 非整数、负数、行号越界、列号越界一律交回 `false`。
+ *
+ * ⚠️ 这里**不夹取**（越界的列号不折成最后一列）—— 与 `cellAt` 的值域守卫
+ * 同一个立场：夹取会把"坐标算错了"变成"跳到了另一格"，而那正是本模块
+ * 最怕的静默故障。**能通过检查的 `ref` 必定满足 `cellAt(cells, ref).kind === 'cell'`**，
+ * 这条等价由 `table.test.ts` 那条逐格扫描守着。
+ */
+function isRealCell(cells: TableCells, ref: CellRef): boolean {
+  if (!Number.isInteger(ref.row) || !Number.isInteger(ref.column) || ref.row < 0 || ref.column < 0) {
+    return false;
+  }
+  const row = rowOf(cells, ref.row);
+  if (row === null) {
+    return false;
+  }
+  return ref.column < row.cells.length;
+}
+
+/**
+ * 下一格的阅读态坐标（Tab 的方向）。`null` = **这一格之后没有格了**。
+ *
+ * ## 顺序是"行内从左到右、行自上而下"，一格不多一格不少
+ *
+ * 表头 → 表体第 1 行 → …… 与阅读态看到的顺序一致。
+ *
+ * ## ⚠️ 一行的格数取**这一行自己的** `cells.length`，不是表头的列数
+ *
+ * 这是本函数唯一一处真正的**产品决策**，理由在红线 2 那一侧：
+ * 参差行（表体比表头窄，`| 1 |` 在 3 列的表里）在**阅读态**被 markdown-it 补成了
+ * 3 格，但在**源码**里只有 1 格。`cellAt` 的立场是**不替 markdown-it 补齐**
+ * （见文件头注 §1），于是那一格根本没有源码位置 —— 把光标放过去只能是幻觉：
+ * 光标会停在竖线上，用户一打字就改到了**隔壁那一格**。
+ *
+ * 所以：**只在源码里真的有位置的地方之间跳**。参差行的后果是"Tab 从这一行
+ * 最后一格直接跨到下一行第一格"，而不是"停在不存在的一格上"。
+ * 反方向（表体比表头宽）同理：那些格在阅读态看不见，但它们**有源码位置**，
+ * 于是照样跳得到 —— 这是刻意的（能编辑才该能跳）。
+ *
+ * ## 空行（`cells: []`）被跳过
+ *
+ * 只可能出现在手造的树里（`readTableCells` 只认形状）。跳过它而不是"返回某一格"，
+ * 是为了守住上面那条等价：**交回的 `ref` 一定能通过 `isRealCell`**。
+ */
+export function nextCell(cells: TableCells, ref: CellRef): CellRef | null {
+  if (!isRealCell(cells, ref)) {
+    return null;
+  }
+
+  // 表头是第 0 行，所以"最大的行号"是 `cells.body.length`（含两端）。
+  for (let row = ref.row; row <= cells.body.length; row += 1) {
+    const current = rowOf(cells, row);
+    if (current === null) {
+      continue;
+    }
+    // 起点那一行从 `ref.column + 1` 起（**不含**自己在内），之后的行都从 0 起。
+    const column = row === ref.row ? ref.column + 1 : 0;
+    if (column < current.cells.length) {
+      return { row, column };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * 上一格的阅读态坐标（Shift+Tab 的方向）。`null` = **这一格之前没有格了**。
+ *
+ * 与 `nextCell` 镜像：起点那一行从 `ref.column - 1` 起，走到行首之后落到
+ * **上一行的最后一格**（注意是"上一行自己的最后一格"，不是表头的列数 ——
+ * 参差行上这两个数不一样）。
+ */
+export function prevCell(cells: TableCells, ref: CellRef): CellRef | null {
+  if (!isRealCell(cells, ref)) {
+    return null;
+  }
+
+  for (let row = ref.row; row >= 0; row -= 1) {
+    const current = rowOf(cells, row);
+    if (current === null) {
+      continue;
+    }
+    // ⚠️ 起点那一行是 `ref.column - 1`（此时它必定 `< cells.length`，
+    // 因为上面已经验过 `ref.column` 在范围内）；**之后的**行取"最后一格"。
+    const column = row === ref.row ? ref.column - 1 : current.cells.length - 1;
+    // `column >= 0` 一并盖住了"这一行一个格都没有"（空行 ⇒ `-1`）。
+    if (column >= 0) {
+      return { row, column };
+    }
+  }
+
+  return null;
 }

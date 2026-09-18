@@ -28,7 +28,10 @@ import { findAllNodes, findNode, parseMarkdown } from './test-syntax.ts';
 import {
   cellAt,
   cellAtOffset,
+  nextCell,
+  prevCell,
   readTableCells,
+  tableAt,
   type CellLookup,
   type CellRef,
   type TableCells,
@@ -960,4 +963,391 @@ test('⚠️ 手造的树：一行里一个格都没有时交回 `null`（不许
   assert.equal(cellAtOffset(cells, 2), null, '没有格的行走不到任何格上');
   // 反向：`cellAt` 对同一个坐标也没得给 —— 否则上面那句可以用"其实有格但反查不到"骗过。
   assert.equal(cellAt(cells, { row: 0, column: 0 }).kind, 'no-cell', '确实没有第 0 格');
+});
+
+// ---------------------------------------------------------------------------
+// `tableAt` —— 光标落在哪张表里（Tab 导航的第一步）
+// ---------------------------------------------------------------------------
+
+test('⚠️ 前提：`Table.to` 正好落在最后一行的那个 `\\n` 上（差一位就把表写坏）', () => {
+  // 这条**不是**在测 `tableAt`，它钉的是一条**上游事实**，而应用层那条
+  // "Tab 出表时落到 `range.to + 1`"的判断整个建立在它之上：
+  //
+  // * `Table.to` = `\n` 的位置 ⇒ 落在 `range.to` 就是"最后一行的行尾"，
+  //   用户接着打字会被追加进表格最后一行（轻则多一格、重则表塌掉，且**不报错**）。
+  // * 所以要 `+1`（下一行行首 / 文末）。
+  //
+  // 哪天上游把 `Table.to` 挪到 `\n` 之后，`+1` 就变成"跳过一整行"——
+  // 那时先红的是这一条，而不是某个用户在某台机器上把表写坏了。
+  const source = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
+  const { table } = tableOf(source);
+
+  assert.equal(source[table.to], '\n', `前置变了：Table.to=${table.to} 处的字符是 ${JSON.stringify(source[table.to])}`);
+  assert.equal(table.to, source.length - 1, '前置变了：Table.to 不是"最后一行那个 \\n"的位置');
+  assert.equal(source.slice(table.from, table.to), '| a | b |\n| --- | --- |\n| 1 | 2 |', '前置：表区间不含收尾换行');
+});
+
+test('⚠️ `tableAt` 的右边界是**半开**的：`Table.to` 那一位不算在表里', () => {
+  // `cellAtOffset` 用半开判据（`rowAt` 那段注），`tableAt` 必须**同一个口径** ——
+  // 两边差一位的症状是"Tab 在最后一行行尾按一下，人跳到**这张表自己**的第一格"
+  // （表找得到、格找不到，于是 `pass` 与"跳回表头"之间会飘）。
+  const source = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
+  // ⚠️ 只解析**一次**：`tableAt` 交回的是它走的那棵树里的节点，
+  // 再 `parseMarkdown` 一遍会得到**结构相同但不是同一个对象**的节点，
+  // `assert.equal`（引用比较）会红 —— 而那条红说明不了任何真实问题。
+  const { root } = parseMarkdown(source);
+  const table = findNode(root, 'Table');
+  assert.notEqual(table, null, '前置：这段源码里有一张表');
+  if (table === null) {
+    return;
+  }
+
+  assert.equal(tableAt(root as SyntaxNode, table.from), table, '表首必须命中');
+  assert.equal(tableAt(root as SyntaxNode, table.to - 1), table, '表内最后一个字符必须命中');
+  assert.equal(tableAt(root as SyntaxNode, table.to), null, '`Table.to` 那一位（`\\n`）不算在表里');
+  assert.equal(tableAt(root as SyntaxNode, table.to + 1), null, '表后更不算');
+});
+
+test('⚠️ `tableAt` 只认**真在表里**的偏移，表前 / 表外一律 `null`', () => {
+  // 反向那一半：如果实现是"随手交回找到的第一张表"，上面那两条也全绿。
+  // 所以这里要求**表外必须没有** —— 前导段落里、表格之后的行里都要 null。
+  const source = 'x\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\ny\n';
+  const { root } = parseMarkdown(source);
+  const table = findNode(root, 'Table');
+  assert.notEqual(table, null, '前置：这段源码里有一张表');
+
+  assert.equal(tableAt(root as SyntaxNode, 0), null, '前导段落的 `x` 不在表里');
+  assert.equal(tableAt(root as SyntaxNode, 1), null, '前导段落的 `\\n` 不在表里');
+  assert.equal(tableAt(root as SyntaxNode, 2), null, '表前的空行不在表里');
+  assert.equal(tableAt(root as SyntaxNode, source.length - 1), null, '表后那个 `y` 不在表里');
+  // 表内随便挑一位，必须命中同一张表（否则上面那四条可以用"永远返回 null"骗过）。
+  assert.equal(tableAt(root as SyntaxNode, 5), table, '表里的 `a` 必须命中这张表');
+});
+
+test('⚠️ 两张表各归各的：中间的偏移谁都不属于', () => {
+  // 一条偏移落在**哪一张**表里，不能靠"文档里有表"来答。
+  const source = '| a |\n| --- |\n| 1 |\n\ntext\n\n| b |\n| --- |\n| 2 |\n';
+  const { root } = parseMarkdown(source);
+  const tables = findAllNodes(root, 'Table');
+  assert.equal(tables.length, 2, `前置：这段源码里应当是两张表，实际 ${tables.length}`);
+  const [first, second] = tables;
+  if (first === undefined || second === undefined) {
+    return;
+  }
+
+  // `| a |` 的 `a` 在第一张表里、`| 2 |` 的 `2` 在第二张表里（位置从源码里数）。
+  const a = source.indexOf('a');
+  const two = source.lastIndexOf('2');
+  assert.equal(tableAt(root as SyntaxNode, a), first, '第一张表里的偏移串到第二张去了');
+  assert.equal(tableAt(root as SyntaxNode, two), second, '第二张表里的偏移串到第一张去了');
+  // 中间那段普通文本（`text` 的 `t`）—— 两张表都不认。
+  assert.equal(tableAt(root as SyntaxNode, source.indexOf('text')), null, '表外的正文不该归任何表');
+});
+
+test('⚠️ `tableAt` 的值域守卫：非整数一律 `null`（`Infinity` 会让"最后一个字符"那个比较成立）', () => {
+  const source = '| a |\n| --- |\n| 1 |\n';
+  const { root } = parseMarkdown(source);
+
+  for (const offset of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 2.5, -0.5]) {
+    assert.equal(tableAt(root as SyntaxNode, offset), null, `偏移 ${String(offset)} 不该命中任何表`);
+  }
+  // ⚠️ 字符串那条**不是**凑数：坐标将来会从 `data-row` 那类**字符串**属性来
+  // （阅读态 → 编辑态定位那一批），而 JS 的 `<` 在字符串与数字之间会做隐式转换。
+  assert.equal(
+    tableAt(root as SyntaxNode, '26' as unknown as number),
+    null,
+    '字符串偏移（IPC / DOM 属性那条路）不该命中任何表',
+  );
+  // 反向：合法的整数偏移**必须**命中 —— 否则上面那六条可以用"永远返回 null"骗过。
+  assert.notEqual(tableAt(root as SyntaxNode, 2), null, '表内的合法偏移必须命中（守卫不能宽到把正常输入也挡了）');
+});
+
+// ---------------------------------------------------------------------------
+// `nextCell` / `prevCell` —— Tab 与 Shift+Tab（行主序上的一步）
+// ---------------------------------------------------------------------------
+
+/**
+ * 语料：**参差行**是这批的重点，所以刻意凑齐了三种宽窄。
+ *
+ * | 语料 | 造的是什么区分条件 |
+ * |---|---|
+ * | 2×2 正方表 | 基准（行内跳、跨行跳、表尾） |
+ * | 3×3 加一行 | "跨行"与"表尾"不是同一件事 |
+ * | `\| a \|\| c \|` | **零宽格**（`[5,5)`，两根相邻竖线之间）：它到底算不算一格 |
+ * | `\| a \|  \| c \|` | **全空格格**（`[5,7)`，两格空格）：与零宽格**同一种机制、宽度不同** |
+ * | 单列表 | 一格的行：往右一步就跨行 |
+ * | **表体比表头窄**（`\| 1 \|` 在 3 列的表里） | "用这一行自己的格数"vs"用表头列数"的**唯一**区别 |
+ * | **表体比表头宽**（4 格写在 2 列的表里） | 反方向：阅读态看不见的格**该不该**跳得到 |
+ */
+const NAV_CORPUS = [
+  '| a | b |\n| --- | --- |\n| 1 | 2 |\n',
+  '| a | b | c |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n| 4 | 5 | 6 |\n',
+  '| a || c |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n',
+  '| a |  | c |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n',
+  '| a |\n| --- |\n| 1 |\n',
+  '| a | b | c |\n| --- | --- | --- |\n| 1 |\n| 4 | 5 | 6 |\n',
+  '| a | b |\n| --- | --- |\n| 1 | 2 | 3 | 4 |\n',
+];
+
+/**
+ * 按 Tab 的走法把格列出来（行内从左到右、行自上而下）。
+ *
+ * ⚠️ 这是**独立于 `nextCell` 的一份枚举**，两者对账才有意义（工作约定 3）。
+ * 共享的假设只剩一条：行号口径（表头 0、表体从 1 起）—— 那是这个模块的
+ * **定义**，别处已经单独钉过（`cellAt` 那些用例），这里不重复钉。
+ * 被验的那件事是"**一格一格怎么数**"（用这一行自己的格数），两份实现不同源。
+ */
+function refsInOrder(cells: TableCells): CellRef[] {
+  const rows: readonly TableRowCells[] = [cells.header, ...cells.body];
+  const refs: CellRef[] = [];
+  for (let row = 0; row < rows.length; row += 1) {
+    const current = rows[row];
+    if (current === undefined) {
+      continue;
+    }
+    for (let column = 0; column < current.cells.length; column += 1) {
+      refs.push({ row, column });
+    }
+  }
+  return refs;
+}
+
+test('⚠️ `nextCell` / `prevCell` 走出来的序，与独立枚举出的行主序**逐项相同**', () => {
+  let refs = 0;
+  let transitions = 0;
+
+  for (const source of NAV_CORPUS) {
+    const { cells } = tableOf(source);
+    const expected = refsInOrder(cells);
+    // ⚠️ 门槛是 `2` 而不是 4：单列表那条语料**只有 2 格**（表头 + 一行）——
+    // 它造的是"一格的行上往右一步就跨行"这个区分条件，格数少是它的特征。
+    assert.ok(expected.length >= 2, `前置：${JSON.stringify(source)} 枚举出的格太少（${expected.length}）`);
+
+    for (let index = 0; index < expected.length; index += 1) {
+      const ref = expected[index];
+      if (ref === undefined) {
+        continue;
+      }
+
+      const wantNext = expected[index + 1] ?? null;
+      const gotNext = nextCell(cells, ref);
+      assert.deepEqual(
+        gotNext,
+        wantNext,
+        `${JSON.stringify(source)}：${JSON.stringify(ref)} 的下一格应是 ${JSON.stringify(wantNext)}，实际 ${JSON.stringify(gotNext)}`,
+      );
+
+      const wantPrev = index === 0 ? null : (expected[index - 1] ?? null);
+      const gotPrev = prevCell(cells, ref);
+      assert.deepEqual(
+        gotPrev,
+        wantPrev,
+        `${JSON.stringify(source)}：${JSON.stringify(ref)} 的上一格应是 ${JSON.stringify(wantPrev)}，实际 ${JSON.stringify(gotPrev)}`,
+      );
+
+      transitions += 1;
+    }
+    refs += expected.length;
+  }
+
+  // 哨兵：语料缩水或扫描体空转时，上面那条**一条断言都不会跑**（循环体一次没进），
+  // 于是它照样绿。门槛留余量（不与当前值相等，否则就是恒真断言）。
+  assert.ok(refs > 30, `哨兵：语料一共只枚举出 ${refs} 格 —— 语料或扫描体没跑起来`);
+  assert.ok(transitions > 30, `哨兵：只走了 ${transitions} 步`);
+});
+
+test('⚠️ 交回的坐标**一定是真格**（不然 Tab 会跳到"看起来对"的一格上）', () => {
+  // 这是 `md-editor` 侧那条**等价**的机器判据：`tableNavigation.ts` 里的
+  // `cellAt(cells, target)` 收窄看起来"不可能失败"，靠的就是这一条。
+  // 一旦 `nextCell` 与 `cellAt` 的行列口径分叉（比如一个按这一行、一个按表头），
+  // 反查出来的会是 `no-cell` —— 而调用方那边表现为"Tab 跳到了一个空的格上"。
+  let checked = 0;
+  for (const source of NAV_CORPUS) {
+    const { cells } = tableOf(source);
+    for (const ref of refsInOrder(cells)) {
+      for (const target of [nextCell(cells, ref), prevCell(cells, ref)]) {
+        if (target === null) {
+          continue;
+        }
+        const lookup = cellAt(cells, target);
+        assert.equal(
+          lookup.kind,
+          'cell',
+          `${JSON.stringify(source)}：${JSON.stringify(ref)} 跳到了 ${JSON.stringify(target)}，而它不是真格（${lookup.kind}）`,
+        );
+        checked += 1;
+      }
+    }
+  }
+  assert.ok(checked > 30, `哨兵：只反查了 ${checked} 个目标`);
+});
+
+test('⚠️ 一行的格数取**这一行自己的**，不是表头的列数（参差行唯一能被区分的地方）', () => {
+  // 表头 3 列、中间那行只写了 1 格。**"用表头列数"与"用这一行自己的格数"
+  // 只在这条语料上分得开** —— 其余语料里两个数相等，怎么写都绿。
+  const source = '| a | b | c |\n| --- | --- | --- |\n| 1 |\n| 4 | 5 | 6 |\n';
+  const { cells } = tableOf(source);
+
+  assert.equal(cells.header.cells.length, 3, '前置：表头 3 列');
+  assert.equal(cells.body[0]?.cells.length, 1, '前置：表体第 1 行只有 1 格');
+
+  // 往右：这一行只有一格 ⇒ **直接跨到下一行第一格**（不是"停在第 1 列"）。
+  assert.deepEqual(
+    nextCell(cells, { row: 1, column: 0 }),
+    { row: 2, column: 0 },
+    '参差行往右必须跨行 —— 交回"第 1 列"就是编出了一格源码里没有的格',
+  );
+  // ⚠️ 反向那一半：确认"跨行"不是因为**整张表**只有一列。
+  // 下面这一句如果也返回 `null`，说明实现是"按表头列数算"的另一种错法。
+  assert.deepEqual(
+    nextCell(cells, { row: 2, column: 1 }),
+    { row: 2, column: 2 },
+    '宽的那一行内部照样要逐格走（说明列数不是被写死成 1）',
+  );
+
+  // 往回：**上一行的最后一格**是那一行自己的最后一格（第 0 列），不是表头的第 2 列。
+  assert.deepEqual(
+    prevCell(cells, { row: 2, column: 0 }),
+    { row: 1, column: 0 },
+    '往回跳必须落在上一行**自己的**最后一格上 —— 落在表头第 2 列就是编出了一格',
+  );
+});
+
+test('⚠️ 表体比表头**宽**时那些格也跳得到（它们在阅读态看不见，但有源码位置）', () => {
+  // 立场：**能编辑才该能跳**。红线 2 说源码是真源 —— 阅读态被截断的是视图，
+  // 不是源码。反过来的情形（比表头窄）才该跳过，因为那边**没有源码位置**。
+  const source = '| a | b |\n| --- | --- |\n| 1 | 2 | 3 | 4 |\n';
+  const { cells } = tableOf(source);
+
+  assert.equal(cells.header.cells.length, 2, '前置：表头 2 列');
+  assert.equal(cells.body[0]?.cells.length, 4, '前置：表体那一行有 4 格');
+
+  assert.deepEqual(nextCell(cells, { row: 1, column: 1 }), { row: 1, column: 2 }, '第 3 格要跳得到');
+  assert.deepEqual(nextCell(cells, { row: 1, column: 2 }), { row: 1, column: 3 }, '第 4 格要跳得到');
+  assert.equal(nextCell(cells, { row: 1, column: 3 }), null, '第 4 格之后是表尾');
+  // 反向：跳过去的确实是那两格的内容（坐标对了、区间错了是最阴的错法）。
+  const third = cellAt(cells, { row: 1, column: 2 });
+  assert.equal(third.kind, 'cell', '第 3 格要反查得到');
+  if (third.kind === 'cell') {
+    assert.equal(source.slice(third.range.from, third.range.to), '3', '坐标对了但区间错了');
+  }
+});
+
+test('⚠️ 零宽格（`||`）与全空格格**都算一格**，Tab 跳得到', () => {
+  // ⚠️ 两种"空的格"**是同一种机制**，只是宽度不同 —— 这里刻意把实测的语法树
+  // 抄下来，因为**我第一版把这个机制写反了**：
+  //
+  //   `| a || c |` 的表头子节点 =
+  //   `Delimiter[0,1) Cell[2,3) Delimiter[4,5) Delimiter[5,6) Cell[7,8) Delimiter[9,10)`
+  //
+  // 中间那格（两根**相邻**竖线 `[4,5)` `[5,6)` 之间）**一个 `TableCell` 都没有** ——
+  // 也就是说 lezer **不发**节点，`[5,5)` 这个零宽区间来自 `readRow` 里
+  // "相邻竖线之间就是这一格的位置"那段**推导**（不是"节点照样发"）。
+  // 全空格格 `| a |  | c |` 同理：`Delimiter[4,5) Delimiter[7,8)` ⇒ 推导出 `[5,7)`。
+  // 整行空（`| | |`）更彻底：表头子节点是**三根竖线、零个 `TableCell`**。
+  //
+  // 结论不变（两者都是一格、Tab 都跳得到），但**理由**必须写对：靠的是那条推导，
+  // 而那条推导的兜底性质是**第一批**就定下来的（有节点用节点的精确区间、
+  // 没节点就用整段 region）—— 所以上游哪天开始给空格发节点，这段推导会自动让位。
+  const zero = tableOf('| a || c |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n').cells;
+  assert.deepEqual(nextCell(zero, { row: 0, column: 0 }), { row: 0, column: 1 }, '零宽格跳得到');
+  assert.deepEqual(prevCell(zero, { row: 0, column: 2 }), { row: 0, column: 1 }, '零宽格回得来');
+  const zeroWidth = cellAt(zero, { row: 0, column: 1 });
+  assert.equal(zeroWidth.kind, 'cell', '零宽格在正映射里也是 `cell`');
+  if (zeroWidth.kind === 'cell') {
+    assert.equal(zeroWidth.range.from, zeroWidth.range.to, '前置：这一格确实是零宽的');
+    assert.equal(zeroWidth.range.from, 5, '前置：零宽格就是那两根相邻竖线之间的位置');
+  }
+
+  // 全空格格是**另一种**：它有宽度（两格空格）⇒ 推导出来的区间不是零宽。
+  // 两者都对 Tab **同等对待**（都不需要为它写分支）。
+  const blank = tableOf('| a |  | c |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n').cells;
+  assert.deepEqual(nextCell(blank, { row: 0, column: 0 }), { row: 0, column: 1 }, '全空格格跳得到');
+  const wide = cellAt(blank, { row: 0, column: 1 });
+  assert.equal(wide.kind, 'cell', '全空格格在正映射里也是 `cell`');
+  if (wide.kind === 'cell') {
+    assert.equal(wide.range.to - wide.range.from, 2, '前置：它宽两格（与零宽格不是同一种）');
+  }
+});
+
+test('⚠️ `ref` 不是真格时交回 `null`（**不夹取** —— 夹取会把"算错了坐标"变成"跳到另一格"）', () => {
+  const { cells } = tableOf('| a | b |\n| --- | --- |\n| 1 | 2 |\n');
+
+  // 坐标本身不成立。
+  for (const ref of [
+    { row: Number.NaN, column: 0 },
+    { row: 0, column: Number.POSITIVE_INFINITY },
+    { row: 0, column: 2.5 },
+    { row: -1, column: 0 },
+    { row: 0, column: -1 },
+    { row: 0, column: '1' as unknown as number },
+  ]) {
+    assert.equal(nextCell(cells, ref), null, `nextCell 不该接 ${JSON.stringify(ref)}`);
+    assert.equal(prevCell(cells, ref), null, `prevCell 不该接 ${JSON.stringify(ref)}`);
+  }
+
+  // 行号越界（这一张表只有表头 + 1 行 ⇒ 合法行号 0 / 1）。
+  assert.equal(nextCell(cells, { row: 99, column: 0 }), null, '不存在的行没有"下一格"');
+  assert.equal(prevCell(cells, { row: 99, column: 0 }), null, '不存在的行也不该往前找');
+
+  // 列号越界：**不许**折成最后一列（那正是"夹取"那种错法的症状）。
+  assert.equal(nextCell(cells, { row: 0, column: 99 }), null, '越界的列号不许夹到最后一列');
+  assert.equal(prevCell(cells, { row: 0, column: 99 }), null, '越界的列号不许夹到最后一列');
+
+  // ⚠️ **差一位**那一条单独钉：`column === cells.length`（正好多一位）是最容易漏的越界
+  // —— 判据写成 `<=` 的话它就过关，而症状是"从最后一格的**右边**还能再往右跳一格"。
+  assert.equal(nextCell(cells, { row: 0, column: 2 }), null, '`column === 格数` 不是真格（判据不能写成 `<=`）');
+  assert.equal(prevCell(cells, { row: 0, column: 2 }), null, '`column === 格数` 不是真格');
+
+  // ⚠️ 反向：合法的 `ref` 必须**有**结果 —— 否则上面十二条可以用"永远返回 null"骗过。
+  assert.deepEqual(nextCell(cells, { row: 0, column: 0 }), { row: 0, column: 1 }, '合法坐标必须有下一格');
+  assert.equal(prevCell(cells, { row: 0, column: 0 }), null, '表头第 0 格之前确实没有了（这一条本身就说明 null 不是"逃逸值"）');
+});
+
+test('⚠️ 手造的树：中间夹一条没有格的行，跳的时候**跳过**它（不许返回一格）', () => {
+  // 解析器不产出"没有格的行"，但类型上可能（见上一条同族用例）。若返回那一行，
+  // 调用方 `cellAt` 会得到 `no-cell` ⇒ `pass` ⇒ 表现成"Tab 按了一下什么都没发生"。
+  //
+  // ⚠️ 与上一条同族，刻意用假树：守的是**类型层**事实，不是区间算术。
+  // 树是"表头有格 / 中间一条空行 / 后面又有格"—— 这样"跳过"才是**看得见**的
+  // （全是空行的树只能证明"返回 null"，证明不了跳过）。
+  const header: SyntaxNode = {
+    name: 'TableHeader',
+    from: 0,
+    to: 6,
+    children: [{ name: 'TableCell', from: 1, to: 2, children: [] }],
+  };
+  const empty: SyntaxNode = { name: 'TableRow', from: 6, to: 7, children: [] };
+  const real: SyntaxNode = {
+    name: 'TableRow',
+    from: 7,
+    to: 13,
+    children: [{ name: 'TableCell', from: 8, to: 9, children: [] }],
+  };
+  const table: SyntaxNode = { name: 'Table', from: 0, to: 13, children: [header, empty, real] };
+
+  const cells = readTableCells(table);
+  assert.notEqual(cells, null, '前置：形状合法');
+  if (cells === null) {
+    return;
+  }
+  assert.equal(cells.header.cells.length, 1, '前置：表头 1 格');
+  assert.equal(cells.body.length, 2, '前置：表体两行');
+  assert.equal(cells.body[0]?.cells.length, 0, '前置：表体第 1 行没有格');
+  assert.equal(cells.body[1]?.cells.length, 1, '前置：表体第 2 行 1 格');
+
+  // ⚠️ 这一条是这条用例的**全部意义**：`{row:1,...}` 那一行是空的，
+  // 交回它 Caller 那边会 `no-cell` ⇒ 表现成"Tab 没反应"。所以要**跨过去**。
+  assert.deepEqual(
+    nextCell(cells, { row: 0, column: 0 }),
+    { row: 2, column: 0 },
+    '往右必须**跳过**那条空行（交回 `{row:1,...}` 就是编出了一格）',
+  );
+  assert.deepEqual(
+    prevCell(cells, { row: 2, column: 0 }),
+    { row: 0, column: 0 },
+    '往回同理，也要跳过那条空行',
+  );
+  // 反向：空行自己作为 `ref` 传进来时应当被 `isRealCell` 挡掉（它确实不是真格）。
+  assert.equal(nextCell(cells, { row: 1, column: 0 }), null, '空行本身不是真格，不该有"下一格"');
 });

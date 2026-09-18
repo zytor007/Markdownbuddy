@@ -13,8 +13,8 @@
  * | 导出 | 是什么 | 谁用 |
  * |---|---|---|
  * | `editorBaseExtensions()` | 两档**共用**的底座（解析器 + 撤销 + 键位 + 折行） | `session.ts` 的 `initialStateFor` |
- * | `livePreviewExtensions(options)` | **只有编辑态**有的那两条（field + 协调者） | `modeExtensionsFor` |
- * | `modeExtensionsFor(mode, options)` | **与档有关**的那一段（编辑态 = 上面两条，源码态 = 空） | `session.ts` 的 `initialStateFor` / `reconfigureFor` |
+ * | `livePreviewExtensions(options)` | **只有编辑态**有的那三条（field + 协调者 + 表格导航） | `modeExtensionsFor` |
+ * | `modeExtensionsFor(mode, options)` | **与档有关**的那一段（编辑态 = 上面三条，源码态 = 空） | `session.ts` 的 `initialStateFor` / `reconfigureFor` |
  *
  * ## ⚠️ 为什么底座与"与档有关的那一段"必须分开导出
  *
@@ -63,6 +63,7 @@ import {
   type WidgetPort,
 } from './livePreview.ts';
 import { livePreviewEnabled, type EditorMode } from './modes.ts';
+import { tableNavigation } from './tableNavigation.ts';
 
 export interface EditorExtensionOptions {
   /**
@@ -133,15 +134,27 @@ export function editorBaseExtensions(): Extension[] {
 }
 
 /**
- * **只有编辑态**有的那两条。
+ * **只有编辑态**有的那三条。
  *
  * 顺序也是刻意的：field 在前、协调者在后 —— 协调者 `update` 时要用
- * `dispatch` 往 field 里写，field 得先在。
+ * `dispatch` 往 field 里写，field 得先在。表格导航排在最后：它是**两条键位**，
+ * 与那两个成员没有任何依赖关系，排哪儿都对，写在这里是为了"编辑态那一段"
+ * 只有一个出口（`modeExtensionsFor` 直接返回它的结果）。
+ *
+ * ## ⚠️ 表格导航为什么在**编辑态**而不是底座
+ *
+ * `editorBaseExtensions` 那条"两档共用"的线是按**是否需要渲染**划的
+ * （解析器 / 撤销 / 键位 / 折行 —— 都不需要 DOM），不是按"是不是编辑功能"。
+ * 表格导航看着像后者，其实卡在前者上：它回答的是"阅读态的**哪一格**"，
+ * 而**阅读态只存在于编辑档**（源码档里那张表是六个竖线加一堆减号，没有"格"
+ * 这个对象）。放进底座的后果具体而隐蔽：源码档里按 Tab 也会跳到"某一格"，
+ * 而用户在那儿看到的是一片源码 —— 一个没有任何视觉线索可依的跳转。
  */
 export function livePreviewExtensions(options: { readonly port: WidgetPort }): Extension[] {
   return [
     livePreviewStateField,
     createLivePreviewCoordinator({ port: options.port }),
+    tableNavigation(),
   ];
 }
 
@@ -149,7 +162,7 @@ export function livePreviewExtensions(options: { readonly port: WidgetPort }): E
  * 三态 → **与档有关**的那一段。源码态交回空数组。
  *
  * 这一段是 `Compartment` 的**全部内容**（见文件头注）。于是"两档的差别只有
- * 实时预览那两条"这条命题在这里是**看得见**的：编辑态两条、源码态零条。
+ * 编辑态那三条"这条命题在这里是**看得见**的：编辑态三条、源码态零条。
  *
  * 交回空数组而不是 `null`：`Compartment.of` / `reconfigure` 收的是扩展，
  * 而 `[]` 正是"这一档什么额外扩展都不加"的唯一写法（`reconfigure([])`

@@ -84,7 +84,10 @@ export {
 export {
   cellAt,
   cellAtOffset,
+  nextCell,
+  prevCell,
   readTableCells,
+  tableAt,
   type CellLookup,
   type CellRef,
   type TableCells,

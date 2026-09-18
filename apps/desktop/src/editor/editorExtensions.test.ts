@@ -9,7 +9,7 @@
  *
  * | 用例组 | 判据 |
  * |---|---|
- * | `modeExtensionsFor` | 源码态**空**、编辑态**就是**实时预览那两条（差分） |
+ * | `modeExtensionsFor` | 源码态**空**、编辑态**就是**实时预览那三条（差分） |
  * | 底座 | GFM 真的在（表格解析得出来）；`Enter` 的先后顺序对 |
  * | 键位冲突 | `SHORTCUTS` 里的七条与 `keymap` facet 里的每一条都不重叠 |
  *
@@ -38,7 +38,7 @@ import {
   modeExtensionsFor,
 } from './editorExtensions.ts';
 import { fromEditorState } from './livePreview.ts';
-import { stubPort } from './test-doc.ts';
+import { docState, stubPort } from './test-doc.ts';
 
 const PLATFORMS: readonly Platform[] = ['macos', 'windows', 'linux'];
 
@@ -46,8 +46,8 @@ const PLATFORMS: readonly Platform[] = ['macos', 'windows', 'linux'];
 // 与档有关的那一段
 // ---------------------------------------------------------------------------
 
-test('⚠️ 差分：源码态那一段是**空**的，编辑态那一段就是实时预览那两条', () => {
-  // "两档的差别**只有**实时预览那两条"这条命题的机器判据。拆成
+test('⚠️ 差分：源码态那一段是**空**的，编辑态那一段就是实时预览那三条', () => {
+  // "两档的差别**只有**实时预览那三条"这条命题的机器判据。拆成
   // `editorBaseExtensions` / `livePreviewExtensions` / `modeExtensionsFor` 三个导出
   // 就是为了它 —— 不然这条命题只能靠"读一遍 `editorExtensions.ts` 确认"。
   const port = stubPort();
@@ -61,7 +61,7 @@ test('⚠️ 差分：源码态那一段是**空**的，编辑态那一段就是
   assert.equal(
     modeExtensionsFor('edit', { port }).length,
     live.length,
-    '编辑态那一段与"实时预览那两条"对不上',
+    '编辑态那一段与"实时预览那三条"对不上',
   );
 });
 
@@ -265,7 +265,13 @@ test('⚠️ 扫描器自己是准的：三条已知绑定必须扫得到（不�
 });
 
 test('⚠️ 全局键位与编辑器键位**一条都不撞**（撞了就是光标在编辑器里时那条快捷键失效）', () => {
-  const state = EditorState.create({ doc: '- a\n', extensions: editorBaseExtensions() });
+  // ⚠️ 这里走 `docState`（= `session.ts` 的 `initialStateFor`，**生产那条装配路径**），
+  // 不是 `editorBaseExtensions()`。理由具体：T9c 第四批起，编辑态的键位不止底座
+  // 那一份了（`tableNavigation()` 带回 `Tab` / `Shift-Tab`）—— 拿底座来扫，
+  // 这份"一条都不撞"的结论就**漏掉了那两条**，而漏得悄无声息（本文件头注
+  // 那条"第三份口径"的忌讳在这里是反着用的：不要自己拼 `base + live`，
+  // 要调生产那个装配入口）。
+  const state = docState('- a\n');
   const names = Object.keys(SHORTCUTS);
 
   for (const platform of PLATFORMS) {

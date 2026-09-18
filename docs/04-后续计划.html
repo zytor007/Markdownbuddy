@@ -619,7 +619,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>58,551</b> 字 · 约 <b>146</b> 分钟<br>
+      <b>60,225</b> 字 · 约 <b>151</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -661,7 +661,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M3</strong> 编辑态与导航完整</td>
 <td>🟡 <strong>进行中</strong></td>
-<td><strong>T9a 编辑内核地基已完成</strong>（§3 T9a）：新开 <code>packages/md-editor</code> <strong>纯数据层</strong> 171 条（装饰计划四步 / 三作用域跳过规则 / 两类标记<strong>刻意不藏</strong>）+ <code>apps/desktop/src/editor/</code> 的 CM6 接线 87 条（<code>StateField</code> 承载装饰、<code>ViewPlugin</code> <strong>只派发</strong>、<code>WidgetType.eq()</code> / <code>destroy()</code>）。<strong>两条红线都有机器判据</strong>：①块级装饰不许由 ViewPlugin 提供（<code>state.facet(EditorView.decorations)</code> 在裸 Node 里读得出&quot;来源是不是函数&quot;）②纯数据层不许 import CodeMirror。<strong>T9b 已完成</strong>（§3 T9b）：<strong>三态切换 + <code>Mod</code> 抽象层 + 编辑面板接线 + &quot;编辑 → 文档 → 磁盘&quot;那条保存通路</strong>。要点：三态进会话（Rust 三处 + TS 侧 <code>normalizeViewMode</code> 认不出来<strong>交回 <code>null</code></strong>，好让 bootstrap 区分&quot;会话说阅读&quot;与&quot;会话没说&quot;）、<code>resolveAccelerator</code> 三平台一张表（判定与提示从<strong>同一张 <code>SHORTCUTS</code></strong> 派生）+ <code>tools/check-mod-keys.mjs</code> 门禁扫 <code>metaKey</code> / <code>ctrlKey</code> / <code>platform</code> / <code>userAgent</code> 四个模式、保存通路的 <code>dirty</code> 是<strong>派生</strong>的（<code>savedText</code> vs <code>document.text</code>，不是维护出来的布尔量）+ <code>applySaveReport</code> 刷新并发令牌 + 失败按 <code>code</code> 查人话、<code>EditorPane</code> 只收两档且<strong>切档走 <code>Compartment</code> 重配不重建 view</strong>。<strong>T9c 的前三批（纯数据</strong>翻译层** + 往返/字节级判据 + 反向映射）已完成**（§3 T9c）：<code>(行, 列) → 源文档区间</code>、改一格<strong>重新解析</strong>后结构不变、只有那一段字节变了（含&quot;打 `</td>
+<td><strong>T9a 编辑内核地基已完成</strong>（§3 T9a）：新开 <code>packages/md-editor</code> <strong>纯数据层</strong> 171 条（装饰计划四步 / 三作用域跳过规则 / 两类标记<strong>刻意不藏</strong>）+ <code>apps/desktop/src/editor/</code> 的 CM6 接线 87 条（<code>StateField</code> 承载装饰、<code>ViewPlugin</code> <strong>只派发</strong>、<code>WidgetType.eq()</code> / <code>destroy()</code>）。<strong>两条红线都有机器判据</strong>：①块级装饰不许由 ViewPlugin 提供（<code>state.facet(EditorView.decorations)</code> 在裸 Node 里读得出&quot;来源是不是函数&quot;）②纯数据层不许 import CodeMirror。<strong>T9b 已完成</strong>（§3 T9b）：<strong>三态切换 + <code>Mod</code> 抽象层 + 编辑面板接线 + &quot;编辑 → 文档 → 磁盘&quot;那条保存通路</strong>。要点：三态进会话（Rust 三处 + TS 侧 <code>normalizeViewMode</code> 认不出来<strong>交回 <code>null</code></strong>，好让 bootstrap 区分&quot;会话说阅读&quot;与&quot;会话没说&quot;）、<code>resolveAccelerator</code> 三平台一张表（判定与提示从<strong>同一张 <code>SHORTCUTS</code></strong> 派生）+ <code>tools/check-mod-keys.mjs</code> 门禁扫 <code>metaKey</code> / <code>ctrlKey</code> / <code>platform</code> / <code>userAgent</code> 四个模式、保存通路的 <code>dirty</code> 是<strong>派生</strong>的（<code>savedText</code> vs <code>document.text</code>，不是维护出来的布尔量）+ <code>applySaveReport</code> 刷新并发令牌 + 失败按 <code>code</code> 查人话、<code>EditorPane</code> 只收两档且<strong>切档走 <code>Compartment</code> 重配不重建 view</strong>。<strong>T9c 的前四批（纯数据</strong>翻译层** + 往返/字节级判据 + 反向映射 + 格间导航与键位）已完成**（§3 T9c）：<code>(行, 列) → 源文档区间</code>、改一格<strong>重新解析</strong>后结构不变、只有那一段字节变了（含&quot;打 `</td>
 </tr>
 <tr>
 <td><strong>M4</strong> 表格交互 · 导出 · 版式</td>
@@ -707,12 +707,12 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-editor</code> 编辑内核<strong>纯数据层</strong>（T9a 新增；T9c 加表格原地编辑的<strong>翻译层</strong>）</td>
-<td class="num">208</td>
-<td>零 CodeMirror、零 DOM 依赖 —— 注意这<strong>不是</strong>一条&quot;DOM 边界&quot;（边界说的是&quot;只有这里能碰 DOM&quot;），而是&quot;一个 DOM 类型都不出现&quot;：语法节点 → 装饰计划（<code>kinds.ts</code> 两张具名表 + 一张<strong>穷尽</strong>作用域表 / <code>lines.ts</code> 行边界与&quot;把一条块级拆成每行一条&quot; / <code>syntax.ts</code> 中性节点形状 + 半开相交 / <code>plan.ts</code> 四步 + 三作用域跳过规则 / <code>invariants.ts</code> <strong>独立于计划器</strong>的合法性检查器 + 行角色剖面 / <code>diff.ts</code> 结构化键 / 差分 / 门控 / <code>widgetKey</code> / <code>adapt.ts</code> 从 Lezer 树转中性形状（只走 <code>firstChild</code> / <code>nextSibling</code>，<strong>不</strong>读 <code>children</code>））。⚠️ 两条<strong>刻意</strong>的口径分叉，改任一处都会静默坏：<code>rangesIntersect</code> 用<strong>半开</strong>（相邻装饰不算相交）而 <code>selectionHits</code> 用<strong>闭</strong>（光标停在 <code>**粗体**</code> 紧后面也算压住）；<code>lineRoleProfile</code> <strong>只认</strong> <code>block-layout</code>（<code>block-replace</code> 与光标位置本来就有关，算进来&quot;与光标无关&quot;就恒真）。<strong>T9c 新增 <code>table.ts</code>（37 条，见 §3 T9c）</strong>，两个方向：正映射 <code>cellAt</code> 把&quot;用户点了第 2 行第 3 格&quot;翻译成&quot;源码里 <code>[from,to)</code> 那一段&quot;（红线 2 的前提 —— 翻译错一格，用户就会在<strong>别的地方</strong>看见改动且不报错），反向映射 <code>cellAtOffset</code> 回答&quot;光标现在在哪一格&quot;（格间导航的前半截）。区间取自编辑态那棵 Lezer 树（<code>TableCell</code> 带精确区间），空单元格没有节点、由相邻竖线推出；<code>cellAt</code> 返回<strong>判别联合</strong> <code>cell</code> / <code>no-cell</code> / <code>out-of-range</code>，<code>cellAtOffset</code> 返回 `CellRef</td>
+<td class="num">220</td>
+<td>零 CodeMirror、零 DOM 依赖 —— 注意这<strong>不是</strong>一条&quot;DOM 边界&quot;（边界说的是&quot;只有这里能碰 DOM&quot;），而是&quot;一个 DOM 类型都不出现&quot;：语法节点 → 装饰计划（<code>kinds.ts</code> 两张具名表 + 一张<strong>穷尽</strong>作用域表 / <code>lines.ts</code> 行边界与&quot;把一条块级拆成每行一条&quot; / <code>syntax.ts</code> 中性节点形状 + 半开相交 / <code>plan.ts</code> 四步 + 三作用域跳过规则 / <code>invariants.ts</code> <strong>独立于计划器</strong>的合法性检查器 + 行角色剖面 / <code>diff.ts</code> 结构化键 / 差分 / 门控 / <code>widgetKey</code> / <code>adapt.ts</code> 从 Lezer 树转中性形状（只走 <code>firstChild</code> / <code>nextSibling</code>，<strong>不</strong>读 <code>children</code>））。⚠️ 两条<strong>刻意</strong>的口径分叉，改任一处都会静默坏：<code>rangesIntersect</code> 用<strong>半开</strong>（相邻装饰不算相交）而 <code>selectionHits</code> 用<strong>闭</strong>（光标停在 <code>**粗体**</code> 紧后面也算压住）；<code>lineRoleProfile</code> <strong>只认</strong> <code>block-layout</code>（<code>block-replace</code> 与光标位置本来就有关，算进来&quot;与光标无关&quot;就恒真）。<strong>T9c 新增 <code>table.ts</code>（49 条，见 §3 T9c）</strong>，四个方向：正映射 <code>cellAt</code> 把&quot;用户点了第 2 行第 3 格&quot;翻译成&quot;源码里 <code>[from,to)</code> 那一段&quot;（红线 2 的前提 —— 翻译错一格，用户就会在<strong>别的地方</strong>看见改动且不报错），反向映射 <code>cellAtOffset</code> 回答&quot;光标现在在哪一格&quot;，<code>tableAt</code> 回答&quot;光标落在<strong>哪张表</strong>里&quot;，<code>nextCell</code> / <code>prevCell</code> 回答&quot;行主序的上一格 / 下一格&quot;（<strong>一行的格数取这一行自己的</strong>，不是表头列数 —— 参差行上这是唯一能区分两种实现的地方）。区间取自编辑态那棵 Lezer 树（<code>TableCell</code> 带精确区间），<strong>空格格没有节点</strong> ⇒ 零宽格（`</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 54 · TS 490</td>
+<td class="num">Rust 54 · TS 504</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>的跨文件门禁），以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），<strong>T8d 起 <code>reading/graph.ts</code> 还多了一层按引擎分发的 <code>renderGraph</code>（<code>Object.assign</code> 把 <code>version</code> 挂在函数自己身上 —— T8c 那个&quot;缓存从来没生效过&quot;的静默故障就是这里漏挂的）与 <code>ENGINE_VERSIONS</code> 表</strong>，以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与<strong>订阅版</strong> —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong>T8d 的 <code>reading/graphExport.ts</code></strong>（Viewer 工具条那三项<strong>要宿主能力</strong>的动作：全屏 / 导出（SVG 直存、PNG 2x 走 canvas + <code>toBlob</code>）/ 复制源码 —— 三项的宿主能力都可注入，于是&quot;没给剪贴板就不出按钮&quot;这条反向断言验得到；<code>rasterizeGraph</code> 是<strong>全批唯一没有自动化判据</strong>的一段，见 §2.3）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>，T8d 又加了 <code>stubDownload</code> —— <code>document</code> + <code>URL</code> 的下载桩；不叫 <code>.test.</code> 所以不进产物）<strong>，以及 T9a 的 <code>editor/</code> 三件（<code>mapping.ts</code>：装饰种类 → 渲染形态与 CSS 类的</strong>两张穷尽表** + 标题档位&quot;按行问语法树&quot; / <code>livePreview.ts</code>：CM6 接线的五个可裸 Node 测的导出 —— <code>decorationsFor</code> 形态映射、<code>MarkdownWidget</code> 的 <code>eq()</code> 与 <code>destroy()</code>、<code>stepLivePreview</code> 门控、<code>livePreviewStateField</code> + <code>setLivePreviewDecorations</code>、<code>createLivePreviewCoordinator</code>（<strong>自己</strong>听 <code>pointerdown</code>/<code>pointerup</code> 的那个鼠标冻结守卫）/ <code>test-doc.ts</code>：本目录共用的夹具工厂，不叫 <code>.test.</code> 所以不进产物），以及 <strong>T9b 的七件</strong>（<code>app/accelerator.ts</code>：<code>Mod</code> 抽象层 —— <code>SHORTCUTS</code> 一张表同时喂判定与提示、平台探测<strong>先判 mac</strong>（<code>/win/i</code> 会匹配 <code>darwin</code>）、穷尽性开关（<code>unwired(shortcut: never)</code> 让漏接线变成编译错）；<code>app/save.ts</code>：保存通路的纯数据三件（派生 <code>isDirty</code> / <code>applySaveReport</code> 的并发令牌刷新 / 按 <code>code</code> 查人话的 <code>KNOWN_SAVE_FAILURE_CODES</code>，<strong>绝不解析 <code>message</code></strong>）；<code>editor/modes.ts</code>：三档循环的 <code>nextViewMode</code> / <code>previousViewMode</code> + <code>shortcutForMode</code>（档位 → 键位名的唯一映射）；<code>editor/session.ts</code>：<code>EditorView</code> 的生命周期决策（<code>createEditorSession</code> / <code>initialStateFor</code> / <code>reconfigureFor</code> / <code>replaceDocumentFor</code> / <code>documentSyncExtension</code> —— 三处<strong>点一下看不出来</strong>的判断全搬出组件）；<code>editor/port.ts</code>：<code>WidgetPort</code> 的<strong>真生产者</strong>（零 DOM 的 <code>widgetPlan</code> + 组装 <code>createEditorPort</code>）；<code>editor/EditorPane.tsx</code>：React 侧只剩&quot;建 view / 派事务 / 清理&quot;；<code>shell/ModeSwitch.tsx</code>：三档切换器，键位提示由 <code>resolveAccelerator</code> 渲染出来而不是写死 <code>⌘E</code><strong>）</strong></td>
 </tr>
 <tr>
@@ -737,14 +737,17 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 122 / 前端 1882 / 工具 161 / 性能 20 / 分发 113 断言</strong>
-（前端 1882 = <code>md-tokens</code> 30 + <code>md-render</code> 1154 + <code>md-editor</code> 208 + 外壳 TS 490 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 122 / 前端 1908 / 工具 161 / 性能 20 / 分发 113 断言</strong>
+（前端 1908 = <code>md-tokens</code> 30 + <code>md-render</code> 1154 + <code>md-editor</code> 220 + 外壳 TS 504 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
 <strong>T9b 这一轮两处是同一批改的</strong>：外壳 <code>371 → 490</code> 与合计 <code>1726 → 1845</code>，没有留下第二次修正。
-<strong>T9c 这三批只动 <code>md-editor</code>（<code>171 → 192 → 197 → 208</code>）与合计（<code>1845 → 1866 → 1871 → 1882</code>），
-外壳与工具未动。</strong>）
+<strong>T9c 前三批只动 <code>md-editor</code>（<code>171 → 192 → 197 → 208</code>）与合计（<code>1845 → 1866 → 1871 → 1882</code>），
+外壳与工具未动；第四批（格间导航）是 T9c 里</strong>唯一<strong>一次同时动两个包的</strong>
+（<code>md-editor</code> <code>208 → 220</code> <strong>加</strong> 外壳 <code>490 → 504</code>，合计 <code>1882 → 1908</code>）——
+理由见 §3 T9c：纯数据那一层在 <code>md-editor</code>，而&quot;按键该跳到哪儿&quot;这条<strong>决策</strong>属于应用层
+（它要知道&quot;阅读态的哪一格&quot;，而阅读态只存在于编辑档）。**）
 ⚠️ <strong>第四次漂移已经修掉了（T9c 顺手核出来的）</strong>：<code>tools/</code> 那两行写着 <code>110 + 41 = 151</code>，
 而同一个小节的文字又说&quot;六道门禁 <strong>120</strong> + Python <strong>41</strong>&quot;、合计写 <strong>160</strong> —— 三个数互不相容，
 <strong>是 T8d 那一批带进来的</strong>（新加的 10 条只进了文字与合计，没进表里那一格；合计还少算 1）。
@@ -3858,6 +3861,115 @@ CM 按错误高度算视口，症状是&quot;滚到一半内容不再出现&quot
 （那一轮只能把 <code>column</code> 再赋成 0）—— <strong>差分探针跑过了</strong>。写 <code>1</code> 起是为了让这个事实
 <strong>写在代码里</strong>，不是为了性能。</li>
 </ul>
+<p><strong>第四批（格间导航 + 本项目</strong>第一处 <code>keymap</code><strong>）2026-09-18</strong></p>
+<p>交付：纯数据三件 + 一处键位接线，三层各自的判据都落在<strong>能裸 Node 跑</strong>的那一层。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层</th>
+<th>交了什么</th>
+<th>用例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>md-editor/table.ts</code></td>
+<td><code>tableAt</code>（光标落在<strong>哪张表</strong>里）/ <code>nextCell</code> / <code>prevCell</code>（行主序上一格 / 下一格）</td>
+<td>37 → <strong>49</strong></td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/editor/tableNavigation.ts</code>（新）</td>
+<td><code>resolveTab</code>（<strong>纯决策</strong>：光标 + 方向 → 落哪儿）+ <code>tableNavigation()</code>（CM 壳，只做&quot;说什么就派发什么&quot;）</td>
+<td>新建 <strong>14</strong></td>
+</tr>
+<tr>
+<td><code>editorExtensions.ts</code></td>
+<td>装进 <code>livePreviewExtensions</code>（编辑档那一段 <strong>2 → 3</strong>），<code>modeExtensionsFor</code> 的差分用例同步改名</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>⚠️ 本批终于把工作约定 21 那笔债还了</strong>：<code>table.ts</code> 的<strong>每一个</strong>导出
+（<code>readTableCells</code> / <code>cellAt</code> / <code>cellAtOffset</code> / <code>tableAt</code> / <code>nextCell</code> / <code>prevCell</code>）现在都有生产调用者
+—— <code>livePreviewExtensions</code> → <code>modeExtensionsFor</code> → <code>initialStateFor</code> → <code>EditorPane</code>，一条不断的链。
+（真机上&quot;用户按下 Tab 真的跳了一格&quot;仍属 §2.3 的真机项。）</p>
+<p><strong>三条产品决策（全部写在注释里，改之前先读）</strong></p>
+<ol>
+<li>
+<p><strong><code>Tab</code> 落在最后一格算什么 —— 取&quot;把光标放到表外&quot;</strong>。三个候选的账：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>候选</th>
+<th>为什么不要</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新建一行（<code>|  |  |</code>）</td>
+<td>那是<strong>写操作</strong>，不是导航。它要自己一套&quot;新行长什么样&quot;（列数 / 对齐冒号 / 两侧空格 / 匀齐），而那正是&quot;把表写坏&quot;的入口 ⇒ 归&quot;表格行增删&quot;那批</td>
+</tr>
+<tr>
+<td>什么都不做（交回浏览器默认）</td>
+<td>浏览器默认 = Tab 走到下一个可聚焦元素 ⇒ <strong>光标跳出编辑器</strong>。在表格里按住 Tab 走几格之后突然被踢出编辑器，是那种&quot;用户以为自己按错了&quot;的行为</td>
+</tr>
+<tr>
+<td><strong>放到表外</strong>（表后 / 表前）</td>
+<td>光标留在文档里、位置看得见、<strong>一个字节都不写</strong>；用户接着打字就得到表后的新段落 ✓</td>
+</tr>
+</tbody>
+</table></div>
+<p>连带定死的还有&quot;<strong>只接管光标真的在某一格里的时候</strong>&quot;：<code>cellAtOffset</code> 交回 <code>null</code> 的三处
+（分隔行上 / 行的 <code>\n</code> 上 / 不在表里）一律 <code>pass</code> ⇒ <code>run</code> 返回 <code>false</code> ⇒ 交回浏览器
+⇒ <strong>&quot;光标不在表格里时按 Tab&quot;的行为一个字节都没变</strong>（那本来就是浏览器的移动焦点）。</p>
+</li>
+<li>
+<p><strong>出表那一位是 <code>range.to + 1</code>，不是 <code>range.to</code></strong> —— 本批最容易写错的一位。实测：
+<code>Table.to</code> <strong>正好落在最后一行的那个 <code>\n</code> 上</strong>（<code>Table [0,33)</code>，源码长度 34）。于是落在
+<code>range.to</code> 就是&quot;最后一行的行尾&quot;，用户接着打字会被<strong>追加进表格最后一行</strong>（轻则多一格、
+重则表塌掉），而它<strong>不报错</strong>。表前那一侧取 <code>range.from - 1</code>（上一个 <code>\n</code> ⇒ 上一行行尾），
+那边不取 <code>- 2</code> 的理由是&quot;上一行是正常段落，在那儿打字正是用户要的&quot;。
+⚠️ 这一位<strong>要夹取</strong>（表在文首 ⇒ 表在文末无收尾换行时会越界），而与 <code>md-editor</code> 里
+&quot;坐标越界一律 <code>out-of-range</code>、<strong>不夹取</strong>&quot;方向相反 —— 判据是&quot;<strong>只有写操作才配得上不夹取</strong>&quot;：
+夹取只影响光标停在哪儿，不改任何字节。</p>
+</li>
+<li>
+<p><strong>一行的格数取&quot;这一行自己的&quot;，不是表头的列数</strong> —— 参差行上两个数不一样，而<strong>只有它</strong>能区分
+两种实现。理由在红线 2 那侧：表体比表头窄时，阅读态被 markdown-it 补出来的列<strong>源码里没有位置</strong>，
+光标放过去只能是幻觉（停在竖线上，一打字就改到了<strong>隔壁那一格</strong>）。所以&quot;只在源码里真的有位置的
+地方之间跳&quot;；反方向（比表头宽）那些格<strong>照样跳得到</strong> —— 能编辑才该能跳。</p>
+</li>
+</ol>
+<p><strong>顺带抓到的三处&quot;没牙&quot;（都是突变验证跑出来的，不是想出来的）</strong></p>
+<ul>
+<li>⚠️ <strong>我那条&quot;<code>Prec.high</code> 压过默认优先级&quot;的用例第一版是假绿</strong>：它只比 <code>facet</code> 里第一条 Tab 的
+<code>key === 'Tab'</code> —— 而<strong>竞争绑定那条的 key 也是 <code>Tab</code></strong>，于是把 <code>Prec.high</code> 改成 <code>Prec.low</code>
+照样绿。判据改成&quot;<strong>第一条的 <code>run</code> 是不是我们那两个模块级单例之一</strong>&quot;才真正有牙
+（第一次跑突变就是这么暴露的：<code>B8</code> 报&quot;指纹没变但没声明等价&quot;）。</li>
+<li>⚠️ <strong>差分探针对键位是瞎的</strong>：它只覆盖纯函数，于是 <code>Prec</code> 类的突变在指纹里<strong>完全看不见</strong>。
+补法是让探针也把 <code>keymap</code> facet 的顺序打出来（拿 <code>run</code> 的函数身份标出哪条是我们的）。
+—— 这条是&quot;<strong>探针自己也会假绿</strong>&quot;的一个新面孔，已记进 §4 原则 2。</li>
+<li>⚠️ <strong>一处注释把机制写反了（已改）</strong>：我原以为零宽格 <code>| a || c |</code> 的 <code>[5,5)</code> 是&quot;lezer 照样
+给它发了 <code>TableCell</code> 节点&quot;。实测抄下来的表头子节点是
+<code>Delimiter[0,1) Cell[2,3) Delimiter[4,5) Delimiter[5,6) Cell[7,8) Delimiter[9,10)</code>
+—— 中间<strong>一个节点都没有</strong>，区间来自&quot;相邻竖线之间&quot;那段<strong>推导</strong>。结论（两者都是一格、
+Tab 都跳得到）不变，但<strong>理由</strong>必须写对：靠的是第一批那条&quot;有节点用节点、没节点用整段
+region&quot;的兜底，而不是&quot;节点照样发&quot;。<strong>这条正是&quot;注释说的和代码做的不是一件事&quot;的又一例</strong>
+（工作约定 6）。</li>
+</ul>
+<p><strong>验收（本批）</strong>：新增 <strong>26 条用例</strong>（<code>md-editor</code> 12 + 外壳 14）+ 突变 <strong>28 处（行为 26 + 类型 2）</strong>
+→ <strong>捕获 26 / 真缺口 0 / 已知等价 2（都用差分探针跑过）/ 锚点失效 0 / 标记失效 0</strong>；
+脚本的<strong>两条告警分支用 <code>--selfcheck</code> 自检过</strong>（故意谎标一条等价 + 故意写一个不存在的锚点
+⇒ 退出码必须 1，实测 1）。</p>
+<p>两条&quot;已知等价&quot;都写清了<strong>到期条件</strong>：</p>
+<ul>
+<li><code>nextCell</code> 里&quot;跳过没有格的行&quot;改成直接交回 <code>null</code> —— 运行时<strong>不可达</strong>（<code>isRealCell</code> 已经保证
+<code>ref.row</code> 存在，而循环只走 <code>ref.row..body.length</code>）⇒ 前提一放宽（允许行号越界的 <code>ref</code> 进门）
+它就变成真缺口；</li>
+<li><code>Prec.high</code> → 不包 <code>Prec</code> —— 今天等价，因为 facet 同优先级时按<strong>扩展顺序</strong>排，而我们在
+<code>session.mode.of(...)</code> 里、竞争者（<code>extra</code>）在后面。⚠️ 这正是&quot;<strong>位置运气</strong>&quot;，
+一旦编辑档那一段被挪到 <code>extra</code> 之后就该翻车。</li>
+</ul>
 <p><strong>⚠️ 与交接提示词的出入（第二处，实测后改的）</strong>：提示词写的是&quot;光标进入才显源码（§M3）：
 装饰跳过 + 焦点进入 → 换成可编辑 widget&quot; —— 那是<strong>假定编辑态会把表格渲染出来</strong>。而 T9a 的实际决定是
 <code>Table → kind 'table' → scope 'block-layout' → 形态 'line'</code>（<code>kinds.ts:139</code> / <code>mapping.ts:67</code>），
@@ -3871,30 +3983,23 @@ CM 按错误高度算视口，症状是&quot;滚到一半内容不再出现&quot
 </ul>
 <p><strong>T9c 未做 / 仍欠（按这个理解重排）</strong></p>
 <ol>
-<li><strong>格间导航</strong>（<code>Tab</code> / <code>Shift+Tab</code> 跳到下一格 / 上一格 —— 表格编辑器最称手的那一下）：
-纯数据那一半<strong>已完成</strong>（第三批的 <code>cellAtOffset</code>，反向映射 + 七处边界定死）；<strong>仍欠</strong>：
-<ul>
-<li><strong>键位</strong>：这是本项目<strong>第一处 keymap</strong>（<code>grep keymap</code> 目前四处全无）—— 要定
-&quot;Tab 在最后一格算什么&quot;（换行？什么都不做？）与&quot;<code>line</code> 形态下 Tab 与浏览器默认的
-焦点切换如何共存&quot;（CM 的键位返回 <code>false</code> 才交回默认）。<strong>先把这两条定死再写代码</strong>。</li>
-<li><strong>接线</strong>：<code>livePreview.ts</code> 里没有一处表格相关代码，<code>fromEditorState(state)</code> 已经能拿到
-语法树 ⇒ 从&quot;光标位置 → <code>Table</code> 节点 → <code>cellAtOffset</code>&quot;这条路是通的，但<strong>要有人在
-按键那一瞬间去查</strong>（而不是在装饰阶段）。</li>
-<li>⚠️ <strong>不做这一批就没有调用者</strong>（见第三批最后那条&quot;如实记一笔&quot;）：按工作约定 21，
-<code>table.ts</code> 现有的 37 条用例会全部退化成&quot;守一条没人走的路&quot;。</li>
-</ul>
-</li>
+<li><s><strong>格间导航</strong></s> ✅ <strong>已完成（第四批，2026-09-18）</strong> —— 纯数据（<code>cellAtOffset</code> + <code>nextCell</code> /
+<code>prevCell</code> + <code>tableAt</code>）<strong>与</strong>键位接线（<code>tableNavigation()</code>，本项目<strong>第一处 <code>keymap</code></strong>）都落地了，
+两条悬着的决策（&quot;Tab 在最后一格算什么&quot;、&quot;与浏览器默认如何共存&quot;）在第四批里定死并配了用例。
+⚠️ <strong>仍欠</strong>的是它的<strong>真机手感</strong>：中文输入法在格子里按 Tab、长表格里连按 Tab 的滚动跟随 —— 见第 4 项。</li>
 <li><strong>阅读态 → 编辑态的定位</strong>：点阅读态表格里的一格 → 切到编辑态、光标落到那一格的源码位置。
 ⚠️ 现在<strong>一条通道都没有</strong>：<code>store</code> 里没有 <code>pendingSelection</code> / <code>revealPosition</code> 之类字段，
 <code>port</code> / <code>EditorPane</code> 也没有 <code>selectRange</code>；而 <code>md-render</code> 的表格 DOM 上<strong>没有行列属性</strong>
 （只有 <code>data-align</code> / <code>data-table-label</code> / <code>data-table-sort</code>）。要动三处：
 ① paint 侧加 <code>data-row</code>（用 <strong><code>TableRow.index</code></strong>，<strong>不是</strong>数组下标）/ <code>data-column</code>
 → ② <code>store</code> 加一条&quot;待定选区&quot;通道 → ③ 编辑面板消费它。
-⚠️ 加属性要同时看 <code>table/paint.test.ts</code> 的既有断言，以及&quot;<code>spec-compare</code> 只剥属性、不剥结构&quot;那条红线。</li>
+⚠️ 加属性要同时看 <code>table/paint.test.ts</code> 的既有断言，以及&quot;<code>spec-compare</code> 只剥属性、不剥结构&quot;那条红线。
+⚠️ 本批的 <code>resolveTab</code> 已经是&quot;<strong>坐标 → 源码区间</strong>&quot;那条路的成品（<code>cellAt</code> 就是干这个的），
+所以这一项剩下的全是<strong>通道</strong>问题，不是区间算术问题。</li>
 <li><strong>保存闸门接进 <code>md-fs</code></strong>：<code>editing_one_line_leaves_every_other_byte_alone</code> 那种<strong>字节级</strong>断言
 （&quot;编辑<strong>必须</strong>改字节、且<strong>只</strong>动那一段&quot;）与&quot;排序/筛选<strong>一个字节都不改</strong>&quot;<strong>正反并排</strong>。
 本批的往返判据只在<strong>纯数据层</strong>，这条要过真保存通路。</li>
-<li><strong>真机</strong>：中文输入法在表格格里的行为、<code>no-cell</code> 那句提示的文案与位置。</li>
+<li><strong>真机</strong>：中文输入法在表格格里的行为、长表格连按 Tab 的滚动跟随、<code>no-cell</code> 那句提示的文案与位置。</li>
 </ol>
 <h3 id="t10-m4-a-表格交互-l1-l2" class="h-3"><a class="anchor" href="#t10-m4-a-表格交互-l1-l2" aria-label="本节链接">#</a>T10 · M4-a 表格交互 L1 / L2</h3>
 <p>排序 / 筛选 / 列显隐 / 复制 TSV·CSV·Markdown → 选中列生成图表。
