@@ -619,7 +619,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>56,353</b> 字 · 约 <b>141</b> 分钟<br>
+      <b>56,777</b> 字 · 约 <b>142</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -3773,16 +3773,38 @@ CM 按错误高度算视口，症状是&quot;滚到一半内容不再出现&quot
 而 <code>'1' - 1 === 0</code> 会<strong>算出一个合法下标</strong>，于是字符串行号被静默当成第 1 行
 （坐标将来从 <code>data-row</code> 这类 DOM 属性来，那<strong>是</strong>字符串）。补了用例才抓住。</p>
 <p><strong>本批顺手修掉的文档漂移</strong>：§1 的 <code>tools/</code> 数字（见 §1 合计小节）。</p>
-<p><strong>T9c 未做 / 仍欠</strong></p>
+<p><strong>⚠️ 与交接提示词的出入（第二处，实测后改的）</strong>：提示词写的是&quot;光标进入才显源码（§M3）：
+装饰跳过 + 焦点进入 → 换成可编辑 widget&quot; —— 那是<strong>假定编辑态会把表格渲染出来</strong>。而 T9a 的实际决定是
+<code>Table → kind 'table' → scope 'block-layout' → 形态 'line'</code>（<code>kinds.ts:139</code> / <code>mapping.ts:67</code>），
+而 <strong><code>line</code> = 每行只挂一个类、一个字符都不替换</strong> ⇒ 编辑态里表格<strong>本来就是源码</strong>，
+用户就是<strong>在源码上打字</strong>，点击落点由 CM 原生的点击定位负责。所以：</p>
 <ul>
-<li><strong>光标进入显示源码那个 widget</strong>（<code>WidgetType.eq()</code> 必须把 <code>showsSource</code> 算进去，
-否则&quot;点下一格时上一格不还原&quot;—— 不报错）</li>
-<li><strong>接盘：<code>cellAt</code> 的结果要真的喂给 <code>EditorView</code> 的派发</strong>（本批只有翻译层，没有调用者；
-按 工作约定 21，<strong>接线的同时</strong>要有一条&quot;从用户动作到源码字节&quot;的用例，而不是只测函数）</li>
-<li><strong>保存闸门接进 <code>md-fs</code></strong>：<code>editing_one_line_leaves_every_other_byte_alone</code> 那种<strong>字节级</strong>断言，
-以及&quot;改完再解析一遍&quot;的 round-trip（红线 2 的落点）</li>
-<li><strong>真机</strong>：中文输入法在表格格里的行为、光标定位、<code>no-cell</code> 那句提示的文案与位置</li>
+<li>那个&quot;可编辑 widget&quot;<strong>不是必需的</strong>，而且它意味着把 <code>table</code> 从 <code>line</code> 改成 <code>widget</code>
+= 打破 T9a 的<strong>零 reflow</strong> 不变式，与&quot;编辑态 CLS = 0&quot;那条验收直接冲突 ⇒ <strong>建议不做</strong>；
+真要改，先把 CLS 那笔账算清。</li>
+<li><code>cellAt</code> 缺的调用者是<strong>导航</strong>（下面 1 / 2），不是&quot;渲染出一张可编辑的表&quot;。</li>
 </ul>
+<p><strong>T9c 未做 / 仍欠（按这个理解重排）</strong></p>
+<ol>
+<li><strong>格间导航</strong>（<code>Tab</code> / <code>Shift+Tab</code> 跳到下一格 / 上一格 —— 表格编辑器最称手的那一下）：
+需要一条<strong>反向映射</strong> <code>cellAtOffset(cells, offset) → CellRef | null</code>（&quot;光标现在在哪一格&quot;）
+<ul>
+<li>一条 CM 键位映射。⚠️ 反向映射是本批最容易写错的地方（&quot;光标停在竖线上&quot;、&quot;停在行尾留白里&quot;
+分别算什么），<strong>先在纯数据层写 + 测，再接键位</strong>。</li>
+</ul>
+</li>
+<li><strong>阅读态 → 编辑态的定位</strong>：点阅读态表格里的一格 → 切到编辑态、光标落到那一格的源码位置。
+⚠️ 现在<strong>一条通道都没有</strong>：<code>store</code> 里没有 <code>pendingSelection</code> / <code>revealPosition</code> 之类字段，
+<code>port</code> / <code>EditorPane</code> 也没有 <code>selectRange</code>；而 <code>md-render</code> 的表格 DOM 上<strong>没有行列属性</strong>
+（只有 <code>data-align</code> / <code>data-table-label</code> / <code>data-table-sort</code>）。要动三处：
+① paint 侧加 <code>data-row</code>（用 <strong><code>TableRow.index</code></strong>，<strong>不是</strong>数组下标）/ <code>data-column</code>
+→ ② <code>store</code> 加一条&quot;待定选区&quot;通道 → ③ 编辑面板消费它。
+⚠️ 加属性要同时看 <code>table/paint.test.ts</code> 的既有断言，以及&quot;<code>spec-compare</code> 只剥属性、不剥结构&quot;那条红线。</li>
+<li><strong>保存闸门接进 <code>md-fs</code></strong>：<code>editing_one_line_leaves_every_other_byte_alone</code> 那种<strong>字节级</strong>断言
+（&quot;编辑<strong>必须</strong>改字节、且<strong>只</strong>动那一段&quot;）与&quot;排序/筛选<strong>一个字节都不改</strong>&quot;<strong>正反并排</strong>。
+本批的往返判据只在<strong>纯数据层</strong>，这条要过真保存通路。</li>
+<li><strong>真机</strong>：中文输入法在表格格里的行为、<code>no-cell</code> 那句提示的文案与位置。</li>
+</ol>
 <h3 id="t10-m4-a-表格交互-l1-l2" class="h-3"><a class="anchor" href="#t10-m4-a-表格交互-l1-l2" aria-label="本节链接">#</a>T10 · M4-a 表格交互 L1 / L2</h3>
 <p>排序 / 筛选 / 列显隐 / 复制 TSV·CSV·Markdown → 选中列生成图表。
 <strong>验收</strong>：排序筛选<strong>绝不落盘</strong>（红线：文件里永远是一张普通 GFM 表格）。</p>
