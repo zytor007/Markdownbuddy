@@ -261,6 +261,57 @@ export function tableAt(root: SyntaxNode, offset: number): SyntaxNode | null {
 }
 
 /**
+ * 找到**起点落在 `line` 这一行里**的那张顶层表。
+ *
+ * T9c 第六批：阅读态 → 编辑态那条定位通道的第一跳。
+ *
+ * ## ⚠️ 为什么**不能**直接 `tableAt(root, 行首偏移)`（实测，别改回去）
+ *
+ * `RenderedDocument.tableStarts` 给的是 markdown-it `token.map[0]` 那一行的
+ * **行首**，而 lezer 的 `Table.from` 落在**缩进之后**。于是只要顶层表缩进
+ * 1–3 个空格（GFM 合法），就有 `行首 < Table.from` ⇒ `tableAt` 交回 `null`
+ * ⇒ **点了阅读态的表格、切到编辑态什么都不发生**，且没有任何报错。
+ *
+ * 探针实测 7 条语料（`/tmp/t9c-probes/probe-table-start-indent.ts`）：
+ *
+ * | 语料 | `Table.from` | 行首 | `tableAt(行首)` |
+ * |---|---|---|---|
+ * | 无缩进 | 0 | 0 | ✅ |
+ * | 1 / 2 / 3 空格缩进 | 1 / 2 / 3 | 0 | ❌ |
+ * | 前有段落 + 2 空格缩进 | 8 | 6 | ❌ |
+ * | 引用块内 / 列表项内的表 | —— | —— | 顶层表 0 张（本就不该被找到） |
+ *
+ * 所以判据放宽到**整行**：表的起点落在这一行里就算命中。这比"起点正好等于
+ * 行首"多容忍**一整行**的偏差，代价只是前提更弱 —— 从"两套解析器对**同一个
+ * 字符**达成一致"降成"对**同一行**达成一致"。
+ *
+ * ## 只收顶层表，与 `tableStarts` 的口径一字不差
+ *
+ * 嵌套在引用块 / 列表项里的表不是顶层块，`tableStarts` 里没有它们 ——
+ * 这里要是收进来，"第 i 张表"当场错位（症状：光标跳到**另一张表**上）。
+ * 所以判据是 `root.children` 的直接子节点，不做递归。
+ *
+ * ## `line` 由调用方给，本模块零正文
+ *
+ * "这一行的范围"要从正文算，而本包一个正文都不持有。调用方（`apps/desktop`
+ * 的编辑接线）用 CM 的 `state.doc.lineAt(offset)` 拿 —— 那是 `Text`，不必在
+ * 这里再实现一份行切分（两份口径迟早只改一处，工作约定 7）。
+ *
+ * ⚠️ 空行（`line.from === line.to`）**不需要**另写一道守卫：`from >= line.from
+ * && from < line.to` 在空区间上本来就恒假。写上去会是一条运行时不可达的
+ * 分支，突变验证只会把它记成白名单。
+ */
+export function tableOnLine(root: SyntaxNode, line: SourceRange): SyntaxNode | null {
+  for (const child of root.children) {
+    if (child.name === 'Table' && child.from >= line.from && child.from < line.to) {
+      return child;
+    }
+  }
+
+  return null;
+}
+
+/**
  * 查一格的源码区间。
  *
  * 坐标是**阅读态**的（`TableRow.index` + 列号），不是源码里的第几行 ——

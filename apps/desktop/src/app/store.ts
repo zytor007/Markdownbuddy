@@ -48,6 +48,7 @@ import {
 } from '../ipc/index.ts';
 import type { DocumentSnapshot, SessionData, ViewUpdate } from '../ipc/types.ts';
 import { applySaveReport, isDirty } from './save.ts';
+import { type CellSelection } from './table-selection.ts';
 import {
   applyPreferences,
   cachePreferences,
@@ -67,6 +68,14 @@ import {
 interface RenderedDocument {
   readonly nodes: readonly RenderNode[];
   readonly headings: readonly Heading[];
+  /**
+   * **顶层**表在源码里的起点（`RenderedDocument.tableStarts` 原样带过来）。
+   *
+   * 它是"点了哪张表"这条通道的载荷来源（T9c 第六批）。**必须从这里过一手** ——
+   * 正文组件拿不到 `md-render` 的 `RenderedDocument`，只拿得到 store 里这份。
+   * 少带这一项的症状很安静：`tableStarts` 恒为空数组 ⇒ 点表格**什么都不发生**。
+   */
+  readonly tableStarts: readonly number[];
 }
 
 /**
@@ -80,7 +89,11 @@ function renderOf(snapshot: DocumentSnapshot): RenderedDocument {
     resolveImage: (src) => assetUrl(src, snapshot.directory),
   });
 
-  return { nodes: rendered.nodes, headings: rendered.headings };
+  return {
+    nodes: rendered.nodes,
+    headings: rendered.headings,
+    tableStarts: rendered.tableStarts,
+  };
 }
 
 /** 加载状态。 */
@@ -135,6 +148,23 @@ interface AppState {
    */
   pendingScrollRestore: number | null;
 
+  /**
+   * 阅读态点出来的那一格（T9c 第六批）。`null` = 没有待办。
+   *
+   * 由正文组件写入、由编辑面板消费一次后清空 —— 与 `pendingScrollRestore`
+   * 是同一个形状，理由也一样：写的时候目标 DOM 还不存在（阅读态的正文里没有
+   * 编辑器），只有编辑面板挂载之后才谈得上"把光标放过去"。
+   *
+   * ⚠️ 它装的是**源码坐标**（`tableStarts` 里的偏移 + 行列号），不是 DOM 引用、
+   * 也不是"第几张表"。理由见 `app/table-selection.ts` 头注：跨解析器数表已经被
+   * 实测证伪过同口径。
+   *
+   * ⚠️ 消费是**一次性的**（成功与失败都消费）。留着不清的症状很具体：
+   * 用户点了一格、切到编辑态（已经定位过了），然后切回阅读态又切回来 ——
+   * 光标会**再一次**跳到那一格上，而他这次什么都没点。
+   */
+  pendingSelection: CellSelection | null;
+
   bootstrap: () => Promise<void>;
   openPath: (path: string) => Promise<void>;
   openViaDialog: () => Promise<void>;
@@ -180,6 +210,17 @@ interface AppState {
   setProgress: (ratio: number) => void;
   setActiveHeading: (id: string | null) => void;
   consumeScrollRestore: () => void;
+
+  /**
+   * 阅读态点中了表格里的一格（T9c 第六批）。
+   *
+   * 只写状态，**不切档**：切档是用户的动作（`Mod+E`），不是点击的副作用。
+   * 顺手切档看起来"更顺"，代价是用户点一下格子就被从阅读态踢出去 ——
+   * 而他可能只是想接着往下读。
+   */
+  selectCell: (selection: CellSelection) => void;
+  /** 编辑面板定位完之后清掉。见 `pendingSelection` 那条注（一次性消费）。 */
+  consumeSelection: () => void;
 
   dismissError: () => void;
   dismissNotice: () => void;
@@ -358,6 +399,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   progress: 0,
   activeHeading: null,
   pendingScrollRestore: null,
+  pendingSelection: null,
 
   async bootstrap() {
     set({ status: 'loading' });
@@ -439,6 +481,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
         progress: 0,
         activeHeading: rendered.headings[0]?.id ?? null,
         pendingScrollRestore: typeof restored === 'number' ? restored : null,
+        // ⚠️ 换文档必须丢掉上一份的待定位坐标：它是**源码偏移**，而新文档的
+        // 偏移空间是另一套。留着的症状是"打开新文件、切到编辑态，光标落在
+        // 一段莫名其妙的位置上" —— 旧文档的偏移在新文档里仍然是一个合法下标。
+        pendingSelection: null,
       });
     } catch (reason) {
       set({ status: 'error', error: toError(reason) });
@@ -665,6 +711,14 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   consumeScrollRestore() {
     set({ pendingScrollRestore: null });
+  },
+
+  selectCell(selection) {
+    set({ pendingSelection: selection });
+  },
+
+  consumeSelection() {
+    set({ pendingSelection: null });
   },
 
   dismissError() {

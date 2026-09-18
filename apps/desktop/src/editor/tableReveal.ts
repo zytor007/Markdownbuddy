@@ -1,0 +1,111 @@
+/**
+ * T9c 第六批 · **坐标通道 ③**：`{ 表起点, 格坐标 }` → 源码里那一段。
+ *
+ * 这是"点了阅读态表格里的一格，切到编辑态光标落到那一格"这条路的最后一段，
+ * 也是**唯一**一处做决策的地方。它的上一层（`EditorPane` 里那个 effect）只剩
+ * 五行"问它要什么、把结论派发出去"。
+ *
+ * ## 为什么决策在这里而不是在组件里
+ *
+ * 本仓没有 `.test.tsx`、也没有 jsdom，所以写在组件里的判断只能靠真机上点一下
+ * 看对不对 —— 而这条路**错了不报错**：错一格的症状是"光标停在另一格上"，
+ * 错一张表是"光标跳到另一张表上"，两种看起来都像"功能生效了"。
+ *
+ * 于是判据全在这里：入参是中性语法树（`fromEditorState` 的产物）+ 一行的范围 +
+ * 一格坐标，交回判别联合。裸 Node 可测（与 `tableNavigation.ts` 的 `resolveTab`
+ * 同一个路子 —— 那是本项目第一处 `keymap` 的决策层）。
+ *
+ * ## ⚠️ 为什么入参是"**一行**"而不是"表起点那个偏移"
+ *
+ * 因为 `tableAt(root, tableStart)` **实测不成立**：`tableStarts` 给的是行首，
+ * 而 lezer 的 `Table.from` 在缩进**之后**，所以顶层表缩进 1–3 个空格时
+ * `tableAt` 交回 `null` ⇒ 点了什么都不发生。实测数据与理由在
+ * `md-editor/table.ts` 的 `tableOnLine` 头注里（7 条语料，4 条中招）。
+ *
+ * 调用方拿 `state.doc.lineAt(offset)` 把偏移换成行范围 —— 那是 CM 的 `Text`，
+ * 本层零正文，不必再实现一份行切分（两份口径迟早只改一处，工作约定 7）。
+ *
+ * ## ⚠️ 四种"没有区间"是**四件事**
+ *
+ * | reason | 什么情况 | 今天用户看到 |
+ * |---|---|---|
+ * | `no-table` | 这一行上没有顶层表（坐标过期了，或那一格在引用块 / 列表项里的表里） | 什么都不发生 |
+ * | `no-cells` | 找到了 `Table` 节点但读不出格（形状异常） | 什么都不发生 |
+ * | `no-cell` | 阅读态有这一格、源码里没有位置（**表体比表头窄**，那几列是补空出来的）。⚠️ 列号**太大**也落这里 —— `cellAt` 只认源码一侧，它拿不到"阅读态这一行有多宽"（那是 markdown-it 的补空结论） | 什么都不发生 |
+ * | `out-of-range` | **行**号 / 列号本身不成立（行越界、负数、非整数） | 什么都不发生 |
+ *
+ * 今天四种都是**静默**的（`EditorPane` 什么都不做）—— 这是刻意的：一次点击
+ * 定位失败不值得弹一条横幅，而"点了没反应"至少不会把用户带到**错的地方**。
+ * 判别联合留在这儿，是为了将来真要写文案时不必重新推导一遍这四种的区别
+ * （`md-editor` 的 `CellLookup` 出于同一个理由也是判别联合）。
+ */
+
+import {
+  cellAt,
+  readTableCells,
+  tableOnLine,
+  type CellRef,
+  type SourceRange,
+  type SyntaxNode,
+} from '@markdownbuddy/md-editor';
+
+/** 定位失败的四种原因。见文件头那张表。 */
+export type RevealMiss = 'no-table' | 'no-cells' | 'no-cell' | 'out-of-range';
+
+/**
+ * 一次定位请求的结论。
+ *
+ * 判别联合而不是 `SourceRange | null`：只有一种情况要"选中一段"，
+ * 另外四种各自对应不同的坏法（见文件头）。这与 `tableNavigation.ts` 的
+ * `TabTarget` 是同一条标准 —— 判据是"调用方是不是真的要说不同的话"。
+ */
+export type RevealTarget =
+  /** 选中这一格的**内容**（`cellAt` 交回的区间已经去过首尾空格）。 */
+  | { readonly kind: 'cell'; readonly range: SourceRange }
+  /** 没得选。`reason` 只用于断言与将来的文案。 */
+  | { readonly kind: 'miss'; readonly reason: RevealMiss };
+
+export interface RevealInput {
+  /** 中性语法树（`fromEditorState` 的产物 —— 与协调者吃的是同一棵）。 */
+  readonly root: SyntaxNode;
+  /** 表第一行在源码里的范围（`state.doc.lineAt(tableStart)`）。 */
+  readonly line: SourceRange;
+  readonly ref: CellRef;
+}
+
+/**
+ * **决策**：`{ 行, 格坐标 }` → 该选中哪一段。纯函数，裸 Node 可测。
+ *
+ * 步骤与每一步失败时的立场：
+ *
+ * 1. 这一行上没有顶层表 ⇒ `no-table`（**不**退而求其次去 `tableAt`：那正是
+ *    实测会落空的那条路，而且它落空时**看起来**像"坐标算错了"，会把人引错方向）。
+ * 2. 读不出格 ⇒ `no-cells`（形状异常，`readTableCells` 的守卫）。
+ * 3. 坐标不成立 / 这一列是补空出来的 ⇒ 原样透传 `CellLookup` 的那两个 kind。
+ * 4. 其余 ⇒ 交回那一格的区间。
+ *
+ * ## 选中整格内容，而不是把光标放到格首
+ *
+ * 与 `Tab` 导航（`resolveTab`）同一个选择：`cellAt` 交回的区间已经去过首尾空格，
+ * 所以"选中它"就是"选中用户看得见的那段内容"。接着打字直接**替换**该格 ——
+ * 这是表格里最常见的动作；而零宽的格（`| a || c |` 的中间那格）自然退化成
+ * "把光标停在那儿"，不需要为它写分支。
+ */
+export function resolveReveal(input: RevealInput): RevealTarget {
+  const table = tableOnLine(input.root, input.line);
+  if (table === null) {
+    return { kind: 'miss', reason: 'no-table' };
+  }
+
+  // 形状上不可达（`tableOnLine` 只交回 `Table`），但类型上要收窄 —— 与
+  // `tableNavigation.ts` 里那些"理论不可达"的收窄同一个立场：不硬转，给个出口。
+  const cells = readTableCells(table);
+  if (cells === null) {
+    return { kind: 'miss', reason: 'no-cells' };
+  }
+
+  const lookup = cellAt(cells, input.ref);
+  return lookup.kind === 'cell'
+    ? { kind: 'cell', range: lookup.range }
+    : { kind: 'miss', reason: lookup.kind };
+}

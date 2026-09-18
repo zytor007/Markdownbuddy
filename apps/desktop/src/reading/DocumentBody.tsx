@@ -1,7 +1,7 @@
 /**
  * 正文区域。
  *
- * 这个组件把四件事收在一个地方，因为它们互相依赖、分开写反而更绕：
+ * 这个组件把五件事收在一个地方，因为它们互相依赖、分开写反而更绕：
  *
  * 1. **按视口挂载渲染树**。走 `mountVirtualDocument` 直接操作 DOM，而不是把节点
  *    交给 React 渲染。理由见 `md-render/README.md`：块级虚拟化要由渲染器自己决定
@@ -20,6 +20,10 @@
  *    怎么处理是外壳的事。不拦的话，点一个 https 链接会让 WebView
  *    直接导航走 —— 应用整个消失，只剩一个网页。
  *
+ * 5. **报告"点了表格里的哪一格"**（T9c 第六批）。翻译成源码坐标那一段在
+ *    `reading/table/click.ts`（判据在替身 DOM 上跑），这里只挂监听。
+ *    它只**报告**，不切档 —— 切档是用户的动作。
+ *
  * ## 虚拟化改了这里的哪三个前提
  *
  * 这三条都是"改完不报错、只是行为不对"，所以逐条写在明处：
@@ -37,6 +41,8 @@ import { type Heading, type RenderNode } from '@markdownbuddy/md-render';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useEffect, useRef } from 'react';
 
+import { type CellSelection } from '../app/table-selection.ts';
+import { attachTableCellClicks } from './table/click.ts';
 import {
   contentOrigin,
   preferredScrollBehavior,
@@ -65,20 +71,31 @@ function docScale(element: Element): string {
 interface DocumentBodyProps {
   readonly nodes: readonly RenderNode[];
   readonly headings: readonly Heading[];
+  /**
+   * 顶层表格在源码里的起点（`RenderedDocument.tableStarts`）。
+   *
+   * 点表格里的一格时要靠它把"DOM 上第几张顶层表"翻成**源码偏移** ——
+   * 理由见 `app/table-selection.ts` 头注（跨解析器数表已经被实测证伪）。
+   */
+  readonly tableStarts: readonly number[];
   /** 待恢复的滚动位置（0–1）。消费一次后由父级清空。 */
   readonly restoreTo: number | null;
   readonly onRestoreConsumed: () => void;
   readonly onProgress: (ratio: number) => void;
   readonly onActive: (id: string | null) => void;
+  /** 点中了表格里的一格（T9c 第六批）。落点在 store 的 `selectCell`。 */
+  readonly onCellSelect: (selection: CellSelection) => void;
 }
 
 export function DocumentBody({
   nodes,
   headings,
+  tableStarts,
   restoreTo,
   onRestoreConsumed,
   onProgress,
   onActive,
+  onCellSelect,
 }: DocumentBodyProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const articleRef = useRef<HTMLElement>(null);
@@ -90,9 +107,19 @@ export function DocumentBody({
   const progressRef = useRef(onProgress);
   const activeRef = useRef(onActive);
   const consumedRef = useRef(onRestoreConsumed);
+  const cellSelectRef = useRef(onCellSelect);
+  /**
+   * ⚠️ `tableStarts` 也要过一手 ref，而且**理由与上面几条不同**：它是个数组，
+   * 每次解析都会换一个新的（新文档、或编辑态改了正文之后的重解析）。进依赖数组
+   * 会让点击监听反复拆装；而闭包捕获旧数组的症状是"换了文档之后点击跳到
+   * 上一份文档的偏移上" —— 不报错。
+   */
+  const tableStartsRef = useRef(tableStarts);
   progressRef.current = onProgress;
   activeRef.current = onActive;
   consumedRef.current = onRestoreConsumed;
+  cellSelectRef.current = onCellSelect;
+  tableStartsRef.current = tableStarts;
 
   // ── 1. 挂载（只挂视口附近那几块） ────────────────────────────────────
   useEffect(() => {
@@ -378,6 +405,30 @@ export function DocumentBody({
 
     root.addEventListener('click', onClick);
     return () => root.removeEventListener('click', onClick);
+  }, []);
+
+  // ── 5. 点表格里的一格（T9c 第六批） ──────────────────────────────────
+  //
+  // 委托在**滚动容器**上，不是逐格挂：正文是虚拟化的，格子随滚动反复挂上摘下
+  // （见 `reading/table/click.ts` 的注）。挂载这个 effect 的依赖是 `[]` ——
+  // 它读的两个会变的东西（`article` / `tableStarts`）都过 ref。
+  //
+  // ⚠️ 与 effect 4（链接）共用同一个 `click`：两者都靠冒泡走到 `root`，
+  // 谁都不 `stopPropagation`。所以"链接优先"那条规则写在 `click.ts` 里
+  // （撞见 `<a>` 就整格放弃），而不是靠注册顺序碰运气。
+  useEffect(() => {
+    const root = scrollRef.current;
+    const article = articleRef.current;
+    if (!root || !article) {
+      return;
+    }
+
+    return attachTableCellClicks({
+      root,
+      article,
+      tableStarts: () => tableStartsRef.current,
+      onSelect: (selection) => cellSelectRef.current(selection),
+    });
   }, []);
 
   return (

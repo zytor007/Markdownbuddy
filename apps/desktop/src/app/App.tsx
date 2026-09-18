@@ -57,6 +57,7 @@ export function App() {
   const progress = useAppStore((state) => state.progress);
   const activeHeading = useAppStore((state) => state.activeHeading);
   const pendingScrollRestore = useAppStore((state) => state.pendingScrollRestore);
+  const pendingSelection = useAppStore((state) => state.pendingSelection);
   const mode = useAppStore((state) => state.preferences.mode);
 
   const bootstrap = useAppStore((state) => state.bootstrap);
@@ -70,6 +71,8 @@ export function App() {
   const saveDocument = useAppStore((state) => state.saveDocument);
   const focusEditor = useAppStore((state) => state.focusEditor);
   const consumeScrollRestore = useAppStore((state) => state.consumeScrollRestore);
+  const selectCell = useAppStore((state) => state.selectCell);
+  const consumeSelection = useAppStore((state) => state.consumeSelection);
   const setProgress = useAppStore((state) => state.setProgress);
   const setActiveHeading = useAppStore((state) => state.setActiveHeading);
 
@@ -272,15 +275,19 @@ export function App() {
                 mode={mode}
                 onChange={setDocumentText}
                 autoFocus={focusEditor}
+                revealTo={pendingSelection}
+                onRevealConsumed={consumeSelection}
               />
             ) : (
               <DocumentBody
                 nodes={rendered.nodes}
                 headings={rendered.headings}
+                tableStarts={rendered.tableStarts}
                 restoreTo={pendingScrollRestore}
                 onRestoreConsumed={consumeScrollRestore}
                 onProgress={setProgress}
                 onActive={setActiveHeading}
+                onCellSelect={selectCell}
               />
             )
           ) : (

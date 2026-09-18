@@ -11,6 +11,7 @@
  * | 切档重配哪一段 | `session.ts` 的 `reconfigureFor` |
  * | 外部换文档怎么改 | `session.ts` 的 `replaceDocumentFor` |
  * | 一段源码变成什么 DOM | `port.ts` 的 `widgetPlan` / `createEditorPort` |
+ * | 阅读态点出来的那一格落到哪一段 | `tableReveal.ts` 的 `resolveReveal`（T9c 第六批） |
  *
  * 本仓没有 `.test.tsx`、也没有 jsdom，所以留在组件里的每一行判断都只能靠真机上
  * "点一下看对不对"来验 —— 而上面那四件事里有三件**点一下看不出来**（见
@@ -58,11 +59,21 @@
  * 时组件**不重建**（切档走 `Compartment` 重配），但用户刚点完工具栏按钮，
  * 焦点在按钮上 —— 不补一次的话他敲字什么都不会发生。而 `text` 不在依赖里：
  * 正文变化不该把焦点从别处抢回来。
+ *
+ * ## 定位（`revealTo`，T9c 第六批）
+ *
+ * 用户在**阅读态**点了表格里的一格，`store.pendingSelection` 记下它的源码坐标；
+ * 切到编辑态时这个组件挂载，第 5 个 effect 把光标选中到那一格的内容上。
+ *
+ * 它只在**挂载那一轮**真的干活（阅读态才写 `pendingSelection`），所以依赖数组
+ * 里只有 `revealTo`。决策在 `tableReveal.ts`，这里只有五行。
  */
 
 import { EditorView } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 
+import { type CellSelection } from '../app/table-selection.ts';
+import { fromEditorState } from './livePreview.ts';
 import { type EditorMode } from './modes.ts';
 import { createEditorPort } from './port.ts';
 import {
@@ -73,6 +84,7 @@ import {
   replaceDocumentFor,
   type EditorSession,
 } from './session.ts';
+import { resolveReveal } from './tableReveal.ts';
 
 export interface EditorPaneProps {
   /** 当前正文。外部换文档时从这里来（走 `replaceDocumentFor` 的判据）。 */
@@ -94,9 +106,31 @@ export interface EditorPaneProps {
    * 启动时会话说"上次在编辑态"那一路碰不到它。判据见文件头注。
    */
   readonly autoFocus: boolean;
+  /**
+   * 阅读态点出来的那一格（T9c 第六批）。`null` = 没有待定位的东西。
+   *
+   * 由 `store.pendingSelection` 来 —— 正文组件在阅读态点一格时写进去。
+   * 消费一次后由父级清空（见 `onRevealConsumed`）。
+   */
+  readonly revealTo: CellSelection | null;
+  /**
+   * 定位请求消费完了 —— 无论**成功还是失败**都要调。
+   *
+   * 失败也消费，理由与 `pendingScrollRestore` 一样：留着不清的话，用户
+   * "点一格 → 切编辑态（已经定位过）→ 切回阅读 → 再切回来"会在第二次
+   * 又跳一次，而他这次什么都没点。
+   */
+  readonly onRevealConsumed: () => void;
 }
 
-export function EditorPane({ text, mode, onChange, autoFocus }: EditorPaneProps) {
+export function EditorPane({
+  text,
+  mode,
+  onChange,
+  autoFocus,
+  revealTo,
+  onRevealConsumed,
+}: EditorPaneProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const sessionRef = useRef<EditorSession | null>(null);
@@ -113,9 +147,11 @@ export function EditorPane({ text, mode, onChange, autoFocus }: EditorPaneProps)
   const onChangeRef = useRef(onChange);
   const textRef = useRef(text);
   const modeRef = useRef(mode);
+  const revealedRef = useRef(onRevealConsumed);
   onChangeRef.current = onChange;
   textRef.current = text;
   modeRef.current = mode;
+  revealedRef.current = onRevealConsumed;
 
   /**
    * **我们上一次上报出去的**正文。
@@ -211,6 +247,48 @@ export function EditorPane({ text, mode, onChange, autoFocus }: EditorPaneProps)
 
     viewRef.current?.focus();
   }, [autoFocus, mode]);
+
+  // ── 5. 阅读态点出来的那一格（T9c 第六批） ────────────────────────────
+  //
+  // 决策全在 `resolveReveal` 里（裸 Node 可测）。这里只剩五行：
+  // 把偏移换成**行范围**（`md-editor` 零正文，行切分只能在这一侧做）、
+  // 问一次、把结论派发出去、消费掉。
+  //
+  // ⚠️ 依赖里**没有** `mode`：阅读 → 编辑是**挂载**（`App.tsx` 按档切面板），
+  // 这一条在挂载那一轮就会跑到；而编辑 ⇄ 源码不重建组件，那种切换下
+  // `revealTo` 也不会变（阅读态才写它）。加了 `mode` 只会多跑一次空转。
+  //
+  // ⚠️ 偏移要**夹取**。`tableStart` 来自同一份正文的行首，构造上不会越界；
+  // 但 `doc.lineAt` 越界是**抛**（不是交回 `null`），而这里抛出去会一路穿到
+  // React 的 effect 里。夹取只影响"光标停在哪儿"、不写任何字节 ——
+  // 与 `tableNavigation.ts` 的 `clampOffset` 同一个立场（那里解释了
+  // "只有写操作才配得上不夹取"）。
+  useEffect(() => {
+    const view = viewRef.current;
+    if (view === null || revealTo === null) {
+      return;
+    }
+
+    const doc = view.state.doc;
+    const at = Math.min(Math.max(revealTo.tableStart, 0), doc.length);
+    const line = doc.lineAt(at);
+    const target = resolveReveal({
+      root: fromEditorState(view.state),
+      line: { from: line.from, to: line.to },
+      ref: revealTo.ref,
+    });
+
+    if (target.kind === 'cell') {
+      // 选中整格内容（不是把光标放到格首）—— 理由见 `resolveReveal` 头注。
+      // `scrollIntoView` 是必需的：格子可能在窗口外，而 CM 只在有它时才滚。
+      view.dispatch({
+        selection: { anchor: target.range.from, head: target.range.to },
+        scrollIntoView: true,
+      });
+    }
+
+    revealedRef.current();
+  }, [revealTo]);
 
   return <div className="app-editor" ref={hostRef} />;
 }

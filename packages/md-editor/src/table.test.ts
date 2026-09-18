@@ -32,12 +32,13 @@ import {
   prevCell,
   readTableCells,
   tableAt,
+  tableOnLine,
   type CellLookup,
   type CellRef,
   type TableCells,
   type TableRowCells,
 } from './table.ts';
-import { type SyntaxNode } from './syntax.ts';
+import { type SourceRange, type SyntaxNode } from './syntax.ts';
 
 /** 解析 + 读出表格；顺手把"这真的是表"这条前置钉住。 */
 function tableOf(source: string): { cells: TableCells; table: SyntaxNode } {
@@ -1350,4 +1351,146 @@ test('⚠️ 手造的树：中间夹一条没有格的行，跳的时候**跳�
   );
   // 反向：空行自己作为 `ref` 传进来时应当被 `isRealCell` 挡掉（它确实不是真格）。
   assert.equal(nextCell(cells, { row: 1, column: 0 }), null, '空行本身不是真格，不该有"下一格"');
+});
+
+// ---------------------------------------------------------------------------
+// T9c 第六批：`tableOnLine` —— "起点落在这一行里"的那张**顶层**表
+// ---------------------------------------------------------------------------
+
+/**
+ * 第 `offset` 位所在那一行的范围。与 CM 的 `Text.lineAt` 同口径
+ * （半开、**不含**那个 `\n`）。
+ *
+ * ⚠️ 这里手算一份是因为本包零 CM。生产那条路走的是 `state.doc.lineAt` ——
+ * 由 `apps/desktop` 的 `tableReveal.test.ts` 用真 `EditorState` 覆盖，
+ * 所以"两侧行切分同口径"这件事有断言守着，不是靠这两处长得像。
+ */
+function lineAt(source: string, offset: number): SourceRange {
+  const from = source.lastIndexOf('\n', offset - 1) + 1;
+  const to = source.indexOf('\n', offset);
+  return { from, to: to === -1 ? source.length : to };
+}
+
+/** 缩进 `n` 个空格的顶层表。 */
+function indented(n: number): string {
+  const pad = ' '.repeat(n);
+  return `${pad}| a | b |\n${pad}| --- | --- |\n`;
+}
+
+test('⚠️ 缩进 1–3 空格的顶层表必须找得到 —— 这是 `tableAt(行首)` 抓不住的那一类', () => {
+  for (const n of [1, 2, 3]) {
+    const source = indented(n);
+    const root = parseMarkdown(source).root;
+    const line = lineAt(source, 0);
+
+    // 先把"为什么需要本函数"钉住：行首偏移喂给 `tableAt` 是**交回 `null`** 的。
+    // ⚠️ 这条前提哪天变了（有人把 `tableAt` 改成也认缩进），本函数的存在理由
+    // 就要重想一遍 —— 所以它必须是一条断言，而不是注释里的一句话。
+    assert.equal(
+      tableAt(root, line.from),
+      null,
+      `前提变了：${n} 空格缩进的表，tableAt(行首) 居然命中了 —— 本函数要不要留得重新想`,
+    );
+
+    const table = tableOnLine(root, line);
+    assert.equal(table?.name, 'Table', `${n} 空格缩进的表没被找到（行首 ${line.from}）`);
+    // 反向：找回来的必须是**能读出格**的那张表，光"节点名对"没有牙。
+    const cells = table === null ? null : readTableCells(table);
+    assert.equal(cells?.header.cells.length, 2, `${n} 空格缩进：找回来的表读不出头 2 格`);
+  }
+});
+
+test('无缩进：两种查法都命中（本函数只是"更宽容"，不是另一样东西）', () => {
+  const source = '| a | b |\n| --- | --- |\n';
+  const root = parseMarkdown(source).root;
+  const line = lineAt(source, 0);
+
+  assert.notEqual(tableAt(root, line.from), null, '前提：无缩进时 tableAt(行首) 本来就命中');
+  assert.deepEqual(
+    tableOnLine(root, line),
+    tableAt(root, line.from),
+    '两条路必须交回**同一个**节点（不然就是两份口径）',
+  );
+});
+
+test('⚠️ 只收顶层表：引用块 / 列表项里的表一律不命中（与 `tableStarts` 的口径一字不差）', () => {
+  for (const source of ['> | a | b |\n> | --- | --- |\n', '- | a | b |\n  | --- | --- |\n']) {
+    const root = parseMarkdown(source).root;
+
+    // 前置：表**真的**解析出来了（否则"没命中"只是因为压根没有表，这条用例就是空的）。
+    assert.equal(findAllNodes(root, 'Table').length, 1, `前置：${JSON.stringify(source)} 里有表`);
+    assert.equal(
+      root.children.filter((child) => child.name === 'Table').length,
+      0,
+      '前置：它不是**顶层**块',
+    );
+
+    // 逐行问一遍 —— 一行都不许命中。
+    for (let offset = 0; offset < source.length; offset += 1) {
+      assert.equal(
+        tableOnLine(root, lineAt(source, offset)),
+        null,
+        `第 ${offset} 位那一行不该命中嵌套表（收了它，"第 i 张表"就错位）`,
+      );
+    }
+  }
+});
+
+test('⚠️ 两张顶层表各归各的行：拿第 1 张的行问不到第 2 张', () => {
+  const source = '| a |\n| --- |\n| 1 |\n\n一段话。\n\n  | b |\n  | --- |\n  | 2 |\n';
+  const root = parseMarkdown(source).root;
+  const tables = root.children.filter((child) => child.name === 'Table');
+  const first = tables[0];
+  const second = tables[1];
+
+  assert.equal(tables.length, 2, '前置：两张顶层表（第 2 张还带 2 空格缩进）');
+  assert.ok(first !== undefined && second !== undefined, '前置：两张都在');
+  if (first === undefined || second === undefined) {
+    return;
+  }
+
+  assert.deepEqual(tableOnLine(root, lineAt(source, first.from)), first, '第 1 张那一行归第 1 张');
+  assert.deepEqual(tableOnLine(root, lineAt(source, second.from)), second, '第 2 张那一行归第 2 张');
+
+  // 反向：中间那段话那一行谁都不命中（不许"往上/往下凑一张"）。
+  assert.equal(tableOnLine(root, lineAt(source, source.indexOf('一段话'))), null);
+});
+
+test('表外的行 / 空行 / 整篇没有表：一律 `null`', () => {
+  const withTable = parseMarkdown('| a |\n| --- |\n| 1 |\n\n尾巴。\n');
+  const root = withTable.root;
+
+  assert.equal(tableOnLine(root, lineAt(withTable.source, withTable.source.indexOf('尾巴'))), null);
+  // 空行：`from === to`。⚠️ 这一条不需要生产代码里另写守卫（空区间本来就恒假），
+  // 但它值得被钉住 —— 哪天有人把判据写成 `from <= line.to`，这里先红。
+  assert.equal(tableOnLine(root, { from: 0, to: 0 }), null);
+
+  const noTable = parseMarkdown('# 标题\n\n一段话。\n');
+  assert.equal(tableOnLine(noTable.root, lineAt(noTable.source, 0)), null, '整篇没有表时不许凭空命中');
+});
+
+test('⚠️ 行范围的**两个端点**都是半开的：`to` 那一位不算、`from` 那一位算', () => {
+  const source = indented(2);
+  const root = parseMarkdown(source).root;
+  const table = tableOnLine(root, lineAt(source, 0));
+
+  assert.notEqual(table, null, '前置：先得找到它');
+  if (table === null) {
+    return;
+  }
+
+  // 上界：行的 `to` 正好等于表的起点 ⇒ **不**命中（半开）。
+  assert.equal(
+    tableOnLine(root, { from: table.from - 1, to: table.from }),
+    null,
+    '`to` 是开区间端点 —— 写成 `<=` 就会把"表的起点正好落在行尾之后"也算进来',
+  );
+  // 下界：行的 `from` 正好等于表的起点 ⇒ 命中（闭）。
+  assert.deepEqual(
+    tableOnLine(root, { from: table.from, to: table.from + 1 }),
+    table,
+    '`from` 是闭端点 —— 写成 `>` 就会漏掉"表正好从行首开始"这一大类',
+  );
+  // 反向：整行都在表起点**之前** ⇒ 不命中。
+  assert.equal(tableOnLine(root, { from: 0, to: table.from }), null, '整行在表之前，不该命中');
 });

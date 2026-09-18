@@ -17,11 +17,12 @@
  * |---|---|
  * | `createElement` / `createTextNode` | 建节点（文本节点逐字符记原文） |
  * | `setAttribute` | **断言值必须是 `string`**（见下） |
+ * | `getAttribute` | 真 DOM 的 `Element.getAttribute`，**没有的属性交回 `null`**（不是 `undefined`）。T9c 第六批加的：在那之前替身只**写**过属性 —— 生产代码也确实没读过 |
  * | `removeAttribute` | 真 DOM 的 `Element.removeAttribute`。虚拟化用它摘掉"这一块还是骨架"的标记 —— 重块等接近视口才挂（§4.2 的视口优先），挂上之后那个标记必须**消失**：留着的话 CSS 会一直把已经渲染好的块按骨架画（`table/paint.ts` 那边选择不删属性是它自己的取舍，理由见那个文件） |
  * | `append` / `replaceChildren` | 展开 `DocumentFragment` —— 漏展开等于内容不显示；并**按规范把节点从原父节点摘下来**（见下） |
  * | `replaceChild(newChild, oldChild)` | 换标签用（图片块把 `p` 换成 `figure`）。摘旧的、挂新的、按原位置插入 |
  * | `parentNode` / `ownerDocument` | 真 DOM 的 `Node` 成员。前者是"摘下来"的前提，后者是 mounter 建新元素的来源 |
- * | `firstChild` | 真 DOM 的 `Node.firstChild`，**含文本节点**（`children` 不含）。表格把表头内容搬进按钮时用它 —— 用 `children` 会在真机上丢掉表头文字 |
+ * | `firstChild` | 真 DOM 的 `Node.firstChild`，**含文本节点**。表格把表头内容搬进按钮时用它 —— 用 `children` 会在真机上丢掉表头文字。⚠️ 替身的 `children` **也含文本节点**（它建模的是 `childNodes`），与真 DOM 的 `children` 不同 —— 详见 `FakeElement.children` 那条注 |
  * | `importNode(node, deep)` | 真 DOM 的 `Document.importNode`。应用侧的 `svg.ts`（第八条 DOM 边界的**真实现**）用它把 `DOMParser` 解析出的节点搬进本文档 —— 替身里只有一个文档身份，"搬"就是原样交回。`deep` 记进 log：浅拷贝的产物 SVG 子树是空的，图上一个元素都没有 |
  * | `addEventListener` / `dispatchEvent` | 按**目标 → 逐级祖先 → 文档**派发；事件对象是 `FakeEvent`（只实现用到的那几个成员：`key` / `deltaY` / `clientX` / `clientY` / `pointerId`）。注册时给的 `passive` 会记进 log —— 替身没有浏览器的事件派发机制，"是不是 passive"在行为上无从体现，而它恰恰是载荷性的（见 `FakeElement.addEventListener`） |
  * | `focus()` / `document.activeElement` | 真 DOM 的焦点。灯箱要验"打开时焦点进遮罩、关闭时还给原来那个元素" |
@@ -239,6 +240,15 @@ export interface FakeElement {
   setAttribute(name: string, value: string): void;
   /** 真 DOM 的 `Element.removeAttribute`。摘"这一块还是骨架"的标记用它（见文件头）。 */
   removeAttribute(name: string): void;
+  /**
+   * 真 DOM 的 `Element.getAttribute`。**没有的属性交回 `null`**，不是 `undefined`
+   * —— 规范如此，而调用方常写成 `!== null` 当存在性判据，两者混用会静默走反。
+   *
+   * T9c 第六批加的：阅读态把点击翻译成"哪一格的源码坐标"时，读的正是
+   * `data-row` / `data-column`（第五批写上去的）。在这之前替身只写过属性、
+   * 从没读过 —— 生产代码也确实没读过。
+   */
+  getAttribute(name: string): string | null;
   append(...nodes: FakeNode[]): void;
   replaceChildren(...nodes: FakeNode[]): void;
   /** 把 `newChild` 放在 `oldChild` 原来的位置上，并交回 `oldChild`。 */
@@ -713,6 +723,12 @@ export function createFakeDom(): FakeDom {
       removeAttribute(name: string) {
         log.push(`removeAttribute <${tag}> ${name}`);
         delete element.attrs[name];
+      },
+
+      getAttribute(name: string): string | null {
+        // ⚠️ 不进 log：读属性是**纯查询**，一次点击里会读很多次（每一格都读两个），
+        // 而 log 是给"谁改了 DOM"这条流水用的。往里塞查询会把那条流水淹掉。
+        return element.attrs[name] ?? null;
       },
 
       append(...nodes: FakeNode[]) {

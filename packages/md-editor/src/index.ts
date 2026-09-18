@@ -88,6 +88,7 @@ export {
   prevCell,
   readTableCells,
   tableAt,
+  tableOnLine,
   type CellLookup,
   type CellRef,
   type TableCells,

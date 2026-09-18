@@ -1045,6 +1045,58 @@ test('没有记录过滚动位置时不去"恢复"到 0', async () => {
   assert.equal(useAppStore.getState().pendingScrollRestore, null);
 });
 
+// ---------------------------------------------------------------------------
+// 阅读态点出来的那一格（T9c 第六批）
+// ---------------------------------------------------------------------------
+
+test('渲染树里带着顶层表的源码起点（少带这一项的症状是"点表格什么都不发生"）', async () => {
+  reset();
+  wire.text = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
+
+  await useAppStore.getState().openPath('/doc/table.md');
+
+  const rendered = useAppStore.getState().rendered;
+  assert.ok(rendered);
+  // ⚠️ 这一条验的是 `store` 那份 `RenderedDocument` **没有把这一项落下** ——
+  // 它是 `md-render` 的产物，正文组件拿不到那一层，只能从这里过一手。
+  assert.deepEqual(rendered.tableStarts, [0]);
+
+  // 反向：没有表的文档交空数组（不能靠"永远有一项"蒙过去）。
+  wire.text = '只有正文。\n';
+  await useAppStore.getState().openPath('/doc/plain.md');
+  assert.deepEqual(useAppStore.getState().rendered?.tableStarts, []);
+});
+
+test('点一格会写进 `pendingSelection`，消费一次后清空', () => {
+  reset();
+
+  useAppStore.getState().selectCell({ tableStart: 40, ref: { row: 1, column: 2 } });
+  assert.deepEqual(useAppStore.getState().pendingSelection, {
+    tableStart: 40,
+    ref: { row: 1, column: 2 },
+  });
+
+  useAppStore.getState().consumeSelection();
+  assert.equal(useAppStore.getState().pendingSelection, null);
+
+  // 再消费一次不该出错（StrictMode 下 effect 会双跑）。
+  useAppStore.getState().consumeSelection();
+  assert.equal(useAppStore.getState().pendingSelection, null);
+});
+
+test('⚠️ 换文档必须丢掉上一份的待定位坐标（它是源码偏移，两份文档的偏移空间不同）', async () => {
+  reset();
+
+  useAppStore.getState().selectCell({ tableStart: 40, ref: { row: 1, column: 2 } });
+  assert.notEqual(useAppStore.getState().pendingSelection, null, '前置：先有一笔待办');
+
+  await useAppStore.getState().openPath('/doc/b.md');
+
+  // 留着的症状是"打开新文件、切到编辑态，光标落在一段莫名其妙的位置上" ——
+  // 旧文档的偏移在新文档里仍然是一个**合法下标**，所以它不报错。
+  assert.equal(useAppStore.getState().pendingSelection, null);
+});
+
 test('打开失败时进错误态，并保留错误码与探测到的编码', async () => {
   reset();
   wire.failures.open_document = new MarkdownBuddyError({
