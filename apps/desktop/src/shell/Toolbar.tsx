@@ -1,8 +1,8 @@
 /**
  * 顶部工具栏。
  *
- * 刻意保持很窄：一个阅读器的主要视觉应当是正文。这里只放五组东西 ——
- * 打开、大纲开关、**三态切换**、字号、设置。
+ * 刻意保持很窄：一个阅读器的主要视觉应当是正文。这里只放六组东西 ——
+ * 打开、**命令面板**、大纲开关、**三态切换**、字号、设置。
  *
  * 字号控件在空窗口下依然可用：用户在还没打开文件时就调字号是有意义的，
  * 而且这个偏好会被记下来（`session_save_view` 的 `path` 传空串走的就是这条路）。
@@ -20,18 +20,21 @@
  * 偏好本身（`outlineOpen`）不动，切回阅读态时用户原来的选择还在。
  */
 
+import { currentPlatform, resolveAccelerator, SHORTCUTS } from '../app/accelerator.ts';
 import { useAppStore } from '../app/store.ts';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN } from '../app/preferences.ts';
 import { isEditorMode } from '../editor/modes.ts';
-import { IconMinus, IconOpen, IconOutline, IconPlus, IconSliders } from './icons.tsx';
+import { IconMinus, IconOpen, IconOutline, IconPlus, IconSearch, IconSliders } from './icons.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
 
 interface ToolbarProps {
   readonly settingsOpen: boolean;
   readonly onToggleSettings: () => void;
+  /** 打开命令面板。**面板的鼠标入口** —— 没有它，那个功能只能靠 `Mod+K` 撞见。 */
+  readonly onOpenPalette: () => void;
 }
 
-export function Toolbar({ settingsOpen, onToggleSettings }: ToolbarProps) {
+export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: ToolbarProps) {
   const openViaDialog = useAppStore((state) => state.openViaDialog);
   const outlineOpen = useAppStore((state) => state.outlineOpen);
   const toggleOutline = useAppStore((state) => state.toggleOutline);
@@ -41,6 +44,10 @@ export function Toolbar({ settingsOpen, onToggleSettings }: ToolbarProps) {
   const mode = useAppStore((state) => state.preferences.mode);
 
   const outlineAvailable = !isEditorMode(mode);
+  // 键位提示从 `SHORTCUTS` 派生，不写死 —— 与 `ModeSwitch` 同一条纪律：
+  // 写死 `'⌘K'` 的症状是 Windows 用户看到 macOS 的键位，而那串字按下去
+  // 什么都不会发生、也不报错。
+  const paletteHint = resolveAccelerator(currentPlatform(), SHORTCUTS.openPalette);
 
   return (
     <header className="app-toolbar">
@@ -52,6 +59,16 @@ export function Toolbar({ settingsOpen, onToggleSettings }: ToolbarProps) {
         <button type="button" className="app-button" onClick={() => void openViaDialog()}>
           <IconOpen />
           打开
+        </button>
+
+        <button
+          type="button"
+          className="app-button app-button--icon"
+          onClick={onOpenPalette}
+          aria-label="命令面板"
+          title={`命令面板（${paletteHint}）`}
+        >
+          <IconSearch />
         </button>
 
         <button

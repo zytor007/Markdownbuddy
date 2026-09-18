@@ -659,3 +659,160 @@ test('⚠️ 编辑面板的 autoFocus 必须来自 store.focusEditor（写死 t
     'autoFocus 被写成了字面量 —— 焦点不再由 store 决定',
   );
 });
+
+// ---------------------------------------------------------------------------
+// 命令面板（T9d 第一批）
+// ---------------------------------------------------------------------------
+//
+// 这一节的几条都是**跨文件、改坏了不报错**的约定：类名两侧（CSS 与组件）、
+// 遮罩的层级、列表能不能滚，以及三处接线。后两条是"读源码当文本" ——
+// 本仓没有 `.test.tsx`，这是能给的最强判据（同上面 `data-mode` 那两条）。
+
+const PALETTE_BACKDROP = '.app-palette-backdrop';
+const PALETTE_LIST = '.app-palette-list';
+const PALETTE_ITEM = '.app-palette-item';
+
+/** 从一份源码里抠出全部 `app-palette…` 名字。 */
+function paletteNames(source: string): Set<string> {
+  // 尾随的连字符要丢掉：组件里有个 `'app-palette-item-'` 的 id 前缀，
+  // 它是**前缀**不是类名，留着会让两侧的集合对不上。
+  return new Set(source.match(/app-palette[a-z]*(?:-[a-z]+)*/g) ?? []);
+}
+
+/**
+ * 只留**代码行**，去掉注释行。
+ *
+ * ⚠️ 这不是洁癖：本仓的注释是成段的散文，而散文里会提到**我们正在断言的那些
+ * 字符串**（比如"写死 `⌘K` 的症状是 Windows 用户看到 macOS 的键位"）。
+ * 拿整份源码做**反向**断言时，那句话会把用例弄红 —— 红得没错，只是红在了注释上。
+ * `readAppCss()` 去掉 CSS 注释是同一个理由（那边的注释更凶，还会出现 `;`）。
+ *
+ * 按**行首**判（`//` / `*` / `/*`）而不是逐行剥：本仓的块注释每行都以 ` * ` 起头，
+ * 而这个做法不会碰到字符串里的 `//`（URL 那种）。
+ */
+function codeOnly(source: string): string {
+  return source
+    .split('\n')
+    .filter((line) => {
+      const trimmed = line.trim();
+      return !trimmed.startsWith('//') && !trimmed.startsWith('*') && !trimmed.startsWith('/*');
+    })
+    .join('\n');
+}
+
+test('⚠️ 面板的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有', () => {
+  const inCss = paletteNames(readAppCss());
+  const inTsx = paletteNames(readSource('../shell/CommandPalette.tsx'));
+
+  // ① CSS 写了规则而组件里没有这个类 ⇒ 死规则（那条样式从来没生效过）。
+  const dead = [...inCss].filter((name) => !inTsx.has(name));
+  assert.deepEqual(dead, [], `app.css 里有这些类，但 CommandPalette.tsx 里没有：${dead.join(', ')}`);
+
+  // ② 组件里用了而 CSS 里没有 ⇒ 那一处没有样式。**两个方向都要**：
+  //    只验一个方向的话，改名时另一边怎么改都能过。
+  const unstyled = [...inTsx].filter((name) => !inCss.has(name));
+  assert.deepEqual(
+    unstyled,
+    [],
+    `CommandPalette.tsx 里用了这些类，但 app.css 里没有规则：${unstyled.join(', ')}`,
+  );
+
+  // 哨兵：两个集合都非空，否则上面两条是空对空（夹具自检）。
+  assert.ok(inCss.size >= 8, `app.css 里解析出的面板类太少了（实得 ${String(inCss.size)} 个）`);
+  assert.equal(inTsx.size, inCss.size);
+});
+
+test('⚠️ 遮罩必须铺满视口，且盖在图形 Viewer（110）之上', () => {
+  const body = ruleBody(readAppCss(), PALETTE_BACKDROP);
+
+  assert.equal(declared(body, 'position'), 'fixed', '不是 fixed 就铺不满视口');
+  assert.equal(declared(body, 'inset'), '0', '`inset: 0` 一处漏写就露出一条缝');
+
+  const raw = declared(body, 'z-index');
+  const z = Number(raw);
+  assert.ok(Number.isFinite(z), `z-index 解析不出数字（实得 ${String(raw)}）`);
+  // ⚠️ 这一条钉的是**相对位置**而不是具体数字：面板是用户最后按下的那一下，
+  // 被压在别的遮罩下面等于"按了 `Mod+K` 什么都没出现"——不报错，只是没反应。
+  assert.ok(z > 110, `面板必须盖在图形 Viewer（110）之上，实得 ${String(z)}`);
+  // 反面：也不该高得离谱 —— 层级阶梯上还有别的浮层（设置 20 / 灯箱 100 / Viewer 110）。
+  assert.ok(z <= 200, `面板的层级高得离谱了（实得 ${String(z)}），先看一眼层级阶梯`);
+});
+
+test('⚠️ 列表要能滚：`overflow-y: auto` 与 `min-height: 0` 缺一不可', () => {
+  const css = readAppCss();
+  const list = ruleBody(css, PALETTE_LIST);
+
+  assert.equal(declared(list, 'overflow-y'), 'auto', '列表不能滚的话，命令一多就看不到下面的');
+
+  // ⚠️ `min-height: 0` 是**载荷**，不是顺手抄的：flex 子项的默认 `min-height: auto`
+  // 不允许它缩到内容高度以下 —— 少了这一条，列表会把面板撑破（面板的
+  // `max-height` 形同虚设），于是 `overflow-y: auto` 永远不触发，**而没有任何报错**。
+  assert.equal(declared(list, 'min-height'), '0', '少了它，overflow-y: auto 永远不会生效');
+
+  // 列表要有"可滚的余量"：面板自己必须有 max-height，且相对视口算（不是写死的 px）。
+  const panel = ruleBody(css, '.app-palette');
+  assert.match(
+    String(declared(panel, 'max-height')),
+    /vh$/,
+    '面板的高度上限要相对视口算 —— 写死 px 在窄窗口上会顶出屏幕',
+  );
+});
+
+test('⚠️ 选中态只由 `aria-selected` 表达（两侧都验）', () => {
+  const css = readAppCss();
+
+  // CSS 侧：选中态的规则必须带属性，而不是一个修饰类名。
+  assert.ok(
+    css.includes(`${PALETTE_ITEM}[aria-selected='true']`),
+    '选中态的规则要按 `aria-selected` 选（`app.css` 里没有这条）',
+  );
+
+  // 组件侧：那个属性必须真的写上去 —— 不写的话上面那条规则一条都不生效，
+  // 而"列表看起来没有高亮"会被当成"样式没写完"。
+  const tsx = readSource('../shell/CommandPalette.tsx');
+  assert.match(
+    tsx,
+    /aria-selected=\{index === active\}/,
+    'CommandPalette.tsx 没有把选中态写到 aria-selected 上 —— 上面那条 CSS 规则全部失效',
+  );
+
+  // 反向：不许另造一个"当前项"的类名 —— 那会让类名与无障碍说的是两件事，
+  // 而两者各自看着都对（与三态切换器只用 `aria-pressed` 同一条纪律）。
+  assert.equal(
+    /app-palette-item--?(active|selected|current)/.test(tsx + css),
+    false,
+    '选中态另造了一个类名 —— 类名与无障碍会说两件事',
+  );
+});
+
+test('⚠️ 命令面板的接线三处（本仓没有 `.test.tsx`，这是能给的最强判据）', () => {
+  // ⚠️ 一律只看**代码行**：本文件里的断言拿的是源码文本，而注释里会提到
+  // 被断言的那些字符串（`codeOnly` 的头注写了这件事）。
+  const app = codeOnly(readSource('../app/App.tsx'));
+
+  // ① 面板执行命令与键盘必须走**同一个**函数。各写一份的症状是
+  //    "面板里能存、快捷键存不了"（或反过来），而两边都不报错。
+  assert.match(app, /runCommand\(command\)/, 'App.tsx 的 onRun 没有走 runCommand');
+  assert.match(app, /runCommand\(shortcut\)/, 'App.tsx 的键盘处理器没有走 runCommand');
+
+  // ② 面板开着时全局快捷键要让路 —— 不然用户在搜索框里按 `Mod+S` 会把文档存盘。
+  assert.match(
+    app,
+    /shortcutWhilePaletteOpen\(shortcut\)/,
+    'App.tsx 没有让路那道闸 —— 面板里按 Mod+S / Mod+O 会真的生效',
+  );
+
+  // ③ 键位提示必须从 `SHORTCUTS` 派生。写死 macOS 键位的症状是 Windows 用户
+  //    看到 `⌘K`，而那串字按下去什么都不会发生。
+  const toolbar = codeOnly(readSource('../shell/Toolbar.tsx'));
+  assert.match(
+    toolbar,
+    /resolveAccelerator\(currentPlatform\(\), SHORTCUTS\.openPalette\)/,
+    'Toolbar.tsx 的提示没有从 SHORTCUTS 派生',
+  );
+  assert.equal(
+    /⌘K|Ctrl\+K/.test(toolbar),
+    false,
+    'Toolbar.tsx 里出现了写死的键位提示 —— 它在另一个平台上就是错的',
+  );
+});

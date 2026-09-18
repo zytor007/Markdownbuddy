@@ -16,15 +16,17 @@
 
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { isTauri } from '../ipc/index.ts';
-import { currentPlatform, matchShortcut } from './accelerator.ts';
+import { currentPlatform, matchShortcut, type ShortcutName } from './accelerator.ts';
 import { useAppStore } from './store.ts';
 import { EditorPane } from '../editor/EditorPane.tsx';
 import { isEditorMode, nextViewMode, previousViewMode } from '../editor/modes.ts';
 import { DocumentBody } from '../reading/DocumentBody.tsx';
 import { Banners } from '../shell/Banners.tsx';
+import { CommandPalette } from '../shell/CommandPalette.tsx';
+import { shortcutWhilePaletteOpen } from '../shell/commands.ts';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { Outline } from '../shell/Outline.tsx';
 import { ReadingProgress } from '../shell/ReadingProgress.tsx';
@@ -49,6 +51,7 @@ function unwired(shortcut: never): never {
 
 export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const status = useAppStore((state) => state.status);
   const document = useAppStore((state) => state.document);
@@ -143,6 +146,67 @@ export function App() {
     };
   }, [openPath]);
 
+  /**
+   * 执行一条命令 —— **键盘与命令面板共用的唯一一条路**。
+   *
+   * ⚠️ 抽成函数不是为了好看：面板里点一下"保存"与按 `Mod+S` 必须走同一段代码。
+   * 各写一份的症状是"面板里能存、快捷键存不了"（或者反过来），而两边都不报错
+   * （`shell/commands.ts` 头注把这件事写成了一张表）。
+   */
+  const runCommand = useCallback(
+    (command: ShortcutName): void => {
+      switch (command) {
+        case 'openDocument':
+          void openViaDialog();
+          break;
+        // 显式保存。**这是编辑态唯一一条落盘的路**（没有自动保存，
+        // 理由见 `store.ts` 的 `saveDocument`）。
+        //
+        // 阅读态按下去也照样调 —— 那个 action 自己会判断"没有改动就什么都不做"。
+        // 在组件里再判一次等于把同一条规则写两遍，而两份迟早只改一处。
+        case 'saveDocument':
+          void saveDocument();
+          break;
+        case 'zoomIn':
+          adjustFontScale(1);
+          break;
+        case 'zoomOut':
+          adjustFontScale(-1);
+          break;
+        case 'resetZoom':
+          resetFontScale();
+          break;
+        case 'toggleOutline':
+          toggleOutline();
+          break;
+        // 三态往前一档：阅读 → 编辑 → 源码 → 阅读。
+        //
+        // "下一档是哪一档"是**决策**，住在 `editor/modes.ts` 里（可裸 Node 断言）；
+        // 这里只是接线。写在组件里的话，它唯一的验证方式是"真按一下看对不对"。
+        case 'toggleEdit':
+          setMode(nextViewMode(mode));
+          break;
+        // 三态往后一档：阅读 → 源码 → 编辑 → 阅读。
+        //
+        // 两条键都做成**循环**而不是两态互切，是为了让它们永远都有意义：
+        // 两态互切的话源码态就没有键能出去（只能去点工具栏），而且从默认档
+        // 出发正好是两条直达编辑器的路 —— `toggleEdit` 到编辑、`toggleSource` 到源码。
+        case 'toggleSource':
+          setMode(previousViewMode(mode));
+          break;
+        // 命令面板。**键盘与工具栏按钮共用这一个处理函数**：按钮在面板开着时
+        // 被遮罩盖住、根本点不到，所以它那边永远是"从关到开"；
+        // 而键盘按第二次该是"关掉它"，于是这里写成开关。
+        case 'openPalette':
+          setPaletteOpen((open) => !open);
+          break;
+        default:
+          unwired(command);
+      }
+    },
+    [mode, setMode, openViaDialog, saveDocument, adjustFontScale, resetFontScale, toggleOutline],
+  );
+
   // 快捷键。**平台差异只有一处**：`app/accelerator.ts`（`docs/02` §3.2 W10）。
   //
   // 这里刻意不判 ⌘ / Ctrl，也不自己比 `event.key` —— 只问"这一条事件命中了表里的哪一条"。
@@ -156,69 +220,23 @@ export function App() {
         return;
       }
 
-      switch (shortcut) {
-        case 'openDocument':
-          event.preventDefault();
-          void openViaDialog();
-          break;
-        // 显式保存。**这是编辑态唯一一条落盘的路**（没有自动保存，
-        // 理由见 `store.ts` 的 `saveDocument`）。
-        //
-        // 阅读态按下去也照样调 —— 那个 action 自己会判断"没有改动就什么都不做"。
-        // 在组件里再判一次等于把同一条规则写两遍，而两份迟早只改一处。
-        case 'saveDocument':
-          event.preventDefault();
-          void saveDocument();
-          break;
-        case 'zoomIn':
-          event.preventDefault();
-          adjustFontScale(1);
-          break;
-        case 'zoomOut':
-          event.preventDefault();
-          adjustFontScale(-1);
-          break;
-        case 'resetZoom':
-          event.preventDefault();
-          resetFontScale();
-          break;
-        case 'toggleOutline':
-          event.preventDefault();
-          toggleOutline();
-          break;
-        // 三态往前一档：阅读 → 编辑 → 源码 → 阅读。
-        //
-        // "下一档是哪一档"是**决策**，住在 `editor/modes.ts` 里（可裸 Node 断言）；
-        // 这里只是接线。写在组件里的话，它唯一的验证方式是"真按一下看对不对"。
-        case 'toggleEdit':
-          event.preventDefault();
-          setMode(nextViewMode(mode));
-          break;
-        // 三态往后一档：阅读 → 源码 → 编辑 → 阅读。
-        //
-        // 两条键都做成**循环**而不是两态互切，是为了让它们永远都有意义：
-        // 两态互切的话源码态就没有键能出去（只能去点工具栏），而且从默认档
-        // 出发正好是两条直达编辑器的路 —— `toggleEdit` 到编辑、`toggleSource` 到源码。
-        case 'toggleSource':
-          event.preventDefault();
-          setMode(previousViewMode(mode));
-          break;
-        default:
-          unwired(shortcut);
+      // ⚠️ 面板开着时全局快捷键**让路**。这个处理器认的是"命令键 + 字母"、
+      // **不认焦点在哪** —— 不拦的话，用户在搜索框里按 `Mod+S` 会真的把文档存盘、
+      // 按 `Mod+O` 会弹出文件对话框。例外只有面板自己那一条（用来关掉它）；
+      // 规则住在 `shell/commands.ts`，有用例拿整张 `SHORTCUTS` 遍历着验。
+      if (paletteOpen && !shortcutWhilePaletteOpen(shortcut)) {
+        return;
       }
+
+      // `preventDefault` 提到分支外面：表里每一条都要挡浏览器的默认行为，
+      // 而写在八个分支里只会漏掉第九条。
+      event.preventDefault();
+      runCommand(shortcut);
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    mode,
-    setMode,
-    openViaDialog,
-    saveDocument,
-    adjustFontScale,
-    resetFontScale,
-    toggleOutline,
-  ]);
+  }, [paletteOpen, runCommand]);
 
   // Esc 关闭设置面板。
   useEffect(() => {
@@ -244,9 +262,27 @@ export function App() {
        编辑态藏掉大纲侧栏 —— 那里的锚点在编辑态根本不存在，点了不会有任何反应
        （见 `Toolbar.tsx` 头注）。 */
     <div className="app" data-outline={outlineOpen ? 'open' : 'closed'} data-mode={mode}>
-      <Toolbar settingsOpen={settingsOpen} onToggleSettings={() => setSettingsOpen((open) => !open)} />
+      <Toolbar
+        settingsOpen={settingsOpen}
+        onToggleSettings={() => setSettingsOpen((open) => !open)}
+        onOpenPalette={() => setPaletteOpen((open) => !open)}
+      />
 
       <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+      {/* 命令面板。放在 `Banners` **之前**：它的遮罩是 `position: fixed`、
+          层级比横幅高，所以顺序只影响读代码时的先后，不影响画面。
+          `onRun` 走的是键盘那**同一条** `runCommand` —— 见上面那条注释。 */}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onRun={(command) => {
+          // 先关面板再执行：命令可能是"切到编辑态"（会去抢焦点），
+          // 而面板留着的话它的输入框还握着焦点。
+          setPaletteOpen(false);
+          runCommand(command);
+        }}
+      />
 
       <Banners />
 

@@ -118,3 +118,13 @@ export function IconCheck({ size = 16 }: IconProps) {
     </svg>
   );
 }
+
+/** 搜索 / 命令面板。 */
+export function IconSearch({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <circle cx="10.5" cy="10.5" r="6" />
+      <path d="M15.2 15.2 20 20" />
+    </svg>
+  );
+}

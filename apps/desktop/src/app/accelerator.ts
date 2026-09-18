@@ -311,6 +311,25 @@ export const SHORTCUTS = {
   toggleEdit: { key: 'e', shift: false },
   /** 编辑 ⇄ 源码。 */
   toggleSource: { key: 'e', shift: true },
+  /**
+   * 命令面板（T9d 第一批）。
+   *
+   * ⚠️ 它是**唯一**一条"面板开着时还能走"的快捷键 —— 用来把面板关掉
+   *（`shell/commands.ts` 的 `shortcutWhilePaletteOpen`，那条性质有用例遍历着验）。
+   * 其余快捷键在面板开着时一律让路：面板里有一个输入框，用户在打字，
+   * 而全局处理器认的是"命令键 + 字母"、**不认焦点在哪** —— 不让路的话
+   * `Mod+S` 会在他搜索的时候把文档存盘。
+   *
+   * ⚠️ `shift: false` 是**必须写出来**的，而且这条是**跑门禁跑出来的**，不是想出来的：
+   * 第一版省略了 `shift`（= 不关心），`editorExtensions.test.ts` 那条
+   * "全局键位与编辑器键位一条都不撞"当场红 —— 因为 CodeMirror 的 `defaultKeymap`
+   * 把 **`Shift-Mod-k` 绑给了"删除行"**。省略 `shift` 会让面板把 `Mod+Shift+K`
+   * 一起吃掉：用户在编辑器里按删除行，得到的是**弹出命令面板**，
+   * 而"删除行没生效"没有任何提示。写成 `false` 之后那条键留在 CM 手里。
+   *
+   * 与 `saveDocument` 的 `Mod+Shift+S` 是同一个形状、同一个理由（那条挡的是"另存为"）。
+   */
+  openPalette: { key: 'k', shift: false },
 } as const satisfies Readonly<Record<string, Accelerator>>;
 
 /** 快捷键表里的一格键名。 */

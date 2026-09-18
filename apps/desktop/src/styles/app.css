@@ -1890,3 +1890,116 @@ body {
  * 并由 `styles/app.test.ts` 机器检查 —— 免得它看起来像"忘了写"。
  */
 
+
+/* ── 命令面板（T9d 第一批） ─────────────────────────────────────────
+ *
+ * 遮罩铺满视口，面板**贴着上沿**（`padding-top: 12vh`）而不是垂直居中：
+ * 列表会长，居中的话每多一条命令整块就往上挪一点，看起来像在抖。
+ *
+ * `z-index` 比图形 Viewer（110）再高一档。理由与 Viewer 那一条同一个形状：
+ * 面板是用户**最后**按下的那一下，而被压在别的遮罩下面等于"按了 `Mod+K`
+ * 什么都没出现"—— 不报错、只是没反应。
+ *
+ * 面板本身不写 `box-shadow`，与设置面板一致：靠 `border-strong` + `bg-raised`
+ * 分层。本仓**没有**阴影令牌，为一个浮层新造一个（还要两套主题各配一遍）
+ * 不划算。 */
+
+.app-palette-backdrop {
+  position: fixed;
+  /* `inset` 而不是四个 0 分开写：一处漏写就会露出一条缝。 */
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh var(--mb-space-4) var(--mb-space-4);
+  /* 半透明遮罩：让用户看得出正文还在下面，同时把注意力收回来。
+     用 `fg` 调透明而不是写一个灰 —— 两套主题共用一条规则。 */
+  background: color-mix(in srgb, var(--mb-color-fg) 18%, transparent);
+}
+
+.app-palette {
+  display: flex;
+  flex-direction: column;
+  width: min(34rem, 100%);
+  max-height: 70vh;
+  border: 1px solid var(--mb-color-border-strong);
+  border-radius: var(--mb-radius-lg);
+  background: var(--mb-color-bg-raised);
+  /* 圆角靠它裁住列表的第一 / 最后一行，否则列表底色会从圆角处溢出来。 */
+  overflow: hidden;
+}
+
+.app-palette-input {
+  flex: 0 0 auto;
+  padding: var(--mb-space-3) var(--mb-space-4);
+  border: 0;
+  border-bottom: 1px solid var(--mb-color-border);
+  background: transparent;
+  color: var(--mb-color-fg);
+  font: inherit;
+  font-size: var(--mb-text-sm);
+}
+
+.app-palette-input:focus {
+  /* 面板已经整体是浮层，输入框再描一圈焦点框是噪音。
+     但**不能**写 `outline: none` 了事 —— 那会把"焦点在哪"整个抹掉，
+     键盘用户再也看不出自己能不能打字。所以是"换成一条底边线"。 */
+  outline: none;
+  border-bottom-color: var(--mb-color-accent);
+}
+
+.app-palette-list {
+  flex: 1 1 auto;
+  /* ⚠️ `min-height: 0` 与 `overflow-y: auto` **缺一不可**：
+     flex 子项的默认 `min-height: auto` 不允许它缩到内容高度以下 ——
+     少了 `min-height: 0`，列表会撑破面板（`max-height` 形同虚设），
+     命令一多就滚不动，而**没有任何报错**。 */
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--mb-space-1) 0;
+  list-style: none;
+}
+
+.app-palette-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--mb-space-3);
+  padding: var(--mb-space-2) var(--mb-space-4);
+  cursor: default;
+}
+
+/* 选中态**只**由 `aria-selected` 表达 —— 另造一个类名的症状是
+   "类名说选中、无障碍说没选中"，而两者各自看着都对（与三态切换器
+   用 `aria-pressed` 同一条纪律）。 */
+.app-palette-item[aria-selected='true'] {
+  background: color-mix(in srgb, var(--mb-color-accent) 14%, transparent);
+}
+
+.app-palette-title {
+  flex: 1 1 auto;
+  font-size: var(--mb-text-sm);
+  color: var(--mb-color-fg);
+}
+
+/* 命中的那几个字。用字重 + 颜色区分，**不用底色**：底色会与上面那条
+   `aria-selected` 的底色叠在一起，两种底色相乘之后谁也不认得谁。 */
+.app-palette-hit {
+  color: var(--mb-color-accent);
+  font-weight: var(--mb-weight-semibold);
+}
+
+.app-palette-hint {
+  flex: 0 0 auto;
+  font-family: var(--mb-font-mono);
+  font-size: var(--mb-text-xs);
+  color: var(--mb-color-fg-subtle);
+}
+
+.app-palette-empty {
+  margin: 0;
+  padding: var(--mb-space-4);
+  font-size: var(--mb-text-xs);
+  color: var(--mb-color-fg-muted);
+}

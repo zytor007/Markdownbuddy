@@ -212,6 +212,28 @@ test('⚠️ `Mod+Shift+S` 不许触发保存 —— 那是各平台通用的"�
   assert.equal(matchesAccelerator({ ...onMac, shiftKey: true }, 'macos', SHORTCUTS.saveDocument), false);
 });
 
+test('⚠️ `Mod+Shift+K` 不许打开命令面板 —— 那是 CodeMirror 的"删除行"', () => {
+  // 与上面那条 `Mod+Shift+S` 同一个形状，而且这一条是**跑门禁跑出来的**：
+  // 第一版 `openPalette` 省略了 `shift`（= 不关心），`editorExtensions.test.ts`
+  // 那条"全局键位与编辑器键位一条都不撞"当场红 —— CM 的 `defaultKeymap` 把
+  // `Shift-Mod-k` 绑给了 `deleteLine`。吃掉它的症状是：用户在编辑器里按删除行，
+  // 得到的是**弹出命令面板**，而"删除行没生效"没有任何提示。
+  const plain = { key: 'k', metaKey: false, ctrlKey: true, altKey: false, shiftKey: false };
+  const shifted = { key: 'K', metaKey: false, ctrlKey: true, altKey: false, shiftKey: true };
+
+  assert.equal(matchesAccelerator(plain, 'windows', SHORTCUTS.openPalette), true);
+  assert.equal(matchesAccelerator(shifted, 'windows', SHORTCUTS.openPalette), false);
+  assert.equal(matchShortcut(shifted, 'windows'), null, '`Mod+Shift+K` 今天应当什么都不做');
+
+  // macOS 侧同样：⌘K 命中、⇧⌘K 不命中。
+  const onMac = { key: 'k', metaKey: true, ctrlKey: false, altKey: false, shiftKey: false };
+  assert.equal(matchesAccelerator(onMac, 'macos', SHORTCUTS.openPalette), true);
+  assert.equal(
+    matchesAccelerator({ ...onMac, shiftKey: true }, 'macos', SHORTCUTS.openPalette),
+    false,
+  );
+});
+
 test('⚠️ Caps Lock 开着时 `event.key` 是大写而 shiftKey 是 false —— 照样要命中', () => {
   // 真机上大写锁不影响 `shiftKey`，只影响 `event.key`。大小写不敏感的比较就是为它写的。
   const capsLock = { key: 'E', metaKey: false, ctrlKey: true, altKey: false, shiftKey: false };
