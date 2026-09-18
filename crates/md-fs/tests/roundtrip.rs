@@ -52,6 +52,20 @@ const MANIFEST: &str = concat!(
 /// 大文件用例的规模下限。实施方案 §6.2 要求语料覆盖 ≥ 10MB。
 const LARGE_FILE_BYTES: usize = 10 * 1024 * 1024;
 
+/// 表格用例的语料：一份**刻意排得不齐**的 GFM 表格（T9c 第七批）。
+///
+/// 正文里那张表是**排齐**的 —— "保存时重新对齐表格"这种写法作用在它上面
+/// 会产出**同样的字节**，于是逐字节门禁照样全绿。这一份里每一处都是非规范写法，
+/// 任何重整都会改变字节。生成器见 `tools/gen-roundtrip-corpus.py::body_table_ragged`。
+const TABLE_CORPUS: &str = "gfm-table-lf.md";
+
+/// 表格语料里**只出现一次**的替换标记（生成器测试焊住了这一点：
+/// `str::replace` 替换全部，出现两次会让"只动那一段"的跨度断言失去意义）。
+const TABLE_MARKER: &str = "长备注占位";
+
+/// 替换成什么。比标记短，所以"文件长度"也能当一条判据。
+const TABLE_REPLACEMENT: &str = "备注";
+
 /// 一个语料用例的期望值。
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -363,6 +377,226 @@ fn editing_one_line_leaves_every_other_byte_alone() {
         fs::read(&path).unwrap(),
         expected,
         "改动一行却动了别的字节 —— 出现了不该有的重整"
+    );
+}
+
+/// 改表格里**一格**，只有那一段字节允许变 —— T9c 那条往返判据的**真保存通路**版本。
+///
+/// 上面那条用的是散文语料，它守不住表格：表格的失败模式是**被顺手排齐**
+/// （补空格、对齐管道符、把 `\|` 再转义一次），而排齐**不改语义**，
+/// 所以它既不会被渲染测试发现，也不违反"往返"这条更宽的口径。
+///
+/// 判据分三层，一层比一层紧：
+///
+/// 1. 保存后的字节 == 在**原始字节**上做同一处替换（任何别的改动都会让它不等）
+/// 2. **差异跨度**正好夹住被替换的那一段（防"别处也改了、恰好抵消"）
+/// 3. 表格的几处非规范写法**一处不少**（指名道姓地说出"没被重整"）
+#[test]
+fn editing_one_table_cell_leaves_the_ragged_layout_alone() {
+    let dir = TempDir::new("table-edit");
+    let original = fs::read(Path::new(CORPUS).join(TABLE_CORPUS)).unwrap();
+
+    let path = dir.join(TABLE_CORPUS);
+    fs::write(&path, &original).unwrap();
+
+    let mut document = Document::open(&path).unwrap();
+
+    // 闸门：UTF-8 且可无损还原 ⇒ 允许自动保存。这条不成立的话，下面那次 `save()`
+    // 走的是"要用户确认"那条路，而本用例考的不是那条路。
+    assert!(
+        document.auto_save_allowed(),
+        "语料应当允许自动保存，否则这个用例的前提不成立"
+    );
+    assert!(!document.is_dirty(), "刚打开就脏了 —— 保存闸门会被误触发");
+
+    let text = document.text();
+    assert_eq!(
+        text.matches(TABLE_MARKER).count(),
+        1,
+        "语料里找不到唯一的替换标记，测试的前提不成立"
+    );
+
+    document.set_text(&text.replace(TABLE_MARKER, TABLE_REPLACEMENT));
+    assert!(document.is_dirty(), "改了字却不脏 ⇒ 保存根本不会被触发");
+    document.save().unwrap();
+    assert!(
+        !document.is_dirty(),
+        "保存之后还是脏的 ⇒ 下一次保存会重复写"
+    );
+
+    let saved = fs::read(&path).unwrap();
+    let expected = String::from_utf8(original.clone())
+        .unwrap()
+        .replace(TABLE_MARKER, TABLE_REPLACEMENT)
+        .into_bytes();
+
+    // 1) 逐字节相同 —— 任何"顺手重整"都会在这里露出来。
+    assert_eq!(saved, expected, "改一格却动了别的字节 —— 表格被重整过");
+
+    // 2) 差异跨度：第一处不同的字节必须正好是被改的那一格的开头。
+    let marker_at = original
+        .windows(TABLE_MARKER.len())
+        .position(|window| window == TABLE_MARKER.as_bytes())
+        .expect("原始字节里找不到标记");
+    let first_diff = saved
+        .iter()
+        .zip(&original)
+        .position(|(now, before)| now != before)
+        .expect("保存后一个字节都没变 —— 编辑没有落到磁盘上");
+    assert_eq!(
+        first_diff, marker_at,
+        "第一处差异不在被改的那一格上（偏移 {first_diff}，标记在 {marker_at}）"
+    );
+    assert_eq!(
+        saved.len(),
+        original.len() + TABLE_REPLACEMENT.len() - TABLE_MARKER.len(),
+        "文件长度变了 —— 说明别处也动了字节"
+    );
+
+    // 3) 非规范写法一处不少。这几段是**照抄语料**的（改语料要同时改这里）——
+    //    它们不是"另一份判据"，而是让失败信息直接说出"哪一处被重整了"。
+    let saved_text = String::from_utf8(saved).unwrap();
+    for fragment in [
+        "| 名称 |数量|  说明  |",
+        "|:--|:-:|  ---  |",
+        "| 乙 |7|第二项|",
+        "含 \\| 转义的竖线",
+        "| 丁 ||",
+        "| 1 | 2 | 3 |",
+    ] {
+        assert!(
+            saved_text.contains(fragment),
+            "保存之后「{fragment}」不见了 —— 表格被重整过"
+        );
+    }
+    assert_eq!(
+        saved_text.matches("\\|").count(),
+        1,
+        "转义竖线的个数变了（我们不替用户转义，也不替他解转义）"
+    );
+    assert!(
+        !saved_text.contains("\\\\|"),
+        "竖线被二次转义了 —— 保存路径不该碰源码里的转义序列"
+    );
+}
+
+/// **反**：没有编辑的保存，一个字节都不改 —— 哪怕这份文件是**刻意排得不齐**的表格。
+///
+/// 排序 / 筛选是**视图状态**（红线 3：文件里永远是一张普通 GFM 表格），它们不经过
+/// `set_text` ⇒ 文档不变脏 ⇒ 保存闸门不该让任何字节落盘。这条与上面那条**正反并排**：
+/// 一条说"编辑**必须**改字节、且**只**动那一段"，一条说"没编辑就**一个字节都不许动**"。
+///
+/// 挑表格语料是因为它最容易暴露"保存路径自己在重整内容"：任何补空格 / 对齐管道符
+/// 都会让字节变，而在这份语料上**变一点点就看得见**。
+#[test]
+fn a_view_only_save_leaves_the_ragged_table_byte_identical() {
+    let dir = TempDir::new("table-view-only");
+    let original = fs::read(Path::new(CORPUS).join(TABLE_CORPUS)).unwrap();
+
+    let path = dir.join(TABLE_CORPUS);
+    fs::write(&path, &original).unwrap();
+
+    let mut document = Document::open(&path).unwrap();
+
+    // 视图操作（排序 / 筛选 / 列显隐）不调 `set_text`，所以这三条都该成立。
+    assert!(!document.is_dirty(), "只打开不该让文档变脏");
+    assert!(document.auto_save_allowed(), "这份语料应当允许自动保存");
+
+    document.save().unwrap();
+
+    assert_eq!(
+        fs::read(&path).unwrap(),
+        original,
+        "没改字却动了字节 —— 保存路径本身在重整内容"
+    );
+
+    // 对照：`is_dirty` 真的会变。少了这一段，"恒为 false 的实现"也能让上面全绿。
+    let text = document.text().to_owned();
+    document.set_text(&text.replace(TABLE_MARKER, TABLE_REPLACEMENT));
+    assert!(
+        document.is_dirty(),
+        "改了字却不脏 —— 那 `is_dirty` 就是个恒假的摆设"
+    );
+    // 再改回去 ⇒ 又不脏了。`is_dirty` 是**派生**量（`text != original`），
+    // 不是维护出来的布尔量 —— 后者会在这里留下一个"脏"的残留。
+    document.set_text(&text);
+    assert!(
+        !document.is_dirty(),
+        "改回原样还是脏的 —— `is_dirty` 是维护出来的布尔量，不是派生量"
+    );
+}
+
+/// 闸门的**第三条腿**：语料覆盖不到的那一半 —— **有损内容**。
+///
+/// 上面那两条（以及主门禁）守的是"不许被改"。这一条守的是另一件事：
+/// **保存的三条出口必须给出同一个答案**。
+///
+/// * `save_blocked_reason()` —— 界面拿它决定提示文案（不去解析错误字符串）
+/// * `to_bytes()` —— "先预览一下要写什么"，路走不通就不该有可预览的字节
+/// * `save()` —— 真写
+///
+/// 三者若有一个宽松，用户看到的就是"预览里好好的，按下去却报错"。
+///
+/// # 为什么不能靠语料
+///
+/// 18 份语料里 `lossless` 全是 `true`。一份带非法字节序列的文件当不了语料：
+/// 它的字节在 git 里、在任何编辑器里都很容易被"顺手修好"，而它一旦被修好，
+/// 这条用例考的东西就**静默消失**了。所以这里当场造字节。
+///
+/// # 这条是突变验证逼出来的
+///
+/// 让 `to_bytes()` 放宽 `allow_lossy`（`save()` 不放宽）之后，本批其余
+/// **24 条断言全部照绿** —— 指纹也没动（探针走的是 `save()`）。差别只在
+/// "预览与真写不一致"这一点上，而那正是用户看得见的那一面。
+#[test]
+fn every_save_exit_refuses_a_lossy_document_with_the_same_reason() {
+    let dir = TempDir::new("lossy-gate");
+    let path = dir.join("broken.md");
+
+    // UTF-8 BOM 打头 ⇒ 编码没有猜测余地，正文里那三个 `0xFF` 只能变成 U+FFFD。
+    let mut original = vec![0xEF, 0xBB, 0xBF];
+    original.extend_from_slice(b"# Title\n\xFF\xFF\xFF tail\n");
+    fs::write(&path, &original).unwrap();
+
+    let mut document = Document::open(&path).unwrap();
+
+    assert_eq!(document.encoding().label(), "UTF-8 (BOM)");
+    assert!(!document.is_lossless(), "非法字节序列被当成了无损");
+    assert!(!document.auto_save_allowed(), "有损内容不该允许自动保存");
+
+    let blocked = document
+        .save_blocked_reason()
+        .expect("闸门应当拒绝一个有损文档");
+
+    // 三条出口逐一对齐。`to_bytes()` 那一条是本批补的 —— 它以前没有任何断言。
+    assert_eq!(
+        document.to_bytes().unwrap_err().code(),
+        blocked.code(),
+        "预览放行了一个不许保存的文档 —— 用户会看到「预览好好的、按下去报错」"
+    );
+    assert_eq!(
+        document.save().unwrap_err().code(),
+        blocked.code(),
+        "真保存给出的理由与闸门不一致"
+    );
+
+    assert_eq!(
+        fs::read(&path).unwrap(),
+        original,
+        "被拒绝的保存不该改动文件"
+    );
+
+    // 逃生通道仍然通 —— "拦下"不等于"什么都干不了"。
+    let converted = dir.join("converted.md");
+    document.save_as_utf8(Some(&converted)).unwrap();
+    assert_eq!(
+        fs::read(&path).unwrap(),
+        original,
+        "转 UTF-8 不该触碰原文件"
+    );
+    assert!(
+        Document::open(&converted).unwrap().is_lossless(),
+        "转出来的文件应当是干净的 UTF-8（替换字符已成既成事实，但不再是「有损」）"
     );
 }
 

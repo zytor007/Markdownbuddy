@@ -619,7 +619,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>64,558</b> 字 · 约 <b>161</b> 分钟<br>
+      <b>66,369</b> 字 · 约 <b>166</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -661,7 +661,22 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M3</strong> 编辑态与导航完整</td>
 <td>🟡 <strong>进行中</strong></td>
-<td><strong>T9a 编辑内核地基已完成</strong>（§3 T9a）：新开 <code>packages/md-editor</code> <strong>纯数据层</strong> 171 条（装饰计划四步 / 三作用域跳过规则 / 两类标记<strong>刻意不藏</strong>）+ <code>apps/desktop/src/editor/</code> 的 CM6 接线 87 条（<code>StateField</code> 承载装饰、<code>ViewPlugin</code> <strong>只派发</strong>、<code>WidgetType.eq()</code> / <code>destroy()</code>）。<strong>两条红线都有机器判据</strong>：①块级装饰不许由 ViewPlugin 提供（<code>state.facet(EditorView.decorations)</code> 在裸 Node 里读得出&quot;来源是不是函数&quot;）②纯数据层不许 import CodeMirror。<strong>T9b 已完成</strong>（§3 T9b）：<strong>三态切换 + <code>Mod</code> 抽象层 + 编辑面板接线 + &quot;编辑 → 文档 → 磁盘&quot;那条保存通路</strong>。要点：三态进会话（Rust 三处 + TS 侧 <code>normalizeViewMode</code> 认不出来<strong>交回 <code>null</code></strong>，好让 bootstrap 区分&quot;会话说阅读&quot;与&quot;会话没说&quot;）、<code>resolveAccelerator</code> 三平台一张表（判定与提示从<strong>同一张 <code>SHORTCUTS</code></strong> 派生）+ <code>tools/check-mod-keys.mjs</code> 门禁扫 <code>metaKey</code> / <code>ctrlKey</code> / <code>platform</code> / <code>userAgent</code> 四个模式、保存通路的 <code>dirty</code> 是<strong>派生</strong>的（<code>savedText</code> vs <code>document.text</code>，不是维护出来的布尔量）+ <code>applySaveReport</code> 刷新并发令牌 + 失败按 <code>code</code> 查人话、<code>EditorPane</code> 只收两档且<strong>切档走 <code>Compartment</code> 重配不重建 view</strong>。<strong>T9c 的前六批（纯数据</strong>翻译层** + 往返/字节级判据 + 反向映射 + 格间导航与键位 + 阅读态表格的<strong>源码坐标</strong> + 坐标通道 ②③）已完成**（§3 T9c）：<code>(行, 列) → 源文档区间</code>、改一格<strong>重新解析</strong>后结构不变、只有那一段字节变了（含&quot;打 `</td>
+<td><strong>T9a 编辑内核地基已完成</strong>（§3 T9a）：新开 <code>packages/md-editor</code> <strong>纯数据层</strong> 171 条（装饰计划四步 / 三作用域跳过规则 / 两类标记<strong>刻意不藏</strong>）+ <code>apps/desktop/src/editor/</code> 的 CM6 接线 87 条（<code>StateField</code> 承载装饰、<code>ViewPlugin</code> <strong>只派发</strong>、<code>WidgetType.eq()</code> / <code>destroy()</code>）。<strong>两条红线都有机器判据</strong>：①块级装饰不许由 ViewPlugin 提供（<code>state.facet(EditorView.decorations)</code> 在裸 Node 里读得出&quot;来源是不是函数&quot;）②纯数据层不许 import CodeMirror。<strong>T9b 已完成</strong>（§3 T9b）：<strong>三态切换 + <code>Mod</code> 抽象层 + 编辑面板接线 + &quot;编辑 → 文档 → 磁盘&quot;那条保存通路</strong>。要点：三态进会话（Rust 三处 + TS 侧 <code>normalizeViewMode</code> 认不出来<strong>交回 <code>null</code></strong>，好让 bootstrap 区分&quot;会话说阅读&quot;与&quot;会话没说&quot;）、<code>resolveAccelerator</code> 三平台一张表（判定与提示从<strong>同一张 <code>SHORTCUTS</code></strong> 派生）+ <code>tools/check-mod-keys.mjs</code> 门禁扫 <code>metaKey</code> / <code>ctrlKey</code> / <code>platform</code> / <code>userAgent</code> 四个模式、保存通路的 <code>dirty</code> 是<strong>派生</strong>的（<code>savedText</code> vs <code>document.text</code>，不是维护出来的布尔量）+ <code>applySaveReport</code> 刷新并发令牌 + 失败按 <code>code</code> 查人话、<code>EditorPane</code> 只收两档且<strong>切档走 <code>Compartment</code> 重配不重建 view</strong>。<strong>T9c 的前七批（纯数据</strong>翻译层** + 往返/字节级判据 + 反向映射 + 格间导航与键位 + 阅读态表格的<strong>源码坐标</strong> + 坐标通道 ②③ + 保存闸门接进 <code>md-fs</code>）已完成**（§3 T9c）：<code>(行, 列) → 源文档区间</code>、改一格<strong>重新解析</strong>后结构不变、只有那一段字节变了（含&quot;打 `</td>
+</tr>
+<tr>
+<td>它把&quot;编辑<strong>必须</strong>改字节、且<strong>只</strong>动那一段&quot;与&quot;排序/筛选<strong>一个字节都不改</strong>这一对判据</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>从纯数据层搬到了<strong>真写盘通路</strong>上，并顺带补了闸门<strong>第三条出口</strong>（<code>to_bytes</code> 对有损内容放行）</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>那条没人看着的断言；但 <code>table.ts</code> <strong>整条链现在都有生产调用者</strong>了（<code>livePreviewExtensions</code> → <code>modeExtensionsFor</code> → <code>initialStateFor</code> → <code>EditorPane</code>），工作约定 21 那笔债在第四批还清。剩 T9c 尾巴–T9e：表格原地编辑的界面 / 命令面板 + 全文搜索 + 多标签 / 文件监听 + 外部变更横幅。⚠️ 三条验收（<strong>输入延迟 &lt; 16ms</strong>、编辑态 CLS = 0、R1 的 E2E 冒烟）仍欠真机，见 §2.3</td>
+<td></td>
+<td></td>
 </tr>
 <tr>
 <td><strong>M4</strong> 表格交互 · 导出 · 版式</td>
@@ -722,7 +737,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>tools/</code> 两个 Python 测试运行器（含运行器自身）</td>
-<td class="num">41</td>
+<td class="num">42</td>
 <td><code>run-tests.py</code> 显式枚举，空目录判失败</td>
 </tr>
 <tr>
@@ -737,7 +752,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 122 / 前端 1961 / 工具 161 / 性能 20 / 分发 113 断言</strong>
+<p>合计 <strong>Rust 125 / 前端 1961 / 工具 162 / 性能 20 / 分发 113 断言</strong>
 （前端 1961 = <code>md-tokens</code> 30 + <code>md-render</code> 1165 + <code>md-editor</code> 226 + 外壳 TS 540 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
@@ -758,13 +773,20 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 要<strong>问</strong>&quot;这一行是哪张表&quot;（纯数据层）、还要让<strong>替身能读属性</strong>（渲染包），三件事分属三个包。
 ⚠️ <code>md-render</code> 的<strong>用例计数不变</strong>（1165）—— 改的是夹具不是断言，而<strong>夹具也是被测面</strong>：
 替身的 <code>getAttribute</code> 把&quot;没有这个属性&quot;交成 <code>undefined</code>，会让生产代码里的 <code>!== null</code>
-<strong>看起来是对的</strong>（本批有一条类型突变专门钉这个）。**）
+<strong>看起来是对的</strong>（本批有一条类型突变专门钉这个）。<strong>）
+<strong>第七批（保存闸门接进 <code>md-fs</code>）一个前端包都没动</strong> —— 动的是
+<code>crates/md-fs</code>（<code>68 → 71</code>）、<code>tools/</code> 的 Python（<code>41 → 42</code>）与</strong>语料本身**（第 18 份）。
+前端 1961 <strong>一个字没改</strong>，这是 T9c 里第一次把判据从<strong>纯数据层</strong>搬到<strong>真保存通路</strong>上。
+⚠️ 它同时是<strong>第一次动 <code>tests/roundtrip/</code></strong>（语料与清单），而那一层有它自己的门禁：
+生成器测试（<code>test_表格语料名副其实</code> + <code>TestInSync</code> 两条&quot;生成物与仓库逐字节一致&quot;）。
+⇒ 本批的突变表因此<strong>横跨两个互不相干的闸门</strong>（<code>cargo test -p md-fs</code> 与 Python），
+其中改语料文件 / 改清单那两条<strong>故意挂两个闸门</strong>，用来证明它们是<strong>两条独立的防线</strong>。
 ⚠️ <strong>第四次漂移已经修掉了（T9c 顺手核出来的）</strong>：<code>tools/</code> 那两行写着 <code>110 + 41 = 151</code>，
 而同一个小节的文字又说&quot;六道门禁 <strong>120</strong> + Python <strong>41</strong>&quot;、合计写 <strong>160</strong> —— 三个数互不相容，
 <strong>是 T8d 那一批带进来的</strong>（新加的 10 条只进了文字与合计，没进表里那一格；合计还少算 1）。
-本批实测钉死：<code>node --test tools/*.test.mjs</code> = <strong>120</strong>，Python 两个文件 = <strong>41</strong>（33 + 8），
-故工具 = <strong>161</strong>。教训与 T4a–c 同一条：<strong>表里那一格、小节的算式、合计行是三处</strong>，不是两处。
-工具 161 = 六道门禁 120 + 两个 Python 测试运行器 41。
+本批实测钉死：<code>node --test tools/*.test.mjs</code> = <strong>120</strong>，Python 两个文件 = <strong>42</strong>（34 + 8），
+故工具 = <strong>162</strong>。教训与 T4a–c 同一条：<strong>表里那一格、小节的算式、合计行是三处</strong>，不是两处。
+工具 162 = 六道门禁 120 + 两个 Python 测试运行器 42。
 外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;；
 <code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条（17 熔断 + 24 池 + 6 组装），
 再到 785 是 T7b 的 22 条（10 画布 + 6 协议两面 + 6 code mounter）；
@@ -4168,6 +4190,103 @@ region&quot;的兜底，而不是&quot;节点照样发&quot;。<strong>这条正
 —— 内层格 <code>(3,3)</code> 配上了<strong>外层表</strong>的起点，得到一个<strong>看着合理</strong>的结论。
 ⇒ 确凿的用例缺口，补了 <code>click.test.ts</code> 里那条&quot;嵌套表：内层那一格<strong>不许</strong>借外层那张表冒充顶层表&quot;。
 <strong>这是&quot;探针自己也会假绿&quot;的又一个面孔</strong>（第一个面孔见第四批：差分探针对 <code>Prec</code> 类突变是瞎的）。</p>
+<p><strong>第七批（保存闸门接进 <code>md-fs</code>：改一格只动那一段 · 视图态保存一个字节都不改）2026-09-18</strong></p>
+<p>前六批的往返判据<strong>全在纯数据层</strong>（<code>md-editor</code> 的翻译层 + <code>md-render</code> 的渲染树）。
+这一批把同一句话搬到<strong>真写盘通路</strong>上：<code>Document::set_text</code> → <code>save()</code> → 磁盘字节。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>交了什么</th>
+<th>在哪</th>
+<th>用例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 18 份语料：<strong>刻意排得不齐</strong>的 GFM 表格</td>
+<td><code>tools/gen-roundtrip-corpus.py::body_table_ragged</code> → <code>tests/roundtrip/corpus/gfm-table-lf.md</code>（354 B）</td>
+<td>生成器 <strong>33 → 34</strong></td>
+</tr>
+<tr>
+<td><strong>正</strong>：改一格 ⇒ 只有那一段变</td>
+<td><code>crates/md-fs/tests/roundtrip.rs::editing_one_table_cell_leaves_the_ragged_layout_alone</code></td>
+<td>集成 <strong>+1</strong></td>
+</tr>
+<tr>
+<td><strong>反</strong>：没编辑 ⇒ 一个字节都不改</td>
+<td>同文件 <code>a_view_only_save_leaves_the_ragged_table_byte_identical</code></td>
+<td>集成 <strong>+1</strong></td>
+</tr>
+<tr>
+<td>闸门<strong>三条出口同答案</strong></td>
+<td>同文件 <code>every_save_exit_refuses_a_lossy_document_with_the_same_reason</code></td>
+<td>集成 <strong>+1</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>⚠️ 为什么非要另造一份语料（&quot;语料自己不合格&quot;这条第二次出现）</strong></p>
+<p>正文里那张表是<strong>排齐</strong>的（<code>| 甲 | 12 | 第一项 |</code>）。于是&quot;保存时顺手把表格排齐&quot;这种写法
+作用在它上面会产出<strong>同样的字节</strong> —— 逐字节门禁照样全绿，而门禁要守的那件事<strong>根本没被考到</strong>。
+这与 <code>long_line()</code> 那次（&quot;声明的性质静默不存在&quot;，见 §3 的生成器测试一节）<strong>同源</strong>，
+所以新语料里每一处都是非规范写法：表头与分隔行的管道符不对齐、<code>| 乙 |7|第二项|</code>、
+零宽格 <code>| 丁 ||</code>、参差行 <code>| 1 | 2 | 3 |</code>、以及一处 <code>\|</code> 转义。
+生成器测试里 <code>test_表格语料名副其实</code> 用<strong>五组判据</strong>把它焊死
+（转义竖线恰好一处且未二次转义 / 零宽格在 / 参差行在 /
+<strong>第一张表至少两行的管道符列位置不同</strong> / 替换标记<strong>恰好一次</strong> —— 最后一条是因为
+<code>str::replace</code> 替换<strong>全部</strong>，标记出现两次会让&quot;只动那一段&quot;的跨度断言失去意义）。</p>
+<p><strong>正用例的三层判据（一层比一层紧）</strong></p>
+<ol>
+<li>保存字节 == 在<strong>原始字节</strong>上做同一处替换（任何别的改动都会让它不等）</li>
+<li><strong>差异跨度</strong>：第一处不同的字节正好是被改的那一格的开头，且文件长度恰好变 <code>−9</code>
+（防&quot;别处也改了、恰好抵消&quot;）</li>
+<li>六段非规范写法<strong>一处不少</strong> + 转义竖线恰好一个 + <strong>没被二次转义</strong></li>
+</ol>
+<p><strong>反用例守的是红线 3</strong>（排序 / 筛选是<strong>视图状态</strong>，文件里永远是一张普通 GFM 表格）：
+视图操作不调 <code>set_text</code> ⇒ 文档不变脏 ⇒ 闸门不该让任何字节落盘。
+⚠️ 它自带<strong>对照段</strong>：改字 ⇒ <code>is_dirty</code> 为真；<strong>再改回去 ⇒ 又不脏</strong>。
+少了这一段，&quot;<code>is_dirty</code> 恒为 false 的实现&quot;也能让上面全绿。
+这一段钉住 <code>is_dirty</code> 是<strong>派生量</strong>（<code>text != original</code>），不是维护出来的布尔量。</p>
+<p><strong>⚠️ 突变验证逼出来的那条真缺口：闸门有第三条出口</strong></p>
+<p>闸门有三条出口 —— <code>save_blocked_reason()</code>（界面拿它定提示文案）、<code>to_bytes()</code>（预览）、
+<code>save()</code>（真写）。主门禁断言了 <code>to_bytes()</code> 与 <code>save()</code> 在<strong>传统编码</strong>上一致，
+而有损内容那一半（<code>lossless == false</code>）只断言了 <code>save()</code>：
+<strong><code>to_bytes()</code> 放行一个不许保存的文档，没有任何断言看着</strong>。
+突变 <code>G14</code>（只给 <code>to_bytes</code> 放宽 <code>allow_lossy</code>）的实测结果：<strong>其余 24 条断言全部照绿</strong>，
+指纹也没动（探针走的是 <code>save()</code>）—— 用户看到的是&quot;预览里好好的，按下去却报错&quot;。
+⇒ 补了 <code>every_save_exit_refuses_a_lossy_document_with_the_same_reason</code>。
+⚠️ 这一半<strong>语料盖不到</strong>：一份带非法字节序列的文件当不了语料（它的字节在 git 里、在任何编辑器里
+都很容易被&quot;顺手修好&quot;，而它一旦被修好，这条用例考的东西就<strong>静默消失</strong>）⇒ 只能当场造字节。</p>
+<p><strong>验收（本批）</strong>：新增 <strong>3 条集成用例 + 1 条生成器用例 + 1 份语料</strong>；
+突变 <strong>27 处</strong> → <strong>抓住 27 / 真缺口 0 / 已知等价 0 / 锚点失效 0 / 标记失效 0</strong>，退出码 <strong>0</strong>；
+<code>--selfcheck</code> 29 条 → 退出码 <strong>1</strong>（锚点失效 1 + 标记失效 1 —— 两条告警分支是活的）。
+⚠️ 本批<strong>一条等价都没有</strong> —— 27 条全被抓住，六批以来第一次。原因是两侧都自带
+&quot;多份独立事实清单&quot;（<code>EXPECTED_NAMES</code> / <code>CODECS</code> / <code>corpus.json</code> 的 <code>bytes</code>），
+语料那一侧几乎没有&quot;改坏了也没人知道&quot;的空间。</p>
+<p><strong>本批的突变面横跨两个互不相干的闸门（值得单独记一笔）</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>组</th>
+<th>改什么</th>
+<th>闸门</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A（17 条）</td>
+<td><code>md-fs</code> 的真保存通路（<code>is_dirty</code> / <code>set_text</code> / <code>write_to</code> / <code>render</code> / <code>reline</code> / 闸门三件）</td>
+<td><code>cargo test -p md-fs</code></td>
+</tr>
+<tr>
+<td>B（10 条）</td>
+<td>生成器与语料本身</td>
+<td>生成器测试（Python）</td>
+</tr>
+</tbody>
+</table></div>
+<p>其中改<strong>语料文件</strong>（<code>G24</code>）与改<strong>清单</strong>（<code>G25</code>）两条<strong>故意挂两个闸门</strong>，
+实测两条都红 —— 这就证明了&quot;生成器测试守<strong>生成器忠于自己的声明</strong>&quot;与
+&quot;<code>md-fs</code> 集成测试守<strong>磁盘字节与清单相符</strong>&quot;是<strong>两条独立的防线</strong>，谁也替不了谁。</p>
 <p><strong>T9c 未做 / 仍欠（按这个理解重排）</strong></p>
 <ol>
 <li><s><strong>格间导航</strong></s> ✅ <strong>已完成（第四批，2026-09-18）</strong> —— 纯数据（<code>cellAtOffset</code> + <code>nextCell</code> /
@@ -4188,9 +4307,12 @@ region&quot;的兜底，而不是&quot;节点照样发&quot;。<strong>这条正
 ⚠️ 加属性时同时改了两处，别只顾一处：<code>table/paint.test.ts</code> 的既有断言
 （&quot;写四个属性&quot;变成&quot;六个&quot;）与 §1 表里 <code>table/paint.ts</code> 那一条；<code>spec-compare</code> <strong>只剥属性、不剥结构</strong>
 这条红线让新增属性<strong>不进</strong>与 HTML 的对账，无需为它加语料。</li>
-<li><strong>保存闸门接进 <code>md-fs</code></strong>：<code>editing_one_line_leaves_every_other_byte_alone</code> 那种<strong>字节级</strong>断言
-（&quot;编辑<strong>必须</strong>改字节、且<strong>只</strong>动那一段&quot;）与&quot;排序/筛选<strong>一个字节都不改</strong>&quot;<strong>正反并排</strong>。
-本批的往返判据只在<strong>纯数据层</strong>，这条要过真保存通路。</li>
+<li><s><strong>保存闸门接进 <code>md-fs</code></strong></s> ✅ <strong>已完成（第七批，2026-09-18）</strong> —— 见下面第七批：
+第 18 份语料（<strong>刻意排得不齐</strong>的表格）+ <strong>正反并排</strong>两条字节级用例
+<ul>
+<li>闸门<strong>第三条出口</strong>那条补上的断言。⚠️ <strong>仍欠</strong>的是它的<strong>真机</strong>那一半（见第 4 项）。</li>
+</ul>
+</li>
 <li><strong>真机</strong>：中文输入法在表格格里的行为、长表格连按 Tab 的滚动跟随、<code>no-cell</code> 那句提示的文案与位置；
 <strong>第六批再加</strong>&quot;阅读态点一格 → 编辑态落到那一格&quot;整条（四问见 §2.3 那一行 ——
 光标落在格<strong>内容</strong>上 / 视口滚到它 / 待定位坐标<strong>只消费一次</strong> / <strong>表头那一格</strong>也要有效）。</li>
@@ -4242,6 +4364,16 @@ region&quot;的兜底，而不是&quot;节点照样发&quot;。<strong>这条正
 <li><strong>类型层的守卫，判据换成 <code>tsc</code></strong>（工作约定 17）：<code>!== undefined</code> 这类检查在
 <code>noUncheckedIndexedAccess</code> 下运行时不可观测 ⇒ 突变标 <code>typeOnly</code>，判据是&quot;<code>tsc</code> 必须报错&quot;，
 且<strong>基线自检连 <code>tsc</code> 一起跑</strong>（否则&quot;类型突变全被抓住&quot;可能只是套件本来就没跑）。</li>
+<li>⚠️ <strong>判&quot;编译失败&quot;不能看 <code>^error:</code></strong>（T9c 第七批，<code>cargo</code> 的坑）：<code>cargo test</code> 在<strong>测试</strong>失败时
+也会打一句 <code>error: test failed, to rerun pass ...</code> ⇒ 第一版分类器把 <strong>25 条全标成&quot;编译失败&quot;</strong>，
+而它们其实是测试红。可靠的判据是 cargo 自己那句 <code>could not compile</code>。
+顺带一条 Rust 特有的：<strong>类型突变不需要 <code>typeOnly</code></strong> —— <code>cargo test</code> 会先编译，
+类型错误直接让闸门红，&quot;编译器也是闸门的一部分&quot;在 Rust 侧是<strong>字面成立</strong>的。</li>
+<li>⚠️ <strong>&quot;提前失败&quot;的便利会缩短后面那条路径的实测覆盖面</strong>（T9c 第七批）：本批加了一道
+<strong>锚点预检</strong>（跑基线之前先把全部锚点校验一遍，省得白等几分钟），结果它把自检的 <code>S2</code>
+——那条&quot;锚点不存在&quot;的突变——<strong>提前拦下</strong>了，于是循环里那条&quot;锚点失效&quot;告警<strong>根本没被走到</strong>；
+退出码虽然仍是 1，但证明的已经是另一件事。⇒ <strong><code>--selfcheck</code> 必须跳过预检</strong>，
+因为真正把关的是循环里的 <code>applyEdits</code>，而自检要考的正是后者。</li>
 <li>突变脚本的<strong>报警分支自己也要自检</strong>：伪造一条&quot;标了等价但会被抓住&quot;的突变 + 一个失效锚点，
 确认脚本会逐条报出来并<strong>以 1 退出</strong>。</li>
 <li>⚠️ <strong><code>tsc</code> 只在必要时跑</strong>（T9c 第五批）：<code>tsc</code> 比 <code>node --test</code> 慢一个量级，每轮给每个包都跑

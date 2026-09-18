@@ -82,6 +82,7 @@ EXPECTED_NAMES = frozenset(
         "only-newlines.md",
         "tabs-and-trailing-ws.md",
         "reference-links.md",
+        "gfm-table-lf.md",
     }
 )
 
@@ -117,6 +118,7 @@ CODECS = {
     "only-newlines.md": "utf-8",
     "tabs-and-trailing-ws.md": "utf-8",
     "reference-links.md": "utf-8",
+    "gfm-table-lf.md": "utf-8",
 }
 
 
@@ -336,6 +338,53 @@ class TestCases(unittest.TestCase):
         self.assertEqual(cases["only-newlines.md"][0].strip(b"\r\n"), b"", "only-newlines.md 里有内容")
         self.assertFalse(cases["no-trailing-newline.md"][0].endswith(b"\n"))
         self.assertFalse(cases["no-trailing-newline.md"][0].endswith(b"\r"))
+
+    def test_表格语料名副其实(self):
+        """这份语料必须**真的**排得不齐 —— 否则它守不住任何东西。
+
+        正文里那张表是排齐的（`| 甲 | 12 | 第一项 |`）。"保存时重新对齐表格"
+        这种写法作用在**排齐**的表上会产出**同样的字节**，于是逐字节门禁照样全绿，
+        而它本该守住的那件事根本没被考到。这与 `long_line()` 那条教训同源：
+        **语料本身必须真的具备它声称的那个性质。**
+        """
+        data, _ = case_map()["gfm-table-lf.md"]
+        text = data.decode("utf-8")
+
+        # 1) 转义竖线：恰好一处，且不是被二次转义过的 `\\|`。
+        self.assertEqual(text.count("\\|"), 1, "转义竖线不见了")
+        self.assertNotIn("\\\\|", text, "竖线被二次转义了")
+
+        # 2) 零宽格（两个挨着的竖线）：阅读态会补出这一格，源码里没有它的位置。
+        self.assertIn("| 丁 ||", text, "零宽格那一段不见了")
+
+        # 3) 参差：表体比表头宽。
+        self.assertIn("| 1 | 2 | 3 |", text, "参差那一行不见了")
+
+        # 4) 排得不齐：**第一张表**里至少有两行的管道符**列位置**不同。
+        def pipe_columns(line: str) -> tuple[int, ...]:
+            return tuple(index for index, ch in enumerate(line) if ch == "|")
+
+        blocks: list[list[str]] = []
+        current: list[str] = []
+        for line in text.split("\n"):
+            if line.startswith("|"):
+                current.append(line)
+            elif current:
+                blocks.append(current)
+                current = []
+        if current:
+            blocks.append(current)
+
+        self.assertGreaterEqual(len(blocks), 2, f"表格块数不对：{len(blocks)}")
+        self.assertGreater(
+            len({pipe_columns(line) for line in blocks[0]}),
+            1,
+            "第一张表每一行的管道符位置都一样 —— 它是排齐的，重整它看不出来",
+        )
+
+        # 5) md-fs 那条用例按这个标记做替换，它必须**只出现一次**：
+        #    `str::replace` 替换**全部**，出现两次会让"只动那一段"的跨度断言失去意义。
+        self.assertEqual(text.count("长备注占位"), 1, "替换标记不唯一")
 
     def test_正文覆盖了_6_2_点名的语法(self):
         # §6.2 点名的：表格 / 嵌套列表 / 围栏代码块 / 数学公式 / 行内 HTML / 引用式链接。
