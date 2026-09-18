@@ -13,13 +13,27 @@
  * 之间"的推导，即使完全忽略 `TableCell` 节点也能凑出一堆区间。所以每条都要求
  * `source.slice(from, to)` **正好**是那一格的文字（首尾空格已去掉），
  * 并另有一条专门证明"节点真的被用上了"（见"前后多空格"那条）。
+ *
+ * ## 反向映射（`cellAtOffset`）与正映射**互相对账**
+ *
+ * 后半段的用例守的是"光标在哪一格"。它与 `cellAt` 是**两条独立路径**，对账方式是：
+ * 拿 `cellAtOffset` 的结果去问 `cellAt`，答案必须是**真格**（不是 `no-cell`）。
+ * 幽灵列的判据就落在这里 —— 见文件末尾那条逐字节扫描。
  */
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { findAllNodes, findNode, parseMarkdown } from './test-syntax.ts';
-import { cellAt, readTableCells, type CellLookup, type CellRef, type TableCells } from './table.ts';
+import {
+  cellAt,
+  cellAtOffset,
+  readTableCells,
+  type CellLookup,
+  type CellRef,
+  type TableCells,
+  type TableRowCells,
+} from './table.ts';
 import { type SyntaxNode } from './syntax.ts';
 
 /** 解析 + 读出表格；顺手把"这真的是表"这条前置钉住。 */
@@ -115,6 +129,37 @@ function assertOnlyRangeChanged(
     `${why}：区间右边应当逐字节相同`,
   );
   assert.notEqual(after, before, `${why}：改一格必须真的改字节`);
+}
+
+/**
+ * 断言"光标在 `offset` 处属于哪一格"（`expected` 传 `null` 表示"不在任何格里"）。
+ *
+ * ⚠️ 除了比坐标，它还钉**反向**那一半：这个坐标必须是**真格** —— 拿它去问 `cellAt`，
+ * 回答不能是 `no-cell`。那正是**幽灵格 / 幽灵列**的判据：实现若把行尾留白也算一格，
+ * 这里就会拿到一个不存在的列号，而"坐标比对了"那半句照样绿。
+ */
+function assertOffsetCell(
+  cells: TableCells,
+  source: string,
+  offset: number,
+  expected: CellRef | null,
+  why: string,
+): void {
+  const found = cellAtOffset(cells, offset);
+  const here = JSON.stringify(source.slice(offset, offset + 1));
+
+  if (expected === null) {
+    assert.equal(found, null, `${why}：offset ${offset}（${here}）不该归属任何一格`);
+    return;
+  }
+
+  assert.deepEqual(found, expected, `${why}：offset ${offset}（${here}）归属错了`);
+  // 反向：坐标必须指向**真格**（幽灵列的判据 —— 见函数头注）。
+  assert.equal(
+    cellAt(cells, expected).kind,
+    'cell',
+    `${why}：offset ${offset} 指到了 ${JSON.stringify(expected)}，而它不是一个真格`,
+  );
 }
 
 test('夹具自检：基本表真的解析成 Table，且表头/表体的格数与源码一致', () => {
@@ -602,4 +647,317 @@ test('⚠️ 在格子里打 `|` 会**真的切格**，转义 `\\|` 不会 —�
   const escapedCells = tableOf(escaped).cells;
   assert.equal(escapedCells.header.cells.length, 2, '转义竖线不切格');
   assertCell(cellAt(escapedCells, { row: 0, column: 0 }), escaped, 'a\\|b', '转义竖线留在格子里');
+});
+
+test('夹具自检：`assertOffsetCell` 认得出"幽灵列"（否则它的反向断言是摆设）', () => {
+  const source = '| a | b |\n| --- | --- |\n';
+  const { cells } = tableOf(source);
+
+  // 前置：第 3 列确实不存在 —— 否则下面那句 throws 会因为别的原因成立。
+  assert.equal(cellAt(cells, { row: 0, column: 2 }).kind, 'no-cell', '前置：表头只有两列');
+
+  assert.throws(
+    () => {
+      assertOffsetCell(cells, source, 0, { row: 0, column: 2 }, '自检');
+    },
+    /归属错了/,
+    '指到一个不存在的列必须被抓住',
+  );
+});
+
+test('反向：每一格的内容起点都反查回那一格（行号是 `TableRow.index`，不是数组下标）', () => {
+  const source = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
+  const { cells } = tableOf(source);
+
+  assertOffsetCell(cells, source, 2, { row: 0, column: 0 }, '表头第 1 格的内容起点');
+  assertOffsetCell(cells, source, 6, { row: 0, column: 1 }, '表头第 2 格的内容起点');
+  // ⚠️ 表体第 1 **项** → `row: 1`（`TableRow.index`）。写成数组下标会得到 `row: 0`，
+  // 而那正是"排完序点一格、改到了另一行"那类静默故障的入口。
+  assertOffsetCell(cells, source, 26, { row: 1, column: 0 }, '表体第 1 格的内容起点');
+  assertOffsetCell(cells, source, 30, { row: 1, column: 1 }, '表体第 2 格的内容起点');
+});
+
+test('⚠️ 内容末尾（`offset === cell.to`）仍是**那一格** —— 不许提前跳到下一格', () => {
+  // 这条钉的是"归左"规则**为什么**是这样：刚在一格里打完字时，光标就在内容末尾
+  // （`offset === cell.to`），那一刻按 Tab 必须落到**下一格**。若判据写成
+  // `cell.to > offset`（"归右"），光标在内容末尾会被判成"已经在下一格里"，
+  // Tab 于是**跳过一格** —— 而归左让这是表格编辑里最频繁的一下。
+  const source = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
+  const { cells } = tableOf(source);
+
+  for (const [offset, expected, why] of [
+    [3, { row: 0, column: 0 }, '表头第 1 格的内容末尾（刚打完一个 a）'],
+    [7, { row: 0, column: 1 }, '表头第 2 格的内容末尾'],
+    [27, { row: 1, column: 0 }, '表体第 1 格的内容末尾'],
+    [31, { row: 1, column: 1 }, '表体最后一格的内容末尾'],
+  ] as const) {
+    assertOffsetCell(cells, source, offset, expected, why);
+  }
+});
+
+test('⚠️ 竖线与填充的归属统一为"归左边那一格"（行首那根归第 0 格）', () => {
+  const source = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
+  const { cells } = tableOf(source);
+
+  // 行首竖线、以及它右边那格填充 —— 左边没有格 ⇒ 落第 0 格。
+  // （不这样规定的话，"光标在首格最左端"按 Tab 会没有反应。）
+  assertOffsetCell(cells, source, 0, { row: 0, column: 0 }, '行首那根竖线');
+  assertOffsetCell(cells, source, 1, { row: 0, column: 0 }, '首格内容左边的填充');
+  // 两格之间那根竖线、以及两侧填充 ⇒ 归**左边**那格（与上一条同一个理由：
+  // 光标在内容末尾那一格时按 Tab 要看下一格，不能先被"右边那格"劫走）。
+  assertOffsetCell(cells, source, 4, { row: 0, column: 0 }, '两格之间那根竖线');
+  assertOffsetCell(cells, source, 5, { row: 0, column: 0 }, '第二格内容左边的填充');
+  // 行尾那根竖线 ⇒ 归最后一格（它右边没有格）。
+  assertOffsetCell(cells, source, 8, { row: 0, column: 1 }, '行尾那根竖线');
+  assertOffsetCell(cells, source, 28, { row: 1, column: 0 }, '表体两格之间那根竖线');
+});
+
+test('⚠️ 空格子：光标落在它的填充里必须反查到**那一格**（不是邻居，也不是 `null`）', () => {
+  // "空格子也必须能编辑"（正向映射那条）的**逆命题**：`| a |  | c |` 的中间那格是
+  // 一段两格空白的区间。光标在那儿若报成第 0 格或 `null`，用户就从键盘上永远进不去
+  // 那个空格子 —— 而那是表格里最常见的编辑动作。
+  const source = '| a |  | c |\n| --- | --- | --- |\n|  | 2 |  |\n';
+  const { cells } = tableOf(source);
+  assert.equal(cells.header.cells.length, 3, '前置：表头三格（中间那格是空的）');
+
+  assertOffsetCell(cells, source, 5, { row: 0, column: 1 }, '空格子填充的第 1 个字符');
+  assertOffsetCell(cells, source, 6, { row: 0, column: 1 }, '空格子填充的第 2 个字符');
+  assertOffsetCell(cells, source, 7, { row: 0, column: 1 }, '空格子右边那根竖线');
+  // 反向：两个邻居都不能被顶掉（"全部报成第 1 格"也能骗过上面三句）。
+  assertOffsetCell(cells, source, 2, { row: 0, column: 0 }, '左边那格照旧是第 0 格');
+  assertOffsetCell(cells, source, 9, { row: 0, column: 2 }, '右边那格照旧是第 2 格');
+});
+
+test('⚠️ 行尾留白：光标在留白里归**最后一格**，且绝不产生"多出来的一列"', () => {
+  // 上一批修掉的那个真 bug（行尾留白带出幽灵格）的反向判据：光标站在
+  // `| a | b |␣␣␣` 的留白里，答案可以是"第二格"（视觉上确实还在表里），但**不许**
+  // 是"第三格" —— 那是源码里不存在的列（`cellAt` 会说 `no-cell`），
+  // 而 `assertOffsetCell` 的反向断言正是拿这个当判据。
+  for (const [tail, label] of [
+    [' ', '一个空格'],
+    ['   ', '三个空格'],
+  ] as const) {
+    const source = `| a | b |${tail}\n| --- | --- |\n| 1 | 2 |\n`;
+    const { cells } = tableOf(source);
+
+    const line = source.split('\n')[0] ?? '';
+    assert.equal(line.trimEnd().length, 9, `行尾留了${label}：前置 —— 表头去掉留白后是 9 个字符`);
+    // ⚠️ 前置：行节点的右边界落在**行尾**（含留白）—— 留白若是被行节点裁掉的，
+    // 下面那个循环就是空的，用例会**静默变成假绿**。
+    assert.equal(cells.header.range.to, line.length, `行尾留了${label}：行节点右边界应当含留白`);
+    assert.equal(cells.header.cells.length, 2, `行尾留了${label}：表头仍是两格`);
+
+    for (let offset = 9; offset < cells.header.range.to; offset += 1) {
+      assertOffsetCell(
+        cells,
+        source,
+        offset,
+        { row: 0, column: 1 },
+        `行尾留了${label}：留白第 ${offset - 9 + 1} 个字符`,
+      );
+    }
+  }
+
+  // 单列表同理：分隔行只定义了 1 列，留白不能反查出"第 2 列"。
+  {
+    const source = '| a |  \n| --- |\n| 1 |  \n';
+    const { cells } = tableOf(source);
+    assert.equal(cells.header.cells.length, 1, '前置：单列表');
+    assertOffsetCell(cells, source, 4, { row: 0, column: 0 }, '行尾竖线');
+    assertOffsetCell(cells, source, 5, { row: 0, column: 0 }, '行尾留白');
+  }
+});
+
+test('⚠️ 分隔行 / 行尾换行位 / 表外：一律不在任何格里（半开区间的后果）', () => {
+  const source = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
+  const { cells } = tableOf(source);
+
+  assert.equal(source[9], '\n', '前置：偏移 9 是表头的换行位');
+  assert.equal(source[23], '\n', '前置：偏移 23 是**分隔行**的换行位');
+  assert.equal(source[33], '\n', '前置：偏移 33 是**表体**的换行位');
+  assert.equal(slice(source, { from: 10, to: 23 }), '| --- | --- |', '前置：分隔行在 10..22');
+
+  // ⚠️ 分隔行不是任何行的成员（文件头第 2 条：它挂在 `Table` 底下、与行平级）
+  // ⇒ 它**每一个**偏移都落空。哪天有人"顺手"把分隔行也塞进 `body`，这里会红。
+  for (let offset = 10; offset < 23; offset += 1) {
+    assert.equal(
+      cellAtOffset(cells, offset),
+      null,
+      `分隔行第 ${offset - 10 + 1} 个字符不该归属任何一格`,
+    );
+  }
+
+  // ⚠️ 行尾的换行位：行的判据是**半开** `[from, to)`，而 `to` 正好落在 `\n` 上。
+  //
+  // ⚠️ 这一条**逐行**扫、不能只挑表头那一行 —— 本批突变验证里"表体行尾改成闭区间"
+  // （`offset <= row.range.to`）曾经**逃逸**：表头那行有人断言，表体那行没有。
+  // 症状是"光标停在表体行末尾按 Tab，被当成还在这一行里"，而那不报错。
+  for (const [rowNumber, row] of [[0, cells.header], ...cells.body.map((r, i) => [i + 1, r] as const)] as const) {
+    assert.equal(
+      source[row.range.to],
+      '\n',
+      `前置：第 ${rowNumber} 行的右边界应当落在换行符上`,
+    );
+    assert.equal(
+      cellAtOffset(cells, row.range.to),
+      null,
+      `第 ${rowNumber} 行的换行位不属于本行（闭区间会让它被吃进这一行）`,
+    );
+  }
+  // 锚点（常量另写死一次）：上面那个循环若因为 `body` 空了而空转，这两句会在。
+  assert.equal(cellAtOffset(cells, 9), null, '表头换行位不属于本行');
+  assert.equal(cellAtOffset(cells, 33), null, '表体换行位同理');
+
+  // 反向：换行位**两侧**都必须有答案 —— 否则"全部交回 null"也能骗过上面两句。
+  assertOffsetCell(cells, source, 8, { row: 0, column: 1 }, '表头换行位左边那根竖线');
+  assertOffsetCell(cells, source, 24, { row: 1, column: 0 }, '表体行首竖线');
+  assertOffsetCell(cells, source, 32, { row: 1, column: 1 }, '表体换行位左边那根竖线');
+
+  // 表外（表前 / 表后）。
+  for (const offset of [-1, 34, 99]) {
+    assert.equal(cellAtOffset(cells, offset), null, `表外偏移 ${offset} 不该归属任何一格`);
+  }
+});
+
+test('值域守卫：非整数偏移一律交回 `null`（`Infinity` 会让"最后一格"那个比较成立）', () => {
+  const source = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
+  const { cells } = tableOf(source);
+
+  for (const offset of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 2.5, 0.1]) {
+    assert.equal(cellAt(cells, { row: 0, column: 0 }).kind, 'cell', '前置：表本身是好的');
+    assert.equal(cellAtOffset(cells, offset), null, `偏移 ${String(offset)} 应当交回 null`);
+  }
+
+  // ⚠️ 刻意喂一个类型层说不通的输入：坐标将来会从 DOM 属性 / IPC 载荷那类**字符串**
+  // 来源进来，而比较运算符会把 `'26'` 转成数字、静默指到第 1 行第 1 格。
+  assert.equal(cellAtOffset(cells, '26' as unknown as number), null, '字符串偏移必须被挡在入口');
+
+  // 反向：同一个位置用真的 `number` 传进来必须**有**答案 —— 否则"全部交回 null"也能骗过上面几句。
+  assertOffsetCell(cells, source, 26, { row: 1, column: 0 }, '同样的位置写成 number');
+});
+
+test('⚠️ 拿第二张表的偏移问第一张表：区间不串台，交回 `null`', () => {
+  const source = '| a | b |\n| --- | --- |\n| 1 | 2 |\n\n| c | d |\n| --- | --- |\n| 3 | 4 |\n';
+  const { root } = parseMarkdown(source);
+  // ⚠️ `findAllNodes` 是 FIFO（**文档顺序**）—— 手写 `stack.pop()` 那版是倒序，会拿反。
+  const tables = findAllNodes(root, 'Table');
+  assert.equal(tables.length, 2, '前置：两张表');
+
+  const first = readTableCells(tables[0] as SyntaxNode);
+  const second = readTableCells(tables[1] as SyntaxNode);
+  assert.notEqual(first, null);
+  assert.notEqual(second, null);
+
+  const secondBodyStart = (second as TableCells).body[0]?.range.from;
+  assert.notEqual(secondBodyStart, undefined, '前置：第二张表的表体区间要拿得到');
+  const probe = (secondBodyStart as number) + 2;
+
+  assert.equal(cellAtOffset(first as TableCells, probe), null, '第一张表不该认领第二张表的偏移');
+  // 反向：同一个偏移对它**自己**那张表必须有答案。
+  assertOffsetCell(second as TableCells, source, probe, { row: 1, column: 0 }, '第二张表自己的偏移');
+});
+
+test('⚠️ 逐字节扫描：表内**每一个**偏移的归属（内容归属是唯一真值，填充区只许落在真格上）', () => {
+  // 这是"整张表上没有一个偏移会指错格"的判据，分两半，两半都**不复述**实现：
+  //   ① 偏移落在**某一格的内容区间里** ⇒ 归属**必须**是那一格（唯一真值）；
+  //   ② 偏移落在填充 / 竖线 / 留白里（不在任何内容区间里）⇒ 要么 `null`，
+  //      要么必须是个**真格**（`cellAt` 认得出它）。
+  // ② 就是"幽灵格 / 幽灵列"的判据：行尾留白若被算成一格，这里会拿到不存在的列。
+  // ⚠️ 零宽的格（相邻两根竖线之间）没有"内部"，因此扫不到它 —— 这是**对的**：
+  // 它里面没有能放光标的位置，反查不到它不算缺陷。
+  const corpus = [
+    '| a | b |\n| --- | --- |\n| 1 | 2 |\n',
+    'a | b\n--- | ---\n1 | 2\n',
+    '|  a  |  b  |\n| --- | --- |\n|  1  |  2  |\n',
+    '|  |  |\n| --- | --- |\n|  |  |\n',
+    '| a | b |   \n| --- | --- |\n| 1 | 2 |\n',
+    '| a |  \n| --- |\n| 1 |  \n',
+    '| a | b  \n| --- | --- |\n',
+    '| a |  | c |\n| --- | --- | --- |\n|  | 2 |  |\n',
+    '| a | b | c |\n| --- | --- | --- |\n| 1 |\n| 4 | 5 | 6 |\n',
+    '| a | b |\n| --- | --- |\n| 1 | 2 | 3 | 4 |\n',
+    '| a | b |\n| --- | --- |\n| --- | --- |\n| 1 | 2 |\n',
+    '| x \\| y | 2 |\n| --- | --- |\n| 1 | 2 |\n',
+    '| a ｜ b |\n| --- |\n| 1 |\n',
+    '| a | b |\n| --- | --- |\n\n| c | d |\n| --- | --- |\n',
+  ];
+
+  let scanned = 0;
+  for (const source of corpus) {
+    const { cells } = tableOf(source);
+
+    // 独立的"归属"参考实现：只用**格自身的区间**，与生产实现那两条判据
+    // （行区间 + `from <= offset` 的最后一格）刻意不同源。
+    const rows: readonly (readonly [number, TableRowCells])[] = [
+      [0, cells.header],
+      ...cells.body.map((row, index) => [index + 1, row] as const),
+    ];
+    const ownerOf = (offset: number): CellRef | null => {
+      for (const [rowIndex, row] of rows) {
+        for (let column = 0; column < row.cells.length; column += 1) {
+          const cell = row.cells[column];
+          if (cell !== undefined && offset >= cell.from && offset < cell.to) {
+            return { row: rowIndex, column };
+          }
+        }
+      }
+      return null;
+    };
+
+    let seen = 0;
+    for (let offset = cells.range.from; offset < cells.range.to; offset += 1) {
+      const found = cellAtOffset(cells, offset);
+      const owner = ownerOf(offset);
+
+      if (owner !== null) {
+        seen += 1;
+        assert.deepEqual(
+          found,
+          owner,
+          `${JSON.stringify(source)}：偏移 ${offset} 在 ${JSON.stringify(owner)} 的内容里，归属却报成 ${JSON.stringify(found)}`,
+        );
+        continue;
+      }
+
+      if (found !== null) {
+        assert.equal(
+          cellAt(cells, found).kind,
+          'cell',
+          `${JSON.stringify(source)}：偏移 ${offset} 报成 ${JSON.stringify(found)}，而它不是真格（幽灵列？）`,
+        );
+      }
+    }
+
+    // 哨兵（逐条）：这条语料真的扫到了"内容里的偏移"—— 否则空转也能算绿。
+    assert.ok(seen > 0, `哨兵：${JSON.stringify(source)} 一个内容偏移都没扫到，语料没造出区分条件`);
+    scanned += seen;
+  }
+
+  // 哨兵（全局）：语料数量自己缩水了，上面那条也照样绿（它只看单条）。
+  // 门槛刻意留出余量：实测这一版语料扫到 **77** 个内容偏移，闸定在 50 ——
+  // 将来删语料时它还有说话的机会，而不是刚好等于当前值（那就成了一条恒真断言）。
+  assert.ok(scanned > 50, `哨兵：内容偏移一共只扫到 ${scanned} 个 —— 扫描体或语料没跑起来`);
+});
+
+test('⚠️ 手造的树：一行里一个格都没有时交回 `null`（不许编出一个第 0 格）', () => {
+  // 解析器不会产出"没有格的行"（GFM 保证表头有格），但 `readTableCells` 只认形状 ——
+  // 于是这个状态是**类型上可能**的（`table.ts` 里 `TableCells.header` 的注释就写着
+  // "手造的树里可能是空的"）。若从它里面编出第 0 格，`cellAtOffset` 会说"你在第 0 格"
+  // 而 `cellAt` 说"没有这一格" —— 两条路径的说法打架，比直接交回 `null` 危险。
+  //
+  // ⚠️ 这条**刻意**用假树：它守的是"这个形状是可能的"这一类型层事实，不是区间算术
+  // （文件头那条"夹具全用真语法树"针对的是后者）。
+  const header: SyntaxNode = { name: 'TableHeader', from: 0, to: 5, children: [] };
+  const table: SyntaxNode = { name: 'Table', from: 0, to: 5, children: [header] };
+
+  const cells = readTableCells(table);
+  assert.notEqual(cells, null, '前置：形状合法（`readTableCells` 只认 `name`）');
+  if (cells === null) {
+    return;
+  }
+
+  assert.equal(cells.header.cells.length, 0, '前置：这一行确实没有格');
+  assert.equal(cellAtOffset(cells, 2), null, '没有格的行走不到任何格上');
+  // 反向：`cellAt` 对同一个坐标也没得给 —— 否则上面那句可以用"其实有格但反查不到"骗过。
+  assert.equal(cellAt(cells, { row: 0, column: 0 }).kind, 'no-cell', '确实没有第 0 格');
 });

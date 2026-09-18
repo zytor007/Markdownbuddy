@@ -229,3 +229,101 @@ export function cellAt(cells: TableCells, ref: CellRef): CellLookup {
 
   return { kind: 'cell', range };
 }
+
+/**
+ * 光标（源码偏移）落在哪一行。表头 → `0`，表体第 `i` 项 → `i + 1`。
+ *
+ * ⚠️ 行的判据是**半开** `[from, to)`，与 `SourceRange` 全线一致。后果只有一处、
+ * 但要知道：行的右边界落在**行尾**（见文件头第 1 条上游脾气），所以
+ * `| a | b |\n` 里 `offset === row.to` 就是那个 `\n` 的位置 ⇒ **不属于任何行**。
+ * 换句话说"光标停在本行最后一个字符之后、换行之前"这一位交回 `null`。
+ * 改成闭区间会把下一行的行首也吃进来（症状：Tab 从某行最后一格跳到**它自己**）。
+ *
+ * 分隔行不用特意跳过：它根本不是 `header` / `body` 里的成员（文件头第 2 条），
+ * 于是它的偏移自然落空。
+ */
+function rowAt(
+  cells: TableCells,
+  offset: number,
+): { readonly row: TableRowCells; readonly index: number } | null {
+  if (offset >= cells.header.range.from && offset < cells.header.range.to) {
+    return { row: cells.header, index: 0 };
+  }
+
+  for (let index = 0; index < cells.body.length; index += 1) {
+    const row = cells.body[index];
+    if (row !== undefined && offset >= row.range.from && offset < row.range.to) {
+      return { row, index: index + 1 };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * 反向映射：**光标在哪一格** —— `cellAt` 的逆运算。
+ * 两条路径的**对账判据**在 `table.test.ts` 那条"表内每一个偏移的归属"逐字节扫描里。
+ *
+ * 行号是 `CellRef.row` 的口径（`TableRow.index`：表头 0、表体从 1 起），
+ * **不是** `body` 的数组下标 —— 与 `cellAt` 同一条红线。
+ *
+ * ## 被点名的三个边界，答案在这里（都有用例钉着）
+ *
+ * | 光标在哪 | 结果 | 为什么 |
+ * |---|---|---|
+ * | 某一格的**内容**里 | 那一格 | 唯一真值，没有第二种答法 |
+ * | **竖线上 / 填充空格里** | 左边那一格 | 归属统一为"**归左**"：视觉上光标还在左边那格里。行首那根竖线左边没有格 ⇒ 归第 0 格（不这样的话，"光标在首格里往左按两下"Tab 就失灵了） |
+ * | **行尾留白**（`\| a \| b \|␣␣␣`） | 最后一格 | 留白**不是**一格（它是上一批修掉的那个幽灵格 bug），但光标在那儿时用户在**最后一格**里 |
+ * | **分隔行上** | `null` | 它在 `Table` 底下、不在任何行里 |
+ * | **行尾 `\n`（`offset === row.to`）** | `null` | 行的判据是半开（见 `rowAt`） |
+ * | 表外 / **别的表**的区间 | `null` | 行查找落空 |
+ *
+ * ## 为什么交回 `CellRef | null` 而不是判别联合
+ *
+ * `cellAt` 用判别联合，是因为"这一行比表头窄"与"这一格是空的"在界面上**要说不同的话**。
+ * 这里三种 `null`（非法输入 / 不在格内 / 不在本表）对调用方**是同一件事**：Tab 退回默认行为。
+ * 硬拆成三种就是三个没有读者的分支。将来哪天真要说不同的话，再拆 —— 那时有理由。
+ *
+ * ⚠️ 刻意**不**写 `offset < 0` 那道守卫：行的 `from` 都 `>= 0`，负值在 `rowAt`
+ * 那一步自然落空。多写一条就是一条**等价**的防御（突变验证会把它记成白名单，
+ * 然后下一个人以为这里有两道闸）。
+ *
+ * 复杂度 O(行数)：按一次键扫一遍表体。表格行数上千时也不过几千次比较 ——
+ * 真要优化（二分 / 从当前行往上找）时**先量**，别凭"看起来能更快"改。
+ */
+export function cellAtOffset(cells: TableCells, offset: number): CellRef | null {
+  // ⚠️ 值域守卫：非整数一律交回 `null`。与 `cellAt` 里那道 `Number.isInteger` 同一个靶子 ——
+  // `Infinity` 会让"最后一格"那个比较**成立**（于是光标偏移量成了"最后一格"），
+  // `0.5` 会静默落进第 0 格。坐标将来会从 CM 的位置（那是 `number`）来，
+  // 但换来源（`data-row` 那类字符串、IPC）时这道闸就是唯一的一道。
+  if (!Number.isInteger(offset)) {
+    return null;
+  }
+
+  const found = rowAt(cells, offset);
+  if (found === null) {
+    return null;
+  }
+
+  // 行内归属：取 `from <= offset` 的**最后一格**。
+  //
+  // 第 0 格是**默认值**，不是"扫到第 0 格才赋的"：于是光标落在行首竖线与第一格内容
+  // 之间（视觉上仍在第一格里）也归第 0 格。⚠️ 循环因此**从 1 起** —— `index = 0`
+  // 那一轮赋值是空操作（`column` 本来就是 0），留着就是一条等价突变。
+  let column = 0;
+  for (let index = 1; index < found.row.cells.length; index += 1) {
+    const cell = found.row.cells[index];
+    if (cell !== undefined && cell.from <= offset) {
+      column = index;
+    }
+  }
+
+  // 这一行一个格都没有（解析器不会产出这种行，但 `readTableCells` 只认形状，
+  // 于是"`cells: []` 的行"是**类型上可能**的状态）。此时**不能**从中编出第 0 格：
+  // 那样 `cellAt` 会说 `no-cell`、而这里说"你在第 0 格"，两条路径的说法打架。
+  if (found.row.cells[column] === undefined) {
+    return null;
+  }
+
+  return { row: found.index, column };
+}

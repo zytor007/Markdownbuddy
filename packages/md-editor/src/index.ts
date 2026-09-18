@@ -83,6 +83,7 @@ export {
 
 export {
   cellAt,
+  cellAtOffset,
   readTableCells,
   type CellLookup,
   type CellRef,
