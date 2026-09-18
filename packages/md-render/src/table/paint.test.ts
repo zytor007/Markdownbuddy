@@ -34,8 +34,10 @@ import { ALIGN_ATTR, readTable, type TableModel } from './model.ts';
 import {
   ARIA_SORT_ATTR,
   buildTableChrome,
+  COLUMN_ATTR,
   paintTable,
   readSkeleton,
+  ROW_ATTR,
   SORT_ASCENDING,
   SORT_DESCENDING,
   SORT_NONE,
@@ -493,4 +495,188 @@ test('destroy 摘掉监听：之后再点表头没人响应', () => {
 
   fake.click(button);
   assert.deepEqual(clicked, [0], '拆之后不该再有人响应');
+});
+
+// ---------------------------------------------------------------------------
+// 源码坐标（`data-row` / `data-column`，T9c 第五批）
+// ---------------------------------------------------------------------------
+
+/** 一个格子的 `[行, 列]`。没写属性交回 `null` —— 好让"漏写"与"写错"分开报。 */
+function coord(cell: FakeElement | undefined): readonly [string, string] | null {
+  const row = cell?.attrs[ROW_ATTR];
+  const column = cell?.attrs[COLUMN_ATTR];
+  return row === undefined || column === undefined ? null : [row, column];
+}
+
+/** 一行的坐标。 */
+function rowCoords(row: FakeElement): readonly (readonly [string, string] | null)[] {
+  return cells(row).map(coord);
+}
+
+/** 表体每一行的坐标，按**此刻的**文档顺序。 */
+function bodyCoords(table: FakeElement): readonly (readonly (readonly [string, string] | null)[])[] {
+  return kids(table, 'tbody').flatMap((tbody) => kids(tbody, 'tr').map(rowCoords));
+}
+
+test('每个格子都带源码坐标：表头是第 0 行、表体从 1 起、列从 0 起', () => {
+  const { table, model } = tableOf(SAMPLE);
+  paint(table, model);
+
+  assert.deepEqual(headerCellsOf(table).map(coord), [
+    ['0', '0'],
+    ['0', '1'],
+  ]);
+
+  // 列从 **0** 起、行从 **1** 起（表头占了 0）—— 与 `cellAt` 的口径一字不差。
+  assert.deepEqual(bodyCoords(table), [
+    [
+      ['1', '0'],
+      ['1', '1'],
+    ],
+    [
+      ['2', '0'],
+      ['2', '1'],
+    ],
+  ]);
+
+  // 反向断言："把同一个值写死到每一格"的实现在这里打红。6 个格子 = 6 个不同坐标。
+  const every = [
+    ...headerCellsOf(table).map(coord),
+    ...bodyCoords(table).flat(),
+  ].map((pair) => pair?.join(','));
+  assert.equal(new Set(every).size, 6, '6 个格子应当得到 6 个互不相同的坐标');
+});
+
+test('⚠️ 排序之后 `data-row` 不跟着排序变 —— 它是**源码行号**，不是视图位置', () => {
+  // 这是本批最容易写错的一条：骨架的 `body[j]` 恒指"原始第 j+1 行"，而 DOM 的
+  // 行顺序会被排序改掉。按**此刻 DOM 的顺序**数第几行，就会把源码坐标写成
+  // 一个视图量 —— 症状是"在一张排过序的表上点第 2 行，光标跳到别处"，不报错。
+  const { table, model } = tableOf(SAMPLE);
+  const handle = chromeOf(table);
+
+  // 走生产路径（`chrome.apply`），不是直接 `paintTable`：坐标与 `aria-sort`
+  // 同一处落下，"排序之后忘了重画"这种事要在这里也看得见。
+  handle.apply(model, null);
+  assert.deepEqual(bodyCoords(table), [
+    [
+      ['1', '0'],
+      ['1', '1'],
+    ],
+    [
+      ['2', '0'],
+      ['2', '1'],
+    ],
+  ], '前置自检：初始是文档顺序');
+
+  handle.apply(sortRows(model, { column: 1, direction: 'desc' }), {
+    column: 1,
+    direction: 'desc',
+  });
+
+  // ⚠️ 前置自检：行**真的**换了位置。不写这一条的话，万一排序没生效，
+  // 下面两行断言在**没排序**的 DOM 上也照样绿 —— 那就成了一条恒真的用例。
+  assert.deepEqual(bodyTexts(table), ['乙|20', '甲|1'], '前置自检：排序确实把行换位了');
+
+  assert.deepEqual(bodyCoords(table), [
+    [
+      ['2', '0'],
+      ['2', '1'],
+    ],
+    [
+      ['1', '0'],
+      ['1', '1'],
+    ],
+  ], '乙 是源码第 2 行 —— 排到第一个也还是 2');
+
+  handle.destroy();
+});
+
+test('参差行：列号是**本行内**的下标，短行不写它没有的格', () => {
+  // 用手造的树：GFM 语法保证矩形，参差只能这样造（`tableOf` 走不到）。
+  // 形态照 GFM 那一套（`thead` + `tbody`），只是某一行比别的短。
+  const { table, model } = handMade([
+    element('thead', {}, [
+      element('tr', {}, [
+        element('th', {}, [text('a')]),
+        element('th', {}, [text('b')]),
+        element('th', {}, [text('c')]),
+      ]),
+    ]),
+    element('tbody', {}, [
+      element('tr', {}, [element('td', {}, [text('1')])]),
+      element('tr', {}, [
+        element('td', {}, [text('2')]),
+        element('td', {}, [text('3')]),
+        element('td', {}, [text('4')]),
+      ]),
+    ]),
+  ]);
+  assert.equal(model.body.length, 2, '前置自检：表体两行');
+  assert.equal(model.columnCount, 3, '前置自检：最宽的那一行有三列');
+
+  paint(table, model);
+
+  const rows = kids(required(kids(table, 'tbody')[0], '表体（tbody）'), 'tr');
+  assert.equal(rows.length, 2, '前置自检：DOM 里两行');
+
+  // 短行只有一格 ⇒ 只写一格的坐标。列号**不补**到 3 —— 补了就等于说
+  // "源码里这儿还有两格"，而那两格在源码里真的不存在。
+  assert.deepEqual(rowCoords(required(rows[0], '第一行')), [['1', '0']]);
+  assert.deepEqual(rowCoords(required(rows[1], '第二行')), [
+    ['2', '0'],
+    ['2', '1'],
+    ['2', '2'],
+  ]);
+});
+
+test('空格子也有坐标 —— 点一个空格子同样要能定位到它的源码区间', () => {
+  // ⚠️ 与 `md-editor` 那边一条已知事实对得上：lezer 对空单元格**不发节点**，
+  // 区间由相邻竖线推。两侧因此必须"格数一致、坐标一致" —— 阅读态少写一格，
+  // 那一格的点击就永远没有落点。
+  const { table, model } = tableOf(['| a |  | c |', '| --- | --- | --- |', '| 1 | 2 | 3 |'].join('\n'));
+  paint(table, model);
+
+  const rows = kids(required(kids(table, 'tbody')[0], '表体（tbody）'), 'tr');
+  assert.deepEqual(rowCoords(required(rows[0], '数据行')), [
+    ['1', '0'],
+    ['1', '1'],
+    ['1', '2'],
+  ]);
+});
+
+test('松散行（没有 thead / tbody）也写坐标，且第一行就是第 0 行', () => {
+  // 判据与 `readSkeleton` 一致：没有 thead 时**第一个 `tr` 当表头**
+  // （`readTable` 也是这么读的）。两侧口径一分叉，症状是"松散表上点的行差一行"。
+  const { table, model } = handMade([
+    element('tr', {}, [element('th', {}, [text('n')])]),
+    element('tr', {}, [element('td', {}, [text('3')])]),
+    element('tr', {}, [element('td', {}, [text('1')])]),
+  ]);
+  assert.equal(model.header?.index, 0, '前置自检：手造的松散表把第一行当表头');
+
+  paint(table, model);
+
+  assert.deepEqual(
+    kids(table, 'tr').map(rowCoords),
+    [
+      [['0', '0']],
+      [['1', '0']],
+      [['2', '0']],
+    ],
+  );
+});
+
+test('重画两次坐标不漂移（写第二遍是幂等的）', () => {
+  // 坐标与对齐、列标签同一个节奏：**每次重画都写一遍**。这条钉的是"写第二遍
+  // 要把同一个值写回去" —— 若实现里混进了"第几次写"的计数，这里会漂。
+  const { table, model } = tableOf(SAMPLE);
+  paint(table, model);
+  const once = JSON.stringify([headerCellsOf(table).map(coord), bodyCoords(table)]);
+
+  paint(table, model);
+  assert.equal(
+    JSON.stringify([headerCellsOf(table).map(coord), bodyCoords(table)]),
+    once,
+    '第二次重画的坐标必须与第一次逐字相同',
+  );
 });

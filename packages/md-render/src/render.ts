@@ -36,7 +36,7 @@
 
 import MarkdownIt, { type Token } from 'markdown-it';
 
-import { element, flattenText, type ElementNode, type RenderNode, text } from './node.ts';
+import { element, flattenText, isElement, type ElementNode, type RenderNode, text } from './node.ts';
 import { type Heading, Slugger } from './slug.ts';
 import { applyCallouts } from './callout.ts';
 import {
@@ -103,6 +103,44 @@ export interface RenderedDocument {
   readonly nodes: readonly RenderNode[];
   /** 按文档顺序抽取出的标题树，供大纲侧栏使用。 */
   readonly headings: readonly Heading[];
+  /**
+   * **每一个顶层表格**在源码里的起始偏移，按文档顺序。T9c 第五批加的。
+   *
+   * ## 它解决什么问题
+   *
+   * "点阅读态表格里的一格 → 切到编辑态、把光标落到那一格的源码位置"这条通道
+   * 需要一个**源码位置**，而渲染树里一个位置都没有（`block.ts` 头注讲过为什么
+   * 当初刻意不加）。表格有 `token.map`，于是位置在这里就能**精确**拿到 ——
+   * 比"两侧各自数一数这是第几张表、按下标对上"强得多：那种约定把
+   * markdown-it 与 lezer **两套解析器**耦合在一起，谁哪天多认/少认一张表，
+   * 症状是"光标跳到了另一张表上"，而且**不报错**。
+   *
+   * ## 为什么只有一个 `from`，没有 `to`
+   *
+   * 用得上"这是哪张表"的那个动作（`md-editor` 的 `tableAt(root, offset)`）
+   * 只吃一个偏移。而"表格到哪儿结束"两侧口径**本来就差一位**：
+   * 这里按行算到下一行行首（含最后一个 `\n`），lezer 的 `Table.to` 正好落在
+   * 那个 `\n` 上。给一个用不上的 `to` 只会多一个迟早被人当成"应该相等"的坑。
+   *
+   * ## 判据与守卫
+   *
+   * * **只收顶层的表**：嵌套在引用块 / 列表项里的表**不收**（它们也不是独立的
+   *   块，阅读态根本不会给它们装表格装具）。`renderDocument` 的顶层循环本来
+   *   就只走顶层 token，所以这一点是结构上成立的，不是筛出来的。
+   * * **只在"这个 token 真的产出了一张表"时才记**：`table_open` 走的是通用
+   *   容器分支，理论上可能被改成产出别的节点。记之前先确认 `step.nodes`
+   *   恰好是**一个** `table` 元素 —— 不满足就不记（位置少一个 ⇒ 点击时定位
+   *   失效，而不是**定位到错的地方**）。
+   * * **与顶层表格块的数量对账**是一条断言（`render.test.ts`）：数量不等就说明
+   *   上面那条前提坏了。顺序不需要另证 —— 顶层循环天然按文档顺序走。
+   *
+   * ## ⚠️ 它是 M2 的临时替代品
+   *
+   * §4.1 给块画的是 `{ id, type, range, hash, node }`，`range` 要等
+   * `token.map` 一路传到 `Block` 上。那一天到来时，这一列应当**被删掉**
+   * （换成 `block.range.from`），而不是留成第二份"源码位置"的口径。
+   */
+  readonly tableStarts: readonly number[];
 }
 
 /**
@@ -692,6 +730,24 @@ function renderBlock(
 }
 
 /**
+ * 每一行行首的字符偏移：`result[L]` 是第 `L` 行（0 起）第一个字符的下标。
+ *
+ * 只按 `\n` 切。**`\r\n` 也照样对**：`\r` 落在上一行的**末尾**，行首偏移不受
+ * 影响（`md-fs` 交给前端的正文本来就是 `\n` 口径，这一条只是不给自己挖坑）。
+ *
+ * 数行号 → 偏移是**唯一**需要它的地方：markdown-it 的 `token.map` 给的是行号。
+ */
+function lineOffsets(text: string): number[] {
+  const offsets = [0];
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === '\n') {
+      offsets.push(index + 1);
+    }
+  }
+  return offsets;
+}
+
+/**
  * 把 Markdown 渲染成渲染树，并抽出标题结构。
  *
  * 纯函数：同一个输入每次得到完全相同的输出（锚点编号也是确定的）。
@@ -711,10 +767,29 @@ export function renderDocument(
   const tokens = engineFor(options.linkify !== false).parse(markdown, {});
 
   const nodes: RenderNode[] = [];
+  /** 顶层表格的源码起点（见 `RenderedDocument.tableStarts`）。 */
+  const tableStarts: number[] = [];
+  /** 行首偏移表。**用到才建** —— 没有表格的文档不该为它多走一遍正文。 */
+  let lineStarts: number[] | null = null;
+
   let index = 0;
   while (index < tokens.length) {
     const step = renderBlock(tokens, context, index, tokens.length);
     nodes.push(...step.nodes);
+
+    const token = tokens[index];
+    if (token?.type === 'table_open' && token.map !== null) {
+      const only = step.nodes.length === 1 ? step.nodes[0] : undefined;
+      // 见 `tableStarts` 的判据：**确认这一步真的产出了一张表**才记。
+      if (only !== undefined && isElement(only) && only.tag === 'table') {
+        lineStarts ??= lineOffsets(markdown);
+        const start = lineStarts[token.map[0]];
+        if (start !== undefined) {
+          tableStarts.push(start);
+        }
+      }
+    }
+
     index = step.next > index ? step.next : index + 1;
   }
 
@@ -734,5 +809,6 @@ export function renderDocument(
   return {
     nodes: options.taskLists === false ? withCallouts : applyTaskLists(withCallouts),
     headings: context.headings,
+    tableStarts,
   };
 }

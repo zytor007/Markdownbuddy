@@ -260,8 +260,10 @@ export type { TablePlan, TablePlanOptions } from './table/plan.ts';
 export {
   ARIA_SORT_ATTR,
   buildTableChrome,
+  COLUMN_ATTR,
   paintTable,
   readSkeleton,
+  ROW_ATTR,
   SORT_ASCENDING,
   SORT_DESCENDING,
   SORT_NONE,

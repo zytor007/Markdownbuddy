@@ -29,7 +29,7 @@
  * DOM（`fake-dom.ts`）上跑得起来，而那一层能验的恰好是**最容易写错**的几件事：
  * 属性写在哪个元素上、行序是不是真的换了、监听有没有摘干净。
  *
- * ## 写在这份 DOM 上的四个属性
+ * ## 写在这份 DOM 上的六个属性
  *
  * * `data-align` —— 整列（**含表头**）的对齐。名字的真源在 `table/model.ts`
  *   的 `ALIGN_ATTR`，`app.css` 按它挂样式。
@@ -37,6 +37,10 @@
  *   卡片降级靠它给每个格子一个小标题（`content: attr(data-table-label)`）。
  *   表头那一格是空的（或整张表没表头）时**不写这个属性** —— 与代码块的
  *   "没写语言就没有标签元素"同一条立场：多一个空属性就多一个 CSS 分支。
+ * * `data-row` / `data-column` —— 每一格的**源码坐标**（T9c 第五批）。行号是
+ *   `TableRow.index`（表头 0、表体从 1 起，**不是数组下标**），列号是这一格在
+ *   本行里第几个。口径与 `md-editor` 的 `cellAt` 一字不差 —— 这条属性存在的
+ *   全部意义就是"读表单边能把点击翻译成源码位置"。详见 `paintCoordinates`。
  * * `data-table-sort` —— 表头里那个可点按钮，**属性值是列号**。列号写进属性
  *   是为了让 DOM 自己说清楚"这个按钮管哪一列"（排查时不用去翻闭包）。
  * * `aria-sort` —— 写在 `th` 上（它才是 `columnheader`）。三态循环回到"不排序"
@@ -44,7 +48,7 @@
  *   "删属性"要多一条 `removeAttribute` 分支 —— 多一个分支就多一条没人守的路。
  *   **只有建了排序按钮才写**（判据在装具那一层），没建按钮的表一个都不写。
  *
- * 前三个由 `paintTable` 写（**内容**：模型长什么样就画成什么样），第四个由
+ * 前四个由 `paintTable` 写（**内容**：模型长什么样就画成什么样），第五个由
  * `buildTableChrome` 的 `apply` 写（**控件状态**：这张表有没有排序装具）——
  * 两者都从 `apply` 一起落，所以"排序之后只换了行序、忘了换 `aria-sort`"这个
  * 漏步骤在类型上不成立。
@@ -88,6 +92,24 @@ export const TABLE_SORT_ATTR = 'data-table-sort';
 
 /** 表体单元格上的列标签（表头那一格的文字）。空标签不写这个属性。 */
 export const TABLE_LABEL_ATTR = 'data-table-label';
+
+/**
+ * 单元格的**源码坐标**：`data-row` / `data-column`。T9c 第五批加的。
+ *
+ * 值的口径与 `md-editor` 的 `cellAt` 完全一致：
+ *
+ * * `data-row` = `TableRow.index` —— **表头是 0、表体从 1 起**，指"源码里第几行"，
+ *   **不是**数组下标。排序之后数组顺序会变、它不变，这正是"排序绝不落盘"
+ *   那条红线在界面上的前提（`paintOrder` 也是靠它把行映射回 DOM 的）。
+ * * `data-column` = 这一格在本行里是第几格（0 起）。
+ *
+ * 于是"用户点了哪一格"变成一个**可序列化的事实**，而不是只能靠闭包传的
+ * 坐标 —— 阅读态要点一格定位回编辑态时，跨越的是"阅读面板 → store → 编辑面板"
+ * 三段互不相识的代码，中间只塞得下 DOM 属性这种东西。
+ */
+export const ROW_ATTR = 'data-row';
+/** 见 `ROW_ATTR`。 */
+export const COLUMN_ATTR = 'data-column';
 
 /** `aria-sort`。写在 `th` 上。 */
 export const ARIA_SORT_ATTR = 'aria-sort';
@@ -318,6 +340,56 @@ function paintColumns(
 }
 
 /**
+ * 每个单元格的**源码坐标**（`data-row` / `data-column`）。
+ *
+ * ## 为什么单开一遍，而不塞进 `paintColumns`
+ *
+ * 那一边是**按列**走的（对齐与列标签都是"整列"的事），而坐标是每一格自己的。
+ * 硬塞进去就得在外层那个列循环里再套一层"给每一行的第 j 格写行号"，两件
+ * 互不相干的事纠缠在一起 —— 而这一遍只有 6 行。
+ *
+ * ## 行号取**骨架的下标 + 1**，不是"第几个 tr"
+ *
+ * 骨架的 `body[j]` 恒指"原始第 `j + 1` 行"（文件头"一次读骨架"），`paintOrder`
+ * 也是按这个前提把行搬回去的。用**此刻 DOM 的顺序**数第几行就会得到
+ * "排序之后行号跟着排序变" —— 那等于把源码坐标写成了一个视图量，
+ * 于是"点第 2 行"在一张排过序的表上跳到别处，**不报错**。
+ *
+ * ## 表头是第 0 行
+ *
+ * 表头也是一格（`cellAt` 的 `row: 0` 就指它），点击表头同样应当能定位。
+ * 不写的话症状是"点表头没反应"，而它看起来像"表头不可点"这种正常设计。
+ *
+ * 属性**每次重画都写一遍**（与对齐、列标签同一个节奏）：值不随排序变，
+ * 写第二遍是幂等的，但省下它就要引入"谁负责首次写"这个第二个真源。
+ */
+function paintCoordinates(skeleton: TableSkeleton): void {
+  for (let column = 0; column < skeleton.headerCells.length; column += 1) {
+    const cell = skeleton.headerCells[column];
+    if (cell === undefined) {
+      continue;
+    }
+    cell.setAttribute(ROW_ATTR, '0');
+    cell.setAttribute(COLUMN_ATTR, String(column));
+  }
+
+  for (let row = 0; row < skeleton.bodyCells.length; row += 1) {
+    const cells = skeleton.bodyCells[row];
+    if (cells === undefined) {
+      continue;
+    }
+    for (let column = 0; column < cells.length; column += 1) {
+      const cell = cells[column];
+      if (cell === undefined) {
+        continue;
+      }
+      cell.setAttribute(ROW_ATTR, String(row + 1));
+      cell.setAttribute(COLUMN_ATTR, String(column));
+    }
+  }
+}
+
+/**
  * `aria-sort`：只有被排的那一列是升 / 降，其余（以及没排序时）是 `none`。
  *
  * **由 `buildTableChrome` 的 `apply` 调，不由 `paintTable` 调。** 判据是"这张表
@@ -342,7 +414,7 @@ function paintSortState(skeleton: TableSkeleton, sort: SortState | null): void {
 }
 
 /**
- * 把模型画到骨架上：**行序 → 整列对齐 → 列标签**。
+ * 把模型画到骨架上：**行序 → 整列对齐 → 列标签 → 源码坐标**。
  *
  * 注意它**不画** `aria-sort`。那件事的判据是"这张表有没有排序按钮"，而不是
  * "模型长什么样" —— 混进来就得给这里再加一个"有没有装具"的形参，而那个事实
@@ -351,11 +423,12 @@ function paintSortState(skeleton: TableSkeleton, sort: SortState | null): void {
  * 屏幕阅读器于是报出一个并不存在的排序控件，而屏幕上什么异常都看不到。
  *
  * 单独导出（而不是只当 `buildTableChrome` 的内部函数）是因为它自己就能测：
- * 一行装具都不用建，喂一份骨架进去，断言三个属性与行的顺序。
+ * 一行装具都不用建，喂一份骨架进去，断言那些属性与行的顺序。
  */
 export function paintTable(skeleton: TableSkeleton, model: TableModel): void {
   paintOrder(skeleton, model);
   paintColumns(skeleton, model, columnAlignments(model));
+  paintCoordinates(skeleton);
 }
 
 /**
