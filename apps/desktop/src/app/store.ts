@@ -12,6 +12,20 @@
  * 解析发生在主线程。实施方案 §4.1 把解析安排在 Worker 里，但 Worker 池是 M2 的
  * 交付物（`workers/`）。M0 先用主线程 + 实测；1MB / 2 万行的首屏预算（300ms）
  * 在这个规模上通常够用。这条取舍是**已知的、有主的**，不是忘了。
+ *
+ * ## 编辑 → 文档 → 磁盘（T9b）
+ *
+ * 编辑态的正文有两条出口，一条立刻、一条去抖：
+ *
+ * | 动作 | 时机 | 为什么 |
+ * |---|---|---|
+ * | `setDocumentText` 写进 `document.text` | **立刻** | 正文是文档的真源。编辑器只负责"如实上报"，落点在这儿 |
+ * | 重解析 `rendered` | 去抖 `RENDER_DELAY_MS` | 打字时每个字符都全量解析一遍会卡；而正文与大纲共用这一次解析 |
+ * | 写盘 | **只在按保存键时** | 显式保存。编辑态**没有**自动保存 —— 见 `saveDocument` 的注释 |
+ *
+ * `dirty` 不是这里维护的字段，是从 `savedText` 派生出来的（`app/save.ts` 的
+ * `isDirty`）。理由在那个文件头注里：派生写法让"保存期间用户又打了一个字"
+ * 不可能被误标成已保存。
  */
 
 import { renderDocument, type Heading, type RenderNode } from '@markdownbuddy/md-render';
@@ -25,13 +39,15 @@ import {
   pickDocument,
   pickSaveTarget,
   saveAsUtf8,
+  saveDocument as saveDocumentIpc,
   sessionForget,
   sessionLoad,
   sessionRemember,
   sessionSaveView,
   toError,
 } from '../ipc/index.ts';
-import type { DocumentSnapshot, SessionData } from '../ipc/types.ts';
+import type { DocumentSnapshot, SessionData, ViewUpdate } from '../ipc/types.ts';
+import { applySaveReport, isDirty } from './save.ts';
 import {
   applyPreferences,
   cachePreferences,
@@ -40,15 +56,31 @@ import {
   FONT_SCALE_STEP,
   type LayoutChoice,
   normalizePreferences,
+  normalizeViewMode,
   type Preferences,
   readCachedPreferences,
   type ThemeChoice,
+  type ViewMode,
 } from './preferences.ts';
 
 /** 一次解析的产物：正文节点 + 大纲。 */
 interface RenderedDocument {
   readonly nodes: readonly RenderNode[];
   readonly headings: readonly Heading[];
+}
+
+/**
+ * 把一份快照解析成渲染树。**这是"正文变成渲染树"的唯一口径。**
+ *
+ * 打开文档与编辑态重解析都走这里。各写一遍的症状是"某一处忘了把图片路径
+ * 换成 asset 地址"—— 那一路的图片会静默消失（WebView 加载不了本地文件）。
+ */
+function renderOf(snapshot: DocumentSnapshot): RenderedDocument {
+  const rendered = renderDocument(snapshot.text, {
+    resolveImage: (src) => assetUrl(src, snapshot.directory),
+  });
+
+  return { nodes: rendered.nodes, headings: rendered.headings };
 }
 
 /** 加载状态。 */
@@ -61,6 +93,32 @@ interface AppState {
   session: SessionData | null;
   error: MarkdownBuddyError | null;
   notice: string | null;
+
+  /**
+   * 上一次**成功写进磁盘**的正文；`null` = 还没有可比的基准。
+   *
+   * ⚠️ 它与 `document.text` 一起构成"有没有未保存的改动"（`isDirty`），
+   * 而**不是**"上一次看到的那份正文"。保存请求飞出去之后用户接着打字时，
+   * 这两个值会不一样 —— 那正是我们要的：磁盘上留下的是这一份，
+   * 而用户屏幕上的是另一份，于是状态栏照旧显示"未保存"。
+   */
+  savedText: string | null;
+  /** 保存请求正在飞。它只用于**防重入**与状态栏显示，不参与任何判断。 */
+  saving: boolean;
+  /**
+   * 进入编辑面板时要不要**把焦点交给编辑器**。
+   *
+   * ⚠️ 它区分的是两件看起来一样、但该有不同行为的事：
+   *
+   * | 怎么进来的 | 该不该抢焦点 | 为什么 |
+   * |---|---|---|
+   * | 用户点切换器 / 按 `Mod+E` | **该** | 他刚表达了"我要打字"。焦点留在按钮上，他敲字**什么都不会发生**（按空格还会再触发一次那个按钮） |
+   * | 启动时会话说"上次在编辑态" | **不该** | 那时用户还没表达任何意图，可能正要点"打开" |
+   *
+   * 只有 `setMode`（**用户主动切档的唯一入口**）会写它；`bootstrap` 走的是
+   * `commitPreferences`，碰不到它 —— 所以"启动即处于编辑态"天然是 `false`。
+   */
+  focusEditor: boolean;
 
   preferences: Preferences;
   outlineOpen: boolean;
@@ -86,10 +144,38 @@ interface AppState {
   setTheme: (theme: ThemeChoice) => void;
   cycleTheme: () => void;
   setLayout: (layout: LayoutChoice) => void;
+  /**
+   * 切三态（阅读 / 编辑 / 源码）。
+   *
+   * 它落在 `preferences.mode` 上而不是另开一个顶层字段：三态要**双存**
+   * （会话 + localStorage 镜像，工作约定 11），而 `preferences` 正是那个被双存的形状。
+   * 另开一份 = 第二处真源。
+   */
+  setMode: (mode: ViewMode) => void;
   adjustFontScale: (delta: number) => void;
   setFontScale: (scale: number) => void;
   resetFontScale: () => void;
   toggleOutline: () => void;
+
+  /**
+   * 编辑态的正文变了。**立刻**写进 `document.text`，重解析走去抖。
+   *
+   * 判据（"与当前正文相同就什么都不做"）在函数体里，不在调用方 ——
+   * `EditorPane` 的 `onChange` 是"文档真的变了"才回调，但那是它的保证；
+   * 这里再挡一次，是因为这个 action 是 store 的公共入口，
+   * 将来还会有别的生产者（T9c 的表格原地编辑）。
+   */
+  setDocumentText: (text: string) => void;
+  /**
+   * 把当前正文写回磁盘。**只在用户显式按下保存键时调用。**
+   *
+   * ⚠️ 这里**没有**自动保存，而且这不是"还没做"：`DocumentSnapshot` 上的
+   * `autoSaveAllowed` / `saveBlocked` 说的就是"能不能**不打断用户**地保存"，
+   * 而编辑态的每一次自动写盘都会走一遍乐观并发闸门 —— 一旦文件被别的程序
+   * 碰过，用户会在打字打到一半时收到一条"文件被改过了"的横幅。
+   * 显式保存把这件事变成一次**用户主动发起、且期待结果**的动作。
+   */
+  saveDocument: () => Promise<void>;
 
   setProgress: (ratio: number) => void;
   setActiveHeading: (id: string | null) => void;
@@ -113,6 +199,22 @@ interface AppState {
 export const VIEW_SAVE_DELAY_MS = 600;
 let viewSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
+/**
+ * 组装一次视图更新的载荷。
+ *
+ * ⚠️ 两条落盘路径（去抖的与立刻的）**共用**这一份 —— 各写一份必然分叉，
+ * 而分叉的症状是"某一条路径少带了一个字段"：某个设置只在**某几种**操作下才记得住。
+ */
+function viewUpdateOf(state: AppState): ViewUpdate {
+  return {
+    // 契约：跟随系统 = **没有值**（`null`），不是字符串 `'system'`。
+    theme: state.preferences.theme === 'system' ? null : state.preferences.theme,
+    fontScale: state.preferences.fontScale,
+    mode: state.preferences.mode,
+    scrollRatio: state.progress,
+  };
+}
+
 function scheduleViewSave(get: () => AppState): void {
   if (viewSaveTimer !== null) {
     clearTimeout(viewSaveTimer);
@@ -120,15 +222,32 @@ function scheduleViewSave(get: () => AppState): void {
 
   viewSaveTimer = setTimeout(() => {
     viewSaveTimer = null;
-    const { document, preferences, progress } = get();
+    const { document } = get();
 
     // 失败不提示：视图设置写不进去不值得打断阅读。
-    void sessionSaveView(document?.path ?? '', {
-      theme: preferences.theme === 'system' ? null : preferences.theme,
-      fontScale: preferences.fontScale,
-      scrollRatio: progress,
-    }).catch(() => undefined);
+    void sessionSaveView(document?.path ?? '', viewUpdateOf(get())).catch(() => undefined);
   }, VIEW_SAVE_DELAY_MS);
+}
+
+/**
+ * 立刻落盘，不等去抖。
+ *
+ * ⚠️ 只有**单次刻意动作**才走这条路，今天只有 `setMode`。
+ *
+ * 去抖存在的理由是"滚动时进度每秒会变几十次"（见 `VIEW_SAVE_DELAY_MS` 的注释）。
+ * 切三态不是那种事件：用户点一下、然后可能马上就关窗口。走 600ms 去抖意味着
+ * "切到编辑态、立刻退出"会**丢掉这一档** —— 下次启动又回到阅读态，
+ * 而用户只会觉得"这个按钮有时候不灵"。
+ */
+function saveViewNow(get: () => AppState): void {
+  if (viewSaveTimer !== null) {
+    // 待发的那次已经冗余了：它的载荷正是我们现在要发的这一份（同一个 `viewUpdateOf`）。
+    clearTimeout(viewSaveTimer);
+    viewSaveTimer = null;
+  }
+
+  const { document } = get();
+  void sessionSaveView(document?.path ?? '', viewUpdateOf(get())).catch(() => undefined);
 }
 
 /** 应用并缓存一组偏好。 */
@@ -141,6 +260,80 @@ function commitPreferences(
   set({ preferences });
 }
 
+// ── 编辑态重解析的去抖 ────────────────────────────────────────────────────
+
+/**
+ * 编辑态重解析的去抖窗口。
+ *
+ * 打字时正文每个字符都会变，而"正文节点 + 大纲"要重算一整篇。1MB / 2 万行的
+ * 文档解析一次是几百毫秒量级 —— 每个字符都算一遍，编辑器会明显卡顿。
+ *
+ * ⚠️ 这个定时器**不是为了省事**，它是一条功能通路：切回阅读态时正文面板
+ * 读的就是 `rendered`。没有它，用户在编辑态打的字在阅读态**根本不出现**
+ * （正文面板拿的是打开时解析的那一份）；有它但不去抖，就是打字卡顿。
+ *
+ * 导出理由与 `VIEW_SAVE_DELAY_MS` 相同：测试要能**只接管这两只**定时器。
+ */
+export const RENDER_DELAY_MS = 250;
+let renderTimer: ReturnType<typeof setTimeout> | null = null;
+
+function runRender(
+  get: () => AppState,
+  set: (partial: Partial<AppState>) => void,
+): void {
+  renderTimer = null;
+
+  // 文档可能在窗口还没到点时就没了（今天没有"关闭文档"这条路径，
+  // 但 `runRender` 也会被 `flushRender` 直接从 `setMode` 里叫起来）。
+  const { document } = get();
+  if (document === null) {
+    return;
+  }
+
+  set({ rendered: renderOf(document) });
+}
+
+function scheduleRender(
+  get: () => AppState,
+  set: (partial: Partial<AppState>) => void,
+): void {
+  if (renderTimer !== null) {
+    clearTimeout(renderTimer);
+  }
+
+  renderTimer = setTimeout(() => {
+    runRender(get, set);
+  }, RENDER_DELAY_MS);
+}
+
+/**
+ * 把还没到点的那次重解析**立刻**做完。
+ *
+ * 调用点只有一处：`setMode` 里"目标是阅读态"那一支。理由很具体 ——
+ * 去抖窗口是 250ms，而"打完字马上按 `Mod+E` 回阅读"完全落在窗口里。
+ * 不补这一次，正文面板会先挂上**上一版**的渲染树，250ms 后才换成新的：
+ * 用户看到自己刚打的字消失了一下又出现。
+ */
+function flushRender(
+  get: () => AppState,
+  set: (partial: Partial<AppState>) => void,
+): void {
+  if (renderTimer === null) {
+    return;
+  }
+
+  clearTimeout(renderTimer);
+  runRender(get, set);
+}
+
+/** 丢掉还没到点的那次重解析。换文档时用 —— 见 `openPath`。 */
+function cancelRender(): void {
+  if (renderTimer !== null) {
+    clearTimeout(renderTimer);
+    renderTimer = null;
+  }
+}
+
 export const useAppStore = create<AppState>()((set, get) => ({
   status: 'idle',
   document: null,
@@ -148,6 +341,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
   session: null,
   error: null,
   notice: null,
+
+  savedText: null,
+  saving: false,
+  focusEditor: false,
 
   // 首屏先用缓存里的偏好，异步读到会话之后再覆盖。
   //
@@ -172,6 +369,17 @@ export const useAppStore = create<AppState>()((set, get) => ({
         theme: session.view.theme ?? 'system',
         fontScale: session.view.fontScale ?? DEFAULT_PREFERENCES.fontScale,
         layout: get().preferences.layout,
+        // ⚠️ 三态：会话里没有这一项时（旧版本写下的会话、或读会话失败）
+        // 退回**首屏缓存**那一档，**不是** `DEFAULT_PREFERENCES.mode`。
+        //
+        // 这是 `layout` 那条坑的同一形状 —— 上面那行 `layout` 至今还是这个写法，
+        // 因为会话里根本没有 `layout`，缓存是唯一来源。`mode` 现在两会话里也有了，
+        // 但"旧会话"这一档仍然存在（用户升级上来的第一启动就是它），
+        // 而拿默认值去顶会把他缓存的编辑态**重置**成阅读态 —— 一次、静默、不可逆。
+        //
+        // `normalizeViewMode` 认不出来时交回 `null`（不是默认档），正是为了这里能区分
+        // "会话说阅读"与"会话没说"。
+        mode: normalizeViewMode(session.view.mode) ?? get().preferences.mode,
       });
 
       // 会话是权威，覆盖缓存。
@@ -201,14 +409,17 @@ export const useAppStore = create<AppState>()((set, get) => ({
   async openPath(path) {
     set({ status: 'loading', error: null, notice: null });
 
+    // ⚠️ 上一份文档可能还有一次没到点的重解析。`runRender` 读的是
+    // `get().document` —— 也就是**新的这一份** —— 不取消就是白白全量解析一遍
+    // （大文档上是几百毫秒的卡顿，而且发生在一个和用户操作无关的时刻）。
+    cancelRender();
+
     try {
       const snapshot = await openDocument(path);
 
       // 解析一次，正文与大纲共用 —— 两处分别解析会得到两份锚点编号。
       // 图片路径在这里就转成 asset 协议地址，渲染树里存的已经是可加载的 URL。
-      const rendered = renderDocument(snapshot.text, {
-        resolveImage: (src) => assetUrl(src, snapshot.directory),
-      });
+      const rendered = renderOf(snapshot);
 
       const session = await sessionRemember(path);
       const lastPath = session.view.lastPath;
@@ -217,7 +428,13 @@ export const useAppStore = create<AppState>()((set, get) => ({
       set({
         status: 'ready',
         document: snapshot,
-        rendered: { nodes: rendered.nodes, headings: rendered.headings },
+        rendered,
+        // 刚打开的正文就是"磁盘上的那一份" —— 它是脏判断的基准。
+        savedText: snapshot.text,
+        // 上一份文档的保存可能还在飞。它回来时会按**路径**认出自己不属于
+        // 新文档，然后安静退出（见 `saveDocument`）；这里把标志放掉，
+        // 免得新文档的状态栏一直写着"保存中…"。
+        saving: false,
         session,
         progress: 0,
         activeHeading: rendered.headings[0]?.id ?? null,
@@ -284,6 +501,120 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   setLayout(layout) {
     commitPreferences(set, { ...get().preferences, layout });
+  },
+
+  setMode(mode) {
+    // ⚠️ 切**回阅读态**之前，把还没到点的那次重解析补上。
+    //
+    // 去抖窗口是 250ms，而"打完字马上按 Mod+E 回阅读"完全落在窗口里。
+    // 不补这一次，正文面板会先挂上上一版的渲染树、250ms 后才换成新的 ——
+    // 用户看到自己刚打的字消失了一下又出现。见 `flushRender` 的注释。
+    if (mode === 'read') {
+      flushRender(get, set);
+    }
+
+    // 用户主动切档 ⇒ 进入编辑面板时把焦点交给编辑器。理由见 `focusEditor`
+    // 的注释（不写这一句的症状是"点进编辑态、敲字什么都没发生"）。
+    //
+    // 阅读态写 `false`：那时没有编辑器，留一个 `true` 只会让**下一次**因为
+    // 别的原因挂载编辑面板时莫名其妙地抢一次焦点。
+    set({ focusEditor: mode !== 'read' });
+
+    if (get().preferences.mode === mode) {
+      // 已经在那一档了。**照样**要落一次盘 —— 这一档可能刚从缓存读出来、
+      // 而会话里还没有它（首次升级后的第一次点击正是这个情形）。
+      saveViewNow(get);
+      return;
+    }
+
+    commitPreferences(set, { ...get().preferences, mode });
+    // 立刻落盘，不走 600ms 去抖：见 `saveViewNow` 的注释。
+    saveViewNow(get);
+  },
+
+  setDocumentText(text) {
+    const document = get().document;
+
+    // 没有文档时不该发生（`EditorPane` 只在有文档时挂载），但这是 store 的
+    // 公共入口：静默丢掉，好过造一份没有路径、没有编码信息的假文档。
+    //
+    // "与当前正文相同"这一支同样要挡住。`EditorPane` 的 `onChange` 是
+    // "文档真的变了"才回调，但那是它的保证；而这里多挡一次几乎没有成本，
+    // 挡掉的却是一整棵树的空转重渲染（正文、大纲、状态栏都订阅了 store）。
+    if (document === null || text === document.text) {
+      return;
+    }
+
+    // ⚠️ **只换 `text`**。`byteLen` / `modifiedMs` 一个字都不能动 ——
+    // 它们是下一次保存的乐观并发令牌，说的是"打开（或上次保存）时磁盘上的
+    // 那一份长什么样"。跟着正文一起变的话，保存闸门就永远比不过，
+    // 而用户看到的是一句"文件被别的程序改过了"。
+    set({ document: { ...document, text } });
+    scheduleRender(get, set);
+  },
+
+  async saveDocument() {
+    const before = get();
+    const document = before.document;
+
+    // 三件事各挡一种：没有文档、已经有一次在飞、没有改动。
+    //
+    // ⚠️ "没有改动就不写盘"是**判据**，不是优化。理由：写盘会走乐观并发闸门，
+    // 而"没改过还按保存"本来就没有可写的东西；此时若磁盘上的文件被别的程序
+    // 碰过，用户会为一次**什么都没改的保存**收到一条"文件被改过了"。
+    // 状态栏上的"已保存"就是他需要的反馈。
+    //
+    // ⚠️ 重入守卫挡的是**按住保存键**：keydown 会以每秒几十次的频率重复，
+    // 而两次并发的保存会带**同一个**期望字节数出去 —— 第一次成功之后，
+    // 第二次必然撞上 `file_changed_on_disk`。用户按住一个键，换来一条
+    // "文件被别的程序改过了"的红色横幅。
+    if (document === null || before.saving || !isDirty(document, before.savedText)) {
+      return;
+    }
+
+    // ⚠️ 记下**这一次要写出去的那一份**。它不是"当前正文" —— 保存期间用户
+    // 还可以接着打字，而磁盘上留下的是这一份。`savedText` 收的就是它。
+    const sent = document.text;
+    const path = document.path;
+
+    set({ saving: true });
+
+    try {
+      const report = await saveDocumentIpc(path, {
+        text: sent,
+        // 期望值来自打开时（或上次保存后）记下的字节层事实，不是正文长度。
+        expectedByteLen: document.byteLen,
+        expectedModifiedMs: document.modifiedMs,
+        // `allowNonUtf8` / `allowLossy` 刻意不传：两者的默认都是"不放行"，
+        // 而放行必须由用户在编码对话框里明确选择（那条通路今天还没有）。
+        // 传了等于替用户做决定 —— 而代价是永久丢掉原始字节。
+      });
+
+      const after = get();
+
+      // ⚠️ 保存期间用户可能换了一份文档。那时这份报告说的是**别人**的字节数
+      // 与修改时间 —— 套到新文档上，新文档的第一次保存就会被闸门拦下，
+      // 而且拦得毫无道理。所以这里按**路径**认人。
+      if (after.document === null || after.document.path !== path) {
+        set({ saving: false });
+        return;
+      }
+
+      set({
+        saving: false,
+        savedText: sent,
+        document: applySaveReport(after.document, report, sent),
+      });
+    } catch (reason) {
+      // 失败时**不动** `savedText`：正文照旧是脏的，状态栏照旧写着"未保存"。
+      // 把失败也当成"存过了"是这里最坏的一种写法 —— 用户会关掉窗口。
+      //
+      // ⚠️ 这里不区分"需要用户确认"（`non_utf8` / `lossy_decode`）与真故障：
+      // 两类都不该被静默吞掉，而按码查文案是 `Banners` 的活
+      //（`app/save.ts` 的 `saveFailureMessage`）。今天那条通路还差一个
+      // "确认编码后重试"的对话框 —— 见 `docs/04` §2.3。
+      set({ saving: false, error: toError(reason) });
+    }
   },
 
   adjustFontScale(delta) {

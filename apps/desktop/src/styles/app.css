@@ -1450,6 +1450,45 @@ body {
   font-weight: var(--mb-weight-medium);
 }
 
+/* 工具栏上的三态切换器（`shell/ModeSwitch.tsx`）。
+   复用 `.app-segmented` 那套，只覆盖两处 —— 分段控件在设置面板里是"撑满一行"，
+   在工具栏上要按内容定宽；而且三档的宽度必须**一样**，否则切换时整组会左右抖。 */
+.app-mode-switch {
+  flex: 0 0 auto;
+  gap: var(--mb-space-1);
+}
+
+.app-mode-switch .app-segmented-item {
+  flex: 0 0 auto;
+  /* 三个中文标签同宽同高，宽度按最长那个（"源码"）定死。 */
+  min-width: 3.4rem;
+  padding-inline: var(--mb-space-2);
+}
+
+/* ── 编辑态：藏掉大纲侧栏 ─────────────────────────────────────────────
+   编辑态的正文由 CodeMirror 渲染，里面**没有**标题的 `id` 锚点。大纲里那一项
+   点下去会走 `reading/scroll.ts` 的两条路：① `getElementById` 查不到；
+   ② 交给定位器 —— 而定位器是 `DocumentBody` 在挂载时注册的，编辑态下它是
+   `null`。于是**点了什么都不发生，也没有任何报错**。
+
+   所以这里整块藏掉。用 CSS 而不是不渲染组件，是为了保住 `outlineOpen` 这个
+   偏好本身：切回阅读态时用户原来的选择还在（组件要是被卸载，React 那边还得
+   再记一份状态，那才是第二处真源）。
+
+   ⚠️ 窄窗口那条 `@media` 规则（下面）也是同一个手法 —— 侧栏的"什么时候该在"
+   是**布局层**的事，不是组件层的事。
+
+   ⚠️ 两条规则**分开写**，没有用逗号合成一条：`styles/app.test.ts` 按
+   `选择器 {` 定位规则体，合成一条的话那个查找会落空 —— 而落空的后果是
+   "前置自检"炸掉（好），或者有人把自检放宽之后变成假绿（坏）。 */
+.app[data-mode='edit'] .app-outline {
+  display: none;
+}
+
+.app[data-mode='source'] .app-outline {
+  display: none;
+}
+
 .app-settings-row {
   display: flex;
   align-items: center;
@@ -1687,6 +1726,55 @@ body {
  *    而它不报错，只是选区的边缘与文字差一两个像素。要视觉提示就用 `background`
  *    与文字属性（颜色 / 字号 / 字重 / 字体族），它们不参与那个基准。
  */
+
+/* 编辑面板的容器。CM 自己的根元素就是 `.cm-editor`（`EditorView.dom`，公开契约），
+   由 `editor/EditorPane.tsx` 挂在下面这个 div 里。
+
+   ⚠️ 两件必须做的事，都不会报错：
+
+   1. **`.cm-editor` 要填满容器。** 不填的话滚动条长在外层，而 CM 按一个错误的
+      高度算视口 —— `.cm-scroller` 的 `clientHeight` 是"该渲染哪几行"的依据，
+      症状是**滚到一半内容不再出现**，看起来像渲染器坏了。
+   2. **`min-height: 0`。** flex 子项的默认 `min-height: auto` 会让它拒绝收缩到
+      内容高度以下，于是容器永远比可视区高，滚动条跑到外层去。 */
+
+.app-editor {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--mb-color-bg);
+}
+
+.app-editor > .cm-editor {
+  flex: 1;
+  min-height: 0;
+}
+
+/* 正文的字体 / 字号 / 行高与阅读态**同一套令牌**。分叉的话，切一次档整篇会重排
+   —— "编辑态看起来是另一个应用"。倍数走 `--app-doc-scale`，与阅读态同一个变量
+   （`preferences.ts` 把它写在 `<html>` 的内联样式上）。 */
+.app-editor > .cm-editor > .cm-scroller {
+  padding: var(--mb-space-12) var(--mb-space-8);
+  font-family: var(--app-font-body);
+  font-size: calc(var(--mb-text-prose) * var(--app-doc-scale));
+  line-height: var(--app-leading);
+}
+
+/* 光标与选区：CM 默认那套是给浅色底调过的，暗色主题下几乎看不见。
+   `--mb-color-selection` 是令牌层唯一那个"选中"角色，两处共用它。 */
+.app-editor > .cm-editor .cm-cursor {
+  border-left-color: var(--mb-color-fg);
+}
+
+.app-editor > .cm-editor .cm-selectionBackground,
+.app-editor > .cm-editor .cm-content ::selection {
+  background: var(--mb-color-selection);
+}
+
+/* ⚠️ 这里**没有** `.app-editor .cm-editor .cm-md-*` 那几组规则 —— 装饰类的样式
+   统一挂在下面的 `.cm-editor .cm-md-*` 段里（作用域是 `.cm-editor`，与编辑器
+   被挂在哪儿无关）。在这里再写一遍就是同一件事的两个答案。 */
 
 /* 标题：六档字号，与阅读态的 h1…h6 同一套令牌 —— 编辑态与阅读态的字号分叉
    会让"切到编辑态"看起来像换了份文档。档位来自 `data-md-level`（挂在行元素上）。 */

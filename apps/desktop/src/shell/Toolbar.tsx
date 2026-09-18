@@ -1,16 +1,30 @@
 /**
  * 顶部工具栏。
  *
- * 刻意保持很窄：一个阅读器的主要视觉应当是正文。这里只放四组东西 ——
- * 打开、大纲开关、字号、设置。
+ * 刻意保持很窄：一个阅读器的主要视觉应当是正文。这里只放五组东西 ——
+ * 打开、大纲开关、**三态切换**、字号、设置。
  *
  * 字号控件在空窗口下依然可用：用户在还没打开文件时就调字号是有意义的，
  * 而且这个偏好会被记下来（`session_save_view` 的 `path` 传空串走的就是这条路）。
+ * 三态切换同理，理由写在 `ModeSwitch.tsx` 的头注里。
+ *
+ * ## ⚠️ 编辑态下大纲开关是**灰的**，而这不是偷懒
+ *
+ * 编辑态的正文由 CodeMirror 渲染，里面**没有**标题的 `id` 锚点。大纲里那一项
+ * 点下去会走 `reading/scroll.ts` 的两条路：① `getElementById` 查不到；
+ * ② 交给定位器 —— 而定位器是 `DocumentBody` 在挂载时注册的，编辑态下它是
+ * `null`。于是**点了什么都不发生，也没有任何报错**。
+ *
+ * 所以 `App.tsx` 在编辑态用 `data-mode` 把侧栏整个藏起来（CSS，见 `app.css`），
+ * 而这个开关跟着一起禁用 —— 留着一个"按下去没反应"的按钮比没有按钮更糟。
+ * 偏好本身（`outlineOpen`）不动，切回阅读态时用户原来的选择还在。
  */
 
 import { useAppStore } from '../app/store.ts';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN } from '../app/preferences.ts';
+import { isEditorMode } from '../editor/modes.ts';
 import { IconMinus, IconOpen, IconOutline, IconPlus, IconSliders } from './icons.tsx';
+import { ModeSwitch } from './ModeSwitch.tsx';
 
 interface ToolbarProps {
   readonly settingsOpen: boolean;
@@ -24,6 +38,9 @@ export function Toolbar({ settingsOpen, onToggleSettings }: ToolbarProps) {
   const fontScale = useAppStore((state) => state.preferences.fontScale);
   const adjustFontScale = useAppStore((state) => state.adjustFontScale);
   const resetFontScale = useAppStore((state) => state.resetFontScale);
+  const mode = useAppStore((state) => state.preferences.mode);
+
+  const outlineAvailable = !isEditorMode(mode);
 
   return (
     <header className="app-toolbar">
@@ -41,13 +58,22 @@ export function Toolbar({ settingsOpen, onToggleSettings }: ToolbarProps) {
           type="button"
           className="app-button app-button--icon"
           onClick={toggleOutline}
+          disabled={!outlineAvailable}
           aria-pressed={outlineOpen}
           aria-label={outlineOpen ? '隐藏大纲' : '显示大纲'}
-          title={outlineOpen ? '隐藏大纲' : '显示大纲'}
+          title={
+            outlineAvailable
+              ? outlineOpen
+                ? '隐藏大纲'
+                : '显示大纲'
+              : '编辑态下大纲不可用：正文里没有标题锚点，点它不会有任何反应'
+          }
         >
           <IconOutline />
         </button>
       </div>
+
+      <ModeSwitch />
 
       <div className="app-toolbar-spacer" />
 

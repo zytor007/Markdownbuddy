@@ -25,17 +25,36 @@
  * 徽标本身就是一个按钮：点它 = `revive()`（复位熔断、把池补满）。
  * 这比"只显示不给动作"好，因为能看到这个徽标的人恰好就是想修它的人。
  * 它也是 `revive` 在生产上的**唯一**调用者 —— 没有它，那个方法就只有测试在走。
+ *
+ * ## 保存状态（T9b）
+ *
+ * 编辑态**没有自动保存**，落盘只有一条路：按保存键。于是"现在有没有没写进去的
+ * 改动"必须一直在屏幕上 —— 否则用户唯一的判据就是"我记得刚才按过没有"。
+ *
+ * ⚠️ 徽标显示什么**不是**从 `dirty` 一个布尔量推出来的，而是
+ * `savedText`（上一次真的写进磁盘的那一份）与 `document.text` 的比较结果
+ * （`app/save.ts` 的 `isDirty`）。这一条差别在"保存请求还在飞、用户又打了一个字"
+ * 时看得见：那一刻磁盘上是旧的一份，屏幕上是新的一份，徽标照旧写着"未保存"。
+ * 用布尔量维护的话，保存成功那一下会把它清掉 —— 而那最后一个字从来没进过磁盘。
+ *
+ * 阅读态只在**有未保存内容**时才显示这个徽标：这个产品首先是一个阅读器，
+ * 而"已保存"在阅读时不是信息，是一行噪音。
  */
 
 import { useSyncExternalStore } from 'react';
 
 import { useAppStore } from '../app/store.ts';
 import { formatBytes, formatPercent } from '../app/format.ts';
+import { isDirty } from '../app/save.ts';
+import { isEditorMode } from '../editor/modes.ts';
 import { HIGHLIGHT } from '../reading/highlight.ts';
 
 export function StatusBar() {
   const document = useAppStore((state) => state.document);
   const progress = useAppStore((state) => state.progress);
+  const mode = useAppStore((state) => state.preferences.mode);
+  const savedText = useAppStore((state) => state.savedText);
+  const saving = useAppStore((state) => state.saving);
   // ⚠️ `getSnapshot` 必须是**引用稳定**的：`HIGHLIGHT.status()` 返回的是缓存过的
   // 快照对象，没变化时两次调用给同一个引用 —— 否则 React 会认为它一直在变，
   // 于是**无限重渲染**（而这是不会报错的那种挂法，只是风扇会响）。
@@ -50,12 +69,29 @@ export function StatusBar() {
   }
 
   const legacy = document.encoding.kind === 'legacy';
+  const dirty = isDirty(document, savedText);
 
   return (
     <footer className="app-statusbar">
       <span className="app-status-item app-status-path" title={document.path}>
         {document.fileName}
       </span>
+
+      {isEditorMode(mode) || dirty || saving ? (
+        <span
+          className="app-status-item"
+          data-tone={dirty ? 'warning' : undefined}
+          title={
+            saving
+              ? '正在把正文写回磁盘。'
+              : dirty
+                ? '正文有改动还没写进磁盘。按保存快捷键写回（没有自动保存）。'
+                : '磁盘上的内容与这里看到的一致。'
+          }
+        >
+          {saving ? '保存中…' : dirty ? '未保存' : '已保存'}
+        </span>
+      ) : null}
 
       <span className="app-status-spacer" />
 

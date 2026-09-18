@@ -26,17 +26,40 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 /** 文档版式。M0 只落两档骨架，M4 补齐四种（§5.3）。 */
 export type LayoutChoice = 'technical' | 'paper';
 
+/**
+ * 编辑态三档（`docs/02` §9 M3）：阅读 / 编辑 / 源码。
+ *
+ * ## 为什么它是**全局**一档，而不是"每份文档记住自己那一档"
+ *
+ * 按文档记更贴近 Obsidian 的手感，代价是要多一张 `path → mode` 的表，
+ * 还要处理"文档被删/改名之后那条记录怎么办"。而**全局**这一档是**向前兼容**的：
+ * 将来真想加"按文档覆盖"时是增量的 —— 没有记录就退回全局值，持久化格式不用动。
+ * 反过来（先按文档记、再想退回全局）要写迁移。
+ *
+ * ## 为什么它必须在 localStorage 镜像里（`readCachedPreferences`）
+ *
+ * 理由比主题更硬。主题进缓存是为了**不闪一下白**；三态进缓存是为了**别白挂一次正文**：
+ * `bootstrap` 是异步的（要过 IPC 读会话），在那之前 store 用的是缓存里的值。
+ * 缓存里要是没有这一档，第一次渲染永远按"阅读"来 —— 于是"上次在用编辑态"的用户
+ * 每次启动都会先**解析并挂载一整份文档**（`renderDocument` + `DocumentBody`），
+ * 一帧之后才切成编辑器。那不是闪一下，那是白干一次全文档解析。
+ */
+export type ViewMode = 'read' | 'edit' | 'source';
+
 /** 一组阅读偏好。 */
 export interface Preferences {
   readonly theme: ThemeChoice;
   readonly fontScale: number;
   readonly layout: LayoutChoice;
+  readonly mode: ViewMode;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
   theme: 'system',
   fontScale: 1,
   layout: 'technical',
+  // 默认阅读态 —— 这个产品首先是一个阅读器。
+  mode: 'read',
 };
 
 /** 主题档位，用于在工具栏里循环切换。 */
@@ -55,12 +78,38 @@ export const LAYOUT_LABELS: Readonly<Record<LayoutChoice, string>> = {
   paper: '信纸',
 };
 
+/** 三态，用于工具栏上的三档切换。顺序即界面上的顺序（由浅到深）。 */
+export const VIEW_MODE_CHOICES: readonly ViewMode[] = ['read', 'edit', 'source'];
+
+export const VIEW_MODE_LABELS: Readonly<Record<ViewMode, string>> = {
+  read: '阅读',
+  edit: '编辑',
+  source: '源码',
+};
+
 /** 字号缩放的上下限与步长。 */
 export const FONT_SCALE_MIN = 0.875;
 export const FONT_SCALE_MAX = 1.5;
 export const FONT_SCALE_STEP = 0.0625;
 
 const STORAGE_KEY = 'markdownbuddy.preferences';
+
+/**
+ * 把一个来路不明的值收窄成三态之一；认不出来交回 `null`。
+ *
+ * ⚠️ 交回 `null` 而**不是**默认档，是这一对函数的全部要点：调用方要能区分
+ * "会话里写着 `source`"与"会话里没有这一项 / 写着一段垃圾"。
+ *
+ * * `normalizePreferences` 拿到 `null` → 用 `DEFAULT_PREFERENCES.mode`；
+ * * `bootstrap` 拿到 `null` → 用**首屏缓存**里那一档（见 `store.ts` 的注释）。
+ *
+ * 要是这里直接返回默认档，bootstrap 就没法区分"会话说阅读"与"会话没说"，
+ * 于是旧会话（T9b 之前写下的、没有 `mode` 这一项）会把用户缓存的编辑态**重置**成阅读态
+ * —— 正是 `layout` 那条坑的同一形状。
+ */
+export function normalizeViewMode(input: unknown): ViewMode | null {
+  return VIEW_MODE_CHOICES.find((choice) => choice === input) ?? null;
+}
 
 /** 把任意输入夹成一个合法的偏好对象。坏数据一律退回默认值。 */
 export function normalizePreferences(input: unknown): Preferences {
@@ -72,12 +121,13 @@ export function normalizePreferences(input: unknown): Preferences {
 
   const theme = THEME_CHOICES.find((choice) => choice === raw.theme) ?? DEFAULT_PREFERENCES.theme;
   const layout = LAYOUT_CHOICES.find((choice) => choice === raw.layout) ?? DEFAULT_PREFERENCES.layout;
+  const mode = normalizeViewMode(raw.mode) ?? DEFAULT_PREFERENCES.mode;
 
   const scale = typeof raw.fontScale === 'number' && Number.isFinite(raw.fontScale)
     ? clampFontScale(raw.fontScale)
     : DEFAULT_PREFERENCES.fontScale;
 
-  return { theme, fontScale: scale, layout };
+  return { theme, fontScale: scale, layout, mode };
 }
 
 /** 夹到允许区间。 */
@@ -119,6 +169,12 @@ export function cachePreferences(preferences: Preferences): void {
  * * `data-mb-layout` —— 版式覆盖的挂载点（§5.3：版式 = 一组令牌覆盖，不是四套 CSS）
  * * `--app-doc-scale` —— 正文字号倍数。只作用于文档区域，不动界面外壳：
  *   用户放大正文是为了读得舒服，不该连带把工具栏也放大。
+ *
+ * ⚠️ **三态（`mode`）刻意不在这里落 DOM 属性**，这不是漏了：主题与版式必须是
+ * `<html>` 上的属性，因为它们是 **CSS 变量**、要在 React 挂载**之前**就生效
+ * （否则闪一下白 / 闪一下窄版式）。而三态只决定"挂哪个组件"，外壳整个是 React
+ * 渲染出来的 —— React 挂载前本来就没有东西可看。把它同时贴到 `<html>` 上只会
+ * 造出第二份真源（`App.tsx` 上的 `data-mode` 才是那份），两份迟早不一致。
  */
 export function applyPreferences(preferences: Preferences): void {
   const root = document.documentElement;

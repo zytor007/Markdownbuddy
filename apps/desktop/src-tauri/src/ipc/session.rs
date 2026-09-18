@@ -35,6 +35,12 @@ pub struct ViewUpdate {
     /// 字号缩放倍数。
     #[serde(default)]
     pub font_scale: Option<f32>,
+    /// 编辑态三档：`read` / `edit` / `source`。
+    ///
+    /// 与 `theme` 不同，这里**没有**"清空"这一档：三态每一档都是有值的
+    /// （不像主题的"跟随系统"要靠"没有值"来表达），所以普通 `Option` 就够。
+    #[serde(default)]
+    pub mode: Option<String>,
     /// 滚动位置，0–1。
     #[serde(default)]
     pub scroll_ratio: Option<f64>,
@@ -131,7 +137,7 @@ pub fn session_save_view(
 ///   此时**绝不能**把 `last_path` 写成 `Some("")` —— 下次启动会去打开一个空路径。
 ///   也**不能**因为没文档就顺手不记字号，那正是这条分支存在的理由。
 /// * `scroll_ratio` 描述的是"在**某一份**文档里看到哪儿"，只在有文档时才有意义。
-/// * `theme` / `font_scale` 与文档无关，有没有文档都要落下去。
+/// * `theme` / `font_scale` / `mode` 与文档无关，有没有文档都要落下去。
 ///
 /// 抽出来之后这三条都能被单测与突变验证守住；命令自己只剩
 /// "读文件 → 合并 → 写文件"三步。
@@ -143,6 +149,15 @@ fn apply_view_update(data: &mut SessionData, path: &str, update: &ViewUpdate) {
     }
     if let Some(scale) = update.font_scale {
         data.view.font_scale = Some(scale);
+    }
+    if let Some(mode) = &update.mode {
+        // ⚠️ 三态是**全局**的（不按文档记），所以它必须写在下面那个早返回**之前** ——
+        // 写在后面的话，"在空窗口里切到源码态再关掉应用"这一档就丢了，
+        // 而症状是"下次启动又回到阅读态"，没有任何报错。
+        //
+        // 形状与 `font_scale` 同一档（`Option<String>` 而不是 `Option<Option<String>>`）：
+        // 三态每一档都是有值的，没有"清空"这一档需要表达，所以 `None` 就是"这次不动"。
+        data.view.mode = Some(mode.clone());
     }
 
     // 空路径 = 没有打开的文档。只更新与文档无关的设置，到此为止。
@@ -197,10 +212,12 @@ mod tests {
         // 没传 = 不动。若这里退化成 `Some(默认值)`，"只改主题"会把用户的
         // 字号和滚动位置一起重置。
         assert_eq!(only_theme.font_scale, None);
+        assert_eq!(only_theme.mode, None);
         assert_eq!(only_theme.scroll_ratio, None);
 
         let only_scale = parse(r#"{"fontScale":1.4}"#);
         assert_eq!(only_scale.theme, None);
+        assert_eq!(only_scale.mode, None);
         assert_eq!(only_scale.font_scale, Some(1.4));
     }
 
@@ -229,6 +246,10 @@ mod tests {
     // 唯一的症状是"下次启动又回到默认了"。
 
     /// 一份"上次的"会话，用来分辨"这一项动了"和"这一项没动"。
+    ///
+    /// ⚠️ 每一项都要给一个**与默认值不同**的值（`theme` 是 dark 不是 light、
+    /// `mode` 是 edit 不是 read、`fontScale` 是 1.25 不是 1.0）——
+    /// 否则"没动"与"被重置成默认值"在断言里长得一模一样。
     fn previous() -> SessionData {
         serde_json::from_str(
             r#"{
@@ -236,6 +257,7 @@ mod tests {
                 "view": {
                     "theme": "dark",
                     "fontScale": 1.25,
+                    "mode": "edit",
                     "lastPath": "/prev.md",
                     "scrollRatio": 0.5
                 }
@@ -272,6 +294,24 @@ mod tests {
     }
 
     #[test]
+    fn without_a_document_the_mode_is_still_remembered() {
+        // 三态是**全局**的（不按文档记），所以它与 `theme` / `fontScale` 同一档：
+        // 在空窗口里切到源码态、关掉、再打开，必须还在源码态。
+        //
+        // ⚠️ 这一条是**唯一**能发现"mode 被写在了早返回之后"的判据 ——
+        // 那种写法的症状是"没有打开文档时切态不生效"，而**有**文档时一切正常，
+        // 所以真机上很难注意到。
+        let data = merge("", r#"{"mode":"source"}"#);
+
+        assert_eq!(data.view.mode, Some("source".to_owned()));
+        assert_eq!(
+            data.view.last_path,
+            Some("/prev.md".to_owned()),
+            "空路径不该动 last_path"
+        );
+    }
+
+    #[test]
     fn without_a_document_a_scroll_ratio_is_ignored() {
         // 没有文档时前端仍然会报一个进度（空窗口短于一屏时它报 1）。那个数字
         // 不属于任何文件，收下来只会污染"上次看到哪儿"。
@@ -296,6 +336,11 @@ mod tests {
 
         assert_eq!(data.view.theme, Some("light".to_owned()));
         assert_eq!(data.view.font_scale, Some(1.25), "字号不该被顺手重置");
+        assert_eq!(
+            data.view.mode,
+            Some("edit".to_owned()),
+            "三态不该被顺手重置"
+        );
         assert_eq!(data.view.scroll_ratio, Some(0.5), "滚动位置不该被顺手重置");
         assert_eq!(data.view.last_path, Some("/a.md".to_owned()));
     }
@@ -340,6 +385,7 @@ mod tests {
                 &ViewUpdate {
                     theme: None,
                     font_scale: None,
+                    mode: None,
                     scroll_ratio: Some(ratio),
                 },
             );
@@ -371,6 +417,11 @@ mod tests {
 
         assert_eq!(data.view.theme, Some("light".to_owned()));
         assert_eq!(data.view.font_scale, Some(1.5));
+        assert_eq!(
+            data.view.mode,
+            Some("edit".to_owned()),
+            "三态不该被顺手重置"
+        );
         assert_eq!(data.view.last_path, Some("/prev.md".to_owned()));
         assert_eq!(data.view.scroll_ratio, Some(0.5));
     }

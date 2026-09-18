@@ -37,8 +37,11 @@ import {
   FONT_SCALE_MIN,
   LAYOUT_CHOICES,
   normalizePreferences,
+  normalizeViewMode,
   readCachedPreferences,
   THEME_CHOICES,
+  VIEW_MODE_CHOICES,
+  VIEW_MODE_LABELS,
 } from './preferences.ts';
 
 // ---------------------------------------------------------------------------
@@ -90,10 +93,10 @@ test('跟随系统时 data-mb-theme 必须被删掉，绝不是写成 "system"',
   const root = installDocument();
 
   // 先切到暗色，让属性存在 —— 这样"删掉"和"本来就没有"才能区分开。
-  applyPreferences({ theme: 'dark', fontScale: 1, layout: 'technical' });
+  applyPreferences({ ...DEFAULT_PREFERENCES, theme: 'dark' });
   assert.equal(root.attrs.get('data-mb-theme'), 'dark');
 
-  applyPreferences({ theme: 'system', fontScale: 1, layout: 'technical' });
+  applyPreferences({ ...DEFAULT_PREFERENCES, theme: 'system' });
 
   assert.equal(
     root.attrs.has('data-mb-theme'),
@@ -111,7 +114,7 @@ test('显式主题落成属性值，且只有 light / dark 两种取值', () => 
   const root = installDocument();
 
   for (const theme of ['light', 'dark'] as const) {
-    applyPreferences({ theme, fontScale: 1, layout: 'technical' });
+    applyPreferences({ ...DEFAULT_PREFERENCES, theme });
     assert.equal(root.attrs.get('data-mb-theme'), theme);
   }
 
@@ -124,7 +127,7 @@ test('显式主题落成属性值，且只有 light / dark 两种取值', () => 
 test('版式与字号各自落到自己的挂载点，且不互相串台', () => {
   const root = installDocument();
 
-  applyPreferences({ theme: 'light', fontScale: 1.25, layout: 'paper' });
+  applyPreferences({ theme: 'light', fontScale: 1.25, layout: 'paper', mode: 'source' });
 
   assert.equal(root.attrs.get('data-mb-layout'), 'paper');
   assert.equal(
@@ -136,6 +139,21 @@ test('版式与字号各自落到自己的挂载点，且不互相串台', () =>
   // 字号只作用于文档区域，不该变成行内样式或者别的属性。
   assert.equal(root.attrs.has('--app-doc-scale'), false);
   assert.deepEqual([...LAYOUT_CHOICES].sort(), ['paper', 'technical']);
+});
+
+test('⚠️ 三态**不**落到 DOM 上 —— 它只决定挂哪个组件，没有第二份真源', () => {
+  const root = installDocument();
+
+  // 传进去的是 `source`，但属性一个都不该多出来。
+  //
+  // 这不是"漏了"：主题与版式必须是 `<html>` 上的属性，因为它们是 CSS 变量、
+  // 要在 React 挂载**之前**生效（否则闪一下白 / 闪一下窄版式）。而三态只决定
+  // "挂阅读正文还是编辑器"，外壳整个是 React 渲染出来的 —— 挂载前本来就没东西可看。
+  // 同时贴到 `<html>` 上只会造出第二份真源（`App.tsx` 的 `data-mode` 才是那份）。
+  applyPreferences({ ...DEFAULT_PREFERENCES, mode: 'source' });
+
+  assert.equal(root.attrs.has('data-mb-mode'), false, '三态不该贴到 <html> 上');
+  assert.deepEqual([...root.attrs.keys()].sort(), ['data-mb-layout'], '多出来的属性是谁写的？');
 });
 
 // ---------------------------------------------------------------------------
@@ -152,8 +170,8 @@ test('任何来路不明的输入都被夹回默认值', () => {
     42,
     [],
     true,
-    { theme: 'neon', fontScale: 'big', layout: 'triple' },
-    { theme: {}, fontScale: null, layout: [] },
+    { theme: 'neon', fontScale: 'big', layout: 'triple', mode: 'wysiwyg' },
+    { theme: {}, fontScale: null, layout: [], mode: 42 },
     { fontScale: Number.NaN },
     { fontScale: Number.POSITIVE_INFINITY },
     { fontScale: Number.NEGATIVE_INFINITY },
@@ -192,9 +210,54 @@ test('合法的单字段被接受，越界的字号被夹住而不是被丢弃',
 test('normalizePreferences 是幂等的', () => {
   // 幂等是"会话与缓存来回覆盖"能收敛的前提：启动时缓存先套一次、会话再盖一次，
   // 若 normalize 不幂等，两次启动可能得到不同的值。
-  const once = normalizePreferences({ theme: 'dark', fontScale: 1.375, layout: 'paper' });
+  const once = normalizePreferences({ theme: 'dark', fontScale: 1.375, layout: 'paper', mode: 'source' });
   assert.deepEqual(normalizePreferences(once), once);
   assert.deepEqual(normalizePreferences(normalizePreferences(once)), once);
+});
+
+// ---------------------------------------------------------------------------
+// normalizeViewMode —— 三态的收窄
+// ---------------------------------------------------------------------------
+
+test('⚠️ normalizeViewMode 认不出来时交回 `null`，**不是**默认档', () => {
+  // 这一条是整条链的要点。`null` 与 `'read'` 的差别看着很小，后果差很远：
+  //   * `null` ⇒ bootstrap 退回**首屏缓存**那一档（用户上次选的）
+  //   * `'read'` ⇒ bootstrap 把用户缓存的编辑态**重置**成阅读态
+  // 而"旧版本写下的会话里没有 mode"这一档**一定**会走到这里 —— 每个升级用户都会。
+  assert.equal(normalizeViewMode(null), null);
+  assert.equal(normalizeViewMode(undefined), null);
+  assert.equal(normalizeViewMode(''), null);
+  assert.equal(normalizeViewMode('wysiwyg'), null);
+  assert.equal(normalizeViewMode(42), null);
+  assert.equal(normalizeViewMode({ mode: 'edit' }), null, '嵌套对象不该被当成字符串');
+  assert.notEqual(normalizeViewMode(null), DEFAULT_PREFERENCES.mode, '交回默认档会让旧会话重置三态');
+});
+
+test('normalizeViewMode 认得出三档，且只认这三档', () => {
+  assert.equal(normalizeViewMode('read'), 'read');
+  assert.equal(normalizeViewMode('edit'), 'edit');
+  assert.equal(normalizeViewMode('source'), 'source');
+  // 大小写不宽容：会话文件里的值是我们自己写下去的，出现 `'Edit'` 就是有人在手改。
+  assert.equal(normalizeViewMode('Edit'), null);
+  assert.equal(normalizeViewMode('EDIT'), null);
+});
+
+test('三档各自被 normalizePreferences 原样接受', () => {
+  for (const mode of VIEW_MODE_CHOICES) {
+    assert.deepEqual(normalizePreferences({ mode }), { ...DEFAULT_PREFERENCES, mode });
+  }
+});
+
+test('默认三态是阅读 —— 这个产品首先是一个阅读器', () => {
+  assert.equal(DEFAULT_PREFERENCES.mode, 'read');
+  assert.equal(VIEW_MODE_CHOICES[0], 'read', '界面上的第一档应当是默认那一档');
+});
+
+test('三档的文案齐全（少一档就是工具栏上少一个按钮）', () => {
+  assert.deepEqual([...VIEW_MODE_CHOICES].sort(), Object.keys(VIEW_MODE_LABELS).sort());
+  for (const mode of VIEW_MODE_CHOICES) {
+    assert.ok(VIEW_MODE_LABELS[mode].length > 0, `${mode} 没有文案`);
+  }
 });
 
 test('clampFontScale 恰好卡在上下限上', () => {
@@ -231,14 +294,27 @@ test('缓存读坏掉/读不到时都退回默认值，不抛', () => {
 
 test('缓存能读回来，且读回来的内容同样过一遍夹取', () => {
   installLocalStorage({
-    getItem: () => JSON.stringify({ theme: 'dark', fontScale: 99, layout: 'paper' }),
+    getItem: () => JSON.stringify({ theme: 'dark', fontScale: 99, layout: 'paper', mode: 'source' }),
   });
 
   assert.deepEqual(readCachedPreferences(), {
     theme: 'dark',
     fontScale: FONT_SCALE_MAX,
     layout: 'paper',
+    mode: 'source',
   });
+});
+
+test('⚠️ 缓存里没有三态时退回默认档（这里才是默认档该出现的地方）', () => {
+  // 与 bootstrap 那一侧刻意不同：缓存是**首屏**用的，没有更权威的来源可退，
+  // 所以它退回默认档是对的。而 bootstrap 拿不到会话里的值时退的是**缓存**
+  // —— 见 `store.test.ts` 里那条"旧会话"的用例。两处口径不同，别顺手统一。
+  installLocalStorage({
+    getItem: () => JSON.stringify({ theme: 'dark', fontScale: 1, layout: 'paper' }),
+  });
+
+  assert.equal(readCachedPreferences().mode, DEFAULT_PREFERENCES.mode);
+  assert.equal(DEFAULT_PREFERENCES.mode, 'read');
 });
 
 test('缓存写不进去时静默吞掉，不打扰阅读', () => {

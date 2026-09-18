@@ -51,6 +51,19 @@ pub struct RecentFile {
 }
 
 /// 下次启动要恢复的视图设置。
+///
+/// ## 为什么这里**没有**多标签（`tabs`）字段
+///
+/// T9d 要做多标签，而"一次把会话结构设计好"的直觉会让人现在就把字段加上。
+/// **不加**，理由是 T8d 刚踩过同一个坑：那时 `chart` 块插件声明了 `isHeavy: true`
+/// 却**没有任何生产者**（没人挂它），于是它看起来像"已经做了一半"，
+/// 而真相是一行死代码 —— 最后是摘掉它才了事。
+///
+/// 会话字段更麻烦：它会被**写进用户磁盘**。一个没人读也没人写的 `tabs`，
+/// 下一个人得先花时间确认"多标签到底做到哪一步了"。
+///
+/// 而 `mode` 放在这里不会有这个代价：它是**全局一档**（不按文档记），
+/// 所以将来要加"按文档覆盖"时是**增量**的 —— 没有记录就退回全局值，格式不用动。
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ViewState {
@@ -58,6 +71,12 @@ pub struct ViewState {
     pub theme: Option<String>,
     /// 字号缩放倍数。
     pub font_scale: Option<f32>,
+    /// 编辑态三档：`read` / `edit` / `source`。
+    ///
+    /// ⚠️ 这里**不校验取值**，与 `theme` 一致：会话文件是用户可以手改的，
+    /// 而"认不出来的取值怎么办"只该有一处口径 —— 在 TS 侧的 `normalizeViewMode`
+    /// （认不出来就退回首屏缓存里的那一档）。Rust 侧存字符串，不做第二份判断。
+    pub mode: Option<String>,
     /// 上次打开的文档路径。
     pub last_path: Option<String>,
     /// 上次的滚动位置，取值 0–1。
@@ -297,10 +316,36 @@ mod tests {
         remember(&mut data, Path::new("/notes/a.md"), 7);
         data.view.theme = Some("dark".to_owned());
         data.view.font_scale = Some(1.15);
+        data.view.mode = Some("source".to_owned());
         data.view.scroll_ratio = Some(0.42);
 
         save(&path, &data).unwrap();
         assert_eq!(load(&path), data);
+    }
+
+    #[test]
+    fn a_session_written_before_the_three_modes_existed_still_loads() {
+        // T9b 之前写下的会话里没有 `mode` 这一项。它必须照旧读得进来、
+        // 且这一项是 `None`（= "没记录过"）—— 而**不是**被塞一个默认档。
+        //
+        // 为什么这个区别要紧：TS 侧拿到 `None` 会退回**首屏缓存**里的那一档，
+        // 而缓存里有用户上次选的态。要是这里替它编一个 `"read"`，
+        // 用户明明在用编辑态，升级一次就被悄悄打回阅读态了。
+        let dir = TempDir::new("session-no-mode");
+        let path = dir.path().join("session.json");
+        std::fs::write(
+            &path,
+            br#"{"recent":[],"view":{"theme":"dark","fontScale":1.25}}"#,
+        )
+        .unwrap();
+
+        let data = load(&path);
+
+        assert_eq!(data.view.theme.as_deref(), Some("dark"));
+        assert_eq!(
+            data.view.mode, None,
+            "缺字段必须是 None，不能替它编一个默认档"
+        );
     }
 
     #[test]

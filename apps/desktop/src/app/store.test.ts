@@ -59,6 +59,7 @@ import {
   type Preferences,
   readCachedPreferences,
 } from './preferences.ts';
+import { isDirty } from './save.ts';
 
 // ---------------------------------------------------------------------------
 // DOM 替身
@@ -131,7 +132,7 @@ function snapshotOf(path: string, text = '# 标题\n\n正文\n'): DocumentSnapsh
 function sessionOf(view: Partial<ViewState> = {}, recent: readonly RecentFile[] = []): SessionData {
   return {
     recent,
-    view: { theme: null, fontScale: null, lastPath: null, scrollRatio: null, ...view },
+    view: { theme: null, fontScale: null, mode: null, lastPath: null, scrollRatio: null, ...view },
   };
 }
 
@@ -142,6 +143,31 @@ const SAVE_REPORT: SaveReport = {
   encodingChanged: true,
   modifiedMs: 2,
 };
+
+/**
+ * `save_document` 交回的报告。
+ *
+ * ⚠️ 三个值都**从请求里算出来**，不写死：这样"发出去的那一份"与"写下去的那一份"
+ * 必然一致，而用例要断言的是**前端拿这份报告做了什么**（刷新快照），
+ * 不是替身自己的算法。
+ */
+let saveSeq = 100;
+
+function saveReportOf(args: Record<string, unknown>): SaveReport {
+  const request = args.request as { text: string };
+  saveSeq += 1;
+
+  return {
+    path: String(args.path),
+    // 用例里的正文都是 ASCII，字符数就是字节数。
+    bytesWritten: request.text.length,
+    encoding: { label: 'UTF-8', kind: 'utf8', hasBom: false },
+    encodingChanged: false,
+    // ⚠️ 必须与打开时那个 `modifiedMs: 1` 不同 —— 否则"保存后刷新了修改时间"
+    // 这条断言会与"压根没刷新"长得一模一样。
+    modifiedMs: saveSeq,
+  };
+}
 
 interface Backend {
   session: SessionData;
@@ -157,6 +183,15 @@ interface Backend {
    * 不留任何 `if (测试模式)` 的分支，这样测的就是真代码会走的那条路。
    */
   failures: Record<string, unknown>;
+  /**
+   * 被**挂住**的命令名。挂住之后那条命令会一直等 `release()`。
+   *
+   * 用途只有一类：制造"请求还在飞的时候用户又做了一件事"。那种交错**不可能**
+   * 靠微任务的先后顺序碰出来 —— 试过，`dispatch` 是同步体，挂不挂都在同一轮
+   * 微任务里跑完，于是"保存期间换了文档"这条分支永远不会被走到。
+   */
+  readonly held: Set<string>;
+  readonly waiters: Map<string, (() => void)[]>;
   readonly calls: WireCall[];
 }
 
@@ -167,6 +202,8 @@ const wire: Backend = {
   dialogOpen: null,
   dialogSave: null,
   failures: {},
+  held: new Set(),
+  waiters: new Map(),
   calls: [],
 };
 
@@ -177,7 +214,25 @@ function resetWire(): void {
   wire.dialogOpen = null;
   wire.dialogSave = null;
   wire.failures = {};
+  wire.held.clear();
+  wire.waiters.clear();
   wire.calls.length = 0;
+}
+
+/** 让 `cmd` 之后的每一次调用都挂住。 */
+function hold(cmd: string): void {
+  wire.held.add(cmd);
+}
+
+/** 放行所有挂着的 `cmd`。 */
+function release(cmd: string): void {
+  wire.held.delete(cmd);
+  const waiting = wire.waiters.get(cmd) ?? [];
+  wire.waiters.delete(cmd);
+
+  for (const resume of waiting) {
+    resume();
+  }
 }
 
 async function dispatch(cmd: string, args: Record<string, unknown>): Promise<unknown> {
@@ -189,12 +244,23 @@ async function dispatch(cmd: string, args: Record<string, unknown>): Promise<unk
     throw failure;
   }
 
+  if (wire.held.has(cmd)) {
+    await new Promise<void>((resolve) => {
+      const waiting = wire.waiters.get(cmd) ?? [];
+      waiting.push(resolve);
+      wire.waiters.set(cmd, waiting);
+    });
+  }
+
   switch (cmd) {
     case 'initial_document':
       return wire.argv;
 
     case 'open_document':
       return snapshotOf(String(args.path), wire.text ?? undefined);
+
+    case 'save_document':
+      return saveReportOf(args);
 
     case 'save_as_utf8':
       return SAVE_REPORT;
@@ -259,15 +325,39 @@ function savedAs(): { path: string; target: string }[] {
   }));
 }
 
+/** `save_document` 收到的请求，原样摊平 —— 断言直接写在线协议上。 */
+interface SaveCall {
+  readonly path: string;
+  readonly text: string;
+  readonly expectedByteLen: number;
+  readonly expectedModifiedMs: number;
+  readonly keys: readonly string[];
+}
+
+function saveCalls(): SaveCall[] {
+  return callsOf('save_document').map((call) => {
+    const request = call.args.request as Record<string, unknown>;
+    return {
+      path: String(call.args.path),
+      text: String(request.text),
+      expectedByteLen: Number(request.expectedByteLen),
+      expectedModifiedMs: Number(request.expectedModifiedMs),
+      keys: Object.keys(request).sort(),
+    };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // 计时器：只接管 store 那一只去抖定时器
 // ---------------------------------------------------------------------------
 
 /**
- * 视图设置的落盘是去抖的（600ms）。真等会让每条用例慢半秒，更麻烦的是
- * **上一条用例遗留的定时器会飘到下一条里**，让"只写了一次"这类断言随机变红。
+ * 应用里那两只去抖（视图落盘 600ms、编辑态重解析 250ms）。
  *
- * 所以这里把 `setTimeout` 包一层，但**只跟踪去抖窗口那一个时长的调用**，
+ * 真等会让每条用例慢半秒，更麻烦的是**上一条用例遗留的定时器会飘到下一条里**，
+ * 让"只写了一次"这类断言随机变红。
+ *
+ * 所以这里把 `setTimeout` 包一层，但**只跟踪这两个时长的调用**，
  * 其余原样交给真定时器 —— 否则会连 `node:test` 自己的超时机制一起接管。
  */
 interface StoreTimer {
@@ -279,12 +369,12 @@ interface StoreTimer {
 let storeTimers = new Map<number, StoreTimer>();
 let timerSeq = 0;
 
-function installTimerHarness(debounceMs: number): void {
+function installTimerHarness(...debounceMs: readonly number[]): void {
   const realSetTimeout = globalThis.setTimeout.bind(globalThis);
   const realClearTimeout = globalThis.clearTimeout.bind(globalThis);
 
   Reflect.set(globalThis, 'setTimeout', (handler: () => void, ms?: number) => {
-    if (ms !== debounceMs || typeof handler !== 'function') {
+    if (ms === undefined || !debounceMs.includes(ms) || typeof handler !== 'function') {
       return realSetTimeout(handler, ms);
     }
 
@@ -309,8 +399,8 @@ function installTimerHarness(debounceMs: number): void {
   });
 }
 
-/** 让去抖定时器立刻到点，并等落盘那个 async 调用跑完。 */
-async function flushViewSave(): Promise<void> {
+/** 让所有还没到点的去抖立刻到点，并等落盘那个 async 调用跑完。 */
+async function flushDebounced(): Promise<void> {
   const due = [...storeTimers.values()];
   storeTimers.clear();
 
@@ -332,8 +422,12 @@ async function flushViewSave(): Promise<void> {
  *
  * 必须在 `store.ts` 被 import **之前**写进去：store 的初始状态是模块初始化时
  * 同步读它的。顺序反了，这条用例就什么都测不到了。
+ *
+ * ⚠️ 三态那一档刻意选 `'edit'`（**不是**默认的 `'read'`）：下面"旧会话没有 mode
+ * 时退回缓存"那条用例全靠这个差别才验得出来 —— 缓存与默认值一样的话，
+ * "退回了缓存"与"被重置成默认值"在断言里长得一模一样。
  */
-const CACHED_AT_BOOT: Preferences = { theme: 'dark', fontScale: 1.25, layout: 'paper' };
+const CACHED_AT_BOOT: Preferences = { theme: 'dark', fontScale: 1.25, layout: 'paper', mode: 'edit' };
 
 installDom();
 cachePreferences(CACHED_AT_BOOT);
@@ -341,9 +435,9 @@ cachePreferences(CACHED_AT_BOOT);
 // 复刻 `main.tsx` 第 27 行：渲染之前先把缓存贴到 `<html>` 上。
 applyPreferences(readCachedPreferences());
 
-const { VIEW_SAVE_DELAY_MS, useAppStore } = await import('./store.ts');
+const { RENDER_DELAY_MS, VIEW_SAVE_DELAY_MS, useAppStore } = await import('./store.ts');
 
-installTimerHarness(VIEW_SAVE_DELAY_MS);
+installTimerHarness(VIEW_SAVE_DELAY_MS, RENDER_DELAY_MS);
 
 /** 模块初始化那一刻的偏好，用来验证"初始值来自缓存"。 */
 const preferencesAtBoot = useAppStore.getState().preferences;
@@ -392,11 +486,11 @@ test('setTheme("system") 写到线上的是 null，而不是字符串 "system"',
 
   // 先切到 dark，这样"写成 null"和"压根没带这个字段"才区分得开。
   useAppStore.getState().setTheme('dark');
-  await flushViewSave();
+  await flushDebounced();
   assert.equal(viewSaves().at(-1)?.update.theme, 'dark');
 
   useAppStore.getState().setTheme('system');
-  await flushViewSave();
+  await flushDebounced();
 
   const update = viewSaves().at(-1)?.update;
   assert.ok(update, '应当写了一次视图设置');
@@ -409,19 +503,22 @@ test('显式主题按原样写下去', async () => {
   reset();
 
   useAppStore.getState().setTheme('light');
-  await flushViewSave();
+  await flushDebounced();
 
   assert.equal(viewSaves().at(-1)?.update.theme, 'light');
 });
 
-test('落盘时三样字段一律在场 —— 缺一项在 Rust 那边就是"别动这一项"', async () => {
+test('落盘时四样字段一律在场 —— 缺一项在 Rust 那边就是"别动这一项"', async () => {
   reset();
 
   useAppStore.getState().setFontScale(1.3);
-  await flushViewSave();
+  await flushDebounced();
 
   const update = viewSaves().at(-1)?.update;
-  assert.deepEqual(Object.keys(update ?? {}).sort(), ['fontScale', 'scrollRatio', 'theme']);
+  assert.deepEqual(
+    Object.keys(update ?? {}).sort(),
+    ['fontScale', 'mode', 'scrollRatio', 'theme'],
+  );
   assert.equal(update?.fontScale, 1.3);
   assert.equal(update?.theme, null, '这一份改的是字号，主题仍是"跟随系统"—— 也必须写下去');
 });
@@ -435,7 +532,7 @@ test('连着改好几次只落盘一次（滚动时进度每秒会变几十次�
   store.setFontScale(1.3);
   store.resetFontScale();
   store.setTheme('light');
-  await flushViewSave();
+  await flushDebounced();
 
   assert.equal(viewSaves().length, 1, '去抖没生效 —— 每改一次就写一次文件');
   assert.equal(viewSaves()[0]?.update.theme, 'light', '写下去的应当是最后那次的状态');
@@ -447,7 +544,7 @@ test('落盘带上当前文档的路径', async () => {
   await useAppStore.getState().openPath('/doc/a.md');
 
   useAppStore.getState().setTheme('dark');
-  await flushViewSave();
+  await flushDebounced();
 
   assert.equal(viewSaves().at(-1)?.path, '/doc/a.md');
 });
@@ -456,7 +553,7 @@ test('没有打开的文档时 path 写成空串，而不是省略这次调用',
   reset();
 
   useAppStore.getState().setTheme('dark');
-  await flushViewSave();
+  await flushDebounced();
 
   // Rust 侧靠"path 是不是空串"判断该不该顺手更新 `lastPath`。省略这次调用
   // 等于用户在空窗口里调的字号没被记住。
@@ -469,7 +566,7 @@ test('落盘失败不打扰用户', async () => {
   wire.failures.session_save_view = new Error('磁盘满了');
 
   useAppStore.getState().setTheme('dark');
-  await flushViewSave();
+  await flushDebounced();
 
   // 视图设置写不进去不值得打断阅读：既不该弹错误横幅，也不该改状态。
   assert.equal(useAppStore.getState().error, null);
@@ -480,6 +577,114 @@ test('落盘失败不打扰用户', async () => {
 });
 
 // ---------------------------------------------------------------------------
+// 三态：立刻落盘（不走去抖）
+// ---------------------------------------------------------------------------
+//
+// 这一组与上面那组的分界是**落盘时机**。去抖存在是因为滚动每秒触发几十次；
+// 而切三态是一次刻意的点击，用户点完可能马上就关窗口 —— 走 600ms 去抖
+// 意味着"切到编辑态、立刻退出"会丢掉这一档，而用户只会觉得这个按钮有时候不灵。
+
+test('⚠️ setMode 立刻落盘，不等 600ms 去抖', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+
+  useAppStore.getState().setMode('source');
+
+  // ⚠️ **不**调 `flushDebounced()`：这条用例要证明的正是"不用等去抖"。
+  // 只把两个 microtask 放掉，让 `sessionSaveView(...).catch(...)` 跑完。
+  await Promise.resolve();
+  await Promise.resolve();
+
+  assert.equal(viewSaves().length, 1, 'setMode 没立刻落盘 —— 切完就关窗口会丢掉这一档');
+  assert.equal(viewSaves()[0]?.update.mode, 'source');
+  assert.equal(viewSaves()[0]?.path, '/doc/a.md');
+});
+
+test('⚠️ setMode 到**同一档**也落一次盘（会话里可能还没有这一项）', async () => {
+  reset();
+  // 场景：用户从旧版本升级上来 —— 缓存里是编辑态、会话里什么都没有（旧版本没这个字段）。
+  // 他点了一下"编辑"，而当前**已经**在编辑态。这一下必须把 edit 写进会话，
+  // 否则下次启动它仍然"会话里没有"，只能一直靠缓存兜着。
+  useAppStore.setState({ preferences: { ...DEFAULT_PREFERENCES, mode: 'edit' } });
+
+  useAppStore.getState().setMode('edit');
+  await Promise.resolve();
+  await Promise.resolve();
+
+  assert.equal(viewSaves().length, 1);
+  assert.equal(viewSaves()[0]?.update.mode, 'edit');
+});
+
+test('⚠️ 重启后三态还在：写出去的那一份就是下次 bootstrap 读回来的那个', async () => {
+  reset();
+  useAppStore.getState().setMode('source');
+  await Promise.resolve();
+  await Promise.resolve();
+
+  // 把"线上真正发出去的那一份"原样当成下次启动会读到的会话。这一步是刻意的：
+  // 它把"发出去的字段名/取值"与"读回来的收窄逻辑"绑成一条判据 ——
+  // 两边各写一份（比如发 `mode` 收 `viewMode`）就会在这里红。
+  const sent = viewSaves().at(-1)?.update;
+  assert.ok(sent !== undefined, '应当写了一次视图设置');
+  wire.calls.length = 0;
+  wire.session = sessionOf({ mode: String(sent.mode) });
+  // 缓存先归零，否则"读回来的是缓存"这条也能让断言过。
+  useAppStore.setState({ preferences: DEFAULT_PREFERENCES });
+
+  await useAppStore.getState().bootstrap();
+
+  assert.equal(useAppStore.getState().preferences.mode, 'source');
+});
+
+test('没有打开的文档时切三态照样落盘（path 是空串）', async () => {
+  reset();
+
+  useAppStore.getState().setMode('edit');
+  await Promise.resolve();
+  await Promise.resolve();
+
+  // Rust 侧靠"path 是不是空串"判断该不该顺手更新 `lastPath`。三态与文档无关，
+  // 所以空窗口里切的那一档必须记住 —— 否则"打开应用、切到编辑态、关掉"白切。
+  assert.equal(viewSaves().length, 1);
+  assert.equal(viewSaves()[0]?.path, '');
+  assert.equal(viewSaves()[0]?.update.mode, 'edit');
+});
+
+// ---------------------------------------------------------------------------
+// 编辑面板的焦点信号
+// ---------------------------------------------------------------------------
+
+test('⚠️ focusEditor 只认"用户主动切档"：启动时会话恢复的编辑态不许抢焦点', async () => {
+  reset();
+
+  // 前置自检：初始必须是 `false`。它是 `EditorPane` 的 `autoFocus` 的唯一来源，
+  // 一上来就是 `true` 的话后面几条断言全都能靠它过。
+  assert.equal(useAppStore.getState().focusEditor, false, '前置：还没切过档就不该要焦点');
+
+  // 启动那一路会经过 `commitPreferences`（不是 `setMode`），所以碰不到这个字段。
+  // 写错的症状很具体：**一打开应用，键盘焦点就被编辑器吃掉** ——
+  // 而用户那一刻可能正想点工具栏。真机上只会觉得"这个应用怪怪的"。
+  wire.session = sessionOf({ mode: 'edit' });
+  await useAppStore.getState().bootstrap();
+  assert.equal(useAppStore.getState().preferences.mode, 'edit', '前置：会话说的是编辑态');
+  assert.equal(useAppStore.getState().focusEditor, false, '启动就恢复的编辑态不该抢焦点');
+
+  // 用户主动往前切 ⇒ 要焦点。少了这一句的症状是**静默**的：
+  // "点进编辑态、敲字什么都没发生"（焦点还在工具栏那个按钮上）。
+  useAppStore.getState().setMode('edit');
+  assert.equal(useAppStore.getState().focusEditor, true, '主动切到编辑态要补焦点');
+
+  // 编辑 ⇄ 源码**不重建 view**，但焦点刚被工具栏按钮拿走 ⇒ 两档之间切也要补。
+  useAppStore.getState().setMode('source');
+  assert.equal(useAppStore.getState().focusEditor, true, '编辑 ⇄ 源码之间切也要补焦点');
+
+  // 回阅读态必须放掉。留一个 `true` 不会当场出事 —— 它会在**下一次**因为
+  // 别的原因（换文档、窗口重新聚焦）挂载编辑面板时莫名其妙地抢一次焦点。
+  useAppStore.getState().setMode('read');
+  assert.equal(useAppStore.getState().focusEditor, false, '阅读态没有编辑器，留着 true 会在下次挂载时抢焦点');
+});
+
+// ---------------------------------------------------------------------------
 // 阅读进度
 // ---------------------------------------------------------------------------
 
@@ -487,11 +692,11 @@ test('进度的小抖动不触发写盘（阈值 0.002）', async () => {
   reset();
 
   useAppStore.getState().setProgress(0.5);
-  await flushViewSave();
+  await flushDebounced();
   assert.equal(viewSaves().length, 1);
 
   useAppStore.getState().setProgress(0.5 + 0.001);
-  await flushViewSave();
+  await flushDebounced();
 
   // 滚动事件每秒几十次，无脑 set 会让整棵树反复重渲染、还会拖着去抖定时器不放。
   assert.equal(viewSaves().length, 1, '小于阈值的抖动不该再写一次');
@@ -622,6 +827,49 @@ test('会话里没有 layout —— bootstrap 不能把用户选的版式重置�
   // 换成默认值就等于"每次启动都把版式重置一次"，而且没有任何报错。
   assert.equal(useAppStore.getState().preferences.layout, 'paper');
   assert.equal(domRoot.attrs.get('data-mb-layout'), 'paper');
+});
+
+test('⚠️ 会话里没有 mode（旧版本写下的会话）时退回**缓存**那一档，而不是默认档', async () => {
+  reset();
+
+  // 场景：用户从 T9b 之前的版本升级上来。会话文件里**根本没有** `mode` 这一项，
+  // 而他上次明明在用编辑态（那一档只在 localStorage 镜像里）。
+  useAppStore.getState().setMode('edit');
+  wire.session = sessionOf({ theme: 'light', fontScale: 1 });
+
+  await useAppStore.getState().bootstrap();
+
+  // bootstrap 里那句 `normalizeViewMode(...) ?? get().preferences.mode` 就是为它写的。
+  // 换成 `?? DEFAULT_PREFERENCES.mode` 等于"升级一次就把三态重置成阅读"——
+  // 一次、静默、不可逆。这与上面 `layout` 那条是同一个坑的形状。
+  assert.equal(
+    useAppStore.getState().preferences.mode,
+    'edit',
+    '退回默认档会把用户缓存的编辑态重置成阅读态',
+  );
+});
+
+test('bootstrap 用会话里的三态覆盖缓存（会话是权威）', async () => {
+  reset();
+  useAppStore.getState().setMode('edit');
+  wire.session = sessionOf({ mode: 'source' });
+
+  await useAppStore.getState().bootstrap();
+
+  assert.equal(useAppStore.getState().preferences.mode, 'source');
+});
+
+test('⚠️ 会话里的三态是认不出来的值时，退回缓存那一档', async () => {
+  reset();
+  useAppStore.getState().setMode('source');
+  // 会话文件是用户可以手改的，也可能是更**新**的版本写下的（将来加了第四档）。
+  wire.session = sessionOf({ mode: 'wysiwyg' });
+
+  await useAppStore.getState().bootstrap();
+
+  // 关键：不能变成 'read'（默认档），也不能把垃圾值原样放进状态 ——
+  // 后者会让 `data-mode="wysiwyg"` 贴到界面上、三个面板一个都不渲染。
+  assert.equal(useAppStore.getState().preferences.mode, 'source');
 });
 
 test('会话里 theme 为 null 就是"跟随系统"，要把 DOM 上的属性摘掉', async () => {
@@ -998,4 +1246,281 @@ test('大纲侧栏默认展开，可切换', () => {
   assert.equal(useAppStore.getState().outlineOpen, false);
   useAppStore.getState().toggleOutline();
   assert.equal(useAppStore.getState().outlineOpen, true);
+});
+
+// ---------------------------------------------------------------------------
+// 编辑 → 文档 → 磁盘
+// ---------------------------------------------------------------------------
+//
+// 这一组里的每一条都对应一种**不报错**的错法：正文丢了但界面正常、
+// 保存键从此失灵、第二次保存永远失败、用户关窗口时丢掉最后几个字。
+// 它们全都只在"两个动作交错"的时候才看得见，所以替身里加了挂起闸门。
+
+const OPENED_TEXT = '# 标题\n\n正文\n';
+
+test('⚠️ 打字立刻进 document.text，但渲染树要等去抖到点', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  const before = useAppStore.getState().rendered;
+
+  useAppStore.getState().setDocumentText('# 改过的标题\n\n新正文\n');
+
+  // 正文是文档的真源，**立刻**落 —— 它不能等任何定时器（切档、保存都读它）。
+  assert.equal(useAppStore.getState().document?.text, '# 改过的标题\n\n新正文\n');
+  // 渲染树还没动：每个字符都全量解析一遍，大文档上会明显卡顿。
+  assert.equal(useAppStore.getState().rendered, before, '重解析必须等去抖');
+
+  await flushDebounced();
+
+  const after = useAppStore.getState().rendered;
+  assert.notEqual(after, before, '去抖到点之后必须真的重解析');
+  // 正文与大纲共用这一次解析 —— 大纲跟着正文走。
+  assert.equal(after?.headings[0]?.text, '改过的标题');
+});
+
+test('连着打字只排一次重解析（否则等于没去抖）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+
+  const store = useAppStore.getState();
+  store.setDocumentText('# 一\n');
+  store.setDocumentText('# 一二\n');
+  store.setDocumentText('# 一二三\n');
+
+  // 每次 `setDocumentText` 都排一只新定时器、掐掉旧的 —— 不掐就是"每敲一个字
+  // 解析一整篇"，而那正是这个去抖存在的理由。这只数只有 `storeTimers` 看得见。
+  assert.equal(storeTimers.size, 1, '前两次排的重解析必须被掐掉');
+
+  await flushDebounced();
+
+  assert.equal(useAppStore.getState().document?.text, '# 一二三\n');
+  assert.equal(useAppStore.getState().rendered?.headings[0]?.text, '一二三');
+});
+
+test('⚠️ 打字**不动** byteLen / modifiedMs —— 它们是保存闸门的令牌', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  const before = useAppStore.getState().document;
+  assert.ok(before);
+
+  useAppStore.getState().setDocumentText('短\n');
+  const after = useAppStore.getState().document;
+  assert.ok(after);
+
+  assert.equal(after.text, '短\n');
+  // 正文短了很多，但**磁盘上那一份**没变。这两个值跟着正文变的话，
+  // 保存闸门就永远比不过，而用户看到的是一句"文件被别的程序改过了"。
+  assert.equal(after.byteLen, before.byteLen);
+  assert.equal(after.modifiedMs, before.modifiedMs);
+});
+
+test('重复上报同一份正文不产生新的状态对象', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  const before = useAppStore.getState().document;
+
+  useAppStore.getState().setDocumentText(OPENED_TEXT);
+
+  // 不等就是在每次 `onChange` 里都触发一遍全树重渲染。
+  assert.equal(useAppStore.getState().document, before);
+  assert.equal(storeTimers.size, 0, '相同正文不该排一次重解析');
+});
+
+test('⚠️ 刚打开是"已保存"，改了就是"未保存"，存完又回"已保存"', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  const state = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState();
+
+  assert.equal(state().savedText, OPENED_TEXT);
+  assert.equal(isDirty(state().document, state().savedText), false);
+
+  state().setDocumentText('改过\n');
+  assert.equal(isDirty(state().document, state().savedText), true);
+
+  await state().saveDocument();
+  assert.equal(isDirty(state().document, state().savedText), false);
+  assert.equal(state().savedText, '改过\n');
+});
+
+test('保存写的是当前正文，并带上打开时的字节数与修改时间', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  const opened = useAppStore.getState().document;
+  assert.ok(opened);
+
+  useAppStore.getState().setDocumentText('# 标题\n\n改过的正文\n');
+  await useAppStore.getState().saveDocument();
+
+  const call = saveCalls().at(-1);
+  assert.ok(call);
+  assert.equal(call.path, '/doc/a.md');
+  assert.equal(call.text, '# 标题\n\n改过的正文\n');
+  // 期望值来自"打开时磁盘上的那一份"，不是正文长度 —— 写反了闸门就形同虚设。
+  assert.equal(call.expectedByteLen, opened.byteLen);
+  assert.equal(call.expectedModifiedMs, opened.modifiedMs);
+  // ⚠️ 放行开关**不许出现**。`allowNonUtf8` / `allowLossy` 一旦传出去，
+  // 就等于替用户接受了"永久丢掉原始字节"；它们的默认值必须由 Rust 那边给。
+  assert.deepEqual(call.keys, ['expectedByteLen', 'expectedModifiedMs', 'text']);
+});
+
+test('⚠️ 保存成功后 byteLen / modifiedMs 跟着刷新 —— 否则第二次保存必被闸门拦下', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+
+  useAppStore.getState().setDocumentText('第一次\n');
+  await useAppStore.getState().saveDocument();
+
+  const afterFirst = useAppStore.getState().document;
+  assert.ok(afterFirst);
+  assert.equal(afterFirst.byteLen, '第一次\n'.length, '磁盘上现在是这一份的长度');
+  assert.notEqual(afterFirst.modifiedMs, 1, '修改时间要换成刚写下去那一刻');
+
+  useAppStore.getState().setDocumentText('第二次\n');
+  await useAppStore.getState().saveDocument();
+
+  assert.equal(useAppStore.getState().error, null, '第二次保存不该被 file_changed_on_disk 拦下');
+  assert.equal(saveCalls().length, 2);
+  // 第二次带出去的期望值，就是第一次写下去的那一份。
+  // 这条断言是"刷新快照"这件事在**线上协议**上的样子。
+  assert.equal(saveCalls()[1]?.expectedByteLen, '第一次\n'.length);
+  assert.equal(saveCalls()[1]?.expectedModifiedMs, afterFirst.modifiedMs);
+});
+
+test('⚠️ 没有改动时按保存不写盘', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+
+  await useAppStore.getState().saveDocument();
+
+  // 写盘会走乐观并发闸门。为一次"什么都没改"的保存去撞它，结果是用户收到
+  // 一条"文件被别的程序改过了" —— 而他什么都没做。状态栏上的"已保存"
+  // 才是他需要的反馈。
+  assert.deepEqual(saveCalls(), []);
+  assert.equal(useAppStore.getState().error, null);
+});
+
+test('⚠️ 保存期间又打了一个字：保存成功后仍然是"未保存"', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  useAppStore.getState().setDocumentText('第一版\n');
+
+  const pending = useAppStore.getState().saveDocument();
+  assert.equal(saveCalls().length, 1, '前提：请求已经发出去了');
+
+  // 请求还在飞，用户又打了一个字。
+  useAppStore.getState().setDocumentText('第二版\n');
+  await pending;
+
+  const state = useAppStore.getState();
+  // 磁盘上留下的是第一版 —— "上次写进磁盘的那一份"必须是它。
+  assert.equal(state.savedText, '第一版\n');
+  assert.equal(state.document?.text, '第二版\n');
+  // ⚠️ 关键：这里**必须**还是脏的。用一个布尔量维护 dirty 的话，保存成功那一下
+  // 会把它清掉 —— 那最后一个字就被当成"已保存"了，而它从来没进过磁盘。
+  // 用户关窗口时丢掉它，且没有任何提示。
+  assert.equal(isDirty(state.document, state.savedText), true);
+});
+
+test('⚠️ 保存还在飞的时候再按一次：不会发出第二个请求', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  useAppStore.getState().setDocumentText('改过\n');
+
+  hold('save_document');
+  const first = useAppStore.getState().saveDocument();
+  // 按住保存键时 keydown 每秒重复几十次，正是这个形状。
+  const second = useAppStore.getState().saveDocument();
+  await second;
+
+  // 两次并发的保存带的是**同一个**期望字节数：第一次成功之后，第二次必然撞上
+  // `file_changed_on_disk`。用户按住一个键，换来一条"文件被别的程序改过了"。
+  assert.equal(saveCalls().length, 1);
+  assert.equal(useAppStore.getState().saving, true);
+
+  release('save_document');
+  await first;
+
+  assert.equal(useAppStore.getState().saving, false);
+  assert.equal(useAppStore.getState().error, null);
+});
+
+test('⚠️ 保存期间换了一份文档：报告不许套到新文档上', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  useAppStore.getState().setDocumentText('A 的改动\n');
+
+  hold('save_document');
+  const pending = useAppStore.getState().saveDocument();
+  assert.equal(saveCalls().length, 1, '前提：请求已经发出去了');
+
+  // 用户在这期间点了另一份文件。
+  await useAppStore.getState().openPath('/doc/b.md');
+  const b = useAppStore.getState().document;
+  assert.ok(b);
+
+  release('save_document');
+  await pending;
+
+  const state = useAppStore.getState();
+  assert.equal(state.document?.path, '/doc/b.md');
+  // 报告里的 bytesWritten 是 **A** 的正文长度。套到 B 上，B 的第一次保存就会
+  // 被闸门拦下 —— 而且拦得毫无道理（B 一个字节都没动过）。
+  assert.equal(state.document?.byteLen, b.byteLen);
+  assert.equal(state.document?.modifiedMs, b.modifiedMs);
+  // savedText 被 A 的正文覆盖的话，B 一打开就显示"未保存"。
+  assert.equal(state.savedText, b.text);
+  assert.equal(isDirty(state.document, state.savedText), false);
+});
+
+test('⚠️ 保存失败：错误进状态，而且正文照旧是脏的', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  useAppStore.getState().setDocumentText('改过\n');
+  wire.failures.save_document = new MarkdownBuddyError({
+    code: 'file_changed_on_disk',
+    message: 'changed on disk since it was opened',
+    path: '/doc/a.md',
+    detected: null,
+  });
+
+  await useAppStore.getState().saveDocument();
+
+  const state = useAppStore.getState();
+  assert.equal(state.error?.code, 'file_changed_on_disk');
+  // 守卫必须放掉 —— 否则一次失败之后保存键**从此失灵**，而界面看不出来。
+  assert.equal(state.saving, false);
+  // 把失败也当成"存过了"是这里最坏的一种写法：用户会关掉窗口。
+  assert.equal(isDirty(state.document, state.savedText), true);
+  assert.equal(state.savedText, OPENED_TEXT);
+});
+
+test('⚠️ 切回阅读态之前把还没到点的重解析补上', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+
+  useAppStore.getState().setDocumentText('# 新标题\n\n正文\n');
+  assert.equal(useAppStore.getState().rendered?.headings[0]?.text, '标题', '前提：还没到点');
+
+  // ⚠️ **不**调 flushDebounced()：这条用例要证明的正是"切档顺手补了这一次"。
+  useAppStore.getState().setMode('read');
+
+  // 不补的话，正文面板先挂上**上一版**的渲染树、250ms 后才换成新的 ——
+  // 用户看到自己刚打的字消失了一下又出现。
+  assert.equal(useAppStore.getState().rendered?.headings[0]?.text, '新标题');
+  assert.equal(storeTimers.size, 0, '补算之后那只定时器要清掉，不能等它再跑一遍');
+});
+
+test('⚠️ 换文档会掐掉上一份没到点的重解析', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  useAppStore.getState().setDocumentText('A 改过\n');
+  assert.equal(storeTimers.size, 1, '前提：有一只没到点的重解析');
+
+  await useAppStore.getState().openPath('/doc/b.md');
+
+  // 不掐掉的话它会在 250ms 后跑一遍 —— 而 `runRender` 读的是 `get().document`，
+  // 也就是**新**文档：一次与用户操作无关的全量解析（大文档上几百毫秒）。
+  assert.equal(storeTimers.size, 0);
+  assert.equal(useAppStore.getState().document?.path, '/doc/b.md');
+  assert.equal(useAppStore.getState().savedText, useAppStore.getState().document?.text);
 });

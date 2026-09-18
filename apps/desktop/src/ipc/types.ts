@@ -95,6 +95,15 @@ export interface RecentFile {
 export interface ViewState {
   readonly theme: string | null;
   readonly fontScale: number | null;
+  /**
+   * 编辑态三档：`read` / `edit` / `source`。
+   *
+   * ⚠️ 这里刻意是 `string | null` 而**不是** `ViewMode`。理由与 `theme` 一样：
+   * 这是**协议**类型，而会话文件是用户可以手改的、且旧版本写下的会话里没有这一项。
+   * 把窄类型写在这里只会得到一个"运行时其实不成立"的保证 ——
+   * 收窄是 `preferences.ts` 的 `normalizeViewMode` 的事（认不出来就退回首屏缓存）。
+   */
+  readonly mode: string | null;
   readonly lastPath: string | null;
   readonly scrollRatio: number | null;
 }
@@ -110,5 +119,13 @@ export interface ViewUpdate {
   /** 显式传 `null` 表示"跟随系统"。 */
   readonly theme?: string | null;
   readonly fontScale?: number;
+  /**
+   * 编辑态三档。
+   *
+   * ⚠️ 与 `theme` 不同，这里**没有**"传 `null` 表示清空"这一档：三态每一档都是有值的，
+   * 所以 `undefined`（不传）就是"这次不动"，Rust 侧也按普通 `Option<String>` 收。
+   * 多一层 `Option<Option<...>>` 只会造出一个没人用的状态。
+   */
+  readonly mode?: string;
   readonly scrollRatio?: number;
 }

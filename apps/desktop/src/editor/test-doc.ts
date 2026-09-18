@@ -24,34 +24,56 @@
  * ## ⚠️ 解析器必须显式带 GFM
  *
  * `markdown()` 的**默认是 CommonMark**（实测）：表格、任务列表、删除线
- * **一个都不解析**。所以这里写死 `markdown({ base: markdownLanguage })`，
+ * **一个都不解析**。所以生产那边写死了 `markdown({ base: markdownLanguage })`，
  * 而 `markdownLanguage` = GFM + Subscript + Superscript + Emoji。
  *
  * 少写 `base` 的症状极其隐蔽：那三种构造在编辑态**静默不装饰**
  * （照旧显示源码），而所有断言都还是绿的 —— 因为没有任何用例会去问它们。
  * 所以这里统一在工厂里定死，不让调用方有机会忘。
+ *
+ * ## ⚠️ 本文件**曾经有一份手写的扩展表**（已删）
+ *
+ * 原先这里有一行 `[markdown({ base: markdownLanguage }), livePreviewStateField]`，
+ * 长得完全像生产代码 —— 于是"编辑态该带哪些扩展"这个问题有了**两个答案**，
+ * 而测试问的是夹具这一份。生产那边改了（比如加个 `history()`）、夹具没改，
+ * 用例照样全绿，两组用例其实在测两种不同的环境（工作约定 7）。
+ *
+ * 现在改成调生产的 `initialStateFor(createEditorSession(…), …)`。夹具只负责
+ * "配一份端口桩"，不再对"该带什么"有意见 —— 那是 `editorExtensions.ts`
+ * 与 `session.ts` 的事。
+ *
+ * ⚠️ 注意走的是 `session.ts`（不是直接拼 `editorBaseExtensions()` + 档）。
+ * 两个理由：
+ *
+ * 1. 拼法只有一份，就在 `initialStateFor` 里。这里再拼一次就是**第三份口径**
+ *    （`editorExtensions.ts` 头注里数过：曾经是 `App.tsx` / `livePreview.ts` /
+ *    `test-doc.ts` 三处，本文件是那个"长得像生产代码"的一处）。
+ * 2. 夹具交回的 state 必须是**编辑态**的 —— 而"编辑态"在这里就是
+ *    `mode: 'edit'` 这一个字面量，不是"我记得要把 field 塞进去"。
  */
 
-import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { EditorState, type Extension } from '@codemirror/state';
 
 import { type SourceRange, type SyntaxNode } from '@markdownbuddy/md-editor';
 
-import { fromEditorState, livePreviewStateField, type WidgetPort } from './livePreview.ts';
-
-/** 编辑态一律带上的扩展：GFM 语法 + 装饰 StateField。 */
-export function editorExtensions(extra: readonly Extension[] = []): Extension[] {
-  return [markdown({ base: markdownLanguage }), livePreviewStateField, ...extra];
-}
+import { fromEditorState, type WidgetPort } from './livePreview.ts';
+import { createEditorSession, initialStateFor } from './session.ts';
 
 /**
- * 建一个编辑态 `EditorState`。
+ * 建一个**编辑态** `EditorState`。
  *
  * 单独包一层是为了把 `EditorState.create` 的调用点收在一个地方 ——
  * 将来若要加 `selection` / `tabSize` 之类的默认值，只改这里。
+ *
+ * ⚠️ 端口是**一次性**的桩（`stubPort()`）：调用方要检查端口调用记录时，
+ * 自己传一个进来用 `decorationsFor` / `stepLivePreview`，别指望从这里拿回去。
+ * 本函数交回的 state 只保证"扩展齐了、语法树是真的"。
  */
 export function docState(source: string, extra: readonly Extension[] = []): EditorState {
-  return EditorState.create({ doc: source, extensions: editorExtensions(extra) });
+  return initialStateFor(createEditorSession({ port: stubPort(), extra }), {
+    text: source,
+    mode: 'edit',
+  });
 }
 
 /** 拿一份源码的中性语法树（走 `fromEditorState` 这条真路径）。 */

@@ -1,0 +1,303 @@
+/**
+ * 渲染端口的测试 —— 守的是"**一段源码该变成什么 DOM**"。
+ *
+ * 分两段，界线很清楚：
+ *
+ * | 段 | 要 DOM 吗 | 守什么 |
+ * |---|---|---|
+ * | `widgetPlan` / `taskChecked` | **不要** | 该造什么（三档决策、降级、穷尽性） |
+ * | `createEditorPort` | 要（`md-render` 的替身 DOM） | 怎么造（共用 `checkbox()`、句柄接到 `__cancel`） |
+ *
+ * 第一段是本文件的大头：`EditorPane` 是 React 组件而本仓没有 `.test.tsx`
+ * （也没有 jsdom），所以凡是留在"怎么造"里的判断，都只能靠真机上看
+ * —— 而"该造什么"搬到这里之后是**逐条可断言**的。
+ *
+ * ## ⚠️ 这一层最容易漏的三件事（每条都有用例）
+ *
+ * 1. `task` 的文本只有三个字符（`[x]`），而 `matchTaskMarker` 要一个后视空白
+ *    ⇒ 直接喂进去恒 `null` ⇒ **任务列表在编辑态不显示复选框**，不报错。
+ * 2. 块挂载的句柄不接到 `__cancel` 上 ⇒ `MarkdownWidget.destroy()` 退化成空实现
+ *    ⇒ 图块实例 / 监听 / 定时器全泄漏，**不报错**（工作约定 21）。
+ * 3. 造不出东西时返回空元素 ⇒ 那一块在编辑态是**一片空白**。
+ */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { DECORATION_SCOPES, type DecorationKind } from '@markdownbuddy/md-editor';
+import {
+  checkbox,
+  createRegistry,
+  FALLBACK_BLOCK_NAME,
+  matchTaskMarker,
+  renderDocument,
+  splitBlocks,
+  type Block,
+  type BlockRegistry,
+} from '@markdownbuddy/md-render';
+import { createFakeDom, type FakeElement } from '@markdownbuddy/md-render/fake-dom';
+
+import { RENDER_MODES } from './mapping.ts';
+import { createEditorPort, taskChecked, widgetPlan } from './port.ts';
+
+// ---------------------------------------------------------------------------
+// 夹具
+// ---------------------------------------------------------------------------
+
+/** 全部装饰种类。取自 `DECORATION_SCOPES` —— 它才是"种类有哪些"的真源。 */
+const KINDS = Object.keys(DECORATION_SCOPES) as DecorationKind[];
+
+/** 一段代码围栏（`text` 的真形状：带围栏行与尾换行）。 */
+const CODE_FENCE = ['```js', 'const a = 1;', '```', ''].join('\n');
+
+/** 一段图围栏。 */
+const MERMAID_FENCE = ['```mermaid', 'graph TD; A-->B;', '```', ''].join('\n');
+
+/** 替身元素 → 真实元素类型（形式 cast，与 `virtual.test.ts` 同款）。 */
+function asFake(element: HTMLElement): FakeElement {
+  return element as unknown as FakeElement;
+}
+
+/** 一次挂载留下的记录。 */
+interface Spy {
+  readonly mounted: Block[];
+  destroyed: number;
+}
+
+/**
+ * 一张**只有间谍插件**的注册表。
+ *
+ * 用真的 `createRegistry` 而不是手搭一个对象：注册表的解析顺序（优先级降序、
+ * 同优先级名字升序）与兜底要求都是**判据**，替身实现一份就等于绕过它们。
+ * 间谍插件的 `match` 恒真、优先级最高，所以 `resolve()` 一定落到它身上。
+ *
+ * `withMounter: false` 用来造"这一块没有 mounter"那条路径 —— 端口必须**跳过**
+ * 挂载（判据是"有没有 mounter"，不是"重不重"），而不是去调 `registry.mount()`
+ * 让它抛。
+ */
+function spyRegistry(spy: Spy, withMounter = true): BlockRegistry {
+  return createRegistry([
+    {
+      name: 'spy',
+      priority: 100,
+      match: () => true,
+      ...(withMounter
+        ? {
+            mount: (_el: HTMLElement, context: { readonly block: Block }): { destroy: () => void } => {
+              spy.mounted.push(context.block);
+              return {
+                destroy: (): void => {
+                  spy.destroyed += 1;
+                },
+              };
+            },
+          }
+        : {}),
+    },
+    // 兜底必须**恰好**一条（`createRegistry` 强制），这里不需要它被走到。
+    { name: FALLBACK_BLOCK_NAME, priority: Number.NEGATIVE_INFINITY, match: () => false },
+  ]);
+}
+
+// ---------------------------------------------------------------------------
+// 决策：任务标记
+// ---------------------------------------------------------------------------
+
+test('⚠️ `taskChecked`：`[x]` / `[X]` / `[ ]` 三态，认不出来交回 `null`', () => {
+  assert.equal(taskChecked('[x]'), true);
+  assert.equal(taskChecked('[X]'), true);
+  assert.equal(taskChecked('[ ]'), false);
+
+  // 认不出来必须交回 `null`（而不是"当成未勾选"）—— 后者会凭空造出一个
+  // 用户没写过的状态：源码里明明是 `[y]`，界面上却是个空复选框。
+  for (const bad of ['', '[', '[]', '[y]', '[xx]', 'x']) {
+    assert.equal(taskChecked(bad), null, `${JSON.stringify(bad)} 不该被认成任务标记`);
+  }
+
+  // 反面：喂**长一点**的切片也对。匹配式锚在开头（`^`），所以整段正文
+  // （阅读态那条路的形状：`[x] foo`）与裸标记（编辑态那条路：`[x]`）
+  // 走的是同一条判定 —— 这正是"不写第二份正则"换来的性质。
+  assert.equal(taskChecked('[x] foo'), true);
+  assert.equal(taskChecked('[ ] foo'), false);
+});
+
+test('⚠️ 裸标记喂进 `matchTaskMarker` 恒得 `null` —— 这就是要补那个空格的原因', () => {
+  // 这一条守的是**前提**，不是行为：如果哪天 `tasklist.ts` 的匹配式去掉了末尾那个
+  // 后视空白，`taskChecked` 里补空格那一句就变成了多余的，而这条会红 —— 那时
+  // 该重新想的是"任务标记的判定到底以谁为准"，不是把这条删掉。
+  assert.equal(
+    matchTaskMarker('[x]'),
+    null,
+    '`matchTaskMarker` 的入参是"列表项段落开头往后一整段"，裸标记（`[x]`）不在它的口径里',
+  );
+  assert.notEqual(matchTaskMarker('[x] '), null, '补一个空白之后它才是它认识的那个形状');
+});
+
+// ---------------------------------------------------------------------------
+// 决策：三档
+// ---------------------------------------------------------------------------
+
+test('`task` → 复选框，勾选状态跟着源码走', () => {
+  assert.deepEqual(widgetPlan({ kind: 'task', text: '[x]', showsSource: false }), {
+    kind: 'checkbox',
+    checked: true,
+  });
+  assert.deepEqual(widgetPlan({ kind: 'task', text: '[ ]', showsSource: false }), {
+    kind: 'checkbox',
+    checked: false,
+  });
+});
+
+test('⚠️ `task` 认不出来时降级成源码，**不是**当成未勾选', () => {
+  const plan = widgetPlan({ kind: 'task', text: '[y]', showsSource: false });
+  assert.equal(plan.kind, 'source');
+});
+
+test('⚠️ 围栏源码被解析成**恰好一个**渲染块，且落到对的插件上', () => {
+  // 落到哪个插件上是**跨包契约**（`blocks.ts` 的优先级表）：图块插件的优先级
+  // 必须严格高于代码块插件，否则 ` ```mermaid ` 会渲染成代码块 —— 不报错。
+  const code = widgetPlan({ kind: 'code-fence', text: CODE_FENCE, showsSource: false });
+  assert.equal(code.kind, 'block');
+
+  const graph = widgetPlan({ kind: 'graph-fence', text: MERMAID_FENCE, showsSource: false });
+  assert.equal(graph.kind, 'block');
+});
+
+test('⚠️ `text` 解析出多于一块时降级成源码（一个 widget 只有一个 DOM 根）', () => {
+  // 真围栏按定义就是一个块，所以这是**防御**：`text` 不是一段围栏时（装饰区间
+  // 算错了、上游换了口径），把三块塞进一个 widget 是不可能的。降级成源码是
+  // 唯一不会更坏的落点 —— 它至少把内容显示出来了。
+  const twoBlocks = ['```js', 'x', '```', '', '第二个段落。', ''].join('\n');
+  assert.equal(splitBlocks(renderDocument(twoBlocks).nodes).length, 2, '前置自检：这段该解析出两块');
+
+  assert.equal(widgetPlan({ kind: 'code-fence', text: twoBlocks, showsSource: false }).kind, 'source');
+  // 空的也一样（`renderDocument('')` 一个节点都没有）。
+  assert.equal(widgetPlan({ kind: 'code-fence', text: '', showsSource: false }).kind, 'source');
+});
+
+test('⚠️ `showsSource` 一律走源码档（今天没有生产者）', () => {
+  // `livePreview.ts` 恒传 `false`；T9c 的表格 widget 是第一个生产者，届时
+  // "显源码"对表格的含义要重新确认一次（大概是"显示可编辑表单"而不是源码）。
+  for (const kind of KINDS) {
+    const plan = widgetPlan({ kind, text: CODE_FENCE, showsSource: true });
+    assert.equal(plan.kind, 'source', `${kind} 在 showsSource 下该显源码`);
+  }
+});
+
+test('⚠️ 穷尽性：非源码档只可能出现在 `RENDER_MODES` 说是 `widget` 的那几种上', () => {
+  // 这条把 `mapping.ts` 的形态表与端口**对上**：形态表说 `line` / `mark` / `hide`
+  // 的种类，端口那边不可能给出 DOM（那三种根本不该走到 `WidgetPort`）。
+  // 分叉的症状是"某一类构造在编辑态被整段替换成别的东西"，而形态表那边看不出来。
+  const widgetKinds = KINDS.filter((kind) => RENDER_MODES[kind] === 'widget');
+  assert.deepEqual(
+    widgetKinds.slice().sort(),
+    ['code-fence', 'graph-fence', 'task'],
+    '形态表里 widget 形态的种类变了 —— 端口的穷尽性要跟着重新想',
+  );
+
+  for (const kind of KINDS) {
+    const plan = widgetPlan({ kind, text: CODE_FENCE, showsSource: false });
+    const expected = kind === 'code-fence' || kind === 'graph-fence' ? 'block' : 'source';
+    assert.equal(plan.kind, expected, `${kind}（形态 ${RENDER_MODES[kind]}）的档位不对`);
+  }
+});
+
+test('⚠️ `widgetPlan` **不**检查 `kind` 与 `text` 配不配 —— 那是调用方的责任', () => {
+  // 值得写成断言：种类的判定在**装饰计划**那一层（`md-editor` 的 `plan.ts` 问
+  // 语法树），端口只负责"给定种类，造什么"。端口再判一次就是第二份口径，
+  // 而两份口径会一起错。
+  // 所以喂一个说不通的组合（`code-fence` 配一段普通文本）时，端口照旧当围栏渲染。
+  const plan = widgetPlan({ kind: 'code-fence', text: '就是一个段落。\n', showsSource: false });
+  assert.equal(plan.kind, 'block', '端口不该在这里做第二次种类判定');
+  assert.equal(
+    widgetPlan({ kind: 'task', text: CODE_FENCE, showsSource: false }).kind,
+    'source',
+    '反过来：围栏文本喂给 task，`taskChecked` 认不出来 ⇒ 源码档',
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 组装：要 DOM
+// ---------------------------------------------------------------------------
+
+test('⚠️ `task` 造的复选框与阅读态是**同一个** `checkbox()` 节点（属性表只有一份）', () => {
+  const fake = createFakeDom();
+  const port = createEditorPort(fake.document, spyRegistry({ mounted: [], destroyed: 0 }));
+
+  const dom = asFake(port.create({ kind: 'task', text: '[x]', showsSource: false }));
+
+  assert.equal(dom.tagName, 'INPUT');
+  // 逐项对上 `checkbox(true)` 的产物 —— 包括 `checked` / `disabled` / `type`
+  // 的**插入顺序**（那个顺序是逐字节比对 GFM 规范用的，不能在这里另写一份）。
+  assert.deepEqual(dom.attrs, checkbox(true).attrs);
+
+  const unchecked = asFake(port.create({ kind: 'task', text: '[ ]', showsSource: false }));
+  assert.deepEqual(unchecked.attrs, checkbox(false).attrs);
+});
+
+test('⚠️ 围栏走 `createNode` + `registry.mount`，并把句柄接到 `__cancel` 上', () => {
+  const fake = createFakeDom();
+  const spy: Spy = { mounted: [], destroyed: 0 };
+  const port = createEditorPort(fake.document, spyRegistry(spy));
+
+  const dom = port.create({ kind: 'code-fence', text: CODE_FENCE, showsSource: false });
+  const element = asFake(dom);
+
+  assert.equal(spy.mounted.length, 1, '这一块该被挂一次');
+  assert.equal(spy.destroyed, 0, '还没人清理');
+
+  // ⚠️ 这一句是整条用例的重点：`MarkdownWidget.destroy()` 的**全部职责**就是调它。
+  // 不接的话 `destroy()` 退化成空实现，而症状是内存泄漏 —— **不报错**。
+  const cancel = (element as unknown as { __cancel?: () => void }).__cancel;
+  assert.equal(typeof cancel, 'function', '端口必须往 DOM 上挂 __cancel，否则 destroy 是空实现');
+  cancel?.();
+  assert.equal(spy.destroyed, 1, '__cancel 该把块句柄 destroy 掉');
+});
+
+test('⚠️ 没有 mounter 的块**不调** `mount`，也不留 `__cancel`', () => {
+  // 判据是"有没有 mounter"，**不是**"重不重"（`isHeavy`）。拿 `isHeavy` 筛会抛
+  // "还没有 mounter"这种看起来像 bug 的配置错误，而且出现在合法文档上。
+  const fake = createFakeDom();
+  const spy: Spy = { mounted: [], destroyed: 0 };
+  const port = createEditorPort(fake.document, spyRegistry(spy, false));
+
+  const element = asFake(port.create({ kind: 'code-fence', text: CODE_FENCE, showsSource: false }));
+
+  assert.deepEqual(spy.mounted, []);
+  assert.equal(
+    (element as unknown as { __cancel?: () => void }).__cancel,
+    undefined,
+    '没挂过就不该有句柄 —— 留一个空 __cancel 会让 destroy 看起来实现了',
+  );
+  // 但元素本身还是造出来了（源码可读），不是空白。
+  assert.ok(element.children.length > 0 || element.textContent !== null, '不该返回一个空元素');
+});
+
+test('降级档造出来的是 `pre`（块）/ `span`（行内），内容就是源码原文', () => {
+  const fake = createFakeDom();
+  const port = createEditorPort(fake.document, spyRegistry({ mounted: [], destroyed: 0 }));
+
+  // 块级：`code-fence` 的 `showsSource`。
+  const block = asFake(port.create({ kind: 'code-fence', text: CODE_FENCE, showsSource: true }));
+  assert.equal(block.tagName, 'PRE');
+  assert.equal(block.textContent, CODE_FENCE, '降级要**原样**显示源码，不做任何加工');
+
+  // 行内：`task` 认不出来时。行内不能用块元素（塞进一行会撑坏版式）。
+  const inline = asFake(port.create({ kind: 'task', text: '[y]', showsSource: false }));
+  assert.equal(inline.tagName, 'SPAN');
+  assert.equal(inline.textContent, '[y]');
+});
+
+test('`widgetPlan` 交回的对象是**可辨识**的：三档互斥、没有"兼有"', () => {
+  // 用可辨识联合而不是"三个可选字段"就是为了这一条：后者允许
+  // "既是复选框又是渲染块"这种说不通的状态存在，而它在类型层就挡住了。
+  const plans = [
+    widgetPlan({ kind: 'task', text: '[x]', showsSource: false }),
+    widgetPlan({ kind: 'code-fence', text: CODE_FENCE, showsSource: false }),
+    widgetPlan({ kind: 'code-fence', text: CODE_FENCE, showsSource: true }),
+  ];
+  assert.deepEqual(
+    plans.map((plan) => plan.kind),
+    ['checkbox', 'block', 'source'],
+  );
+});

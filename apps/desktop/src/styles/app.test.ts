@@ -76,6 +76,7 @@ import {
 
 import { SKELETON_ATTR } from '../reading/virtual.ts';
 import { CLASSES, CLASSES_WITHOUT_STYLE, RENDER_MODES } from '../editor/mapping.ts';
+import { VIEW_MODE_CHOICES } from '../app/preferences.ts';
 import { DECORATION_SCOPES, type DecorationKind } from '@markdownbuddy/md-editor';
 
 /**
@@ -92,6 +93,18 @@ import { DECORATION_SCOPES, type DecorationKind } from '@markdownbuddy/md-editor
 function readAppCss(): string {
   const raw = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'app.css'), 'utf8');
   return raw.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+/**
+ * 读一份源码当**文本**。
+ *
+ * 用在"另一半在别的文件里"的那类约定上（`App.tsx` 写属性、CSS 按属性选）。
+ * 本仓没有 `.test.tsx`、也没有 jsdom，所以这是能给的最强判据 —— 它不检查
+ * 行为，只检查**两处说的是同一件事**。断言写成松匹配（不锚定具体变量名之外的
+ * 排版），免得无害的格式调整把它弄红。
+ */
+function readSource(relative: string): string {
+  return readFileSync(join(dirname(fileURLToPath(import.meta.url)), relative), 'utf8');
 }
 
 /**
@@ -546,4 +559,103 @@ test('标题六档都有字号规则（少一档就是"那一档没变大"）', 
   }
   // 档位属性的名字是 `mapping.ts` 写的，改名之后六档标题会全长一样。
   assert.ok(css.includes('[data-md-level='), 'app.css 里没有任何规则选中 data-md-level');
+});
+
+// ---------------------------------------------------------------------------
+// 三态（T9b）：编辑态藏掉大纲侧栏
+// ---------------------------------------------------------------------------
+//
+// 这一条守的是一件**跨文件、改坏了不报错**的事：`App.tsx` 把当前档写进
+// `data-mode`，CSS 按它藏掉大纲。两半任何一半丢了，症状都是
+// "编辑态下大纲还在，点它什么都不发生" —— 因为编辑态的正文里没有标题锚点，
+// 而定位器随 `DocumentBody` 一起卸载了（`Toolbar.tsx` 头注里有完整推导）。
+
+test('⚠️ `data-mode` 的选择器取值必须是合法的三态取值 —— 写错一个字母就静默失效', () => {
+  // 属性选择器写错值时**不报错、也不匹配**：症状是"这条规则从来没生效过"。
+  // 而它守的功能（藏大纲）坏掉之后，用户看到的是一个点不动的侧栏 ——
+  // 他会去怀疑大纲本身，而不是这里少了一个字母。
+  const used = [...readAppCss().matchAll(/\[data-mode='([^']*)'\]/g)]
+    .map((match) => match[1])
+    .filter((value): value is string => value !== undefined);
+  assert.ok(used.length > 0, '前置：app.css 里应当有按 data-mode 选的规则');
+
+  for (const value of used) {
+    assert.ok(
+      (VIEW_MODE_CHOICES as readonly string[]).includes(value),
+      `app.css 里写了 data-mode='${value}'，它不是三态取值之一 —— 这条规则永远不会生效`,
+    );
+  }
+});
+
+test('⚠️ 编辑态与源码态各有一条藏大纲的规则，且 App.tsx 真的写了 data-mode', () => {
+  const css = readAppCss();
+
+  // 两档都要藏。只藏 `edit` 的话源码态会露出一个点不动的侧栏。
+  for (const mode of ['edit', 'source']) {
+    const body = ruleBody(css, `.app[data-mode='${mode}'] .app-outline`);
+    assert.match(body, /display:\s*none/, `${mode} 档没有把大纲藏掉`);
+  }
+
+  // 另一半在 `App.tsx`：属性不写上去，上面两条规则一条都不生效。
+  // 这是本仓没有 `.test.tsx` 时能给出的最强判据（同 `app.css` 里的
+  // "属性名两侧"那几条 —— 读源码当文本）。
+  assert.match(
+    readSource('../app/App.tsx'),
+    /data-mode=\{mode\}/,
+    'App.tsx 没有把当前档写到 data-mode 上 —— 上面两条 CSS 规则全部失效，且不报错',
+  );
+});
+
+test('藏大纲只动侧栏，不动正文容器（正文要在两档里都占满剩下的宽度）', () => {
+  // `.app-outline` 是 `flex: 0 0 16.5rem`。藏掉它之后 `.app-main`（`flex: 1`）
+  // 自然接满 —— 这一条钉的是"别顺手给 `.app-main` 也加一条 display 规则"，
+  // 那会让正文在编辑态直接消失（而侧栏本来就不在了）。
+  //
+  // ⚠️ 这里**不能**用 `ruleBody`：它的前置自检是"规则必须存在"，用它来断言
+  // "某条规则不存在"会当场炸在自己身上。
+  const css = readAppCss();
+  assert.equal(
+    css.includes(".app[data-mode='edit'] .app-main"),
+    false,
+    '编辑态不该对正文容器写规则',
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 编辑面板的焦点（T9b）
+// ---------------------------------------------------------------------------
+//
+// 焦点这件事有两半，各自都能自证清白，而中间那根线断了**没人知道**：
+// 决策在 `store.ts` 的 `focusEditor`（只被 `setMode` 写 = 用户主动切档），
+// 传递在 `App.tsx` 递给 `EditorPane` 的那一个属性上。
+//
+// 两处写错的症状都是静默的：递成 `false` = 点进编辑态敲字毫无反应
+//（用户会以为是输入法或快捷键坏了）；递成 `true` = 启动时"上次在编辑态"
+// 那一路也会抢走键盘焦点。本仓没有 `.test.tsx`，所以这里给的判据是
+// 读源码当文本 —— 同上面 `data-mode` 那一条。
+
+test('⚠️ 编辑面板的 autoFocus 必须来自 store.focusEditor（写死 true / false 都是静默故障）', () => {
+  const app = readSource('../app/App.tsx');
+
+  assert.match(
+    app,
+    /autoFocus=\{focusEditor\}/,
+    'App.tsx 没把 focusEditor 递给编辑面板 —— 症状是"点进编辑态、敲字什么都没发生"',
+  );
+  // 光看上面那条还不够：`focusEditor` 要是没从 store 里取（比如漏了那行
+  // selector），这个标识符在 TS 里根本编译不过 —— 但**先把名字对上**能让
+  // 失败信息指出是哪一半坏了，而不是让人再去猜。
+  assert.match(
+    app,
+    /const focusEditor = useAppStore\(\(state\) => state\.focusEditor\);/,
+    'App.tsx 里没有从 store 取 focusEditor 的那一行 —— 上面那条断言的前提不成立',
+  );
+
+  // 反向：不许写成字面量。`false` / `true` 两种写法的症状见本节头注，
+  // 而它们**都能让上面两条通过**（只要顺手把标识符也留着）—— 所以要有这一条。
+  assert.equal(
+    /autoFocus=\{(?:true|false)\}/.test(app),
+    false,
+    'autoFocus 被写成了字面量 —— 焦点不再由 store 决定',
+  );
 });
