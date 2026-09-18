@@ -31,6 +31,7 @@
 import { renderDocument, type Heading, type RenderNode } from '@markdownbuddy/md-render';
 import { create } from 'zustand';
 
+import { type RevealMiss } from '../editor/tableReveal.ts';
 import {
   assetUrl,
   initialDocument,
@@ -165,6 +166,24 @@ interface AppState {
    */
   pendingSelection: CellSelection | null;
 
+  /**
+   * 上一次定位的**结论**：`null` = 成功了（或还没有过）；否则是失败的那一种（T9c 第八批）。
+   *
+   * ⚠️ 存的是**事实**（判别联合的 tag），不是文案 —— 文案由读者查表
+   * （`editor/tableReveal.ts` 的 `revealMissCopy`，在 `StatusBar` 里查）。
+   * 这与 `error` / `saveFailureMessage` 那一对**完全同一个模式**，照搬它的理由：
+   * 文案会改、会翻译，而"为什么失败"是一个稳定的结论；把文案存进状态层，
+   * 等于让状态层记住一份界面的措辞。
+   *
+   * ⚠️ 只有 `no-cell` 查得到文案（见 `revealMissCopy` 的表），所以另外三种
+   * 写进来也**不会显示** —— 那不是漏了，是它们构造上到不了。写进来是为了
+   * "结论如实"：状态里记的是真的发生了什么，而不是"要不要显示"。
+   *
+   * 换文档时清掉（与 `pendingSelection` 同一处）：它是上一份文档的结论。
+   * 切回阅读态**不必**清 —— 显示条件里带着"当前在编辑档"，而那正是它成立的范围。
+   */
+  revealMiss: RevealMiss | null;
+
   bootstrap: () => Promise<void>;
   openPath: (path: string) => Promise<void>;
   openViaDialog: () => Promise<void>;
@@ -219,8 +238,18 @@ interface AppState {
    * 而他可能只是想接着往下读。
    */
   selectCell: (selection: CellSelection) => void;
-  /** 编辑面板定位完之后清掉。见 `pendingSelection` 那条注（一次性消费）。 */
-  consumeSelection: () => void;
+  /**
+   * 编辑面板定位**了结**了：清掉待办，并记下结论（`null` = 定位成功）。
+   *
+   * ⚠️ 一个动作管两件事，是因为它们本来就是**同一件事**（"这次定位结束了，
+   * 结论是 X"）。拆成 `consumeSelection()` + `reportRevealMiss(miss)` 的话，
+   * 两个 `set` 之间会有一瞬"待办已清、结论还是上一次的"，而那一瞬足够
+   * React 渲染一轮 —— 状态栏会闪一下上一条结论。
+   *
+   * 名字从 `consumeSelection` 改过来（T9c 第八批）就是这个原因：原来那个名字
+   * 只说了一半，下一个人读到它不会想到"它还在写 `revealMiss`"。
+   */
+  settleSelection: (miss: RevealMiss | null) => void;
 
   dismissError: () => void;
   dismissNotice: () => void;
@@ -400,6 +429,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   activeHeading: null,
   pendingScrollRestore: null,
   pendingSelection: null,
+  revealMiss: null,
 
   async bootstrap() {
     set({ status: 'loading' });
@@ -485,6 +515,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
         // 偏移空间是另一套。留着的症状是"打开新文件、切到编辑态，光标落在
         // 一段莫名其妙的位置上" —— 旧文档的偏移在新文档里仍然是一个合法下标。
         pendingSelection: null,
+        // 上一份文档的定位结论同理：它说的是**那一份**的行写得窄不窄。
+        revealMiss: null,
       });
     } catch (reason) {
       set({ status: 'error', error: toError(reason) });
@@ -717,8 +749,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set({ pendingSelection: selection });
   },
 
-  consumeSelection() {
-    set({ pendingSelection: null });
+  settleSelection(miss) {
+    set({ pendingSelection: null, revealMiss: miss });
   },
 
   dismissError() {

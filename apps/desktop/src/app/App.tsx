@@ -72,7 +72,7 @@ export function App() {
   const focusEditor = useAppStore((state) => state.focusEditor);
   const consumeScrollRestore = useAppStore((state) => state.consumeScrollRestore);
   const selectCell = useAppStore((state) => state.selectCell);
-  const consumeSelection = useAppStore((state) => state.consumeSelection);
+  const settleSelection = useAppStore((state) => state.settleSelection);
   const setProgress = useAppStore((state) => state.setProgress);
   const setActiveHeading = useAppStore((state) => state.setActiveHeading);
 
@@ -276,7 +276,7 @@ export function App() {
                 onChange={setDocumentText}
                 autoFocus={focusEditor}
                 revealTo={pendingSelection}
-                onRevealConsumed={consumeSelection}
+                onRevealSettled={settleSelection}
               />
             ) : (
               <DocumentBody

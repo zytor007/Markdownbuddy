@@ -29,7 +29,13 @@ import { test } from 'node:test';
 import { type CellRef } from '@markdownbuddy/md-editor';
 
 import { docState, treeOf } from './test-doc.ts';
-import { resolveReveal, type RevealMiss, type RevealTarget } from './tableReveal.ts';
+import {
+  resolveReveal,
+  revealMissCopy,
+  revealOutcome,
+  type RevealMiss,
+  type RevealTarget,
+} from './tableReveal.ts';
 
 // ---------------------------------------------------------------------------
 // 夹具
@@ -169,4 +175,96 @@ test('⚠️ 越界偏移不许把 `doc.lineAt` 弄抛（夹取那两行是壳�
   assert.doesNotThrow(() => revealAt(BASIC, -999, { row: 0, column: 0 }));
   // 反向：夹取之后落在"文末那一行"上，而那一行是空行 ⇒ `no-table`。
   assertMiss(revealAt(BASIC, BASIC.length + 999, { row: 0, column: 0 }), 'no-table', '夹到文末');
+});
+
+// ---------------------------------------------------------------------------
+// 文案（第八批）
+// ---------------------------------------------------------------------------
+
+test('⚠️ 结论投影：成功交 `null`、失败交那一种 `reason` —— 接线的全部内容', () => {
+  // 这一条守的是 `EditorPane` 里那一行（现在只剩 `revealOutcome(target)`）。
+  // 它错了的症状是"定位明明成功了，状态栏却挂着上一次的失败"（或者反过来），
+  // 而那种错**只在真机上、且要连点两次才看得出来**。
+  assert.equal(
+    revealOutcome({ kind: 'cell', range: { from: 3, to: 4 } }),
+    null,
+    '成功必须是 `null` —— 交别的就等于"成功也报了一次失败"',
+  );
+
+  const ALL: readonly RevealMiss[] = ['no-table', 'no-cells', 'no-cell', 'out-of-range'];
+  for (const reason of ALL) {
+    assert.equal(
+      revealOutcome({ kind: 'miss', reason }),
+      reason,
+      `\`${reason}\` 要原样交出去（不许归并、不许换一种）`,
+    );
+  }
+});
+
+test('⚠️ 四种 `miss` 里**只有** `no-cell` 有文案 —— 另外三种在构造上到不了', () => {
+  // 这里写死全集而不是从 `RevealMiss` 推导：`RevealMiss` 加成员时**这条会漏**，
+  // 而漏掉的表现就是"新那种静默通过"。所以注释里点名 —— 加成员时回来改这里。
+  const ALL: readonly RevealMiss[] = ['no-table', 'no-cells', 'no-cell', 'out-of-range'];
+
+  for (const reason of ALL) {
+    const copy = revealMissCopy(reason);
+    if (reason === 'no-cell') {
+      assert.notEqual(copy, null, '`no-cell` 是**用户点得出来**的那一种（见文件头），必须有话说');
+    } else {
+      assert.equal(
+        copy,
+        null,
+        `\`${reason}\` 构造上到不了 ⇒ 不许有文案（有文案 = 假装它会出现，下一个人会照它写界面）`,
+      );
+    }
+  }
+});
+
+test('`label` 短、`detail` 长，两个都是一行 —— 状态栏那一项的宽度是硬约束', () => {
+  const copy = revealMissCopy('no-cell');
+  assert.notEqual(copy, null);
+  if (copy === null) {
+    return;
+  }
+
+  assert.ok(!copy.label.includes('\n'), '`label` 不许换行（状态栏那一项是一行）');
+  assert.ok(
+    copy.label.length <= 16,
+    `\`label\` 太长了（${copy.label.length} 字）—— 它旁边还挤着编码 / 行尾 / 字节数 / 进度`,
+  );
+  assert.ok(
+    copy.detail.length > copy.label.length,
+    '`detail` 要真的比 `label` 多说一些，不然 `title` 白挂',
+  );
+  assert.ok(!copy.detail.includes('\n'), '`detail` 进的是 `title` 属性，换行不会显示成换行');
+});
+
+test('⚠️ 文案要说清"源码里没有位置"和"怎么办"，且**不许说成故障**', () => {
+  const copy = revealMissCopy('no-cell');
+  assert.notEqual(copy, null);
+  if (copy === null) {
+    return;
+  }
+
+  // 现象：用户此刻正看着源码（编辑态），所以要把他看到的和"源码里没有"接上。
+  //
+  // ⚠️ 判据是 **`源码里没有`** 这个短语，不是 `/源码/` —— 后者**太松**：
+  // `detail` 里"源码"出现两次（第一处说现象、第二处说怎么办），只把第一处
+  // 换成"文件"时 `/源码/` 照样匹配 ⇒ 突变 A10 **逃逸**（第八批实测）。
+  // 这是"判据太松"的又一例：能用**现象短语**钉住的，就不要只钉一个词。
+  assert.match(copy.detail, /源码里没有/, '要点出"源码里没有位置"这个现象');
+  // 出路：只告诉他"不能点"是不够的 —— 这句话的价值在于"怎么才能编辑它"。
+  assert.match(copy.detail, /竖线/, '要给出怎么办（在这一行补上竖线）');
+  // 语气：这是**文件现状**，不是错误。与 `StatusBar` 里"混合行尾绝不用红色"
+  // 同一条立场 —— 而且用户此刻的第一猜测恰恰是"功能坏了"，所以要正面否掉它。
+  assert.match(copy.detail, /不是故障/, '要点破"这不是故障"（用户此刻正这么猜）');
+  assert.ok(!/失败|错误/.test(copy.label), '状态栏那一项不许写成"失败 / 错误"');
+});
+
+test('⚠️ `revealMissCopy` 查表：表里没有的交回 `null`，**不许**兜底一句通用文案', () => {
+  // 兜底文案会把"这里缺一条文案"这个可见信号盖住 —— 与 `Banners.tsx` 头注里
+  // 对 `saveFailureMessage` 的 `null` 说的是同一件事。
+  // 故意喂一个联合之外的字符串（不硬转就测不到这条兜底）。
+  assert.equal(revealMissCopy('brand_new_reason' as RevealMiss), null);
+  assert.equal(revealMissCopy('' as RevealMiss), null);
 });

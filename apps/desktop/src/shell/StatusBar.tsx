@@ -39,6 +39,21 @@
  *
  * 阅读态只在**有未保存内容**时才显示这个徽标：这个产品首先是一个阅读器，
  * 而"已保存"在阅读时不是信息，是一行噪音。
+ *
+ * ## 定位失败（T9c 第八批）
+ *
+ * 用户在阅读态点了表格里的一格、切到编辑态，而那一格**源码里没有位置**
+ * （markdown-it 会把比表头窄的行补齐，补出来的格没有源码坐标）—— 这时光标
+ * 不会动，用户看到的是"档切了，光标在别处"。
+ *
+ * 为什么这句话在**状态栏**而不是横幅：一次点击定位失败配不上一条横幅
+ * （`tableReveal.ts` 头注那条立场不变），但它也**不能不说** —— 用户点的是
+ * 一个**看得见的格子**，"点了没反应"会被读成"这个功能坏了"。
+ *
+ * ⚠️ 显示条件里带 `isEditorMode(mode)`：`store.revealMiss` 切回阅读态时**不清**
+ * （用户可能来回切档），但这句话说的是编辑态的事，摆到阅读态上就是错的。
+ * 它也不可关闭 —— 与"混合行尾"同一类：**文档的现状**，不是一次性通知；
+ * 下一次点格子会把它覆盖掉。
  */
 
 import { useSyncExternalStore } from 'react';
@@ -47,6 +62,7 @@ import { useAppStore } from '../app/store.ts';
 import { formatBytes, formatPercent } from '../app/format.ts';
 import { isDirty } from '../app/save.ts';
 import { isEditorMode } from '../editor/modes.ts';
+import { revealMissCopy } from '../editor/tableReveal.ts';
 import { HIGHLIGHT } from '../reading/highlight.ts';
 
 export function StatusBar() {
@@ -55,6 +71,7 @@ export function StatusBar() {
   const mode = useAppStore((state) => state.preferences.mode);
   const savedText = useAppStore((state) => state.savedText);
   const saving = useAppStore((state) => state.saving);
+  const revealMiss = useAppStore((state) => state.revealMiss);
   // ⚠️ `getSnapshot` 必须是**引用稳定**的：`HIGHLIGHT.status()` 返回的是缓存过的
   // 快照对象，没变化时两次调用给同一个引用 —— 否则 React 会认为它一直在变，
   // 于是**无限重渲染**（而这是不会报错的那种挂法，只是风扇会响）。
@@ -70,6 +87,10 @@ export function StatusBar() {
 
   const legacy = document.encoding.kind === 'legacy';
   const dirty = isDirty(document, savedText);
+  // 按 `reason` 查表；查不到（三种构造上到不了的）就是 `null` ⇒ 什么都不显示。
+  // 与 `Banners.tsx` 里 `saveFailureMessage` 那个 `explained` 同一个模式：
+  // **不许**在这里兜一句通用文案，那会把"这里缺一条文案"盖住。
+  const missCopy = revealMiss === null ? null : revealMissCopy(revealMiss);
 
   return (
     <footer className="app-statusbar">
@@ -90,6 +111,15 @@ export function StatusBar() {
           }
         >
           {saving ? '保存中…' : dirty ? '未保存' : '已保存'}
+        </span>
+      ) : null}
+
+      {isEditorMode(mode) && missCopy !== null ? (
+        // `role="status"` 隐含 `aria-live="polite"`：屏幕阅读器会念出来。
+        // 这条通道**本来就是无声的**（阅读态点一下格子没有任何视觉变化），
+        // 所以它比普通提示更依赖这一句。
+        <span className="app-status-item" role="status" title={missCopy.detail}>
+          {missCopy.label}
         </span>
       ) : null}
 

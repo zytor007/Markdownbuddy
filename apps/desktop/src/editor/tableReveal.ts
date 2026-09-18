@@ -38,6 +38,22 @@
  * 定位失败不值得弹一条横幅，而"点了没反应"至少不会把用户带到**错的地方**。
  * 判别联合留在这儿，是为了将来真要写文案时不必重新推导一遍这四种的区别
  * （`md-editor` 的 `CellLookup` 出于同一个理由也是判别联合）。
+ *
+ * ## ⚠️ 第八批把 `no-cell` 那一格的话补上了（2026-09-18）
+ *
+ * 上一段那个"静默是刻意的"**只对三种成立**。`no-cell` 是例外，理由是本批**实测**
+ * 出来的：markdown-it 在**解析阶段**（token 流）就把比表头窄的行补齐了
+ * （`| 1 |` 在三列表里，`td_open` 就是三个、后两个 inline 内容为空串）——
+ * 于是 `paint.ts` 会给这些**补出来的格**写 `data-row` / `data-column`，
+ * 于是用户点的是**一个看得见的格子**，切到编辑态之后**光标没动**。
+ *
+ * "点了没反应"在这三种上无所谓（用户点的是空白处），在 `no-cell` 上会被读成
+ * "**这个功能坏了**" —— 尤其因为这条通道在阅读态本来就**零反馈**
+ * （`pendingSelection` 是内部状态，点了没有任何视觉变化）。
+ *
+ * 所以：**横幅仍然不要**（一次点击配不上，这条立场不变），但那句话要给，
+ * 位置在状态栏 —— 它跟着"上一次定位的结论"这个状态走，而不是弹一下就没。
+ * 文案在下面的 `revealMissCopy` 里（按 `reason` 查表，纯数据、裸 Node 可测）。
  */
 
 import {
@@ -108,4 +124,67 @@ export function resolveReveal(input: RevealInput): RevealTarget {
   return lookup.kind === 'cell'
     ? { kind: 'cell', range: lookup.range }
     : { kind: 'miss', reason: lookup.kind };
+}
+
+/**
+ * 这次定位的**结论**，投影成"要不要说、说哪一种"：`null` = 成功。
+ *
+ * 为什么单开一个函数而不是在组件里写一行三元：本仓没有 `.test.tsx`，写在组件
+ * 里的判断只能靠真机上点一下看 —— 而这一行**恰好是接线的全部内容**
+ * （`EditorPane` 里现在只剩 `settledRef.current(revealOutcome(target))`，零判断）。
+ * 抽出来之后"成功交 `null`、失败交那一种 `reason`"就有了机器判据。
+ *
+ * ⚠️ 它**不查表**（不知道有没有文案）—— 那是 `revealMissCopy` 的事。
+ * 分开的理由：状态里要记的是**事实**（哪种失败），不是"要不要显示"。
+ */
+export function revealOutcome(target: RevealTarget): RevealMiss | null {
+  return target.kind === 'cell' ? null : target.reason;
+}
+
+/**
+ * 定位失败时要给用户看的两段字。
+ *
+ * 分成两段不是排版喜好：状态栏上那一项**宽度是硬约束**（它旁边还挤着编码、
+ * 行尾、字节数、进度），而完整解释只能放 `title` —— 这是 `StatusBar` 里
+ * 每一项都有的分工，这里只是照办。
+ */
+export interface RevealMissCopy {
+  /** 状态栏上那一小段。**尽量短** —— 它是常驻项，不是弹窗。 */
+  readonly label: string;
+  /** `title` 里的完整解释。用户看不到的东西（为什么、怎么办）都在这里。 */
+  readonly detail: string;
+}
+
+/**
+ * ⚠️ **只有 `no-cell` 有文案**，另外三种查出来是 `undefined`。
+ *
+ * 这不是漏了：那三种在构造上就到不了（见文件头那张表 —— 坐标全部来自
+ * `paint.ts` 写下的合法整数，而 `tableStarts` 与点击那一侧都只认顶层表）。
+ * 给一条**不可达**的分支编一句人话，等于把"这里应该什么都不发生"
+ * 改写成"这里会显示一句话"，而下一个人会以为它真的会出现。
+ *
+ * 与 `app/save.ts` 的 `saveFailureMessage` 同一条纪律：**按 code 查表，
+ * 表里没有就不渲染**。区别只是那边查的是 `error.code`（跨 IPC 的稳定契约，
+ * 所以还要导出 `KNOWN_SAVE_FAILURE_CODES` 去跟 Rust 对账），这边查的是本模块
+ * 自己的判别联合 —— 不需要对账，也就不导出键列表（用例直接逐个问）。
+ */
+const REVEAL_MISSES: Partial<Record<RevealMiss, RevealMissCopy>> = {
+  'no-cell': {
+    label: '这一格在源码里没有位置',
+    detail:
+      '阅读时会把比表头窄的行补齐到表头列数，补出来的格在源码里没有对应位置 —— ' +
+      '你点的正是这样一格，所以光标落不过去。这不是故障：在这一行的源码里补上竖线，' +
+      '它就能编辑了。',
+  },
+};
+
+/**
+ * 这一次定位失败该说什么；不该说的（或构造上到不了的）交回 `null`。
+ *
+ * 调用方**必须**把 `null` 当"什么都不显示"，不许兜一句通用文案 ——
+ * 那会把"这里缺一条文案"这个可见信号盖住（`Banners.tsx` 头注对
+ * `saveFailureMessage` 的 `null` 说的是同一件事）。
+ */
+export function revealMissCopy(reason: RevealMiss): RevealMissCopy | null {
+  return REVEAL_MISSES[reason] ?? null;
 }

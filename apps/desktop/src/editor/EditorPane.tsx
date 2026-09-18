@@ -67,6 +67,10 @@
  *
  * 它只在**挂载那一轮**真的干活（阅读态才写 `pendingSelection`），所以依赖数组
  * 里只有 `revealTo`。决策在 `tableReveal.ts`，这里只有五行。
+ *
+ * 失败时**要说一句**（T9c 第八批）：结论交给 `onRevealSettled`，由状态栏显示。
+ * 四种 `miss` 里只有 `no-cell` 查得到文案 —— 理由是它**点得出来**（见 props
+ * 里 `onRevealSettled` 那条注），而"点了没反应"在那一种上会被读成"功能坏了"。
  */
 
 import { EditorView } from '@codemirror/view';
@@ -84,7 +88,7 @@ import {
   replaceDocumentFor,
   type EditorSession,
 } from './session.ts';
-import { resolveReveal } from './tableReveal.ts';
+import { resolveReveal, revealOutcome, type RevealMiss } from './tableReveal.ts';
 
 export interface EditorPaneProps {
   /** 当前正文。外部换文档时从这里来（走 `replaceDocumentFor` 的判据）。 */
@@ -110,17 +114,23 @@ export interface EditorPaneProps {
    * 阅读态点出来的那一格（T9c 第六批）。`null` = 没有待定位的东西。
    *
    * 由 `store.pendingSelection` 来 —— 正文组件在阅读态点一格时写进去。
-   * 消费一次后由父级清空（见 `onRevealConsumed`）。
+   * 消费一次后由父级清空（见 `onRevealSettled`）。
    */
   readonly revealTo: CellSelection | null;
   /**
-   * 定位请求消费完了 —— 无论**成功还是失败**都要调。
+   * 定位**了结**了 —— 无论成功还是失败都要调，并把结论交出去
+   * （`null` = 成功；否则是失败的那一种，`store` 会记下来给状态栏）。
    *
    * 失败也消费，理由与 `pendingScrollRestore` 一样：留着不清的话，用户
    * "点一格 → 切编辑态（已经定位过）→ 切回阅读 → 再切回来"会在第二次
    * 又跳一次，而他这次什么都没点。
+   *
+   * ⚠️ 结论**必须**交出去（T9c 第八批）。`no-cell` 那一种失败是用户**点得出来**的
+   * （他点的是一个看得见的格子，因为 markdown-it 会把比表头窄的行补齐 —— 实测
+   * 见 `tableReveal.ts` 头注），所以"什么都不说"会被读成"功能坏了"。
+   * 这里只管**如实上报**：该不该显示、显示什么，由 `revealMissCopy` 查表说了算。
    */
-  readonly onRevealConsumed: () => void;
+  readonly onRevealSettled: (miss: RevealMiss | null) => void;
 }
 
 export function EditorPane({
@@ -129,7 +139,7 @@ export function EditorPane({
   onChange,
   autoFocus,
   revealTo,
-  onRevealConsumed,
+  onRevealSettled,
 }: EditorPaneProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -147,11 +157,11 @@ export function EditorPane({
   const onChangeRef = useRef(onChange);
   const textRef = useRef(text);
   const modeRef = useRef(mode);
-  const revealedRef = useRef(onRevealConsumed);
+  const settledRef = useRef(onRevealSettled);
   onChangeRef.current = onChange;
   textRef.current = text;
   modeRef.current = mode;
-  revealedRef.current = onRevealConsumed;
+  settledRef.current = onRevealSettled;
 
   /**
    * **我们上一次上报出去的**正文。
@@ -287,7 +297,11 @@ export function EditorPane({
       });
     }
 
-    revealedRef.current();
+    // ⚠️ 成功与失败**都要**上报（`null` = 成功）。四种 `miss` 里只有 `no-cell`
+    // 会被用户点到（见 props 那条注），而它必须说一句 —— 但"说什么"不在这一层，
+    // 在 `revealMissCopy` 那张表里（状态栏查）。这里只负责把结论**如实**交出去，
+    // 包括那三种查不到文案的：状态里记的应该是真的发生了什么。
+    settledRef.current(revealOutcome(target));
   }, [revealTo]);
 
   return <div className="app-editor" ref={hostRef} />;

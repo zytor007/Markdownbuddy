@@ -1067,7 +1067,7 @@ test('渲染树里带着顶层表的源码起点（少带这一项的症状是"�
   assert.deepEqual(useAppStore.getState().rendered?.tableStarts, []);
 });
 
-test('点一格会写进 `pendingSelection`，消费一次后清空', () => {
+test('点一格会写进 `pendingSelection`，了结一次后清空', () => {
   reset();
 
   useAppStore.getState().selectCell({ tableStart: 40, ref: { row: 1, column: 2 } });
@@ -1076,25 +1076,55 @@ test('点一格会写进 `pendingSelection`，消费一次后清空', () => {
     ref: { row: 1, column: 2 },
   });
 
-  useAppStore.getState().consumeSelection();
+  useAppStore.getState().settleSelection(null);
   assert.equal(useAppStore.getState().pendingSelection, null);
 
-  // 再消费一次不该出错（StrictMode 下 effect 会双跑）。
-  useAppStore.getState().consumeSelection();
+  // 再了结一次不该出错（StrictMode 下 effect 会双跑）。
+  useAppStore.getState().settleSelection(null);
   assert.equal(useAppStore.getState().pendingSelection, null);
+});
+
+test('⚠️ 定位失败要把结论记下来（只有 `no-cell` 查得到文案，但结论照记）', () => {
+  reset();
+  // 初值必须是 `null` —— 否则**一打开文档**状态栏就挂着一条定位失败，
+  // 而用户这一次什么都没点。
+  assert.equal(useAppStore.getState().revealMiss, null, '前置：初值没有结论');
+
+  useAppStore.getState().selectCell({ tableStart: 40, ref: { row: 1, column: 2 } });
+  useAppStore.getState().settleSelection('no-cell');
+
+  assert.equal(useAppStore.getState().pendingSelection, null, '待办要清掉（一次性消费）');
+  assert.equal(useAppStore.getState().revealMiss, 'no-cell', '结论要留下来给状态栏查表');
+
+  // ⚠️ 另外三种**照样记** —— 状态里存的是**事实**，"要不要显示"由
+  // `revealMissCopy` 那张表说了算。这里图省事只记 `no-cell` 的话，
+  // 将来有人给 `no-table` 补了文案，会以为"它永远不会出现"。
+  useAppStore.getState().settleSelection('no-table');
+  assert.equal(useAppStore.getState().revealMiss, 'no-table');
+
+  // 成功（`null`）要把它清掉：留着的话上一次的失败会一直挂在状态栏上。
+  useAppStore.getState().settleSelection(null);
+  assert.equal(useAppStore.getState().revealMiss, null);
 });
 
 test('⚠️ 换文档必须丢掉上一份的待定位坐标（它是源码偏移，两份文档的偏移空间不同）', async () => {
   reset();
 
+  // 顺序有讲究：`settleSelection` 会顺手清掉待办，所以它必须在 `selectCell` **之前**
+  // （两条前置要同时成立）。
+  useAppStore.getState().settleSelection('no-cell');
   useAppStore.getState().selectCell({ tableStart: 40, ref: { row: 1, column: 2 } });
   assert.notEqual(useAppStore.getState().pendingSelection, null, '前置：先有一笔待办');
+  assert.equal(useAppStore.getState().revealMiss, 'no-cell', '前置：先有一条定位结论');
 
   await useAppStore.getState().openPath('/doc/b.md');
 
   // 留着的症状是"打开新文件、切到编辑态，光标落在一段莫名其妙的位置上" ——
   // 旧文档的偏移在新文档里仍然是一个**合法下标**，所以它不报错。
   assert.equal(useAppStore.getState().pendingSelection, null);
+  // 定位结论同理：它说的是**上一份**文档的行写得窄不窄。不清的话，症状是
+  // "新文件里根本没点过格子，状态栏却写着这一格在源码里没有位置"。
+  assert.equal(useAppStore.getState().revealMiss, null);
 });
 
 test('打开失败时进错误态，并保留错误码与探测到的编码', async () => {
