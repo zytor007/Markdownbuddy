@@ -348,6 +348,76 @@ export const SHORTCUTS = {
    * **永远不触发**，而没有任何症状。写成 `false` 之后 `Mod+Shift+F` 今天什么都不做。
    */
   findInDocument: { key: 'f', shift: false },
+  /**
+   * 在新标签里打开一个文件（T9d 第三批）。
+   *
+   * ⚠️ `shift: false` 是**刻意写出来**的，理由与 `saveDocument` 同一个形状：
+   * `Mod+Shift+T` 是各浏览器里通用的"重新打开刚关掉的那个标签"。本批**没有**
+   * 已关闭标签的历史（关掉就是关掉，缓存也丢了），所以那条键今天什么都不做 ——
+   * 而省略 `shift`（= 不关心）会让这一条把它一起吃掉，将来真做"重开"时
+   * 那条绑定**永远不触发**且没有任何症状。写成 `false` 之后，
+   * 今天按 `Mod+Shift+T` 什么都不发生，将来它有主。
+   */
+  newTab: { key: 't', shift: false },
+  /**
+   * 关掉当前标签（T9d 第三批）。
+   *
+   * ⚠️ `shift: false` 同上：`Mod+Shift+W` 是浏览器里的"关闭窗口"。
+   *
+   * ⚠️ **真机待验**：Tauri 在 macOS 上会给一个默认菜单，而那份菜单里
+   * "Close Window" 通常就是 `⌘W`。原生菜单的键位在 WebView 之前处理，
+   * 所以 macOS 上按 `⌘W` 有可能**关掉整个窗口**而不是关掉标签。
+   * 本仓 Windows 优先，这一条不影响 Windows / Linux（那里没有默认菜单）；
+   * 记在 `docs/04` §2.3 的真机项里，验到之后要么给菜单换键位、要么显式
+   * 声明"macOS 上关标签用别的键"。**不猜**：没有真机结果之前不写任何
+   * 绕过逻辑（写了就是一段没有判据的分支）。
+   */
+  closeTab: { key: 'w', shift: false },
+  /**
+   * 跳到第 1 个标签（`Mod+1`）—— 九条数字键的第一条，**共用说明写在这里**。
+   *
+   * ## 为什么是九条，不是"一条带参数"
+   *
+   * `Accelerator.key` 只能是**单个字符**（`resolveAccelerator` 对别的长度当场抛），
+   * 而 `SHORTCUTS` 是一张扁平的表 —— 所以"`Mod+1` 到 `Mod+9`"在表里**必然是九行**，
+   * 躲不掉。名字与数字的对应住在 `shell/tabs.ts` 的 `TAB_SHORTCUT_NAMES`，
+   * 而"那份清单与这里九行字面一致"有用例钉着（`tabs.test.ts`）。
+   *
+   * ## 为什么只到 9
+   *
+   * `Mod+0` 已经是"字号回到 100%"（`resetZoom`，它比这一批早得多）。跳到第 10 个
+   * 标签在物理上也没有一个顺手的键位 —— 而 `MAX_TABS` 是 12，多出来的那两三个
+   * 用鼠标点，或者先关掉几个。这不是缺口，是取舍：**九条够用，而把 `Mod+0`
+   * 抢过来会让一个已经形成的肌肉记忆失效**。
+   *
+   * ## `shift: false` 的理由
+   *
+   * 与 `saveDocument` 同一个形状，而这一组是**最容易被误读**的一处：`event.key`
+   * 是字符，按 `Shift` 再按 `1` 拿到的是 `'!'`（美式布局），于是"没写 `shift`"
+   * 看起来无害。但布局不止一种（有些布局上 `Shift+1` 还是 `'1'`），而
+   * `Mod+Shift+1` 在浏览器里另有含义（"在新窗口打开第 1 个标签"）。写成 `false`
+   * 之后那条手势明确什么都不做，将来它要有主时不会被这一条吃掉。
+   *
+   * ⚠️ 超界（按了 `Mod+5` 而只有 3 个标签）**什么都不做**，判据在
+   * `shell/tabs.ts` 的 `tabIndexForNumber`（它交回 `null`）。
+   */
+  activateTab1: { key: '1', shift: false },
+  /** 跳到第 2 个标签。 */
+  activateTab2: { key: '2', shift: false },
+  /** 跳到第 3 个标签。 */
+  activateTab3: { key: '3', shift: false },
+  /** 跳到第 4 个标签。 */
+  activateTab4: { key: '4', shift: false },
+  /** 跳到第 5 个标签。 */
+  activateTab5: { key: '5', shift: false },
+  /** 跳到第 6 个标签。 */
+  activateTab6: { key: '6', shift: false },
+  /** 跳到第 7 个标签。 */
+  activateTab7: { key: '7', shift: false },
+  /** 跳到第 8 个标签。 */
+  activateTab8: { key: '8', shift: false },
+  /** 跳到第 9 个标签（说明见 `activateTab1`）。 */
+  activateTab9: { key: '9', shift: false },
 } as const satisfies Readonly<Record<string, Accelerator>>;
 
 /** 快捷键表里的一格键名。 */

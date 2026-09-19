@@ -105,6 +105,27 @@ pub fn session_forget(app: AppHandle, path: String) -> Result<SessionData, IpcEr
     Ok(data)
 }
 
+/// 用一份新列表替换标签（T9d 第三批）。
+///
+/// `active` 是**关掉这个标签之后该显示哪一个**。传 `None` 表示"这次不动活动标签" ——
+/// 用户关掉一个后台标签时正是这个情形（`shell/tabs.ts` 的 `closeTab` 会算出
+/// `null` 还是原来那个）。
+#[tauri::command]
+pub fn session_set_tabs(
+    app: AppHandle,
+    tabs: Vec<String>,
+    active: Option<String>,
+) -> Result<SessionData, IpcError> {
+    let file = session_path(&app)?;
+    let mut data = session::load(&file);
+
+    apply_set_tabs(&mut data, &tabs, active.as_deref());
+
+    session::save(&file, &data)?;
+
+    Ok(data)
+}
+
 /// 保存视图设置（主题、字号、滚动位置）。
 ///
 /// `path` 传空字符串表示"没有打开的文档"，此时只更新与文档无关的设置 ——
@@ -178,6 +199,48 @@ fn apply_view_update(data: &mut SessionData, path: &str, update: &ViewUpdate) {
         if ratio.is_finite() {
             data.view.scroll_ratio = Some(ratio.clamp(0.0, 1.0));
         }
+    }
+}
+
+/// 把一次"标签列表变了"并进会话数据。
+///
+/// ## 为什么抽出来
+///
+/// 与 [`apply_view_update`] 同一条理由：命令本身要 `AppHandle` 才能拿到配置目录，
+/// 于是"哪些字段该动"那段判断一直没被覆盖。而这里有一条**写错了没有任何症状**的
+/// 规则 —— `active` 只在该路径**真的在（清洗后的）列表里**时才写进 `last_path`。
+///
+/// 不判的话，一次带竞态的调用（前端刚关掉一个标签，而 `active` 还是旧的）会把
+/// `last_path` 写成一个**不在标签栏里**的路径。下次启动时标签栏恢复的是另一批文件、
+/// 正文却显示着这个孤儿路径 —— 用户看到的是"标签栏和正文对不上"，
+/// 而两个值单看都"像是对的"。
+///
+/// 还有一条更坏的后果：那个路径可能是个**已经被关掉的文件**，而 `prune_missing`
+/// 要等到下一次启动才把它清掉 —— 中间那一次启动是错的。
+fn apply_set_tabs(data: &mut SessionData, tabs: &[String], active: Option<&str>) {
+    session::set_tabs(data, tabs);
+
+    // 标签全关掉了 = "没有打开的文档"。`last_path` 必须**跟着清** ——
+    // 不清的话，用户关掉所有标签、下次启动却又自己打开了一个文件，
+    // 而他会以为"关标签这个操作没生效"（症状与 `set_tabs([])` 不清列表同一个）。
+    //
+    // ⚠️ 这一支只会在"用户真的把标签关光了"时走到：旧版本写下的会话
+    // （`tabs` 为空、`last_path` 有值）**不会**调这个命令 —— TS 侧的 `bootstrap`
+    // 在那条路上走的是"打开 `lastPath` 那一个标签"，而那次调用带的是非空列表。
+    if data.view.tabs.is_empty() {
+        data.view.last_path = None;
+        return;
+    }
+
+    // `None` = "这次不动活动标签"（用户关掉的是一个后台标签）。
+    let Some(path) = active else {
+        return;
+    };
+
+    // ⚠️ 判据用**清洗之后**的列表（`set_tabs` 会丢掉空路径与重复项），
+    // 不是传进来的那一份 —— 传进来的可能含空串，而空串永远不会在清洗后的列表里。
+    if data.view.tabs.iter().any(|entry| entry == path) {
+        data.view.last_path = Some(path.to_owned());
     }
 }
 
@@ -424,5 +487,80 @@ mod tests {
         );
         assert_eq!(data.view.last_path, Some("/prev.md".to_owned()));
         assert_eq!(data.view.scroll_ratio, Some(0.5));
+    }
+
+    // ── 标签列表（T9d 第三批）────────────────────────────────────────────
+
+    /// 把一次"标签列表变了"并到 `previous()` 那份会话上。
+    fn set_tabs_merge(tabs: &[&str], active: Option<&str>) -> SessionData {
+        let mut data = previous();
+        let owned: Vec<String> = tabs.iter().map(|item| (*item).to_owned()).collect();
+        apply_set_tabs(&mut data, &owned, active);
+        data
+    }
+
+    #[test]
+    fn setting_tabs_updates_last_path_when_the_active_tab_is_in_the_list() {
+        let data = set_tabs_merge(&["/a.md", "/b.md"], Some("/b.md"));
+
+        assert_eq!(data.view.tabs, vec!["/a.md", "/b.md"]);
+        assert_eq!(data.view.last_path.as_deref(), Some("/b.md"));
+    }
+
+    #[test]
+    fn an_active_tab_outside_the_list_leaves_last_path_alone() {
+        // ⚠️ 这一条守的是"启动后标签栏与正文对不上"。竞态：前端刚关掉一个标签，
+        // 而 `active` 还是那个已经不在列表里的路径。写进去的话，下次启动时
+        // 标签栏恢复的是另一批文件、正文显示着这个孤儿路径 —— 而两个值单看
+        // 都"像是对的"。
+        let data = set_tabs_merge(&["/a.md", "/b.md"], Some("/gone.md"));
+
+        assert_eq!(data.view.tabs, vec!["/a.md", "/b.md"]);
+        assert_eq!(
+            data.view.last_path.as_deref(),
+            Some("/prev.md"),
+            "不在列表里的路径不许写进 last_path"
+        );
+    }
+
+    #[test]
+    fn no_active_tab_leaves_last_path_alone() {
+        // 关掉一个**后台**标签：`shell/tabs.ts` 的 `closeTab` 交回的活动标签
+        // 就是原来那个，前端据此传 `null`（= 这次不动）。
+        let data = set_tabs_merge(&["/a.md", "/b.md"], None);
+
+        assert_eq!(data.view.last_path.as_deref(), Some("/prev.md"));
+    }
+
+    #[test]
+    fn an_empty_active_path_never_becomes_last_path() {
+        // 空串是"没有打开的文档"的哨兵，与 `apply_view_update` 里那条同一个理由。
+        //
+        // ⚠️ 判据必须用**清洗之后**的列表：`["", "/a.md"]` 清洗成 `["/a.md"]`，
+        // 于是 `""` 不在里面。用清洗前那一份的话，这里会把 `last_path` 写成
+        // `Some("")` —— 下次启动去打开一个空路径。
+        let data = set_tabs_merge(&["", "/a.md"], Some(""));
+
+        assert_eq!(data.view.tabs, vec!["/a.md"]);
+        assert_eq!(data.view.last_path.as_deref(), Some("/prev.md"));
+    }
+
+    #[test]
+    fn closing_every_tab_clears_last_path() {
+        // ⚠️ 用户关掉所有标签 = "没有打开的文档"。不清 `last_path` 的话，
+        // 下次启动**又自己打开了一个文件**，而用户会以为"关标签没生效"。
+        let data = set_tabs_merge(&[], None);
+
+        assert!(data.view.tabs.is_empty());
+        assert_eq!(data.view.last_path, None);
+    }
+
+    #[test]
+    fn closing_every_tab_clears_last_path_even_with_a_stale_active() {
+        // 同上，但前端还带着一个过时的 `active`（它刚被关掉）。
+        // 这一支走的是"列表空"那条早返回，与 `active` 是什么无关。
+        let data = set_tabs_merge(&[], Some("/a.md"));
+
+        assert_eq!(data.view.last_path, None);
     }
 }

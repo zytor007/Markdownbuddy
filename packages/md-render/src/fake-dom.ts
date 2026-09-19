@@ -114,6 +114,27 @@ export interface FakeListenerOptions {
 /** 替身文本节点。 */
 export interface FakeText {
   readonly kind: 'text';
+  /**
+   * 真 DOM 的 `Node.nodeType`。文本节点是 `3`。
+   *
+   * 替身里判"这是不是文本"本来可以看 `kind`，但**生产代码不能看 `kind`** ——
+   * 它在真机上不存在。而真 DOM 判文本的正规办法就是 `nodeType`（`Node.TEXT_NODE`），
+   * 所以替身必须给出这一项：不给的话，"遍历正文收集文本节点"这类代码
+   * **在替身上根本写不出来**，于是只能靠真机看 —— 而那正是本仓要躲的。
+   *
+   * ⚠️ 别写 `instanceof Text`：替身节点是普通对象，那个判据在替身上永远为假
+   * （与 `measurable` 里那条注释同一个坑）。
+   */
+  readonly nodeType: 3;
+  /**
+   * 真 DOM 的 `Text.data` —— **就是 `text` 本身**（同一个串）。
+   *
+   * 替身内部一直叫它 `text`，但生产代码在真机上只能写 `.data`（`Node.nodeValue`
+   * 也行，但那是给"任意节点"用的；文本节点自带的是 `data`）。给这个别名是为了
+   * 让"收集正文里的文本节点"这类代码在替身上也跑得起来 —— 否则那段代码只能
+   * 靠真机看，而那正是本仓要躲的。两个名字指向同一个串，不会分叉。
+   */
+  readonly data: string;
   readonly text: string;
   /** 真 DOM 的 `Node.parentNode`。**生产代码只读**；写它的只有替身自己。 */
   parentNode: FakeElement | FakeFragment | null;
@@ -124,7 +145,15 @@ export interface FakeText {
 /** 替身文档碎片。它**不允许**出现在最终的树里（见 `toRenderTree`）。 */
 export interface FakeFragment {
   readonly kind: 'fragment';
+  /** 真 DOM 的 `Node.nodeType`。文档碎片是 `11`。 */
+  readonly nodeType: 11;
   readonly children: FakeNode[];
+  /**
+   * 真 DOM 的 `Node.childNodes`。**就是 `children` 本身**（替身的 `children`
+   * 建模的正是 `childNodes`，见 `FakeElement.children` 那条注）——
+   * 给这个名字是为了让生产代码有一个在真机与替身上**都正确**的遍历入口。
+   */
+  readonly childNodes: readonly FakeNode[];
   /**
    * 碎片自己**从不入树**（`append` 会把它展开成子节点），所以它永远是 `null`。
    *
@@ -202,6 +231,13 @@ export interface FakeRect {
 /** 替身元素。 */
 export interface FakeElement {
   readonly kind: 'element';
+  /**
+   * 真 DOM 的 `Node.nodeType`。元素是 `1`。
+   *
+   * 与 `FakeText.nodeType` 同一条理由：生产代码要判"这个子节点是不是文本"
+   * 只能用 `nodeType`（真 DOM 的正规办法），替身就得给出来。
+   */
+  readonly nodeType: 1;
   readonly tag: string;
   /**
    * 真 DOM 的 `Element.tagName`：HTML 元素是**大写**的（`createElement('div').tagName === 'DIV'`）。
@@ -212,7 +248,23 @@ export interface FakeElement {
    */
   readonly tagName: string;
   readonly attrs: Record<string, string>;
+  /**
+   * 替身把 `childNodes` 建模成了 `children`（**含文本节点**）。
+   *
+   * ⚠️ 真 DOM 的 `Element.children` **只有元素**，文本节点不在里面 —— 这是本替身
+   * 与真 DOM 唯一一处**语义分叉**，也是"测试绿、真机错"的经典来源。所以生产代码
+   * 要遍历子树时一律用 `childNodes`（下面那个别名），**不要**用 `children`。
+   */
   readonly children: FakeNode[];
+  /**
+   * 真 DOM 的 `Node.childNodes` —— **就是 `children` 本身**。
+   *
+   * 这个别名存在的唯一理由是让生产代码有一个在真机与替身上**都正确**的入口：
+   * 写 `el.childNodes` 时两边拿到的是同一件事（含文本节点），写 `el.children`
+   * 时两边**不是**同一件事。T9d 第三批的逐字高亮要按文档顺序收集文本节点，
+   * 所以把它补上 —— 否则那段代码在替身上根本跑不起来，只能靠真机看。
+   */
+  readonly childNodes: readonly FakeNode[];
   /**
    * 真 DOM 的 `Node.firstChild` —— **含文本节点**，这正是它必须存在的原因。
    *
@@ -586,7 +638,10 @@ export function createFakeDom(): FakeDom {
   const makeText = (text: string, parent: FakeElement | FakeFragment | null): FakeText => {
     const node: FakeText = {
       kind: 'text',
+      nodeType: 3,
       text,
+      // 同一个串的两个名字：内部与已有用例用 `text`，生产代码只能写 `.data`。
+      data: text,
       parentNode: parent,
       // 真 DOM 里 `remove()` 来自 `ChildNode`，文本节点也有（`CharacterData` →
       // `Node` → `ChildNode`）。虚拟化卸载块时是**统一**调 `remove()` 的，
@@ -657,6 +712,7 @@ export function createFakeDom(): FakeDom {
 
     const element = {
       kind: 'element' as const,
+      nodeType: 1 as const,
       tag,
       // 真 DOM 的 `Element.tagName` 对 HTML 元素是大写的（`createElement('div')` → `'DIV'`）。
       tagName: tag.toUpperCase(),
@@ -667,6 +723,12 @@ export function createFakeDom(): FakeDom {
 
       get ownerDocument(): Document {
         return doc;
+      },
+
+      // `childNodes` 就是 `children` —— 见接口上那条注：替身只建模 `childNodes`，
+      // 给这个名字是为了让生产代码有一个在真机与替身上都正确的遍历入口。
+      get childNodes(): readonly FakeNode[] {
+        return element.children;
       },
 
       get firstChild(): FakeNode | null {
@@ -859,7 +921,9 @@ export function createFakeDom(): FakeDom {
     const children: FakeNode[] = [];
     const fragment: FakeFragment = {
       kind: 'fragment',
+      nodeType: 11,
       children,
+      childNodes: children,
       parentNode: null,
       append(...nodes: FakeNode[]) {
         log.push('append → <fragment>');

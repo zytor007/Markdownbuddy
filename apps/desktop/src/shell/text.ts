@@ -59,3 +59,53 @@ export function codePoints(value: string): readonly string[] {
 export function sameCodePoint(a: string, b: string): boolean {
   return a === b || a.toLowerCase() === b.toLowerCase();
 }
+
+/**
+ * 这段文字有几个**码点**。
+ *
+ * 与 `codePoints(text).length` 同一件事，但它把"我要的是**长度**"写在名字里 ——
+ * 而下面那个 `codeUnitOffset` 要的是"换算一个**下标**"。两个方向都写成
+ * `xxxOffset(text, k)` 的话，混用之后只有在出现代理对时才看得出差别
+ * （纯 BMP 文本上两者恒等），而那正是本文件头注第 1 条点名的坑。
+ */
+export function codePointLength(text: string): number {
+  return codePoints(text).length;
+}
+
+/**
+ * 码点下标 → **UTF-16 码元**下标。
+ *
+ * ## 为什么这一层需要它（而查找那一路不需要）
+ *
+ * DOM 的 `Range.setStart(node, offset)` 里那个 offset 按规范是**UTF-16 码元**
+ * （`Text.data` 就是码元序列），而本仓的查找一路都是**码点**（见文件头）。
+ * 两者在纯 BMP 文本上恒等，所以"忘了换算"在绝大多数文档上**完全看不出来** ——
+ * 直到正文里出现一个 emoji 或一个增补平面汉字，从那一刻起**同一个文本节点内**
+ * 的所有高亮都偏一格，而命中数、计数、列表摘录全是对的。
+ *
+ * 这是全应用**唯一**一处做这个换算的地方：`reading/find-range.ts` 的
+ * `toCodeUnitRanges` 调它，别的层一律留在码点口径里。
+ *
+ * ## 越界是**夹取**，不是抛
+ *
+ * 传进来的下标超出长度时交回 `text.length`。理由与 DOM 对齐：真 DOM 的
+ * `setStart` 对超出的 offset 也是夹取到节点末尾，不抛。抛出来的话，
+ * 一次"区间比节点长"的竞态会变成用户眼里的"渲染器崩了"。
+ * 负数一律当 0。
+ */
+export function codeUnitOffset(text: string, codePointOffset: number): number {
+  if (!(codePointOffset > 0)) {
+    return 0;
+  }
+
+  let units = 0;
+  let seen = 0;
+  for (const point of text) {
+    if (seen >= codePointOffset) {
+      break;
+    }
+    units += point.length;
+    seen += 1;
+  }
+  return units;
+}

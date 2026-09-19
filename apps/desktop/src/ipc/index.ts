@@ -154,6 +154,24 @@ export async function sessionForget(path: string): Promise<SessionData> {
   return invoke<SessionData>('session_forget', { path });
 }
 
+/**
+ * 用一份新列表替换标签（T9d 第三批）。
+ *
+ * `active` 是**关掉这个标签之后该显示哪一个**；传 `null` 表示"这次不动活动标签"
+ * （用户关掉的是一个后台标签，`shell/tabs.ts` 的 `closeTab` 会照原样交回它）。
+ *
+ * ⚠️ 这个命令是**全量**的，不是增量：传什么就是什么。传空数组 = 把标签全关掉，
+ * 而那会连同 `last_path` 一起清掉（Rust 侧的 `apply_set_tabs`）——
+ * 所以**别在启动恢复时无脑调它**，那条路上会话里已经是想要的状态了。
+ */
+export async function sessionSetTabs(
+  tabs: readonly string[],
+  active: string | null,
+): Promise<SessionData> {
+  requireTauri('session_set_tabs');
+  return invoke<SessionData>('session_set_tabs', { tabs, active });
+}
+
 /** 保存视图设置。`path` 传空串表示当前没有打开的文档。 */
 export async function sessionSaveView(path: string, update: ViewUpdate): Promise<SessionData> {
   requireTauri('session_save_view');

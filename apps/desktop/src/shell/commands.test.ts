@@ -64,7 +64,25 @@ test('⚠️ 穷尽性：清单 ∪ 排除 = 全部快捷键（漏一条 = 面�
 
   // ③ 面板不该把自己列进去 —— 在面板里选中"打开命令面板"只能是把面板关掉。
   assert.equal(LISTED.includes('openPalette'), false, '命令面板不许把自己列进清单');
-  assert.deepEqual(NOT_IN_PALETTE, ['openPalette']);
+
+  // ④ 排除表的**内容**写死一遍（工作约定 18）。上面那条只验"并集等于全集"，
+  //    所以"把 `newTab` 从清单挪到排除表"这类改动它照样绿 —— 而代价是
+  //    面板上少一条命令，用户看起来只是"没做这个功能"。
+  //
+  //    九个 `activateTabN` 在这里**另抄一遍字面量**，不引 `TAB_SHORTCUT_NAMES`：
+  //    引了的话，清单与排除表一起错（比如漏了 `activateTab7`）时两边都看不出来。
+  assert.deepEqual(NOT_IN_PALETTE, [
+    'openPalette',
+    'activateTab1',
+    'activateTab2',
+    'activateTab3',
+    'activateTab4',
+    'activateTab5',
+    'activateTab6',
+    'activateTab7',
+    'activateTab8',
+    'activateTab9',
+  ]);
 });
 
 test('⚠️ 表级：键位提示从 SHORTCUTS 派生，且**三平台都对得上**', () => {
@@ -85,6 +103,12 @@ test('⚠️ 表级：键位提示从 SHORTCUTS 派生，且**三平台都对得
   assert.equal(commandHint('saveDocument', 'windows'), 'Ctrl+S');
   assert.equal(commandHint('saveDocument', 'macos'), '⌘S');
   assert.equal(commandHint('toggleSource', 'windows'), 'Ctrl+Shift+E');
+  // T9d 第三批那两条新命令也写死一格：它们是"标签"这一组唯一的入口，
+  // 提示错了（比如显示成 `Ctrl+N`）用户按下去没反应，而面板上看着是对的。
+  assert.equal(commandHint('newTab', 'windows'), 'Ctrl+T');
+  assert.equal(commandHint('newTab', 'macos'), '⌘T');
+  assert.equal(commandHint('closeTab', 'windows'), 'Ctrl+W');
+  assert.equal(commandHint('closeTab', 'macos'), '⌘W');
 });
 
 test('⚠️ 表级：面板开着时，**恰好一条**快捷键还能走（其余全让路）', () => {
@@ -93,7 +117,7 @@ test('⚠️ 表级：面板开着时，**恰好一条**快捷键还能走（其
   assert.deepEqual(allowed, ['openPalette'], `实得 ${JSON.stringify(allowed)}`);
 
   // 反面：让路的那几条**必须**真的为假 —— 只断言"恰好一条"时，
-  // 一个 `return true` 的实现也能让上面那条通过（它筛出全部 9 条）。
+  // 一个 `return true` 的实现也能让上面那条通过（它筛出全部快捷键）。
   for (const name of ALL) {
     if (name === 'openPalette') {
       continue;

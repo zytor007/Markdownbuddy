@@ -874,6 +874,91 @@ test('注入的来源没守约（reject）→ 画成降级态，内容仍然逐�
   assert.equal(code.children.length, 1, '降级结果是一条纯文本 token');
 });
 
+// ---------------------------------------------------------------------------
+// 异步高亮落地 → 报一次 `onContentChange`（T9d 第三批）
+// ---------------------------------------------------------------------------
+
+/**
+ * 挂一个代码块，把两条通知各收一半。
+ *
+ * ⚠️ 这一组守的是"叠在块上的东西还能被画回来"：逐字高亮（
+ * `apps/desktop/src/reading/find-paint.ts`）拿的是指向**具体文本节点**的 `Range`，
+ * 而 `paintHighlight` 会 `code.replaceChildren(...)` 把那些节点整批换掉。
+ * 不报的话高亮**静默消失**，而且没有第二个触发源会救它 —— 它不产生滚动事件、
+ * 不改容器宽度、不改字号，`DocumentBody` 那三条观察器一条都收不到。
+ */
+function mountWatchingNotifications(): {
+  readonly source: ManualSource;
+  readonly changes: number[];
+  readonly heights: number[];
+  readonly code: FakeElement;
+  readonly handle: { destroy(): void };
+} {
+  const fake = createFakeDom();
+  const block = codeBlock(CODE_MARKDOWN);
+  const el = createNode(block.node, fake.document) as unknown as FakeElement;
+  const source = manualSource();
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: source }));
+  const code = findCodeChild(el as unknown as Element) as unknown as FakeElement;
+  assert.ok(code !== null, '前置自检：建树必须产出 pre > code');
+
+  const changes: number[] = [];
+  const heights: number[] = [];
+  const handle = mounter.mount(block, asElement(el), {
+    onContentChange: () => changes.push(1),
+    onHeightChange: () => heights.push(1),
+  });
+
+  return { source, changes, heights, code, handle };
+}
+
+test('⚠️ 异步高亮画完之后报一次 `onContentChange`，而且**不许**报成高度变化', async () => {
+  const { source, changes, heights, code } = mountWatchingNotifications();
+
+  // 前置自检：画之前一次都不该报 —— 报早了重画的人会画在**马上就要被换掉**的
+  // 那批节点上，那比不报还糟（画了、但立刻失效）。
+  assert.deepEqual(changes, [], '还没画完就不该报');
+  assert.equal(code.attrs[HIGHLIGHT_STATE_ATTR], undefined);
+
+  source.resolve([
+    { text: 'const', scope: 'keyword' },
+    { text: ' a = 1;\n', scope: null },
+  ]);
+  await flush();
+
+  assert.equal(code.attrs[HIGHLIGHT_STATE_ATTR], HIGHLIGHT_STATE_RENDERED, '前置自检：画上了');
+  assert.equal(changes.length, 1, '换掉 code 的子树之后必须报一次');
+
+  // ⚠️ 这一条是**载荷性的**：并进 `onHeightChange` 的话，虚拟化会
+  // `model.forget(index)` 再走一遍补偿，而补偿会去写 `scrollTop` ——
+  // 症状是"某块代码高亮画完的瞬间，视口自己挪了一下"。
+  // 而高亮**不改高度**（同一段字符切成带作用域的片段）。
+  assert.deepEqual(heights, [], '高亮不改高度，所以一个字都不该往 onHeightChange 报');
+});
+
+test('⚠️ 降级那一支（来源 reject）同样换了内容，所以同样要报', async () => {
+  const { source, changes, code } = mountWatchingNotifications();
+
+  source.reject(new Error('来源炸了'));
+  await flush();
+
+  assert.equal(code.attrs[HIGHLIGHT_STATE_ATTR], HIGHLIGHT_STATE_DEGRADED, '前置自检：降级态');
+  assert.equal(changes.length, 1, '降级也把 code 的子树换掉了');
+});
+
+test('⚠️ destroy 之后回来的结果不报 —— 那一块可能已经属于别的块了', async () => {
+  const { source, changes, handle } = mountWatchingNotifications();
+
+  handle.destroy();
+  source.resolve([{ text: CODE_SOURCE, scope: 'keyword' }]);
+  await flush();
+
+  // 与上面那条"不许画"是同一个理由的两个出口：通知的接收方会去拿**块号**取节点
+  //（`controller.blockElement`），而虚拟化复用下标 —— 报出去的那一下会重画到
+  // 另一个块上。
+  assert.deepEqual(changes, [], '拆掉之后回来的结果一个字都不许报');
+});
+
 test('元素里没有 <code> 子元素时当场抛 —— 判据分叉不许变成"一块不高亮的代码"', () => {
   const fake = createFakeDom();
   const block = codeBlock(CODE_MARKDOWN);

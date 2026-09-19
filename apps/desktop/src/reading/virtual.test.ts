@@ -12,6 +12,13 @@
  * 4. **窗口外的锚点也算得出位置**（`anchorTop`）—— 这一条是给两条老路补的：
  *    `getElementById` 找不到没挂的标题、量 DOM 量不到没挂的标题，而两者失效时
  *    都**不报错**，只是"点目录没反应""当前章节跳错"。
+ * 5. **块号 → 节点**（`blockElement`）拿得到**那一块自己**，而且只拿得到挂着的那些
+ *    —— 逐字高亮要往真实 DOM 上挂 `Range`，块号是虚拟化的内部坐标。与第 4 条相反：
+ *    **位置**永远算得出，**节点**不一定拿得到，拿不到就是 `null`（常态，不是异常）。
+ * 6. **块自己报的两条通知各走各的**（`onHeightChange` / `onContentChange`）——
+ *    两条都会"请调用方驱动一帧"，但只有前者作废实测高度。混成一条的症状是
+ *    "某块代码高亮画完的瞬间，视口自己挪了一下"（作废 → 回落估算 → 补偿重算
+ *    → 写 `scrollTop`），而那与"高度真的变了"完全不是一回事。
  *
  * ## 观测手段刻意独立于生产代码
  *
@@ -747,6 +754,137 @@ test('blockTop：越界的块号交回 null，而不是把索引守卫的异常�
 });
 
 // ---------------------------------------------------------------------------
+// blockElement：按**块号**拿到那一块此刻的 DOM 节点（T9d 第三批的逐字高亮）
+// ---------------------------------------------------------------------------
+//
+// 逐字高亮要往**真实 DOM** 上挂 `Range`，而块号是虚拟化的内部坐标 —— 中间需要
+// 一次"块号 → 节点"的翻译。不给这条通道，外面只能拿 `blockTop` 自己猜节点。
+//
+// 与 `blockTop` 的关键差别：**那条永远给得出数，这条会给不出**。虚拟化只挂窗口
+// 附近那几块，所以"目标块此刻不在 DOM 里"是常态而不是异常，交 `null` 就是答案 ——
+// 调用方该做的是"这一帧先不画，滚过去再说"，而不是自己造一个节点。
+
+test('⚠️ blockElement：块号交回的是**它自己**那个节点，不是随便一个', () => {
+  const { host, controller } = mount(paragraphs(40));
+  const result = controller.sync(0, 300);
+  const live = liveBlocks(host);
+
+  // 前置自检：窗口只盖住一小段 —— 整篇都挂着时这条用例什么都没验到。
+  assert.ok(
+    result.window.end < controller.count,
+    `前置自检：窗口盖到了第 ${result.window.end} 块（共 ${controller.count} 块）`,
+  );
+  assert.ok(live.length > 0, '前置自检：总得有块挂着');
+
+  // 用 `entries()` 而不是 `live[offset]`：`noUncheckedIndexedAccess` 下下标访问是
+  // `FakeElement | undefined`，而这里要的是"DOM 里第几个"这个**序数**，本来就是
+  // 遍历该给的东西。
+  for (const [offset, node] of live.entries()) {
+    const index = result.window.start + offset;
+
+    // 先做一次**独立观测**：DOM 里第 `offset` 个块，文字说的就是"第 index 段。"。
+    // 没有这一步，下面的身份比对只证明"两条路指着同一个节点"，不证明指对了节点 ——
+    // 一个恒返回 `liveBlocks(host)[0]` 的实现能让它全绿。
+    assert.equal(blockIndexOf(node), index, `DOM 里第 ${offset} 个块的块号不对`);
+
+    assert.equal(controller.blockElement(index), node, `第 ${index} 块交回的节点不对`);
+  }
+});
+
+test('⚠️ blockElement：窗口外的块交回 null —— 而 blockTop 对同一块给得出数', () => {
+  // 这两句合起来才是这条通道的意义：**位置**永远算得出，**节点**不一定拿得到。
+  const { controller } = mount(paragraphs(40));
+  const result = controller.sync(0, 300);
+  const tail = controller.count - 1;
+
+  assert.ok(result.window.end <= tail, `前置自检：窗口已经盖到第 ${tail} 块了`);
+
+  assert.equal(controller.blockElement(tail), null, '窗口外的块此刻没有节点');
+  assert.notEqual(controller.blockTop(tail), null, '但它的位置照样算得出来');
+
+  // 反向断言：窗口**内**的块必须拿得到节点 —— 否则"实现里恒返回 null"也能让
+  // 上面那句变绿。
+  for (let index = result.window.start; index < result.window.end; index += 1) {
+    assert.notEqual(controller.blockElement(index), null, `第 ${index} 块应当挂着`);
+  }
+});
+
+test('blockElement：越界 / 非整数块号交回 null，而不是抛', () => {
+  // 与 `blockTop` 逐字同款理由：块号来自**外面**（查找结果里那一个），它可能属于
+  // 上一份文档 —— "越界"是一条真实路径，不是防御性代码。
+  //
+  // 注意这里钉的是**对外契约**，不是"实现里有一道范围守卫"：`elements` 是 `Map`，
+  // 越界本来就取不到值，所以实现里那道守卫是等价突变（拿掉也全绿），不该写。
+  // 这条用例挡的是另一种改法 —— 有人把这里换成会抛的查表（`model.offsetOf` 那类），
+  // 或者把 `?? null` 换成断言。
+  const { controller } = mount(paragraphs(40));
+  controller.sync(0, 300);
+
+  assert.equal(controller.blockElement(-1), null);
+  assert.equal(controller.blockElement(controller.count), null, '正好越界一格');
+  assert.equal(controller.blockElement(1.5), null, '块号只能是整数');
+  assert.equal(controller.blockElement(Number.NaN), null);
+
+  // 反向断言：合法且挂着的块号必须拿得到节点。
+  assert.notEqual(controller.blockElement(0), null);
+});
+
+test('⚠️ blockElement：读的是**活的** DOM 表 —— 滚走之后原来那块交回 null', () => {
+  // "活的"是这条通道的全部价值：逐字高亮是在**用户看得见的那一刻**画的，而那一刻
+  // 窗口在哪只有虚拟化知道。缓存一份"块号 → 节点"的映射，第一次滚动之后就是错的。
+  const { controller } = mount(paragraphs(40));
+  controller.sync(0, 300);
+
+  const before = controller.blockElement(0);
+  assert.notEqual(before, null, '前置自检：一开头第 0 块应当挂着');
+  assert.equal(
+    blockIndexOf(before as unknown as FakeElement),
+    0,
+    '前置自检：拿到的应当是第 0 块',
+  );
+
+  // 滚到很后面：第 0 块被拆掉。
+  const after = controller.sync(100000, 300);
+  assert.ok(after.window.start > 0, '前置自检：窗口真的挪走了');
+
+  assert.equal(controller.blockElement(0), null, '拆掉的块不该再交回节点');
+
+  for (let index = after.window.start; index < after.window.end; index += 1) {
+    assert.notEqual(controller.blockElement(index), null, `第 ${index} 块应当挂着`);
+  }
+
+  // 而且新窗口里拿到的还是**那一块自己**，不是残留下来的旧引用。
+  assert.equal(
+    blockIndexOf(controller.blockElement(after.window.start) as unknown as FakeElement),
+    after.window.start,
+  );
+});
+
+test('blockElement：重块的**骨架**也算挂着 —— 它就在 DOM 里，只是还没填内容', () => {
+  // 逐字高亮会查代码块 / 图表这类重块里的字（用户查 `fn main` 是最常见的一种），
+  // 而那些块在离视口够远时挂的是骨架。判据必须是"这个下标在 DOM 里有没有节点"，
+  // 不能是"它是不是真产物" —— 后者会让重块恒交回 null，而且**看起来像**"窗口外"。
+  const { host, controller } = mountHeavy(IMAGE);
+  controller.sync(0, WHOLE_DOCUMENT);
+
+  const skeleton = firstBlockOf(host);
+  assert.equal(skeleton.attrs[SKELETON_ATTR], 'true', '前置自检：第 0 块应当是骨架');
+
+  assert.equal(controller.blockElement(0), skeleton, '骨架也要交得出来');
+});
+
+test('blockElement：`destroy()` 之后一律交回 null（表被清干净了）', () => {
+  const { controller } = mount(paragraphs(40));
+  controller.sync(0, 300);
+  assert.notEqual(controller.blockElement(0), null, '前置自检：destroy 之前挂着');
+
+  controller.destroy();
+
+  assert.equal(controller.blockElement(0), null);
+  assert.equal(controller.blockElement(controller.count - 1), null);
+});
+
+// ---------------------------------------------------------------------------
 // 一帧里的另外两步：按新模型重算窗口、占位写的幂等、重排的返回值
 // ---------------------------------------------------------------------------
 
@@ -1047,6 +1185,47 @@ test('destroy 之后不再通知（宿主已经不属于我们了）', () => {
 
   assert.equal(drives.length, 0, '驱动监听必须随 destroy 一起清掉');
   assert.equal(liveBlocks(host).length, 0, '前置自检：块都该被拆掉了');
+});
+
+// ---------------------------------------------------------------------------
+// 块**自己换了内容**（代码块的异步语法高亮落地）
+// ---------------------------------------------------------------------------
+
+/** 让挂起的微任务跑完 —— 代码块的高亮是异步的（这里走主线程降级那条路）。 */
+async function flush(): Promise<void> {
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
+test('⚠️ 代码块异步高亮落地：请调用方驱动一帧，但**不作废**实测高度', async () => {
+  // 与上面那条（折叠）是**同一类事、不同一件**：两条都要"请调用方驱动一帧"，
+  // 但折叠**改了高度**，而高亮只是把同一段字符切成带作用域的片段 ——
+  // 字符数 / 行数 / 字体一个都没变（`blocks.ts` 里"高度这件事要分三段看"）。
+  //
+  // ⚠️ 顺手 `model.forget` 的症状是"某块代码高亮画完的瞬间，视口自己挪了一下"：
+  // 作废实测高度之后那一块回落到估算，补偿随之重算，而补偿会去写 `scrollTop`。
+  // 所以这一条钉的是"只驱动、不作废"。
+  const { controller } = mountWithCode();
+  const measuredBefore = controller.model.measuredCount();
+  assert.equal(controller.model.isMeasured(0), true, '前置自检：代码块应当已经量到');
+
+  const drives: number[] = [];
+  controller.onNeedsDrive(() => {
+    drives.push(1);
+  });
+
+  // 挂载那一刻就发出去了（`mountWithCode` 里的第一次 `sync`），结果在下一个
+  // 宏任务里回来。所以订阅一定要排在这一句**之前** —— 排后面就永远收不到。
+  await flush();
+
+  assert.equal(drives.length, 1, '换掉 code 的子树之后必须请调用方驱动一帧');
+  assert.equal(
+    controller.model.isMeasured(0),
+    true,
+    '⚠️ 高亮不改高度 —— 实测值不许作废（作废会让视口自己挪一下）',
+  );
+  assert.equal(controller.model.measuredCount(), measuredBefore, '一块都不许作废');
 });
 
 // ---------------------------------------------------------------------------

@@ -75,6 +75,7 @@ import {
 } from '@markdownbuddy/md-render';
 
 import { SKELETON_ATTR } from '../reading/virtual.ts';
+import { FIND_CURRENT_ATTR, FIND_HIGHLIGHT_NAME } from '../reading/find-paint.ts';
 import { CLASSES, CLASSES_WITHOUT_STYLE, RENDER_MODES } from '../editor/mapping.ts';
 import { VIEW_MODE_CHOICES } from '../app/preferences.ts';
 import { DECORATION_SCOPES, type DecorationKind } from '@markdownbuddy/md-editor';
@@ -947,4 +948,223 @@ test('⚠️ 查找栏的接线四处（本仓没有 `.test.tsx`，这是能给�
     false,
     'FindBar.tsx 里自己找了一遍 —— 匹配口径只能有一份（在 shell/find.ts）',
   );
+});
+
+// ---------------------------------------------------------------------------
+// 标签栏（T9d 第三批）
+// ---------------------------------------------------------------------------
+//
+// 与上两节同一个形状：类名两侧、几条"改坏了不报错"的声明、选中态一处表达，
+// 以及几处接线。这一节里最值得写的是**横向溢出**那一条 —— 它错了的症状是
+// 标签栏自己上下抖，而那看起来像"某个平台上的渲染怪癖"。
+
+const TAB_STRIP = '.app-tabstrip';
+const TAB = '.app-tab';
+const TAB_LABEL = '.app-tab-label';
+
+/** 标签栏的类名。 */
+function tabNames(source: string): Set<string> {
+  return prefixedNames(source, 'app-tab');
+}
+
+test('⚠️ 标签栏的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有', () => {
+  const inCss = tabNames(readAppCss());
+  // ⚠️ 组件这一侧要走 `codeOnly`：`TabStrip.tsx` 的头注里**提到了** `.app-tab-label`
+  // （它在解释"视觉上的标签盒子是谁"）。留着头注的话，两个集合会在注释上对上账，
+  // 而注释里多写一个不存在的类名就会把用例弄红 —— 红得没错，只是红在了注释上。
+  // 上面面板 / 查找栏那两节的组件头注恰好没提自己的类名，所以它们直接读了原文。
+  const inTsx = tabNames(codeOnly(readSource('../shell/TabStrip.tsx')));
+
+  const dead = [...inCss].filter((name) => !inTsx.has(name));
+  assert.deepEqual(dead, [], `app.css 里有这些类，但 TabStrip.tsx 里没有：${dead.join(', ')}`);
+
+  const unstyled = [...inTsx].filter((name) => !inCss.has(name));
+  assert.deepEqual(
+    unstyled,
+    [],
+    `TabStrip.tsx 里用了这些类，但 app.css 里没有规则：${unstyled.join(', ')}`,
+  );
+
+  // 哨兵：两个集合都非空，否则上面两条是空对空（夹具自检）。
+  assert.ok(inCss.size >= 7, `app.css 里解析出的标签栏类太少了（实得 ${String(inCss.size)} 个）`);
+  assert.equal(inTsx.size, inCss.size);
+});
+
+test('⚠️ 横向溢出能滚、纵向不滚，且标签不许被压扁', () => {
+  const css = readAppCss();
+  const strip = ruleBody(css, TAB_STRIP);
+
+  // 十二个标签（`MAX_TABS`）的总宽会超过窗口 —— 不能滚就有一半文件点不到。
+  assert.equal(declared(strip, 'overflow-x'), 'auto', '标签排到窗口外之后够不到，而没有任何报错');
+  // ⚠️ 纵向那条不是形式主义：按规范一个方向不是 `visible` 时，另一个方向的
+  // `visible` 会被算成 `auto`。少了它，那条 1px 下边线在某些字号下会撑出一条
+  // **纵向**滚动条 —— 整条标签栏跟着上下动，看起来像渲染怪癖。
+  assert.equal(declared(strip, 'overflow-y'), 'hidden', '少了它，标签栏会长出一条纵向滚动条');
+
+  // ⚠️ 高度必须由 `min-height` 兜底而不是 `height` 定死：系统字号变大时
+  // 标签文字会长高，写死高度的症状是文字被裁掉半截，而**没有任何报错**。
+  assert.equal(declared(strip, 'height'), null, '标签栏的高度不许写死 —— 系统字号变大时文字会被裁掉');
+  assert.match(String(declared(strip, 'min-height')), /rem$/, '标签栏要有 `min-height` 兜底');
+
+  // ⚠️ 默认的 `flex-shrink: 1` 会把十二个标签压成十二条"…"，而它们**看起来
+  // 仍然是对的**（每条都有边框、都截断了），用户却认不出任何一个文件名。
+  const tab = ruleBody(css, TAB);
+  assert.match(
+    String(declared(tab, 'flex')),
+    /^0 0/,
+    '标签必须 `flex: 0 0 auto`（不许被压缩）—— 压扁之后每条都是一个省略号',
+  );
+  // 压缩的那一半：`max-width` 是"能有多宽"的上限，与上面那条一起才构成
+  // "宽度随文件名长、但不超过一个上限"。
+  assert.match(String(declared(tab, 'max-width')), /rem$/, '标签要有一个宽度上限');
+});
+
+test('⚠️ 标签的选中态只由 `aria-selected` 表达（两侧都验）', () => {
+  const css = readAppCss();
+
+  // CSS 侧：选中态的规则必须带属性，而不是一个修饰类名。⚠️ 它挂在 **label**
+  // 上而不是包裹元素上 —— 视觉上的标签盒子就是那个 label（关闭按钮是它的
+  // 兄弟，绝对定位浮在它右端），所以包裹元素根本不需要知道谁选中。
+  assert.ok(
+    css.includes(`${TAB_LABEL}[aria-selected='true']`),
+    '选中态的规则要按 `aria-selected` 选（`app.css` 里没有这条）',
+  );
+
+  const tsx = codeOnly(readSource('../shell/TabStrip.tsx'));
+  assert.match(
+    tsx,
+    /aria-selected=\{active\}/,
+    'TabStrip.tsx 没有把选中态写到 aria-selected 上 —— 上面那条 CSS 规则全部失效',
+  );
+
+  // 反向：不许另造一个"当前标签"的类名。
+  assert.equal(
+    /app-tab[a-z-]*--?(active|selected|current)/.test(tsx + css),
+    false,
+    '选中态另造了一个类名 —— 类名与无障碍会说两件事',
+  );
+
+  // 反向：也不许在包裹元素上另写一个"选中"的 `data-*` 属性。它与
+  // `aria-selected` 是**同一个事实的两个说法**，改一个忘一个的症状是
+  // "样式说选中、无障碍说没选中"，而两边各自看着都对。
+  const secondTruth = css.match(/\.app-tab[a-z-]*\[data-[a-z-]+/g) ?? [];
+  assert.deepEqual(
+    secondTruth,
+    [],
+    `标签的选中态用了 data-* 属性：${secondTruth.join(', ')} —— 选中只能由 aria-selected 一处表达`,
+  );
+  assert.equal(
+    /data-active/.test(tsx),
+    false,
+    'TabStrip.tsx 在包裹元素上写了 data-active —— 那是选中态的第二个事实',
+  );
+});
+
+test('⚠️ 标签栏的接线（本仓没有 `.test.tsx`，这是能给的最强判据）', () => {
+  const app = codeOnly(readSource('../app/App.tsx'));
+  const tsx = codeOnly(readSource('../shell/TabStrip.tsx'));
+
+  // ① 挂在工具栏**下面**、`.app-body` **外面**。放进 `.app-body` 的话它会成为
+  //    大纲侧栏的邻居（那一行是 `flex-direction: row`），标签栏就跑到大纲右边
+  //    去了 —— 而它看起来仍然"在顶部附近"，不容易发现。
+  assert.match(app, /<TabStrip \/>/, 'App.tsx 没有挂标签栏');
+  const stripAt = app.indexOf('<TabStrip />');
+  const bodyAt = app.indexOf('<div className="app-body">');
+  assert.ok(stripAt >= 0 && bodyAt >= 0, '前置自检：App.tsx 里找不到挂载点');
+  assert.ok(stripAt < bodyAt, '标签栏挂进了 `.app-body` —— 它必须在外壳那一层');
+
+  // ② 该不该出现由纯数据判（`shell/tabs.ts`，有用例）。组件里自己数一遍的话，
+  //    那条规则就成了一条没有机器判据的规则 —— 本仓没有 `.test.tsx`。
+  assert.match(tsx, /tabStripVisible\(tabs\)/, 'TabStrip 没有走纯数据那道判据');
+  assert.equal(
+    /tabs\.length\s*[<>]/.test(tsx),
+    false,
+    'TabStrip.tsx 里自己数了标签数 —— 判据只能有一份（在 shell/tabs.ts）',
+  );
+
+  // ③ 键位提示从 `SHORTCUTS` 派生。写死 `⌘T` 的症状是 Windows 用户看到 macOS
+  //    的键位，而那串字按下去什么都不会发生、也不报错（与工具栏、三态切换器同一条）。
+  assert.match(
+    tsx,
+    /resolveAccelerator\(platform, SHORTCUTS\.newTab\)/,
+    '新建标签的提示没有从 SHORTCUTS 派生',
+  );
+  assert.match(
+    tsx,
+    /resolveAccelerator\(platform, SHORTCUTS\.closeTab\)/,
+    '关闭标签的提示没有从 SHORTCUTS 派生',
+  );
+  assert.equal(/[⌘⌥⇧]/.test(tsx), false, 'TabStrip.tsx 里出现了写死的修饰键符号');
+
+  // ④ 新建走**同一个** store 动作（与工具栏那个按钮同一条）。两处各写一遍
+  //    `openViaDialog` 的症状是"工具栏能开、标签栏开不了"，而两边都不报错。
+  assert.match(tsx, /openInNewTab\(\)/, '标签栏的新建按钮没走 store 的 openInNewTab');
+
+  // ⑤ 关闭按钮**不因为脏而禁用**。禁用会让用户以为"这个标签关不掉"，而正确的
+  //    行为是"能按，按下去告诉你为什么没关"（`store.closeTab` 发一条 `notice`）。
+  const closeAt = tsx.indexOf('className="app-tab-close"');
+  const newAt = tsx.indexOf('className="app-tab-new"');
+  assert.ok(closeAt >= 0 && newAt > closeAt, '前置自检：TabStrip.tsx 里找不到关闭按钮那段');
+  assert.equal(
+    /disabled/.test(tsx.slice(closeAt, newAt)),
+    false,
+    '关闭按钮被禁用了 —— 它必须能按（按下去给一句"先保存"的提示）',
+  );
+
+  // ⑥ 脏点与脏标记都从纯数据派生（活动标签现算、非活动看自己的字段）。
+  assert.match(tsx, /tabDirtyOf\(tab, activePath, activeDirty\)/, '脏标记没走纯数据那一份');
+  assert.match(tsx, /isDirty\(document, savedText\)/, '活动标签的脏没有现算');
+});
+
+// ---------------------------------------------------------------------------
+// 查找的当前命中（T9d 第三批）
+// ---------------------------------------------------------------------------
+//
+// 这一节钉的是**跨文件字面量**：属性名与 `::highlight()` 的注册名都在
+// `reading/find-paint.ts` 里导出（生产代码用它们建属性 / 注册高亮），而 CSS
+// 这一侧只能按字面量写。谁把常量改了名，样式会静默全部失效 —— 高亮照样
+// "算得出来"、`CSS.highlights` 里也照样有条目，只是屏幕上什么都不亮。
+//
+// 与表头属性名（`ALIGN_ATTR` 那一节）、代码块装具属性名同一条纪律。
+
+test('⚠️ 当前命中的两个名字两侧字面一致（改名不许静默失效）', () => {
+  const css = readAppCss();
+
+  // ① 整块降级：属性名。
+  assert.ok(
+    css.includes(`[${FIND_CURRENT_ATTR}]`),
+    `app.css 里没有任何规则选中 [${FIND_CURRENT_ATTR}] —— 整块降级会静默失效`,
+  );
+
+  // ② 逐字高亮：注册名。CSS 侧写的是 `::highlight(<名字>)`。
+  const declared = [...css.matchAll(/::highlight\(([^)]+)\)/g)].map((match) => match[1]);
+  assert.ok(
+    declared.length > 0,
+    `app.css 里没有 ::highlight() 规则 —— 逐字高亮会静默失效（要写 ::highlight(${FIND_HIGHLIGHT_NAME})）`,
+  );
+  assert.deepEqual(
+    [...new Set(declared)],
+    [FIND_HIGHLIGHT_NAME],
+    `app.css 里的 ::highlight 名字与 find-paint.ts 的 FIND_HIGHLIGHT_NAME 对不上：实得 ${declared.join(', ')}`,
+  );
+});
+
+test('⚠️ 整块降级的选择器不许带值（值是降级原因，五种里写了四种就没样式）', () => {
+  const css = readAppCss();
+
+  // ⚠️ `data-find-current` 的**值**是降级的**原因**（`HighlightFallback` 有五种：
+  // `no-api` / `empty` / `missing` / `ambiguous` / `range-miss`）。写死一个值等于
+  // 让另外四种降级静默没有样式 —— 而那正是这个属性存在的意义（"为什么这一处
+  // 只是整块亮了一下"要在 devtools 里一眼可见）。
+  assert.equal(
+    new RegExp(`${FIND_CURRENT_ATTR}=`).test(css),
+    false,
+    '整块高亮的选择器带了值 —— 它的值是降级原因，写死一个值会让另外几种降级没有样式',
+  );
+
+  // 逐字那一处只许用 `background-color`：按规范 `::highlight()` 只接受一小撮
+  // 属性，`background` 简写不在其中，会被**静默丢掉**。
+  const highlight = ruleBody(css, `::highlight(${FIND_HIGHLIGHT_NAME})`);
+  assert.ok(declared(highlight, 'background-color') !== null, '逐字高亮必须有 background-color');
+  assert.equal(declared(highlight, 'background'), null, '::highlight() 不认 background 简写，会被静默丢掉');
 });

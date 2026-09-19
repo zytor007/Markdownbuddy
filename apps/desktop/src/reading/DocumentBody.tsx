@@ -24,10 +24,27 @@
  *    `reading/table/click.ts`（判据在替身 DOM 上跑），这里只挂监听。
  *    它只**报告**，不切档 —— 切档是用户的动作。
  *
- * 6. **跳到查找命中的那一块**（T9d 第二批）。查找给的是**块号**，定位走
- *    `controller.blockTop`，与大纲那条路共用 `revealModelTop`。
- *    ⚠️ 正文内逐字高亮**不在本批** —— 那需要"块挂载时给它的渲染树加一层装饰"，
- *    见 `docs/04` §2.3。
+ * 6. **跳到查找命中的那一块**（T9d 第二批），并把它**画出来**（第三批）。
+ *    查找给的是**块号 + 块内码点区间**；定位走 `controller.blockTop`（与大纲
+ *    那条路共用 `revealModelTop`），画高亮走 `controller.blockElement` +
+ *    `reading/find-paint.ts`。
+ *
+ *    ⚠️ 这两件事读的是**两个不同的输入**，而它们的分工是载荷性的：
+ *
+ *    | prop | 说什么 | 什么时候 |
+ *    |---|---|---|
+ *    | `findTarget` | "**现在**滚到这一处" | 一次（消费完就清） |
+ *    | `findSpot` | "当前这一处**是**它，一直画着" | 持久（关栏 / 查不到就是 `null`） |
+ *
+ *    逐字高亮画在真实 DOM 上，而虚拟化会反复把块摘掉再挂回来 —— 每挂回来一次
+ *    高亮就得重画一次，所以那一件事**不能**挂在一次性的 `findTarget` 上。
+ *    反过来，跳转**不能**读 `findSpot`：它常在，于是每次重解析（`nodes` 一变）
+ *    都会重跑一次定位 —— 症状是"切回来，视口自己跳了一下"。
+ *
+ * 7. **跟着块的重挂把高亮补回去**（T9d 第三批）。`drive()` 末尾调一次
+ *    `paintFind`，所以滚动帧里那一处高亮永远跟着块走。重画很便宜
+ *    （只遍历命中那一块），而**缓存"上次画的还是同一个节点"是错的** ——
+ *    见 `reading/find-paint.ts` 里"刻意不做短路"那段。
  *
  * ## 虚拟化改了这里的哪三个前提
  *
@@ -44,11 +61,12 @@
 
 import { type Heading, type RenderNode } from '@markdownbuddy/md-render';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { type CellSelection } from '../app/table-selection.ts';
 import { type FindHit } from '../shell/find.ts';
 import { attachTableCellClicks } from './table/click.ts';
+import { paintFindHighlight } from './find-paint.ts';
 import {
   contentOrigin,
   preferredScrollBehavior,
@@ -114,6 +132,14 @@ interface DocumentBodyProps {
    * 理由见 `app/table-selection.ts` 头注（跨解析器数表已经被实测证伪）。
    */
   readonly tableStarts: readonly number[];
+  /**
+   * 渲染树算出来的**每块文字**（`RenderedDocument.blockTexts`）。
+   *
+   * 逐字高亮要拿它当坐标系：查找给出的 `start` / `end` 是**这一串**上的码点下标，
+   * 而 `find-range.ts` 要拿它与"DOM 里此刻拼出来的串"比对，才知道该把区间摊到
+   * 哪几个文本节点上（见那边的实测表格）。
+   */
+  readonly blockTexts: readonly string[];
   /** 待恢复的滚动位置（0–1）。消费一次后由父级清空。 */
   readonly restoreTo: number | null;
   readonly onRestoreConsumed: () => void;
@@ -124,10 +150,20 @@ interface DocumentBodyProps {
   /**
    * 待跳到的查找命中（T9d 第二批）。消费一次后由父级清空。
    *
-   * 传的是**整条命中**：这一批只用 `.block`，`start` / `end` 是下一批
-   *（正文里高亮当前这一处）要用的那一半 —— 见 `store.ts` 里那个字段的注。
+   * 传的是**整条命中**：跳转只读 `.block`；`start` / `end` 是"画出来"那一半
+   * 要用的（见 `findSpot`）。
    */
   readonly findTarget: FindHit | null;
+  /**
+   * **当前这一处**查找命中（T9d 第三批）—— 要一直画着的那一处。
+   *
+   * 与 `findTarget` 的分工见文件头注第 6 条。它可能是 `null`（查找栏关着、
+   * 查询改了之后一处都没找到、换了文档），那时**擦掉**上一次画的。
+   *
+   * ⚠️ 块号属于**当前**这一份文档：`App.tsx` 那边传的就是 store 里的字段，
+   * 而那个字段换文档必清（见 `store.ts` 里 `findSpot` 的注）。
+   */
+  readonly findSpot: FindHit | null;
   readonly onFindConsumed: () => void;
 }
 
@@ -135,12 +171,14 @@ export function DocumentBody({
   nodes,
   headings,
   tableStarts,
+  blockTexts,
   restoreTo,
   onRestoreConsumed,
   onProgress,
   onActive,
   onCellSelect,
   findTarget,
+  findSpot,
   onFindConsumed,
 }: DocumentBodyProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -162,12 +200,56 @@ export function DocumentBody({
    * 上一份文档的偏移上" —— 不报错。
    */
   const tableStartsRef = useRef(tableStarts);
+  /**
+   * `blockTexts` 与 `tableStarts` 是同一个理由（数组每次解析换新引用），
+   * 但**代价不一样**：它进依赖数组会让 effect 2 整段拆了重建 ——
+   * 那一条里建着观察器、订着主题、还驱动着虚拟化。换个文档就重建一次正文，
+   * 屏幕会闪一下。
+   */
+  const blockTextsRef = useRef(blockTexts);
+  /**
+   * 当前要高亮的那一处。与 `blockTexts` 同一个理由过 ref：`paintFind` 要能在
+   * **滚动帧**里读到它，而那个回调不该每次渲染都换身份。
+   */
+  const spotRef = useRef(findSpot);
+  /**
+   * 上一次画在了哪儿 —— 下一次要先把它**擦掉**（否则换到下一处命中时，
+   * 上一个块上的整块标记会一直留着，屏幕上同时亮着两处）。
+   *
+   * ⚠️ 它记的是"**正文上现在该有什么**"，所以只能在 `paintFindHighlight`
+   * **之后**更新，而且**块没挂上（窗口外）时也要更新**：那种情况下什么都没画，
+   * 而"该有什么"仍然是这一处 —— 留着旧值只会在它进窗口时去擦一个早就
+   * 随节点一起消失的属性。
+   */
+  const paintedRef = useRef<FindHit | null>(null);
   progressRef.current = onProgress;
   activeRef.current = onActive;
   consumedRef.current = onRestoreConsumed;
   cellSelectRef.current = onCellSelect;
   tableStartsRef.current = tableStarts;
+  blockTextsRef.current = blockTexts;
+  spotRef.current = findSpot;
   findConsumedRef.current = onFindConsumed;
+
+  /**
+   * 把"当前这一处命中"画到正文上。**幂等，每帧调都行**（滚动帧里就每帧调）。
+   *
+   * 为什么不是"值变了才画"：块会被反复摘掉再挂回来（那是虚拟化的正常工作方式），
+   * 每次挂回来的都是**新节点**，而 `Range` 指着具体节点 —— 不重画就等于
+   * "滚远一点再滚回来，高亮没了"。判断"要不要画"的成本比画一次高，
+   * 而判错的后果是静默的。
+   *
+   * 只读 ref，所以身份稳定：effect 2 里那句调用不会因为它换身份而反复拆装。
+   */
+  const paintFind = useCallback((): void => {
+    const controller = controllerRef.current;
+    if (controller === null) {
+      return;
+    }
+
+    paintFindHighlight(controller, blockTextsRef.current, paintedRef.current, spotRef.current);
+    paintedRef.current = spotRef.current;
+  }, []);
 
   // ── 1. 挂载（只挂视口附近那几块） ────────────────────────────────────
   useEffect(() => {
@@ -214,6 +296,15 @@ export function DocumentBody({
     return () => {
       setHeadingLocator(null);
       controllerRef.current = null;
+
+      // 画在正文上的高亮也要跟着这一份文档一起走。⚠️ `CSS.highlights` 是**全局**
+      // 注册表，而 `destroy()` 只拆 DOM —— 不擦的话，切到编辑态之后那个 `Highlight`
+      // 还挂着一组指向游离节点的 `Range`（画不出来，但也没人清）。
+      // 排在 `destroy()` **之前**：整块高亮那个属性挂在块元素上，节点一摘就没了，
+      // 但先擦干净比"靠节点被丢掉"更明确。
+      paintFindHighlight(controller, blockTextsRef.current, paintedRef.current, null);
+      paintedRef.current = null;
+
       controller.destroy();
     };
   }, [nodes]);
@@ -290,6 +381,12 @@ export function DocumentBody({
       if (result.scrolledTo !== null) {
         root.scrollTop = result.scrolledTo;
       }
+
+      // 拆挂之后那一块可能是**新节点**了（`Range` 指着具体节点），所以高亮要
+      // 跟着重画一次。排在 `sync` 之后是**必须**的：`sync` 才是决定"哪几块在
+      // DOM 里"的那一步，在它之前画会画到马上就要被摘掉的节点上。
+      // ⚠️ 它不改 `result` 里的任何东西，也不写回 `scrollTop`。
+      paintFind();
 
       measure();
       report();
@@ -393,7 +490,7 @@ export function DocumentBody({
         cancelAnimationFrame(frame);
       }
     };
-  }, [headings, nodes]);
+  }, [headings, nodes, paintFind]);
 
   // ── 3. 恢复上次的阅读位置 ────────────────────────────────────────────
   useEffect(() => {
@@ -471,7 +568,7 @@ export function DocumentBody({
     });
   }, []);
 
-  // ── 6. 跳到查找命中的那一块（T9d 第二批） ────────────────────────────
+  // ── 6. 跳到查找命中的那一块（T9d 第二批）并画出来（第三批） ──────────
   //
   // 与 effect 3（恢复阅读位置）是同一类事，但**不同一件**：那个滚到"上次读到
   // 哪儿"（按比例），这个滚到"某一块的顶边"（按模型坐标）。所以两条都留着。
@@ -483,6 +580,10 @@ export function DocumentBody({
   // ⚠️ 消费是**一次性的**（成功与失败都消费）。失败那一支是真实的：块号可能
   // 属于上一份文档，`blockTop` 对越界交回 `null`。那时什么都不做，但待办照样
   // 要清 —— 留着它只会让下一次查找莫名其妙地少跳一次。
+  //
+  // 画高亮那句读的是 `spotRef`（= 这一次渲染的 `findSpot`），**不是** `findTarget`：
+  // 两者在"用户按了一下下一处"时说的是同一处，但只有前者在之后每帧都还在
+  //（`findTarget` 下一帧就被消费成 `null` 了）。见文件头注第 6 条那张表。
   useEffect(() => {
     const root = scrollRef.current;
     const host = articleRef.current;
@@ -495,8 +596,14 @@ export function DocumentBody({
     if (top !== null) {
       revealModelTop(root, host, controller, top);
     }
+
+    // 跳完立刻画一次。⚠️ **不能只靠 `drive()` 那一帧**：`revealModelTop` 里那次
+    // `sync` 已经把块挂上了，而它顺手排的那一帧要等到下一次 rAF —— 中间那一帧
+    // 屏幕上就是"滚到位置了、但那一处没亮"。这里同步画，视觉上是一次完成。
+    paintFind();
+
     findConsumedRef.current();
-  }, [findTarget, nodes]);
+  }, [findTarget, nodes, paintFind]);
 
   return (
     <div className="app-doc-scroll" ref={scrollRef}>

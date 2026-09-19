@@ -129,6 +129,22 @@ export function IconSearch({ size = 16 }: IconProps) {
   );
 }
 
+/**
+ * 在新标签中打开（T9d 第三批）。
+ *
+ * 刻意**不是**一个裸加号：工具栏上 `IconPlus` 已经是"增大字号"，同一个字形
+ * 在一条工具栏里出现两次而含义不同，是那种"看图标猜功能"最容易猜错的地方。
+ * 页框 + 加号与 `IconOpen`（文件夹）也分得开。
+ */
+export function IconNewTab({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <rect x="4" y="5" width="16" height="14" rx="2" />
+      <path d="M12 9.5v5M9.5 12h5" />
+    </svg>
+  );
+}
+
 /** 上一处 / 向上（查找栏）。 */
 export function IconChevronUp({ size = 16 }: IconProps) {
   return (

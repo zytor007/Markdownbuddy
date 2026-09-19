@@ -47,6 +47,7 @@ pub fn run() -> Result<(), tauri::Error> {
             ipc::session::session_load,
             ipc::session::session_remember,
             ipc::session::session_forget,
+            ipc::session::session_set_tabs,
             ipc::session::session_save_view,
         ])
         .build(tauri::generate_context!())?;

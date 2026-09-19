@@ -17,6 +17,8 @@
  *   ┌─────────────────────────────────────────────┐
  *   │ .app-toolbar                               │
  *   ├─────────────────────────────────────────────┤
+ *   │ .app-tabstrip（≥2 个标签时）                 │
+ *   ├─────────────────────────────────────────────┤
  *   │ .app-banners（按需）                         │
  *   ├───────────────┬─────────────────────────────┤
  *   │ .app-outline  │ .app-main                   │
@@ -192,6 +194,177 @@ body {
   padding-inline: var(--mb-space-1);
   /* 品牌名不该被选中 —— 误拖出一片蓝色选区是很嘈杂的体验。 */
   user-select: none;
+}
+
+/* ── 标签栏（T9d 第三批） ────────────────────────────────────────────
+ *
+ * 排在工具栏**下面**、正文之上（挂载点在 `App.tsx`）。⚠️ 标签数 < 2 时整条
+ * **不出现** —— 判据在 `shell/tabs.ts` 的 `tabStripVisible`（有用例），组件
+ * 直接返回 `null`。所以这一节里没有任何"隐藏"规则；代价是打开第二个文件时
+ * 正文往下跳一次，理由写在 `TabStrip.tsx` 头注里。
+ *
+ * ⚠️ **横向溢出必须能滚**：上限是 12 个标签（`MAX_TABS`），总宽会超过窗口。
+ * 两个方向都要显式写死：`overflow-x: auto` 配 `overflow-y: hidden`。只写前者
+ * 的话按规范另一个方向的 `visible` 会被算成 `auto` —— 于是那条 1px 的下边线
+ * 在有些字号下会撑出一条**纵向**滚动条，整条标签栏跟着上下动。
+ *
+ * ⚠️ 标签一律 `flex: 0 0 auto`：默认的 `flex-shrink: 1` 会把十二个标签压成
+ * 十二条"…"，而它们**看起来仍然是对的**（每条都有边框、都截断了），用户却
+ * 认不出任何一个文件名。
+ *
+ * ⚠️ 高度用 `min-height` 而不是 `height`：系统字号变大时标签文字会长高，
+ * 写死高度的症状是文字被裁掉半截，而**没有任何报错**。
+ *
+ * ⚠️ 关闭按钮**不因为脏而禁用**：脏标签按下去会得到一句提示（`store.closeTab`
+ * 发 `notice`，由 `Banners` 显示）。禁用按钮反而更糟 —— 用户会以为"这个标签
+ * 关不掉"，而不知道该先去保存。 */
+
+.app-tabstrip {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: var(--mb-space-1);
+  min-height: 2rem;
+  padding: 0 var(--mb-space-2);
+  border-bottom: 1px solid var(--mb-color-border);
+  background: var(--mb-color-bg-subtle);
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* 滚到头之后不要把滚动传给正文（与大纲、正文容器同一条）。 */
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mb-color-border-strong) transparent;
+}
+
+/* 一个标签的**定位容器**。
+   ⚠️ 视觉上的那个"标签盒子"是里面的 `.app-tab-label`，不是这里 —— 因为关闭
+   按钮是 label 的**兄弟**（`<button>` 不能嵌 `<button>`），而"哪个标签是选中的"
+   这件事只由 label 上的 `aria-selected` 一处表达（见下面那条注）。把选中的样子
+   画在包裹元素上就得在它身上再写一遍那个事实。 */
+.app-tab {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  max-width: 14rem;
+}
+
+/* 标签主体。选中态**只**由 `aria-selected` 表达（与命令面板、三态切换器、
+   查找栏同一条纪律）：另造一个类名或属性名的症状是"样式说选中、无障碍说
+   没选中"，而两者各自看着都对。 */
+.app-tab-label {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: var(--mb-space-1);
+  /* 右端留出关闭按钮的位置：那个按钮是绝对定位的、不占布局宽度，
+     不留的话长文件名会从 × 底下穿过去。 */
+  padding: 0 calc(var(--mb-space-5) + var(--mb-space-2)) 0 var(--mb-space-3);
+  /* 透明底边占位：选中时换成强调色，标签的**高度**因此不变 ——
+     不占位的话整排标签会在切换时上下跳 2px。 */
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--mb-color-fg-muted);
+  font: inherit;
+  font-size: var(--mb-text-xs);
+  line-height: var(--mb-leading-ui);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--mb-motion-duration-fast) var(--mb-motion-ease-standard);
+}
+
+.app-tab-label:hover {
+  background: var(--mb-color-bg-raised);
+  color: var(--mb-color-fg);
+}
+
+.app-tab-label[aria-selected='true'] {
+  border-bottom-color: var(--mb-color-accent);
+  background: var(--mb-color-bg);
+  color: var(--mb-color-fg);
+  font-weight: var(--mb-weight-medium);
+}
+
+.app-tab-name {
+  /* 超长文件名截断；完整路径留在 `title` 上（两个目录下的同名文件正是标签栏
+     最容易让人搞混的一处）。
+     ⚠️ `min-width: 0` 缺了的话这个 flex 子项不会缩到内容宽度以下，
+     `text-overflow: ellipsis` 就永远不触发。 */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 未保存点。⚠️ `flex: 0 0 auto` 是必须的：默认会被压成一条竖线，
+   而"有未保存的改动"就看不出来了。 */
+.app-tab-dot {
+  flex: 0 0 auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--mb-color-accent);
+}
+
+/* 关闭按钮。绝对定位浮在 label 的右端（见 `.app-tab` 那条注）。 */
+.app-tab-close {
+  position: absolute;
+  top: 50%;
+  right: var(--mb-space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mb-radius-sm);
+  background: transparent;
+  color: var(--mb-color-fg-subtle);
+  cursor: pointer;
+  /* 非选中标签上的 × 平时藏着：一排十二个 × 比一排文件名还抢眼。
+     ⚠️ 用 `opacity` 而不是 `display: none` —— 后者会让**键盘 Tab 焦点落在一个
+     看不见的按钮上**（焦点进了标签栏，而界面上没有任何指示）。`opacity: 0` 的
+     按钮仍然可聚焦，所以下面那条 `:focus-visible` 必须把它显出来。 */
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity var(--mb-motion-duration-fast) var(--mb-motion-ease-standard);
+}
+
+.app-tab:hover .app-tab-close,
+.app-tab-label[aria-selected='true'] + .app-tab-close,
+.app-tab-close:focus-visible {
+  opacity: 1;
+}
+
+.app-tab-close:hover {
+  background: var(--mb-color-bg-raised);
+  color: var(--mb-color-fg);
+}
+
+/* 新建标签。⚠️ 它的**主入口**是工具栏那个按钮，这里这一条是给"标签已经排到
+   一半、手在标签栏上"的时候用的（`TabStrip.tsx` 头注），顺带把 `Mod+T` 这个
+   键位在界面上说了一次（`title` 里）。没有它的话标签栏上只有"关"没有"开"，
+   一排 × 看起来像是死路。 */
+.app-tab-new {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  border: 0;
+  border-radius: var(--mb-radius-sm);
+  background: transparent;
+  color: var(--mb-color-fg-subtle);
+  cursor: pointer;
+  transition: background var(--mb-motion-duration-fast) var(--mb-motion-ease-standard);
+}
+
+.app-tab-new:hover {
+  background: var(--mb-color-bg-raised);
+  color: var(--mb-color-fg);
 }
 
 /* ── 按钮 ─────────────────────────────────────────────────────────── */
@@ -2121,4 +2294,48 @@ body {
   padding: 0 var(--mb-space-3) var(--mb-space-2);
   font-size: var(--mb-text-xs);
   color: var(--mb-color-fg-muted);
+}
+
+/* ── 查找的当前命中（T9d 第三批） ────────────────────────────────────
+ *
+ * 两条画法，一条主一条降级（`reading/find-paint.ts` 头注那张表）：
+ *
+ * | 画法 | 选择器 | 什么时候 |
+ * |---|---|---|
+ * | **逐字** | `::highlight(mb-find-current)` | 正常情况 |
+ * | **整块** | `[data-find-current]` | 画不了逐字时 |
+ *
+ * ⚠️ 两个名字都是 `reading/find-paint.ts` 导出的常量（`FIND_HIGHLIGHT_NAME`
+ * 与 `FIND_CURRENT_ATTR`），而 CSS 这一侧只能按**字面量**写。谁把常量改了名，
+ * 样式会**静默全部失效**：高亮照样"算得出来"、`CSS.highlights` 里也照样有条目，
+ * 只是屏幕上什么都不亮。`styles/app.test.ts` 有一节专门钉这两个字面量的两侧
+ * 一致（与表头属性名、代码块装具属性名同一条纪律）。
+ *
+ * ⚠️ 逐字那一处用 `background-color` 而**不用** `background` 简写：按规范
+ * `::highlight()` 只接受一小撮属性，简写不在其中，会被静默丢掉。
+ *
+ * ⚠️ 也**不设** `color`：正文的颜色是语法高亮在管的（代码块里每个 token 都有
+ * 颜色），改字色会把它们抹平 —— 而命中落在代码块里恰恰是最常见的一种。
+ *
+ * ⚠️ 底色不用 `--mb-color-selection`：那个令牌的语义是"用户**手动选中**的文字"。
+ * 两者看起来一样的话，用户就分不清"我选的"和"查找跳过来的"—— 而查找栏还开着，
+ * 他正要靠这个区分来按"下一处"。 */
+
+::highlight(mb-find-current) {
+  /* 半透明而不是实色：正文的底色有代码块、引用块、表格斑马纹好几种，
+     实色会把它们整个盖掉，看起来像"这块被涂掉了"。 */
+  background-color: color-mix(in srgb, var(--mb-color-accent) 34%, transparent);
+}
+
+/* 整块降级。
+   ⚠️ 属性选择器**不许带值**：`data-find-current` 的值是降级的**原因**
+   （`HighlightFallback` 有五种：`no-api` / `empty` / `missing` / `ambiguous` /
+   `range-miss`）。写死一个值等于让另外四种降级静默没有样式 —— 而那正是这个
+   属性存在的意义（"为什么这一处只是整块亮了一下"要在 devtools 里一眼可见）。 */
+[data-find-current] {
+  /* 只画外框、**不铺底色**：底色会与块自己的底色（代码块 / 引用块 / 表格）
+     打架，叠出来一片谁也不认得谁的颜色。外框则不与任何东西冲突。 */
+  outline: 2px solid color-mix(in srgb, var(--mb-color-accent) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: var(--mb-radius-sm);
 }

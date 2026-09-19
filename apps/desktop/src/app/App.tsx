@@ -33,6 +33,8 @@ import { Outline } from '../shell/Outline.tsx';
 import { ReadingProgress } from '../shell/ReadingProgress.tsx';
 import { Settings } from '../shell/Settings.tsx';
 import { StatusBar } from '../shell/StatusBar.tsx';
+import { TabStrip } from '../shell/TabStrip.tsx';
+import { tabNumberOf } from '../shell/tabs.ts';
 import { Toolbar } from '../shell/Toolbar.tsx';
 
 /**
@@ -63,11 +65,15 @@ export function App() {
   const pendingScrollRestore = useAppStore((state) => state.pendingScrollRestore);
   const pendingSelection = useAppStore((state) => state.pendingSelection);
   const pendingFindTarget = useAppStore((state) => state.pendingFindTarget);
+  const findSpot = useAppStore((state) => state.findSpot);
   const mode = useAppStore((state) => state.preferences.mode);
 
   const bootstrap = useAppStore((state) => state.bootstrap);
   const openPath = useAppStore((state) => state.openPath);
   const openViaDialog = useAppStore((state) => state.openViaDialog);
+  const openInNewTab = useAppStore((state) => state.openInNewTab);
+  const activateTabNumber = useAppStore((state) => state.activateTabNumber);
+  const closeActiveTab = useAppStore((state) => state.closeActiveTab);
   const adjustFontScale = useAppStore((state) => state.adjustFontScale);
   const resetFontScale = useAppStore((state) => state.resetFontScale);
   const toggleOutline = useAppStore((state) => state.toggleOutline);
@@ -161,7 +167,21 @@ export function App() {
     (command: ShortcutName): void => {
       switch (command) {
         case 'openDocument':
+          // ⚠️ `Mod+O` 是**替换当前标签**（`openViaDialog` → `openInCurrentTab`），
+          // 不是新开一个。理由是肌肉记忆：`Mod+O` 在各编辑器里都是"换一份文档看"，
+          // 而"再多开一个"是 `Mod+T`（下面那条）。两条并存是刻意的 ——
+          // 只留一条的话，两种意图里总有一种要绕路。
           void openViaDialog();
+          break;
+        // 在新标签里打开（`Mod+T`）。**弹文件对话框**而不是造一个空白标签：
+        // 本批的标签必然对应一个真实文件（`shell/tabs.ts` 头注讲了为什么）。
+        case 'newTab':
+          void openInNewTab();
+          break;
+        // 关掉当前标签（`Mod+W`）。有未保存改动时它自己会拒绝并给一句提示 ——
+        // 判据在 store 里，不在组件里（否则两处各写一遍）。
+        case 'closeTab':
+          closeActiveTab();
           break;
         // 显式保存。**这是编辑态唯一一条落盘的路**（没有自动保存，
         // 理由见 `store.ts` 的 `saveDocument`）。
@@ -210,6 +230,26 @@ export function App() {
         case 'findInDocument':
           openFind();
           break;
+        // 跳到第 1…9 个标签。**九个 `case` 共用一段函数体**（而不是九份一样的
+        // `activateTabNumber(1)` … `activateTabNumber(9)`）：那九个数与键位名字的
+        // 对应住在 `shell/tabs.ts` 的 `tabNumberOf` 里，有用例钉着
+        //（"`activateTab3` 换回 3"、"名字里的数与实际跳的那一格一致"）。
+        // 抄在这里的话就是**第二份口径**，而错一位的症状是"按 `Mod+3` 跳到第四个标签"
+        // —— 不报错，而且看起来像"标签顺序乱了"，会去查别处。
+        //
+        // ⚠️ 九行 `case` 标签**必须全列出来**（不能写成 `default` 里判前缀）：
+        // `unwired(never)` 那道闸门就是靠"每个分支都显式接上"才收成 `never` 的。
+        case 'activateTab1':
+        case 'activateTab2':
+        case 'activateTab3':
+        case 'activateTab4':
+        case 'activateTab5':
+        case 'activateTab6':
+        case 'activateTab7':
+        case 'activateTab8':
+        case 'activateTab9':
+          void activateTabNumber(tabNumberOf(command));
+          break;
         default:
           unwired(command);
       }
@@ -218,6 +258,9 @@ export function App() {
       mode,
       setMode,
       openViaDialog,
+      openInNewTab,
+      closeActiveTab,
+      activateTabNumber,
       saveDocument,
       adjustFontScale,
       resetFontScale,
@@ -287,6 +330,15 @@ export function App() {
         onOpenPalette={() => setPaletteOpen((open) => !open)}
       />
 
+      {/* 标签栏（T9d 第三批）。⚠️ 它自己判断"该不该出现"（`tabStripVisible`：
+          两个及以上），所以这里**不写条件** —— 写在组件里是一条没有机器判据的
+          规则（本仓没有 `.test.tsx`），而住在 `shell/tabs.ts` 里就有用例。
+
+          放在工具栏**下面**而不是里面：工具栏那一行已经排了六组东西，
+          而标签栏的宽度随文件数增长（12 个标签会横向溢出），塞进同一行会
+          把字号控件挤出去。 */}
+      <TabStrip />
+
       <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {/* 命令面板。放在 `Banners` **之前**：它的遮罩是 `position: fixed`、
@@ -344,12 +396,14 @@ export function App() {
                 nodes={rendered.nodes}
                 headings={rendered.headings}
                 tableStarts={rendered.tableStarts}
+                blockTexts={rendered.blockTexts}
                 restoreTo={pendingScrollRestore}
                 onRestoreConsumed={consumeScrollRestore}
                 onProgress={setProgress}
                 onActive={setActiveHeading}
                 onCellSelect={selectCell}
                 findTarget={pendingFindTarget}
+                findSpot={findSpot}
                 onFindConsumed={consumeFindTarget}
               />
             )

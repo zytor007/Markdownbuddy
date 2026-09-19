@@ -226,6 +226,29 @@ export interface VirtualDocument {
    * 而那件事**结构上**成立，因为 `anchorBlocks` 里登记的就是块号。
    */
   blockTop(index: number): number | null;
+  /**
+   * 某个**块**当前挂在 DOM 里的那个节点。
+   *
+   * 越界（含非整数）、或那一块**这一帧没挂**（窗口外、或还没挂过）交回 `null`。
+   *
+   * ## 给谁用
+   *
+   * 逐字高亮：命中落在哪一块，就要**拿那一块的节点**去挂 `Range` —— 高亮画在
+   * 真实 DOM 上，而块号是虚拟化的内部坐标。不给这条通道，外面就只能拿
+   * `blockTop` 自己猜节点，那是猜不对的。
+   *
+   * ## 为什么必须可能交回 `null`
+   *
+   * 虚拟化只挂窗口附近那几块 —— 命中块完全可能**此刻不在 DOM 里**（用户在
+   * 查找框里回车时，正文停在别处）。那不是异常，是常态：调用方该做的是
+   * "这一帧先不画，滚过去再说"，而不是自己造一个节点。
+   *
+   * ## 为什么是 `ChildNode` 而不是 `HTMLElement`
+   *
+   * 与 `elements` 表同源：顶层渲染节点未必是元素（`render.ts` 的 inline 兜底
+   * 会产出裸文本块）。需要量矩形的地方自己过 `measurable`。
+   */
+  blockElement(index: number): ChildNode | null;
   /** 高度模型（诊断 / 测试）。**不要拿它自己算窗口** —— 那是 `sync` 的事。 */
   readonly model: HeightModel;
   /**
@@ -458,6 +481,22 @@ export function mountVirtualDocument(
             listener();
           }
         },
+        // 块自己换了内容（今天只有一处：代码块的异步语法高亮落地）。
+        //
+        // ⚠️ **刻意不 `model.forget`** —— 这是它与上面那条唯一的、也是载荷性的
+        // 区别。内容换了不等于高度变了：高亮只是把同一段字符切成带作用域的片段，
+        // 字符数 / 行数 / 字体一个都没变（见 `blocks.ts` 里"高度这件事要分三段看"）。
+        // 顺手 `forget` 的话，每画完一块代码就作废一次实测高度、再走一遍补偿，
+        // 而补偿会去写 `scrollTop` —— 症状是"高亮画完的瞬间视口自己挪了一下"。
+        //
+        // 这一条存在的理由是**没有别的触发源**：换内容不产生滚动事件、不改容器
+        // 宽度、不改字号，`DocumentBody` 那三条观察器一条都收不到。不报的话，
+        // 叠在块上的高亮（`Range` 指着具体文本节点）就永远画不回来了。
+        onContentChange: () => {
+          for (const listener of [...driveListeners]) {
+            listener();
+          }
+        },
       }),
     );
   };
@@ -679,6 +718,29 @@ export function mountVirtualDocument(
     return model.offsetOf(index);
   };
 
+  /**
+   * 块号 → 它此刻挂在 DOM 里的那个节点；越界或**没挂**交回 `null`。
+   *
+   * ## 为什么这里**没有**守卫（而 `blockTop` 必须有）
+   *
+   * `blockTop` 那道守卫挡的是 `model.offsetOf` 的**抛** —— 没有它就漏一个
+   * `RangeError` 给用户。这里没有可抛的东西：`elements` 是一张 `Map`，`get` 对
+   * 任何不存在的键（含 `-1`、`1.5`、`NaN`）都返回 `undefined`，`?? null` 之后
+   * 与"先判范围再取"**逐字节相同**。加一道守卫等于加一段**等价突变** —— 拿掉它
+   * 全部用例照样绿，于是它既挡不住将来真出问题的那次改动，又让突变报告多一条噪声。
+   *
+   * 越界与"窗口外"对外是**同一个答案**（`null`），这正是这条通道要的形状：
+   * 两者对调用方都只是"这一帧画不了"，没有可区分之处。
+   *
+   * ## 为什么直接读 `elements` 而不另建索引
+   *
+   * 那张表的注释写着它的引用"永远指向此刻真正挂在 DOM 里的那个节点"
+   * （`refreshElements` 每次都重建），所以它**已经**是这条查询要的真相 ——
+   * 多存一份只会多一处不同步的地方。骨架也在表里（`attachBlocks` 先 `set` 再
+   * 判要不要推迟），所以重块问得出节点，只是内容还没填。
+   */
+  const blockElement = (index: number): ChildNode | null => elements.get(index) ?? null;
+
   return {
     sync,
     reflow(scrollTop, viewportHeight, estimates) {
@@ -701,6 +763,7 @@ export function mountVirtualDocument(
       return index === undefined ? null : blockTop(index);
     },
     blockTop,
+    blockElement,
     get model() {
       return model;
     },

@@ -65,6 +65,31 @@ export interface BlockMountExtras {
    * 没注入就是"没人需要知道"（比如在裸 Node 里单测这一层），插件照旧工作。
    */
   readonly onHeightChange?: () => void;
+  /**
+   * 这一块**自己换了内容** —— 它的 DOM 子树被换掉了，而**高度不一定变**。
+   *
+   * 今天只有一个生产者：代码块的语法高亮（`makeCodeMounter`）。它是**异步**的，
+   * 结果回来时 `paintHighlight` 会 `code.replaceChildren(...)` —— 也就是把原来
+   * 那些文本节点换成一批新的。
+   *
+   * ## 为什么不能并进 `onHeightChange`
+   *
+   * 那一条的语义是"高度模型里这一块作废了，重新量一次"，而高亮**不改高度**
+   * （`blocks.ts` 里那段"高度这件事要分三段看"）。并进去的代价不是"多量一次"
+   * 那么简单：`onHeightChange` 会 `model.forget(index)`，于是每画完一块代码
+   * 就作废一次实测高度、再走一遍补偿 —— 而补偿会去写 `scrollTop`，
+   * 表现成"某块代码高亮画完的瞬间，视口自己挪了一下"。
+   *
+   * ## 谁需要它
+   *
+   * 叠在块上的**装饰**：它们拿着指向具体文本节点的 `Range`（逐字高亮就是这种，
+   * 见 `apps/desktop/src/reading/find-paint.ts`），而节点一换，`Range` 就指着
+   * 游离节点 —— 高亮**静默**消失（不报错，只是那一处不亮了）。
+   * 收到这条通知的调用方该做的只有一件事：**重画一次**。
+   *
+   * 没注入就是"没人需要知道"（裸 Node 里单测这一层时就是这样），插件照旧工作。
+   */
+  readonly onContentChange?: () => void;
 }
 
 /** 挂载时给的上下文。 */

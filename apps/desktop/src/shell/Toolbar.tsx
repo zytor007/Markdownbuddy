@@ -1,8 +1,11 @@
 /**
  * 顶部工具栏。
  *
- * 刻意保持很窄：一个阅读器的主要视觉应当是正文。这里只放六组东西 ——
- * 打开、**命令面板**、大纲开关、**三态切换**、字号、设置。
+ * 刻意保持很窄：一个阅读器的主要视觉应当是正文。这里只放七组东西 ——
+ * 打开、**在新标签中打开**、**命令面板**、大纲开关、**三态切换**、字号、设置。
+ *
+ * ⚠️ "打开"与"在新标签中打开"并排是刻意的，见下面那个按钮上的注释 ——
+ * 它们做的事不一样，而只留一个的话另一种意图只能靠 `Mod+T` 撞见。
  *
  * 字号控件在空窗口下依然可用：用户在还没打开文件时就调字号是有意义的，
  * 而且这个偏好会被记下来（`session_save_view` 的 `path` 传空串走的就是这条路）。
@@ -24,8 +27,9 @@ import { currentPlatform, resolveAccelerator, SHORTCUTS } from '../app/accelerat
 import { useAppStore } from '../app/store.ts';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN } from '../app/preferences.ts';
 import { isEditorMode } from '../editor/modes.ts';
-import { IconMinus, IconOpen, IconOutline, IconPlus, IconSearch, IconSliders } from './icons.tsx';
+import { IconMinus, IconNewTab, IconOpen, IconOutline, IconPlus, IconSearch, IconSliders } from './icons.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
+import { MAX_TABS } from './tabs.ts';
 
 interface ToolbarProps {
   readonly settingsOpen: boolean;
@@ -36,6 +40,8 @@ interface ToolbarProps {
 
 export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: ToolbarProps) {
   const openViaDialog = useAppStore((state) => state.openViaDialog);
+  const openInNewTab = useAppStore((state) => state.openInNewTab);
+  const tabs = useAppStore((state) => state.tabs);
   const outlineOpen = useAppStore((state) => state.outlineOpen);
   const toggleOutline = useAppStore((state) => state.toggleOutline);
   const fontScale = useAppStore((state) => state.preferences.fontScale);
@@ -48,6 +54,16 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
   // 写死 `'⌘K'` 的症状是 Windows 用户看到 macOS 的键位，而那串字按下去
   // 什么都不会发生、也不报错。
   const paletteHint = resolveAccelerator(currentPlatform(), SHORTCUTS.openPalette);
+  const newTabHint = resolveAccelerator(currentPlatform(), SHORTCUTS.newTab);
+
+  // 到上限了就禁用（并说明为什么）。判据用 `tabs.length < MAX_TABS` 而**不是**
+  // 问 store —— store 的 `openInNewTab` 到上限时会给一条提示，那是"能按但被拒绝"。
+  // 两条路的分工：这里禁用的是**一个一定不会成功的动作**（用户按了只会白等一个
+  // 对话框），而 store 那条兜的是别处（将来的拖拽、别的入口）。
+  //
+  // ⚠️ 两者**都**要有：只留禁用的话，将来多一个入口就漏一处；
+  // 只留 store 那条的话，用户点了按钮、弹了对话框、选完文件才被告知"标签满了"。
+  const canOpenNewTab = tabs.length < MAX_TABS;
 
   return (
     <header className="app-toolbar">
@@ -59,6 +75,24 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
         <button type="button" className="app-button" onClick={() => void openViaDialog()}>
           <IconOpen />
           打开
+        </button>
+
+        {/* 在新标签里打开（T9d 第三批）。⚠️ 与"打开"并排放两个几乎同形的按钮
+            是有意的：它们做的事**不一样**（换掉当前这份 vs 再开一个），而只留
+            "打开"的话多标签只能靠 `Mod+T` 撞见。 */}
+        <button
+          type="button"
+          className="app-button app-button--icon"
+          onClick={() => void openInNewTab()}
+          disabled={!canOpenNewTab}
+          aria-label="在新标签中打开文件"
+          title={
+            canOpenNewTab
+              ? `在新标签中打开文件（${newTabHint}）`
+              : `最多同时打开 ${String(MAX_TABS)} 个标签 —— 先关掉几个再开`
+          }
+        >
+          <IconNewTab />
         </button>
 
         <button

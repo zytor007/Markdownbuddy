@@ -342,10 +342,20 @@ function makeCodeMounter(
     // 用两参 `then(ok, err)` 而不是 `.catch()`：后者会把 `ok`（也就是 `paintHighlight`）
     // 抛出的异常也吸进错误分支，于是同一个元素被画两次；而实现里的 bug 应当以
     // unhandled rejection 的形式**大声**冒出来，不该被降级路径顺手接住。
+    //
+    // ⚠️ 两条路画完都要报一次 `onContentChange`（**不是** `onHeightChange`，
+    // 见 `registry.ts` 里那一段）：这一步把 `code` 的子树整批换掉了，而叠在块上的
+    // 东西（逐字高亮）拿着指向**具体文本节点**的 `Range` —— 不报的话，那一处
+    // 高亮会静默消失，而且**没有任何触发源会再画一次**（它不产生滚动事件、
+    // 也不改高度，`DocumentBody` 的两条观察器都收不到）。
+    //
+    // 放在 `paintHighlight` **之后**：先让新节点就位，重画的人来了才有东西可指。
+    // 降级那一支（来源 reject）同样换了内容，所以同样要报。
     void highlight.highlight(chrome.rawLanguage, chrome.source).then(
       (result) => {
         if (!cancelled) {
           paintHighlight(code, result);
+          context.onContentChange?.();
         }
       },
       (error: unknown) => {
@@ -359,6 +369,7 @@ function makeCodeMounter(
           code,
           plainResult(chrome.rawLanguage, chrome.source, `highlight-source-rejected: ${message}`),
         );
+        context.onContentChange?.();
       },
     );
 

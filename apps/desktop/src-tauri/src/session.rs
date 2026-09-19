@@ -15,6 +15,7 @@
 //! 落盘仍然走 `md_fs::write_bytes`（原子 + 回读校验）：会话数据"丢了不致命"
 //! 不等于"可以写坏"，半截 JSON 会让下次启动静默丢掉全部历史。
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -27,6 +28,15 @@ use crate::error::SessionError;
 /// 12 是"够用"与"永远刷不到底"之间的一个折中：再长也没人会往下翻，
 /// 而每多一条就多一次启动时的存在性检查。
 pub const MAX_RECENT: usize = 12;
+
+/// 标签数的上限。与 TS 侧 `shell/tabs.ts` 的 `MAX_TABS` 是**同一个数**。
+///
+/// ⚠️ 两侧各写一份是有代价的（改一处忘另一处，症状是"界面上还能再开、
+/// 重启之后多出来的那几个没了"）。不把它塞进协议的原因是：会话文件是
+/// **用户可以手改**的，而"读进来一个 200 项的列表"必须有确定的处理 ——
+/// 那个处理就是截断（见 [`set_tabs`]），而截断需要一个**本地**常量。
+/// 把上限交给调用方传，只会让"读会话"这条路多出一个能传错的参数。
+pub const MAX_TABS: usize = 12;
 
 /// 会话文件的完整内容。
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -52,15 +62,27 @@ pub struct RecentFile {
 
 /// 下次启动要恢复的视图设置。
 ///
-/// ## 为什么这里**没有**多标签（`tabs`）字段
+/// ## `tabs` 为什么当初不加、T9d 第三批又加了
 ///
-/// T9d 要做多标签，而"一次把会话结构设计好"的直觉会让人现在就把字段加上。
-/// **不加**，理由是 T8d 刚踩过同一个坑：那时 `chart` 块插件声明了 `isHeavy: true`
-/// 却**没有任何生产者**（没人挂它），于是它看起来像"已经做了一半"，
-/// 而真相是一行死代码 —— 最后是摘掉它才了事。
+/// T9b 那会儿就知道 T9d 要做多标签，而"一次把会话结构设计好"的直觉会让人
+/// 提前把字段加上。**当时不加**，理由是 T8d 刚踩过同一个坑：`chart` 块插件
+/// 声明了 `isHeavy: true` 却**没有任何生产者**（没人挂它），于是它看起来像
+/// "已经做了一半"，而真相是一行死代码 —— 最后是摘掉它才了事。会话字段更麻烦：
+/// 它会被**写进用户磁盘**，一个没人读也没人写的 `tabs` 会让下一个人先花时间
+/// 确认"多标签到底做到哪一步了"。
 ///
-/// 会话字段更麻烦：它会被**写进用户磁盘**。一个没人读也没人写的 `tabs`，
-/// 下一个人得先花时间确认"多标签到底做到哪一步了"。
+/// 现在加，是因为**它真的有生产者了**（`session_set_tabs` 命令 + TS 侧
+/// `store.tabs`），而不是因为"早晚要加"。形状也按同一套纪律压到最小：
+///
+/// * **只存路径**，不存文件名 —— 文件名能从路径取，存两份就是两处真源
+///   （用户在别处把文件改了名，标签栏上那个名字会一直错到下次打开）。
+/// * **只存"打开着哪些"，不存"哪个是活动的"** —— 活动标签就是
+///   [`ViewState::last_path`]。再存一份 `active_tab` 等于同一个事实写两处，
+///   而两处对不上的症状是"启动后标签栏亮着 A、正文显示着 B"。
+/// * **不存滚动位置** —— [`ViewState::scroll_ratio`] 说的是"**活动标签**上次
+///   看到哪儿"，一份就够。其余标签的位置是**本次运行内**的事，住在 TS 侧的
+///   内存缓存里（`store.ts` 的 `tabStash`）：它每秒会变几十次，写进会话文件
+///   既浪费、又会让那个文件被反复重写。
 ///
 /// 而 `mode` 放在这里不会有这个代价：它是**全局一档**（不按文档记），
 /// 所以将来要加"按文档覆盖"时是**增量**的 —— 没有记录就退回全局值，格式不用动。
@@ -81,6 +103,13 @@ pub struct ViewState {
     pub last_path: Option<String>,
     /// 上次的滚动位置，取值 0–1。
     pub scroll_ratio: Option<f64>,
+    /// 打开着的标签（有序），存**路径**。空 = 没有多标签（旧版本写下的会话、
+    /// 或者用户把标签全关掉了）。
+    ///
+    /// ⚠️ 这里**不校验**每一项是不是真的存在 —— 与 `last_path` 一致，
+    /// 存在性检查统一在 [`prune_missing`] 里做（`session_load` 会调它）。
+    /// 在这一层读磁盘的话，`load` 就再也不是"宽容、不失败"的那一个了。
+    pub tabs: Vec<String>,
 }
 
 /// 会话文件在配置目录下的文件名。
@@ -174,6 +203,46 @@ pub fn forget(data: &mut SessionData, path: &Path) {
     }
 }
 
+/// 用一份新列表替换标签。
+///
+/// ## 为什么是一个独立的函数（而不是 `remember` 里顺手维护）
+///
+/// 标签列表是**全量**的（用户随时可能关掉中间一个），而 `remember` 是**增量**的
+/// （打开一个文件 → 置顶一条最近记录）。混在一起的话，"关掉一个标签"这件事
+/// 就没有地方表达了 —— 而它的症状很具体：**关掉的标签下次启动又回来了**。
+///
+/// ## 三条清洗规则
+///
+/// * **空路径丢掉**：它只可能来自一次失败的构造，而留着它的症状是
+///   "启动时去打开一个空路径"（与 `apply_view_update` 里那条同形状）。
+/// * **重复的只留第一次**：路径是标签的**身份**，重复的身份会让
+///   "激活第 3 个"这种操作指到两个地方。
+/// * **截断到 [`MAX_TABS`]**：会话文件是用户可以手改的，读进来一个 200 项的
+///   列表不能原样进内存（TS 侧每个标签都留着一份快照）。
+///   保留**前面**那些 —— 顺序就是标签栏的顺序，用户手改时也是从后面开始删。
+///
+/// ⚠️ 它**不动 `last_path`**。两者的关系（"活动标签就是 `last_path`"）由
+/// 调用方维护：`ipc/session.rs` 的 `apply_set_tabs` 负责"新列表里真有这个路径
+/// 才写它"。放在这里做的话，这个函数就得同时知道"上一份列表长什么样"。
+pub fn set_tabs(data: &mut SessionData, tabs: &[String]) {
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut cleaned: Vec<String> = Vec::new();
+
+    for path in tabs {
+        if path.is_empty() || !seen.insert(path.as_str()) {
+            continue;
+        }
+
+        cleaned.push(path.clone());
+
+        if cleaned.len() == MAX_TABS {
+            break;
+        }
+    }
+
+    data.view.tabs = cleaned;
+}
+
 /// 丢掉已经不存在的条目。
 ///
 /// 最近文件里挂着一串被删掉或挪走的路径是很常见的，也很恼人 ——
@@ -189,6 +258,14 @@ pub fn prune_missing(data: &mut SessionData) {
     if last_is_stale {
         data.view.last_path = None;
     }
+
+    // 标签栏里挂着一串被删掉的文件**比最近文件更显眼** —— 最近文件要点开菜单
+    // 才看得见，而标签栏一直在屏幕上，点一下就是一个错误。
+    //
+    // ⚠️ 只 `retain`，**不在这里动 `last_path`**：上面那一段已经按"文件在不在"
+    // 处理过它了。而"标签被清掉"与"文件不存在"是两件事 ——
+    // 这个函数只认后者（`last_path` 指向的文件还在、只是没开成标签，是合法的）。
+    data.view.tabs.retain(|path| Path::new(path).is_file());
 }
 
 #[cfg(test)]
@@ -318,6 +395,7 @@ mod tests {
         data.view.font_scale = Some(1.15);
         data.view.mode = Some("source".to_owned());
         data.view.scroll_ratio = Some(0.42);
+        data.view.tabs = vec!["/notes/a.md".to_owned(), "/notes/b.md".to_owned()];
 
         save(&path, &data).unwrap();
         assert_eq!(load(&path), data);
@@ -402,5 +480,156 @@ mod tests {
 
         assert!(data.recent.is_empty());
         assert_eq!(data.view.last_path, None);
+    }
+
+    // ── 标签列表（T9d 第三批）────────────────────────────────────────────
+
+    /// 一串路径，方便造列表。
+    fn paths(items: &[&str]) -> Vec<String> {
+        items.iter().map(|item| (*item).to_owned()).collect()
+    }
+
+    #[test]
+    fn set_tabs_drops_empty_paths() {
+        // 空串只可能来自一次失败的构造。留着它的症状与 `apply_view_update`
+        // 里那条一模一样：启动时去打开一个空路径。
+        let mut data = SessionData::default();
+
+        set_tabs(&mut data, &paths(&["/a.md", "", "/b.md"]));
+
+        assert_eq!(data.view.tabs, paths(&["/a.md", "/b.md"]));
+    }
+
+    #[test]
+    fn set_tabs_keeps_the_first_of_duplicates_and_the_order() {
+        // 路径是标签的**身份**。重复的身份会让"激活第 3 个"这种操作指到两个地方。
+        // ⚠️ 断言里把顺序也写死：用 `HashSet` 收集再倒出来会丢掉顺序，
+        // 而"标签栏的顺序每次启动都不一样"没有任何报错。
+        let mut data = SessionData::default();
+
+        set_tabs(&mut data, &paths(&["/b.md", "/a.md", "/b.md", "/c.md"]));
+
+        assert_eq!(data.view.tabs, paths(&["/b.md", "/a.md", "/c.md"]));
+    }
+
+    #[test]
+    fn set_tabs_is_capped_and_keeps_the_leading_ones() {
+        // 会话文件是用户可以手改的，读进来一个 200 项的列表不能原样进内存
+        // （TS 侧每个标签都留着一份快照）。保留**前面**那些 —— 顺序就是标签栏的顺序。
+        let many: Vec<String> = (0..20).map(|index| format!("/notes/{index}.md")).collect();
+
+        let mut data = SessionData::default();
+        set_tabs(&mut data, &many);
+
+        assert_eq!(data.view.tabs.len(), 12, "上限就是 12，另写死一次");
+        assert_eq!(
+            data.view.tabs.first().map(String::as_str),
+            Some("/notes/0.md")
+        );
+        assert_eq!(
+            data.view.tabs.get(11).map(String::as_str),
+            Some("/notes/11.md")
+        );
+    }
+
+    #[test]
+    fn set_tabs_leaves_last_path_alone() {
+        // ⚠️ 这一条钉的是**职责边界**：`set_tabs` 只管列表，"活动标签就是
+        // `last_path`"那条关系由 `ipc/session.rs` 的 `apply_set_tabs` 维护。
+        // 写在这里的话，这个函数就得同时知道"上一份列表长什么样"。
+        let mut data = SessionData::default();
+        data.view.last_path = Some("/old.md".to_owned());
+
+        set_tabs(&mut data, &paths(&["/a.md"]));
+
+        assert_eq!(data.view.last_path.as_deref(), Some("/old.md"));
+    }
+
+    #[test]
+    fn set_tabs_with_an_empty_list_really_clears_them() {
+        // 用户把标签全关掉了。不清空的话，**下次启动它们全回来** ——
+        // 而用户会以为"关标签这个操作没生效"。
+        let mut data = SessionData::default();
+        set_tabs(&mut data, &paths(&["/a.md", "/b.md"]));
+
+        set_tabs(&mut data, &[]);
+
+        assert!(data.view.tabs.is_empty());
+    }
+
+    #[test]
+    fn set_tabs_replaces_rather_than_merges() {
+        // 关掉中间一个标签：新列表就是新的，不该与旧的合并。
+        let mut data = SessionData::default();
+        set_tabs(&mut data, &paths(&["/a.md", "/b.md", "/c.md"]));
+
+        set_tabs(&mut data, &paths(&["/a.md", "/c.md"]));
+
+        assert_eq!(data.view.tabs, paths(&["/a.md", "/c.md"]));
+    }
+
+    #[test]
+    fn prune_drops_tabs_that_no_longer_exist() {
+        // 标签栏比最近文件更显眼：最近文件要点开菜单才看得见，标签栏一直在屏幕上。
+        let dir = TempDir::new("session-prune-tabs");
+        let alive = dir.path().join("alive.md");
+        std::fs::write(&alive, b"# hi\n").unwrap();
+        let alive = alive.to_string_lossy().into_owned();
+
+        let mut data = SessionData::default();
+        set_tabs(
+            &mut data,
+            &[
+                alive.clone(),
+                dir.path().join("gone.md").to_string_lossy().into_owned(),
+            ],
+        );
+
+        prune_missing(&mut data);
+
+        assert_eq!(data.view.tabs, vec![alive]);
+    }
+
+    #[test]
+    fn prune_keeps_last_path_when_the_file_is_alive_but_not_a_tab() {
+        // "标签被清掉"与"文件不存在"是两件事。`last_path` 指向的文件还在、
+        // 只是没开成标签 —— 那是合法的（TS 侧会退回去激活第一个标签）。
+        let dir = TempDir::new("session-prune-orphan");
+        let alive = dir.path().join("alive.md");
+        std::fs::write(&alive, b"# hi\n").unwrap();
+
+        let mut data = SessionData::default();
+        data.view.last_path = Some(alive.to_string_lossy().into_owned());
+
+        prune_missing(&mut data);
+
+        assert_eq!(
+            data.view.last_path,
+            Some(alive.to_string_lossy().into_owned())
+        );
+        assert!(data.view.tabs.is_empty());
+    }
+
+    #[test]
+    fn a_session_written_before_tabs_existed_still_loads() {
+        // T9d 第三批之前写下的会话里没有 `tabs` 这一项。它必须照旧读得进来，
+        // 且这一项是**空列表**（= "没有多标签"）—— 而不是让整个会话作废。
+        //
+        // 为什么这个区别要紧：空列表会让 TS 侧走"单标签"那条老路
+        // （打开 `lastPath` 一个标签）；整个会话作废则会把用户的主题、
+        // 字号、阅读位置一起丢掉。
+        let dir = TempDir::new("session-no-tabs");
+        let path = dir.path().join("session.json");
+        std::fs::write(
+            &path,
+            br#"{"recent":[],"view":{"theme":"dark","lastPath":"/a.md"}}"#,
+        )
+        .unwrap();
+
+        let data = load(&path);
+
+        assert_eq!(data.view.theme.as_deref(), Some("dark"));
+        assert_eq!(data.view.last_path.as_deref(), Some("/a.md"));
+        assert!(data.view.tabs.is_empty(), "缺字段 = 空列表");
     }
 }

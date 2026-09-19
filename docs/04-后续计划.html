@@ -620,7 +620,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>77,451</b> 字 · 约 <b>194</b> 分钟<br>
+      <b>86,920</b> 字 · 约 <b>217</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -675,7 +675,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td></td>
 </tr>
 <tr>
-<td>那条没人看着的断言；但 <code>table.ts</code> <strong>整条链现在都有生产调用者</strong>了（<code>livePreviewExtensions</code> → <code>modeExtensionsFor</code> → <code>initialStateFor</code> → <code>EditorPane</code>），工作约定 21 那笔债在第四批还清。<strong>第八批</strong>把第六批欠的那句话补上了（<code>no-cell</code> 是<strong>点得出来</strong>的一种失败 —— 实测：markdown-it 在<strong>解析阶段</strong>就把比表头窄的行补齐了，于是那几格也有 <code>data-column</code>）：文案是<strong>按 <code>reason</code> 查表</strong>的纯数据，位置在<strong>状态栏</strong>而不是横幅（一次点击配不上横幅，那条立场不变）。剩 T9c 尾巴–T9e：表格原地编辑的界面 / 命令面板 + 全文搜索 + 多标签 / 文件监听 + 外部变更横幅。<strong>T9d 第一批（命令面板 <code>Mod+K</code>）已完成</strong>（§3 T9d）：<code>fuzzy.ts</code>（模糊匹配 —— <strong>枚举起点取最优</strong> + 同分取<strong>跨度更小</strong> + 按<strong>码点</strong>切，19 条）+ <code>commands.ts</code>（命令清单与排序，含<strong>穷尽性</strong>门禁，17 条）+ <code>CommandPalette.tsx</code>（<code>combobox</code> / <code>listbox</code> / <code>aria-activedescendant</code>，选中态<strong>只由 <code>aria-selected</code> 表达</strong>）+ 全局快捷键的<strong>让路闸</strong>（面板开着时只放行 <code>openPalette</code> 自己）+ 工具栏鼠标入口与派生键位提示。⚠️ <code>openPalette</code> <strong>必须带 <code>shift: false</code></strong> —— CM 的 <code>defaultKeymap</code> 把 <code>Shift-Mod-k</code> 绑给了 <code>deleteLine</code>，这是<strong>跑既有门禁跑出来</strong>的。<strong>T9d 第二批（文档内查找 <code>Mod+F</code>）已完成</strong>（§3 T9d）：<code>shell/find.ts</code>（<strong>字面子串</strong>（刻意不用 <code>fuzzy</code> 的打分器 —— 查 <code>图</code> 不该跳出 <code>图书馆</code>）、大小写不敏感、<strong>下标一律码点</strong>、结果按<strong>文档顺序</strong>、<strong>非重叠</strong>；上限 200 且 <code>truncated</code> 只在<strong>真的还有下一处</strong>时置位）+ <code>shell/text.ts</code>（码点口径抽成全应用唯一真源，<strong>逐码点</strong>小写化 —— 整串 <code>toLowerCase()</code> 会让 <code>'İ'</code> 变<strong>两个</strong>码点、下标整体错位）+ <code>shell/selection.ts</code>（夹取与环绕<strong>从命令面板搬出来</strong>，两个清单共用一份）+ <code>reading/virtual.ts</code> 的 <code>blockTop(index)</code>（任意块定位，<code>anchorTop</code> 改成<strong>复用</strong>它 —— 只有一份算术）+ <code>store</code> 的查找通道（结果<strong>不进状态</strong>、现算；<code>pendingFindTarget</code> <strong>一次性消费</strong> + <strong>换文档必清</strong> + <code>findFocusRequest</code> 序号解决&quot;栏已开着时再按 <code>Mod+F</code> 拿不回焦点&quot;）。⚠️ 两处<strong>如实缺口</strong>：正文内<strong>逐字高亮未做</strong>、编辑态的 <code>Mod+F</code> 该归 <code>@codemirror/search</code>（两处都记在 §2.3）。剩 <strong>T9c 尾巴</strong>（真机）/ <strong>T9d 余下</strong>（多标签）/ <strong>T9e</strong>（文件监听 + 外部变更横幅）。⚠️ 三条验收（<strong>输入延迟 &lt; 16ms</strong>、编辑态 CLS = 0、R1 的 E2E 冒烟）仍欠真机，见 §2.3</td>
+<td>那条没人看着的断言；但 <code>table.ts</code> <strong>整条链现在都有生产调用者</strong>了（<code>livePreviewExtensions</code> → <code>modeExtensionsFor</code> → <code>initialStateFor</code> → <code>EditorPane</code>），工作约定 21 那笔债在第四批还清。<strong>第八批</strong>把第六批欠的那句话补上了（<code>no-cell</code> 是<strong>点得出来</strong>的一种失败 —— 实测：markdown-it 在<strong>解析阶段</strong>就把比表头窄的行补齐了，于是那几格也有 <code>data-column</code>）：文案是<strong>按 <code>reason</code> 查表</strong>的纯数据，位置在<strong>状态栏</strong>而不是横幅（一次点击配不上横幅，那条立场不变）。剩 T9c 尾巴–T9e：表格原地编辑的界面 / 命令面板 + 全文搜索 + 多标签 / 文件监听 + 外部变更横幅。<strong>T9d 第一批（命令面板 <code>Mod+K</code>）已完成</strong>（§3 T9d）：<code>fuzzy.ts</code>（模糊匹配 —— <strong>枚举起点取最优</strong> + 同分取<strong>跨度更小</strong> + 按<strong>码点</strong>切，19 条）+ <code>commands.ts</code>（命令清单与排序，含<strong>穷尽性</strong>门禁，17 条）+ <code>CommandPalette.tsx</code>（<code>combobox</code> / <code>listbox</code> / <code>aria-activedescendant</code>，选中态<strong>只由 <code>aria-selected</code> 表达</strong>）+ 全局快捷键的<strong>让路闸</strong>（面板开着时只放行 <code>openPalette</code> 自己）+ 工具栏鼠标入口与派生键位提示。⚠️ <code>openPalette</code> <strong>必须带 <code>shift: false</code></strong> —— CM 的 <code>defaultKeymap</code> 把 <code>Shift-Mod-k</code> 绑给了 <code>deleteLine</code>，这是<strong>跑既有门禁跑出来</strong>的。<strong>T9d 第二批（文档内查找 <code>Mod+F</code>）已完成</strong>（§3 T9d）：<code>shell/find.ts</code>（<strong>字面子串</strong>（刻意不用 <code>fuzzy</code> 的打分器 —— 查 <code>图</code> 不该跳出 <code>图书馆</code>）、大小写不敏感、<strong>下标一律码点</strong>、结果按<strong>文档顺序</strong>、<strong>非重叠</strong>；上限 200 且 <code>truncated</code> 只在<strong>真的还有下一处</strong>时置位）+ <code>shell/text.ts</code>（码点口径抽成全应用唯一真源，<strong>逐码点</strong>小写化 —— 整串 <code>toLowerCase()</code> 会让 <code>'İ'</code> 变<strong>两个</strong>码点、下标整体错位）+ <code>shell/selection.ts</code>（夹取与环绕<strong>从命令面板搬出来</strong>，两个清单共用一份）+ <code>reading/virtual.ts</code> 的 <code>blockTop(index)</code>（任意块定位，<code>anchorTop</code> 改成<strong>复用</strong>它 —— 只有一份算术）+ <code>store</code> 的查找通道（结果<strong>不进状态</strong>、现算；<code>pendingFindTarget</code> <strong>一次性消费</strong> + <strong>换文档必清</strong> + <code>findFocusRequest</code> 序号解决&quot;栏已开着时再按 <code>Mod+F</code> 拿不回焦点&quot;）。⚠️ 一处<strong>如实缺口</strong>：编辑态的 <code>Mod+F</code> 该归 <code>@codemirror/search</code>（记在 §2.3）。<strong>T9d 第三批（多标签 + 正文逐字高亮）已完成</strong>（§3 T9d）：<code>shell/tabs.ts</code>（标签列表口径 —— 三处判断各有一种<strong>不报错</strong>的错法；一个标签 = 一个<strong>真实文件</strong>，故&quot;重复打开同一个文件&quot;的答案是<strong>激活已有的那个</strong>而不是再开一个；<code>MAX_TABS = 12</code> 到顶<strong>明确拒绝</strong>、不是悄悄挤掉最旧的 —— 挤掉一个用户没在看的标签等于关掉一份可能还有未保存改动的文档）+ <code>reading/find-range.ts</code>（<strong>区间 → 文本节点偏移</strong>：查找给的是<strong>块内码点区间</strong>，DOM 那边要的是<strong>码元偏移</strong>，中间还隔着&quot;块文字与 DOM 里拼出来的串未必逐字相同&quot;这件事）+ <code>reading/dom-text.ts</code>（按文档顺序收集文本节点）+ <code>reading/find-paint.ts</code>（<strong>Custom Highlight API</strong> 把高亮画在旁路、<strong>不改</strong>渲染树产出的 DOM；五种降级原因 <code>no-api</code> / <code>empty</code> / <code>missing</code> / <code>ambiguous</code> / <code>range-miss</code> 写在 <code>data-find-current</code> 上）+ <code>reading/virtual.ts</code> 的 <code>blockElement(index)</code>（块号 → 此刻挂在 DOM 里的那个节点；<strong>必须可能交回 <code>null</code></strong> —— 命中块完全可能这一帧不在窗口里）+ Rust 会话的 <code>tabs</code>（<code>set_tabs</code> 去空 / 去重 / <strong>保序</strong> / 截到 12；<code>prune_missing</code> 里只按存在性 <code>retain</code>）+ TS 侧 IPC 镜像 + <code>store</code> 的标签状态与 <code>tabStash</code>（<strong>快照缓存</strong>：切走存、切回灌）+ 快捷键 <code>Mod+T</code> / <code>Mod+W</code> / <code>Mod+1..9</code>（<code>Mod+0</code> 已是&quot;字号回到 100%&quot;，故只到 9）+ <code>shell/TabStrip.tsx</code> + <code>md-render</code> 新增的 <strong><code>onContentChange</code></strong> 通道（异步语法高亮把 <code>code</code> 子树整批换掉 ⇒ 指向文本节点的 <code>Range</code> 变成游离节点、高亮<strong>静默</strong>消失，而<strong>没有别的触发源</strong>）。⚠️ 剩 <strong>T9c 尾巴</strong>（真机）/ <strong>T9e</strong>（文件监听 + 外部变更横幅）/ 编辑态查找。⚠️ 三条验收（<strong>输入延迟 &lt; 16ms</strong>、编辑态 CLS = 0、R1 的 E2E 冒烟）仍欠真机，见 §2.3</td>
 <td></td>
 <td></td>
 </tr>
@@ -708,7 +708,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tbody>
 <tr>
 <td><code>crates/md-fs</code> 文件与编码层</td>
-<td class="num">68</td>
+<td class="num">71</td>
 <td>往返字节精确</td>
 </tr>
 <tr>
@@ -719,7 +719,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池 + 图形块</td>
 <td class="num">1165</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong> / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）+ Mermaid 适配器（T8b：注入式，<strong>不</strong> import mermaid；抛异常与&quot;不抛但产物是 mermaid 自己的错误图&quot;两类都判成失败，返回值是判别联合而不是抛错）+ <strong>T8d 的四个新模块：严格 JSON 配置解析（<code>graph/config.ts</code>，一组反向用例证明&quot;函数 / 注释 / 尾逗号 / 单引号键一律不收&quot;）、ECharts SSR 适配器（<code>graph/echarts.ts</code> —— 它</strong>能在裸 Node 里真跑</strong>，所以&quot;什么算失败&quot;是实测的而不是读源码猜的：结构写错抛异常归 <code>engine-threw</code>，它</strong>没有** mermaid 那种&quot;合法错误 SVG&quot;路径，那一道闸刻意留空）、导出纯数据层（<code>graph/export.ts</code>：文件名 / MIME / 倍率 / 画布尺寸 —— 导出这条路上唯一可确定断言的东西）、视口兜底（<code>graph/viewport.ts</code>：先取整再判可用）<strong>均为纯数据（DOM 侧</strong>九<strong>条边界 —— T8c 新增第八条 <code>graph/paint.ts</code>，T8c 尾巴新增第九条 <code>graph/viewer.ts</code>（缩放 / 平移 / 全屏遮罩；<code>transform</code> 写在</strong>产物<strong>上而不是舞台上 —— 舞台同时是&quot;量可见区尺寸&quot;与&quot;量手势原点&quot;的对象，而 <code>getBoundingClientRect()</code> 返回的是</strong>变换之后<strong>的矩形，写在它身上会让&quot;适应窗口&quot;变成正反馈），见 §3 T8c；T8b <strong>没有</strong>新增边界，它一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code>：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写六个属性（T9c 第五批把四个加成了六个：多了 <code>data-row</code> / <code>data-column</code> 这对</strong>源码坐标</strong>）+ 按模型重排行序**（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩 + <strong>T8c 的 <code>graph/paint.ts</code></strong>（第八条：<code>DOMParser</code> + <code>importNode</code> 换 SVG 子树，<strong>不是</strong> <code>innerHTML</code> —— 那条规矩仍是全包唯一一处，且 T8c 起有脚本守着）+ <strong>T8c 尾巴的 <code>graph/viewer.ts</code></strong>（第九条），全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong> / 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）+ Mermaid 适配器（T8b：注入式，<strong>不</strong> import mermaid；抛异常与&quot;不抛但产物是 mermaid 自己的错误图&quot;两类都判成失败，返回值是判别联合而不是抛错）+ <strong>T8d 的四个新模块：严格 JSON 配置解析（<code>graph/config.ts</code>，一组反向用例证明&quot;函数 / 注释 / 尾逗号 / 单引号键一律不收&quot;）、ECharts SSR 适配器（<code>graph/echarts.ts</code> —— 它</strong>能在裸 Node 里真跑</strong>，所以&quot;什么算失败&quot;是实测的而不是读源码猜的：结构写错抛异常归 <code>engine-threw</code>，它</strong>没有** mermaid 那种&quot;合法错误 SVG&quot;路径，那一道闸刻意留空）、导出纯数据层（<code>graph/export.ts</code>：文件名 / MIME / 倍率 / 画布尺寸 —— 导出这条路上唯一可确定断言的东西）、视口兜底（<code>graph/viewport.ts</code>：先取整再判可用）<strong>均为纯数据（DOM 侧</strong>九<strong>条边界 —— T8c 新增第八条 <code>graph/paint.ts</code>，T8c 尾巴新增第九条 <code>graph/viewer.ts</code>（缩放 / 平移 / 全屏遮罩；<code>transform</code> 写在</strong>产物<strong>上而不是舞台上 —— 舞台同时是&quot;量可见区尺寸&quot;与&quot;量手势原点&quot;的对象，而 <code>getBoundingClientRect()</code> 返回的是</strong>变换之后<strong>的矩形，写在它身上会让&quot;适应窗口&quot;变成正反馈），见 §3 T8c；T8b <strong>没有</strong>新增边界，它一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code>：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写六个属性（T9c 第五批把四个加成了六个：多了 <code>data-row</code> / <code>data-column</code> 这对</strong>源码坐标</strong>）+ 按模型重排行序**（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩 + <strong>T8c 的 <code>graph/paint.ts</code></strong>（第八条：<code>DOMParser</code> + <code>importNode</code> 换 SVG 子树，<strong>不是</strong> <code>innerHTML</code> —— 那条规矩仍是全包唯一一处，且 T8c 起有脚本守着）+ <strong>T8c 尾巴的 <code>graph/viewer.ts</code></strong>（第九条），全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<strong>T9d 第三批新增的 <code>onContentChange</code> 通道</strong>（<code>registry.ts</code> 的 <code>BlockMountExtras</code> 第四项，语义是&quot;这一块<strong>自己换了内容</strong>、而<strong>高度不一定变</strong>&quot;：代码块的语法高亮是异步的，结果回来时 <code>paintHighlight</code> 会 <code>code.replaceChildren(...)</code> 把文本节点整批换掉，而叠在块上的<strong>装饰</strong>拿着指向具体文本节点的 <code>Range</code>，节点一换那些 <code>Range</code> 就指着游离节点、高亮<strong>静默</strong>消失 —— 并进 <code>onHeightChange</code> 的代价不是&quot;多量一次&quot;：那一条会 <code>model.forget</code>，于是每画完一块代码就作废一次实测高度、再走一遍滚动补偿，表现成&quot;高亮画完的瞬间视口自己挪一下&quot;），以及 <strong><code>fake-dom.ts</code> 补上的三项真 DOM 语义</strong>（<code>nodeType</code>（元素 1 / 文本 3 / 碎片 11）、<code>data</code>（与 <code>text</code> 同一个串）、<code>childNodes</code>（与 <code>children</code> 同一个数组）—— ⚠️ 后两项是<strong>别名</strong>、不是新状态：替身的 <code>children</code> 建模的正是真 DOM 的 <code>childNodes</code>（<strong>含文本节点</strong>），而真 DOM 的 <code>Element.children</code> <strong>只有元素</strong>，这是替身与真机唯一一处<strong>语义分叉</strong> ⇒ &quot;用 <code>children</code> 遍历子树&quot;在替身上<strong>永远是对的</strong>、在真机上会漏掉全部文本）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层</td>
 </tr>
 <tr>
 <td><code>packages/md-editor</code> 编辑内核<strong>纯数据层</strong>（T9a 新增；T9c 加表格原地编辑的<strong>翻译层</strong>）</td>
@@ -728,7 +728,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 54 · TS 631</td>
+<td class="num">Rust 69 · TS 773</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>的跨文件门禁），以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），<strong>T8d 起 <code>reading/graph.ts</code> 还多了一层按引擎分发的 <code>renderGraph</code>（<code>Object.assign</code> 把 <code>version</code> 挂在函数自己身上 —— T8c 那个&quot;缓存从来没生效过&quot;的静默故障就是这里漏挂的）与 <code>ENGINE_VERSIONS</code> 表</strong>，以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与<strong>订阅版</strong> —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong>T8d 的 <code>reading/graphExport.ts</code></strong>（Viewer 工具条那三项<strong>要宿主能力</strong>的动作：全屏 / 导出（SVG 直存、PNG 2x 走 canvas + <code>toBlob</code>）/ 复制源码 —— 三项的宿主能力都可注入，于是&quot;没给剪贴板就不出按钮&quot;这条反向断言验得到；<code>rasterizeGraph</code> 是<strong>全批唯一没有自动化判据</strong>的一段，见 §2.3）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>，T8d 又加了 <code>stubDownload</code> —— <code>document</code> + <code>URL</code> 的下载桩；不叫 <code>.test.</code> 所以不进产物）<strong>，以及 T9a 的 <code>editor/</code> 三件（<code>mapping.ts</code>：装饰种类 → 渲染形态与 CSS 类的</strong>两张穷尽表** + 标题档位&quot;按行问语法树&quot; / <code>livePreview.ts</code>：CM6 接线的五个可裸 Node 测的导出 —— <code>decorationsFor</code> 形态映射、<code>MarkdownWidget</code> 的 <code>eq()</code> 与 <code>destroy()</code>、<code>stepLivePreview</code> 门控、<code>livePreviewStateField</code> + <code>setLivePreviewDecorations</code>、<code>createLivePreviewCoordinator</code>（<strong>自己</strong>听 <code>pointerdown</code>/<code>pointerup</code> 的那个鼠标冻结守卫）/ <code>test-doc.ts</code>：本目录共用的夹具工厂，不叫 <code>.test.</code> 所以不进产物），以及 <strong>T9b 的七件</strong>（<code>app/accelerator.ts</code>：<code>Mod</code> 抽象层 —— <code>SHORTCUTS</code> 一张表同时喂判定与提示、平台探测<strong>先判 mac</strong>（<code>/win/i</code> 会匹配 <code>darwin</code>）、穷尽性开关（<code>unwired(shortcut: never)</code> 让漏接线变成编译错）；<code>app/save.ts</code>：保存通路的纯数据三件（派生 <code>isDirty</code> / <code>applySaveReport</code> 的并发令牌刷新 / 按 <code>code</code> 查人话的 <code>KNOWN_SAVE_FAILURE_CODES</code>，<strong>绝不解析 <code>message</code></strong>）；<code>editor/modes.ts</code>：三档循环的 <code>nextViewMode</code> / <code>previousViewMode</code> + <code>shortcutForMode</code>（档位 → 键位名的唯一映射）；<code>editor/session.ts</code>：<code>EditorView</code> 的生命周期决策（<code>createEditorSession</code> / <code>initialStateFor</code> / <code>reconfigureFor</code> / <code>replaceDocumentFor</code> / <code>documentSyncExtension</code> —— 三处<strong>点一下看不出来</strong>的判断全搬出组件）；<code>editor/port.ts</code>：<code>WidgetPort</code> 的<strong>真生产者</strong>（零 DOM 的 <code>widgetPlan</code> + 组装 <code>createEditorPort</code>）；<code>editor/EditorPane.tsx</code>：React 侧只剩&quot;建 view / 派事务 / 清理&quot;；<code>shell/ModeSwitch.tsx</code>：三档切换器，键位提示由 <code>resolveAccelerator</code> 渲染出来而不是写死 <code>⌘E</code><strong>），以及 <strong>T9c 第六批的六件</strong>（坐标通道 ②③）：<code>app/table-selection.ts</code>（②的</strong>纯数据<strong>那一半 —— 三个解析 + <code>cellSelectionFrom</code>，<strong>刻意严格</strong>：<code>^\d+$</code> 是唯一写法，因为 <code>Number('')</code> 是 0、<code>parseInt('1.5')</code> 是 1 ⇒ 不设闸就会把空属性当成&quot;表头第一格&quot;）；<code>reading/table/click.ts</code>（②的 <strong>DOM</strong> 那一半 —— 事件委托 + 一条循环往上走，<strong>刻意只用替身 DOM 真实现的 API</strong>（<code>parentNode</code> / <code>tagName</code> / <code>getAttribute</code> / <code>children</code> / 冒泡），<code>closest</code> / <code>querySelectorAll</code> / <code>matches</code> / <code>dataset</code> 一个都不用 ⇒ 整段判据能在裸 Node 里跑）；<code>editor/tableReveal.ts</code>（③的</strong>决策层** —— <code>resolveReveal</code> 把&quot;一行 + 一格坐标&quot;翻成&quot;源码区间&quot;或四种 <code>miss</code>）；以及 <code>store</code> 的 <code>pendingSelection</code> / <code>selectCell</code> / <code>settleSelection</code>（一次性消费 + 换文档必清，并记下结论）、<code>DocumentBody.tsx</code> 的委托接线、<code>EditorPane.tsx</code> 的消费 effect**）**，以及 <strong>T9c 第八批的两件</strong>（<code>no-cell</code> 那句提示）：<code>editor/tableReveal.ts</code> 加 <code>revealMissCopy</code>（<strong>按 <code>reason</code> 查表</strong>的两段文案 —— 状态栏短标签 + <code>title</code> 长解释，<strong>只有 <code>no-cell</code> 有</strong>，与 <code>app/save.ts</code> 的 <code>saveFailureMessage</code> 同一条纪律：查不到就不渲染、绝不兜底）与 <code>revealOutcome</code>（<code>RevealTarget</code> → `RevealMiss</td>
 </tr>
 <tr>
@@ -753,8 +753,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 125 / 前端 2009 / 工具 162 / 性能 20 / 分发 113 断言</strong>
-（前端 2009 = <code>md-tokens</code> 30 + <code>md-render</code> 1165 + <code>md-editor</code> 226 + 外壳 TS 588 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 140 / 前端 2197 / 工具 162 / 性能 20 / 分发 113 断言</strong>
+（前端 2197 = <code>md-tokens</code> 30 + <code>md-render</code> 1168 + <code>md-editor</code> 226 + 外壳 TS 773 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
@@ -830,6 +830,21 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 本批实测钉死：<code>node --test tools/*.test.mjs</code> = <strong>120</strong>，Python 两个文件 = <strong>42</strong>（34 + 8），
 故工具 = <strong>162</strong>。教训与 T4a–c 同一条：<strong>表里那一格、小节的算式、合计行是三处</strong>，不是两处。
 工具 162 = 六道门禁 120 + 两个 Python 测试运行器 42。
+<strong>T9d 第三批（多标签 + 正文逐字高亮）是 T9c 以来第一次同时动 <code>md-render</code> 与外壳的批次</strong>
+（<code>md-render</code> <code>1165 → 1168</code> + 外壳 <code>631 → 773</code>，合计 <code>2052 → 2197</code>），
+而且外壳的 <strong>TS 与 Rust 两侧都涨了</strong>（TS <code>631 → 773</code>、Rust lib <code>54 → 69</code>，Rust 合计 <code>125 → 140</code>）。
+理由：正文逐字高亮要把<strong>渲染核心产出的 DOM</strong>、<strong>应用层的坐标翻译</strong>与<strong>外壳的标签列表</strong>
+三件事接起来，而&quot;异步语法高亮把 <code>code</code> 子树整批换掉&quot;这件事<strong>只有渲染核心知道</strong>
+（于是 <code>registry.ts</code> 多出 <code>onContentChange</code> 这条通道 —— 那 3 条断言就是它的牙）；
+标签的会话持久化按 T9b 定下的规矩<strong>三处一起动</strong>（Rust 结构 / TS bootstrap / localStorage 镜像），
+所以 Rust 侧也涨了 15 条（<code>set_tabs</code> 的去空 / 去重 / 保序 / 截断 + <code>prune_missing</code> 的 <code>retain</code>）。
+⚠️ <strong>第五次数字漂移（这次是上一批自己留下的）</strong>：<code>crates/md-fs</code> 那一格写着 <strong>68</strong>，
+而 T9c 第七批的文字明说&quot;<code>68 → 71</code>&quot;—— 那一批只改了文字与合计，<strong>没改表里那一格</strong>。
+本批实测钉死：<code>cargo test --workspace</code> = <strong>140</strong>（<code>apps/desktop</code> lib 69 + <code>md-fs</code> lib 64 +
+<code>roundtrip</code> 7），故 <code>crates/md-fs</code> 那一格是 <strong>71</strong>（= lib 64 + roundtrip 7，与合计行的拆法同源）。
+教训还是第四批那句：<strong>表里那一格、小节的算式、合计行是三处</strong> —— 而这次漂移<strong>隔了一批才被发现</strong>，
+说明&quot;收口时逐格核对&quot;这件事目前靠的是人记着，不是脚本（记在 §4）。
+<code>tools/</code> / <code>tests/perf</code> / <code>packaging/</code> <strong>一个字没改</strong>（工具仍是 162 = 120 + 42）。
 外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;；
 <code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条（17 熔断 + 24 池 + 6 组装），
 再到 785 是 T7b 的 22 条（10 画布 + 6 协议两面 + 6 code mounter）；
@@ -1165,9 +1180,29 @@ Rust 从 120 涨到 122 是同一批的 2 条（<code>ipc/session.rs</code> 的&
 <td>真机上开一次栏：①<code>Mod+F</code> 打开、<strong>栏已经开着时再按一次</strong>是否把焦点抢回输入框并<strong>全选</strong>已输入的词（不是&quot;在原词后面接着打&quot;）②输入一个在正文里出现几十次的字，看计数那一行是否写&quot;第 N / 共 M 处&quot;，且 <code>Enter</code> / <code>Shift+Enter</code> 是否<strong>环绕</strong>、正文是否真的滚到<strong>那一块</strong>（不是差一个块的高度）③结果列表里那一行的高亮是否落在<strong>正确的字</strong>上（摘录的下标是<strong>相对截断后那段</strong>的，写错会整体错位一格）④<strong>列表跟随滚动</strong>是否生效（这是唯一没有机器判据的一段）⑤命中超过 200 处时是否出现&quot;只列出前 200 处&quot;且计数写成 <code>200+</code>（<strong>不许</strong>写 <code>共 200 处</code> —— 那是一句谎话）⑥<code>Esc</code> 关闭后<strong>焦点回到正文</strong>；关栏时若正文那边还没跑到消费那一帧，<strong>不该</strong>再滚一下（<code>closeFind</code> 顺手清 <code>pendingFindTarget</code>）⑦<code>Mod+Shift+F</code> 今天<strong>什么都不该发生</strong>（<code>shift: false</code> 挡着）⑧<strong>在编辑态按 <code>Mod+F</code></strong>：栏标成&quot;开着&quot;而屏幕上无变化（与 <code>toggleOutline</code> 在编辑态同一形状），切回阅读态时栏<strong>自己出现</strong>、查询词还在</td>
 </tr>
 <tr>
-<td><strong>正文内逐字高亮未做</strong>（T9d 第二批<strong>如实缺口</strong>）</td>
-<td>本批只做到&quot;<strong>把当前那一处滚到视口里</strong>&quot;，没有把正文里那几处命中<strong>画出来</strong>（背景色 / 描边）。⚠️ 缺的不是&quot;能力&quot;而是<strong>通道</strong>：<code>pendingFindTarget</code> 装的是<strong>整条命中</strong>（<code>block</code> + <code>start</code> + <code>end</code>），<code>start</code> / <code>end</code> 就是为这件事留的 —— 它<strong>已经</strong>从查找栏一路递到 <code>DocumentBody</code> 的 effect 6 里了，但那个 effect 只用 <code>block</code> 去定位，两个下标<strong>没人读</strong></td>
-<td>补的时候：①正文那一层要能&quot;给某一块的某个码点区间上色&quot;，而正文是<strong>块级虚拟化</strong>的（<code>mount.ts</code> 建节点树）⇒ 得有一条&quot;重画某一块&quot;的入口，不能直接改 DOM（否则下一次 <code>sync</code> 就把它冲掉）；②只在<strong>阅读态</strong>画（编辑态那一份归 CM）；③真机上要复验的是&quot;高亮位置与摘录里那一行的高亮<strong>对得上</strong>&quot;——两处用的是同一个 <code>highlightSegments</code>，但下标来源不同（正文是块文字、摘录是截断后的那一段）</td>
+<td><strong>正文内逐字高亮</strong>（T9d 第二批的缺口，<strong>第三批已解除</strong>）</td>
+<td>T9d 第二批只做到&quot;把当前那一处<strong>滚到视口里</strong>&quot;，<code>pendingFindTarget</code> 里那两个下标没人读。第三批把它画出来了：<code>reading/find-range.ts</code>（码点区间 → 文本节点上的码元偏移）+ <code>reading/find-paint.ts</code>（<strong>Custom Highlight API</strong> 画在旁路）+ <code>reading/virtual.ts</code> 的 <code>blockElement(index)</code> + <code>DocumentBody</code> 的 <code>findSpot</code> 那条持久输入</td>
+<td>✅ <strong>通道已通</strong>，剩下的是<strong>眼睛</strong>：①高亮位置与摘录里那一行的高亮<strong>对得上</strong>吗（两处用的是同一个 <code>highlightSegments</code>，但下标来源不同：正文是块文字、摘录是截断后的那一段）；②<strong>切换命中</strong>时上一处是否被<strong>擦掉</strong>（换到下一处、或查询改成查不到，正文里不该还留着一块底色）；③点进编辑态再切回来，那一处是否<strong>自己画回来</strong>（阅读态的 DOM 是重建的）。⚠️ 本机<strong>没有</strong> Custom Highlight API 的真机验证手段（裸 Node 里 <code>CSS.highlights</code> 不存在 ⇒ 替身里跑的永远是<strong>降级</strong>那一支），所以&quot;高亮真的画出来了&quot;这件事<strong>只能真机看</strong> —— 自动化能证明的是&quot;该画的区间算对了、该调的 API 调了、降级原因如实写在属性上&quot;</td>
+</tr>
+<tr>
+<td><strong><code>Mod+W</code> 在 macOS 上与 Tauri 默认菜单的 &quot;Close Window&quot; 撞键</strong>（T9d 第三批，<strong>新</strong>）</td>
+<td>结构性的，且<strong>只在 macOS 上</strong>：Tauri 会给一个默认菜单，那份菜单里 &quot;Close Window&quot; 通常就是 <code>⌘W</code>，而<strong>原生菜单的键位在 WebView 之前处理</strong> ⇒ 按 <code>⌘W</code> 有可能<strong>关掉整个窗口</strong>而不是关掉标签。本仓 <strong>Windows 优先</strong>，这一条不影响 Windows / Linux（那里没有默认菜单），所以本批<strong>没有</strong>写任何绕过逻辑 —— 写了就是一段<strong>没有判据</strong>的分支</td>
+<td>在 macOS 真机上按一次 <code>⌘W</code>：①若真的关窗口，两选一 —— 给那份菜单换键位（或去掉该项），或者<strong>显式声明</strong>&quot;macOS 上关标签用别的键&quot;并同步改 <code>accelerator.ts</code> 的注释与提示；②若标签正常关掉（Tauri 没吃这个键），把结论写回 <code>accelerator.ts</code> 里那段&quot;真机待验&quot;。<strong>不猜</strong>：<code>accelerator.ts</code> 里现在写着&quot;真机待验&quot;，验完那句话要改掉</td>
+</tr>
+<tr>
+<td><strong>逐字高亮 × 异步语法高亮</strong>（T9d 第三批）</td>
+<td>这是本批<strong>最阴</strong>的一处：代码块的语法高亮是<strong>异步</strong>的，结果回来时 <code>paintHighlight</code> 会 <code>code.replaceChildren(...)</code> 把文本节点整批换掉，而高亮的 <code>Range</code> 指着<strong>具体文本节点</strong> ⇒ 换完就指向游离节点，那一处底色<strong>静默</strong>消失。⚠️ 它<strong>没有别的触发源</strong>（不产生滚动事件、不改高度、不改宽度），所以本批专门加了 <code>onContentChange</code> 通道 + <code>DocumentBody</code> 每次滚动帧都补画一次。机器判据在 <code>blocks.test.ts</code>（两条路各报一次）与 <code>find-paint.test.ts</code>（重画不短路）</td>
+<td>真机：打开一篇<strong>含代码块</strong>的文档，查一个<strong>命中落在代码块里</strong>的词 → 切到那一处 → <strong>等语法高亮回来</strong>（大代码块上能看见它从纯文本变成彩色的那一瞬）→ 看那一处底色<strong>还在不在</strong>。反过来再验一次：先把命中画上，再让高亮回来，观察视口<strong>有没有自己挪一下</strong>（那是把 <code>onContentChange</code> 误并进 <code>onHeightChange</code> 的症状 —— 会走 <code>model.forget</code> + 滚动补偿）</td>
+</tr>
+<tr>
+<td><strong>标签栏的键盘手感与视觉</strong>（T9d 第三批）</td>
+<td>同上 —— <strong>标签栏本身就是一层壳</strong>：<code>TabStrip.tsx</code> 里<strong>一条判断都没有</strong>（列表口径全在 <code>shell/tabs.ts</code> 的 17 个导出里，脏标记在 <code>tabDirtyOf</code>，键位名在 <code>TAB_SHORTCUT_NAMES</code>）。可自动化的最强判据是&quot;<strong>读源码当文本</strong>&quot;（<code>styles/app.test.ts</code> 的四条：类名两侧一致、横向能滚纵向不滚、选中态只由 <code>aria-selected</code> 表达、接线六处），<strong>再往下就测不了</strong></td>
+<td>真机上开够 3 个标签：①<code>Mod+T</code> 打开新文件后<strong>标签栏才出现</strong>（1 个标签时不占那一行 —— <code>tabStripVisible</code> 的判据）②标签多了之后<strong>横向滚动</strong>是否只有一条（⚠️ 纵向<strong>不该</strong>出现滚动条 —— 那条 1px 下边线会被 <code>overflow</code> 的&quot;另一方向算成 <code>auto</code>&quot;规则撑出一条，CSS 里已显式写死 <code>overflow-y: hidden</code>，真机复验的是它真管用）③选中标签的下边线 / 底色是否跟着 <code>aria-selected</code> 走，<strong>不跟鼠标悬停走</strong>④关闭按钮：<strong>只在悬停或选中时</strong>才看得见，但<strong>键盘 Tab 能聚焦到它</strong>（<code>opacity: 0</code> 而不是 <code>display: none</code> —— 后者会让焦点落在看不见的按钮上）⑤在标签上按 <code>Mod+W</code> 关掉它、<code>Mod+1..9</code> 跳过去（<strong>超界时什么都不该发生</strong> —— 按 <code>Mod+5</code> 而只有 3 个标签）⑥⚠️ 标签栏那条 <code>aria-selected</code> 的<strong>选中态与焦点是两件事</strong>：焦点可能在正文上而标签仍选中，真机上要确认这两者不打架</td>
+</tr>
+<tr>
+<td><strong>标签会话的往返</strong>（T9d 第三批）</td>
+<td>三处<strong>一起</strong>动了（Rust 结构 / TS bootstrap / localStorage 镜像），而&quot;只改一处&quot;的症状是本仓最典型的一类<strong>静默故障</strong>（记忆里那条&quot;视图态保存一个字节都不改&quot;同源）。Rust 侧有 <code>set_tabs</code> 的四条 + <code>prune_missing</code> 的 <code>retain</code>，TS 侧有 <code>store</code> 的标签用例；<strong>没验的是</strong>&quot;写下去的那一份、重启之后真的读回来了&quot;</td>
+<td>真机：开 3 个标签（其中<strong>两个改成不保存就切走</strong>）→ 关掉应用 → 重开：①三个标签<strong>都在</strong>且<strong>顺序一致</strong>②活动的那一个与关之前一致③那两处未保存的改动<strong>不该</strong>被恢复（本批<strong>不存正文</strong>，只存路径 —— 恢复出来的是磁盘上的版本，<strong>这是刻意的</strong>，不是缺陷）④把其中一个文件在别处<strong>删掉</strong>再重开：那一格<strong>不该出现</strong>（<code>prune_missing</code> 的 <code>retain</code>），而其余两个照常⑤标签数超过 12 时新开的那一个<strong>开不出来</strong>（<code>MAX_TABS</code> 到顶是<strong>明确拒绝</strong>，不是悄悄挤掉最旧的 —— 挤掉等于关掉一份可能还有未保存改动的文档）</td>
 </tr>
 <tr>
 <td><strong>编辑态的 <code>Mod+F</code> 该归 <code>@codemirror/search</code></strong>（T9d 第二批<strong>如实缺口</strong>）</td>
@@ -4698,14 +4733,131 @@ C 组 9 摘录与计数 / D 组 4 选中态 / E 组 4 虚拟化 / F 组 8 store 
 ⇒ 与 §4 那条&quot;每加一条判据，先问探针里有没有它的判别输入&quot;是同一件事，
 这次撞在<strong>新加的模块</strong>上。</li>
 </ol>
-<p><strong>T9d 未做（下一批的入口）</strong></p>
+<h5 class="h-5">T9d 第三批 · 多标签 + 正文逐字高亮 ✅ 完成（2026-09-19）</h5>
+<p><strong>产出</strong>（十三件，跨两个包：<code>apps/desktop</code>（TS <code>631 → 773</code>、Rust <code>54 → 69</code>）与 <code>md-render</code>（<code>1165 → 1168</code>）；<code>md-editor</code> / 工具一个字没改）</p>
+<ul>
+<li><strong><code>shell/tabs.ts</code>（新，33 条）</strong> —— 标签列表口径，<strong>纯数据、零 DOM</strong>。头注那张表把三处判断与它们<strong>不报错</strong>的错法一一对上：①&quot;新开的文件插在哪儿 / 已经在列表里怎么办&quot;（写错 ⇒ 同一个文件在标签栏里出现两次，点哪个都对不上）②&quot;关掉活动标签之后激活谁&quot;（写错 ⇒ 关掉最后一个之后<strong>一个都不激活</strong>，正文空着而标签栏还亮着一个）③&quot;某个标签有没有未保存的改动&quot;（写错 ⇒ 切走再切回来，那个未保存标记<strong>没了</strong> —— 用户以为存过了）。
+三条定死的口径：<strong>一个标签 = 一个真实文件</strong>（不做&quot;新建空白标签&quot;：那需要&quot;没有路径的文档&quot;这个概念，而 <code>DocumentSnapshot</code> 的 <code>path</code> / <code>directory</code> / <code>byteLen</code> / <code>modifiedMs</code> 全来自磁盘，硬造一份等于让保存通路多出一个&quot;还没定路径&quot;的分支 —— 那是&quot;另存为&quot;要解决的问题）⇒ 于是&quot;重复打开同一个文件&quot;有明确答案：<strong>激活已有的那个</strong>，不是再开一个；<strong><code>MAX_TABS = 12</code> 到顶是明确拒绝</strong>，不是悄悄挤掉最旧的（挤掉一个用户没在看的标签 = 关掉一份可能还有未保存改动的文档 —— &quot;拒绝要吵，挤掉要静&quot;）；<strong><code>tabDirtyOf</code> 的规则只有一条</strong>：是活动标签就<strong>现算</strong>（<code>isDirty(document, savedText)</code>）、不是就看它<strong>离开活动状态那一刻</strong>记下的字段 —— 写反了（一律看字段）的症状是&quot;用户在当前标签打字，标签栏上的未保存点<strong>不出现</strong>&quot;，因为他打字时那个字段没人更新。
+⚠️ <code>TabRef</code> <strong>刻意不带滚动位置</strong>：那个数每秒会变几十次（<code>setProgress</code> 里有阈值判断），放进来会让整棵标签栏跟着重渲染；它住在 <code>store</code> 的 <code>tabStash</code> 里，只在切换那一刻读写一次。</li>
+<li><strong><code>reading/find-range.ts</code>（新，33 条）</strong> —— <strong>区间 → 文本节点偏移</strong>，纯数据三件：<code>locateTextRange</code>（把&quot;块内码点区间&quot;摊到若干文本节点上）、<code>planTextHighlight</code>（判别联合：成功给区间、失败给<strong>五种</strong>原因之一）、<code>toCodeUnitRanges</code>。
+⚠️ 这里藏着本批最容易被忽略的一处<strong>单位换算</strong>：<code>Range.setStart</code> 的 offset 按规范是 <strong>UTF-16 码元</strong>，而本仓查找一路是<strong>码点</strong>（<code>shell/text.ts</code> 定的口径）⇒ 纯 BMP 文本上两者恒等，<strong>出现 emoji 之后同节点内的高亮会偏一格</strong>，而命中数、计数、摘录<strong>全是对的</strong>。所以码点 → 码元的换算必须显式做，且要有判别输入（探针语料里专门有代理对 / 增补平面 / 组合字符那几格）。
+另一处：<strong>块文字与 DOM 里拼出来的串未必逐字相同</strong>（公式块 DOM 里根本没有文字、折叠的代码块多一句&quot;展开全部（还有 6 行）&quot;）⇒ <code>planTextHighlight</code> 先做&quot;能不能<strong>唯一地</strong>找到块文字&quot;这一步，找不到就交回 <code>missing</code>，而不是硬画到别处去。</li>
+<li><strong><code>reading/dom-text.ts</code>（新，11 条）</strong> —— 按<strong>文档顺序</strong>收集文本节点（<code>collectTextRuns</code>），给上面那一步提供&quot;DOM 里此刻有哪些文字、各自在哪儿&quot;。⚠️ 遍历<strong>只能走 <code>childNodes</code></strong> —— 见下面 <code>md-render</code> 那一条。</li>
+<li><strong><code>reading/find-paint.ts</code>（新，10 条）</strong> —— 把高亮<strong>画出来</strong>。用 <strong>Custom Highlight API</strong>（<code>CSS.highlights</code> + <code>Highlight</code>）：高亮挂在<strong>旁路</strong>，渲染树产出的 DOM <strong>一个字节都不改</strong>（与&quot;正文是 DOM 托管&quot;不冲突 —— 托管说的是&quot;谁建这棵树&quot;，高亮不改树）。
+五种降级原因<strong>如实写在块元素的 <code>data-find-current</code> 上</strong>：<code>no-api</code>（宿主没有这个 API）/ <code>empty</code>（没有文本节点）/ <code>missing</code>（块文字在 DOM 里找不到）/ <code>ambiguous</code>（找到不止一处）/ <code>range-miss</code>（区间落不进去）。⚠️ <strong>属性值是原因、不是布尔</strong> ⇒ CSS 选择器<strong>刻意不带值</strong>（<code>[data-find-current]</code>）—— 写死一种会让另外四种<strong>静默没样式</strong>。
+⚠️ 它<strong>刻意不做</strong>&quot;上次画的还是同一个节点就短路&quot;的缓存：虚拟化会把块摘掉再挂回来，节点身份<strong>会</strong>变而缓存判据看不出来（那是&quot;高亮偶尔消失&quot;最省事的来源）。重画很便宜（只遍历命中那一块）。</li>
+<li><strong><code>reading/virtual.ts</code>（改）+ <code>virtual.test.ts</code>（51 → 58）</strong> —— 接口加 <code>blockElement(index): ChildNode | null</code>：<strong>块号 → 此刻挂在 DOM 里的那个节点</strong>。⚠️ <strong>必须可能交回 <code>null</code></strong> —— 虚拟化只挂窗口附近那几块，命中块完全可能<strong>此刻不在 DOM 里</strong>（用户在查找框里回车时正文停在别处）；那不是异常，是<strong>常态</strong>，调用方该做的是&quot;这一帧先不画，滚过去再说&quot;。给 <code>ChildNode</code> 而不是 <code>HTMLElement</code>：顶层渲染节点未必是元素（inline 兜底会产出裸文本块），需要量矩形的地方自己过 <code>measurable</code>。</li>
+<li><strong><code>shell/TabStrip.tsx</code>（新，无自己的用例）</strong> —— <strong>一条判断都没留</strong>（列表口径在 <code>shell/tabs.ts</code>、脏在 <code>tabDirtyOf</code>、键位名在 <code>TAB_SHORTCUT_NAMES</code>）。这是<strong>第四次</strong>撞上&quot;本仓没有 <code>.test.tsx</code>&quot;（§1.1 偏离 1），接线那几处仍由 <code>styles/app.test.ts</code> <strong>读源码当文本</strong>来钉（一律先剥注释行）。
+⚠️ 两处纪律：选中态<strong>只由 <code>aria-selected</code> 表达</strong>（包裹的 <code>&lt;div&gt;</code> 上<strong>没有</strong>第二个&quot;选中&quot;标记 —— 视觉上的标签盒子是 label，关闭按钮是它的<strong>兄弟</strong>、绝对定位浮在右端，所以&quot;包裹元素也得知道谁选中&quot;这个需求根本不存在；本批把上一版留下的 <code>data-active</code> <strong>删掉了</strong>）；关闭按钮用 <strong><code>opacity: 0</code> 而不是 <code>display: none</code></strong>（后者会让键盘 Tab 焦点落在看不见的按钮上）。</li>
+<li><strong><code>app/store.ts</code>（改）+ <code>store.test.ts</code>（81 → 110）</strong> —— 标签状态与动作：<code>tabs</code> / <code>activePath</code> / <code>tabStash</code> + <code>openInNewTab</code> / <code>activateTab</code> / <code>activateTabNumber</code> / <code>closeTab</code> / <code>closeActiveTab</code>，以及 <code>findSpot</code>。
+<code>tabStash</code> 是<strong>快照缓存</strong>（正文 + 渲染树 + 保存基线 + 进度）：切走时存、切回时灌，于是切标签不必重读磁盘、也不必重解析 —— 而<strong>非活动标签的正文只存在这里</strong>（<code>document</code> 只有一份、属于活动标签），这正是 <code>tabDirtyOf</code> 那条&quot;活动现算、非活动看字段&quot;的由来。
+⚠️ 三条纪律：①<strong>关标签时缓存跟着一起丢</strong>（<code>tabStash.delete(path)</code>）—— 不丢的话，重新打开同一个文件会看到<strong>上次那份未保存的内容</strong>，而用户以为打开的是磁盘上那一份（活动标签那条路由 <code>leaveActiveTab</code> 挡住不存，所以关<strong>后台</strong>标签时这一步是<strong>唯一</strong>清它的地方）②<strong>有未保存改动就拦住不关</strong>（本批选定的策略：绝不静默丢数据），文案走 <code>notice</code>：<code>「文件名」还有未保存的改动 —— 先保存，再关掉它</code> ③切标签与关标签都要清那<strong>四个&quot;待办 / 坐标&quot;</strong>（<code>pendingSelection</code> / <code>revealMiss</code> / <code>pendingFindTarget</code> / <code>findSpot</code>）—— 它们说的是<strong>上一份</strong>文档里的坐标（源码偏移、块号），留着就是&quot;切回来光标 / 视口自己跳一下&quot;与&quot;第 N 块上亮着一段不属于这一份的文字&quot;。
+⚠️ <code>findSpot</code> 与 <code>pendingFindTarget</code> 是<strong>两条不同的输入</strong>，分工是<strong>载荷性</strong>的（<code>DocumentBody</code> 文件头注第 6 条有那张表）：前者&quot;<strong>当前</strong>这一处是它、一直画着&quot;（持久；关栏 / 查不到就是 <code>null</code>），后者&quot;<strong>现在</strong>滚到这一处&quot;（一次，消费完就清）。合并的代价<strong>两头都坏</strong>：跳转读持久那个 ⇒ 每次重解析都重跑一次定位（&quot;切回来视口自己跳了一下&quot;）；高亮挂一次性那个 ⇒ 虚拟化把块摘掉再挂回来之后<strong>没人再画</strong>。</li>
+<li><strong><code>app/accelerator.ts</code>（改）+ <code>accelerator.test.ts</code>（27 → 28）</strong> —— 加 <strong>十一条</strong>绑定：<code>newTab</code>（<code>Mod+T</code>）/ <code>closeTab</code>（<code>Mod+W</code>）/ <code>activateTab1..9</code>（<code>Mod+1</code> 到 <code>Mod+9</code>）。
+⚠️ 为什么是<strong>九条</strong>而不是&quot;一条带参数&quot;：<code>Accelerator.key</code> 只能是<strong>单个字符</strong>（<code>resolveAccelerator</code> 对别的长度当场抛），而 <code>SHORTCUTS</code> 是一张<strong>扁平</strong>的表 ⇒ &quot;<code>Mod+1</code> 到 <code>Mod+9</code>&quot;在表里<strong>必然是九行</strong>，躲不掉。为什么<strong>只到 9</strong>：<code>Mod+0</code> 已经是&quot;字号回到 100%&quot;（<code>resetZoom</code>，比这一批早得多），抢过来会让一个已经形成的肌肉记忆失效。
+⚠️ 十一条<strong>全部带 <code>shift: false</code></strong>，而这一组是<strong>最容易被误读</strong>的一处：<code>event.key</code> 是字符，按 <code>Shift</code> 再按 <code>1</code> 拿到的是 <code>'!'</code>（美式布局）⇒ &quot;没写 <code>shift</code>&quot;看起来无害。但布局不止一种（有些布局上 <code>Shift+1</code> 还是 <code>'1'</code>），而 <code>Mod+Shift+T</code> / <code>Mod+Shift+W</code> / <code>Mod+Shift+1</code> 在浏览器里各有其主（&quot;重开刚关掉的标签&quot;/&quot;关闭窗口&quot;/&quot;在新窗口打开第 1 个标签&quot;）。写成 <code>false</code> 之后那三条手势今天明确什么都不做，将来它们要有主时<strong>不会被这一条吃掉</strong>。
+新增的那条用例是<strong>三件事一次钉</strong>（<code>Mod+Shift+T</code> / <code>Mod+Shift+W</code> / <code>Mod+Shift+1</code> 都不许命中）：键名<strong>写死</strong>成字面量 ⇒ 它<strong>同时</strong>钉住&quot;那个刻意写出来的 <code>shift</code>&quot;与&quot;键位就是那个字母&quot;。⚠️ 这三条<strong>表级不变量兜不住</strong>（&quot;同键多条绑定必须写清 <code>shift</code>&quot;那条是按&quot;同键多条&quot;触发的，而这三条各自是表里唯一以那个字母为键的）—— 与 <code>saveDocument</code> 的 <code>Mod+Shift+S</code> 同一处境（那条也有一条专门用例），这是 T9d 第二批那条教训的<strong>第二次</strong>应用。</li>
+<li><strong><code>App.tsx</code> / <code>Toolbar.tsx</code> / <code>icons.tsx</code>（改）</strong> —— <code>runCommand</code> 加五个分支（新开 / 关闭 / 跳号归一到 <code>activateTabNumber</code>），<strong>与键盘同一条派发路径</strong>；标签栏挂在 <code>.app-body</code> <strong>之前</strong>，且由 <code>tabStripVisible(tabs)</code> 决定 ⇒ <strong>≥ 2 个标签才出现</strong>（1 个标签时那一行不占位置）；工具栏加&quot;新标签&quot;入口，键位提示由 <code>resolveAccelerator</code> <strong>派生</strong>而不是写死 <code>⌘T</code>。</li>
+<li><strong>Rust 侧（<code>session.rs</code> + <code>ipc/session.rs</code>，lib <code>54 → 69</code>）</strong> —— 会话里多一份 <code>tabs</code>（<strong>有序路径列表</strong>）+ <code>set_tabs</code>（去空 / <strong>去重保序</strong> / 截到 <code>MAX_TABS = 12</code>）+ <code>prune_missing</code> 里 <code>tabs.retain(|p| Path::new(p).is_file())</code>。
+⚠️ 三条纪律：①<code>load</code> <strong>不读磁盘做存在性检查</strong> —— 统一在 <code>prune_missing</code> 里做，否则 <code>load</code> 就再也不是&quot;宽容、不失败&quot;的那一个了（与 <code>last_path</code> 同一条）②<code>set_tabs</code> 里用 <code>HashSet</code> 去重，但<strong>结果顺序必须保</strong>（用 <code>HashSet</code> 收集再倒出来会丢顺序，而&quot;标签栏的顺序每次启动都不一样&quot;<strong>没有任何报错</strong> —— 用例里把顺序写死了）③标签栏里挂着一串<strong>被删掉的文件比最近文件更显眼</strong>（最近文件要点开菜单才看得见，标签栏一直在屏幕上、点一下就是一个错误）⇒ 只按存在性 <code>retain</code>，<strong>不在这里动 <code>last_path</code></strong>（&quot;标签被清掉&quot;与&quot;文件不存在&quot;是两件事）。
+<code>ipc/session.rs</code> 的 <code>apply_set_tabs</code> 六条把&quot;活动标签与 <code>last_path</code> 的关系&quot;钉死：活动标签<strong>在列表里</strong> ⇒ 同步 <code>last_path</code>；<strong>不在列表里</strong>（陈旧坐标）⇒ 不动；<strong>没有活动标签</strong> ⇒ 不动；<strong>空字符串</strong>永远不成为 <code>last_path</code>；<strong>关掉全部标签</strong> ⇒ 清 <code>last_path</code>（带陈旧 active 也清）。</li>
+<li><strong>TS 侧 IPC 镜像（<code>ipc/types.ts</code> / <code>ipc/index.ts</code>）</strong> —— 会话类型与命令的镜像。⚠️ <strong>三处一起动</strong>是 T9b 定下的规矩（Rust 结构 / TS bootstrap / localStorage 镜像），<strong>只改一处是本仓&quot;静默故障&quot;的典型形状</strong>。</li>
+<li><strong><code>reading/DocumentBody.tsx</code>（改）</strong> —— effect 6 从&quot;只定位&quot;扩成&quot;定位 + 画出来&quot;，并把 <code>paintFind</code> 挂进 <code>drive()</code> 的末尾（<strong>每次滚动帧都补画一次</strong>）。两个 ref（<code>blockTextsRef</code> / <code>spotRef</code>）的理由是<strong>进依赖数组会把整段拆了重建</strong> —— 那一段里建着观察器、订着主题、还驱动着虚拟化 ⇒ 换个文档就重建一次正文，屏幕会闪一下；还有一手 <code>lastPaintedRef</code> 记&quot;上一次画在了哪儿&quot;，因为换到下一处之前必须先<strong>擦掉</strong>上一处。</li>
+<li><strong><code>md-render</code>（改，<code>blocks.test.ts</code> 50 → 53）</strong> —— <code>registry.ts</code> 的 <code>BlockMountExtras</code> 加第四项 <strong><code>onContentChange</code></strong>；<code>blocks.ts</code> 的 <code>makeCodeMounter</code> 在<strong>两条路</strong>上都报一次（<code>paintHighlight</code> 成功之后、以及降级那一支）；<code>fake-dom.ts</code> 补三项真 DOM 语义。
+⚠️ <strong>为什么不能并进 <code>onHeightChange</code></strong>：那一条的语义是&quot;高度模型里这一块作废了、重新量一次&quot;，而高亮<strong>不改高度</strong>（只是把同一段字符切成带作用域的片段，字符数 / 行数 / 字体都没变）。并进去的代价<strong>不是&quot;多量一次&quot;</strong>：<code>onHeightChange</code> 会 <code>model.forget(index)</code>，于是<strong>每画完一块代码就作废一次实测高度、再走一遍滚动补偿</strong>，表现成&quot;某块代码高亮画完的瞬间，视口自己挪了一下&quot;。
+⚠️ 这条通道存在的理由是<strong>没有别的触发源</strong>：换内容不产生滚动事件、不改容器宽度、不改字号 ⇒ <code>DocumentBody</code> 那三条观察器<strong>一条都收不到</strong>。不报的话，叠在块上的高亮（<code>Range</code> 指着具体文本节点）<strong>永远画不回来</strong>。
+⚠️ <code>fake-dom.ts</code> 补的三项里，<code>nodeType</code>（元素 1 / 文本 3 / 碎片 11）是<strong>必须的</strong>（真 DOM 判&quot;这是不是文本&quot;的正规办法就是它；替身不给的话，&quot;遍历正文收集文本节点&quot;这类代码<strong>在替身上根本写不出来</strong>，于是只能靠真机看 —— 而那正是本仓要躲的），而 <code>data</code>（与 <code>text</code> 同一个串）与 <code>childNodes</code>（与 <code>children</code> 同一个数组）是<strong>别名、不是新状态</strong> —— 存在的唯一理由是让生产代码有一个在真机与替身上<strong>都正确</strong>的入口。⚠️ 替身的 <code>children</code> 建模的正是真 DOM 的 <code>childNodes</code>（<strong>含文本节点</strong>），而真 DOM 的 <code>Element.children</code> <strong>只有元素</strong> —— 这是替身与真机<strong>唯一一处语义分叉</strong>，也是&quot;测试绿、真机错&quot;的经典来源：写 <code>el.children</code> 在替身上<strong>永远是对的</strong>，在真机上会漏掉<strong>全部</strong>文本。</li>
+<li><strong><code>styles/app.css</code> + <code>styles/app.test.ts</code>（33 → 39）</strong> —— 两节新样式：<strong>标签栏</strong>（7 个类）与<strong>查找的当前命中</strong>。
+⚠️ 标签栏那条 1px 下边线的<strong>跨规范</strong>坑：<code>overflow</code> 一个方向不是 <code>visible</code> 时，另一个方向的 <code>visible</code> 会被<strong>算成 <code>auto</code></strong> ⇒ 只写 <code>overflow-x: auto</code> 会让那条下边线撑出一条<strong>纵向</strong>滚动条，必须显式 <code>overflow-y: hidden</code>。另外标签一律 <code>flex: 0 0 auto</code>（<code>flex-shrink: 1</code> 是默认值，12 个标签会被压成 12 条&quot;…&quot;而<strong>看起来仍然是对的</strong>）、高度用 <code>min-height</code> 不用 <code>height</code>（字号变大时不许把标签压扁）。
+⚠️ 逐字高亮那一处的<strong>属性白名单</strong>坑：<code>::highlight()</code> <strong>只接受一小撮属性</strong>，<code>background</code> <strong>简写不在其中、会被静默丢掉</strong> ⇒ 必须写 <code>background-color</code>。还有两条刻意的：不设 <code>color</code>（语法高亮在管）、底色<strong>不用</strong> <code>--mb-color-selection</code>（那个令牌的语义是&quot;用户手动选中&quot;，借用会让两种&quot;亮&quot;混淆）。
+六条新用例里有四条是<strong>跨文件门禁</strong>（一律先剥注释行）：类名两侧一致（<strong>组件那一侧要走 <code>codeOnly</code></strong> —— <code>TabStrip.tsx</code> 的头注里提到了 <code>.app-tab-label</code>，留注释会让集合在注释上对上账）、横向能滚纵向不滚 + 标签不许被压扁、选中态只由 <code>aria-selected</code> 表达（两侧都验 + 两条反向断言）、接线六处；另两条是&quot;两个名字（<code>FIND_CURRENT_ATTR</code> / <code>FIND_HIGHLIGHT_NAME</code>）两侧字面一致&quot;与&quot;整块降级的选择器不许带值&quot;。</li>
+<li><strong><code>shell/text.test.ts</code>（新，12 条）</strong> —— ⚠️ 补的是 T9d 第二批<strong>欠下的一笔</strong>：那一批的 <code>shell/text.ts</code> 是&quot;码点口径的全应用唯一真源&quot;却<strong>没有自己的用例文件</strong>（口径由 <code>fuzzy.test.ts</code> 与 <code>find.test.ts</code> 两侧各钉一次）。本批给它补上直接判据 —— 两个消费者各自的&quot;间接&quot;判据都证明不了&quot;<code>sameCodePoint</code> 本身对&quot;，而这一批新加的 <code>find-range.ts</code> 又多了一个消费者。</li>
+</ul>
+<p><strong>验收</strong>（自动化部分全部通过）</p>
+<ul>
+<li><code>pnpm test</code> <strong>2197</strong> 全绿（<code>md-tokens</code> 30 + <code>md-render</code> 1168 + <code>md-editor</code> 226 + 外壳 <strong>773</strong>）</li>
+<li><code>pnpm check</code> 四包干净 · <code>cargo test --workspace</code> <strong>140</strong>（69 + 64 + 7）·
+<code>cargo fmt --all --check</code> ✅ · <code>cargo clippy --workspace --all-targets -- -D warnings</code> ✅</li>
+<li><code>pnpm build:desktop</code> 真构建通过（14.00s）；产物 CSS 里验到 <code>::highlight(mb-find-current)</code> /
+<code>[data-find-current]</code> / 七个 <code>.app-tab*</code> 类名（<strong>跨文件门禁验的是源码，这一步验的是产物</strong>）</li>
+<li>门禁：<code>boundaries:dom</code> ✅ 扫 <strong>119</strong> 个源文件（1 处白名单）· <code>chunks:check</code> ✅ ·
+<code>notice:check</code> ✅（2 依赖）· <code>licenses:js</code> ✅ · <code>spec:check</code> ✓ 652 · <code>spec:gfm:check</code> ✓ 672 ·
+<code>test:tools</code> ✅（JS 120 + Python 34 + 8）</li>
+<li><strong>突变验证</strong>：<code>/tmp/mutate-t9d-c.mjs</code>，<strong>60 处</strong>（A 组 14 码点与区间算术 / B 组 5 画高亮 /
+C 组 6 <code>findSpot</code> 生命周期 / D 组 2 <code>onContentChange</code> 的载荷性 / E 组 2 <code>md-render</code> 两条异步路径 /
+F 组 3 文本节点收集 / G 组 10 标签列表 / H 组 4 快捷键 / I 组 14 样式与跨文件字面量，
+十道闸门 + <code>tsc</code>）；
+最终 <strong>抓住 57 / 已知等价 3（<code>A11</code> / <code>A12</code> / <code>B5</code>，全部用差分探针跑过并写清了到期条件）/
+真缺口 0 / 逃逸 0 / 锚点失效 0 / 探针失败 0 / 未声明等价 0</strong>，退出码 0。
+<code>--selfcheck</code> 两条告警分支（谎标等价 / 锚点失效）都走到，退出码 0。
+⚠️ 差分探针 <code>/tmp/equiv-t9d-c-probe.mjs</code> 的基线哨兵：<strong>语料 9 组 / 探测点 1223 /
+非空结论 1149 / 区间 127 / 属性 5</strong>。C 组六条标了 <code>probeBlind</code> —— 探针<strong>不驱动 <code>store</code></strong>，
+&quot;指纹没变&quot;对它们<strong>没有信息</strong>（归成&quot;未声明等价&quot;是把&quot;探针没看见&quot;说成了&quot;没事&quot;）。
+探针 <code>paint</code> 那一节有三个可观测面（注册表 <code>set</code> / <code>delete</code> 的调用序列、每条 <code>Range</code> 的
+<code>(节点 tag, 码元偏移)</code>、每个块上 <code>data-find-current</code> 的<strong>值</strong>），并用 <code>prelude</code> 机制让&quot;擦除&quot;可观测
+—— ⚠️ 载荷必须是<strong>会降级</strong>的命中，否则&quot;擦没擦&quot;在指纹里长得一模一样（本批踩过）。</li>
+</ul>
+<p><strong>本批被突变验证逼出来的两处真缺口（都补了用例）</strong></p>
 <ol>
-<li><strong>多标签</strong>。标签状态进 <code>store</code> + 会话持久化，<strong>三处一起动</strong>：Rust 会话结构 / TS bootstrap / localStorage 镜像。
-⚠️ 别只改一处 —— 那是本仓&quot;静默故障&quot;的典型形状（记忆里那条&quot;视图态保存一个字节都不改&quot;是同一类）。</li>
-<li><strong>正文内逐字高亮</strong>（本批只做到&quot;滚到那一处&quot;，见 §2.3）—— 通道已经铺好
-（<code>pendingFindTarget</code> 里那两个下标今天<strong>没人读</strong>）。</li>
+<li>⚠️ <strong><code>activateTab</code>（切标签）与&quot;关掉最后一个标签&quot;两条路上的 <code>findSpot: null</code> 没有任何用例兜着。</strong>
+清写在<strong>三处</strong>（<code>openPath</code> / <code>activateTab</code> / 关到空），<strong>漏一处与漏全部症状一样</strong>：
+切回来时第 N 块上亮着一段<strong>不属于这一份文档</strong>的文字。补的两条用例里，&quot;切标签&quot;那一条的
+<strong>载荷刻意是&quot;切走之后在 B 里又查了一次&quot;</strong> —— 不在 B 里查的话，<code>findSpot</code> 早在 <code>openPath</code>
+那一步就是 <code>null</code> 了，那条用例<strong>不管 <code>activateTab</code> 清不清都会绿</strong>。
+⇒ 与 T9c 第七批&quot;三条不同的路&quot;同源：<strong>一个状态被多处清理时，判据要按路走，不能按状态走</strong>。</li>
+<li>⚠️ <strong>C 组六条第一轮全报&quot;未声明等价&quot;。</strong> 真因是<strong>探针不驱动 <code>store</code></strong>（它只喂纯函数），
+所以&quot;指纹没变&quot;对这几条<strong>没有信息</strong> —— 那不是等价，是<strong>探针盲区</strong>。
+补法是两条：给脚本加 <code>probeBlind</code> 这一分类（<strong>逃逸就是逃逸，不许归成等价</strong>），
+以及<strong>补真用例</strong>（见上一条）。这正是 §4 那条&quot;每加一条判据，先问探针里有没有它的判别输入&quot;的
+<strong>另一面</strong>：有时候答案是&quot;探针<strong>根本够不着</strong>&quot;，那时该补的是<strong>用例</strong>，不是探针语料。</li>
+</ol>
+<p><strong>本批的教训（三条结构性的 + 三条 CSS / 脚本的）</strong></p>
+<ol>
+<li>⚠️ <strong>异步的语法高亮会把逐字高亮整批擦掉，而且没有任何触发源。</strong> 代码块的高亮结果回来时
+<code>paintHighlight</code> 会 <code>code.replaceChildren(...)</code>，指向具体文本节点的 <code>Range</code> 于是变成游离节点 ——
+那一处底色<strong>静默</strong>消失。它不产生滚动事件、不改高度、不改宽度 ⇒ 三条观察器<strong>一条都收不到</strong>。
+⇒ 修法是<strong>多一条通道</strong>（<code>onContentChange</code>）<strong>加</strong>一个&quot;每次滚动帧补画一次&quot;的消费者；
+判据在 <code>blocks.test.ts</code>（两条路各报一次）与 <code>find-paint.test.ts</code>（重画不短路）。
+更一般的教训：<strong>&quot;节点身份&quot;是一种会被异步路径悄悄作废的隐式状态</strong> ——
+凡是拿 <code>Range</code> / <code>WeakRef</code> / <code>Map&lt;节点, …&gt;</code> 记东西的地方，都要问一句&quot;谁会换掉它、换了之后谁知道&quot;。</li>
+<li>⚠️ <strong><code>onContentChange</code> 与 <code>onHeightChange</code> 的区别是载荷性的，不是命名风格。</strong> 两条都&quot;请调用方驱动一帧&quot;，
+但只有后者作废实测高度（<code>model.forget</code> + 滚动补偿）。<strong>混成一条的症状是&quot;高亮画完的瞬间视口自己挪一下&quot;</strong>
+—— 一个看起来像渲染抖动、实际是滚动补偿的毛病。⇒ 拆开之后，<code>virtual.ts</code> 里那一段注释把两条的
+差别写成了&quot;唯一的、也是载荷性的区别&quot;。</li>
+<li>⚠️ <strong>替身的 <code>children</code> 与真 DOM 的 <code>children</code> 语义分叉，会让&quot;用 <code>children</code> 遍历&quot;在测试里永远看不出来。</strong>
+替身的 <code>children</code> 建模的是 <code>childNodes</code>（含文本节点），真 DOM 的 <code>Element.children</code> <strong>只有元素</strong> ⇒
+按文档顺序收集文本节点这类代码在替身上跑得<strong>完全正确</strong>，到真机上会漏掉全部文本。
+⇒ 修法不是&quot;注意一点&quot;，而是<strong>让替身给出正确入口</strong>（<code>childNodes</code> 别名 + <code>nodeType</code>），
+并<strong>把分叉写在类型注释里</strong>（<code>FakeElement.children</code> 那条注）。同源的一条：<code>getAttribute</code>
+对&quot;没有这个属性&quot;交回 <code>undefined</code> 而不是 <code>null</code>，也会让生产代码里的 <code>!== null</code> 看起来是对的
+（T9c 第六批钉过一次，本批又加了一层显式语义）。</li>
+<li>⚠️ <strong>CSS 规范载荷之一</strong>：<code>overflow</code> 一个方向不是 <code>visible</code> 时，另一个方向的 <code>visible</code> 会被<strong>算成 <code>auto</code></strong>
+⇒ 只写 <code>overflow-x: auto</code> 会凭空多出一条纵向滚动条（标签栏那条 1px 下边线就是它的受害者）。
+这类&quot;规范替你做了决定&quot;的地方，判据只能是<strong>显式写死另一个方向</strong>（门禁钉着 <code>overflow-y: hidden</code>）。</li>
+<li>⚠️ <strong>CSS 规范载荷之二</strong>：<code>::highlight()</code> <strong>只接受一小撮属性</strong>，<code>background</code> <strong>简写不在其中、
+会被静默丢掉</strong> ⇒ 必须写 <code>background-color</code>。症状是&quot;高亮完全不出现&quot;而<strong>没有任何报错</strong>。
+门禁因此逐字断言&quot;那一处只许 <code>background-color</code>、不许 <code>background</code>&quot;。</li>
+<li>⚠️ <strong>锚点失效又撞上一次</strong>（§4 那条&quot;锚点要带足上下文&quot;）：<code>I1</code> 的锚点
+<code>  overflow-x: auto;\n  overflow-y: hidden;</code> 在 <code>app.css</code> 里出现<strong>两次</strong>（标签栏与公式块），
+第一次跑就报 <code>锚点失效 1</code>。修法是把锚点往上多框两行（<code>border-bottom</code> + <code>background</code>）。
+这一条本身不值得记，值得记的是<strong>它又发生了</strong>：只要新写的 CSS 与既有的某一段&quot;长得像&quot;，
+两行锚点就会撞上 ⇒ <strong>每一处 CSS 突变都该默认带上下文</strong>，而不是撞了再补。</li>
+</ol>
+<p><strong>T9d 余下（下一批的入口）</strong></p>
+<ol>
 <li><strong>编辑态的查找</strong>（归 <code>@codemirror/search</code>，见 §2.3）—— 接的时候会撞上 <code>Mod+F</code> 的键位门禁，
 解法是显式豁免 + 给豁免加守卫。</li>
+<li><strong>T9e</strong>（文件监听 + 外部变更横幅）—— T9 的最后一批。</li>
+<li>⚠️ <strong>本批刻意没做的三件</strong>（写在这里，免得被当成&quot;忘了&quot;）：
+①<strong>没有&quot;新建空白标签&quot;</strong>（一个标签 = 一个真实文件，理由见 <code>shell/tabs.ts</code> 头注）；
+②<strong>关标签不保留正文</strong>（<code>tabStash</code> 跟着标签一起丢 —— 不丢的话，重新打开同一个文件会看到
+<strong>上次那份未保存的内容</strong>，而用户以为打开的是磁盘上那一份）；
+③<strong>会话里只存路径、不存正文</strong>（重启之后恢复的是磁盘上的版本，<strong>这是刻意的</strong>，
+而不是&quot;恢复未保存改动&quot;这种更复杂也更危险的东西）。</li>
+<li>⚠️ <strong>两处键位在真机上的结论还没拿到</strong>（都记在 §2.3）：<code>Mod+W</code> 在 macOS 上可能与 Tauri
+默认菜单的 &quot;Close Window&quot; 撞键（<code>accelerator.ts</code> 里写着&quot;真机待验&quot;，<strong>没有写任何绕过逻辑</strong>）；
+以及 Custom Highlight API 在本仓的 WebView 上到底有没有（没有就是<strong>合法降级</strong> ——
+降级原因会如实写在 <code>data-find-current</code> 上）。</li>
 </ol>
 <h3 id="t10-m4-a-表格交互-l1-l2" class="h-3"><a class="anchor" href="#t10-m4-a-表格交互-l1-l2" aria-label="本节链接">#</a>T10 · M4-a 表格交互 L1 / L2</h3>
 <p>排序 / 筛选 / 列显隐 / 复制 TSV·CSV·Markdown → 选中列生成图表。
@@ -4812,6 +4964,46 @@ C 组 9 摘录与计数 / D 组 4 选中态 / E 组 4 虚拟化 / F 组 8 store 
 这条 <code>shift: false</code> <strong>不是</strong>在防 CM 抢键（<code>openPalette</code> 那条才是），
 纯粹是在钉&quot;这个字段不许被抹掉&quot;。<strong>把理由写对</strong>与<strong>写出理由</strong>一样重要 ——
 写错的理由会在下一次重构时把人带到错的方向上去。</li>
+<li>⚠️ <strong>&quot;节点身份&quot;是一种会被异步路径悄悄作废的隐式状态</strong>（T9d 第三批）：
+逐字高亮拿 <code>Range</code> 指向<strong>具体文本节点</strong>，而代码块的语法高亮是<strong>异步</strong>的 ——
+结果回来时 <code>paintHighlight</code> 会 <code>code.replaceChildren(...)</code> 把那一批文本节点整批换掉，
+于是 <code>Range</code> 指着游离节点、那一处底色<strong>静默</strong>消失。⚠️ 它<strong>没有触发源</strong>：
+换内容不产生滚动事件、不改高度、不改宽度，三条观察器<strong>一条都收不到</strong> ⇒
+修法是<strong>多一条通道</strong>（<code>onContentChange</code>）<strong>加</strong>一个&quot;每次滚动帧补画一次&quot;的消费者。
+一般的问法：<strong>凡是拿 <code>Range</code> / <code>WeakRef</code> / <code>Map&lt;节点, …&gt;</code> 记东西的地方，
+都要问一句&quot;谁会换掉它、换了之后谁知道&quot;</strong> —— 答不上来就是一处静默故障。</li>
+<li>⚠️ <strong>&quot;多一条通知&quot;与&quot;多量一次&quot;是两件事，混起来的症状是视口自己动</strong>（T9d 第三批）：
+<code>onContentChange</code>（内容换了、<strong>高度不一定变</strong>）与 <code>onHeightChange</code>（高度作废、要重算）
+都&quot;请调用方驱动一帧&quot;，但只有后者会 <code>model.forget</code> + 走滚动补偿。
+并成一条的代价<strong>不是多量一次</strong>，而是&quot;每画完一块代码就补偿一次滚动&quot;
+—— 表现成&quot;高亮画完的瞬间视口自己挪一下&quot;，看起来像渲染抖动，实际是滚动补偿。
+⇒ <strong>两条通道的差别要写进注释里</strong>（<code>virtual.ts</code> 里那句&quot;唯一的、也是载荷性的区别&quot;）。</li>
+<li>⚠️ <strong>探针够不着的判据，该补的是用例、不是语料</strong>（T9d 第三批；上一条的另一面）：
+C 组六条第一轮全报&quot;未声明等价&quot;，真因是<strong>差分探针不驱动 <code>store</code></strong> ——
+它只喂纯函数，所以&quot;指纹没变&quot;对这几条<strong>没有信息</strong>。这不是等价，是<strong>探针盲区</strong>。
+⇒ 突变脚本要有一类 <strong><code>probeBlind</code></strong>（逃逸就是逃逸，<strong>不许</strong>归成等价），
+而补法是<strong>补真用例</strong>。⚠️ 顺带逼出两处真缺口：<code>findSpot</code> 的清理写在<strong>三处</strong>
+（<code>openPath</code> / <code>activateTab</code> / 关到空），<strong>漏一处与漏全部症状一样</strong> ⇒
+判据要<strong>按路走</strong>，不能按状态走（与 T9c 第七批&quot;三条不同的路&quot;同源）。</li>
+<li>⚠️ <strong>替身与真 DOM 的语义分叉，会让&quot;错法&quot;在测试里永远是对的</strong>（T9d 第三批）：
+替身的 <code>children</code> 建模的是 <code>childNodes</code>（<strong>含文本节点</strong>），而真 DOM 的 <code>Element.children</code>
+<strong>只有元素</strong> ⇒ &quot;用 <code>children</code> 遍历子树&quot;在替身上<strong>永远正确</strong>，到真机上会漏掉全部文本。
+⇒ 修法不是&quot;注意一点&quot;，而是<strong>给替身补上正确入口</strong>（<code>childNodes</code> / <code>nodeType</code> / <code>data</code>）
+并<strong>把分叉写进类型注释</strong>。判据是&quot;生产代码里搜不到 <code>.children</code>&quot;这类<strong>跨文件</strong>断言
+（与 <code>getAttribute</code> 交回 <code>undefined</code> 而不是 <code>null</code> 那条同源 —— 都是替身的语义偏差
+让生产代码的错法看起来是对的）。</li>
+<li>⚠️ <strong>CSS 里&quot;规范替你做了决定&quot;的地方，判据只能是把另一个方向显式写死</strong>（T9d 第三批）：
+<code>overflow</code> 一个方向不是 <code>visible</code> 时，另一个方向的 <code>visible</code> 会被<strong>算成 <code>auto</code></strong> ⇒
+只写 <code>overflow-x: auto</code> 会凭空多出一条纵向滚动条（标签栏那条 1px 下边线就是受害者）。
+另一条同类：<code>::highlight()</code> <strong>只接受一小撮属性</strong>，<code>background</code> <strong>简写不在其中、会被静默丢掉</strong>
+⇒ 必须写 <code>background-color</code>，症状是&quot;高亮完全不出现&quot;而没有任何报错。
+⇒ 这一类事实<strong>要么进注释、要么进门禁</strong>（本批两条都进了门禁），因为它们在源码上
+&quot;看起来是对的&quot;。</li>
+<li>⚠️ <strong>CSS 突变的锚点默认要带上下文</strong>（T9d 第三批，§八 那条教训的<strong>第二次</strong>）：
+<code>I1</code> 的锚点 <code>overflow-x: auto;\noverflow-y: hidden;</code> 在 <code>app.css</code> 里出现<strong>两次</strong>
+（标签栏与公式块）⇒ 第一次跑就报&quot;锚点失效&quot;。⚠️ 教训不是&quot;带上下文&quot;（那条已经有了），
+而是<strong>新写的 CSS 只要与既有的某一段&quot;长得像&quot;，两行锚点就会撞上</strong> ⇒
+对 CSS 这一类&quot;短、重复、格式统一&quot;的文件，锚点应当<strong>默认</strong>多框两行，而不是撞了再补。</li>
 <li>⚠️ <strong><code>tsc</code> 只在必要时跑</strong>（T9c 第五批）：<code>tsc</code> 比 <code>node --test</code> 慢一个量级，每轮给每个包都跑
 会让整个脚本被外面<strong>掐死</strong>（<code>SIGKILL</code>），而<strong>半突变态会留在源码里</strong> —— 下一次跑基线直接是红的，
 看起来像&quot;测试本来就坏&quot;，实际是上一轮留下的烂摊子。判据：<strong>测试绿</strong>或<strong>这条标了 <code>typeOnly</code></strong> 才跑 <code>tsc</code>。</li>

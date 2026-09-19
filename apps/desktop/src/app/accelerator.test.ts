@@ -269,6 +269,48 @@ test('⚠️ Caps Lock 开着时 `event.key` 是大写而 shiftKey 是 false —
   assert.equal(matchesAccelerator(capsLock, 'windows', SHORTCUTS.toggleEdit), true);
 });
 
+test('⚠️ `Mod+Shift+T` / `Mod+Shift+W` / `Mod+Shift+1` 都不许命中（T9d 第三批）', () => {
+  // 这三条是**同一件事的三次**，而且都是"表里今天没有对应的绑定"那一处境 ——
+  // 所以"同键多条绑定必须写清 shift"那条表级不变量**兜不住它们**（与
+  // `saveDocument` 的 `Mod+Shift+S` 同一个形状）。没有这一条，
+  // 把 `newTab` / `closeTab` / `activateTab1` 上的 `shift: false` 抹掉
+  // 全套用例一条都不红 —— 而代价是将来那三条手势被静默吃掉。
+  //
+  // 三处的"另一个主"：`Mod+Shift+T` 是浏览器的"重开刚关掉的标签"，
+  // `Mod+Shift+W` 是"关闭窗口"，`Mod+Shift+1` 是"在新窗口打开第 1 个标签"。
+  const cases = [
+    { name: 'newTab', plain: 't', shifted: 'T' },
+    { name: 'closeTab', plain: 'w', shifted: 'W' },
+    { name: 'activateTab1', plain: '1', shifted: '!' },
+  ] as const;
+
+  for (const platform of PLATFORMS) {
+    const mod = platform === 'macos' ? { metaKey: true, ctrlKey: false } : { metaKey: false, ctrlKey: true };
+
+    for (const entry of cases) {
+      const accelerator: Accelerator = SHORTCUTS[entry.name];
+      // ⚠️ 键名写死成 `'t'` / `'w'` / `'1'` 是**载荷**：键位改成别的字母时
+      // 这两格就命中不了它了 —— 于是这一条同时钉住"键位就是它"。
+      assert.equal(accelerator.key, entry.plain, `${entry.name} 的键位不是 '${entry.plain}'`);
+
+      const plain = { key: entry.plain, ...mod, altKey: false, shiftKey: false };
+      const shifted = { key: entry.shifted, ...mod, altKey: false, shiftKey: true };
+
+      assert.equal(matchesAccelerator(plain, platform, accelerator), true, `${platform}: 没命中自己`);
+      assert.equal(
+        matchesAccelerator(shifted, platform, accelerator),
+        false,
+        `${platform}: \`Mod+Shift+${entry.plain}\` 被吃掉了 —— 那个手势今天应当什么都不做`,
+      );
+      assert.equal(
+        matchShortcut(shifted, platform),
+        null,
+        `${platform}: \`Mod+Shift+${entry.plain}\` 今天应当什么都不做`,
+      );
+    }
+  }
+});
+
 test('⚠️ `event.key` 是字符不是物理键：`Ctrl+Shift+=` 给的是 `+`，仍然要命中放大', () => {
   const zoomInWithShift = { key: '+', metaKey: false, ctrlKey: true, altKey: false, shiftKey: true };
   assert.equal(

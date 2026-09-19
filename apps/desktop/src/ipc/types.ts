@@ -106,6 +106,19 @@ export interface ViewState {
   readonly mode: string | null;
   readonly lastPath: string | null;
   readonly scrollRatio: number | null;
+  /**
+   * 打开着的标签（有序），存**路径**。空 = 没有多标签（旧版本写下的会话、
+   * 或者用户把标签全关掉了）。
+   *
+   * ⚠️ 这里**不是** `readonly string[] | null`：Rust 侧的 `Vec<String>` 配
+   * `serde(default)` 意味着"缺字段"与"空列表"是**同一个东西**（都是没有多标签），
+   * 所以协议里没有第三种状态。写成可空只会让每个读它的地方多一条
+   * "那 `null` 是什么意思"的分支 —— 而答案是没有意思。
+   *
+   * ⚠️ 顺序**有意义**（它就是标签栏的顺序）。当成集合去重排的话，
+   * 用户每次启动看到的标签顺序都不一样。
+   */
+  readonly tabs: readonly string[];
 }
 
 /** 会话文件的完整内容。 */

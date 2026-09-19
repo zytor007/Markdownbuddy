@@ -132,7 +132,17 @@ function snapshotOf(path: string, text = '# 标题\n\n正文\n'): DocumentSnapsh
 function sessionOf(view: Partial<ViewState> = {}, recent: readonly RecentFile[] = []): SessionData {
   return {
     recent,
-    view: { theme: null, fontScale: null, mode: null, lastPath: null, scrollRatio: null, ...view },
+    view: {
+      theme: null,
+      fontScale: null,
+      mode: null,
+      lastPath: null,
+      scrollRatio: null,
+      // 空列表 = "没有多标签"（旧会话、或用户把标签全关掉了）——
+      // 与 Rust 侧 `serde(default)` 的口径一致。
+      tabs: [],
+      ...view,
+    },
   };
 }
 
@@ -268,6 +278,7 @@ async function dispatch(cmd: string, args: Record<string, unknown>): Promise<unk
     case 'session_load':
     case 'session_remember':
     case 'session_forget':
+    case 'session_set_tabs':
     case 'session_save_view':
       return wire.session;
 
@@ -308,6 +319,20 @@ function viewSaves(): { path: string; update: Record<string, unknown> }[] {
   return callsOf('session_save_view').map((call) => ({
     path: String(call.args.path),
     update: call.args.update as Record<string, unknown>,
+  }));
+}
+
+/**
+ * 落盘的标签列表（`session_set_tabs` 收到的参数）。
+ *
+ * ⚠️ `active` 的 `null` 是**有意义的数据**（"这次不动活动标签"），所以这里
+ * 刻意用 `?? null` 把它留住，而不是过滤掉 —— 关掉一个后台标签时，
+ * 写下去的就是 `null`。
+ */
+function tabsSaved(): { tabs: readonly string[]; active: string | null }[] {
+  return callsOf('session_set_tabs').map((call) => ({
+    tabs: (call.args.tabs as readonly string[] | undefined) ?? [],
+    active: (call.args.active as string | null | undefined) ?? null,
   }));
 }
 
@@ -1774,4 +1799,516 @@ test('⚠️ 换文档必须丢掉上一份的跳转目标（它是块号，两�
   assert.equal(useAppStore.getState().pendingFindTarget, null);
   // 而查询词**不清**：那是用户自己打的字，栏没开时也看不见，不会造成困惑。
   assert.equal(useAppStore.getState().findQuery, '甲');
+});
+
+// ---------------------------------------------------------------------------
+// 当前这一处命中（`findSpot`，T9d 第三批）
+// ---------------------------------------------------------------------------
+//
+// 它与 `pendingFindTarget` 装的是**同一个形状**，所以最容易被合并成一个字段 ——
+// 而那两个字段的**寿命不同**：待办是一次性的（正文组件消费完就清），当前这一处
+// 是持久的（正文每帧都要问"现在该亮着哪一处"，因为虚拟化会把块反复摘掉再挂回来）。
+//
+// | 口径 | 破了之后长什么样 |
+// |---|---|
+// | 消费待办时**不碰** `findSpot` | 正文那边永远画不出高亮（消费发生在它刚画完的那一帧） |
+// | 查询改了 / 查不到时跟着换 | 计数写着"没有找到"，而正文里还亮着一处 |
+// | `closeFind` 清掉它 | 屏幕上永远亮着一处，而且**没有任何路**能去掉 |
+// | `openFind` 把它算回来 | 重新打开栏看到"第 1 / 共 5 处"，正文里一处都没亮 |
+// | 换文档必清 | 新文档的第 N 块上亮着一段**属于上一份文档**的文字区间 |
+// | 切标签 / 关掉最后一个标签也要清 | 同上 —— 而且这是**三条不同的路**（`openPath` /
+//   `activateTab` / 关到空），清写在一处只覆盖一条 |
+
+test('初始没有当前命中（还没查过任何东西）', () => {
+  reset();
+
+  assert.equal(useAppStore.getState().findSpot, null);
+});
+
+test('改查询词 / 走下一处 / 点列表：三个动作都设 `findSpot`，与跳转目标同一处', async () => {
+  reset();
+  wire.text = '甲。\n\n甲。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+
+  useAppStore.getState().setFindQuery('甲');
+  assert.deepEqual(useAppStore.getState().findSpot, { block: 0, start: 0, end: 1 });
+
+  useAppStore.getState().stepFind(1);
+  assert.deepEqual(useAppStore.getState().findSpot, { block: 1, start: 0, end: 1 });
+  assert.deepEqual(
+    useAppStore.getState().findSpot,
+    useAppStore.getState().pendingFindTarget,
+    '两者说的是同一处命中 —— 不许各算一份',
+  );
+
+  useAppStore.getState().selectFind(0);
+  assert.deepEqual(useAppStore.getState().findSpot, { block: 0, start: 0, end: 1 });
+
+  // 改查询词回到第一处。
+  useAppStore.getState().setFindQuery('甲');
+  assert.deepEqual(useAppStore.getState().findSpot, { block: 0, start: 0, end: 1 });
+});
+
+test('⚠️ `consumeFindTarget` **只清待办**，不碰 `findSpot`（这条最要紧）', async () => {
+  // 消费发生在正文组件**刚画完那一帧**。顺手把 `findSpot` 也清掉的话，
+  // 高亮会在画出来之后立刻被擦掉 —— 而那是"按了查找、跳到位置了、但那一处不亮"。
+  reset();
+  wire.text = '甲。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+  useAppStore.getState().setFindQuery('甲');
+
+  assert.notEqual(useAppStore.getState().pendingFindTarget, null, '前置：先有一笔待跳');
+  assert.notEqual(useAppStore.getState().findSpot, null, '前置：先有一处当前命中');
+
+  useAppStore.getState().consumeFindTarget();
+
+  assert.equal(useAppStore.getState().pendingFindTarget, null, '待办消费掉了');
+  assert.deepEqual(
+    useAppStore.getState().findSpot,
+    { block: 0, start: 0, end: 1 },
+    '当前这一处**还在** —— 正文每帧都还要拿它去画',
+  );
+});
+
+test('⚠️ 一处都没找到时 `findSpot` 是 `null`（不许留着上一处的亮）', async () => {
+  // 计数写着"没有找到"而正文里还亮着一处 —— 那是两句话。
+  reset();
+  wire.text = '甲。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+
+  useAppStore.getState().setFindQuery('甲');
+  assert.notEqual(useAppStore.getState().findSpot, null, '前置：先亮着一处');
+
+  useAppStore.getState().setFindQuery('zz');
+  assert.equal(useAppStore.getState().findSpot, null);
+  assert.equal(useAppStore.getState().pendingFindTarget, null, '两笔都该是空的');
+});
+
+test('⚠️ `closeFind` 清掉它 —— 留着就永远亮着，而且没有路能去掉', async () => {
+  reset();
+  wire.text = '甲。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+  useAppStore.getState().setFindQuery('甲');
+
+  useAppStore.getState().closeFind();
+
+  // 清除它的唯一入口就是"换一处命中"，而栏关掉之后用户点不到那个入口。
+  assert.equal(useAppStore.getState().findSpot, null);
+  assert.equal(useAppStore.getState().findQuery, '甲', '查询词留着（栏一开就能看到）');
+});
+
+test('⚠️ `openFind` 按当前查询把 `findSpot` **算回来**（关掉再开，高亮还在）', async () => {
+  reset();
+  wire.text = '甲。\n\n甲。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+
+  useAppStore.getState().setFindQuery('甲');
+  useAppStore.getState().stepFind(1);
+  assert.deepEqual(useAppStore.getState().findSpot, { block: 1, start: 0, end: 1 }, '前置：第二处');
+
+  useAppStore.getState().closeFind();
+  assert.equal(useAppStore.getState().findSpot, null, '前置：关栏清掉了');
+
+  useAppStore.getState().openFind();
+  assert.equal(useAppStore.getState().findOpen, true);
+  assert.deepEqual(
+    useAppStore.getState().findSpot,
+    { block: 1, start: 0, end: 1 },
+    '重开栏要按 `findIndex` 把当前这一处算回来 —— 与"查询词与当前处都留着"是同一句话',
+  );
+  // 重开**不是**一次跳转：那会让视口自己动一下。
+  assert.equal(useAppStore.getState().pendingFindTarget, null, '重开栏不许排跳转');
+});
+
+test('⚠️ 换文档必须丢掉当前命中（它是块号，两份文档的块号空间不同）', async () => {
+  reset();
+  wire.text = '甲。\n';
+  await useAppStore.getState().openPath('/doc/a.md');
+  useAppStore.getState().setFindQuery('甲');
+  assert.notEqual(useAppStore.getState().findSpot, null, '前置：先有一处当前命中');
+
+  await useAppStore.getState().openPath('/doc/b.md');
+
+  // 留着的症状比"跳一下"更难看：正文那边会拿这个块号去取节点，于是新文档的
+  // 第 N 块上会亮起一段**属于上一份文档**的文字区间。
+  assert.equal(useAppStore.getState().findSpot, null);
+});
+
+test('⚠️ 切标签回来同样必须丢掉当前命中（`activateTab` 与 `openPath` 不是同一条路）', async () => {
+  // ⚠️ 这一条**不是**上面那条的重复，也不是形式主义：清 `findSpot` 的地方写在
+  // **三条不同的路**上（换文档 `openPath` / 切标签 `activateTab` / 关到空），
+  // 而"漏掉其中一条"的症状与"漏掉全部"一模一样 —— 正文里亮着一段不属于这一份的
+  // 文字，**没有任何报错**。
+  //
+  // ⚠️ 载荷是"切走**之后**在 B 里又查了一次"：不在 B 里查的话，`findSpot` 早在
+  // `openPath` 那一步就已经是 `null` 了 —— 于是这条用例**不管 `activateTab` 清不清
+  // 都会绿**（工作约定 22：载荷要靠跑出来，不能手推）。
+  reset();
+  wire.text = '甲。\n';
+  await useAppStore.getState().openPath('/doc/a.md');
+  useAppStore.getState().setFindQuery('甲');
+
+  wire.text = '乙。\n';
+  await useAppStore.getState().openPath('/doc/b.md');
+  useAppStore.getState().setFindQuery('乙');
+  assert.notEqual(useAppStore.getState().findSpot, null, '前置：B 里现在有一处当前命中');
+
+  await useAppStore.getState().activateTab('/doc/a.md');
+
+  assert.equal(useAppStore.getState().document?.path, '/doc/a.md', '前置：确实切回 A 了');
+  assert.equal(
+    useAppStore.getState().findSpot,
+    null,
+    'A 的块号空间与 B 不同 —— 上一份文档的块号不许留着',
+  );
+});
+
+test('⚠️ 关掉最后一个标签时也要清（退回空状态之后不该还留着一处高亮）', async () => {
+  reset();
+  wire.text = '甲。\n';
+  await useAppStore.getState().openPath('/doc/a.md');
+  useAppStore.getState().setFindQuery('甲');
+  assert.notEqual(useAppStore.getState().findSpot, null, '前置：先有一处当前命中');
+
+  useAppStore.getState().closeTab('/doc/a.md');
+
+  assert.equal(useAppStore.getState().document, null, '前置：一个标签都不剩了');
+  assert.equal(useAppStore.getState().findSpot, null);
+});
+
+// ---------------------------------------------------------------------------
+// 多标签（T9d 第三批）
+// ---------------------------------------------------------------------------
+//
+// 这一组守的是"切走再切回来"这条通路上的四件事，每一件写错的症状都很具体：
+//
+// | 口径 | 破了之后长什么样 |
+// |---|---|
+// | 切走时把正文存进缓存 | 切回来，**未保存的字没了** —— 静默丢数据 |
+// | 切回来不重新读盘 | 大文档上切一次标签卡几百毫秒（而且丢未保存内容） |
+// | 关**后台**标签时正文不动 | 用户收一个后台标签，正在读的文档被换掉 |
+// | 有未保存改动时拒绝关闭 | 关掉一个标签，一整段没存过的字消失了 |
+//
+// 观察口一律是**线上协议**（`openedPaths()` 数读了几次盘、`tabsSaved()` 看落盘
+// 的列表），而不是 store 内部那几个字段 —— 后者改个名字就全绿了。
+
+test('打开两个文件 = 两个标签，顺序就是打开顺序', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  await useAppStore.getState().openPath('/notes/b.md');
+
+  assert.deepEqual(
+    useAppStore.getState().tabs.map((tab) => tab.path),
+    ['/notes/a.md', '/notes/b.md'],
+  );
+  assert.deepEqual(tabsSaved().at(-1), {
+    tabs: ['/notes/a.md', '/notes/b.md'],
+    active: '/notes/b.md',
+  });
+});
+
+test('⚠️ 打开同一个文件两次 → 只有一个标签，而且第二次**不重新读盘**', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  await useAppStore.getState().openPath('/notes/b.md');
+  await useAppStore.getState().openPath('/notes/a.md');
+
+  assert.deepEqual(
+    useAppStore.getState().tabs.map((tab) => tab.path),
+    ['/notes/a.md', '/notes/b.md'],
+    '不新开一项，只是切回去',
+  );
+  assert.equal(useAppStore.getState().document?.path, '/notes/a.md');
+  assert.deepEqual(openedPaths(), ['/notes/a.md', '/notes/b.md'], 'A 只被读过一次');
+});
+
+test('`Mod+O`（在当前标签打开）**替换**当前标签，位置不变', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  await useAppStore.getState().openPath('/notes/b.md');
+  await useAppStore.getState().openInCurrentTab('/notes/c.md');
+
+  assert.deepEqual(
+    useAppStore.getState().tabs.map((tab) => tab.path),
+    ['/notes/a.md', '/notes/c.md'],
+    'B 那一格换成 C —— 不是"关掉 B、在末尾开 C"',
+  );
+  assert.equal(useAppStore.getState().document?.path, '/notes/c.md');
+});
+
+test('⚠️ 当前文档有未保存改动时 `Mod+O` **拦住**，连盘都不读', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  useAppStore.getState().setDocumentText('# 改过的 A\n');
+
+  await useAppStore.getState().openInCurrentTab('/notes/b.md');
+
+  assert.equal(useAppStore.getState().document?.path, '/notes/a.md', '还是 A');
+  assert.equal(openedPaths().includes('/notes/b.md'), false, 'B 根本没被打开');
+  assert.match(useAppStore.getState().notice ?? '', /未保存/);
+});
+
+test('`Mod+O` 选了一个**已经打开**的文件 → 切过去，不再开一份', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  await useAppStore.getState().openPath('/notes/b.md');
+  await useAppStore.getState().openInCurrentTab('/notes/a.md');
+
+  // 两个标签指向同一个文件的话，同一个文件会有两份正文，而保存时谁覆盖谁
+  // 取决于用户最后点的是哪一个。
+  assert.deepEqual(
+    useAppStore.getState().tabs.map((tab) => tab.path),
+    ['/notes/a.md', '/notes/b.md'],
+  );
+  assert.equal(useAppStore.getState().document?.path, '/notes/a.md');
+});
+
+test('⚠️ 切走再切回来，**未保存的改动还在**，而且不重新读盘', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  useAppStore.getState().setDocumentText('# 改过的 A\n');
+  await useAppStore.getState().openPath('/notes/b.md');
+
+  await useAppStore.getState().activateTab('/notes/a.md');
+
+  const state = useAppStore.getState();
+  assert.equal(state.document?.path, '/notes/a.md');
+  assert.equal(state.document?.text, '# 改过的 A\n', '字还在');
+  assert.equal(isDirty(state.document, state.savedText), true, '而且照旧是脏的');
+  assert.deepEqual(openedPaths(), ['/notes/a.md', '/notes/b.md'], '切回来不重新读盘');
+});
+
+test('⚠️ 切走时把"这个标签脏了"记进列表 —— 标签栏上那个点靠它', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  useAppStore.getState().setDocumentText('# 改过的\n');
+  await useAppStore.getState().openPath('/notes/b.md');
+
+  // 非活动标签的正文不在 store 里（只有一份 `document`，属于活动标签），
+  // 所以"它脏不脏"**只能**在离开那一刻记下来。
+  const tabs = useAppStore.getState().tabs;
+  assert.equal(tabs.find((tab) => tab.path === '/notes/a.md')?.dirty, true);
+  assert.equal(tabs.find((tab) => tab.path === '/notes/b.md')?.dirty, false);
+});
+
+test('⚠️ 关掉**后台**标签时正文一动不动', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  await useAppStore.getState().openPath('/notes/b.md');
+  await useAppStore.getState().openPath('/notes/c.md');
+
+  useAppStore.getState().closeTab('/notes/a.md');
+
+  assert.equal(useAppStore.getState().document?.path, '/notes/c.md', '正文还是 C');
+  assert.deepEqual(
+    useAppStore.getState().tabs.map((tab) => tab.path),
+    ['/notes/b.md', '/notes/c.md'],
+  );
+  assert.equal(tabsSaved().at(-1)?.active, '/notes/c.md', '活动标签没变');
+});
+
+test('关掉**活动**标签 → 切到右边那个', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  await useAppStore.getState().openPath('/notes/b.md');
+  await useAppStore.getState().openPath('/notes/c.md');
+
+  useAppStore.getState().closeTab('/notes/b.md');
+
+  assert.equal(useAppStore.getState().document?.path, '/notes/c.md');
+  assert.deepEqual(
+    useAppStore.getState().tabs.map((tab) => tab.path),
+    ['/notes/a.md', '/notes/c.md'],
+  );
+});
+
+test('关掉最后一个标签 → 退回空状态，并落一个空列表', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  useAppStore.getState().closeActiveTab();
+
+  const state = useAppStore.getState();
+  assert.deepEqual(state.tabs, []);
+  assert.equal(state.document, null);
+  assert.equal(state.rendered, null);
+  assert.equal(state.status, 'idle', '正文面板据此显示空状态');
+  assert.deepEqual(tabsSaved().at(-1), { tabs: [], active: null });
+});
+
+test('⚠️ 标签有未保存改动时**拒绝关闭**并给一句提示', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  useAppStore.getState().setDocumentText('# 改过的\n');
+
+  useAppStore.getState().closeActiveTab();
+
+  assert.equal(useAppStore.getState().tabs.length, 1, '标签还在');
+  assert.equal(useAppStore.getState().document?.path, '/notes/a.md', '正文也还在');
+  assert.match(useAppStore.getState().notice ?? '', /未保存/);
+});
+
+test('⚠️ **后台**标签的未保存改动同样拦住关闭', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  useAppStore.getState().setDocumentText('# 改过的\n');
+  // A 进后台，带着脏标记 —— 用户此刻看不到它的正文，只有标签栏上那个点。
+  await useAppStore.getState().openPath('/notes/b.md');
+
+  useAppStore.getState().closeTab('/notes/a.md');
+
+  assert.deepEqual(
+    useAppStore.getState().tabs.map((tab) => tab.path),
+    ['/notes/a.md', '/notes/b.md'],
+    'A 没被关掉',
+  );
+  assert.match(useAppStore.getState().notice ?? '', /未保存/);
+});
+
+test('`Mod+2` 跳到第 2 个标签（N 是**人按的那个数**）', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  await useAppStore.getState().openPath('/notes/b.md');
+  await useAppStore.getState().openPath('/notes/c.md');
+
+  await useAppStore.getState().activateTabNumber(2);
+
+  assert.equal(useAppStore.getState().document?.path, '/notes/b.md');
+});
+
+test('`Mod+5` 而只有 2 个标签 → 什么都不做（不夹到最后一个）', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  await useAppStore.getState().openPath('/notes/b.md');
+
+  await useAppStore.getState().activateTabNumber(5);
+
+  assert.equal(useAppStore.getState().document?.path, '/notes/b.md', '还在原来那个');
+});
+
+test('⚠️ 启动时恢复标签列表，但**只读活动的那一个**', async () => {
+  reset();
+
+  wire.session = sessionOf({ tabs: ['/notes/a.md', '/notes/b.md'], lastPath: '/notes/b.md' });
+  await useAppStore.getState().bootstrap();
+
+  assert.deepEqual(
+    useAppStore.getState().tabs.map((tab) => tab.path),
+    ['/notes/a.md', '/notes/b.md'],
+  );
+  assert.equal(useAppStore.getState().document?.path, '/notes/b.md');
+  // 12 个标签就是 12 次读 + 12 次解析，而用户这一刻只看得到其中一个。
+  assert.deepEqual(openedPaths(), ['/notes/b.md']);
+});
+
+test('⚠️ `lastPath` 不在标签列表里时激活**第一个**', async () => {
+  reset();
+
+  wire.session = sessionOf({ tabs: ['/notes/a.md', '/notes/b.md'], lastPath: '/notes/orphan.md' });
+  await useAppStore.getState().bootstrap();
+
+  // 不判的话，启动后是"标签栏亮着 A、正文显示着 B"。
+  assert.equal(useAppStore.getState().document?.path, '/notes/a.md');
+  assert.deepEqual(openedPaths(), ['/notes/a.md']);
+});
+
+test('旧会话（没有 `tabs` 这一项）照旧打开 `lastPath` 那一个', async () => {
+  reset();
+
+  wire.session = sessionOf({ lastPath: '/notes/a.md' });
+  await useAppStore.getState().bootstrap();
+
+  assert.deepEqual(
+    useAppStore.getState().tabs.map((tab) => tab.path),
+    ['/notes/a.md'],
+    '从"没有标签"长出一个标签',
+  );
+  assert.equal(useAppStore.getState().document?.path, '/notes/a.md');
+});
+
+test('⚠️ 关掉一个标签会**丢掉它的缓存** —— 重新打开必须重新读盘', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/notes/a.md');
+  useAppStore.getState().closeActiveTab();
+
+  // 模拟"下一次启动从会话里恢复出这个标签"。缓存要是没丢，`activateTab` 会走
+  // 缓存命中那条分支 —— 于是用户看到的是**上一次运行那份正文**。
+  wire.session = sessionOf({ tabs: ['/notes/a.md'], lastPath: '/notes/a.md' });
+  await useAppStore.getState().bootstrap();
+
+  assert.equal(useAppStore.getState().document?.path, '/notes/a.md');
+  assert.deepEqual(
+    openedPaths(),
+    ['/notes/a.md', '/notes/a.md'],
+    '两次：第一次打开、第二次启动恢复',
+  );
+});
+
+test('⚠️ 标签满时打开新文件 → 在当前标签里打开，并**说一句**', async () => {
+  reset();
+
+  for (let index = 0; index < 12; index += 1) {
+    await useAppStore.getState().openPath(`/notes/${String(index)}.md`);
+  }
+  assert.equal(useAppStore.getState().tabs.length, 12, '上限就是 12，另写死一次');
+
+  await useAppStore.getState().openPath('/notes/extra.md');
+
+  assert.equal(useAppStore.getState().tabs.length, 12, '不新开，也不挤掉最旧的');
+  assert.equal(useAppStore.getState().document?.path, '/notes/extra.md', '在当前标签里打开了');
+  assert.equal(useAppStore.getState().tabs.at(-1)?.path, '/notes/extra.md');
+  assert.match(useAppStore.getState().notice ?? '', /上限/);
+});
+
+test('⚠️ 标签满时 `Mod+T` **不弹对话框**，直接说一句（不许退化成换掉当前标签）', async () => {
+  // 上面那一条验的是 `openPath` 的兜底：**文件已经确定了**，没地方放，那就
+  // 在当前标签里打开并说一句 —— 对拖拽、命令行这类入口这是对的。
+  //
+  // 而 `openInNewTab` 是**用户明确要一个新标签**（`Mod+T`）。同样的兜底在这里
+  // 就与请求相反了：用户选完文件，拿到的却是"当前这份被换掉"。
+  // 所以它提前拒绝，连对话框都不弹 —— 一次白跑的选择不该发生。
+  reset();
+
+  for (let index = 0; index < 12; index += 1) {
+    await useAppStore.getState().openPath(`/notes/${String(index)}.md`);
+  }
+  assert.equal(useAppStore.getState().tabs.length, 12, '上限就是 12，另写死一次');
+
+  wire.dialogOpen = '/notes/extra.md';
+  await useAppStore.getState().openInNewTab();
+
+  // ⚠️ 这一条才是本用例的核心判据：**对话框一次都没弹**。
+  //    只断言"标签数还是 12"是不够的 —— 退化成"换掉当前标签"时它也是 12。
+  assert.deepEqual(callsOf('plugin:dialog|open'), [], '标签满了就不该弹对话框');
+  assert.equal(
+    useAppStore.getState().document?.path,
+    '/notes/11.md',
+    '当前标签的正文不许被换掉',
+  );
+  assert.equal(useAppStore.getState().tabs.at(-1)?.path, '/notes/11.md', '标签列表也不许变');
+  assert.match(useAppStore.getState().notice ?? '', /最多同时打开 12 个标签/);
+
+  // 反面：有空位时照样弹、照样真的新开一个 —— 否则"实现里恒拒绝"也能让上面全绿。
+  useAppStore.getState().closeTab('/notes/11.md');
+  assert.equal(useAppStore.getState().tabs.length, 11, '前置自检：让出一个空位');
+
+  wire.dialogOpen = '/notes/extra.md';
+  await useAppStore.getState().openInNewTab();
+
+  assert.equal(useAppStore.getState().tabs.length, 12, '有空位时该真的新开一个');
+  assert.equal(useAppStore.getState().tabs.at(-1)?.path, '/notes/extra.md');
 });
