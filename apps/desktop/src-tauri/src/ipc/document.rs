@@ -248,6 +248,29 @@ pub fn open_document(app: AppHandle, path: String) -> Result<DocumentSnapshot, I
     snapshot(&document)
 }
 
+/// 重新读一遍磁盘，看看这个文件现在是什么（T9e）。
+///
+/// 与 [`open_document`] 的差别全在**副作用**上，而这一点是载荷性的：
+///
+/// | | `open_document` | `read_document` |
+/// |---|---|---|
+/// | 记最近文件 | 是（前端接着调 `session_remember`） | 否 |
+/// | 放行 asset 目录 | 是 | 否 |
+///
+/// 它服务的是"文件被外部改动了，我要看看现在是什么"，**不是**"用户打开了
+/// 一个文件"。混用会让 AI 每改一次文件、最近文件列表就被刷一次；
+/// 而 asset 目录在第一次打开时已经放行过了，再放一次没有意义。
+///
+/// 读失败（文件被删了、被挪走了）会以 `read_failed` 返回 ——
+/// 调用方（`store`）把它转成一条普通的错误横幅，**不**编一个
+/// "文件不见了"的专门状态出来。
+#[tauri::command]
+pub fn read_document(path: String) -> Result<DocumentSnapshot, IpcError> {
+    let path = PathBuf::from(path);
+    let document = Document::open(&path)?;
+    snapshot(&document)
+}
+
 /// 保存文档。
 ///
 /// 注意这里会**重新读一遍磁盘上的字节**，而不是相信前端传回来的文本：

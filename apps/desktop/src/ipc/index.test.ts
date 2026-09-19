@@ -27,14 +27,18 @@ import { test } from 'node:test';
 
 import {
   assetUrl,
+  CHANGE_EVENT,
   isTauri,
   MARKDOWN_EXTENSIONS,
   MarkdownBuddyError,
+  onDocumentChanged,
   openDocument,
   pickDocument,
   pickSaveTarget,
+  readDocument,
   sessionSaveView,
   toError,
+  watchSet,
 } from './index.ts';
 
 // ---------------------------------------------------------------------------
@@ -46,10 +50,19 @@ class FakeInternals {
   /** 每次 `convertFileSrc` 收到的**路径**（不是最终 URL）。 */
   readonly converted: string[] = [];
   readonly invocations: { command: string; args: unknown }[] = [];
+  /**
+   * `transformCallback` 登记过的回调，键是它交回去的 id。
+   *
+   * 事件订阅要走它：`@tauri-apps/api/event` 的 `listen` 会把处理函数登记成
+   * 一个 id 再 `invoke('plugin:event|listen', …)`，后端按那个 id 回调。
+   * 替身里照做，于是"订阅了哪个事件"这件事**可以断言**。
+   */
+  readonly callbacks = new Map<number, (payload: unknown) => void>();
   /** `invoke` 的返回值，按命令名决定。 */
   reply: (command: string, args: unknown) => unknown = () => null;
   /** 置为 true 时 `convertFileSrc` 抛错，用来走 assetUrl 的兜底分支。 */
   failConvert = false;
+  private nextCallbackId = 0;
 
   convertFileSrc(path: string, protocol = 'asset'): string {
     if (this.failConvert) {
@@ -63,11 +76,22 @@ class FakeInternals {
     this.invocations.push({ command, args });
     return Promise.resolve(this.reply(command, args));
   }
+
+  transformCallback(callback: (payload: unknown) => void): number {
+    this.nextCallbackId += 1;
+    this.callbacks.set(this.nextCallbackId, callback);
+    return this.nextCallbackId;
+  }
 }
 
 function installTauri(): FakeInternals {
   const internals = new FakeInternals();
-  Reflect.set(globalThis, 'window', { __TAURI_INTERNALS__: internals });
+  Reflect.set(globalThis, 'window', {
+    __TAURI_INTERNALS__: internals,
+    // 退订时 `@tauri-apps/api/event` 会先调它。缺了这个对象，退订会变成一个
+    // 未处理的 rejection —— 在测试里是噪音，在真机上是一条没人看见的控制台错误。
+    __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: () => undefined },
+  });
   return internals;
 }
 
@@ -408,4 +432,132 @@ test('对话框的扩展名列表与 tauri.conf.json 的 fileAssociations 一致
 
   assert.ok(declared.length > 0, 'tauri.conf.json 里应当有 fileAssociations');
   assert.deepEqual([...MARKDOWN_EXTENSIONS].sort(), [...declared].sort());
+});
+
+// ---------------------------------------------------------------------------
+// 文件监听（T9e）
+// ---------------------------------------------------------------------------
+
+test('readDocument 与 openDocument 走两条不同的命令', async () => {
+  const tauri = installTauri();
+  tauri.reply = () => null;
+
+  await readDocument('/tmp/a.md');
+  await openDocument('/tmp/a.md');
+
+  assert.deepEqual(
+    tauri.invocations.map((call) => call.command),
+    ['read_document', 'open_document'],
+    '两条命令的副作用不同（记不记最近文件、放不放行 asset 目录），不能合并成一条',
+  );
+  assert.deepEqual(tauri.invocations[0]?.args, { path: '/tmp/a.md' });
+
+  uninstallTauri();
+});
+
+test('watchSet 传的是 paths，空数组也是合法调用', async () => {
+  const tauri = installTauri();
+  tauri.reply = () => null;
+
+  await watchSet(['/tmp/a.md', '/tmp/b.md']);
+  await watchSet([]);
+
+  assert.deepEqual(
+    tauri.invocations.map((call) => call.command),
+    ['watch_set', 'watch_set'],
+  );
+  assert.deepEqual(tauri.invocations[0]?.args, { paths: ['/tmp/a.md', '/tmp/b.md'] });
+  assert.deepEqual(
+    tauri.invocations[1]?.args,
+    { paths: [] },
+    '空数组表示"现在没有打开的文件"—— 不是错误',
+  );
+
+  uninstallTauri();
+});
+
+test('事件名与 Rust 侧的常量逐字一致', () => {
+  // 两边都是裸字符串，写错一个字**不会有任何编译错误** ——
+  // 症状是"事件永远收不到"，也就是整个外部变更检测静默失效。
+  const source = readFileSync(new URL('../../src-tauri/src/watch.rs', import.meta.url), 'utf8');
+
+  assert.match(source, /pub const CHANGE_EVENT: &str = "document:changed";/);
+  assert.equal(CHANGE_EVENT, 'document:changed');
+});
+
+test('新命令都在 lib.rs 的 invoke_handler 里注册过', () => {
+  // 忘了注册的症状是运行时"命令不存在"，而编译与类型检查全绿。
+  const lib = readFileSync(new URL('../../src-tauri/src/lib.rs', import.meta.url), 'utf8');
+
+  for (const command of ['read_document', 'watch_set']) {
+    assert.match(lib, new RegExp(`ipc::\\w+::${command}\\b`), `${command} 没在 invoke_handler 里`);
+  }
+});
+
+test('裸浏览器里订阅监听不抛错 —— 预览环境没有文件系统，那不是错误', () => {
+  uninstallTauri();
+
+  const dispose = onDocumentChanged(() => {
+    throw new Error('裸浏览器里不该收到事件');
+  });
+
+  assert.equal(typeof dispose, 'function');
+  assert.doesNotThrow(() => dispose());
+});
+
+test('订阅的正是那个事件，payload.paths 被原样交出来', async () => {
+  const tauri = installTauri();
+  tauri.reply = () => 7;
+
+  const seen: (readonly string[])[] = [];
+  const dispose = onDocumentChanged((paths) => seen.push(paths));
+
+  // 订阅是异步建立的（`listen` 返回 Promise）。
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  const subscribe = tauri.invocations.find((call) => call.command === 'plugin:event|listen');
+  assert.ok(subscribe, '应当发起了一次事件订阅');
+
+  const args = subscribe.args as { event: string; handler: number };
+  assert.equal(args.event, 'document:changed');
+
+  tauri.callbacks.get(args.handler)?.({
+    event: 'document:changed',
+    id: 1,
+    payload: { paths: ['/tmp/a.md'] },
+  });
+
+  assert.deepEqual(seen, [['/tmp/a.md']]);
+
+  dispose();
+  uninstallTauri();
+});
+
+test('订阅还没建立就退订 —— 退订必须仍然生效', async () => {
+  // StrictMode 下必然发生：effect 跑一遍、立刻清理、再跑一遍。
+  // 不退的话会留下一个引用着旧 store 的监听器，而它是**看不见**的 ——
+  // 症状是"文件变了，横幅弹两次"。
+  const tauri = installTauri();
+  let settle: ((id: number) => void) | undefined;
+  tauri.reply = (command) =>
+    command === 'plugin:event|listen'
+      ? new Promise<number>((resolve) => {
+          settle = resolve;
+        })
+      : null;
+
+  const dispose = onDocumentChanged(() => undefined);
+  dispose();
+
+  const settleNow = settle;
+  assert.ok(settleNow !== undefined, '订阅应当已经发出去了，只是还没回来');
+  settleNow(3);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.ok(
+    tauri.invocations.some((call) => call.command === 'plugin:event|unlisten'),
+    '订阅建立之后必须立刻退订',
+  );
+
+  uninstallTauri();
 });

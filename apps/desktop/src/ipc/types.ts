@@ -58,6 +58,23 @@ export interface DocumentSnapshot {
   readonly modifiedMs: number;
 }
 
+/**
+ * 一次去抖之后报上来的变化（T9e）。
+ *
+ * Rust 侧 `watch::ChangeEvent` 的镜像。**只有路径，没有内容** ——
+ * 收到之后自己 `readDocument` 读一遍，那份快照里带着编码、行尾、字节数；
+ * 在这里再拼一份只会是第二份口径。
+ */
+export interface ChangeEvent {
+  /**
+   * 这一批里被碰过的路径，已去重。
+   *
+   * ⚠️ **顺序不保证**：它来自平台后端的通知批次，而那不是有序结构。
+   * 当成有序数据用（比如"取第一个"）会在不同平台上表现不一致。
+   */
+  readonly paths: readonly string[];
+}
+
 /** 保存请求。 */
 export interface SaveRequest {
   readonly text: string;

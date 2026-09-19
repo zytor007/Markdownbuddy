@@ -9,9 +9,11 @@
  */
 
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 
 import type {
+  ChangeEvent,
   DocumentSnapshot,
   IpcError,
   SaveReport,
@@ -116,6 +118,21 @@ export async function openDocument(path: string): Promise<DocumentSnapshot> {
   return invoke<DocumentSnapshot>('open_document', { path });
 }
 
+/**
+ * 重新读一遍磁盘，看看这个文件现在是什么（T9e）。
+ *
+ * ⚠️ 与 [`openDocument`] 的差别全在**副作用**上，而这一点是载荷性的：
+ * 这一条**不**记最近文件、**不**放行 asset 目录。
+ *
+ * 它服务的是"文件被外部改动了，我要看看现在是什么"，不是"用户打开了一个文件"。
+ * 混用会让 AI 每改一次文件、最近文件列表就被刷一次；而 asset 目录在第一次
+ * 打开时已经放行过了，再放一次没有意义。
+ */
+export async function readDocument(path: string): Promise<DocumentSnapshot> {
+  requireTauri('read_document');
+  return invoke<DocumentSnapshot>('read_document', { path });
+}
+
 /** 保存文档。 */
 export async function saveDocument(path: string, request: SaveRequest): Promise<SaveReport> {
   requireTauri('save_document');
@@ -132,6 +149,67 @@ export async function saveDocument(path: string, request: SaveRequest): Promise<
 export async function saveAsUtf8(path: string, target: string): Promise<SaveReport> {
   requireTauri('save_as_utf8');
   return invoke<SaveReport>('save_as_utf8', { path, target });
+}
+
+// ── 文件监听 ────────────────────────────────────────────────────────────
+
+/**
+ * 变化事件名。**必须与 Rust 侧的 `watch::CHANGE_EVENT` 逐字一致。**
+ *
+ * 两边都是裸字符串，写错一个字不会有任何编译错误 —— 症状是"事件永远收不到"，
+ * 也就是"外部变更检测整个功能静默失效"。所以 `index.test.ts` 读 Rust 源码
+ * 把这两个常量对起来。
+ */
+export const CHANGE_EVENT = 'document:changed';
+
+/**
+ * 让 Rust 侧的监听集合与"当前打开着的文件"完全一致。
+ *
+ * **全量**语义（与 [`sessionSetTabs`] 同一条规矩）：传什么就是什么。
+ * 差集与去抖都在 Rust 侧算（`src-tauri/src/watch.rs`，那里有测试），
+ * 前端不必自己维护一份"已经监听过的路径" —— 那种镜像状态迟早与真相对不上。
+ *
+ * 传空数组表示"现在没有打开的文件"，是合法调用。
+ */
+export async function watchSet(paths: readonly string[]): Promise<void> {
+  requireTauri('watch_set');
+  return invoke<void>('watch_set', { paths });
+}
+
+/**
+ * 订阅"别人改了我们打开着的文件"。
+ *
+ * 返回退订函数。Rust 侧只报**路径**，收到之后自己 `readDocument` 读一遍。
+ *
+ * ⚠️ 在裸浏览器里（`pnpm dev` 的预览）直接返回一个空操作：事件系统不存在，
+ * 而"监听不上"在这里**不是错误** —— 预览环境本来就没有文件系统。
+ * 抛错的话，那个错误会挂在界面上，让一个正常的预览看起来像坏了。
+ */
+export function onDocumentChanged(handler: (paths: readonly string[]) => void): () => void {
+  if (!isTauri()) {
+    return () => undefined;
+  }
+
+  let dispose: (() => void) | undefined;
+  let cancelled = false;
+
+  void listen<ChangeEvent>(CHANGE_EVENT, (event) => {
+    handler(event.payload.paths);
+  }).then((unlisten) => {
+    // 与 `App.tsx` 那条 `document:open-request` 同一个坑：订阅是**异步**建立的，
+    // 而调用方完全可能在它建立之前就退订了（StrictMode 下必然发生）。
+    // 不退的话会留下一个引用着旧 store 的监听器。
+    if (cancelled) {
+      unlisten();
+    } else {
+      dispose = unlisten;
+    }
+  });
+
+  return () => {
+    cancelled = true;
+    dispose?.();
+  };
 }
 
 // ── 会话 ────────────────────────────────────────────────────────────────

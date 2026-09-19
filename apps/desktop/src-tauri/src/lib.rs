@@ -26,6 +26,7 @@
 mod error;
 mod ipc;
 mod session;
+mod watch;
 
 pub use error::IpcError;
 
@@ -36,12 +37,24 @@ pub use error::IpcError;
 /// 配置无效、窗口创建失败等启动期问题时返回错误。调用方（`main.rs`）应当
 /// 打印它并以非零码退出 —— 一个起不来的应用不该让用户面对一个空窗口。
 pub fn run() -> Result<(), tauri::Error> {
+    use tauri::Manager as _;
+
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            // 文件监听器挂在应用上，而不是每次命令现建一个：它背后是平台句柄
+            // 与一条后台线程，生命周期本来就该与窗口同长（见 `watch.rs` 的头注）。
+            //
+            // 放在 `setup` 里而不是 builder 链上的 `.manage()`：构造它需要一个
+            // `AppHandle`（广播用），而那个只有在 `setup` 里才拿得到。
+            app.manage(watch::WatchState::new(watch::broadcaster(app.handle())));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             ipc::document::initial_document,
             ipc::document::open_document,
+            ipc::document::read_document,
             ipc::document::save_document,
             ipc::document::save_as_utf8,
             ipc::session::session_load,
@@ -49,6 +62,7 @@ pub fn run() -> Result<(), tauri::Error> {
             ipc::session::session_forget,
             ipc::session::session_set_tabs,
             ipc::session::session_save_view,
+            ipc::watch::watch_set,
         ])
         .build(tauri::generate_context!())?;
 

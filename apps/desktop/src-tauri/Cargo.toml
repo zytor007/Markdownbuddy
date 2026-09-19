@@ -32,6 +32,11 @@ tauri-plugin-dialog.workspace = true
 # 外链交给系统浏览器。见 workspace Cargo.toml 里的说明。
 tauri-plugin-opener.workspace = true
 
+# 文件监听（T9e）。别人改了用户打开着的文件时让用户知道 ——
+# 典型场景是 AI 代理在后台写同一个文件。见 workspace Cargo.toml 里的说明。
+notify.workspace = true
+notify-debouncer-mini.workspace = true
+
 [dev-dependencies]
 # 复用 md-fs 的临时目录实现，而不是在应用里再抄一份。
 # 只在跑测试时打开这个 feature，产品构建里不会有它。

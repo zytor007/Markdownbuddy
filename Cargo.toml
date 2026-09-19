@@ -70,6 +70,18 @@ tauri-plugin-dialog = "2"
 # **直接导航走** —— 应用整个消失，只剩一个网页，这是阅读器里最容易踩的坑之一。
 tauri-plugin-opener = "2"
 
+# 文件监听（T9e）：别人改了用户正打开着的文件时让用户知道。典型场景是
+# AI 代理在后台写同一个文件（docs/01 把它列为 P0）。
+#
+# 许可是 **CC0-1.0**（公有领域奉献，无署名/无 NOTICE 义务），已在 deny.toml 的
+# allow 名单里。rust-version 1.77，低于我们的 1.88 地板。
+notify = "8"
+
+# 去抖。**刻意引库而不是在外壳里手写**：一次保存会触发一串事件
+# （写内容 → 改 mtime → 原子替换的 rename），手写去抖就是"第二个没人测过的实现"
+# —— 与本仓"外壳不做判断"的立场一致。同一作者维护，MIT OR Apache-2.0。
+notify-debouncer-mini = "0.7"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 unused_must_use = "deny"

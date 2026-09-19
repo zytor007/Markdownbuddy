@@ -1,0 +1,27 @@
+//! 监听命令。
+//!
+//! 薄薄一层：把参数翻译成路径，交给 [`crate::watch`]。真正的判断（差集、
+//! 去抖、事件形状）都在那边，因为那边能写单测。
+
+use std::path::PathBuf;
+
+use tauri::State;
+
+use crate::error::IpcError;
+use crate::watch::WatchState;
+
+/// 让监听集合与"当前打开着的文件"完全一致。
+///
+/// **全量**语义：传什么就是什么（与 `session_set_tabs` 同一条规矩）。
+/// 前端在标签集合变化时整份传一次即可，不必自己算增删 ——
+/// 差集在 `WatchState::set_paths` 里算，那里有测试。
+///
+/// 传空数组表示"现在没有打开的文件"，是合法调用。
+///
+/// ⚠️ 这一条**不返回**任何东西：前端不需要知道监听成没成 ——
+/// 一个文件监听不上（刚被删掉）的真正后果会在下一次读盘时显形。
+#[tauri::command]
+pub fn watch_set(state: State<'_, WatchState>, paths: Vec<String>) -> Result<(), IpcError> {
+    let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
+    state.set_paths(&paths)
+}
