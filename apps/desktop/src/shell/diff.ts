@@ -30,6 +30,13 @@
  *
  * `coarse` 必须如实报出去，而不是悄悄给一个看起来正常的 diff ——
  * "这个文件被整篇重写了"与"改了其中五行"对用户的含义完全不同。
+ *
+ * ## 两半：改了什么 / 画哪几行
+ *
+ * 文件里有两个公开层。上面这一半（[`diffLines`]）回答"**改了什么**"，判据是
+ * 准不准；下面那一半（[`collapseUnchanged`] 起）回答"**屏幕上画哪几行**"，
+ * 判据是省不省。分开住是因为它们的失败方式不同：前者错了是"显示的改动不是
+ * 真的"，后者错了是"改动淹没在一万九千行无关正文里 / 界面卡死"。
  */
 
 /** 一行的种类。 */
@@ -181,6 +188,199 @@ export function diffLines(before: string, after: string): LineDiff {
 
   return { hunks, stat: { added, removed }, identical: before === after, coarse };
 }
+
+// ── 差异视图的行 ──────────────────────────────────────────────────────────
+//
+// 上面那半回答"改了什么"，这半回答"**屏幕上画哪几行**"。两件事分开是因为
+// 它们的判据不同：前者要对（可核对），后者要**省**（一次渲染几十万个节点
+// 不是慢，是把界面卡死）。
+//
+// ⚠️ 这一层刻意**不是组件里的一段 `slice`**：`equal` 段有多长取决于文件多大，
+// 而"改动前后各留几行"是一个**判据**（留 0 行就看不见改动在哪一段里；
+// 留全部就是没裁）。写在 JSX 里的话，它唯一的验证方式是打开一个真实的大文件
+// 用眼睛看 —— 而本仓没有 `.test.tsx`。
+
+/**
+ * 每处改动上下各留几行上下文。
+ *
+ * 3 行是 `git diff` 的默认值，也是"看得见改动落在哪个段落里"的下限：
+ * 1 行只够看见紧邻的那句，而 Markdown 里"改了一行"往往要看它前面是不是
+ * 还在同一个列表 / 引用块里。
+ */
+export const CONTEXT_LINES = 3;
+
+/** 被略过的那一段的标记。 */
+export const SKIP_KIND = 'skip';
+
+/**
+ * 差异视图里的一行。
+ *
+ * ⚠️ `kind` 的三个取值与 [`DiffLineKind`] 逐字相同（不是另起一套），
+ * 因为 `app.css` 要按 `data-kind` 选样式 —— 两套名字意味着两处可能对不上，
+ * 而对不上的症状是"加号/减号那一列不出现"，不报错。
+ */
+export type DiffRow =
+  | { readonly kind: DiffLineKind; readonly text: string }
+  /** 一段没显示出来的 `equal` 行。`hidden` 是**略过了几行**，不是行号。 */
+  | { readonly kind: typeof SKIP_KIND; readonly hidden: number };
+
+/**
+ * `data-kind` 的全部合法取值 —— 界面与 CSS 都从这里派生。
+ *
+ * 单独列出来是为了让门禁能问"CSS 里写的那个值合法吗"，而不是把四个字面量
+ * 抄进用例（抄进去的清单怎么改都是绿的）。
+ */
+export const DIFF_ROW_KINDS: readonly (DiffLineKind | typeof SKIP_KIND)[] = [
+  'equal',
+  'add',
+  'del',
+  SKIP_KIND,
+];
+
+/**
+ * 差异视图里最多画多少行。
+ *
+ * ⚠️ 它**不是**一个性能估算，而是一条必须存在的上限：`MAX_CELLS` 只挡住了
+ * "两边都很长"，挡不住"一边极长、另一边很短" —— 纯删除 10 万行是 10万 × 1，
+ * 乘积很小 ⇒ **不降级** ⇒ 差异里有 10 万条改动行。而一次挂上十万个节点不是慢，
+ * 是把窗口卡死。
+ *
+ * 超出之后剩下的行数**如实**折进最后那一条 `skip` 里（与裁上下文用的是同一种
+ * 行），屏幕上仍然看得出"这里还有东西没显示"。
+ */
+export const MAX_VIEW_ROWS = 2000;
+
+/**
+ * 把差异折成"屏幕上真正要画的行"：改动全留，`equal` 只留紧邻改动的那几行，
+ * 总数不超过 `maxRows`。
+ *
+ * ## 为什么必须裁
+ *
+ * `diffLines` 给出的 `equal` 段是**完整的**公共前缀与后缀 —— 那正是它的职责
+ * （如实报告），但一份两万行的文档改了一行，前缀就是一万九千行。整段渲染出来
+ * 有两个后果：一屏里 99.9% 是与本次改动无关的正文（**用户找不到改动在哪**），
+ * 以及一次挂上一万九千个节点（**界面卡死**）。
+ *
+ * ## 三段各自的留法
+ *
+ * | 这一段在哪 | 留哪边 | 为什么 |
+ * |---|---|---|
+ * | 开头（后面跟着改动） | **末尾** `context` 行 | 改动上方的上下文；文档开头的正文与本次改动无关 |
+ * | 结尾（前面是改动） | **开头** `context` 行 | 同上，方向相反 |
+ * | 夹在两处改动之间 | **两头各** `context` 行 | 中间那些行离哪一处改动都远 |
+ *
+ * 一份**没有任何改动**的 diff（`identical`）只有一个 `equal` 段，它同时是开头
+ * 与结尾 —— 走的是"两头各留"那一档。那一档不是死代码，它也是"夹在中间"
+ * 的留法；两种情形共用一段实现。
+ *
+ * 略过的行数**如实**写成一条 `skip` 行（而不是悄悄接上）：
+ * 屏幕上必须看得出"这里跳过去了一段"，否则用户会以为两份内容真的只差那几行。
+ */
+export function collapseUnchanged(
+  diff: LineDiff,
+  context = CONTEXT_LINES,
+  maxRows = MAX_VIEW_ROWS,
+): readonly DiffRow[] {
+  const rows: DiffRow[] = [];
+  const last = diff.hunks.length - 1;
+
+  for (let index = 0; index <= last; index += 1) {
+    const hunk = diff.hunks[index];
+    if (hunk === undefined) {
+      continue;
+    }
+
+    if (hunk.kind === 'change') {
+      rows.push(...hunk.lines);
+      continue;
+    }
+
+    const lines = hunk.lines;
+    // 负数取 0：`context` 传 0 时"一行上下文都不留"是合法意图，不是边界事故。
+    const keep = Math.max(0, context);
+
+    const atStart = index === 0;
+    const atEnd = index === last;
+    // 整份都没有改动时，那个唯一的 `equal` 段**同时**是开头与结尾。
+    // 它走"两头都留"（与夹在中间的那一段同一个留法）—— 而不是"开头留尾 +
+    // 结尾留头"（那两条同时生效会把同一段算两遍）。
+    const only = atStart && atEnd;
+
+    // ⚠️ 三种留法**互斥**，所以略过的那一条 `skip` 只可能出现在三个位置之一。
+    // 写成三个独立的 `if` 而不是 if/else：它们是"这一段在哪"的三种取值，
+    // 而各自的位置就是各自那一行；合成一条反而要再拆一次。
+    const front = atStart && !only;
+    const back = atEnd && !only;
+    const middle = !front && !back;
+
+    // ⚠️ 第二行的界卡在**已经留了多少**上，而不是卡在 `keep` 上。
+    // 卡 `keep` 的写法（`min(keep, lines.length - keep)`）只在"两头都留"时对，
+    // 而它在只留一头的两档里会把该留满的那一头**少留** —— 症状是屏幕上少了一行
+    // 上下文、多报一行"略过"，而两边的数字**各自都算得出来**，不报错。
+    const takeHead = front ? 0 : Math.min(keep, lines.length);
+    const takeTail = back ? 0 : Math.min(keep, Math.max(0, lines.length - takeHead));
+
+    const hidden = lines.length - takeHead - takeTail;
+
+    if (front && hidden > 0) {
+      rows.push({ kind: SKIP_KIND, hidden });
+    }
+    rows.push(...lines.slice(0, takeHead));
+    if (middle && hidden > 0) {
+      rows.push({ kind: SKIP_KIND, hidden });
+    }
+    rows.push(...lines.slice(lines.length - takeTail));
+    if (back && hidden > 0) {
+      rows.push({ kind: SKIP_KIND, hidden });
+    }
+  }
+
+  // ── 总数上限 ────────────────────────────────────────────────────────
+  //
+  // ⚠️ 折进去的**行数**要连着被丢掉的那些 `skip` 行里的数一起算 —— 只数
+  // 内容行的话，屏幕上的"略过 N 行"会比真实少掉一整段（那一段正好是被裁掉的
+  // 那一批里已经折过的）。
+  const cap = Math.max(0, maxRows);
+  if (rows.length <= cap) {
+    return rows;
+  }
+
+  const kept = rows.slice(0, cap);
+  const dropped = rows
+    .slice(cap)
+    .reduce((sum, row) => (row.kind === SKIP_KIND ? sum + row.hidden : sum + 1), 0);
+  kept.push({ kind: SKIP_KIND, hidden: dropped });
+  return kept;
+}
+
+/**
+ * 略过那一段的文案。
+ *
+ * 与 `shell/find.ts` 的 `findCountLabel` 同一条纪律：计数文案是**纯数据**。
+ * 拼在组件里的话，它唯一的判据是"打开一个真实的大文件看一眼"。
+ */
+export function skipLabel(hidden: number): string {
+  return `⋯ 略过 ${String(hidden)} 行`;
+}
+
+/**
+ * 降级时的说明。
+ *
+ * ⚠️ 它必须出现。`coarse` 为真时屏幕上那份"整块替换"**不是**真实的改动形状，
+ * 不说一句的话，用户会以为 AI 把整篇重写了一遍 —— 而那两件事的含义完全不同
+ * （一个是要不要重读，一个是这份文档还认不认得）。
+ */
+export const COARSE_NOTE = '改动太大，这里只显示整体替换（不是逐行对照）。';
+
+/**
+ * 差异视图里解释加减号方向的那一句。
+ *
+ * ⚠️ 它是**载荷**，不是装饰。一份 diff 最容易被读反的就是方向：屏幕上那些 `−`
+ * 到底是"我会失去的"还是"磁盘上原来的"？两个方向都能自圆其说，而读反的后果是
+ * 用户按错了按钮。方向由 `diffLines(before, after)` 的调用方定，全应用只用
+ * 一个方向（见那个函数的注），所以这一句也只有一个版本。
+ */
+export const DIRECTION_NOTE = '− 是你手上这份，+ 是磁盘上那份。';
 
 /**
  * 把操作序列折成若干段。

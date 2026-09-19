@@ -1,12 +1,13 @@
 /**
  * 提示条。
  *
- * 三条并列，严重程度递减，各自独立：
+ * 四条并列，各自独立：
  *
  * | 提示 | 触发 | 语气 |
  * |---|---|---|
  * | 保存被拦下 | 文件是 GBK/Big5 等传统编码，或无法无损还原 | 警示 —— 用户需要知道并做决定 |
  * | 出错 | IPC 失败、文件读不到 | 错误 —— 可关闭 |
+ * | 磁盘上的改动 | 别人（多半是 AI）改了用户正打开着的文件 | 中性 —— 需要用户做决定 |
  * | 完成 | 另存为 UTF-8 成功之类 | 中性 —— 可关闭 |
  *
  * 这里有个刻意的取舍：**"保存被拦下"绝不是错误**。它是文件层正常工作、
@@ -24,26 +25,43 @@
  * ⚠️ 人话那一段**按 `code` 查表**（`app/save.ts`），绝不解析 `message`。
  * 表里没有那个码时这一段不渲染 —— 界面上只剩码与诊断。难看，但那正是
  * "这里缺一条文案"的可见信号；塞一句兜底文案会把这件事盖住。
+ *
+ * ## 磁盘上的改动（T9e）
+ *
+ * ⚠️ 这一条的按钮**不是**这里判的。给不给「接受」由 `shell/external.ts` 的
+ * `promptFor` 说了算 —— 有未保存改动时它交回 `acceptLabel: null`，于是这一行
+ * 渲染出来就少一个按钮。**别在这里写条件**：本批最要紧的一条决策就是它，
+ * 而它的失败方式是"用户点了一下，自己刚写的一段没了"，且不报错。
+ *
+ * 那一条的按钮最多三个：查看差异 / 接受磁盘上的版本 / 拒绝。
+ * 「丢弃本地改动，接受磁盘版本」那个更重的动作**只在差异视图里**出现
+ *（`DiffView.tsx`），因为那时候用户已经看见了会丢什么。
  */
 
-import { useAppStore } from '../app/store.ts';
+import { externalPromptOf, useAppStore } from '../app/store.ts';
 import { saveFailureMessage } from '../app/save.ts';
-import { IconCheck, IconClose, IconWarning } from './icons.tsx';
+import { IconCheck, IconClose, IconInfo, IconWarning } from './icons.tsx';
 
 export function Banners() {
   const document = useAppStore((state) => state.document);
   const error = useAppStore((state) => state.error);
   const notice = useAppStore((state) => state.notice);
+  const external = useAppStore((state) => state.external);
   const dismissError = useAppStore((state) => state.dismissError);
   const dismissNotice = useAppStore((state) => state.dismissNotice);
   const convertToUtf8 = useAppStore((state) => state.convertToUtf8);
+  const toggleDiff = useAppStore((state) => state.toggleDiff);
+  const acceptExternal = useAppStore((state) => state.acceptExternal);
+  const dismissExternal = useAppStore((state) => state.dismissExternal);
 
   const blocked = document?.saveBlocked ?? null;
   // 按码查人话。`error` 为空时不必查 —— 也不该查（查了就等于给"没有错误"
   // 编一句话出来）。
   const explained = error === null ? null : saveFailureMessage(error);
+  // 判定 → 界面动作走纯数据那一份（见头注）。
+  const change = externalPromptOf(external);
 
-  if (!blocked && !error && !notice) {
+  if (!blocked && !error && !notice && change === null) {
     return null;
   }
 
@@ -63,6 +81,40 @@ export function Banners() {
           </div>
           <button type="button" className="app-button" onClick={() => void convertToUtf8()}>
             另存为 UTF-8
+          </button>
+        </div>
+      ) : null}
+
+      {/* 磁盘上的改动（T9e）。⚠️ `external` 与 `document` 都对上了才画 ——
+          `external.path` 就是用来核对这一点的（换文档那几条路都会清它，
+          这里是第二道）。 */}
+      {change !== null && external !== null && document?.path === external.path ? (
+        <div className="app-banner" data-tone="notice" role="status">
+          <IconInfo />
+          <div className="app-banner-body">
+            <strong className="app-banner-title">
+              「{document.fileName}」在磁盘上被改过了
+            </strong>
+            <p className="app-banner-text">{change.note}</p>
+          </div>
+          <button type="button" className="app-button" onClick={toggleDiff}>
+            查看差异
+          </button>
+          {/* ⚠️ `acceptLabel` 为 `null` 时**什么都不渲染**（而不是渲染一个
+              禁用的按钮）：禁用按钮会让人去猜"为什么点不动"，而这一档的理由
+              已经写在上面那段正文里了。 */}
+          {change.acceptLabel === null ? null : (
+            <button type="button" className="app-button" onClick={acceptExternal}>
+              {change.acceptLabel}
+            </button>
+          )}
+          <button
+            type="button"
+            className="app-button app-button--icon"
+            onClick={dismissExternal}
+            aria-label="拒绝这次变更"
+          >
+            <IconClose />
           </button>
         </div>
       ) : null}

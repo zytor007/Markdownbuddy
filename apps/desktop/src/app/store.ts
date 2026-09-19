@@ -26,6 +26,22 @@
  * `dirty` 不是这里维护的字段，是从 `savedText` 派生出来的（`app/save.ts` 的
  * `isDirty`）。理由在那个文件头注里：派生写法让"保存期间用户又打了一个字"
  * 不可能被误标成已保存。
+ *
+ * ## 外部变更（T9e）
+ *
+ * 别人（多半是 AI 代理）改了用户正打开着的文件时，用户必须知道。这一层负责
+ * 三件事，各自的判据都在别处、这里只做接线与状态：
+ *
+ * | 事 | 判据在哪 | 写错的症状 |
+ * |---|---|---|
+ * | 这次"磁盘变了"算不算外部变更 | `shell/external.ts` 的 `classifyChange` | 自己保存一次就弹一条横幅 |
+ * | 那个状态下横幅该给哪些动作 | 同文件的 `promptFor` | **有未保存改动时给出接受，一点就丢** |
+ * | 屏幕上画哪几行 | `shell/diff.ts` 的 `collapseUnchanged` | 改动淹没在无关正文里 |
+ *
+ * ⚠️ 三条**知道磁盘变了**的通路都汇到 [`AppState.refreshExternal`]：文件监听
+ * （常规）、切回一个后台标签（它在后台时判定不了，见 `staleTabs`）、以及保存
+ * 被闸门拦下（`CHANGED_ON_DISK_CODE`）。分散成三份实现的话，第三份迟早会漏掉
+ * 某一档判定 —— 而它的症状是"那条横幅该出现的时候不出现"。
  */
 
 import { blockText, renderDocument, splitBlocks, type Heading, type RenderNode } from '@markdownbuddy/md-render';
@@ -55,6 +71,7 @@ import {
   openDocument,
   pickDocument,
   pickSaveTarget,
+  readDocument,
   saveAsUtf8,
   saveDocument as saveDocumentIpc,
   sessionForget,
@@ -63,9 +80,16 @@ import {
   sessionSaveView,
   sessionSetTabs,
   toError,
+  watchSet,
 } from '../ipc/index.ts';
 import type { DocumentSnapshot, SessionData, ViewUpdate } from '../ipc/types.ts';
-import { applySaveReport, isDirty } from './save.ts';
+import {
+  classifyChange,
+  promptFor,
+  type ChangePrompt,
+  type ChangeVerdict,
+} from '../shell/external.ts';
+import { applySaveReport, CHANGED_ON_DISK_CODE, isDirty } from './save.ts';
 import { type CellSelection } from './table-selection.ts';
 import {
   applyPreferences,
@@ -339,6 +363,14 @@ interface AppState {
    */
   tabs: readonly TabRef[];
 
+  /**
+   * 待用户处理的一次外部变更（T9e）。`null` = 没有。
+   *
+   * ⚠️ 它**只属于活动标签**，与 `document` / `savedText` 同一条口径 ——
+   * `path` 就是用来核对这一点的。后台标签的变更不走这里（见 `staleTabs`）。
+   */
+  external: ExternalChange | null;
+
   bootstrap: () => Promise<void>;
   openPath: (path: string) => Promise<void>;
   /** 在当前标签里打开另一个文件（`Mod+O`）—— 老行为，替换掉当前这一份。 */
@@ -468,6 +500,44 @@ interface AppState {
   /** 正文组件跳完了（或发现这个块号已经不存在了）。 */
   consumeFindTarget: () => void;
 
+  /**
+   * 磁盘上这个路径被改过了（T9e）—— 读一遍、判定、然后决定弹不弹。
+   *
+   * **三条通路共用这一个入口**（见文件头注那张表）：文件监听事件、切到一个
+   * 后台标签、以及保存被并发闸门拦下。合成一个是因为判定只有一套。
+   *
+   * 不是我们开着的文件、或读盘失败时，它自己会退出并说明原因 —— 调用方
+   * 不需要先判一次（那种写法等于把同一条规则写两遍）。
+   */
+  refreshExternal: (path: string) => Promise<void>;
+  /**
+   * 接受磁盘上的版本 —— 用它**原地替换**当前正文。
+   *
+   * ⚠️ 这一个动作服务**两个按钮**：`clean` 档横幅上的「接受磁盘上的版本」，
+   * 以及差异视图里的「丢弃本地改动，接受磁盘版本」。合成一个是刻意的 ——
+   * 它们做的是**同一件事**，拆成两个就多出一份必须保持一致的实现。
+   * "哪一档才给按钮"那条决策住在 `shell/external.ts` 的 `promptFor` 里，
+   * 由**调用方**守着（横幅读 `acceptLabel`，差异视图读 `forceAccept`）。
+   *
+   * 正文换掉之后渲染树要重算（去抖那一只，与编辑态打字同一条路）。
+   */
+  acceptExternal: () => void;
+  /**
+   * 拒绝这次变更：横幅消失，**磁盘上一个字节都不动**。
+   *
+   * ⚠️ 它也不动并发令牌 —— 与「接受」正好相反。理由：令牌说的是"磁盘上那份
+   * 长什么样"，而用户此刻的意思是"我不认它"。于是下一次保存会被闸门拦下，
+   * 并**如实**告诉他磁盘被改过（那是保存闸门本来就有的行为，不是本批引入的）。
+   *
+   * ⚠️ 由此带来一处**已知缺口**（记在 `docs/04` §2.3）：拒绝之后，磁盘那一版
+   * 在"下一次外部写入"或"下一次保存被拦"之前**没有入口**再看一眼。
+   * 补它要么加一个常驻指示器、要么让保存失败把横幅带回来 —— 本批选了后者
+   *（`saveDocument` 里那一段），前者留给下一批定。
+   */
+  dismissExternal: () => void;
+  /** 展开 / 收起差异视图。没有待处理变更时什么都不做。 */
+  toggleDiff: () => void;
+
   dismissError: () => void;
   dismissNotice: () => void;
 }
@@ -555,6 +625,83 @@ function persistTabs(tabs: readonly TabRef[], active: string | null): void {
 }
 
 /**
+ * 让 Rust 侧的监听集合与标签列表完全一致。
+ *
+ * **全量**语义（与 `persistTabs` 同一条规矩）：传什么就是什么，差集在 Rust 侧
+ * 算（`src-tauri/src/watch.rs`，那里有用例）。前端**不维护**"已经监听过的路径"
+ * 那份镜像 —— 那种镜像状态迟早与真相对不上，而它对不上时的症状是"某个文件
+ * 的外部变更永远收不到"。
+ *
+ * ⚠️ 调用点只有"标签列表真的变了"那三处（`loadDocument` / `closeTab` /
+ * `bootstrap`）。**不要在每次 store 变化时调** —— 那会在滚动、打字这些每秒
+ * 几十次的路径上反复发 IPC。
+ *
+ * 失败**不提示**，与 `persistTabs` / `scheduleViewSave` 同一条理由：一份装不上
+ * 的监听不值得在用户读书的时候弹一条横幅。代价是那个文件的外部变更不再被察觉，
+ * 而这条通路**几乎到不了** —— Rust 侧的 `set_paths` 对单个路径的失败只记日志、
+ * 不整体失败（见那里的注）。
+ */
+function syncWatch(tabs: readonly TabRef[]): void {
+  void watchSet(tabs.map((tab) => tab.path)).catch(() => undefined);
+}
+
+// ── 外部变更（T9e）──────────────────────────────────────────────────────
+
+/**
+ * 一次待用户处理的磁盘变更。
+ *
+ * ⚠️ 装的是**整份快照**，不只是正文。理由是"接受"那一步要拿它当下一份
+ * `document`：快照里的 `byteLen` / `modifiedMs` 是刚读回来的磁盘事实，也就是
+ * 下一次保存要比的并发令牌。只存正文的话，用户接受完磁盘版本、接着一保存就撞上
+ * "文件被别的程序改过了" —— 而那个提示此时毫无道理。
+ */
+export interface ExternalChange {
+  readonly path: string;
+  readonly snapshot: DocumentSnapshot;
+  readonly verdict: ChangeVerdict;
+  /**
+   * 差异视图开着没有。
+   *
+   * ⚠️ 它**不**是"要不要弹横幅"（那是 `promptFor(verdict).show`）。两件事分开
+   * 是因为它们的寿命不同：横幅活到用户处理掉这次变更为止，而差异视图是用户
+   * 按一下「查看差异」才展开的一层，随时可以收起。
+   */
+  readonly diffOpen: boolean;
+}
+
+/**
+ * 这次变更在界面上表现成什么。`null` = 没有待处理的变更。
+ *
+ * ⚠️ **派生**，不是存进状态的第二个字段：`promptFor` 是 `verdict` 的纯函数，
+ * 存两份的话它们迟早会分叉，而分叉的症状是"横幅上的按钮与它说的话对不上"。
+ * 组件一律走这里，**不许自己判"要不要给接受按钮"**（见 `shell/external.ts`）。
+ */
+export function externalPromptOf(external: ExternalChange | null): ChangePrompt | null {
+  return external === null ? null : promptFor(external.verdict);
+}
+
+/**
+ * 后台标签的磁盘变更 —— 只记路径，不进 store。
+ *
+ * ## 为什么后台标签要单独记一笔
+ *
+ * 判定要用的三个文本里有两个（`localText` / `savedText`）只有**活动**文档才有：
+ * 其余标签的正文住在 `tabStash` 里（模块级的 `Map`，见那里的注）。所以一条
+ * "后台标签的文件被改了"的通知在收到的那一刻**判定不了**。
+ *
+ * 而它必须被记下来。不记的话：AI 改了某个后台标签的文件，用户切过去看到的是
+ * 离开时那份内容，而屏幕上**没有任何东西**提示它已经在磁盘上被改过 ——
+ * 他会以为这就是文件现在的样子。
+ *
+ * ## 为什么键是路径、以及什么时候被清
+ *
+ * 路径就是标签的身份（同 `tabStash`）。清除有四处：切到它（走一次判定）、
+ * 它被关掉、它被重新读盘（`loadDocument` 读的就是磁盘，不陈旧了），
+ * 以及一次运行的开始（`bootstrap`）。
+ */
+const staleTabs = new Set<string>();
+
+/**
  * 把一个文件读进来，并让它成为活动标签。
  *
  * `mode` 决定新标签怎么进列表：
@@ -637,9 +784,17 @@ async function loadDocument(
       // **属于上一份文档**的文字区间。
       pendingFindTarget: null,
       findSpot: null,
+      // ⚠️ 上一份文档的"磁盘变了"横幅说的是**另一个文件**。留着的症状是
+      // "刚打开的文件上挂着一条说别的文件的横幅"，而用户点接受就会拿那份
+      // 磁盘内容替换掉这一份 —— 静默丢数据。`acceptExternal` 里还有一道
+      // 按路径核对的守卫，但那是兜底，这里清掉才是正解。
+      external: null,
     });
 
+    // 这个路径刚刚**从磁盘读出来**，所以"它在后台被改过"那条标记过时了。
+    staleTabs.delete(path);
     persistTabs(tabs, snapshot.path);
+    syncWatch(tabs);
   } catch (reason) {
     set({ status: 'error', error: toError(reason) });
   }
@@ -843,6 +998,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
   // 启动时一个标签都没有。`bootstrap` 读完会话之后才铺上（见那里）。
   tabs: [],
 
+  // 还没有任何外部变更。它只在活动文档上成立，所以"打开一份新文档"必然清掉它。
+  external: null,
+
   async bootstrap() {
     set({ status: 'loading' });
 
@@ -854,6 +1012,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 产品上这不可能发生（`bootstrap` 只在启动时调一次），但把"运行的开始"
     // 明确写出来，比依赖"它只被调一次"这个隐含前提稳。
     tabStash.clear();
+    // 后台标签的"磁盘变过"标记同理：上一次运行的文件与这一次无关。
+    staleTabs.clear();
 
     try {
       const session = await sessionLoad();
@@ -892,6 +1052,12 @@ export const useAppStore = create<AppState>()((set, get) => ({
       const savedTabs = session.view.tabs;
       if (savedTabs.length > 0) {
         set({ tabs: savedTabs.map(tabFromPath) });
+        // ⚠️ 恢复出来的标签**也要被看着**，而且要在这里同步一次。
+        //
+        // 不能只依赖后面那次 `openPath`：标签列表在它之前就已经是最终形状了，
+        // 而"恢复了 3 个标签、目标那个文件不见了"那条路上 `openPath` 会失败，
+        // 于是**一个监听都没装上** —— 屏幕上有 3 个标签，外部变更一个都收不到。
+        syncWatch(get().tabs);
       }
 
       // 命令行带的文件（Windows / Linux 双击 .md 走这里）。
@@ -1043,6 +1209,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
     // 缓存里没有 → 这个标签还没被读过（启动恢复只铺了路径）。
     // 走正常的读盘路径：`openTab` 会因为"已经在列表里"而短路，不会多出一项。
+    //
+    // ⚠️ 这条路上**不**补一次判定：`loadDocument` 读的就是磁盘，正文不陈旧，
+    // 那个标记由它自己清掉（见那里）。
     if (stashed === undefined) {
       set({ tabs });
       await loadDocument(get, set, path, 'append');
@@ -1070,9 +1239,25 @@ export const useAppStore = create<AppState>()((set, get) => ({
       revealMiss: null,
       pendingFindTarget: null,
       findSpot: null,
+      // 同理：上一条横幅说的是上一份文档。
+      external: null,
     });
 
     persistTabs(tabs, path);
+
+    // ⚠️ **补上那条在后台时判定不了的变更**（T9e）。
+    //
+    // 它出现在后台的那段时间里，判定要用的 `localText` / `savedText` 取不到
+    // （那份正文在 `tabStash` 里），所以当时只记了路径。现在这一份已经是活动
+    // 文档了，`refreshExternal` 拿得到三个文本 —— 走的是与监听事件**同一条**路。
+    //
+    // 放在 `set` **之后**：判定要读的就是刚恢复出来的这份状态。
+    // 清标记放在这里而不是 `refreshExternal` 里，是因为"这一次判定"已经把
+    // 那个事实消费掉了；判定本身可能因为读盘失败而什么都没弹，但那不是
+    // "还没判定"。
+    if (staleTabs.delete(path)) {
+      await get().refreshExternal(path);
+    }
   },
 
   async activateTabNumber(n) {
@@ -1111,6 +1296,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 不丢的话，用户重新打开同一个文件会看到**上次那份未保存的内容** ——
     // 而他以为打开的是磁盘上那一份。
     tabStash.delete(path);
+    // "它在后台被改过"那条标记同理：这个标签已经不在了。
+    staleTabs.delete(path);
 
     if (result.activePath === null) {
       // 一个都不剩：退回空状态（正文面板据此显示 `EmptyState`）。
@@ -1128,21 +1315,34 @@ export const useAppStore = create<AppState>()((set, get) => ({
         revealMiss: null,
         pendingFindTarget: null,
         findSpot: null,
+        // 关掉的正是活动标签，横幅说的是它。
+        external: null,
       });
       persistTabs([], null);
+      syncWatch([]);
       return;
     }
 
     if (result.activePath === activePath) {
       // 关掉的是**后台**标签：正文一动不动。这一条由 `closeTabList` 算好
       // （关的不是活动标签就照原样交回它），这里只负责照做。
+      //
+      // ⚠️ 但**监听集合要同步**：少了一条路径就少一份监听，而"那个文件后来
+      // 被改了"这件事从此收不到。`external` 不用动 —— 横幅说的是活动文档。
       set({ tabs: result.tabs });
       persistTabs(result.tabs, result.activePath);
+      syncWatch(result.tabs);
       return;
     }
 
     // 关掉的是**活动**标签：切到算出来的那一个。
     set({ tabs: result.tabs });
+    // ⚠️ 先清横幅再切：它说的是刚被关掉的那份文档。`activateTab` 也会清一次
+    //（那条路要挡的是"切走"），两处都写是因为这里的 `set` 与那里的 `set`
+    // 之间隔着一次异步读盘 —— 不清的话，那段时间里屏幕上挂着一条说别的
+    // 文件的横幅。
+    set({ external: null });
+    syncWatch(result.tabs);
     void get().activateTab(result.activePath);
   },
 
@@ -1310,7 +1510,31 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 两类都不该被静默吞掉，而按码查文案是 `Banners` 的活
       //（`app/save.ts` 的 `saveFailureMessage`）。今天那条通路还差一个
       // "确认编码后重试"的对话框 —— 见 `docs/04` §2.3。
-      set({ saving: false, error: toError(reason) });
+      const failure = toError(reason);
+      set({ saving: false, error: failure });
+
+      // ⚠️ **第二条"知道磁盘变了"的通路**（T9e）。
+      //
+      // 保存闸门比的是字节数与修改时间，它拒掉这次保存，就等于告诉我们
+      // "磁盘上那份已经不是我记的那一份了"。于是去读一遍、走一次判定 ——
+      // 与文件监听事件**同一个入口**。
+      //
+      // 为什么非要有这一条：①监听器可能压根没装上（平台后端不支持 / 路径注册
+      // 失败，那条路是静默的）；②用户可能刚按过「拒绝」，把横幅收掉了，此时
+      // 他需要的正是"再看一眼磁盘那一版"的入口，而屏幕上只剩一句
+      // "文件被别的程序改过了"，**没有任何按钮能往下走**。
+      //
+      // 结果可能是"其实内容没变"（`same`，比如文件被 `touch` 过）—— 那时
+      // `refreshExternal` 会静默把并发令牌换成新的，于是**下一次保存就能成功**。
+      // 红色横幅留着（它确实失败过），但路已经通了。
+      //
+      // ⚠️ 这里**等**它读完再返回（而不是 `void`）：调用方拿到的是"这次保存
+      // 连同善后都结束了"这个事实。不等的话，调用方紧接着读状态会看到一份
+      // 还没善后的快照 —— 而"刚失败、横幅还没出现"那一瞬间正是最容易被
+      // 误判成"什么都没发生"的时刻。
+      if (failure.code === CHANGED_ON_DISK_CODE) {
+        await get().refreshExternal(path);
+      }
     }
   },
 
@@ -1443,11 +1667,154 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set({ pendingFindTarget: null });
   },
 
+  async refreshExternal(path) {
+    const state = get();
+
+    // 只认我们开着的文件。监听集合本来就是标签列表，所以走到这里的路径通常都在
+    // 列表里 —— 但"刚关掉的标签"那条路真的会到（关标签与事件在飞有时间差），
+    // 而那时弹一条横幅说的是一个已经不在屏幕上的文件。
+    if (!hasTab(state.tabs, path)) {
+      staleTabs.delete(path);
+      return;
+    }
+
+    // ⚠️ 后台标签：判定要用的 `localText` / `savedText` 只有活动文档才有
+    //（其余标签的正文在 `tabStash` 里）。所以只**记下来**，等它被激活时再判 ——
+    // 见 `staleTabs` 的注。
+    if (state.document?.path !== path) {
+      staleTabs.add(path);
+      return;
+    }
+
+    let snapshot: DocumentSnapshot;
+    try {
+      snapshot = await readDocument(path);
+    } catch (reason) {
+      // 读不回来（文件被删了 / 挪走了 / 权限变了）。这**不是**"外部变更"，
+      // 是一次失败 —— 用错误横幅说清楚，而不是弹一条"文件被改过了"
+      //（那会让人以为内容还在，只是变了）。
+      set({ error: toError(reason) });
+      return;
+    }
+
+    // ⚠️ 读盘期间状态可能已经变了（用户切了标签 / 关掉了它 / 又保存了一次）。
+    // 判定一律按**此刻**的 `get()` 算 —— 用上面那份快照里带的状态的话，
+    // "这次变更是相对哪一份正文"会被算错，而错的结果可能是
+    // **在用户有未保存改动时不拦住他**。那是本批唯一会丢数据的方向。
+    const now = get();
+    const document = now.document;
+    if (document === null || document.path !== path) {
+      if (hasTab(now.tabs, path)) {
+        staleTabs.add(path);
+      }
+      return;
+    }
+
+    const verdict = classifyChange({
+      diskText: snapshot.text,
+      savedText: now.savedText,
+      localText: document.text,
+    });
+
+    if (!promptFor(verdict).show) {
+      // 不弹横幅的两档各有一件"静默认账"要做（见 `shell/external.ts` 头注那张表）。
+      //
+      // ⚠️ 两条都**只换令牌与 `savedText`，正文一个字不动** —— `same` 那一路
+      // 完全可能发生在"用户有未保存改动"的时候（他打了一个字，而磁盘上的文件
+      // 被同步工具碰了一下）。把正文也换掉就是静默丢掉他刚打的字。
+      //
+      // `document` 换成 `{...snapshot, text: 手上这份}`：快照里的 `byteLen` /
+      // `modifiedMs` / 编码信息都是**刚读回来的磁盘事实**，而正文是用户的。
+      // `savedText` 取快照那份对两档都成立：`same` 下它本来就与原来那份逐字相同
+      //（这正是 `same` 的定义），`converged` 下它等于用户的正文 —— 于是
+      // "未保存"自己消失（`dirty` 是派生的）。
+      set({
+        document: { ...snapshot, text: document.text },
+        savedText: snapshot.text,
+        // 上一条横幅说的磁盘版本已经不存在了。
+        external: null,
+      });
+      return;
+    }
+
+    set({
+      external: {
+        path,
+        snapshot,
+        verdict,
+        // 同一个路径的下一次变更**保留**展开状态：用户正看着的那份对照会跟着
+        // 刷新，而不是"啪"地收起来（AI 连着改两次时这一点很明显）。
+        // 换了路径就是另一份文档的变更 —— 从头开始，别继承别人的展开态。
+        diffOpen: now.external?.path === path ? now.external.diffOpen : false,
+      },
+    });
+  },
+
+  acceptExternal() {
+    const state = get();
+    const external = state.external;
+    if (external === null) {
+      return;
+    }
+
+    // ⚠️ 按路径核对。横幅说的是**某一份**文档，而用户完全可能在它挂着的时候
+    // 切到了别的标签（`activateTab` / `loadDocument` 都会清它，但两道守卫比
+    // 一道稳）。这里少一道的失败方式是"拿 A 的磁盘内容替换掉 B 的正文"——
+    // 静默丢数据，而且看起来像"切了个标签，正文自己变了"。
+    const document = state.document;
+    if (document === null || document.path !== external.path) {
+      set({ external: null });
+      return;
+    }
+
+    set({
+      // ⚠️ 换**整份快照**，不是只换 `text`。快照里的 `byteLen` / `modifiedMs`
+      // 是刚读回来的磁盘事实 —— 也就是下一次保存要比的并发令牌。只换正文的话，
+      // 用户接受完磁盘版本、接着一保存就撞上"文件被别的程序改过了"，
+      // 而那个提示此时毫无道理（磁盘上就是他刚接受的那一份）。
+      document: external.snapshot,
+      savedText: external.snapshot.text,
+      external: null,
+    });
+
+    // 正文换了 ⇒ 渲染树必须重算。走**去抖那一只**（与编辑态打字同一条路）：
+    // 接受是一个动作，而正文可能很大 —— 立刻全量解析会让那一下卡住。
+    //
+    // 编辑态那边不用管：`EditorPane` 的第 3 个 effect 盯着 `text` 属性，
+    // 会走一次 `replaceDocumentFor`（一次事务，撤销历史保留）。
+    scheduleRender(get, set);
+  },
+
+  dismissExternal() {
+    // 拒绝 = **磁盘上一个字节都不动**，并发令牌也不动（与「接受」正好相反）。
+    //
+    // ⚠️ 令牌不动是有意的：它说的是"磁盘上那份长什么样"，而用户此刻的意思是
+    // "我不认它"。于是下一次保存会被闸门拦下，并**如实**告诉他磁盘被改过 ——
+    // 那是保存闸门本来就有的行为。顺手把令牌刷新成磁盘那份（= 下次保存直接
+    // 覆盖掉别人的修改）是**静默丢数据**的另一种写法，不做。
+    set({ external: null });
+  },
+
+  toggleDiff() {
+    const external = get().external;
+    if (external === null) {
+      return;
+    }
+
+    set({ external: { ...external, diffOpen: !external.diffOpen } });
+  },
+
   dismissError() {
     set({ error: null });
   },
 
   dismissNotice() {
-    set({ notice: null });
+    // ⚠️ 顺手把待处理的外部变更也清掉。
+    //
+    // 这一条不是"顺手"：`notice` 里有一句是**关于这次变更**的
+    //（比如标签到上限时那句"已在当前标签里打开"），而用户点了那个 × 的意思
+    // 就是"我知道了、别再说了"。横幅与通知是同一屏上的两条，清一条留一条的
+    // 症状是"点了关闭，屏幕上还挂着一个相关的框"。
+    set({ notice: null, external: null });
   },
 }));

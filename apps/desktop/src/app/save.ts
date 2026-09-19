@@ -114,6 +114,16 @@ export interface SaveFailure {
 }
 
 /**
+ * 外壳层并发闸门拒掉保存时用的码。
+ *
+ * ⚠️ 抽成常量是因为它**有两个读者**：下面那张文案表，以及 `store.ts` 的
+ * `saveDocument`（它据此判断"这次失败意味着磁盘变了"，然后去读一遍 ——
+ * 那是 T9e 的第二条外部变更通路）。两处各写一遍字面量的话，改一处不会报错，
+ * 症状是"保存被闸门拦下之后，那条横幅不再出现"。
+ */
+export const CHANGED_ON_DISK_CODE = 'file_changed_on_disk';
+
+/**
  * 错误码 → 界面文案。**这是前端唯一一处按 `code` 查文案的表。**
  *
  * ⚠️ **绝不解析 `message`**。那条文本是给开发者看的诊断信息（英文、会被整段贴进
@@ -125,7 +135,7 @@ export interface SaveFailure {
  * 在并发闸门那里发出 —— 它们一起构成 `save_document` 可能交回的全部失败。
  */
 const SAVE_FAILURES: Readonly<Record<string, (detected: string | null) => string>> = {
-  file_changed_on_disk: () =>
+  [CHANGED_ON_DISK_CODE]: () =>
     '这个文件在别处被改过了。为了避免覆盖别人的修改，这次保存没有执行 —— 请重新打开它。',
   read_failed: () => '文件已经不在原来的位置了（可能被移动或删除）。',
   write_failed: () => '写不进磁盘：可能是磁盘已满，或者文件正被别的程序占用。',

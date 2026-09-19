@@ -12,13 +12,26 @@
  * | 拖拽 | 三平台 | 这里 `onDragDropEvent` |
  *
  * 另外两条入口（对话框、最近文件）在界面里，与平台无关。
+ *
+ * ## 文件监听（T9e）
+ *
+ * Rust 侧只在"哪个路径被碰过"这件事上发一条事件；判定与界面动作全在 store 与
+ * `shell/external.ts` 里。这里只做**接线**：
+ *
+ * ```text
+ * document:changed ──▶ refreshExternal(path) ──▶ 读盘 → classifyChange → promptFor
+ * ```
+ *
+ * ⚠️ 事件载荷是**一批路径**（去抖窗口内可能攒了好几个），所以这里遍历着调。
+ * 路径的合法性（是不是我们开着的文件）由 `refreshExternal` 自己判 —— 写在
+ * 这里的话，那条规则就有两处，而漏掉任何一处都会在"刚关掉的标签"上弹横幅。
  */
 
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { useCallback, useEffect, useState } from 'react';
 
-import { isTauri } from '../ipc/index.ts';
+import { isTauri, onDocumentChanged } from '../ipc/index.ts';
 import { currentPlatform, matchShortcut, type ShortcutName } from './accelerator.ts';
 import { useAppStore } from './store.ts';
 import { EditorPane } from '../editor/EditorPane.tsx';
@@ -27,6 +40,7 @@ import { DocumentBody } from '../reading/DocumentBody.tsx';
 import { Banners } from '../shell/Banners.tsx';
 import { CommandPalette } from '../shell/CommandPalette.tsx';
 import { shortcutWhilePaletteOpen } from '../shell/commands.ts';
+import { DiffView } from '../shell/DiffView.tsx';
 import { EmptyState } from '../shell/EmptyState.tsx';
 import { FindBar } from '../shell/FindBar.tsx';
 import { Outline } from '../shell/Outline.tsx';
@@ -88,6 +102,7 @@ export function App() {
   const consumeFindTarget = useAppStore((state) => state.consumeFindTarget);
   const setProgress = useAppStore((state) => state.setProgress);
   const setActiveHeading = useAppStore((state) => state.setActiveHeading);
+  const refreshExternal = useAppStore((state) => state.refreshExternal);
 
   // 启动：读会话 → 决定打开哪一份文件（命令行 / 上次的）。
   useEffect(() => {
@@ -123,6 +138,27 @@ export function App() {
       dispose?.();
     };
   }, [openPath]);
+
+  // 别人改了我们打开着的文件（T9e）。
+  //
+  // ⚠️ 订阅**只建一次**（依赖里只有那个稳定的 store 动作）：`onDocumentChanged`
+  // 每次调用都会往 Tauri 的事件系统里注册一条监听，而 React 在开发模式下会把
+  // effect 跑两遍 —— 依赖写错的话会叠出两条，同一份变化报两次、横幅闪两下。
+  //
+  // 它内部已经处理了"订阅还没建立就退订"（见 `ipc/index.ts`），所以这里的
+  // cleanup 只要调那个退订函数就够了。
+  useEffect(
+    () =>
+      onDocumentChanged((paths) => {
+        for (const path of paths) {
+          // 一次一条，不并发：`refreshExternal` 自己会按**此刻**的状态判定，
+          // 而并发读回来的两份快照谁先落地是不确定的 —— 那会让"最后弹出来的
+          // 那条横幅"变成随机的。
+          void refreshExternal(path);
+        }
+      }),
+    [refreshExternal],
+  );
 
   // 拖拽打开。
   useEffect(() => {
@@ -356,6 +392,14 @@ export function App() {
       />
 
       <Banners />
+
+      {/* 差异视图（T9e）。⚠️ 它自己判断"该不该出现"（`external.diffOpen` 且
+          路径对得上），所以这里**不写条件** —— 写在组件里是一条没有机器判据的
+          规则（本仓没有 `.test.tsx`），而住在 store 的 `toggleDiff` 里就有用例。
+
+          放在 `Banners` **之后**：它是浮层（`position: fixed`），顺序只影响
+          读代码时的先后，不影响画面。 */}
+      <DiffView />
 
       <div className="app-body">
         {ready && outlineOpen ? (

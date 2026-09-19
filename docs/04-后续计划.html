@@ -612,6 +612,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t9b-三态切换-mod-抽象层-编辑面板接线-保存通路-已完成2026-09-18" data-target="t9b-三态切换-mod-抽象层-编辑面板接线-保存通路-已完成2026-09-18">T9b · 三态切换 + Mod 抽象层 + 编辑面板接线 + 保存通路 ✅ 已完成（2026-09-18）</a>
 <a class="toc-link lvl-3" href="#t9c-表格原地编辑-第一批纯数据翻译层-部分完成2026-09-18" data-target="t9c-表格原地编辑-第一批纯数据翻译层-部分完成2026-09-18">T9c · 表格原地编辑 —— 第一批：纯数据翻译层 🟡 部分完成（2026-09-18）</a>
 <a class="toc-link lvl-3" href="#t9d-命令面板-全文搜索-多标签" data-target="t9d-命令面板-全文搜索-多标签">T9d · 命令面板 + 全文搜索 + 多标签</a>
+<a class="toc-link lvl-3" href="#t9e-文件监听-外部变更横幅-已完成2026-09-19" data-target="t9e-文件监听-外部变更横幅-已完成2026-09-19">T9e · 文件监听 + 外部变更横幅 ✅ 已完成（2026-09-19）</a>
 <a class="toc-link lvl-2" href="#t10-m4-a-表格交互-l1-l2" data-target="t10-m4-a-表格交互-l1-l2">T10 · M4-a 表格交互 L1 / L2</a>
 <a class="toc-link lvl-2" href="#t11-m4-b-导出" data-target="t11-m4-b-导出">T11 · M4-b 导出</a>
 <a class="toc-link lvl-2" href="#t12-m5-性能攻坚-无障碍-i18n" data-target="t12-m5-性能攻坚-无障碍-i18n">T12 · M5 性能攻坚 · 无障碍 · i18n</a>
@@ -620,7 +621,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>86,920</b> 字 · 约 <b>217</b> 分钟<br>
+      <b>92,105</b> 字 · 约 <b>230</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -728,7 +729,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 69 · TS 773</td>
+<td class="num">Rust 82 · TS 866</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>的跨文件门禁），以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），<strong>T8d 起 <code>reading/graph.ts</code> 还多了一层按引擎分发的 <code>renderGraph</code>（<code>Object.assign</code> 把 <code>version</code> 挂在函数自己身上 —— T8c 那个&quot;缓存从来没生效过&quot;的静默故障就是这里漏挂的）与 <code>ENGINE_VERSIONS</code> 表</strong>，以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与<strong>订阅版</strong> —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong>T8d 的 <code>reading/graphExport.ts</code></strong>（Viewer 工具条那三项<strong>要宿主能力</strong>的动作：全屏 / 导出（SVG 直存、PNG 2x 走 canvas + <code>toBlob</code>）/ 复制源码 —— 三项的宿主能力都可注入，于是&quot;没给剪贴板就不出按钮&quot;这条反向断言验得到；<code>rasterizeGraph</code> 是<strong>全批唯一没有自动化判据</strong>的一段，见 §2.3）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>，T8d 又加了 <code>stubDownload</code> —— <code>document</code> + <code>URL</code> 的下载桩；不叫 <code>.test.</code> 所以不进产物）<strong>，以及 T9a 的 <code>editor/</code> 三件（<code>mapping.ts</code>：装饰种类 → 渲染形态与 CSS 类的</strong>两张穷尽表** + 标题档位&quot;按行问语法树&quot; / <code>livePreview.ts</code>：CM6 接线的五个可裸 Node 测的导出 —— <code>decorationsFor</code> 形态映射、<code>MarkdownWidget</code> 的 <code>eq()</code> 与 <code>destroy()</code>、<code>stepLivePreview</code> 门控、<code>livePreviewStateField</code> + <code>setLivePreviewDecorations</code>、<code>createLivePreviewCoordinator</code>（<strong>自己</strong>听 <code>pointerdown</code>/<code>pointerup</code> 的那个鼠标冻结守卫）/ <code>test-doc.ts</code>：本目录共用的夹具工厂，不叫 <code>.test.</code> 所以不进产物），以及 <strong>T9b 的七件</strong>（<code>app/accelerator.ts</code>：<code>Mod</code> 抽象层 —— <code>SHORTCUTS</code> 一张表同时喂判定与提示、平台探测<strong>先判 mac</strong>（<code>/win/i</code> 会匹配 <code>darwin</code>）、穷尽性开关（<code>unwired(shortcut: never)</code> 让漏接线变成编译错）；<code>app/save.ts</code>：保存通路的纯数据三件（派生 <code>isDirty</code> / <code>applySaveReport</code> 的并发令牌刷新 / 按 <code>code</code> 查人话的 <code>KNOWN_SAVE_FAILURE_CODES</code>，<strong>绝不解析 <code>message</code></strong>）；<code>editor/modes.ts</code>：三档循环的 <code>nextViewMode</code> / <code>previousViewMode</code> + <code>shortcutForMode</code>（档位 → 键位名的唯一映射）；<code>editor/session.ts</code>：<code>EditorView</code> 的生命周期决策（<code>createEditorSession</code> / <code>initialStateFor</code> / <code>reconfigureFor</code> / <code>replaceDocumentFor</code> / <code>documentSyncExtension</code> —— 三处<strong>点一下看不出来</strong>的判断全搬出组件）；<code>editor/port.ts</code>：<code>WidgetPort</code> 的<strong>真生产者</strong>（零 DOM 的 <code>widgetPlan</code> + 组装 <code>createEditorPort</code>）；<code>editor/EditorPane.tsx</code>：React 侧只剩&quot;建 view / 派事务 / 清理&quot;；<code>shell/ModeSwitch.tsx</code>：三档切换器，键位提示由 <code>resolveAccelerator</code> 渲染出来而不是写死 <code>⌘E</code><strong>），以及 <strong>T9c 第六批的六件</strong>（坐标通道 ②③）：<code>app/table-selection.ts</code>（②的</strong>纯数据<strong>那一半 —— 三个解析 + <code>cellSelectionFrom</code>，<strong>刻意严格</strong>：<code>^\d+$</code> 是唯一写法，因为 <code>Number('')</code> 是 0、<code>parseInt('1.5')</code> 是 1 ⇒ 不设闸就会把空属性当成&quot;表头第一格&quot;）；<code>reading/table/click.ts</code>（②的 <strong>DOM</strong> 那一半 —— 事件委托 + 一条循环往上走，<strong>刻意只用替身 DOM 真实现的 API</strong>（<code>parentNode</code> / <code>tagName</code> / <code>getAttribute</code> / <code>children</code> / 冒泡），<code>closest</code> / <code>querySelectorAll</code> / <code>matches</code> / <code>dataset</code> 一个都不用 ⇒ 整段判据能在裸 Node 里跑）；<code>editor/tableReveal.ts</code>（③的</strong>决策层** —— <code>resolveReveal</code> 把&quot;一行 + 一格坐标&quot;翻成&quot;源码区间&quot;或四种 <code>miss</code>）；以及 <code>store</code> 的 <code>pendingSelection</code> / <code>selectCell</code> / <code>settleSelection</code>（一次性消费 + 换文档必清，并记下结论）、<code>DocumentBody.tsx</code> 的委托接线、<code>EditorPane.tsx</code> 的消费 effect**）**，以及 <strong>T9c 第八批的两件</strong>（<code>no-cell</code> 那句提示）：<code>editor/tableReveal.ts</code> 加 <code>revealMissCopy</code>（<strong>按 <code>reason</code> 查表</strong>的两段文案 —— 状态栏短标签 + <code>title</code> 长解释，<strong>只有 <code>no-cell</code> 有</strong>，与 <code>app/save.ts</code> 的 <code>saveFailureMessage</code> 同一条纪律：查不到就不渲染、绝不兜底）与 <code>revealOutcome</code>（<code>RevealTarget</code> → `RevealMiss</td>
 </tr>
 <tr>
@@ -753,8 +754,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 140 / 前端 2197 / 工具 162 / 性能 20 / 分发 113 断言</strong>
-（前端 2197 = <code>md-tokens</code> 30 + <code>md-render</code> 1168 + <code>md-editor</code> 226 + 外壳 TS 773 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 153 / 前端 2290 / 工具 162 / 性能 20 / 分发 113 断言</strong>
+（前端 2290 = <code>md-tokens</code> 30 + <code>md-render</code> 1168 + <code>md-editor</code> 226 + 外壳 TS 866 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
@@ -845,6 +846,19 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 教训还是第四批那句：<strong>表里那一格、小节的算式、合计行是三处</strong> —— 而这次漂移<strong>隔了一批才被发现</strong>，
 说明&quot;收口时逐格核对&quot;这件事目前靠的是人记着，不是脚本（记在 §4）。
 <code>tools/</code> / <code>tests/perf</code> / <code>packaging/</code> <strong>一个字没改</strong>（工具仍是 162 = 120 + 42）。
+<strong>T9e（文件监听 + 外部变更横幅）两批都只动外壳一个包</strong>（TS <code>773 → 866</code>、Rust lib <code>69 → 82</code>，
+合计 <code>2197 → 2290</code> / Rust 合计 <code>140 → 153</code>）—— 两批分两次提交（第一批 <code>8aee28d</code>），
+口径一起在这里交代。理由：这一批要回答的是&quot;<strong>别人改了文件，我们怎么知道、又怎么告诉用户</strong>&quot;，
+而&quot;知道&quot;那一半（<code>notify</code> 去抖 + 一个 watcher 看多个路径 + 只补差集）在 Rust，
+&quot;怎么告诉&quot;那一半（三条通路 + 一次判定 + 四个动作 + 两条界面）在外壳 —— 两侧都涨。
+<code>md-editor</code> / <code>md-render</code> / 工具 / 性能 / 分发<strong>一个字没改</strong>。
+⚠️ <strong>本批的 59 处突变里有 13 处逃逸，全部靠补用例收口</strong>（明细见 §3 T9e）：
+最值的一条是&quot;不许虚报 <code>⋯ 略过 0 行</code>&quot;这条判据<strong>只喂了三个位置里的一个</strong>
+（<code>front</code> / <code>back</code> / <code>middle</code> 是三条互斥的留法，而&quot;不虚报&quot;写在每一支里 ⇒
+只喂开头那一支时，另外两支各自那条 <code>hidden &gt; 0</code> 摘掉都不会变红）。
+⚠️ 另有 <strong>3 处如实标成&quot;已知&quot;</strong>（2 处等价 + 1 处无判据），理由写在 §3 T9e 的验收段里 ——
+其中那条无判据的（<code>bootstrap</code> 里的 <code>staleTabs.clear()</code>）是<strong>第二次</strong>出现&quot;造不出输入&quot;这一档
+（第一次是 T9e 第一批 <code>watch.rs</code> 的空批次守卫）。
 外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;；
 <code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条（17 熔断 + 24 池 + 6 组装），
 再到 785 是 T7b 的 22 条（10 画布 + 6 协议两面 + 6 code mounter）；
@@ -1211,6 +1225,8 @@ Rust 从 120 涨到 122 是同一批的 2 条（<code>ipc/session.rs</code> 的&
 </tr>
 </tbody>
 </table></div>
+<p>| <strong>&quot;拒绝&quot;之后磁盘那一版没有入口再看一眼</strong>（T9e 第二批，<strong>如实缺口</strong>） | <code>dismissExternal</code> 只把 <code>external</code> 清成 <code>null</code>（<strong>刻意不动并发令牌</strong> —— 用户此刻的意思是&quot;我不认它&quot;），于是&quot;磁盘上有一份不一样的东西&quot;这条事实<strong>从界面上消失</strong>了。今天唯一的回头路是<strong>下一次</strong>外部写入（监听再报一次）或<strong>下一次保存被闸门拦下</strong>（<code>CHANGED_ON_DISK_CODE</code> 那条通路会把横幅带回来 —— 本批专门为它写了用例）。⚠️ 两条路都要求&quot;<strong>再有</strong>下一次&quot;，而用户此刻想看的是<strong>上一次</strong>那一份 | 做一条<strong>常驻</strong>的指示器（状态栏上一个&quot;磁盘上这份与手上这份不同&quot;的标记 + 打开差异视图的入口），它<strong>不随 <code>dismissExternal</code> 消失</strong>，只在正文与磁盘重新一致（<code>same</code> / <code>converged</code> / 一次成功保存）时才消失。⚠️ 判据要落在纯数据上：今天 <code>isDirty(document, savedText)</code> 只说&quot;与<strong>上次保存</strong>那份不同&quot;，而&quot;与<strong>磁盘现在</strong>那份不同&quot;这一位<strong>没人算</strong>（<code>refreshExternal</code> 算完就丢）⇒ 补它要先定&quot;谁负责在保存成功后刷新这一位&quot; |
+| <strong>后台标签&quot;磁盘变过&quot;在切过去之前没有任何提示</strong>（T9e 第二批，<strong>如实缺口</strong>） | <code>staleTabs</code> 只记路径 —— 判定要用的三个文本里有两个（<code>localText</code> / <code>savedText</code>）只有<strong>活动</strong>文档才有，所以那条通知在收到的那一刻<strong>判定不了</strong>，只能等用户切过去时补一次判定。于是那一刻之前，标签栏上<strong>没有任何标记</strong>（用户在标签栏里看不出&quot;这一个在磁盘上被改过&quot;）。⚠️ 这是<strong>刻意</strong>的取舍（凑不齐就不猜 —— 任何猜测都可能把&quot;用户有未保存改动&quot;那一档判错，而那一档是唯一会丢数据的），但它是<strong>可见</strong>的缺口，不是静默故障 | 给标签栏加一位&quot;磁盘上被改过&quot;的标记（<code>TabRef</code> 上加字段，与 <code>tabDirtyOf</code> 同一个形状），数据源就是 <code>staleTabs</code>。⚠️ 动手前先定一件事：<code>staleTabs</code> 现在是<strong>模块级</strong>的（与 <code>tabStash</code> 同源、不进 store），要画在标签栏上就必须进 store —— 而它一进 store，就得和 <code>persistTabs</code> / <code>syncWatch</code> 一样想清楚&quot;什么时候清&quot;（今天清在四处：激活 / 关标签 / 重读 / <code>bootstrap</code>） |</p>
 <hr />
 <h2 id="3-分批计划" class="h-2"><a class="anchor" href="#3-分批计划" aria-label="本节链接">#</a>3. 分批计划</h2>
 <blockquote class="quote"><p>每批<strong>独立可交付、可验收、可提交</strong>。批与批之间尽量无重叠改动，便于回退。
@@ -4847,7 +4863,8 @@ F 组 3 文本节点收集 / G 组 10 标签列表 / H 组 4 快捷键 / I 组 1
 <ol>
 <li><strong>编辑态的查找</strong>（归 <code>@codemirror/search</code>，见 §2.3）—— 接的时候会撞上 <code>Mod+F</code> 的键位门禁，
 解法是显式豁免 + 给豁免加守卫。</li>
-<li><strong>T9e</strong>（文件监听 + 外部变更横幅）—— T9 的最后一批。</li>
+<li><s><strong>T9e</strong>（文件监听 + 外部变更横幅）—— T9 的最后一批。</s>
+✅ <strong>已完成</strong>（2026-09-19，见 §3 T9e）—— T9 至此收口，剩下的都是真机验收与两条编辑态缺口。</li>
 <li>⚠️ <strong>本批刻意没做的三件</strong>（写在这里，免得被当成&quot;忘了&quot;）：
 ①<strong>没有&quot;新建空白标签&quot;</strong>（一个标签 = 一个真实文件，理由见 <code>shell/tabs.ts</code> 头注）；
 ②<strong>关标签不保留正文</strong>（<code>tabStash</code> 跟着标签一起丢 —— 不丢的话，重新打开同一个文件会看到
@@ -4858,6 +4875,167 @@ F 组 3 文本节点收集 / G 组 10 标签列表 / H 组 4 快捷键 / I 组 1
 默认菜单的 &quot;Close Window&quot; 撞键（<code>accelerator.ts</code> 里写着&quot;真机待验&quot;，<strong>没有写任何绕过逻辑</strong>）；
 以及 Custom Highlight API 在本仓的 WebView 上到底有没有（没有就是<strong>合法降级</strong> ——
 降级原因会如实写在 <code>data-find-current</code> 上）。</li>
+</ol>
+<h4 id="t9e-文件监听-外部变更横幅-已完成2026-09-19" class="h-4"><a class="anchor" href="#t9e-文件监听-外部变更横幅-已完成2026-09-19" aria-label="本节链接">#</a>T9e · 文件监听 + 外部变更横幅 ✅ 已完成（2026-09-19）</h4>
+<p><strong>这一批回答的问题</strong>：AI（或别的编辑器）改了磁盘上那份文件，我们怎么<strong>知道</strong>、又怎么<strong>告诉用户</strong>。
+分两次提交：<strong>第一批 <code>8aee28d</code></strong>（Rust 侧监听 + 事件通道 + 行级 diff），<strong>第二批</strong>（本节重点）
+store 接线 + 外部变更横幅 + 差异视图。两批都<strong>只动外壳一个包</strong>。</p>
+<h5 class="h-5">T9e 第一批 · 文件监听 + 事件通道 + 行级 diff ✅ 完成（<code>8aee28d</code>）</h5>
+<ul>
+<li><strong>Rust：<code>notify</code> 8.2.0（CC0-1.0）+ <code>notify-debouncer-mini</code> 0.7.0（MIT OR Apache-2.0）</strong> ——
+⚠️ <strong>去抖刻意交给库</strong>：一次保存会触发一串事件（写内容 → 改 mtime → 原子替换的 rename），
+手写去抖就是第二个没人测过的实现，而它的失败方式是&quot;偶尔报两次&quot; ——
+最难在测试里抓住、又最容易让用户觉得&quot;这软件一惊一乍&quot;的那种。</li>
+<li><strong><code>src-tauri/src/watch.rs</code>（新）</strong> —— <code>WatchState</code> + <code>plan</code> + <code>broadcaster</code> + debouncer。
+一个 watcher 看多个路径（平台后端本来就是），标签变化时<strong>只补差集</strong> ——
+全部推倒重建会让所有路径重新注册，那正是&quot;同一次变化报两遍&quot;的常见来源。
+⚠️ <strong>依赖反转</strong>：<code>set_paths</code> 收路径、不收 <code>AppHandle</code>，广播口在构造时以闭包传入 ——
+早先的写法让&quot;加进去的路径真的在看着吗、移出去的真的不看了吗&quot;只能靠跑整个应用来验。</li>
+<li><strong><code>ipc/watch.rs</code>（新）+ <code>lib.rs</code> 的 setup/manage + <code>ipc/document.rs</code> 的 <code>read_document</code></strong> ——
+⚠️ <code>read_document</code> 与 <code>open_document</code> 的差别<strong>全在副作用上</strong>：不记最近文件、不放行 asset 目录。
+它服务的是&quot;文件被外部改动了，我要看看现在是什么&quot;，混用会让 AI 每改一次文件、
+最近文件列表就被刷一次。</li>
+<li><strong>TS 侧 IPC 镜像（<code>ipc/index.ts</code> / <code>ipc/types.ts</code>）</strong> —— <code>CHANGE_EVENT</code> / <code>watchSet</code> /
+<code>onDocumentChanged</code> / <code>readDocument</code>。<code>onDocumentChanged</code> 在裸浏览器里交回空操作
+（预览环境没有文件系统，那不是错误 —— 抛错会让一个正常的预览看起来像坏了），
+并处理&quot;订阅还没建立就退订&quot;（StrictMode 下必然发生）。</li>
+<li><strong><code>shell/diff.ts</code>（新，19 条）+ <code>shell/external.ts</code>（新，13 条）</strong> —— 行级 LCS → hunks；
+四档判定 + <code>promptFor</code>（<strong>&quot;拦住&quot;那条决策的唯一落点</strong>）。</li>
+</ul>
+<h5 class="h-5">T9e 第二批 · store 接线 + 外部变更横幅 + 差异视图 ✅ 完成（2026-09-19）</h5>
+<p><strong>产出</strong>（十二件，全在 <code>apps/desktop</code>；<code>md-editor</code> / <code>md-render</code> / 工具 / Rust <strong>一个字没改</strong>）</p>
+<ul>
+<li><strong><code>shell/diff.ts</code>（改，19 → 35 条）</strong> —— 加&quot;<strong>屏幕上画哪几行</strong>&quot;那一半，与&quot;改了什么&quot;那一半
+分开住（判据不同：前者要<strong>准</strong>、后者要<strong>省</strong>）。<code>collapseUnchanged</code> 把差异折成要画的行：
+改动全留、<code>equal</code> 只留紧邻改动的几行（<code>CONTEXT_LINES = 3</code>，同 <code>git diff</code> 的默认值）、
+总数不超过 <code>MAX_VIEW_ROWS = 2000</code>；<code>skipLabel</code> / <code>COARSE_NOTE</code> / <code>DIRECTION_NOTE</code> /
+<code>DIFF_ROW_KINDS</code> 是纯数据（界面与 CSS 都从这里派生）。
+⚠️ 三处载荷性的：①<strong>三种留法互斥</strong>（<code>front</code> / <code>back</code> / <code>middle</code>，而&quot;整份都没改动&quot;那一个
+<code>equal</code> 段<strong>同时</strong>是开头与结尾 ⇒ 单列一个 <code>only</code>，否则同一段被算两遍、屏幕上出现两条 <code>⋯</code>）
+②<strong>上限是必须存在的</strong>，不是性能估算 —— <code>MAX_CELLS</code> 只挡&quot;两边都很长&quot;，挡不住&quot;一边极长、
+另一边极短&quot;（纯删 10 万行是 10万 × 1，乘积很小 ⇒ <strong>不降级</strong> ⇒ 十万条改动行挂上 DOM
+不是慢，是把窗口卡死）③折进去的行数要<strong>连着已被折过的那些 <code>⋯</code> 里的行数一起算</strong>。</li>
+<li><strong><code>shell/diff.test.ts</code>（改，19 → 35 条）</strong> —— 新增 <code>rowsOf</code> / <code>represented</code> 两个辅助，
+以及一条<strong>守恒不变量</strong>：屏幕上&quot;画出来的 + 略过的&quot;恒等于这份差异的全部行数
+（比逐个断言数字更强 —— 漏算、<code>slice</code> 界错一行、同一段算两遍都会让它偏掉）。</li>
+<li><strong><code>shell/external.ts</code>（改，13 → 16 条）</strong> —— <code>ChangePrompt</code> 加 <strong><code>note</code></strong>（横幅正文）。
+⚠️ <code>dirty</code> 那一段是<strong>载荷</strong>而不是排版：横幅上不给接受按钮，那一段是用户唯一能知道
+&quot;<strong>为什么没有</strong>&quot;的地方（省掉它，用户看到的是一个缺了主按钮的横幅 —— 他会以为功能坏了，
+而不是&quot;这样做是为了别丢东西&quot;）。头注另加两节：「静默认账具体是什么」那张表 +
+「文案也在这一层」。</li>
+<li><strong><code>app/save.ts</code>（改）</strong> —— <code>CHANGED_ON_DISK_CODE</code> 抽成<strong>导出的常量</strong>：
+它现在有<strong>两个读者</strong>（下面那张按 <code>code</code> 查文案的表，以及 <code>store.ts</code> 的 <code>saveDocument</code>），
+两处各写一遍字面量的症状是&quot;保存被闸门拦下之后，那条横幅不再出现&quot;。</li>
+<li><strong><code>app/store.ts</code>（改，本批最大的一块）+ <code>store.test.ts</code>（133 → 135 条）</strong> ——
+<code>external: ExternalChange | null</code> + 四个动作（<code>refreshExternal</code> / <code>acceptExternal</code> /
+<code>dismissExternal</code> / <code>toggleDiff</code>）+ <code>externalPromptOf</code>（<strong>派生</strong>，不是第二个字段：
+<code>promptFor</code> 是 <code>verdict</code> 的纯函数，存两份迟早分叉，而分叉的症状是&quot;横幅上的按钮与它说的话
+对不上&quot;）+ <code>syncWatch</code>（<strong>全量</strong>语义，与 <code>persistTabs</code> 同规矩）+ <code>staleTabs</code>。
+⚠️ <strong>三条&quot;知道磁盘变了&quot;的通路汇到同一个入口</strong>（这是本批的核心设计）：
+①文件监听事件（<code>document:changed</code>）②<strong>保存被并发闸门拦下</strong>（<code>save_document</code> 交回
+<code>CHANGED_ON_DISK_CODE</code>）③<strong>切回一个后台标签</strong>（后台时判定不了，只记 <code>staleTabs</code>）。
+汇到一个函数是因为<strong>判定只有一套</strong>；三条各写一遍，迟早只有一条被改对。
+⚠️ <strong><code>same</code> / <code>converged</code> 两档不弹横幅，但必须&quot;静默认账&quot;</strong>：
+<code>same</code> ⇒ 把<strong>并发令牌</strong>换成刚读回来的那份（不换的话，文件被 <code>touch</code> 或同步工具重写之后
+<strong>保存永远失败</strong> —— 闸门比的是令牌，而用户什么都没做错）；
+<code>converged</code> ⇒ 把 <code>savedText</code> 换成磁盘那份（不换的话，磁盘已经和屏幕一模一样了，
+状态栏却还写着&quot;未保存&quot;）。<strong>两件都只碰令牌与 <code>savedText</code>，正文一个字不动</strong> ——
+<code>same</code> 那一路完全可能发生在&quot;用户有未保存改动&quot;的时候（他打了一个字，而文件被碰了一下），
+把正文也换掉就是静默丢掉他刚打的字。
+⚠️ <strong><code>dismissExternal</code> 刻意不刷令牌</strong>：用户此刻的意思是&quot;我不认它&quot;，于是下一次保存会被闸门
+拦下并<strong>如实</strong>告诉他磁盘被改过 —— 那是闸门本来就有的行为。顺手把令牌刷成磁盘那份
+（= 下次保存直接覆盖掉别人的修改）是静默丢数据的另一种写法。
+⚠️ <strong><code>acceptExternal</code> 换的是整份快照</strong>，不只是 <code>text</code>：快照里的 <code>byteLen</code> / <code>modifiedMs</code>
+是刚读回来的磁盘事实、也就是下一次保存要比的令牌 —— 只换正文的话，用户接受完磁盘版本、
+接着一保存就撞上&quot;文件被别的程序改过了&quot;，而那个提示此时毫无道理。它另有一道<strong>按路径核对</strong>
+的守卫（失败方式是&quot;拿 A 的磁盘内容替换掉 B 的正文&quot;）。
+⚠️ <strong><code>staleTabs</code> 只记路径</strong>：判定要用的三个文本里有两个（<code>localText</code> / <code>savedText</code>）
+只有<strong>活动</strong>文档才有（其余标签的正文在 <code>tabStash</code> 里）⇒ 后台标签的通知在收到的那一刻
+<strong>判定不了</strong>，只能记下来、等它被激活时补一次判定。清除四处：激活 / 关标签 /
+<code>loadDocument</code> 重读 / <code>bootstrap</code>。⚠️ 编辑态那边<strong>不用改</strong> <code>EditorPane.tsx</code>：
+<code>replaceDocumentFor</code> 一次事务全量替换（撤销历史天然保留），而它的判据
+<code>text === state.doc.toString()</code> 在 <code>clean</code> / <code>dirty</code> 两档下必然为假。</li>
+<li><strong><code>shell/DiffView.tsx</code>（新，无自己的用例）</strong> —— <strong>第五次</strong>撞上&quot;本仓没有 <code>.test.tsx</code>&quot;（§1.1 偏离 1）：
+它只做渲染（差异怎么算在 <code>diff.ts</code>、该不该给按钮在 <code>external.ts</code>、展开态在 store），
+接线五处由 <code>styles/app.test.ts</code> <strong>读源码当文本</strong>来钉（一律先剥注释行）。
+⚠️ 它自己判&quot;该不该出现&quot;（<code>external.diffOpen</code> <strong>且</strong>路径对得上）—— 写在组件里是一条
+<strong>没有机器判据</strong>的规则，而住在 store 的 <code>toggleDiff</code> 里就有用例。</li>
+<li><strong><code>shell/Banners.tsx</code>（改）</strong> —— 第三条变<strong>四条</strong>，新增 <code>data-tone=&quot;notice&quot;</code>（⚠️ <strong>刻意不用
+警示色</strong> —— 警示色已经绑给&quot;自动保存已关闭&quot;，两件事混成一个颜色会让用户分不清哪条更急）。
+⚠️ 接受按钮<strong>由 <code>promptFor</code> 决定</strong>：<code>acceptLabel</code> 为 <code>null</code> 时<strong>什么都不渲染</strong>
+（而不是渲染一个 <code>disabled</code> 的 —— 禁用按钮会让人去猜&quot;为什么点不动&quot;，而理由已经写在正文里）。
+组件里<strong>不许</strong>出现 <code>verdict</code> 这个词（出现就意味着它在自己判&quot;这一档该给什么&quot;）。</li>
+<li><strong><code>app/App.tsx</code>（改）</strong> —— 订阅 <code>onDocumentChanged</code>（事件载荷是<strong>一批路径</strong>，遍历着一条一条
+处理 —— 并发读回来的两份快照谁先落地是不确定的）；<code>&lt;DiffView /&gt;</code> 挂在 <code>&lt;Banners /&gt;</code> 之后。
+⚠️ <strong>订阅只建一次</strong>（依赖数组里只有那个稳定的 store 动作）：React 在开发模式下把 effect
+跑两遍，依赖写错会叠出两条监听，同一份变化报两次、横幅闪两下。</li>
+<li><strong><code>styles/app.css</code> + <code>app.test.ts</code>（改，49 条不变）</strong> —— <code>.app-banner[data-tone='notice']</code>
+与差异视图一整段（遮罩 <code>z-index: 119</code> —— 卡在 Viewer 110 与命令面板 120 之间；
+正文区 <code>overflow: auto</code> + <code>min-height: 0</code> 缺一不可；行 <code>pre-wrap</code> + <code>overflow-wrap</code>；
+<strong>加减号是 <code>::before</code> 的 <code>content</code></strong>，于是从差异里复制一段<strong>不带</strong>一堆 <code>+</code> / <code>-</code>）。
+新增七条<strong>跨文件门禁</strong>：类名两侧一致、<code>data-kind</code> 的取值只许来自 <code>DIFF_ROW_KINDS</code>
+（⚠️ <code>equal</code> <strong>刻意不在这份清单里</strong> —— 它是&quot;什么都不特殊&quot;那一档，样式就是基础规则）、
+记号是伪元素、遮罩卡在 (110, 120)、正文区能滚、行能折行、接线五处 + 四档色调 + 两条通路。</li>
+</ul>
+<p><strong>验收</strong>（自动化部分全部通过）</p>
+<ul>
+<li><code>pnpm test</code> <strong>2290</strong> 全绿（<code>md-tokens</code> 30 + <code>md-render</code> 1168 + <code>md-editor</code> 226 + 外壳 <strong>866</strong>）</li>
+<li><code>pnpm check</code> 四包干净 · <code>cargo test --workspace</code> <strong>153</strong>（<code>apps/desktop</code> lib <strong>82</strong> + <code>md-fs</code> 64 + <code>roundtrip</code> 7）·
+<code>pnpm test:tools</code> ✅ · <code>chunks:check</code> ✅（两个引擎仍只在懒加载 chunk 里）· <code>licenses:js</code> ✅</li>
+<li><code>pnpm build:desktop</code> 真构建通过（17.78s）；产物 CSS 里验到 <code>.app-diff-backdrop</code> /
+<code>.app-diff-body</code> / <code>.app-diff-line</code>（7 处）/ <code>.app-diff-actions</code> / <code>[data-kind=add|del|skip]</code> /
+<code>[data-tone=notice]</code>（<strong>跨文件门禁验的是源码，这一步验的是产物</strong>）</li>
+<li>⚠️ <strong>Rust 侧的 +1 如实记一笔</strong>：第一批的提交信息写的是 <code>desktop lib 69 → 81</code>、合计 152，
+而本批实测是 <strong>82 / 153</strong> —— 本批一个 Rust 文件都没改，且 <code>8aee28d</code> 与今天工作区里
+<code>crates/</code> + <code>src-tauri/</code> + 两个 <code>Cargo.*</code> <strong>逐字节相同</strong>（<code>git diff --stat</code> 为空）
+⇒ 那个 <strong>81 是当时数错了</strong>，+13 才是对的。这类&quot;隔一批才发现&quot;的漂移与 §1 里那五次同源。</li>
+<li><strong>突变验证</strong>：<code>/tmp/mutate-t9e-b.mjs</code>，<strong>59 处</strong>（V 组 21 差异视图的行 / N 组 3 文案 /
+S 组 22 三条通路与四个动作 / T 组 1 那个码 / B 组 3 横幅 / D 组 4 差异视图接线 /
+A 组 4 文件监听接线 / C 组 1 层级阶梯）
+→ <strong>抓住 56 / 已知等价 2 / 已知无判据 1 / 真缺口 0 / 逃逸 0 / 锚点失效 0</strong>，退出码 0。
+⚠️ <strong>第一轮是 45 抓住 / 13 逃逸</strong>，13 条全部靠补用例收口（明细见下面那张&quot;教训&quot;）。
+两处&quot;已知&quot;的理由：<strong>等价</strong> —— ①<code>classifyChange</code> 的两个入参互换（<code>same</code> 与 <code>converged</code>
+共用同一条静默分支，而 <code>clean</code> / <code>dirty</code> 的分界要求 <code>localText === savedText</code>，
+那时两个入参本来就相等 ⇒ 交换是恒等变换）②<code>syncWatch</code> 去掉 <code>.catch</code>（替身里 <code>watch_set</code>
+从不失败 ⇒ 这条 <code>catch</code> 在套件覆盖的输入上不可达）。<strong>无判据</strong> —— <code>bootstrap</code> 里的
+<code>staleTabs.clear()</code>：<code>bootstrap</code> 同时清 <code>tabStash</code>，于是&quot;新运行里带着上一次的标记&quot;那条路
+走不到，而任何读盘路径都会顺手清掉它（<strong>造不出输入，不许归成等价</strong> —— 与第一批
+<code>watch.rs</code> 的空批次守卫同一档）。</li>
+<li><strong>本批刻意留下的两处缺口</strong>（都记进 §2.3，不假装完成）：
+①<strong>拒绝之后，磁盘那一版要等下一次外部写入或下一次保存被拦才看得到</strong>（本批选的是
+&quot;保存失败把横幅带回来&quot;这条兜底，常驻指示器留给下一批）；
+②**<code>staleTabs</code> 的判定推迟到激活** —— 后台标签被改过这件事，在用户切过去之前屏幕上
+<strong>没有任何提示</strong>（本批只在激活那一刻补一次判定）。</li>
+</ul>
+<h5 class="h-5">T9e 的教训（突变验证逼出来的）</h5>
+<ol>
+<li>⚠️ <strong>一条判据写在几个分支里，就要有每一个分支的语料</strong>（V7 / V8 / V9）：
+&quot;不许虚报 <code>⋯ 略过 0 行</code>&quot;这条判据写在 <code>front</code> / <code>back</code> / <code>middle</code> <strong>三支</strong>里，
+而语料只喂了 <code>front</code> 一支 ⇒ 另外两支各自把 <code>hidden &gt; 0</code> 摘掉都<strong>不变红</strong>。
+这是 T9d 第二批那条&quot;每加一条判据，先问探针里有没有它的判别输入&quot;的<strong>第三次</strong>应用，
+但形状是新的：缺的不是&quot;判别输入&quot;，而是<strong>同一条判据的另外几支</strong>。</li>
+<li>⚠️ <strong>&quot;两个词都在&quot;不等于&quot;绑定正确&quot;</strong>（V20 / D1）：方向那一句只断言了
+<code>/手上/</code> 与 <code>/磁盘/</code> 都出现 —— 把两个记号对调，那两个词照样都在，而屏幕上每个加减号
+的含义都翻过来。⇒ 断言一个句子&quot;说清了 A 与 B&quot;时，要断言<strong>哪个符号绑在哪个词上</strong>
+（<code>/−[^+]*手上/</code>），以及<strong>调用点的参数顺序</strong>（<code>DiffView</code> 里那句 <code>diffLines</code> 根本没有判据）。</li>
+<li>⚠️ <strong>守恒量要喂到&quot;能区分两种数法&quot;的输入上</strong>（V13）：5000 行纯删除那条语料里
+<strong>一条 <code>⋯</code> 都没有</strong>，于是&quot;把 <code>⋯</code> 当一行数&quot;与&quot;算上它略过的行数&quot;给出<strong>同一个结果</strong> ⇒
+守恒式在它上面恒真。补的语料要<strong>同时</strong>满足&quot;超过上限&quot;与&quot;差异里本来就有 <code>⋯</code>&quot;
+（本批造的是一条 1990 × 1990 的精确路径输入，前置自检两条：不降级、被丢掉的那一段里
+确实有 <code>⋯</code>）。</li>
+<li>⚠️ <strong>守卫的&quot;另一条路会替它兜住&quot;，会让它没有判据</strong>（S4 / S5 / S7）：三道守卫
+（路径不在标签列表里 / 后台标签 / 读盘期间切走）<strong>两两互相兜底</strong> ⇒ 拿掉任何一道，
+现有用例都还是绿的。判据要<strong>按路走</strong>：①&quot;不是我们开着的路径&quot;要用<strong>直接改状态</strong>造
+（与 <code>acceptExternal</code> 那条兜底用例同一个手法，并在注释里写明&quot;产品上到不了&quot;）
+②&quot;后台标签&quot;要断言<strong>连读都不读</strong>（<code>callsOf('read_document')</code> 为空）
+③&quot;读盘期间切走&quot;要用 <code>hold</code> / <code>release</code> <strong>把读盘挂住</strong>（靠微任务顺序碰不出来）。</li>
+<li>⚠️ <strong>纯函数里两个入参互换，可能是恒等变换</strong>（S8）：这不是&quot;守卫恒真&quot;那一档，
+而是&quot;两个入参在<strong>唯一影响结果的那一档</strong>里必然相等&quot;。识别办法还是那一条：
+<strong>把分类器的每一档写出来，看这一档用了哪个入参</strong>。</li>
+<li>⚠️ <strong>&quot;顺手把用到的状态都塞进依赖数组&quot;这个习惯，在订阅里恰好是错的</strong>（A3）：
+多一个会变的值就会重订阅，而 React 开发模式下 effect 跑两遍 ⇒ 叠出两条监听。
+这类<strong>没有运行时判据</strong>的地方（本仓没有 <code>.test.tsx</code>），只能靠文本判据钉住
+（<code>app.test.ts</code> 断言那一行依赖数组本身）。</li>
 </ol>
 <h3 id="t10-m4-a-表格交互-l1-l2" class="h-3"><a class="anchor" href="#t10-m4-a-表格交互-l1-l2" aria-label="本节链接">#</a>T10 · M4-a 表格交互 L1 / L2</h3>
 <p>排序 / 筛选 / 列显隐 / 复制 TSV·CSV·Markdown → 选中列生成图表。
@@ -5010,6 +5188,23 @@ C 组六条第一轮全报&quot;未声明等价&quot;，真因是<strong>差分�
 <li>⚠️ <strong><code>uncaughtException</code> 里必须先把错误打出来再退出</strong>（T9c 第五批）：只 <code>push</code> 到结果数组、
 等循环结束再打印，就会在&quot;非循环期抛错&quot;时只剩一句&quot;退出码 1&quot; —— 完全看不出哪一步炸的。
 一行 <code>console.error(error)</code> 的事，但不知道这条的时候能让人查半小时。</li>
+<li>⚠️ <strong>一条判据写在几个分支里，就要有每一个分支的语料</strong>（T9e 第二批）：
+&quot;不许虚报 <code>⋯ 略过 0 行</code>&quot;这条判据写在 <code>front</code> / <code>back</code> / <code>middle</code> <strong>三支</strong>里，
+而语料只喂了 <code>front</code> 一支 ⇒ 另外两支各自把 <code>hidden &gt; 0</code> 摘掉都<strong>不变红</strong>。
+这是&quot;每加一条判据，先问探针里有没有它的判别输入&quot;的<strong>第三次</strong>应用，形状是新的：
+缺的不是&quot;判别输入&quot;，而是<strong>同一条判据的另外几支</strong>。
+⇒ 写下一条判据时，顺手数一遍&quot;它有几种走法&quot;，<strong>每一种一条语料</strong>。</li>
+<li>⚠️ <strong>&quot;两个词都在&quot;不等于&quot;绑定正确&quot;</strong>（T9e 第二批）：
+方向那一句只断言了 <code>/手上/</code> 与 <code>/磁盘/</code> 都出现 —— 把两个记号对调，那两个词照样都在，
+而屏幕上每个加减号的含义都翻过来（读反的用户会按错按钮）。
+⇒ 断言一个句子&quot;说清了 A 与 B&quot;时，要断言<strong>哪个符号绑在哪个词上</strong>（<code>/−[^+]*手上/</code>），
+以及<strong>调用点的参数顺序</strong>（<code>DiffView</code> 里那句 <code>diffLines(a, b)</code> 当时根本没有判据）。</li>
+<li>⚠️ <strong>两道守卫互相兜底，会让它们各自都没有判据</strong>（T9e 第二批）：
+<code>refreshExternal</code> 里三道守卫（路径不在标签列表里 / 后台标签 / 读盘期间切走）
+<strong>两两互相兜住</strong> ⇒ 拿掉任何一道，现有用例都还是绿的。
+⇒ 判据要<strong>按路走</strong>，不是按状态走（与 T9c 第七批&quot;三条不同的路&quot;同源）：
+其中&quot;读盘期间切走&quot;那一条要<strong>把命令挂住</strong>才造得出来（<code>hold</code> / <code>release</code>）——
+<code>dispatch</code> 是同步体，靠微任务顺序碰不出来。</li>
 </ul>
 </li>
 <li><strong>门禁脚本成对补测。</strong> 修完一个门禁去看它的姊妹（本轮已两次验证这条规则有效）。</li>

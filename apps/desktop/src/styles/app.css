@@ -1492,6 +1492,20 @@ body {
   color: var(--mb-color-success);
 }
 
+/* 中性那一档：磁盘上被别的程序改过了（T9e）。
+   ⚠️ 它刻意**不用**警示色。警示色在这个应用里已经绑给了"自动保存已关闭"——
+   那是文件层的红线，语气是"你必须处理"。而外部变更是**正常的**（AI 代理在
+   后台写同一个文件是它存在的理由），语气是"有人动了这个文件，你看一眼"。
+   两者用同一个颜色会让用户分不清哪一条更急。 */
+.app-banner[data-tone='notice'] {
+  background: color-mix(in srgb, var(--mb-color-accent) 8%, var(--mb-color-bg));
+}
+
+.app-banner[data-tone='notice'] > svg,
+.app-banner[data-tone='notice'] .app-banner-title {
+  color: var(--mb-color-accent);
+}
+
 .app-banner > svg {
   flex: 0 0 auto;
   /* 图标与首行文字对齐，而不是与整块对齐。 */
@@ -2338,4 +2352,147 @@ body {
   outline: 2px solid color-mix(in srgb, var(--mb-color-accent) 55%, transparent);
   outline-offset: 2px;
   border-radius: var(--mb-radius-sm);
+}
+
+/* ── 差异视图（T9e） ──────────────────────────────────────────────── */
+/*
+ * 与命令面板、设置面板同一个形状：铺满视口的遮罩 + 一块面板。判断全在
+ * `shell/diff.ts` 与 `shell/external.ts` 里，这里只管画。
+ *
+ * ⚠️ 有一条**跨文件字面量**在这一段里：`data-kind` 的取值。它来自
+ * `shell/diff.ts` 的 `DIFF_ROW_KINDS`，由 `styles/app.test.ts` 那条门禁钉着
+ * —— 改名或漏一个的症状是"那一类行没有加号/减号那一列"，不报错。
+ */
+
+.app-diff-backdrop {
+  position: fixed;
+  /* `inset` 而不是四个 0 分开写：一处漏写就会露出一条缝。 */
+  inset: 0;
+  /* 层级阶梯：sticky 表头 1 / 查找栏 12 / 设置 20 / 灯箱 100 / Viewer 110 /
+     本层 119 / 命令面板 120。
+     ⚠️ 两头都要卡：比 Viewer 高（它是外壳级的模态浮层，盖住整个应用），
+     比命令面板低（面板是用户**最后**按下的那一下，必须压得住它）。 */
+  z-index: 119;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 6vh var(--mb-space-4) var(--mb-space-4);
+  background: color-mix(in srgb, var(--mb-color-fg) 18%, transparent);
+}
+
+.app-diff {
+  display: flex;
+  flex-direction: column;
+  width: min(52rem, 100%);
+  max-height: 86vh;
+  border: 1px solid var(--mb-color-border-strong);
+  border-radius: var(--mb-radius-lg);
+  background: var(--mb-color-bg-raised);
+  /* 圆角靠它裁住正文区的第一 / 最后一行，否则底色会从圆角处溢出来。 */
+  overflow: hidden;
+}
+
+.app-diff-head {
+  display: flex;
+  align-items: center;
+  gap: var(--mb-space-3);
+  flex: 0 0 auto;
+  padding: var(--mb-space-3) var(--mb-space-4);
+  border-bottom: 1px solid var(--mb-color-border);
+}
+
+.app-diff-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--mb-text-sm);
+  font-weight: var(--mb-weight-semibold);
+}
+
+.app-diff-stat {
+  flex: 0 0 auto;
+  font-family: var(--mb-font-mono);
+  font-size: var(--mb-text-2xs);
+  color: var(--mb-color-fg-muted);
+}
+
+/* 方向说明与降级说明。两者都**必须**在场，理由见 `diff.ts` 里那两个常量的注。 */
+.app-diff-note {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: var(--mb-space-2) var(--mb-space-4);
+  border-bottom: 1px solid var(--mb-color-border);
+  color: var(--mb-color-fg-muted);
+  font-size: var(--mb-text-2xs);
+}
+
+.app-diff-body {
+  flex: 1;
+  /* ⚠️ `min-height: 0` 与命令面板 / 查找栏那两条同一个理由：flex 子项的默认
+     `min-height: auto` 不允许它缩到内容高度以下 —— 少了它，`overflow: auto`
+     永远不触发，面板的 `max-height` 形同虚设，列表会把面板撑破。 */
+  min-height: 0;
+  overflow: auto;
+  padding: var(--mb-space-2) 0;
+  font-family: var(--mb-font-mono);
+  font-size: var(--mb-text-2xs);
+  line-height: var(--mb-leading-ui);
+}
+
+.app-diff-line {
+  /* ⚠️ `pre-wrap` 而不是 `pre`：Markdown 的行可以很长，而横向滚动在 diff 里
+     特别难用（每看一行都要来回拖）。`overflow-wrap` 防的是一段没有任何空格的
+     长串（URL、base64）把面板撑破。
+     左边那一列留给记号：`padding` 的起点与下面 `::before` 的起点必须对得上，
+     否则记号会压在正文上。 */
+  position: relative;
+  padding: 0 var(--mb-space-4) 0 calc(var(--mb-space-4) + 1.4em);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* 加号 / 减号那一列。
+   ⚠️ 记号用 `::before` + `content` 而不是渲染一个字符：它**不该**被选中 /
+   复制 —— 用户从差异里复制一段出来时，粘到编辑器里的应当是正文，不是一堆
+   `+` 与 `-`。（`user-select` 在这里够不着伪元素，`::before` 的 `content`
+   本来就不进选区，所以这条选型本身就是"不要那一个字符"。） */
+.app-diff-line::before {
+  position: absolute;
+  inset-inline-start: var(--mb-space-4);
+  content: ' ';
+}
+
+.app-diff-line[data-kind='add'] {
+  background: color-mix(in srgb, var(--mb-color-success) 12%, transparent);
+}
+
+.app-diff-line[data-kind='add']::before {
+  content: '+';
+  color: var(--mb-color-success);
+}
+
+.app-diff-line[data-kind='del'] {
+  background: color-mix(in srgb, var(--mb-color-danger) 12%, transparent);
+}
+
+.app-diff-line[data-kind='del']::before {
+  content: '−';
+  color: var(--mb-color-danger);
+}
+
+/* 略过的那一段。⚠️ 它**不能**看起来像一行正文 —— 用户会以为那是一个空行，
+   而它代表的是几十上百行。所以：不给底色、用弱化的字色、并且居中。 */
+.app-diff-line[data-kind='skip'] {
+  color: var(--mb-color-fg-subtle);
+  text-align: center;
+  padding-inline: var(--mb-space-4);
+}
+
+.app-diff-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mb-space-2);
+  flex: 0 0 auto;
+  padding: var(--mb-space-3) var(--mb-space-4);
+  border-top: 1px solid var(--mb-color-border);
 }

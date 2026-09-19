@@ -32,6 +32,25 @@
  *
  * `converged` 单独占一档，是为了避免一个"点了没反应"的横幅 ——
  * 内容已经一致，接受是空操作，弹出来只会让人以为按钮坏了。
+ *
+ * ## "静默认账"具体是什么
+ *
+ * 不弹横幅的两档不是"什么都不做"，它们各有一件必须做的事（落在 `store.ts`
+ * 的 `refreshExternal` 里）：
+ *
+ * | 判定 | 要做的账 | 不做的话 |
+ * |---|---|---|
+ * | `same` | 把**并发令牌**（字节数 / 修改时间）换成刚读回来的那份 | 文件被"碰过但内容没变"（`touch`、同步工具重写、编辑器无改动保存）之后，**保存永远失败** —— 闸门比的是令牌，而用户什么都没做错 |
+ * | `converged` | 把 `savedText` 换成磁盘上那份 | 磁盘已经和屏幕上一模一样了，状态栏却还写着"未保存"，且按保存会白写一次盘 |
+ *
+ * ⚠️ 两件都**只碰令牌与 `savedText`，不碰正文** —— 正文是用户的。
+ * 这一点是载荷性的：`same` 那一路完全可能发生在"用户有未保存改动"的时候。
+ *
+ * ## 文案也在这一层
+ *
+ * [`promptFor`] 交回的 `note` 就是横幅正文。它住在这里而不是组件里，是因为
+ * `dirty` 那一段要回答"**为什么这个横幅没有接受按钮**" —— 那是决策的一部分，
+ * 而不是排版的一部分。
  */
 
 /** 一次"磁盘变了"通知该被当成什么。 */
@@ -87,6 +106,17 @@ export interface ChangePrompt {
   readonly show: boolean;
   readonly verdict: ChangeVerdict;
   /**
+   * 横幅正文。
+   *
+   * ⚠️ `dirty` 那一档是**载荷**：横幅上不给接受按钮，所以这一段是用户唯一能
+   * 知道"为什么没有"的地方。省掉它，用户看到的是一个缺了主按钮的横幅 ——
+   * 他会以为功能坏了，而不是"这样做是为了别丢东西"。
+   *
+   * `show` 为 `false` 的两档是空串：它们**从来不渲染**，写一段文案出来只会
+   * 让下一个人以为那两档也有界面。
+   */
+  readonly note: string;
+  /**
    * 横幅上「接受」按钮的文案。
    *
    * `null` 表示**这个状态下没有直接接受的入口** —— 有未保存改动时正是如此。
@@ -109,11 +139,13 @@ export function promptFor(verdict: ChangeVerdict): ChangePrompt {
   switch (verdict) {
     case 'same':
     case 'converged':
-      return { show: false, verdict, acceptLabel: null, conflict: false, forceAccept: false };
+      // 空文案：这两档不弹横幅（见 `note` 的注）。
+      return { show: false, verdict, note: '', acceptLabel: null, conflict: false, forceAccept: false };
     case 'clean':
       return {
         show: true,
         verdict,
+        note: '磁盘上的版本和你手上这份不一样。接受会用磁盘上的内容替换当前正文。',
         acceptLabel: '接受磁盘上的版本',
         conflict: false,
         forceAccept: false,
@@ -122,6 +154,8 @@ export function promptFor(verdict: ChangeVerdict): ChangePrompt {
       return {
         show: true,
         verdict,
+        // 这一段解释了**为什么这个横幅上没有接受按钮**。
+        note: '你手上有未保存的改动 —— 直接接受会丢掉它们，所以这里不提供接受。先看看差异，再决定。',
         // 刻意是 `null`：横幅上**没有**这个按钮。用户要么去看差异，
         // 要么拒绝这次变更、先处理自己的改动。
         acceptLabel: null,

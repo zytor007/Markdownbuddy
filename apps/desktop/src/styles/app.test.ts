@@ -76,6 +76,7 @@ import {
 
 import { SKELETON_ATTR } from '../reading/virtual.ts';
 import { FIND_CURRENT_ATTR, FIND_HIGHLIGHT_NAME } from '../reading/find-paint.ts';
+import { DIFF_ROW_KINDS, SKIP_KIND } from '../shell/diff.ts';
 import { CLASSES, CLASSES_WITHOUT_STYLE, RENDER_MODES } from '../editor/mapping.ts';
 import { VIEW_MODE_CHOICES } from '../app/preferences.ts';
 import { DECORATION_SCOPES, type DecorationKind } from '@markdownbuddy/md-editor';
@@ -1167,4 +1168,281 @@ test('⚠️ 整块降级的选择器不许带值（值是降级原因，五种�
   const highlight = ruleBody(css, `::highlight(${FIND_HIGHLIGHT_NAME})`);
   assert.ok(declared(highlight, 'background-color') !== null, '逐字高亮必须有 background-color');
   assert.equal(declared(highlight, 'background'), null, '::highlight() 不认 background 简写，会被静默丢掉');
+});
+
+// ---------------------------------------------------------------------------
+// 差异视图（T9e）
+// ---------------------------------------------------------------------------
+//
+// 与上几节同一个形状：类名两侧、几条"改坏了不报错"的声明、层级阶梯，以及
+// 几处接线。这一节里最值得写的是 **`data-kind` 的取值** 那一条 —— 它错了的症状
+// 是"加号/减号那一列不出现"，而屏幕上那几行**照样是对的**（内容都在），
+// 只是分不出哪行是加的、哪行是删的。
+
+const DIFF_BACKDROP = '.app-diff-backdrop';
+const DIFF_BODY = '.app-diff-body';
+const DIFF_LINE = '.app-diff-line';
+
+/** 差异视图的类名。 */
+function diffNames(source: string): Set<string> {
+  return prefixedNames(source, 'app-diff');
+}
+
+test('⚠️ 差异视图的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有', () => {
+  const inCss = diffNames(readAppCss());
+  // 组件这一侧走 `codeOnly`：头注里会提到 `app.css` 这个文件名（那不是类名，
+  // 但它恰好以 `app-` 起头 —— 与标签栏那一节同一条理由）。
+  const inTsx = diffNames(codeOnly(readSource('../shell/DiffView.tsx')));
+
+  const dead = [...inCss].filter((name) => !inTsx.has(name));
+  assert.deepEqual(dead, [], `app.css 里有这些类，但 DiffView.tsx 里没有：${dead.join(', ')}`);
+
+  const unstyled = [...inTsx].filter((name) => !inCss.has(name));
+  assert.deepEqual(
+    unstyled,
+    [],
+    `DiffView.tsx 里用了这些类，但 app.css 里没有规则：${unstyled.join(', ')}`,
+  );
+
+  // 哨兵：两个集合都非空，否则上面两条是空对空（夹具自检）。
+  assert.ok(inCss.size >= 8, `app.css 里解析出的差异视图类太少了（实得 ${String(inCss.size)} 个）`);
+  assert.equal(inTsx.size, inCss.size);
+});
+
+test('⚠️ `data-kind` 的取值只许来自 `DIFF_ROW_KINDS`，该有规则的三类都要有', () => {
+  const css = readAppCss();
+
+  // ① 三类必须各有自己的规则。少一个 ⇒ 那一类行没有记号也没有底色 ——
+  //    而它**照样显示**（内容还在），所以看起来只是"样式没写完"。
+  //
+  // ⚠️ `equal` **刻意不在这份清单里**：它是"什么都不特殊"的那一档，样式就是
+  // 基础规则（`.app-diff-line::before` 的空记号 + 不铺底色）。给它补一条空规则
+  // 只会让这份清单看起来更整齐，而那条规则里没有一个字是有用的 —— 与
+  // `CLASSES_WITHOUT_STYLE` 那条"两种'没有规则'要分开写清"同一条纪律。
+  const MARKED_KINDS = ['add', 'del', SKIP_KIND];
+  for (const kind of MARKED_KINDS) {
+    assert.ok(
+      css.includes(`[data-kind='${kind}']`),
+      `app.css 里没有 [data-kind='${kind}'] 的规则 —— 那一类行没有记号`,
+    );
+  }
+  // 清单要跟着 `DIFF_ROW_KINDS` 一起改：加了第五种行而没在这里说清"它怎么画"，
+  // 症状是那一类行**长得和上下文一模一样**。
+  assert.deepEqual(
+    [...DIFF_ROW_KINDS].filter((kind) => !MARKED_KINDS.includes(kind)),
+    ['equal'],
+    '`DIFF_ROW_KINDS` 变了 —— 这份"哪几类要有自己的规则"的清单要跟着改',
+  );
+
+  // ② 反向：CSS 里写的值必须都是合法取值。写错一个字母**不报错、也不匹配**，
+  //    症状是"这条规则从来没生效过"（与 `data-mode` 那一条同一条纪律）。
+  const used = [...css.matchAll(/\[data-kind='([^']*)'\]/g)]
+    .map((match) => match[1])
+    .filter((value): value is string => value !== undefined);
+  assert.ok(used.length > 0, '前置：app.css 里应当有按 data-kind 选的规则');
+  for (const value of used) {
+    assert.ok(
+      (DIFF_ROW_KINDS as readonly string[]).includes(value),
+      `app.css 里写了 data-kind='${value}'，它不是 DIFF_ROW_KINDS 里的取值 —— 这条规则永远不会生效`,
+    );
+  }
+
+  // ③ 另一半在组件里：属性不写上去，上面那些规则一条都不生效。
+  assert.match(
+    codeOnly(readSource('../shell/DiffView.tsx')),
+    /data-kind=\{row\.kind\}/,
+    'DiffView.tsx 没有把行种类写到 data-kind 上 —— 上面那些 CSS 规则全部失效',
+  );
+});
+
+test('⚠️ 加减号那一列是伪元素，不是字符（从差异里复制出来不该带一堆 +/-）', () => {
+  const css = readAppCss();
+
+  // ⚠️ 记号必须由 `::before` 的 `content` 给。渲染成一个真字符的话，
+  // 用户从差异里复制一段粘到编辑器里会带上那些 `+` / `-` —— 而那正好是
+  // 他最可能做的事（"把 AI 改的那一段抄过来"）。
+  assert.match(
+    ruleBody(css, `${DIFF_LINE}::before`),
+    /content:/,
+    '记号必须由 ::before 的 content 给，不能渲染成字符',
+  );
+
+  const marks: readonly (readonly [string, string])[] = [
+    ['add', '+'],
+    ['del', '−'],
+  ];
+  for (const [kind, mark] of marks) {
+    const body = ruleBody(css, `${DIFF_LINE}[data-kind='${kind}']::before`);
+    assert.ok(body.includes(`content: '${mark}'`), `${kind} 那一类的记号应当是 ${mark}`);
+  }
+});
+
+test('⚠️ 遮罩必须铺满视口，且卡在 Viewer（110）与命令面板（120）之间', () => {
+  const body = ruleBody(readAppCss(), DIFF_BACKDROP);
+
+  assert.equal(declared(body, 'position'), 'fixed', '不是 fixed 就铺不满视口');
+  assert.equal(declared(body, 'inset'), '0', '`inset: 0` 一处漏写就露出一条缝');
+
+  const raw = declared(body, 'z-index');
+  const z = Number(raw);
+  assert.ok(Number.isFinite(z), `z-index 解析不出数字（实得 ${String(raw)}）`);
+  // 下限：它是外壳级的模态浮层，要盖住整个应用（含图形 Viewer 110）。
+  assert.ok(z > 110, `差异视图必须盖住图形 Viewer（110），实得 ${String(z)}`);
+  // 上限：命令面板是用户**最后**按下的那一下，必须压得住它 ——
+  // 压在面板下面等于"按了 `Mod+K`，面板被一个差异视图挡住了"。
+  assert.ok(z < 120, `差异视图不该盖住命令面板（120），实得 ${String(z)}`);
+});
+
+test('⚠️ 正文区要能滚：`overflow: auto` 与 `min-height: 0` 缺一不可', () => {
+  const css = readAppCss();
+  const body = ruleBody(css, DIFF_BODY);
+
+  assert.equal(declared(body, 'overflow'), 'auto', '正文区不能滚的话，改动一多就看不到下面的');
+  // ⚠️ 与命令面板 / 查找栏同一条：flex 子项的默认 `min-height: auto` 不允许它
+  // 缩到内容高度以下 —— 少了它，`overflow: auto` 永远不触发，而没有任何报错。
+  assert.equal(declared(body, 'min-height'), '0', '少了它，overflow: auto 永远不会生效');
+
+  const panel = ruleBody(css, '.app-diff');
+  assert.match(
+    String(declared(panel, 'max-height')),
+    /vh$/,
+    '面板的高度上限要相对视口算 —— 写死 px 在窄窗口上会顶出屏幕',
+  );
+});
+
+test('⚠️ 行要能折行（Markdown 的长行不许把面板撑破）', () => {
+  const body = ruleBody(readAppCss(), DIFF_LINE);
+
+  // `pre` 会让长行横向溢出；而横向滚动在 diff 里特别难用（每看一行都要来回拖）。
+  assert.equal(declared(body, 'white-space'), 'pre-wrap', '行必须折行');
+  // ⚠️ 光有 `pre-wrap` 不够：一段没有任何空格的长串（URL / base64）在 `pre-wrap`
+  // 下**仍然**不会折，它会把面板撑破。要的是 `overflow-wrap`。
+  assert.notEqual(declared(body, 'overflow-wrap'), null, '没有任何空格的长串会撑破面板');
+});
+
+test('⚠️ 差异视图的接线（本仓没有 `.test.tsx`，这是能给的最强判据）', () => {
+  const app = codeOnly(readSource('../app/App.tsx'));
+
+  // ① 挂上去了。不挂的话整个差异视图不存在，而"点了查看差异没反应"。
+  assert.match(app, /<DiffView \/>/, 'App.tsx 没有挂差异视图');
+
+  // ② 该不该出现由 store 判（`external.diffOpen` + 路径核对），组件里不写条件。
+  //    写在组件里的话，那条规则就没有机器判据（本仓没有 `.test.tsx`）。
+  const tsx = codeOnly(readSource('../shell/DiffView.tsx'));
+  assert.match(tsx, /external\.diffOpen/, 'DiffView 没有读 store 的展开状态');
+  assert.match(tsx, /document\.path !== external\.path/, 'DiffView 没有按路径核对');
+
+  // ③ 三件事都走 store 的动作，组件里不许自己算。
+  assert.match(tsx, /acceptExternal/, '没有接上接受');
+  assert.match(tsx, /dismissExternal/, '没有接上拒绝');
+  assert.match(tsx, /toggleDiff/, '没有接上收起');
+
+  // ④ 「丢弃本地改动」那个按钮**只**由纯数据那一份决定。
+  //    组件自己判的话，那条决策就多了一处没有守卫的落点。
+  assert.match(tsx, /prompt\?\.forceAccept/, 'DiffView 没有走 promptFor 交回的那一位');
+  assert.match(tsx, /FORCE_ACCEPT_LABEL/, 'DiffView 里的按钮文案没有走那一份常量');
+  assert.equal(
+    /丢弃本地改动/.test(tsx),
+    false,
+    'DiffView.tsx 里写死了那句文案 —— 它必须来自 FORCE_ACCEPT_LABEL（两处措辞迟早分叉）',
+  );
+
+  // ⑤ ⚠️ 方向**只有一个**：`before` 是手上这份、`after` 是磁盘那份。
+  //
+  // 反过来写的话屏幕上每个加减号的含义都翻过来，而两边都"看起来像一份 diff" ——
+  // 用户照着一份读反的对照去按按钮。这一条与 `diff.ts` 的 `DIRECTION_NOTE` 是
+  // 同一件事的两半：那一半（记号绑在哪一边）在 `diff.test.ts` 里。
+  assert.match(
+    tsx,
+    /diffLines\(document\.text, external\.snapshot\.text\)/,
+    'DiffView 的差异方向反了 —— before 必须是手上这份',
+  );
+});
+
+test('⚠️ 磁盘变更横幅：按钮由 `promptFor` 决定，组件不许自己判', () => {
+  const banners = codeOnly(readSource('../shell/Banners.tsx'));
+
+  // ① 判定走纯数据那一份。
+  assert.match(banners, /externalPromptOf\(external\)/, 'Banners 没有走 promptFor 那张表');
+
+  // ② ⚠️ 本批最要紧的一条：**有未保存改动时横幅上不能有接受按钮**。
+  //    组件必须真的按 `acceptLabel` 是否为空来渲染，而不是无条件渲染一个
+  //    （或渲染一个 `disabled` 的 —— 那会让人去猜"为什么点不动"）。
+  assert.match(
+    banners,
+    /change\.acceptLabel === null \? null/,
+    'Banners 没有按 acceptLabel 决定要不要渲染接受按钮',
+  );
+
+  // ③ 反向：组件里**不许**出现 `verdict`。它一旦读了这个词，就意味着它在自己
+  //    判"这一档该给什么"，而那正是要防的那件事（与选中态只由一处表达同一条纪律）。
+  assert.equal(
+    /\.verdict/.test(banners),
+    false,
+    'Banners.tsx 读了 verdict —— 决策必须只住在 promptFor 里',
+  );
+});
+
+test('⚠️ 横幅的四个色调两侧一致（写错一个取值就静默回到默认底色）', () => {
+  const css = readAppCss();
+  const banners = codeOnly(readSource('../shell/Banners.tsx'));
+
+  // 属性选择器写错值**不报错、也不匹配** —— 症状是那条横幅没有底色、图标没有
+  // 颜色，看起来像"样式没写完"（与 `data-mode` 那条同一条纪律）。
+  const inCss = new Set(
+    [...css.matchAll(/\.app-banner\[data-tone='([^']*)'\]/g)].map((match) => match[1]),
+  );
+  const inTsx = new Set([...banners.matchAll(/data-tone="([^"]*)"/g)].map((match) => match[1]));
+
+  const dead = [...inCss].filter((tone) => !inTsx.has(tone));
+  assert.deepEqual(dead, [], `app.css 里有这些色调，但 Banners.tsx 里没有：${dead.join(', ')}`);
+
+  const unstyled = [...inTsx].filter((tone) => !inCss.has(tone));
+  assert.deepEqual(
+    unstyled,
+    [],
+    `Banners.tsx 里用了这些色调，但 app.css 里没有规则：${unstyled.join(', ')}`,
+  );
+
+  assert.ok(inCss.size >= 4, `app.css 里解析出的色调太少了（实得 ${String(inCss.size)} 个）`);
+  assert.equal(inTsx.size, inCss.size);
+});
+
+test('⚠️ 外部变更横幅的接线：两条通路都汇到 `refreshExternal`', () => {
+  const app = codeOnly(readSource('../app/App.tsx'));
+
+  // ① 订阅建起来了，而且事件载荷是**一批路径**（去抖窗口内可能攒了好几个）。
+  assert.match(app, /onDocumentChanged\(/, 'App.tsx 没有订阅文件变更事件');
+  assert.match(app, /for \(const path of paths\)/, '事件载荷是一批路径，必须遍历');
+
+  // ② 监听事件那条通路。
+  assert.match(app, /void refreshExternal\(path\)/, '订阅回调没有调 refreshExternal');
+
+  // ③ ⚠️ 第二条通路在 store 里（保存被并发闸门拦下）。两条都走同一个函数 ——
+  //    少了它，用户在"拒绝"过一次之后按保存只会得到一句"文件被别的程序改过了"，
+  //    而没有任何入口能再看一眼磁盘那一版。
+  const store = codeOnly(readSource('../app/store.ts'));
+  assert.match(store, /CHANGED_ON_DISK_CODE/, 'store 没有认出闸门那个码');
+  assert.match(
+    store,
+    /await get\(\)\.refreshExternal\(path\)/,
+    '保存被闸门拦下之后没有去读一遍磁盘',
+  );
+
+  // ④ 那个码的**唯一出处**（文案表与 store 共用它，两处各写一遍字面量会分叉）。
+  const save = codeOnly(readSource('../app/save.ts'));
+  assert.match(save, /export const CHANGED_ON_DISK_CODE/, '那个码必须是一个导出的常量');
+  assert.equal(
+    /^\s*file_changed_on_disk:/m.test(save),
+    false,
+    'save.ts 里还有一处裸字面量当表键 —— 它必须用那个常量',
+  );
+
+  // ⑤ ⚠️ 订阅**只建一次**：依赖数组里只能有那个稳定的 store 动作。
+  //
+  // 多一个会变的值（比如 `document`）就会在每次换文档时重订阅，而 React 在开发
+  // 模式下把 effect 跑两遍 —— 叠出来的监听会让同一份变化报两次、横幅闪两下。
+  // 这是一条**文本判据**（本仓没有 `.test.tsx`）：它挡的是"顺手把用到的状态都
+  // 塞进依赖里"这个习惯，而那个习惯在这里恰好是错的。
+  assert.match(app, /\[refreshExternal\],/, '订阅的依赖数组里只能有 refreshExternal 这一项');
 });

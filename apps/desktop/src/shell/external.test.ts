@@ -134,3 +134,36 @@ test('四个判定都有归宿 —— 少一档会让某类变化静默消失', 
     assert.equal(promptFor(verdict).verdict, verdict);
   }
 });
+
+// ---------------------------------------------------------------------------
+// 正文文案（`note`）
+// ---------------------------------------------------------------------------
+//
+// 这一节守的是"**为什么这个横幅没有接受按钮**"这句话必须在场。
+// 横幅上少一个主按钮而没有任何解释，用户只会以为功能坏了 —— 而正确的读法
+// 是"这样做是为了别丢你的东西"。两者在屏幕上长得一样，区别全在这一段文案。
+
+test('⚠️ `dirty` 的正文必须解释为什么没有接受按钮', () => {
+  const note = promptFor('dirty').note;
+
+  assert.notEqual(note.trim(), '', 'dirty 那一档的正文不许为空 —— 它是唯一的解释');
+  assert.match(note, /未保存/, '要说清"你手上有未保存的改动"');
+  assert.match(note, /丢/, '要说清代价是丢东西');
+  // 反向：正文不许出现"接受"这个词而不带否定 —— 那会让用户以为可以点。
+  assert.match(note, /不提供接受|没有接受/, '必须明说这里不提供接受');
+});
+
+test('`clean` 的正文说清接受会发生什么', () => {
+  const note = promptFor('clean').note;
+
+  assert.notEqual(note.trim(), '');
+  assert.match(note, /替换/, '要说清接受的动作是"替换当前正文"');
+});
+
+test('不弹横幅的两档不带正文（写了只会让人以为它们也有界面）', () => {
+  for (const verdict of ['same', 'converged'] as const) {
+    const prompt = promptFor(verdict);
+    assert.equal(prompt.show, false);
+    assert.equal(prompt.note, '', `${verdict} 不弹横幅，正文应当是空串`);
+  }
+});

@@ -112,7 +112,7 @@ interface WireCall {
   readonly args: Record<string, unknown>;
 }
 
-function snapshotOf(path: string, text = '# 标题\n\n正文\n'): DocumentSnapshot {
+function snapshotOf(path: string, text = '# 标题\n\n正文\n', modifiedMs = 1): DocumentSnapshot {
   const cut = path.lastIndexOf('/');
   return {
     path,
@@ -125,8 +125,39 @@ function snapshotOf(path: string, text = '# 标题\n\n正文\n'): DocumentSnapsh
     autoSaveAllowed: true,
     saveBlocked: null,
     byteLen: text.length,
-    modifiedMs: 1,
+    modifiedMs,
   };
+}
+
+/**
+ * 磁盘上某个路径此刻是什么（T9e）。
+ *
+ * `open_document` 与 `read_document` **共用这一份** —— 分开成两张表的话，
+ * "打开时是 A、随后被外部改成 B"这个最要紧的场景在替身里就造不出来。
+ */
+interface DiskEntry {
+  readonly text: string;
+  readonly modifiedMs: number;
+}
+
+/**
+ * 外部写入的序号。
+ *
+ * ⚠️ 每次都要与上一次**不同**：保存闸门比的就有修改时间，而一次真实的外部写入
+ * 一定是两者一起变的。写死一个常量的话，"`same` 那一档刷新了并发令牌"这条
+ * 断言会与"压根没刷新"长得一模一样。
+ */
+let diskSeq = 1000;
+
+/** 模拟"别的程序（多半是 AI）在磁盘上改了这个文件"。 */
+function writeOnDisk(path: string, text: string): void {
+  diskSeq += 1;
+  wire.disk.set(path, { text, modifiedMs: diskSeq });
+}
+
+/** 某个路径此刻的磁盘内容；没写过就退回 `wire.text` / 默认那一份。 */
+function diskOf(path: string): DiskEntry {
+  return wire.disk.get(path) ?? { text: wire.text ?? '# 标题\n\n正文\n', modifiedMs: 1 };
 }
 
 function sessionOf(view: Partial<ViewState> = {}, recent: readonly RecentFile[] = []): SessionData {
@@ -184,6 +215,13 @@ interface Backend {
   argv: DocumentSnapshot | null;
   /** `open_document` 返回的正文。`null` 表示用默认的那份。 */
   text: string | null;
+  /**
+   * 磁盘上每个路径此刻的内容（T9e）。
+   *
+   * ⚠️ 它是**独立的**一份，不是"打开时那份"的副本 —— 外部变更这件事本身就
+   * 是"打开之后磁盘上又变了"，两者共用一份的话这个场景在替身里根本造不出来。
+   */
+  readonly disk: Map<string, DiskEntry>;
   dialogOpen: string | null;
   dialogSave: string | null;
   /**
@@ -209,6 +247,7 @@ const wire: Backend = {
   session: sessionOf(),
   argv: null,
   text: null,
+  disk: new Map(),
   dialogOpen: null,
   dialogSave: null,
   failures: {},
@@ -221,6 +260,7 @@ function resetWire(): void {
   wire.session = sessionOf();
   wire.argv = null;
   wire.text = null;
+  wire.disk.clear();
   wire.dialogOpen = null;
   wire.dialogSave = null;
   wire.failures = {};
@@ -267,7 +307,19 @@ async function dispatch(cmd: string, args: Record<string, unknown>): Promise<unk
       return wire.argv;
 
     case 'open_document':
-      return snapshotOf(String(args.path), wire.text ?? undefined);
+    case 'read_document': {
+      // ⚠️ 两条命令**共用**磁盘那一份（见 `disk` 的注）。差别在**副作用**上
+      //（记不记最近文件、放不放行 asset 目录），而那是 Rust 侧的事 ——
+      // 替身这边刻意不模拟副作用，免得用例断言的东西与真代码无关。
+      const entry = diskOf(String(args.path));
+      return snapshotOf(String(args.path), entry.text, entry.modifiedMs);
+    }
+
+    case 'watch_set':
+      // 监听是"装上就好"的一条：它的**内容**（哪些路径）由 `watchSetCalls()`
+      // 断言，而它的**行为**在 Rust 侧（`src-tauri/src/watch.rs` 有 12 条用例，
+      // 用真实临时目录跑）。替身在这里返回 `undefined` 就够了。
+      return undefined;
 
     case 'save_document':
       return saveReportOf(args);
@@ -334,6 +386,33 @@ function tabsSaved(): { tabs: readonly string[]; active: string | null }[] {
     tabs: (call.args.tabs as readonly string[] | undefined) ?? [],
     active: (call.args.active as string | null | undefined) ?? null,
   }));
+}
+
+/**
+ * 同步给文件监听的路径（每次调用一项，按调用顺序）。
+ *
+ * ⚠️ 语义是**全量**（与 `session_set_tabs` 同一条规矩）：断言一律看最后一次，
+ * 因为"传什么就是什么"—— 把多次调用拼起来看会以为它是增量的。
+ */
+function watchedSets(): string[][] {
+  return callsOf('watch_set').map((call) => (call.args.paths as string[] | undefined)?.slice() ?? []);
+}
+
+/** 最后一次同步给监听的路径。 */
+function watchedPaths(): string[] {
+  return watchedSets().at(-1) ?? [];
+}
+
+/**
+ * 模拟一次外部变更（T9e）：磁盘上换一份内容，然后走那条**与监听事件同一条**
+ * 的入口。
+ *
+ * 真实链路上，`onDocumentChanged` 收到路径之后调的就是它 —— 所以这样造出来的
+ * 输入与真机上那条路**逐字相同**，而不是"绕过一层直接写状态"。
+ */
+async function externalChange(path: string, text: string): Promise<void> {
+  writeOnDisk(path, text);
+  await useAppStore.getState().refreshExternal(path);
 }
 
 /** "另存为"对话框收到的默认文件名。 */
@@ -460,7 +539,8 @@ cachePreferences(CACHED_AT_BOOT);
 // 复刻 `main.tsx` 第 27 行：渲染之前先把缓存贴到 `<html>` 上。
 applyPreferences(readCachedPreferences());
 
-const { RENDER_DELAY_MS, VIEW_SAVE_DELAY_MS, findResultsOf, useAppStore } = await import('./store.ts');
+const { RENDER_DELAY_MS, VIEW_SAVE_DELAY_MS, externalPromptOf, findResultsOf, useAppStore } =
+  await import('./store.ts');
 
 installTimerHarness(VIEW_SAVE_DELAY_MS, RENDER_DELAY_MS);
 
@@ -2311,4 +2391,449 @@ test('⚠️ 标签满时 `Mod+T` **不弹对话框**，直接说一句（不许
 
   assert.equal(useAppStore.getState().tabs.length, 12, '有空位时该真的新开一个');
   assert.equal(useAppStore.getState().tabs.at(-1)?.path, '/notes/extra.md');
+});
+
+// ---------------------------------------------------------------------------
+// 外部变更（T9e）
+// ---------------------------------------------------------------------------
+//
+// 这一节的形状与前几节不同：它的输入是**磁盘上变了**，而这件事在替身里必须
+// 单独造（`writeOnDisk` + `refreshExternal`，见那两个辅助函数的注）。
+//
+// 最要紧的两条在下面：**有未保存改动时不弹"接受"**，以及**拒绝之后一个字节
+// 都不许写盘**。两条写错的症状都是"用户的东西没了"，而且都不报错。
+
+test('磁盘被外部改了 → 横幅出现，判定是 clean（本地没有未保存改动）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+
+  await externalChange('/tmp/a.md', '# 标题\n\n被 AI 改过的正文\n');
+
+  const state = useAppStore.getState();
+  assert.equal(state.external?.path, '/tmp/a.md');
+  assert.equal(state.external?.verdict, 'clean');
+  assert.equal(state.external?.diffOpen, false, '横幅先出来，差异视图要用户按一下才展开');
+  // 判定 → 界面动作走**纯数据那一份**（组件不许自己判"要不要给接受按钮"）。
+  assert.equal(externalPromptOf(state.external)?.acceptLabel, '接受磁盘上的版本');
+  // ⚠️ 横幅出现**不许**动正文：用户还没决定。
+  assert.equal(state.document?.text, OPENED_TEXT);
+  assert.equal(state.savedText, OPENED_TEXT);
+});
+
+test('⚠️ 本地有未保存改动时判定是 dirty，且横幅上**没有**接受按钮', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  useAppStore.getState().setDocumentText('# 我写的\n');
+
+  await externalChange('/tmp/a.md', '# 标题\n\n被 AI 改过的正文\n');
+
+  const state = useAppStore.getState();
+  assert.equal(state.external?.verdict, 'dirty');
+
+  const prompt = externalPromptOf(state.external);
+  assert.equal(prompt?.acceptLabel, null, '这是本批最要紧的一条：一点就丢用户刚写的东西');
+  assert.equal(prompt?.forceAccept, true, '接受只能出现在差异视图里');
+  assert.notEqual(prompt?.note.trim(), '', '必须说一句为什么没有接受按钮');
+  // 用户的字一个字都不许动。
+  assert.equal(state.document?.text, '# 我写的\n');
+});
+
+test('⚠️ 自己保存绕回来的那次通知不弹横幅（比的是内容，不是时间）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  useAppStore.getState().setDocumentText('# 改过\n');
+  await useAppStore.getState().saveDocument();
+
+  // 保存之后监听器一定会报一次 —— 它只看见"这个路径被碰过"，不知道那是我们
+  // 自己写的。磁盘上那份正是刚写下去的那一份 ⇒ 不是外部变更。
+  await externalChange('/tmp/a.md', '# 改过\n');
+
+  assert.equal(useAppStore.getState().external, null, '自己保存不该弹横幅');
+});
+
+test('⚠️ 文件被"碰过但内容没变"时刷新并发令牌 —— 否则之后每次保存都被闸门拦下', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  const before = useAppStore.getState().document;
+  assert.ok(before);
+
+  // 内容一字未改，只是修改时间变了：`touch`、同步工具重写、编辑器"无改动保存"。
+  // 不刷新令牌的话，用户什么都没做错，而保存**永远**失败。
+  await externalChange('/tmp/a.md', before.text);
+
+  const after = useAppStore.getState().document;
+  assert.ok(after);
+  assert.equal(useAppStore.getState().external, null, '内容没变就不该弹横幅');
+  assert.notEqual(after.modifiedMs, before.modifiedMs, '令牌必须换成刚读回来的那份');
+  assert.equal(after.text, before.text, '正文一个字都不许动');
+  assert.equal(useAppStore.getState().savedText, before.text);
+});
+
+test('磁盘变得和内存里一模一样 → 静默认账，脏标记自己消失', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  useAppStore.getState().setDocumentText('# 我写的\n');
+  assert.equal(isDirty(useAppStore.getState().document, useAppStore.getState().savedText), true);
+
+  // 外部程序把文件写成了**和用户手上一模一样**的内容。
+  await externalChange('/tmp/a.md', '# 我写的\n');
+
+  const state = useAppStore.getState();
+  assert.equal(state.external, null, '内容已经一致 —— 弹出来只会让人以为接受按钮坏了');
+  assert.equal(state.savedText, '# 我写的\n', '磁盘上就是这份 ⇒ 认账');
+  assert.equal(isDirty(state.document, state.savedText), false, '脏标记该自己消失');
+  assert.equal(state.document?.text, '# 我写的\n', '正文不许被换掉');
+});
+
+test('接受磁盘上的版本：正文换成磁盘那份，脏标记消失', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await externalChange('/tmp/a.md', '# AI 版\n');
+  assert.equal(useAppStore.getState().external?.verdict, 'clean');
+
+  useAppStore.getState().acceptExternal();
+
+  const state = useAppStore.getState();
+  assert.equal(state.external, null, '处理完横幅要收起来');
+  assert.equal(state.document?.text, '# AI 版\n');
+  assert.equal(state.savedText, '# AI 版\n');
+  assert.equal(isDirty(state.document, state.savedText), false);
+});
+
+test('⚠️ 接受时并发令牌一起换 —— 否则下一次保存会被闸门无端拦下', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await externalChange('/tmp/a.md', '# AI 版\n');
+
+  const onDisk = wire.disk.get('/tmp/a.md');
+  assert.ok(onDisk, '前置自检：磁盘那一份应当被换过');
+
+  useAppStore.getState().acceptExternal();
+
+  const state = useAppStore.getState();
+  // 令牌说的是"磁盘上那份长什么样"，而用户刚刚接受的**就是**磁盘上那份。
+  // 只换正文的话，下一次保存必然撞上"文件被别的程序改过了"—— 而那个提示
+  // 此时毫无道理，用户刚刚才亲手接受了它。
+  assert.equal(state.document?.modifiedMs, onDisk.modifiedMs);
+  assert.equal(state.document?.byteLen, onDisk.text.length);
+});
+
+test('⚠️ 接受会重算渲染树（阅读态看到的必须是新正文）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await externalChange('/tmp/a.md', '# 新标题\n\n新正文\n');
+
+  useAppStore.getState().acceptExternal();
+  await flushDebounced();
+
+  // 正文换了而 `rendered` 没换的话，阅读态**还显示旧的那篇** —— 而状态栏、
+  // 大纲、正文三个地方各自看着都"对"，只有内容是旧的。
+  assert.equal(useAppStore.getState().rendered?.headings[0]?.text, '新标题');
+});
+
+test('⚠️ 拒绝：横幅收起来，磁盘上一个字节都不碰，令牌也不刷新', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  const before = useAppStore.getState().document;
+  assert.ok(before);
+  useAppStore.getState().setDocumentText('# 我写的\n');
+
+  await externalChange('/tmp/a.md', '# AI 版\n');
+  useAppStore.getState().dismissExternal();
+
+  const state = useAppStore.getState();
+  assert.equal(state.external, null, '横幅要收起来');
+  assert.equal(state.document?.text, '# 我写的\n', '用户的正文不动');
+  assert.equal(state.savedText, OPENED_TEXT, 'savedText 不动 —— 它说的还是"磁盘上那份"');
+  assert.equal(isDirty(state.document, state.savedText), true, '未保存的改动照旧是未保存的');
+  // ⚠️ 令牌**不许**被刷成磁盘那份：那等于"下次保存直接覆盖掉别人的修改"，
+  // 是静默丢数据的另一种写法。
+  assert.equal(state.document?.modifiedMs, before.modifiedMs);
+  assert.deepEqual(callsOf('save_document'), [], '拒绝绝不许写盘');
+});
+
+test('toggleDiff 翻转展开状态；没有待处理变更时什么都不做', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+
+  useAppStore.getState().toggleDiff();
+  assert.equal(useAppStore.getState().external, null, '没有变更时不许凭空造一个出来');
+
+  await externalChange('/tmp/a.md', '# AI 版\n');
+  useAppStore.getState().toggleDiff();
+  assert.equal(useAppStore.getState().external?.diffOpen, true);
+  useAppStore.getState().toggleDiff();
+  assert.equal(useAppStore.getState().external?.diffOpen, false);
+});
+
+test('⚠️ 同一个路径连着变两次时，差异视图的展开状态保留', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await externalChange('/tmp/a.md', '# 第一版\n');
+  useAppStore.getState().toggleDiff();
+  assert.equal(useAppStore.getState().external?.diffOpen, true, '前置自检');
+
+  await externalChange('/tmp/a.md', '# 第二版\n');
+
+  const state = useAppStore.getState();
+  // AI 连着写两次是常态。收起差异视图的话，用户正看着的那份对照会**啪地消失**，
+  // 而他会以为是自己点错了什么。
+  assert.equal(state.external?.diffOpen, true, '用户正看着的那份对照该跟着刷新');
+  assert.equal(state.external?.snapshot.text, '# 第二版\n');
+});
+
+test('不是我们开着的路径：既不弹横幅，也不去读盘', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+
+  await externalChange('/tmp/别的.md', '# 谁\n');
+
+  assert.equal(useAppStore.getState().external, null);
+  assert.deepEqual(callsOf('read_document'), [], '不是我们开的文件，连读都不该读');
+});
+
+test('⚠️ 后台标签的变更先记下来，切过去的那一刻才判定', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await useAppStore.getState().openPath('/tmp/b.md');
+  assert.equal(useAppStore.getState().document?.path, '/tmp/b.md', '前置自检：b 是活动标签');
+
+  // a 在后台 —— 它的正文不在 store 里（在 `tabStash` 里），这一刻判定不了。
+  await externalChange('/tmp/a.md', '# a 被改过\n');
+  assert.equal(useAppStore.getState().external, null, '横幅只说活动文档，后台的不弹');
+  // ⚠️ 连读都**不该读**：判定要的三个文本（磁盘那份 / 我们认定的那份 / 手上这份）
+  // 在这一刻凑不齐，读了也只能丢掉。白读一次的代价不只是浪费一次 IO —— 它会让
+  // "这条通知到底处理没处理"变成一件要靠读盘次数去猜的事。
+  assert.deepEqual(callsOf('read_document'), [], '后台标签的通知不该去读盘');
+
+  await useAppStore.getState().activateTab('/tmp/a.md');
+
+  const state = useAppStore.getState();
+  assert.equal(state.document?.path, '/tmp/a.md');
+  // 不补这一次的话，用户切过去看到的是离开时那份内容，而屏幕上**没有任何东西**
+  // 提示它已经在磁盘上被改过 —— 他会以为这就是文件现在的样子。
+  assert.equal(state.external?.path, '/tmp/a.md', '切过去必须立刻告诉他这个文件被改过');
+  assert.equal(state.external?.verdict, 'clean');
+});
+
+test('⚠️ 读盘期间用户切走了：这次变更记在那个标签头上，不按别人的正文判定', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await useAppStore.getState().openPath('/tmp/b.md');
+  await useAppStore.getState().activateTab('/tmp/a.md');
+  assert.equal(useAppStore.getState().document?.path, '/tmp/a.md', '前置自检：a 是活动标签');
+
+  // ⚠️ 这条交错只能靠**把读盘挂住**来造：`dispatch` 是同步体，靠微任务的先后
+  // 顺序碰不出来（见 `hold` 的注）。
+  writeOnDisk('/tmp/a.md', '# a 被改过\n');
+  hold('read_document');
+  const pending = useAppStore.getState().refreshExternal('/tmp/a.md');
+  await useAppStore.getState().activateTab('/tmp/b.md');
+  release('read_document');
+  await pending;
+
+  // 判定一律按**此刻**的状态算。拿读盘之前那份状态算的话，`document` 还是 a，
+  // 于是这条变更会以"a 的正文"为基准判一遍、再挂到 a 头上 —— 而 a 此刻根本
+  // 不在前面：横幅按路径核对之后**什么都不画**，用户于是永远不知道它被改过。
+  assert.equal(useAppStore.getState().external, null, '横幅说的是活动文档，此刻 a 不在前面');
+  assert.equal(useAppStore.getState().document?.path, '/tmp/b.md');
+
+  // 但这条事实**不许丢**：切回 a 的那一刻补一次判定。
+  await useAppStore.getState().activateTab('/tmp/a.md');
+  assert.equal(useAppStore.getState().external?.path, '/tmp/a.md', '切回去必须告诉他');
+  assert.equal(useAppStore.getState().external?.verdict, 'clean');
+});
+
+test('⚠️ 兜底：横幅只认标签列表里的路径（文档还在、标签已经没了）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+
+  // 产品上到不了：关标签那几条路都会把 `document` 一起清掉。这里直接改状态，
+  // 为的是让"路径必须是我们开着的文件"这道守卫**自己**被验一次 —— 它挡的失败
+  // 方式是"为一条已经不在屏幕上的通知去读盘，再弹一条说那个文件的横幅"。
+  useAppStore.setState({ tabs: [] });
+
+  await externalChange('/tmp/a.md', '# 谁\n');
+
+  assert.equal(useAppStore.getState().external, null, '不在标签列表里的路径不该弹横幅');
+  assert.deepEqual(callsOf('read_document'), [], '连读都不该读');
+});
+
+test('后台标签的标记会被"重新读盘"清掉（读的就是磁盘，不陈旧了）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await useAppStore.getState().openPath('/tmp/b.md');
+
+  await externalChange('/tmp/a.md', '# a 被改过\n');
+
+  // 关掉再打开：这一路上 `loadDocument` 会把 a 从磁盘重新读一遍。
+  useAppStore.getState().closeTab('/tmp/a.md');
+  await useAppStore.getState().openPath('/tmp/a.md');
+
+  assert.equal(useAppStore.getState().document?.text, '# a 被改过\n', '重新读的就是磁盘那一份');
+  assert.equal(useAppStore.getState().external, null, '刚读出来的内容不陈旧 —— 不该再弹一条横幅');
+});
+
+test('⚠️ 打开别的文档会清掉上一条横幅（它说的是另一份文件）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await externalChange('/tmp/a.md', '# AI 版\n');
+  assert.ok(useAppStore.getState().external, '前置自检：横幅应当在');
+
+  await useAppStore.getState().openPath('/tmp/b.md');
+
+  // 不清的话，屏幕上挂着一条说 a 的横幅，而用户点接受就会拿 a 的磁盘内容
+  // 替换掉 b 的正文 —— 静默丢数据。
+  assert.equal(useAppStore.getState().external, null);
+});
+
+test('⚠️ 接受时按路径核对：横幅说的不是当前文档就丢掉它，绝不替换正文', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await externalChange('/tmp/a.md', '# AI 版\n');
+
+  // 绕过清横幅的那几条路，直接把状态改成"横幅还是 a 的、文档已经是 b 的"。
+  // 产品上到不了（`loadDocument` / `activateTab` 都会清），所以这是**兜底**
+  // 那一道守卫的用例 —— 它挡的失败方式是"拿 a 的磁盘内容替换掉 b 的正文"。
+  const bText = '# b 的正文\n';
+  useAppStore.setState({ document: snapshotOf('/tmp/b.md', bText), savedText: bText });
+
+  useAppStore.getState().acceptExternal();
+
+  const state = useAppStore.getState();
+  assert.equal(state.external, null, '横幅要丢掉');
+  assert.equal(state.document?.text, bText, 'b 的正文一个字都不许被 a 的磁盘内容替换');
+});
+
+test('⚠️ 保存被并发闸门拦下 → 也去读一遍磁盘（第二条"知道磁盘变了"的通路）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  useAppStore.getState().setDocumentText('# 我写的\n');
+
+  // 磁盘上被别人改过，于是这次保存必然撞上闸门。
+  writeOnDisk('/tmp/a.md', '# AI 版\n');
+  wire.failures.save_document = new MarkdownBuddyError({
+    code: 'file_changed_on_disk',
+    message: 'changed on disk since it was opened',
+    path: '/tmp/a.md',
+    detected: null,
+  });
+
+  await useAppStore.getState().saveDocument();
+
+  const state = useAppStore.getState();
+  assert.equal(state.error?.code, 'file_changed_on_disk', '失败要如实报出来');
+  // ⚠️ 少了这一段，用户在"拒绝"过一次之后按保存只会得到一句"文件被别的程序
+  // 改过了"，而**没有任何入口**能再看一眼磁盘那一版。
+  assert.equal(state.external?.path, '/tmp/a.md', '还要把横幅带回来');
+  assert.equal(state.external?.verdict, 'dirty', '本地有未保存改动，所以是 dirty');
+  assert.equal(callsOf('read_document').length, 1, '必须真的去读一遍');
+});
+
+test('保存失败但**内容其实没变**时，令牌被刷新（下一次保存就能成功）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  useAppStore.getState().setDocumentText('# 我写的\n');
+
+  // 文件被碰过（修改时间变了），内容一字未改 —— 闸门照样会拒。
+  writeOnDisk('/tmp/a.md', OPENED_TEXT);
+  wire.failures.save_document = new MarkdownBuddyError({
+    code: 'file_changed_on_disk',
+    message: 'changed on disk since it was opened',
+    path: '/tmp/a.md',
+    detected: null,
+  });
+
+  await useAppStore.getState().saveDocument();
+
+  const state = useAppStore.getState();
+  assert.equal(state.external, null, '内容没变 ⇒ 没有"磁盘那一版"要给用户看');
+  assert.equal(state.document?.modifiedMs, wire.disk.get('/tmp/a.md')?.modifiedMs);
+
+  // 反面：令牌刷过之后，同样的正文再存一次就该成功 —— 而不是永远失败。
+  //
+  // ⚠️ 这里断言的是"第二次请求发出去了、而且写成了"，**不是** `error === null`：
+  // 成功保存不会清掉上一条错误横幅（那是既有口径 —— 错误只由用户关掉）。
+  // 拿 `error` 当判据的话，这条用例会永远红，而红的原因与本批无关。
+  wire.failures = {};
+  await useAppStore.getState().saveDocument();
+
+  assert.equal(saveCalls().length, 2, '第二次保存必须真的发出去');
+  assert.equal(useAppStore.getState().savedText, '# 我写的\n', '第二次保存成功了');
+  assert.equal(
+    isDirty(useAppStore.getState().document, useAppStore.getState().savedText),
+    false,
+  );
+});
+
+test('读盘失败时说"读不到"，而不是"文件被改过了"', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  wire.failures.read_document = new MarkdownBuddyError({
+    code: 'read_failed',
+    message: 'no such file',
+    path: '/tmp/a.md',
+    detected: null,
+  });
+
+  await useAppStore.getState().refreshExternal('/tmp/a.md');
+
+  const state = useAppStore.getState();
+  assert.equal(state.external, null, '读不回来就谈不上"磁盘上那一版"');
+  assert.equal(state.error?.code, 'read_failed', '要报读盘失败本身');
+});
+
+test('⚠️ 监听集合与标签列表一致（全量语义，最后一次为准）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  assert.deepEqual(watchedPaths(), ['/tmp/a.md']);
+
+  await useAppStore.getState().openPath('/tmp/b.md');
+  assert.deepEqual(watchedPaths(), ['/tmp/a.md', '/tmp/b.md'], '新标签要被看着');
+
+  // ⚠️ 关掉一个**后台**标签同样要同步 —— 这是另一条分支（正文一动不动那条）。
+  // 漏掉它的话，Rust 侧会继续看着一个已经不在列表里的文件：它一变我们就去
+  // `refreshExternal`，而那个路径会被"不是我们开着的文件"那条守卫挡掉 ——
+  // 也就是每次都在做一次没有结果的读盘。
+  useAppStore.getState().closeTab('/tmp/a.md');
+  assert.deepEqual(watchedPaths(), ['/tmp/b.md'], '关掉后台标签也要少看一条路径');
+
+  useAppStore.getState().closeTab('/tmp/b.md');
+  assert.deepEqual(watchedPaths(), [], '关掉最后一个标签同理');
+});
+
+test('⚠️ 关掉最后一个标签时监听集合清空', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  useAppStore.getState().closeTab('/tmp/a.md');
+
+  // 留着的话，Rust 侧会继续看着一个已经不在列表里的文件；它变了我们就去
+  // `refreshExternal`，而那个路径会被"不是我们开着的文件"那条守卫挡掉 ——
+  // 也就是每次都在做一次没有结果的读盘。
+  assert.deepEqual(watchedPaths(), []);
+});
+
+test('⚠️ 会话恢复出来的标签也要被看着（那条路上可能一个 `openPath` 都没成功）', async () => {
+  reset();
+  // 会话里有三个标签，而 `lastPath` 指向的那个文件**不见了** —— 于是
+  // `bootstrap` 那条 `openPath` 会失败，一个监听都装不上。
+  wire.session = sessionOf(
+    { lastPath: '/gone/missing.md', tabs: ['/a.md', '/b.md', '/gone/missing.md'] },
+  );
+
+  await useAppStore.getState().bootstrap();
+
+  assert.deepEqual(watchedPaths(), ['/a.md', '/b.md', '/gone/missing.md']);
+});
+
+test('dismissNotice 顺手收掉横幅（同一屏上两条相关的提示）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await externalChange('/tmp/a.md', '# AI 版\n');
+  useAppStore.setState({ notice: '标签已达上限（12 个）—— 已在当前标签里打开' });
+
+  useAppStore.getState().dismissNotice();
+
+  assert.equal(useAppStore.getState().notice, null);
+  assert.equal(useAppStore.getState().external, null, '清一条留一条的症状是"点了关闭，还挂着一个相关的框"');
 });
