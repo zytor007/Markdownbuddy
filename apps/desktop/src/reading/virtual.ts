@@ -206,6 +206,26 @@ export interface VirtualDocument {
    * 所以在这一层认一次，外面只问结果。
    */
   anchorTop(id: string): number | null;
+  /**
+   * 某个**块**在内容坐标里的顶边（与 `anchorTop` 同一个坐标系）。
+   *
+   * 越界（含非整数）交回 `null`。给"跳到第几块"那条路用 —— T9d 第二批的
+   * 文档内查找命中的就是**块号**，而不是锚点 id。
+   *
+   * ## 为什么不能只留 `anchorTop`
+   *
+   * 那一条的入口是**锚点 id**，而锚点 id 只挂在 `h1`–`h6` 且带 `id` 的元素块上
+   * （`## 标题` 的锚点块是那个 Heading 块，`id` 在它里面的 `h2` 子节点上，
+   * 见 `slug.ts`）—— 也就是说它只认标题。而查找命中的可以是任何一块：
+   * 段落、代码块、表格、列表。
+   *
+   * ## 两者是同一个量，所以只有一份算术
+   *
+   * 两条入口要的都是 `model.offsetOf(index)`，实现里 `anchorTop` 直接复用
+   * `blockTop`。用例（`virtual.test.ts`）钉着"同一个标题块两条路给同一个数"——
+   * 而那件事**结构上**成立，因为 `anchorBlocks` 里登记的就是块号。
+   */
+  blockTop(index: number): number | null;
   /** 高度模型（诊断 / 测试）。**不要拿它自己算窗口** —— 那是 `sync` 的事。 */
   readonly model: HeightModel;
   /**
@@ -643,6 +663,22 @@ export function mountVirtualDocument(
     return { ...result, scrolledTo: result.scrolledTo ?? target };
   };
 
+  /**
+   * 块号 → 它在内容坐标里的顶边；越界交回 `null`。
+   *
+   * ⚠️ 这道守卫**必须有**，而且理由与 `anchorTop` 那条逐字相同：`model.offsetOf`
+   * 对越界下标是**抛**（范围守卫在纯数据层，`heights.ts`），而抛出来的
+   * `RangeError` 在用户眼里就是"渲染器崩了"。这里的下标来自**外面**
+   *（查找结果里的块号，它可能属于上一份文档），所以"越界"是一条真实的路径，
+   * 不是防御性代码。
+   */
+  const blockTop = (index: number): number | null => {
+    if (!Number.isInteger(index) || index < 0 || index >= model.count) {
+      return null;
+    }
+    return model.offsetOf(index);
+  };
+
   return {
     sync,
     reflow(scrollTop, viewportHeight, estimates) {
@@ -660,10 +696,11 @@ export function mountVirtualDocument(
     count: model.count,
     anchorTop(id) {
       const index = anchorBlocks.get(id);
-      // `offsetOf` 自带范围守卫（越界会抛），所以这里必须先把"没有这个锚点"
-      // 挡掉 —— 一个 `undefined` 传进去抛出来的 RangeError 看起来像渲染器崩了。
-      return index === undefined ? null : model.offsetOf(index);
+      // 先把"没有这个锚点"挡掉，再把块号交给同一条守卫 —— 一个 `undefined`
+      // 传进去抛出来的 RangeError 看起来像渲染器崩了。
+      return index === undefined ? null : blockTop(index);
     },
+    blockTop,
     get model() {
       return model;
     },

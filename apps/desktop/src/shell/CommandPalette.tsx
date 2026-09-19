@@ -3,8 +3,9 @@
  *
  * ## 这个组件里**没有判断**
  *
- * 清单、过滤、排序、选中项的夹取与移动、面板开着时哪些快捷键让路 —— 全都在
- * `shell/commands.ts` 里（纯数据、裸 Node 可测）。本文件只做三件事：
+ * 清单、过滤、排序、面板开着时哪些快捷键让路 —— 全都在 `shell/commands.ts` 里；
+ * 选中项的夹取与移动在 `shell/selection.ts` 里（T9d 第二批起它与查找栏共用）。
+ * 两处都是纯数据、裸 Node 可测。本文件只做三件事：
  * 把 `filterCommands(query)` 的结果画出来、把键位事件转成那几个纯函数、
  * 把选中项交回去执行。
  *
@@ -40,8 +41,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { currentPlatform, type ShortcutName } from '../app/accelerator.ts';
-import { clampSelection, commandHint, filterCommands, moveSelection } from './commands.ts';
+import { commandHint, filterCommands } from './commands.ts';
 import { highlightSegments } from './fuzzy.ts';
+import { clampSelection, moveSelection } from './selection.ts';
 
 interface CommandPaletteProps {
   readonly open: boolean;

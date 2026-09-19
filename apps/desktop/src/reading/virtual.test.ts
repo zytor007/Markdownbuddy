@@ -679,6 +679,74 @@ test('anchorTop 读的是**活的**模型：回填之后位置跟着走', () => 
 });
 
 // ---------------------------------------------------------------------------
+// blockTop：按**块号**定位（T9d 第二批的查找跳转）
+// ---------------------------------------------------------------------------
+//
+// `anchorTop` 的入口是锚点 id，而 id 只挂在标题上。查找命中的可以是任何一块，
+// 所以要第二条入口。两者要的是同一个量，实现里 `anchorTop` 直接复用 `blockTop`。
+//
+// 「读的是活的模型」那一格不在这里重写：`anchorTop` 那条用例走的已经是
+// `blockTop` 这条路了（见上面那一条），再写一份是同一个机制验两遍。
+
+test('⚠️ blockTop：任意块都给得出位置，且与 anchorTop 对同一个标题块给同一个数', () => {
+  const { controller } = mount(withTailHeading());
+  const result = controller.sync(0, 300);
+  const tail = controller.count - 1;
+
+  assert.ok(result.window.end <= tail, `前置自检：窗口已经盖到第 ${tail} 块了`);
+
+  // 期望值用**朴素前缀和**另算一遍：拿 `model.offsetOf` 当答案等于拿实现验实现。
+  let sum = 0;
+  for (let index = 0; index < tail; index += 1) {
+    sum += controller.model.height(index);
+  }
+  assert.ok(sum > 0, '前置自检：前缀和应当大于 0');
+
+  // ① 窗口外的块也算得出来（DOM 里此刻没有它）。
+  assert.equal(controller.blockTop(tail), sum, '窗口外的块也要算得出来');
+
+  // ② **非标题**的块也算得出来 —— 这正是 `anchorTop` 做不到的那一半。
+  assert.equal(controller.blockTop(1), controller.model.height(0), '第 1 块的顶边就是第 0 块的高');
+
+  // ③ 同一个标题块，两条路必须给同一个数。这一条是"两者只有一份算术"的判据：
+  //    哪天后人给 `blockTop` 另写一套前缀和，这里会先红。
+  assert.equal(controller.anchorTop('头'), controller.blockTop(0));
+  assert.equal(controller.anchorTop('尾'), controller.blockTop(tail));
+});
+
+test('blockTop：整篇一个标题都没有时照样给得出位置（那一篇里 anchorTop 恒为 null）', () => {
+  const { controller } = mount(paragraphs(20));
+  controller.sync(0, 300);
+
+  // 前置自检：这一篇里确实没有锚点 —— 否则"给得出位置"这件事可能是锚点那条路
+  // 偷偷帮了忙。
+  assert.equal(controller.anchorTop('第 3 段。'), null);
+
+  let sum = 0;
+  for (let index = 0; index < 5; index += 1) {
+    sum += controller.model.height(index);
+  }
+  assert.ok(sum > 0, '前置自检：前缀和应当大于 0');
+  assert.equal(controller.blockTop(5), sum);
+});
+
+test('blockTop：越界的块号交回 null，而不是把索引守卫的异常漏出去', () => {
+  // 块号来自**外面**（查找结果里那一个），它可能属于上一份文档 —— 所以
+  // "越界"是一条真实路径，不是防御性代码。`model.offsetOf` 对越界是**抛**。
+  const { controller } = mount(withTailHeading());
+
+  assert.equal(controller.blockTop(-1), null);
+  assert.equal(controller.blockTop(controller.count), null, '正好越界一格');
+  assert.equal(controller.blockTop(1.5), null, '块号只能是整数');
+  assert.equal(controller.blockTop(Number.NaN), null);
+
+  // 反向断言：最后一个合法块号必须给得出数 —— 否则"实现里恒返回 null"
+  // 也能让上面几条变绿。
+  assert.notEqual(controller.blockTop(controller.count - 1), null);
+  assert.notEqual(controller.blockTop(0), null);
+});
+
+// ---------------------------------------------------------------------------
 // 一帧里的另外两步：按新模型重算窗口、占位写的幂等、重排的返回值
 // ---------------------------------------------------------------------------
 

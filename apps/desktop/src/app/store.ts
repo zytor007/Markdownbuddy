@@ -28,10 +28,12 @@
  * 不可能被误标成已保存。
  */
 
-import { renderDocument, type Heading, type RenderNode } from '@markdownbuddy/md-render';
+import { blockText, renderDocument, splitBlocks, type Heading, type RenderNode } from '@markdownbuddy/md-render';
 import { create } from 'zustand';
 
 import { type RevealMiss } from '../editor/tableReveal.ts';
+import { findInBlocks, type FindHit, type FindResults } from '../shell/find.ts';
+import { clampSelection, moveSelection } from '../shell/selection.ts';
 import {
   assetUrl,
   initialDocument,
@@ -77,6 +79,18 @@ interface RenderedDocument {
    * 少带这一项的症状很安静：`tableStarts` 恒为空数组 ⇒ 点表格**什么都不发生**。
    */
   readonly tableStarts: readonly number[];
+  /**
+   * 每一块的**可见文字**（T9d 第二批），下标与块号一致。
+   *
+   * ⚠️ 它必须与 `nodes` **同一次解析**产出的：切块用的是 `splitBlocks`，
+   * 而虚拟化控制器在 `mountVirtualDocument` 里也会切一次。两处同源、同序，
+   * 所以"查找命中第 3 块"与"控制器挂的第 3 块"是同一块。
+   *
+   * 写在这里（而不是让正文组件现算）有两个理由：解析那一次已经遍历过整棵树，
+   * 顺手摊平是零额外成本；而**放进这个对象里**意味着它不可能与 `nodes` 分家
+   * —— 两个属性永远来自同一次 `renderOf`。
+   */
+  readonly blockTexts: readonly string[];
 }
 
 /**
@@ -94,11 +108,33 @@ function renderOf(snapshot: DocumentSnapshot): RenderedDocument {
     nodes: rendered.nodes,
     headings: rendered.headings,
     tableStarts: rendered.tableStarts,
+    // ⚠️ 与 `nodes` 必须用**同一次** `splitBlocks` 的口径（见 `RenderedDocument`
+    // 里 `blockTexts` 的注）。这里顺手摊平，比正文组件每次现算便宜得多。
+    blockTexts: splitBlocks(rendered.nodes).map((block) => blockText(block)),
   };
 }
 
 /** 加载状态。 */
 export type Status = 'idle' | 'loading' | 'ready' | 'error';
+
+/**
+ * 当前的查找结果 —— **唯一的计算入口**（组件与动作都从这里取）。
+ *
+ * 抽成函数而不是让两边各调一次 `findInBlocks`：口径（大小写、码点、非重叠、
+ * 上限）全在那边，但**喂进去的两个输入**必须一致，而"从哪两个字段取"正是
+ * 这里回答的。组件那边只多一层 `useMemo`（查询词每敲一个字都变，块文字表
+ * 只在重新解析时变）。
+ *
+ * ⚠️ 结果**不进 store**（不存成状态）：那样就必须在"改查询词"与"重解析"
+ * 两处都记得重算一次，而漏掉任何一处都会留下一份**陈旧的命中表** ——
+ * 症状是"列表里的位置按上一版正文算的"，不报错。现算不可能陈旧。
+ */
+export function findResultsOf(
+  query: string,
+  blockTexts: readonly string[] | null,
+): FindResults {
+  return blockTexts === null ? { hits: [], truncated: false } : findInBlocks(query, blockTexts);
+}
 
 interface AppState {
   status: Status;
@@ -184,6 +220,60 @@ interface AppState {
    */
   revealMiss: RevealMiss | null;
 
+  /**
+   * 查找栏开着没有（T9d 第二批）。
+   *
+   * ⚠️ 它**只**表示"栏该开着"：栏挂在阅读态那一支上（`App.tsx` 里
+   * `mode === 'read'` 那道门），所以编辑态按 `Mod+F` 会把这一位写成 `true`
+   * 而屏幕上什么都不出现 —— 与 `outlineOpen` 在编辑态没有可见效果是同一个形状
+   * （那条被 CSS 藏掉了）。切回阅读态时栏会自己出现，查询词还在。
+   */
+  findOpen: boolean;
+  /**
+   * 查找词。**原样存、不 `trim`** —— 与命令面板的 `filterCommands` 相反。
+   * 文档内查找是**逐字**找，而空格是正文里真实存在的东西（缩进、代码里的对齐）。
+   */
+  findQuery: string;
+  /**
+   * 当前是第几处。**未夹取** —— 渲染与判定一律用 `clampSelection` 夹过的值
+   * （与命令面板的选中项同一条纪律：清单随打字变短，而"选中项该跟着改"是
+   * 另一处状态，两处同时改对很难，夹一次很便宜）。
+   */
+  findIndex: number;
+  /**
+   * "把焦点交给查找输入框"这个请求的**序号**：`openFind` 每叫一次就 +1。
+   *
+   * ⚠️ 它存在的理由很具体：`findOpen` 是布尔值，栏**已经开着**时再按一次
+   * `Mod+F` 不会让它变化，于是 React 那边什么都不会重跑 —— 而用户按第二下的
+   * 意图恰恰是"我要打字"（他刚点到正文上，焦点跑掉了）。没有这个序号，
+   * 那一下就是**按了没反应**，而那是本仓最不愿意留的一类毛病。
+   *
+   * 与 `pendingFindTarget` 那条"对象身份就是新的一次请求"是同一个思路，
+   * 只是布尔值没有身份可言，所以显式给一个序号。
+   */
+  findFocusRequest: number;
+  /**
+   * 待跳到的**那一处命中**；由查找栏排上、由正文组件消费一次后清空。
+   *
+   * 与 `pendingSelection` 同一个形状、同一个理由：写的时候目标 DOM 还不存在
+   * （命中的那一块可能还没进窗口），只有正文组件驱动一帧之后才谈得上"滚过去"。
+   *
+   * ⚠️ 装的是**整条命中**而不只是块号：块号是这一批用的那一半，`start` / `end`
+   * 是下一批（正文里高亮当前这一处）要用的那一半 —— 它们是同一个事实，
+   * 拆成两半再拼回来只会多出一处可能对不上的地方。
+   *
+   * ⚠️ **对象身份就是"这是新的一次去看"**：`findInBlocks` 每次都新建命中对象，
+   * 所以连按两下"下一处"（只有一处命中时目标块号不变）也会让正文那边重跑一次
+   * 定位 —— 而那正是用户要的（他从别处滚开了，按一下就是想回去）。
+   * 与 `pendingScrollRestore` 那种"值变了才重跑"的形状刻意不同。
+   *
+   * ⚠️ 三条纪律，都是同一个故障的不同入口（症状都是"屏幕自己跳了一下，
+   * 而我什么都没点"）：**一次性消费**（成功与失败都消费）、**换文档必清**、
+   * 以及**排上它的只有阅读态**（栏只在阅读态挂载，而正文组件在同一个提交里
+   * 就把它消费掉了 —— 所以不存在"编辑态排上一个、切回阅读态才发作"的路径）。
+   */
+  pendingFindTarget: FindHit | null;
+
   bootstrap: () => Promise<void>;
   openPath: (path: string) => Promise<void>;
   openViaDialog: () => Promise<void>;
@@ -250,6 +340,32 @@ interface AppState {
    * 只说了一半，下一个人读到它不会想到"它还在写 `revealMiss`"。
    */
   settleSelection: (miss: RevealMiss | null) => void;
+
+  /**
+   * 打开查找栏（`Mod+F`）。**只开栏，不动查询与当前处** —— 再按一次是想接着
+   * 上一次找，而不是从头开始（命令面板那边正好相反：它每次打开都清空查询，
+   * 因为"被上次搜索过滤过的命令清单"看起来就是"命令不见了"）。
+   *
+   * ⚠️ 每次调用都会把 `findFocusRequest` +1：栏已经开着时这一位就是唯一能让
+   * 输入框重新拿到焦点的信号（见那个字段的注）。
+   */
+  openFind: () => void;
+  /** 关栏。顺手丢掉还没被消费的跳转目标 —— 用户已经把它关掉了。 */
+  closeFind: () => void;
+  /** 改查询词。每次都回到**第一处**（与浏览器查找一致）。 */
+  setFindQuery: (query: string) => void;
+  /**
+   * 移到上一处 / 下一处并**排上跳转**。
+   *
+   * ⚠️ 一个动作管两件事，与 `settleSelection` 同一条理由：它们是**同一件事**
+   *（"当前这一处变了，去看它"）。拆成两个 `set` 会有一帧"当前处变了但还没跳"，
+   * 而那一帧足够 React 渲染一轮 —— 列表高亮和正文位置会短暂地对不上。
+   */
+  stepFind: (delta: number) => void;
+  /** 点了结果列表里的某一条（与 `stepFind` 同一件事，只是位置是给定的）。 */
+  selectFind: (index: number) => void;
+  /** 正文组件跳完了（或发现这个块号已经不存在了）。 */
+  consumeFindTarget: () => void;
 
   dismissError: () => void;
   dismissNotice: () => void;
@@ -431,6 +547,12 @@ export const useAppStore = create<AppState>()((set, get) => ({
   pendingSelection: null,
   revealMiss: null,
 
+  findOpen: false,
+  findQuery: '',
+  findIndex: 0,
+  findFocusRequest: 0,
+  pendingFindTarget: null,
+
   async bootstrap() {
     set({ status: 'loading' });
 
@@ -517,6 +639,13 @@ export const useAppStore = create<AppState>()((set, get) => ({
         pendingSelection: null,
         // 上一份文档的定位结论同理：它说的是**那一份**的行写得窄不窄。
         revealMiss: null,
+        // ⚠️ 查找的跳转目标也是**块号**，而新文档的块号空间是另一套。留着的症状
+        // 是"打开新文件之后屏幕自己跳了一下"—— 旧文档的块号在新文档里仍然是一个
+        // 合法下标，所以它跳得成、只是跳到了一个没人要的位置。
+        //
+        // `findQuery` / `findIndex` **不清**：它们是用户自己打的字，而新文档上
+        // 立刻给出命中数是件有用的事（栏没开时它们也看不见，不会造成困惑）。
+        pendingFindTarget: null,
       });
     } catch (reason) {
       set({ status: 'error', error: toError(reason) });
@@ -751,6 +880,49 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   settleSelection(miss) {
     set({ pendingSelection: null, revealMiss: miss });
+  },
+
+  openFind() {
+    // 只开栏：查询词与当前处都留着（见接口上那条注）。序号每次都要 +1 ——
+    // 它是"栏已经开着时再按一次"唯一能看见的信号。
+    set({ findOpen: true, findFocusRequest: get().findFocusRequest + 1 });
+  },
+
+  closeFind() {
+    // 顺手丢掉还没被消费的跳转目标：用户已经把它关掉了，而正文那边可能
+    // 还没跑到消费它的那一帧（关闭与打字可能落在同一批里）。
+    set({ findOpen: false, pendingFindTarget: null });
+  },
+
+  setFindQuery(query) {
+    const results = findResultsOf(query, get().rendered?.blockTexts ?? null);
+
+    set({
+      findQuery: query,
+      // 每次改查询都回到**第一处**（浏览器也是这个行为：一边打字一边跳到第一处）。
+      findIndex: 0,
+      pendingFindTarget: results.hits[0] ?? null,
+    });
+  },
+
+  stepFind(delta) {
+    const state = get();
+    const results = findResultsOf(state.findQuery, state.rendered?.blockTexts ?? null);
+    const next = moveSelection(state.findIndex, delta, results.hits.length);
+
+    set({ findIndex: next, pendingFindTarget: results.hits[next] ?? null });
+  },
+
+  selectFind(index) {
+    const state = get();
+    const results = findResultsOf(state.findQuery, state.rendered?.blockTexts ?? null);
+    const next = clampSelection(index, results.hits.length);
+
+    set({ findIndex: next, pendingFindTarget: results.hits[next] ?? null });
+  },
+
+  consumeFindTarget() {
+    set({ pendingFindTarget: null });
   },
 
   dismissError() {

@@ -128,3 +128,21 @@ export function IconSearch({ size = 16 }: IconProps) {
     </svg>
   );
 }
+
+/** 上一处 / 向上（查找栏）。 */
+export function IconChevronUp({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M6 14.5 12 8.5 18 14.5" />
+    </svg>
+  );
+}
+
+/** 下一处 / 向下（查找栏）。 */
+export function IconChevronDown({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M6 9.5 12 15.5 18 9.5" />
+    </svg>
+  );
+}

@@ -27,7 +27,7 @@
  * 而按标题长度排会让清单看起来是随机的 —— 用户要的是"我熟悉的那个排布"。
  * 声明顺序就是那个排布：文档 → 视图 → 编辑（见 `COMMANDS` 里的注释）。
  *
- * ## 排序：四个判据，最后一条**依赖 `sort` 是稳定的**
+ * ## 排序：三个判据，最后一条**依赖 `sort` 是稳定的**
  *
  * 1. 分数降序（`fuzzy` 给的）
  * 2. 标题短者优先 —— 只是**次序**判据，不是"短的更好"
@@ -36,6 +36,12 @@
  * 第 3 条不是靠 `sort` 的实现细节：`Array.prototype.sort` **自 ES2019 起
  * 规范要求稳定**。用例里有一条真的同分同长的组合（两条三态命令）钉着它 ——
  * 换成不稳定的排序，那一条会红。
+ *
+ * ## ⚠️ 选中项的夹取与环绕**不在本文件**
+ *
+ * 它们在 `shell/selection.ts`。T9d 第二批的查找栏要同一件事，于是把它们
+ * 搬到了那份共用的纯数据里（理由见那个文件的头注）。本文件只剩
+ * "清单是什么、怎么过滤排序、面板开着时谁让路"。
  */
 
 import {
@@ -58,8 +64,8 @@ export interface CommandEntry {
  * 命令清单。
  *
  * 顺序即"空查询时的展示顺序"，按**用途分组**排（组内按常用程度）：
- * 文档（打开 / 保存）→ 视图（大纲 / 字号）→ 编辑（三态）。
- * ⚠️ 今天**没有**分组标题这个字段：8 条命令还看不出需要它，
+ * 文档（打开 / 保存）→ 视图与导航（查找 / 大纲 / 字号）→ 编辑（三态）。
+ * ⚠️ 今天**没有**分组标题这个字段：9 条命令还看不出需要它，
  * 而一个没有读者的字段等于一句谎话（真加了分组，再连标题一起加）。
  *
  * ⚠️ 三态那两条的标题写成"往前 / 往后一档"而不是"切到编辑态"：
@@ -69,6 +75,13 @@ export interface CommandEntry {
 export const COMMANDS: readonly CommandEntry[] = [
   { id: 'openDocument', title: '打开文件…' },
   { id: 'saveDocument', title: '保存到磁盘' },
+  /**
+   * ⚠️ 这一条在**编辑态**按下去没有可见效果：查找栏只在阅读态挂载
+   *（`App.tsx` 里那道 `mode === 'read'` 的门）。与 `toggleOutline` 在编辑态
+   * 没有可见效果是同一个形状 —— 那条也被 CSS 藏掉了。编辑态的查找该由
+   * `@codemirror/search` 提供，见 `editor/editorExtensions.ts` 的头注。
+   */
+  { id: 'findInDocument', title: '在文档内查找…' },
   { id: 'toggleOutline', title: '切换大纲侧栏' },
   { id: 'zoomIn', title: '增大正文字号' },
   { id: 'zoomOut', title: '减小正文字号' },
@@ -142,38 +155,6 @@ export function filterCommands(query: string): readonly CommandHit[] {
 
   // 稳定的排序（规范保证）⇒ 完全同分同长的两条保持声明顺序。
   return hits.sort(compareCommandHits);
-}
-
-/**
- * 把选中项夹进 `[0, count)`；没有可选项（`count <= 0`）时交回 `0`。
- *
- * ⚠️ 它存在的理由是**一个真实的静默故障**：用户打了两个字，清单从 8 条变成 2 条，
- * 而选中项还是 5 —— 于是回车什么都不发生（`hits[5]` 是 `undefined`），
- * 界面看起来"按了没反应"。所以渲染与判定一律用夹取后的值，
- * 而不是去维护"列表一变就把选中项改一遍"（那是两处状态必须同时改对）。
- */
-export function clampSelection(index: number, count: number): number {
-  if (count <= 0) {
-    return 0;
-  }
-  return Math.min(Math.max(index, 0), count - 1);
-}
-
-/**
- * 上下键移动选中项。**环绕**：最后一格再往下回到第一格。
- *
- * 环绕而不是夹取，是因为"到底了"在一份 8 条的清单上没有任何反馈 ——
- * 用户按了三下发现没动，会以为键盘坏了。而清单短的时候，从头再来一下很便宜。
- *
- * ⚠️ 先夹一次再算模：`index` 可能是**上一份更长的清单**留下的值
- *（见 `clampSelection` 那条），不夹的话模出来的位置会跳到一个想不到的地方。
- */
-export function moveSelection(index: number, delta: number, count: number): number {
-  if (count <= 0) {
-    return 0;
-  }
-  const from = clampSelection(index, count);
-  return ((from + delta) % count + count) % count;
 }
 
 /**

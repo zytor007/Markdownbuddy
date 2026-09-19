@@ -620,7 +620,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>71,965</b> 字 · 约 <b>180</b> 分钟<br>
+      <b>77,451</b> 字 · 约 <b>194</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -675,7 +675,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td></td>
 </tr>
 <tr>
-<td>那条没人看着的断言；但 <code>table.ts</code> <strong>整条链现在都有生产调用者</strong>了（<code>livePreviewExtensions</code> → <code>modeExtensionsFor</code> → <code>initialStateFor</code> → <code>EditorPane</code>），工作约定 21 那笔债在第四批还清。<strong>第八批</strong>把第六批欠的那句话补上了（<code>no-cell</code> 是<strong>点得出来</strong>的一种失败 —— 实测：markdown-it 在<strong>解析阶段</strong>就把比表头窄的行补齐了，于是那几格也有 <code>data-column</code>）：文案是<strong>按 <code>reason</code> 查表</strong>的纯数据，位置在<strong>状态栏</strong>而不是横幅（一次点击配不上横幅，那条立场不变）。剩 T9c 尾巴–T9e：表格原地编辑的界面 / 命令面板 + 全文搜索 + 多标签 / 文件监听 + 外部变更横幅。<strong>T9d 第一批（命令面板 <code>Mod+K</code>）已完成</strong>（§3 T9d）：<code>fuzzy.ts</code>（模糊匹配 —— <strong>枚举起点取最优</strong> + 同分取<strong>跨度更小</strong> + 按<strong>码点</strong>切，19 条）+ <code>commands.ts</code>（命令清单与排序，含<strong>穷尽性</strong>门禁，17 条）+ <code>CommandPalette.tsx</code>（<code>combobox</code> / <code>listbox</code> / <code>aria-activedescendant</code>，选中态<strong>只由 <code>aria-selected</code> 表达</strong>）+ 全局快捷键的<strong>让路闸</strong>（面板开着时只放行 <code>openPalette</code> 自己）+ 工具栏鼠标入口与派生键位提示。⚠️ <code>openPalette</code> <strong>必须带 <code>shift: false</code></strong> —— CM 的 <code>defaultKeymap</code> 把 <code>Shift-Mod-k</code> 绑给了 <code>deleteLine</code>，这是<strong>跑既有门禁跑出来</strong>的。剩 <strong>T9c 尾巴</strong>（真机）/ <strong>T9d 余下</strong>（<code>Mod+F</code> 全文搜索 + 多标签）/ <strong>T9e</strong>（文件监听 + 外部变更横幅）。⚠️ 三条验收（<strong>输入延迟 &lt; 16ms</strong>、编辑态 CLS = 0、R1 的 E2E 冒烟）仍欠真机，见 §2.3</td>
+<td>那条没人看着的断言；但 <code>table.ts</code> <strong>整条链现在都有生产调用者</strong>了（<code>livePreviewExtensions</code> → <code>modeExtensionsFor</code> → <code>initialStateFor</code> → <code>EditorPane</code>），工作约定 21 那笔债在第四批还清。<strong>第八批</strong>把第六批欠的那句话补上了（<code>no-cell</code> 是<strong>点得出来</strong>的一种失败 —— 实测：markdown-it 在<strong>解析阶段</strong>就把比表头窄的行补齐了，于是那几格也有 <code>data-column</code>）：文案是<strong>按 <code>reason</code> 查表</strong>的纯数据，位置在<strong>状态栏</strong>而不是横幅（一次点击配不上横幅，那条立场不变）。剩 T9c 尾巴–T9e：表格原地编辑的界面 / 命令面板 + 全文搜索 + 多标签 / 文件监听 + 外部变更横幅。<strong>T9d 第一批（命令面板 <code>Mod+K</code>）已完成</strong>（§3 T9d）：<code>fuzzy.ts</code>（模糊匹配 —— <strong>枚举起点取最优</strong> + 同分取<strong>跨度更小</strong> + 按<strong>码点</strong>切，19 条）+ <code>commands.ts</code>（命令清单与排序，含<strong>穷尽性</strong>门禁，17 条）+ <code>CommandPalette.tsx</code>（<code>combobox</code> / <code>listbox</code> / <code>aria-activedescendant</code>，选中态<strong>只由 <code>aria-selected</code> 表达</strong>）+ 全局快捷键的<strong>让路闸</strong>（面板开着时只放行 <code>openPalette</code> 自己）+ 工具栏鼠标入口与派生键位提示。⚠️ <code>openPalette</code> <strong>必须带 <code>shift: false</code></strong> —— CM 的 <code>defaultKeymap</code> 把 <code>Shift-Mod-k</code> 绑给了 <code>deleteLine</code>，这是<strong>跑既有门禁跑出来</strong>的。<strong>T9d 第二批（文档内查找 <code>Mod+F</code>）已完成</strong>（§3 T9d）：<code>shell/find.ts</code>（<strong>字面子串</strong>（刻意不用 <code>fuzzy</code> 的打分器 —— 查 <code>图</code> 不该跳出 <code>图书馆</code>）、大小写不敏感、<strong>下标一律码点</strong>、结果按<strong>文档顺序</strong>、<strong>非重叠</strong>；上限 200 且 <code>truncated</code> 只在<strong>真的还有下一处</strong>时置位）+ <code>shell/text.ts</code>（码点口径抽成全应用唯一真源，<strong>逐码点</strong>小写化 —— 整串 <code>toLowerCase()</code> 会让 <code>'İ'</code> 变<strong>两个</strong>码点、下标整体错位）+ <code>shell/selection.ts</code>（夹取与环绕<strong>从命令面板搬出来</strong>，两个清单共用一份）+ <code>reading/virtual.ts</code> 的 <code>blockTop(index)</code>（任意块定位，<code>anchorTop</code> 改成<strong>复用</strong>它 —— 只有一份算术）+ <code>store</code> 的查找通道（结果<strong>不进状态</strong>、现算；<code>pendingFindTarget</code> <strong>一次性消费</strong> + <strong>换文档必清</strong> + <code>findFocusRequest</code> 序号解决&quot;栏已开着时再按 <code>Mod+F</code> 拿不回焦点&quot;）。⚠️ 两处<strong>如实缺口</strong>：正文内<strong>逐字高亮未做</strong>、编辑态的 <code>Mod+F</code> 该归 <code>@codemirror/search</code>（两处都记在 §2.3）。剩 <strong>T9c 尾巴</strong>（真机）/ <strong>T9d 余下</strong>（多标签）/ <strong>T9e</strong>（文件监听 + 外部变更横幅）。⚠️ 三条验收（<strong>输入延迟 &lt; 16ms</strong>、编辑态 CLS = 0、R1 的 E2E 冒烟）仍欠真机，见 §2.3</td>
 <td></td>
 <td></td>
 </tr>
@@ -728,7 +728,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 54 · TS 588</td>
+<td class="num">Rust 54 · TS 631</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>的跨文件门禁），以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），<strong>T8d 起 <code>reading/graph.ts</code> 还多了一层按引擎分发的 <code>renderGraph</code>（<code>Object.assign</code> 把 <code>version</code> 挂在函数自己身上 —— T8c 那个&quot;缓存从来没生效过&quot;的静默故障就是这里漏挂的）与 <code>ENGINE_VERSIONS</code> 表</strong>，以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与<strong>订阅版</strong> —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong>T8d 的 <code>reading/graphExport.ts</code></strong>（Viewer 工具条那三项<strong>要宿主能力</strong>的动作：全屏 / 导出（SVG 直存、PNG 2x 走 canvas + <code>toBlob</code>）/ 复制源码 —— 三项的宿主能力都可注入，于是&quot;没给剪贴板就不出按钮&quot;这条反向断言验得到；<code>rasterizeGraph</code> 是<strong>全批唯一没有自动化判据</strong>的一段，见 §2.3）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>，T8d 又加了 <code>stubDownload</code> —— <code>document</code> + <code>URL</code> 的下载桩；不叫 <code>.test.</code> 所以不进产物）<strong>，以及 T9a 的 <code>editor/</code> 三件（<code>mapping.ts</code>：装饰种类 → 渲染形态与 CSS 类的</strong>两张穷尽表** + 标题档位&quot;按行问语法树&quot; / <code>livePreview.ts</code>：CM6 接线的五个可裸 Node 测的导出 —— <code>decorationsFor</code> 形态映射、<code>MarkdownWidget</code> 的 <code>eq()</code> 与 <code>destroy()</code>、<code>stepLivePreview</code> 门控、<code>livePreviewStateField</code> + <code>setLivePreviewDecorations</code>、<code>createLivePreviewCoordinator</code>（<strong>自己</strong>听 <code>pointerdown</code>/<code>pointerup</code> 的那个鼠标冻结守卫）/ <code>test-doc.ts</code>：本目录共用的夹具工厂，不叫 <code>.test.</code> 所以不进产物），以及 <strong>T9b 的七件</strong>（<code>app/accelerator.ts</code>：<code>Mod</code> 抽象层 —— <code>SHORTCUTS</code> 一张表同时喂判定与提示、平台探测<strong>先判 mac</strong>（<code>/win/i</code> 会匹配 <code>darwin</code>）、穷尽性开关（<code>unwired(shortcut: never)</code> 让漏接线变成编译错）；<code>app/save.ts</code>：保存通路的纯数据三件（派生 <code>isDirty</code> / <code>applySaveReport</code> 的并发令牌刷新 / 按 <code>code</code> 查人话的 <code>KNOWN_SAVE_FAILURE_CODES</code>，<strong>绝不解析 <code>message</code></strong>）；<code>editor/modes.ts</code>：三档循环的 <code>nextViewMode</code> / <code>previousViewMode</code> + <code>shortcutForMode</code>（档位 → 键位名的唯一映射）；<code>editor/session.ts</code>：<code>EditorView</code> 的生命周期决策（<code>createEditorSession</code> / <code>initialStateFor</code> / <code>reconfigureFor</code> / <code>replaceDocumentFor</code> / <code>documentSyncExtension</code> —— 三处<strong>点一下看不出来</strong>的判断全搬出组件）；<code>editor/port.ts</code>：<code>WidgetPort</code> 的<strong>真生产者</strong>（零 DOM 的 <code>widgetPlan</code> + 组装 <code>createEditorPort</code>）；<code>editor/EditorPane.tsx</code>：React 侧只剩&quot;建 view / 派事务 / 清理&quot;；<code>shell/ModeSwitch.tsx</code>：三档切换器，键位提示由 <code>resolveAccelerator</code> 渲染出来而不是写死 <code>⌘E</code><strong>），以及 <strong>T9c 第六批的六件</strong>（坐标通道 ②③）：<code>app/table-selection.ts</code>（②的</strong>纯数据<strong>那一半 —— 三个解析 + <code>cellSelectionFrom</code>，<strong>刻意严格</strong>：<code>^\d+$</code> 是唯一写法，因为 <code>Number('')</code> 是 0、<code>parseInt('1.5')</code> 是 1 ⇒ 不设闸就会把空属性当成&quot;表头第一格&quot;）；<code>reading/table/click.ts</code>（②的 <strong>DOM</strong> 那一半 —— 事件委托 + 一条循环往上走，<strong>刻意只用替身 DOM 真实现的 API</strong>（<code>parentNode</code> / <code>tagName</code> / <code>getAttribute</code> / <code>children</code> / 冒泡），<code>closest</code> / <code>querySelectorAll</code> / <code>matches</code> / <code>dataset</code> 一个都不用 ⇒ 整段判据能在裸 Node 里跑）；<code>editor/tableReveal.ts</code>（③的</strong>决策层** —— <code>resolveReveal</code> 把&quot;一行 + 一格坐标&quot;翻成&quot;源码区间&quot;或四种 <code>miss</code>）；以及 <code>store</code> 的 <code>pendingSelection</code> / <code>selectCell</code> / <code>settleSelection</code>（一次性消费 + 换文档必清，并记下结论）、<code>DocumentBody.tsx</code> 的委托接线、<code>EditorPane.tsx</code> 的消费 effect**）**，以及 <strong>T9c 第八批的两件</strong>（<code>no-cell</code> 那句提示）：<code>editor/tableReveal.ts</code> 加 <code>revealMissCopy</code>（<strong>按 <code>reason</code> 查表</strong>的两段文案 —— 状态栏短标签 + <code>title</code> 长解释，<strong>只有 <code>no-cell</code> 有</strong>，与 <code>app/save.ts</code> 的 <code>saveFailureMessage</code> 同一条纪律：查不到就不渲染、绝不兜底）与 <code>revealOutcome</code>（<code>RevealTarget</code> → `RevealMiss</td>
 </tr>
 <tr>
@@ -800,6 +800,26 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 组件里只剩 JSX 与三个事件处理器，而接线那三处由 <code>styles/app.test.ts</code> <strong>读源码当文本</strong>来钉
 （一律先剥掉注释行 —— 否则注释里提到的 <code>⌘K</code> 会把反向断言喂绿，本批踩过一次）。
 <strong>与第八批同形</strong>：判据全部落在同一个包里，没有跨包耦合要维护。
+<strong>T9d 第二批（文档内查找 <code>Mod+F</code>）同样只动外壳一个包</strong>（<code>外壳 588 → 631</code>，合计 <code>2009 → 2052</code>）
+—— 十件全在 <code>apps/desktop</code>：<code>shell/text.ts</code>（新，<strong>码点口径的唯一真源</strong>，无自己的用例 ——
+口径由 <code>fuzzy.test.ts</code> 与 <code>find.test.ts</code> 两侧各钉一次）+ <code>shell/selection.ts</code>（新，
+<code>clampSelection</code> / <code>moveSelection</code> <strong>从 <code>commands.ts</code> 搬出来</strong>，两个清单共用）+
+<code>shell/selection.test.ts</code>（新，5 条 —— 原样搬自 <code>commands.test.ts</code>，那边 <code>17 → 12</code>）+
+<code>shell/find.ts</code>（新，25 条）+ <code>shell/FindBar.tsx</code>（新，无自己的用例 —— 见下）+
+<code>shell/commands.ts</code> 加第 9 条命令 <code>findInDocument</code> + <code>shell/CommandPalette.tsx</code> 换 import 路径</li>
+<li><code>app/accelerator.ts</code> 加 <code>findInDocument</code>（<code>accelerator.test.ts</code> <code>26 → 27</code>）+
+<code>reading/virtual.ts</code> 加 <code>blockTop(index)</code>（<code>virtual.test.ts</code> <code>48 → 51</code>）+
+<code>app/store.ts</code> 的查找通道（<code>store.test.ts</code> <code>72 → 81</code>）+ <code>App.tsx</code> / <code>DocumentBody.tsx</code> / <code>icons.tsx</code> 接线</li>
+<li><code>styles/app.css</code> 新增一节（<code>app.test.ts</code> <code>28 → 33</code>）。
+<code>md-editor</code> / <code>md-render</code> / Rust / 工具<strong>一个字没改</strong>。
+⚠️ 这一批<strong>第三次</strong>撞上&quot;本仓没有 <code>.test.tsx</code>&quot;那条偏离（§1.1 偏离 1）：
+<code>FindBar.tsx</code> 里<strong>一条判断都没有</strong>（匹配 / 上限 / 截断 / 摘录 / 计数全在 <code>shell/find.ts</code>，
+选中态在 <code>shell/selection.ts</code>，结果从哪儿取在 <code>store.findResultsOf</code>），
+接线那几处由 <code>styles/app.test.ts</code> <strong>读源码当文本</strong>来钉（同上一批，一律先剥注释行）。
+⚠️ <strong>本批的 43 条里有 2 条是突变验证逼出来的</strong>（见 §3 T9d 第二批）：
+<code>Mod+F</code> 那条键位<strong>当时没有任何判据</strong> —— <code>shift: false</code> 抹掉、键位从 <code>f</code> 改成 <code>g</code>，
+全套 2050 条<strong>一条都不红</strong>；另一条是&quot;空格是合法查询&quot;（<code>findCountLabel</code> 里顺手 <code>trim</code> 一下没人管）。
+⇒ 两处都补了用例，补完重跑突变：<strong>52 处 / 抓住 45 / 已知等价 7 / 真缺口 0</strong>。
 ⚠️ <strong>核计数时抓到一次异常读数（值得记）</strong>：本批头一次跑 <code>pnpm test</code> 报的是 <strong>1966</strong>（外壳 545），
 其后连跑两次都是 <strong>1967</strong>（外壳 546），逐文件单独跑合计也是 546。<strong>那 1 条差在哪里没定位到</strong>
 —— 只确认了它是<strong>一次性</strong>的。所以本批把口径钉死成&quot;<code>pnpm test</code> 的 <code># tests</code> 求和，连跑两次一致才算数&quot;，
@@ -1138,6 +1158,21 @@ Rust 从 120 涨到 122 是同一批的 2 条（<code>ipc/session.rs</code> 的&
 <td><strong>命令面板的键盘手感与视觉</strong>（T9d 第一批）</td>
 <td>同上 —— <strong>面板本身就是一层壳</strong>：<code>CommandPalette.tsx</code> 里的判断已经<strong>一条不剩</strong>地搬进了纯数据（<code>filterCommands</code> / <code>clampSelection</code> / <code>moveSelection</code> / <code>shortcutWhilePaletteOpen</code>，共 36 条用例），组件里只剩 JSX 与三个事件处理器。可自动化的最强判据是&quot;<strong>读源码当文本</strong>&quot;（<code>styles/app.test.ts</code> 的五条：类名两侧一致、遮罩定位、列表 <code>min-height: 0</code> + <code>overflow-y: auto</code>、选中态只由 <code>aria-selected</code> 表达、接线三处），<strong>再往下就测不了</strong></td>
 <td>真机上开一次面板：①<code>Mod+K</code> 打开、输入 <code>字</code> 看三条命令的高亮是否落在<strong>正确的字</strong>上（不是错位一格）②<code>↑</code>/<code>↓</code> 到底<strong>是否环绕</strong>、<code>Enter</code> 跑的是<strong>当前高亮那条</strong>③输入一个匹配不到的词，看&quot;没有匹配的命令&quot;是否出现且<strong>不占 listbox 的位置</strong>（无障碍树里它不该是一条 option）④面板开着时按 <code>Mod+S</code> / <code>Mod+E</code> <strong>应当什么都不发生</strong>（全局让路），而 <code>Mod+K</code> 仍然关得掉它⑤鼠标移到某一项上，高亮是否<strong>跟着走</strong>（<code>onMouseMove</code> 而不是 <code>onMouseEnter</code> —— 键盘移动后鼠标不动时不该把高亮抢回去）⑥<strong>用鼠标拖选输入框里的文字、松开时落在遮罩上</strong>，面板<strong>不该</strong>关（这是 <code>onMouseDown</code> 而不是 <code>onClick</code> 的理由，只有真机能验）⑦<code>Esc</code> 关闭后焦点是否回到正文。⚠️ 视觉侧的判据（宽度 / 圆角 / 高亮底色）进门禁的只有类名与定位，观感要眼睛</td>
+</tr>
+<tr>
+<td><strong>查找栏的键盘手感与视觉</strong>（T9d 第二批）</td>
+<td>同上 —— <strong>栏本身就是一层壳</strong>：<code>FindBar.tsx</code> 里<strong>一条判断都没有</strong>（匹配 / 上限 / 截断 / 摘录 / 计数全在 <code>shell/find.ts</code>，选中态在 <code>shell/selection.ts</code>，结果从哪儿取在 <code>store.findResultsOf</code>，共 34 条纯数据用例）。可自动化的最强判据是&quot;<strong>读源码当文本</strong>&quot;（<code>styles/app.test.ts</code> 的五条：类名两侧一致、层级阶梯<strong>两头都钉</strong>、列表 <code>min-height: 0</code> + <code>overflow-y: auto</code>、选中态只由 <code>aria-selected</code> 表达、接线四处），<strong>再往下就测不了</strong>。⚠️ 两条副作用<strong>只在真机上看得见</strong>：①<code>inputRef.current?.ownerDocument.getElementById(activeId)?.scrollIntoView({block:'nearest'})</code>（列表跟着当前处滚）<strong>没有自动化判据</strong>，少了它的症状是&quot;按了十几下下一处，列表里的高亮跑到看不见的地方去了&quot;——而计数那一行还在如实更新，看起来像列表坏了；②切档离开阅读态再切回来时栏会<strong>重新挂载</strong>、于是焦点又落进输入框（栏开着就说明它在等输入，接受它）</td>
+<td>真机上开一次栏：①<code>Mod+F</code> 打开、<strong>栏已经开着时再按一次</strong>是否把焦点抢回输入框并<strong>全选</strong>已输入的词（不是&quot;在原词后面接着打&quot;）②输入一个在正文里出现几十次的字，看计数那一行是否写&quot;第 N / 共 M 处&quot;，且 <code>Enter</code> / <code>Shift+Enter</code> 是否<strong>环绕</strong>、正文是否真的滚到<strong>那一块</strong>（不是差一个块的高度）③结果列表里那一行的高亮是否落在<strong>正确的字</strong>上（摘录的下标是<strong>相对截断后那段</strong>的，写错会整体错位一格）④<strong>列表跟随滚动</strong>是否生效（这是唯一没有机器判据的一段）⑤命中超过 200 处时是否出现&quot;只列出前 200 处&quot;且计数写成 <code>200+</code>（<strong>不许</strong>写 <code>共 200 处</code> —— 那是一句谎话）⑥<code>Esc</code> 关闭后<strong>焦点回到正文</strong>；关栏时若正文那边还没跑到消费那一帧，<strong>不该</strong>再滚一下（<code>closeFind</code> 顺手清 <code>pendingFindTarget</code>）⑦<code>Mod+Shift+F</code> 今天<strong>什么都不该发生</strong>（<code>shift: false</code> 挡着）⑧<strong>在编辑态按 <code>Mod+F</code></strong>：栏标成&quot;开着&quot;而屏幕上无变化（与 <code>toggleOutline</code> 在编辑态同一形状），切回阅读态时栏<strong>自己出现</strong>、查询词还在</td>
+</tr>
+<tr>
+<td><strong>正文内逐字高亮未做</strong>（T9d 第二批<strong>如实缺口</strong>）</td>
+<td>本批只做到&quot;<strong>把当前那一处滚到视口里</strong>&quot;，没有把正文里那几处命中<strong>画出来</strong>（背景色 / 描边）。⚠️ 缺的不是&quot;能力&quot;而是<strong>通道</strong>：<code>pendingFindTarget</code> 装的是<strong>整条命中</strong>（<code>block</code> + <code>start</code> + <code>end</code>），<code>start</code> / <code>end</code> 就是为这件事留的 —— 它<strong>已经</strong>从查找栏一路递到 <code>DocumentBody</code> 的 effect 6 里了，但那个 effect 只用 <code>block</code> 去定位，两个下标<strong>没人读</strong></td>
+<td>补的时候：①正文那一层要能&quot;给某一块的某个码点区间上色&quot;，而正文是<strong>块级虚拟化</strong>的（<code>mount.ts</code> 建节点树）⇒ 得有一条&quot;重画某一块&quot;的入口，不能直接改 DOM（否则下一次 <code>sync</code> 就把它冲掉）；②只在<strong>阅读态</strong>画（编辑态那一份归 CM）；③真机上要复验的是&quot;高亮位置与摘录里那一行的高亮<strong>对得上</strong>&quot;——两处用的是同一个 <code>highlightSegments</code>，但下标来源不同（正文是块文字、摘录是截断后的那一段）</td>
+</tr>
+<tr>
+<td><strong>编辑态的 <code>Mod+F</code> 该归 <code>@codemirror/search</code></strong>（T9d 第二批<strong>如实缺口</strong>）</td>
+<td>编辑态的查找<strong>没有做</strong>：栏只在阅读态挂载（<code>App.tsx</code> 那道 <code>mode === 'read'</code> 的门），所以编辑态按 <code>Mod+F</code> 只会把 <code>findOpen</code> 标成 <code>true</code> 而屏幕上什么都不出现。⚠️ <strong>今天两者不冲突</strong>（实测：CM 的 <code>defaultKeymap</code> 里 <code>Ctrl-f</code> <strong>只有 <code>mac</code> 字段、没有 <code>key</code></strong> ⇒ 非 mac 平台上根本不绑；mac 上那是字面的 <code>Ctrl</code> 而非 <code>Cmd</code>），但<strong>那一天门禁会红</strong></td>
+<td>接 <code>@codemirror/search</code> 时：①<code>tools/check-mod-keys.mjs</code> 会拦（<code>Mod+F</code> 变成两个主人）⇒ 解法是<strong>显式豁免 + 给豁免加守卫</strong>，不是把门禁放宽；②编辑态的查找面板与阅读态的栏<strong>必须是同一套视觉</strong>（否则同一个键位在三个档里长得不一样）；③两个&quot;当前第几处&quot;的状态<strong>不许合并</strong>（编辑态那一个是 CM 的 <code>SearchQuery</code> 状态，阅读态那一个在 <code>store.findIndex</code>）</td>
 </tr>
 </tbody>
 </table></div>
@@ -4514,12 +4549,163 @@ D 组 10 样式与接线，五道闸门 <code>fuzzy</code> · <code>commands</co
 ⇒ 与本仓 T9c 第六批那条&quot;指纹没变只在夹具真能区分它时才叫等价&quot;是同一件事，
 只是这次撞在<strong>新模块</strong>上：<strong>每加一条判据，先问探针里有没有它的判别输入</strong>。</li>
 </ol>
+<h5 class="h-5">T9d 第二批 · 文档内查找（<code>Mod+F</code>）✅ 完成（2026-09-18）</h5>
+<p><strong>产出</strong>（十件，全在 <code>apps/desktop</code>；<code>md-editor</code> / <code>md-render</code> / Rust / 工具一个字没改）</p>
+<ul>
+<li><strong><code>shell/text.ts</code>（新，无自己的用例）</strong> —— 文本的<strong>码点口径</strong>，全应用唯一一处回答
+&quot;一个字是什么、两个算不算同一个&quot;。两个消费者（<code>fuzzy.ts</code> 与 <code>find.ts</code>）。
+抽出来不是因为&quot;少写两行&quot;，而是因为两条口径<strong>各自都有一个静默的错法</strong>：
+①按<strong>码点</strong>切而不是按 UTF-16 码元（<code>'🐛'.length</code> 是 2，按码元切出来的下标交给
+<code>slice</code> / 高亮切段会<strong>渲染出乱码</strong>，而命中数、分数、计数全是对的）；
+②<strong>逐码点</strong>小写化而不是先把整串 <code>toLowerCase()</code>（<code>'İ'.toLowerCase()</code> 是<strong>两个</strong>码点 ⇒
+整串转换之后<strong>下标与长度都变了</strong>，命中位会指向隔壁那个字符 —— 不报错，只是高亮错一格）。
+⚠️ 代价是<strong>不做 Unicode 归一化</strong>（<code>'é'</code> 与 <code>'e' + 组合尖音符</code> 不算同一个字），
+这是<strong>刻意的产品决定</strong>而不是实现偷懒：归一化要引一张兼容分解表，而&quot;哪些字符算同一个&quot;
+该由用例钉住再改，不该藏在一个比较函数里。<code>sameCodePoint</code> 里 <code>a === b</code> 那半句是<strong>短路</strong>、
+不是第二条口径（相同的串小写之后当然还相同）。
+<strong>没有自己的用例文件</strong>：口径由 <code>fuzzy.test.ts</code> 与 <code>find.test.ts</code> 两侧各钉一次 ——
+那边钉&quot;它真的被用上了&quot;，这边钉&quot;查找这一侧的行为&quot;。</li>
+<li><strong><code>shell/selection.ts</code>（新，5 条）</strong> —— <code>clampSelection</code> / <code>moveSelection</code>
+<strong>从 <code>commands.ts</code> 搬出来</strong>（<code>commands.test.ts</code> 那 5 条<strong>原样搬进 <code>selection.test.ts</code>，一条没删</strong>，
+那边 <code>17 → 12</code>）。理由与 <code>reading/scroll.ts</code> 逐字相同：<strong>有两个入口要做同一件事</strong>
+（命令面板与查找结果列表），写在一边、另一边再抄一遍的话两份会分叉，
+而分叉的症状是&quot;面板里上下键环绕、查找里到底了就卡住&quot;这种没人会写成用例的差异。
+里面没有一个字提到命令 / 面板 / 查找 —— 输入只是&quot;第几个 / 一共几个&quot;。</li>
+<li><strong><code>shell/find.ts</code>（新，25 条）</strong> —— 查找核心，<strong>纯数据、零 DOM</strong>。五条定死的口径：
+①<strong>字面子串</strong>（刻意<strong>不用</strong> <code>fuzzy.ts</code> 的打分器 —— 面板要的是&quot;我记不清标题、你猜一个&quot;，
+查找要的是&quot;把文中这个词全都找出来&quot;；用模糊匹配的后果是&quot;查 <code>图</code> 的时候 <code>图书馆</code> 也跳出来&quot;，
+而用户只会以为查找坏了。<code>docs/04</code> 里那句&quot;结果列表能复用本批的 <code>fuzzy.ts</code>&quot;<strong>只对高亮切段成立</strong>，
+打分器不适用 —— 这里如实写下来）；
+②<strong>大小写不敏感</strong>（默认档；今天<strong>没有</strong>&quot;区分大小写&quot;开关 —— 一个没人读的开关等于一句谎话）；
+③<strong>下标一律码点</strong>（给出去的下标要能原样喂给 <code>highlightSegments</code>）；
+④<strong>结果按文档顺序</strong>（&quot;下一处&quot;必须真的是&quot;文档里下一个&quot;，否则上一处 / 下一处会在文中乱跳 ——
+而那正是这个功能最不能有的手感）；
+⑤<strong>非重叠</strong>（<code>'aaaa'</code> 里查 <code>'aa'</code> 交回 <strong>2</strong> 处；重叠计数会让&quot;下一处&quot;每次只挪一个字）。
+<strong>空查询交回空结果</strong>，与 <code>fuzzyMatch('')</code> 的&quot;匹配一切&quot;<strong>正好相反</strong>（查找的空查询没有&quot;全部&quot;
+这个语义，它等于&quot;每一个字符位置&quot;）。
+<code>FIND_LIMIT = 200</code> 存在的理由是<strong>结果列表</strong>（1MB 文档里查一个高频字能有几万处，
+那不是&quot;结果多&quot;，那是把界面卡死）；⚠️ <code>truncated</code> 说的是<strong>真的还有下一处</strong>
+（扫到第 <code>limit + 1</code> 处才置位），不是&quot;正好扫到 <code>limit</code> 就说到头了&quot; ——
+后者会在恰好 200 处时撒一句谎，而&quot;显示 200 / 共 200&quot;与&quot;显示 200 / 还有更多&quot;在界面上是两句话。
+<code>snippetAround</code> 裁出命中附近那一段（<strong>不做</strong>&quot;对齐到词边界&quot;：中日韩没有空格，
+而拉丁文里为了对齐往前挪几个字会让高亮位置看起来随机偏移；两头裁掉时画省略号）；
+<code>rangePositions</code> 把区间展开成 <code>highlightSegments</code> 要的下标（抽出来是因为
+<strong>这个转换本身就是一处容易写错的地方</strong> —— 端点写错（<code>&lt;=</code> 与 <code>&lt;</code>）的症状是&quot;高亮多一个字&quot;，
+而那不报错）；<code>findCountLabel</code> 三态 + 被截断时那个 <code>+</code>（写 <code>共 200 处</code> 是一句谎话）。</li>
+<li><strong><code>shell/FindBar.tsx</code>（新，无自己的用例）</strong> —— 栏本身。<strong>一条判断都没留</strong>：
+取 <code>findOpen</code> / <code>findQuery</code> / <code>findIndex</code> / <code>findFocusRequest</code> / <code>rendered.blockTexts</code>，
+<code>useMemo(() =&gt; findResultsOf(findQuery, blockTexts), [findQuery, blockTexts])</code>，
+<code>active = clampSelection(findIndex, results.hits.length)</code>。
+两个 effect：①打开或再按 <code>Mod+F</code> 时 <code>focus()</code> + <code>select()</code>；②把当前项 <code>scrollIntoView({block:'nearest'})</code>
+（⚠️ <strong>这一段没有自动化判据</strong>，见 §2.3）。JSX：<code>role=&quot;searchbox&quot;</code> 输入框 +
+<code>role=&quot;status&quot;</code> 计数（计数变化要让屏幕阅读器念出来 —— 查找的全部反馈就是这一行字）+
+上/下一处/关闭三个按钮 + <code>role=&quot;listbox&quot;</code> 结果列表（每项 <code>role=&quot;option&quot;</code> +
+<code>aria-selected={index === active}</code>，key 是 <code>${block}:${start}</code> —— 同一块里可能有好几处命中）。
+Esc 关栏、Enter 下一处、Shift+Enter 上一处。</li>
+<li><strong><code>reading/virtual.ts</code>（改）+ <code>virtual.test.ts</code>（48 → 51）</strong> —— 接口加
+<code>blockTop(index: number): number | null</code>。⚠️ <strong>不能只留 <code>anchorTop</code></strong>：那条只认 <code>h1</code>–<code>h6</code>
+且带 <code>id</code>，而查找命中的可以是<strong>任何一块</strong>。实现里 <code>anchorTop(id)</code> 改成
+<code>return index === undefined ? null : blockTop(index);</code> —— <strong>只有一份算术</strong>，
+用例钉着&quot;同一个标题块两条路给同一个数&quot;（哪天后人给 <code>blockTop</code> 另写一套前缀和，这里会先红）。
+越界 / 非整数交回 <code>null</code> 而不是让 <code>model.offsetOf</code> 抛：块号来自<strong>外面</strong>
+（查找结果里那一个，可能属于上一份文档），所以&quot;越界&quot;是一条<strong>真实路径</strong>，不是防御性代码 ——
+而抛出来的 <code>RangeError</code> 在用户眼里就是&quot;渲染器崩了&quot;。</li>
+<li><strong><code>app/store.ts</code>（改）+ <code>store.test.ts</code>（72 → 81）</strong> —— 查找通道。
+<code>RenderedDocument</code> 加 <code>blockTexts</code>（<code>splitBlocks(rendered.nodes).map((block) =&gt; blockText(block))</code>，
+与 <code>nodes</code> <strong>同一次 <code>splitBlocks</code> 的口径</strong> —— 两处不同源的话&quot;命中第 3 块&quot;会指到另一块上）。
+⚠️ <strong>结果不进 store</strong>：那样就必须在&quot;改查询词&quot;与&quot;重解析&quot;两处都记得重算一次，
+漏掉任何一处都会留下一份<strong>陈旧的命中表</strong>（症状是&quot;列表里的位置按上一版正文算的&quot;）；
+现算不可能陈旧。六个动作：<code>openFind</code>（只开栏 + 序号 +1）/ <code>closeFind</code>（顺手清 <code>pendingFindTarget</code>）/
+<code>setFindQuery</code>（回到第一处并排上跳转）/ <code>stepFind</code> / <code>selectFind</code> / <code>consumeFindTarget</code>。
+三条纪律都是同一个故障的不同入口（症状都是&quot;屏幕自己跳了一下，而我什么都没点&quot;）：
+<strong>一次性消费</strong>（成功与失败都消费）、<strong>换文档必清</strong>（<code>findQuery</code> / <code>findIndex</code> <strong>不清</strong> ——
+它们是用户自己打的字）、<strong>排上它的只有阅读态</strong>。
+⚠️ <code>pendingFindTarget</code> 装的是<strong>整条命中</strong>而不只是块号：块号是这一批用的那一半，
+<code>start</code> / <code>end</code> 是下一批（正文里高亮当前这一处）要用的那一半 —— 它们是同一个事实，
+拆成两半再拼回来只会多出一处可能对不上的地方。⚠️ <strong>对象身份就是&quot;这是新的一次去看&quot;</strong>：
+连按两下&quot;下一处&quot;（只有一处命中时目标块号不变）也会让正文那边重跑一次定位 ——
+而那正是用户要的（他从别处滚开了，按一下就是想回去）。
+⚠️ <code>findFocusRequest</code> 是个<strong>序号</strong>：<code>findOpen</code> 是布尔值，栏<strong>已经开着</strong>时再按一次 <code>Mod+F</code>
+不会让它变化 ⇒ React 那边什么都不会重跑 ⇒ 用户按第二下（刚点到正文上、焦点跑掉了）
+得到的是<strong>按了没反应</strong>。没有这个序号就修不掉，而那是本仓最不愿意留的一类毛病。</li>
+<li><strong><code>app/accelerator.ts</code>（改）</strong> —— 加 <code>findInDocument: { key: 'f', shift: false }</code>。
+头注写清三件事：①只阅读态有可见效果（编辑态按下去栏标成开着而屏幕无变化，
+与 <code>toggleOutline</code> 在编辑态<strong>同一形状</strong>）；②编辑态查找该由 <code>@codemirror/search</code> 提供，
+<strong>那天门禁会红</strong>，解法是显式豁免 + 给豁免加守卫；③<code>shift: false</code> 是<strong>刻意写出来</strong>的
+（挡住将来的 <code>Mod+Shift+F</code>，与 <code>saveDocument</code> 的 <code>Mod+Shift+S</code> 同形状）。
+⚠️ 加进 <code>SHORTCUTS</code> 后 <code>tsc</code> <strong>先红</strong>（<code>unwired(shortcut: never)</code> 让漏接线变成编译错），
+接上 <code>App.tsx</code> 的分支后绿 —— 那条穷尽性开关这一批<strong>真的起作用了</strong>。
+键位门禁（<code>editorExtensions.test.ts</code> 的&quot;一条都不撞&quot;）<strong>没有红</strong>：CM 的 <code>defaultKeymap</code> 里
+<code>Ctrl-f</code> 只有 <code>mac</code> 字段、没有 <code>key</code> ⇒ 非 mac 平台上根本不绑，mac 上那是字面的 <code>Ctrl</code> 而非 <code>Cmd</code>。</li>
+<li><strong><code>App.tsx</code> / <code>DocumentBody.tsx</code> / <code>icons.tsx</code>（改）</strong> —— <code>runCommand</code> 加
+<code>case 'findInDocument': openFind(); break;</code>（<strong>与键盘同一条派发路径</strong>）；
+JSX 在 <code>ReadingProgress</code> 之后加 <code>{ready &amp;&amp; mode === 'read' ? &lt;FindBar /&gt; : null}</code>
+（⚠️ 那道 <code>mode === 'read'</code> 的门是<strong>载荷</strong>：编辑态没有正文容器、也没有&quot;块&quot;这个概念）。
+<code>DocumentBody</code> 抽出 <code>revealModelTop(root, host, controller, top)</code>（<strong>三步顺序是载荷性的</strong>：
+<code>root.scrollTop = contentOrigin(...) + top</code> → <strong>同步</strong> <code>controller.sync(...)</code> 驱动一帧
+（让出线程会闪白）→ 标题那条路再 <code>element?.scrollIntoView(...)</code> 让浏览器算 <code>scroll-margin-top</code>），
+标题定位器与新的 effect 6 共用它；props 加 <code>findTarget</code> / <code>onFindConsumed</code>
+（消费走一手 <code>findConsumedRef</code>，避免把回调放进依赖数组）。
+<code>icons.tsx</code> 加 <code>IconChevronUp</code> / <code>IconChevronDown</code>。</li>
+<li><strong><code>styles/app.css</code> + <code>styles/app.test.ts</code>（改，28 → 33 条）</strong> —— 新一节&quot;查找栏&quot;：
+<code>.app-find</code> 是 <code>position: absolute</code> / <code>top: var(--mb-space-2)</code> / <code>right: var(--mb-space-3)</code> /
+<code>z-index: 10</code> / <code>width: min(22rem, calc(100% - …))</code>（<code>right</code> 定位 + 写死宽度在窄窗口上
+会把输入框挤出屏幕）；<code>.app-find-list</code> 的 <code>min-height: 0</code> + <code>overflow-y: auto</code>
+（flex 子项的默认 <code>min-height: auto</code> 不允许它缩到内容高度以下 ⇒ 少了前者，
+<code>overflow-y: auto</code> <strong>永远不触发</strong>，而没有任何报错）；
+<code>.app-find-input:focus</code> 换底边线而<strong>不是</strong> <code>outline: none</code> 了事。
+五条新用例里有两条是<strong>跨文件接线门禁</strong>（一律先剥掉注释行再断言），
+层级那条<strong>两头都钉</strong>（<code>&gt; 1</code> 因为 sticky 表头是 1；<code>&lt; 20</code> 因为设置面板是 20）——
+只钉一头的话，一个 <code>z-index: 9999</code> 的改动照样能过。</li>
+</ul>
+<p><strong>验收</strong>（自动化部分全部通过）</p>
+<ul>
+<li><code>pnpm test</code> <strong>2052</strong> 全绿（<code>md-tokens</code> 30 + <code>md-render</code> 1165 + <code>md-editor</code> 226 + 外壳 <strong>631</strong>）</li>
+<li><code>pnpm check</code> 四包干净 · <code>cargo test --workspace</code> <strong>125</strong>（54 + 64 + 7）·
+<code>cargo fmt --all --check</code> ✅ · <code>cargo clippy --workspace --all-targets -- -D warnings</code> ✅</li>
+<li><code>pnpm build:desktop</code> 真构建通过（15.42s）</li>
+<li>门禁：<code>boundaries:dom</code> ✅ · <code>chunks:check</code> ✅ · <code>notice:check</code> ✅ · <code>licenses:js</code> ✅ ·
+<code>spec:check</code> ✓ 652 · <code>spec:gfm:check</code> ✓ 672 · <code>test:tools</code> ✅（JS 120 + Python 34 + 8）
+⚠️ <code>licenses:rs</code>（<code>cargo deny</code>）<strong>本机没装</strong>，未跑 —— 本批没有动任何 Rust 依赖，与它无关</li>
+<li><strong>突变验证</strong>：<code>/tmp/mutate-t9d-b.mjs</code>，<strong>52 处</strong>（A 组 4 码点口径 / B 组 10 匹配口径 /
+C 组 9 摘录与计数 / D 组 4 选中态 / E 组 4 虚拟化 / F 组 8 store / G 组 13 接线与样式，
+七道闸门 <code>find</code> · <code>selection</code> · <code>virtual</code> · <code>store</code> · <code>accel</code> · <code>styles</code> · <code>tsc</code>）；
+最终 <strong>抓住 45 / 已知等价 7（全部用差分探针跑过、指纹逐字节相同）/ 真缺口 0 /
+锚点失效 0 / 探针失败 0 / 未声明等价 0</strong>，退出码 0。
+<code>--selfcheck</code> 两条告警分支（谎标等价 / 锚点失效）都走到，退出码 0。</li>
+</ul>
+<p><strong>本批被突变验证逼出来的两处真缺口（都补了用例）</strong></p>
+<ol>
+<li>⚠️ <strong><code>Mod+F</code> 那条键位当时没有任何判据。</strong> <code>findInDocument</code> 的 <code>shift: false</code> 在注释里
+写着&quot;挡住将来的 <code>Mod+Shift+F</code>&quot;，可那句话<strong>当时没有机器判据</strong> —— 抹掉它、或者把键位
+从 <code>f</code> 改成 <code>g</code>，全套 <strong>2050 条一条都不红</strong>（探针指纹<strong>变了</strong>，所以这是确凿的缺口，
+不是等价）。根因：<code>saveDocument</code> / <code>openPalette</code> 都有&quot;同键多条绑定必须写清 <code>shift</code>&quot;
+那条<strong>表级不变量</strong>兜着，而 <code>findInDocument</code> 是<strong>表里唯一一条以 <code>f</code> 为键</strong>的 ⇒ 那条不变量
+兜不住它（与 <code>saveDocument</code> 同一处境，而 <code>saveDocument</code> 有一条专门用例）。
+补法：照 <code>Mod+Shift+K</code> 那条的形状加一条 —— 合成事件里的 <code>key</code> <strong>写死成 <code>'f'</code></strong>，
+于是它<strong>同时</strong>钉住&quot;<code>shift: false</code> 不许抹掉&quot;与&quot;键位就是 <code>f</code>&quot;。
+顺带实测确认：CM 的 <code>defaultKeymap</code> 里 <code>Shift-Mod</code> 开头的只有 <code>k</code> 与 <code>\</code> ⇒
+这一条<strong>不是</strong>在防 CM 抢键，纯粹是在钉那条刻意写出来的 <code>shift: false</code>。</li>
+<li>⚠️ <strong>&quot;空格是合法查询&quot;当时没人管。</strong> <code>store.findQuery</code> 的注里写着&quot;<strong>原样存、不 <code>trim</code></strong>&quot;
+（空格是正文里真实存在的东西 —— 缩进、代码里的对齐），而 <code>findCountLabel</code> 里
+顺手把 <code>query.length</code> 改成 <code>query.trim().length</code> 之后，用户打一个空格时
+计数那一格<strong>空着</strong> —— 看起来像查找没在工作，而它其实在正常工作（零处）。
+补法：正反并排一条（<code>' '</code> 该写&quot;没有找到&quot;、<code>''</code> 才写空串）+ 正向一条
+（<code>findInBlocks(' ', ['a b'])</code> 真的命中）+ 反面一条（<code>' '</code> 在 <code>'ab'</code> 里找不到，
+否则上面那格可能来自&quot;空查询匹配一切&quot;）。
+⚠️ 这一条<strong>第一轮报的是&quot;未声明等价&quot;</strong>（指纹没变）—— 因为探针的计数语料里
+<strong>没有</strong>空格查询这一格。把 <code>{ query: ' ', … }</code> 加进语料之后它立刻变成缺口。
+⇒ 与 §4 那条&quot;每加一条判据，先问探针里有没有它的判别输入&quot;是同一件事，
+这次撞在<strong>新加的模块</strong>上。</li>
+</ol>
 <p><strong>T9d 未做（下一批的入口）</strong></p>
 <ol>
-<li><strong><code>Mod+F</code> 全文搜索</strong> + 结果列表。跳转要<strong>与虚拟化协同</strong>（先 <code>model.scrollTo(index)</code> 再驱动一帧），
-锚点口径照 T6b 的 <code>reflow</code> / <code>refit</code>；结果列表能复用本批的 <code>fuzzy.ts</code> 与选中态那套纯数据。</li>
 <li><strong>多标签</strong>。标签状态进 <code>store</code> + 会话持久化，<strong>三处一起动</strong>：Rust 会话结构 / TS bootstrap / localStorage 镜像。
 ⚠️ 别只改一处 —— 那是本仓&quot;静默故障&quot;的典型形状（记忆里那条&quot;视图态保存一个字节都不改&quot;是同一类）。</li>
+<li><strong>正文内逐字高亮</strong>（本批只做到&quot;滚到那一处&quot;，见 §2.3）—— 通道已经铺好
+（<code>pendingFindTarget</code> 里那两个下标今天<strong>没人读</strong>）。</li>
+<li><strong>编辑态的查找</strong>（归 <code>@codemirror/search</code>，见 §2.3）—— 接的时候会撞上 <code>Mod+F</code> 的键位门禁，
+解法是显式豁免 + 给豁免加守卫。</li>
 </ol>
 <h3 id="t10-m4-a-表格交互-l1-l2" class="h-3"><a class="anchor" href="#t10-m4-a-表格交互-l1-l2" aria-label="本节链接">#</a>T10 · M4-a 表格交互 L1 / L2</h3>
 <p>排序 / 筛选 / 列显隐 / 复制 TSV·CSV·Markdown → 选中列生成图表。
@@ -4602,7 +4788,30 @@ D 组 10 样式与接线，五道闸门 <code>fuzzy</code> · <code>commands</co
 比&quot;从真实语料里挑一个看起来像的&quot;可靠 —— 而且<strong>一条用例能同时抓住三处突变</strong>（<code>A8</code>/<code>A9</code>/<code>A16</code>）。</li>
 <li>⚠️ <strong>每加一条判据，先问探针里有没有它的判别输入</strong>（T9d 第一批；与 T9c 第六批同一条，只是这次撞在<strong>新模块</strong>上）：
 第一版探针的语料里<strong>没有</strong>&quot;同分不同跨度&quot;的候选 ⇒ 它对跨度判据完全瞎，
-&quot;指纹没变&quot;于是是<strong>假真</strong>。补法是把那两格（<code>'  ba'</code> / <code>'字某某某某'</code>）直接写进探针的 <code>CORPUS</code>。</li>
+&quot;指纹没变&quot;于是是<strong>假真</strong>。补法是把那两格（<code>'  ba'</code> / <code>'字某某某某'</code>）直接写进探针的 <code>CORPUS</code>。
+⚠️ <strong>T9d 第二批又撞了一次，这次是在&quot;新加的模块&quot;上</strong>：<code>findCountLabel</code> 的计数语料里
+<strong>没有空格查询</strong>这一格（而 <code>store.findQuery</code> 明确写着&quot;原样存、不 <code>trim</code>&quot;）⇒
+把 <code>query.length</code> 改成 <code>query.trim().length</code> 报的是&quot;<strong>未声明等价</strong>&quot;（指纹没变），
+看着像等价，其实是对那一格<strong>完全瞎</strong>。补一个 <code>{ query: ' ', … }</code> 进语料，它当场变成<strong>缺口</strong>。
+⇒ 这条规则要<strong>当成加语料的检查项</strong>：每加一个纯数据函数，先把它<strong>每一个分支</strong>的
+判别输入在语料里点一遍名（空串 / 空格 / 越界 / 大小写 / emoji / 恰好等于上限）。</li>
+<li>⚠️ <strong>&quot;有表级不变量&quot;不等于&quot;每条绑定都被守住了&quot;</strong>（T9d 第二批）：
+<code>accelerator.test.ts</code> 有一条表级不变量 —— &quot;同一个键上有多条绑定时，每条的 <code>shift</code> 都必须写清楚&quot;。
+可它是<strong>按&quot;同键多条&quot;触发的</strong>，于是<strong>表里唯一一条以那个键为键</strong>的绑定它<strong>兜不住</strong>。
+<code>saveDocument</code>（<code>s</code>）与 <code>openPalette</code>（<code>k</code>）都因为这条不变量覆盖不到而<strong>各有一条专门用例</strong>
+（前者是&quot;另存为&quot;的肌肉记忆会<strong>原地覆盖原文件</strong>），而 T9d 第二批加的
+<code>findInDocument</code>（<code>f</code>）<strong>漏了</strong> —— 抹掉它的 <code>shift: false</code>、或者把键位从 <code>f</code> 改成 <code>g</code>，
+全套 2050 条<strong>一条都不红</strong>（探针指纹<strong>变了</strong> ⇒ 确凿缺口，不是等价）。
+⇒ 加一条新绑定时要问的不是&quot;有没有表级不变量&quot;，而是&quot;<strong>这一条</strong>有没有东西兜得住它&quot;。
+补法：把新绑定<strong>逐字</strong>对着已有用例的形状抄一份，合成事件里的 <code>key</code> <strong>写死</strong>成字面量 ——
+这样一条用例<strong>同时</strong>钉住&quot;那个刻意写出来的 <code>shift</code>&quot;与&quot;键位就是那个字母&quot;。</li>
+<li>⚠️ <strong>注释里写着&quot;刻意&quot;的守卫，必须有判据</strong>（T9d 第二批，与上一条同源）：
+<code>shift: false</code> 的注释写着&quot;挡住将来的 <code>Mod+Shift+F</code>&quot; —— 那是一句<strong>承诺</strong>，
+而承诺的判据就是一条用例。⚠️ 但要注意<strong>别把承诺写错</strong>：本批实测 CM 的
+<code>defaultKeymap</code> 里 <code>Shift-Mod</code> 开头的只有 <code>k</code> 与 <code>\</code>，<strong>没有</strong> <code>f</code> ⇒
+这条 <code>shift: false</code> <strong>不是</strong>在防 CM 抢键（<code>openPalette</code> 那条才是），
+纯粹是在钉&quot;这个字段不许被抹掉&quot;。<strong>把理由写对</strong>与<strong>写出理由</strong>一样重要 ——
+写错的理由会在下一次重构时把人带到错的方向上去。</li>
 <li>⚠️ <strong><code>tsc</code> 只在必要时跑</strong>（T9c 第五批）：<code>tsc</code> 比 <code>node --test</code> 慢一个量级，每轮给每个包都跑
 会让整个脚本被外面<strong>掐死</strong>（<code>SIGKILL</code>），而<strong>半突变态会留在源码里</strong> —— 下一次跑基线直接是红的，
 看起来像&quot;测试本来就坏&quot;，实际是上一轮留下的烂摊子。判据：<strong>测试绿</strong>或<strong>这条标了 <code>typeOnly</code></strong> 才跑 <code>tsc</code>。</li>

@@ -234,6 +234,35 @@ test('⚠️ `Mod+Shift+K` 不许打开命令面板 —— 那是 CodeMirror 的
   );
 });
 
+test('⚠️ `Mod+Shift+F` 不许打开查找栏 —— 这条 `shift: false` 差点没有判据', () => {
+  // 与上面 `Mod+Shift+S` / `Mod+Shift+K` 两条同一个形状，而这一条是**突变验证
+  // 跑出来的**：`findInDocument` 的 `shift: false` 当初在注释里写着"挡住将来的
+  // `Mod+Shift+F`"，可是那句话当时**没有任何判据** —— 把它抹掉，全套 2050 条
+  // 用例一条都不红（`Mod+F` 照样能用，只是 `Mod+Shift+F` 也一起能用了）。
+  //
+  // ⚠️ 今天表里**没有** `Mod+Shift+F` 这条绑定，所以"同键多条绑定必须写清
+  // shift"那条表级不变量兜不住它（与 `saveDocument` 同一处境）。而 CodeMirror 的
+  // `defaultKeymap` 里也没有它（实测：`Shift-Mod` 开头的只有 `k` 与 `\`）——
+  // 所以这一条**不是**在防 CM 抢键，纯粹是在钉"这个 `shift: false` 不许被抹掉"。
+  const plain = { key: 'f', metaKey: false, ctrlKey: true, altKey: false, shiftKey: false };
+  const shifted = { key: 'F', metaKey: false, ctrlKey: true, altKey: false, shiftKey: true };
+
+  // ⚠️ 上面两格把 `key` 写死成 `'f'` 是**载荷**：`findInDocument` 的键位改成
+  // 别的字母时，`plain` 就命中不了它了 —— 于是这一条同时钉住"键位就是 `f`"
+  //（界面上那个 `Mod+F` 的提示就是从 `SHORTCUTS` 派生的）。
+  assert.equal(matchesAccelerator(plain, 'windows', SHORTCUTS.findInDocument), true);
+  assert.equal(matchesAccelerator(shifted, 'windows', SHORTCUTS.findInDocument), false);
+  assert.equal(matchShortcut(shifted, 'windows'), null, '`Mod+Shift+F` 今天应当什么都不做');
+
+  // macOS 侧同样：⌘F 命中、⇧⌘F 不命中。
+  const onMac = { key: 'f', metaKey: true, ctrlKey: false, altKey: false, shiftKey: false };
+  assert.equal(matchesAccelerator(onMac, 'macos', SHORTCUTS.findInDocument), true);
+  assert.equal(
+    matchesAccelerator({ ...onMac, shiftKey: true }, 'macos', SHORTCUTS.findInDocument),
+    false,
+  );
+});
+
 test('⚠️ Caps Lock 开着时 `event.key` 是大写而 shiftKey 是 false —— 照样要命中', () => {
   // 真机上大写锁不影响 `shiftKey`，只影响 `event.key`。大小写不敏感的比较就是为它写的。
   const capsLock = { key: 'E', metaKey: false, ctrlKey: true, altKey: false, shiftKey: false };

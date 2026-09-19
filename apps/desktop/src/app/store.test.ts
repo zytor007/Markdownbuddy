@@ -40,7 +40,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { findAll } from '@markdownbuddy/md-render';
+import { findAll, flattenText, splitBlocks } from '@markdownbuddy/md-render';
 
 import { MarkdownBuddyError } from '../ipc/index.ts';
 import type {
@@ -435,7 +435,7 @@ cachePreferences(CACHED_AT_BOOT);
 // 复刻 `main.tsx` 第 27 行：渲染之前先把缓存贴到 `<html>` 上。
 applyPreferences(readCachedPreferences());
 
-const { RENDER_DELAY_MS, VIEW_SAVE_DELAY_MS, useAppStore } = await import('./store.ts');
+const { RENDER_DELAY_MS, VIEW_SAVE_DELAY_MS, findResultsOf, useAppStore } = await import('./store.ts');
 
 installTimerHarness(VIEW_SAVE_DELAY_MS, RENDER_DELAY_MS);
 
@@ -1605,4 +1605,173 @@ test('⚠️ 换文档会掐掉上一份没到点的重解析', async () => {
   assert.equal(storeTimers.size, 0);
   assert.equal(useAppStore.getState().document?.path, '/doc/b.md');
   assert.equal(useAppStore.getState().savedText, useAppStore.getState().document?.text);
+});
+
+// ---------------------------------------------------------------------------
+// 文档内查找（T9d 第二批）
+// ---------------------------------------------------------------------------
+//
+// 这一组里有三条守的都是"留着一个属于**别处**的坐标"：跳转目标是**块号**，
+// 而块号只在同一份文档里有意义。换文档、关栏、越界三处都要清/夹 ——
+// 漏一处的症状都是"屏幕自己跳了一下，而我什么都没点"，而且都不报错。
+
+test('⚠️ `blockTexts` 与 `nodes` 同源：一格一块，且等于那一块摊平后的文字', async () => {
+  reset();
+  wire.text = '# 标题\n\n第一段。\n\n第二段。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+
+  const rendered = useAppStore.getState().rendered;
+  assert.ok(rendered !== null);
+
+  // 块号是查找与虚拟化**共用的坐标**（那边 `mountVirtualDocument` 也调
+  // `splitBlocks(nodes)`）。两处不同源的话，"命中第 3 块"会指到另一块上 ——
+  // 而那不报错，只是跳到一个看起来随机的位置。
+  assert.equal(rendered.blockTexts.length, splitBlocks(rendered.nodes).length);
+  assert.deepEqual(
+    [...rendered.blockTexts],
+    splitBlocks(rendered.nodes).map((block) => flattenText([block.node])),
+  );
+
+  // 前置自检：这一篇得真有内容，否则上面两条是空对空。
+  assert.deepEqual(rendered.blockTexts, ['标题', '第一段。', '第二段。']);
+});
+
+test('⚠️ 命中结果**不进状态**：正文改过之后现算出来的就是新的', async () => {
+  reset();
+  wire.text = '甲。\n\n乙。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+
+  const texts = (): readonly string[] | null => useAppStore.getState().rendered?.blockTexts ?? null;
+  assert.deepEqual(findResultsOf('乙', texts()).hits, [{ block: 1, start: 0, end: 1 }]);
+
+  // 编辑态改一个字，等重解析到点。
+  useAppStore.getState().setDocumentText('甲。\n\n丙。\n');
+  await flushDebounced();
+
+  // 存成状态的话，这里就必须在"改查询词"与"重解析"两处都记得重算一次 ——
+  // 漏掉任何一处都会留下一份**陈旧的命中表**，而症状是"列表里的位置按上一版
+  // 正文算的"，不报错。
+  assert.deepEqual(findResultsOf('乙', texts()).hits, [], '旧文字还能找到 ⇒ 命中表是陈旧的');
+  assert.deepEqual(findResultsOf('丙', texts()).hits, [{ block: 1, start: 0, end: 1 }]);
+});
+
+test('没打开文档时查找交回零处（`rendered` 是 null）', () => {
+  reset();
+  assert.equal(useAppStore.getState().rendered, null, '前置：没有文档');
+  assert.deepEqual(findResultsOf('甲', null), { hits: [], truncated: false });
+});
+
+test('查找：`openFind` 只开栏（查询词与当前处都留着），每次按都请一次焦点', () => {
+  reset();
+
+  assert.equal(useAppStore.getState().findOpen, false);
+  assert.equal(useAppStore.getState().findFocusRequest, 0, '前置：初始没有焦点请求');
+
+  useAppStore.getState().openFind();
+  assert.equal(useAppStore.getState().findOpen, true);
+  assert.equal(useAppStore.getState().findFocusRequest, 1);
+
+  // ⚠️ 栏已经开着时再按一次 `Mod+F`：`findOpen` 不会变化，唯一能看见的信号就是
+  // 这个序号 —— 没有它，那一下就是"按了没反应"，而用户按第二下就是想打字。
+  useAppStore.getState().setFindQuery('甲');
+  useAppStore.getState().openFind();
+  assert.equal(useAppStore.getState().findQuery, '甲', '再按一次不该清掉已经输入的词');
+  assert.equal(useAppStore.getState().findFocusRequest, 2);
+});
+
+test('⚠️ 改查询词：每次都回到**第一处**，并把跳转目标排上', async () => {
+  reset();
+  wire.text = '甲甲。\n\n甲。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+
+  useAppStore.getState().setFindQuery('甲');
+  assert.equal(useAppStore.getState().findIndex, 0);
+  assert.deepEqual(useAppStore.getState().pendingFindTarget, { block: 0, start: 0, end: 1 });
+
+  // 先走到第二处，再改查询词 —— 命中表从 3 处变成 1 处，当前处必须回到第一处。
+  useAppStore.getState().stepFind(1);
+  assert.equal(useAppStore.getState().findIndex, 1, '前置：先走到第二处');
+
+  useAppStore.getState().setFindQuery('甲甲');
+  assert.equal(useAppStore.getState().findIndex, 0);
+  assert.deepEqual(useAppStore.getState().pendingFindTarget, { block: 0, start: 0, end: 2 });
+});
+
+test('查找：`stepFind` 环绕，且跳转目标跟着当前处走', async () => {
+  reset();
+  wire.text = '甲。\n\n甲。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+  useAppStore.getState().setFindQuery('甲');
+
+  useAppStore.getState().stepFind(1);
+  assert.equal(useAppStore.getState().findIndex, 1);
+  assert.deepEqual(useAppStore.getState().pendingFindTarget, { block: 1, start: 0, end: 1 });
+
+  // 环绕：最后一处再往下回到第一处（"到底了没反应"会让用户以为键盘坏了）。
+  useAppStore.getState().stepFind(1);
+  assert.equal(useAppStore.getState().findIndex, 0);
+  assert.deepEqual(useAppStore.getState().pendingFindTarget, { block: 0, start: 0, end: 1 });
+
+  // 往回同理。
+  useAppStore.getState().stepFind(-1);
+  assert.equal(useAppStore.getState().findIndex, 1);
+  assert.deepEqual(useAppStore.getState().pendingFindTarget, { block: 1, start: 0, end: 1 });
+});
+
+test('⚠️ `selectFind` 夹取越界下标（列表可能是上一份更长的结果表留下的）', async () => {
+  reset();
+  wire.text = '甲。\n\n甲。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+  useAppStore.getState().setFindQuery('甲');
+
+  useAppStore.getState().selectFind(1);
+  assert.equal(useAppStore.getState().findIndex, 1);
+
+  // 越界：夹到最后一格 —— 不许留下一个 `hits[5]` 是 undefined 的位置。
+  useAppStore.getState().selectFind(5);
+  assert.equal(useAppStore.getState().findIndex, 1);
+  assert.deepEqual(useAppStore.getState().pendingFindTarget, { block: 1, start: 0, end: 1 });
+
+  // 一处都没有时夹到 0，而且**没有**跳转目标 —— 否则正文会去跳第 0 块，
+  // 而那是一次没有任何理由的滚动。
+  useAppStore.getState().setFindQuery('zz');
+  useAppStore.getState().selectFind(3);
+  assert.equal(useAppStore.getState().findIndex, 0);
+  assert.equal(useAppStore.getState().pendingFindTarget, null);
+});
+
+test('⚠️ 跳转目标**一次性消费**，`closeFind` 顺手清掉它', async () => {
+  reset();
+  wire.text = '甲。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+  useAppStore.getState().setFindQuery('甲');
+  assert.notEqual(useAppStore.getState().pendingFindTarget, null, '前置：先有一笔待跳');
+
+  useAppStore.getState().consumeFindTarget();
+  assert.equal(useAppStore.getState().pendingFindTarget, null);
+  // 再消费一次不该出错（StrictMode 下 effect 会双跑）。
+  useAppStore.getState().consumeFindTarget();
+  assert.equal(useAppStore.getState().pendingFindTarget, null);
+
+  useAppStore.getState().setFindQuery('甲');
+  assert.notEqual(useAppStore.getState().pendingFindTarget, null, '前置：又排上一笔');
+  useAppStore.getState().closeFind();
+  assert.equal(useAppStore.getState().findOpen, false);
+  assert.equal(useAppStore.getState().pendingFindTarget, null, '关栏时那一笔不该留着');
+});
+
+test('⚠️ 换文档必须丢掉上一份的跳转目标（它是块号，两份文档的块号空间不同）', async () => {
+  reset();
+  wire.text = '甲。\n';
+  await useAppStore.getState().openPath('/doc/a.md');
+  useAppStore.getState().setFindQuery('甲');
+  assert.notEqual(useAppStore.getState().pendingFindTarget, null, '前置：先有一笔待跳');
+
+  await useAppStore.getState().openPath('/doc/b.md');
+
+  // 留着的症状是"打开新文件之后屏幕自己跳了一下" —— 旧文档的块号在新文档里
+  // 仍然是一个**合法下标**，所以它跳得成、只是跳到一个没人要的位置。
+  assert.equal(useAppStore.getState().pendingFindTarget, null);
+  // 而查询词**不清**：那是用户自己打的字，栏没开时也看不见，不会造成困惑。
+  assert.equal(useAppStore.getState().findQuery, '甲');
 });

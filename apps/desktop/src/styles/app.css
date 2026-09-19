@@ -2003,3 +2003,122 @@ body {
   font-size: var(--mb-text-xs);
   color: var(--mb-color-fg-muted);
 }
+
+
+/* ── 查找栏（T9d 第二批） ────────────────────────────────────────────
+ *
+ * 浮在正文区**右上角**，而不是像命令面板那样铺一层遮罩：查找是**边看边找**，
+ * 遮罩会把正文挡住 —— 而用户要的恰恰是看着正文跳到下一处。锚点是 `.app-main`
+ * 的 `position: relative`。
+ *
+ * `z-index` 落在"正文之上、浮层之下"那一档：表头 sticky 是 1，所以必须比 1 大；
+ * 而设置面板是 20、灯箱 100、Viewer 110、命令面板 120 —— 查找栏不该盖住它们。
+ *
+ * 宽度写成 `min(22rem, …)` 而不是写死一个值：`right` 定位 + 固定宽度在窄窗口上
+ * 会把左边挤到屏幕外，而那种情况下用户连输入框都点不到。 */
+
+.app-find {
+  position: absolute;
+  top: var(--mb-space-2);
+  right: var(--mb-space-3);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: min(22rem, calc(100% - var(--mb-space-3) * 2));
+  max-height: 70vh;
+  border: 1px solid var(--mb-color-border-strong);
+  border-radius: var(--mb-radius-lg);
+  background: var(--mb-color-bg-raised);
+  /* 圆角靠它裁住列表，否则列表底色会从圆角处溢出来（与面板同一条）。 */
+  overflow: hidden;
+}
+
+.app-find-row {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--mb-space-1);
+  padding: var(--mb-space-2);
+}
+
+.app-find-input {
+  /* `flex: 1 1 auto` + `min-width: 0`：不加 `min-width` 的话输入框的默认最小
+     宽度（由 `size` 属性算出来的那一个）会把它自己撑住，窄面板里三个按钮
+     会被挤出去。 */
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--mb-space-1) var(--mb-space-2);
+  border: 0;
+  border-bottom: 1px solid var(--mb-color-border);
+  background: transparent;
+  color: var(--mb-color-fg);
+  font: inherit;
+  font-size: var(--mb-text-sm);
+}
+
+.app-find-input:focus {
+  /* 与命令面板同一条：**不能**写 `outline: none` 了事 —— 那会把"焦点在哪"
+     整个抹掉。换成一条底边线。 */
+  outline: none;
+  border-bottom-color: var(--mb-color-accent);
+}
+
+.app-find-count {
+  flex: 0 0 auto;
+  /* 计数是"第 3 / 共 17 处"这种短串，但它的宽度随命中数变。给一个下限，
+     否则每打一个字整行的按钮都在左右横跳。 */
+  min-width: 7em;
+  text-align: right;
+  font-family: var(--mb-font-mono);
+  font-size: var(--mb-text-xs);
+  color: var(--mb-color-fg-subtle);
+}
+
+.app-find-list {
+  flex: 1 1 auto;
+  /* ⚠️ `min-height: 0` 与 `overflow-y: auto` **缺一不可**：flex 子项的默认
+     `min-height: auto` 不允许它缩到内容高度以下 —— 少了 `min-height: 0`，
+     列表会把面板撑破（`max-height` 形同虚设），于是 `overflow-y: auto`
+     永远不触发，而**没有任何报错**。 */
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 0 var(--mb-space-1);
+  list-style: none;
+}
+
+.app-find-item {
+  padding: var(--mb-space-1) var(--mb-space-3);
+  font-size: var(--mb-text-xs);
+  color: var(--mb-color-fg-muted);
+  cursor: default;
+  /* 摘录是**一整段**文字，长行必须折 —— 列表只有纵向滚动，不折的话横向溢出，
+     而横向溢出的部分用户既看不到也滚不到。 */
+  overflow-wrap: anywhere;
+}
+
+/* 选中态**只**由 `aria-selected` 表达（与命令面板、三态切换器同一条纪律）：
+   另造一个类名的症状是"类名说选中、无障碍说没选中"，而两者各自看着都对。 */
+.app-find-item[aria-selected='true'] {
+  background: color-mix(in srgb, var(--mb-color-accent) 14%, transparent);
+  color: var(--mb-color-fg);
+}
+
+/* 命中的那几个字。用字重 + 颜色区分、**不用底色**：底色会与上面那条
+   `aria-selected` 的底色叠在一起，两种底色相乘之后谁也不认得谁。 */
+.app-find-hit {
+  color: var(--mb-color-accent);
+  font-weight: var(--mb-weight-semibold);
+}
+
+/* 两头被裁掉时画的省略号。调暗，免得它与命中的强调色抢注意力。 */
+.app-find-clip {
+  color: var(--mb-color-fg-subtle);
+}
+
+.app-find-note {
+  margin: 0;
+  padding: 0 var(--mb-space-3) var(--mb-space-2);
+  font-size: var(--mb-text-xs);
+  color: var(--mb-color-fg-muted);
+}

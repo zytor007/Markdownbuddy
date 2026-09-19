@@ -330,6 +330,24 @@ export const SHORTCUTS = {
    * 与 `saveDocument` 的 `Mod+Shift+S` 是同一个形状、同一个理由（那条挡的是"另存为"）。
    */
   openPalette: { key: 'k', shift: false },
+  /**
+   * 文档内查找（T9d 第二批）。
+   *
+   * ⚠️ 它**只在阅读态有可见效果**：查找栏挂在正文那一支上（`App.tsx` 里
+   * `mode === 'read'` 那道门），编辑态按下去只会把栏标成"开着"而屏幕上
+   * 什么都不出现。与 `toggleOutline` 在编辑态没有可见效果是同一个形状 ——
+   * 那条被 CSS 藏掉了。编辑态的查找该由 `@codemirror/search` 的 `searchKeymap`
+   * 提供，而那件事**必然**与这一条撞键位（CM 的 keydown 在目标阶段跑、我们的在
+   * 冒泡阶段，所以编辑态里 CM 会先吃掉它）—— 那一天 `editorExtensions.test.ts`
+   * 那条门禁会红，而它的解法是把"这一条在编辑态归 CM"写成一条**显式的豁免**
+   * 再给豁免加守卫，不是把门禁删掉。见 `docs/04` §2.3。
+   *
+   * ⚠️ `shift: false` 是**刻意写出来**的，理由与 `saveDocument` 同一个形状：
+   * `Mod+Shift+F` 是各编辑器里通用的"在**文件之间**查找"，今天还没有那条绑定，
+   * 省略 `shift`（= 不关心）会让这一条把它一起吃掉 —— 将来那条绑定加进来时
+   * **永远不触发**，而没有任何症状。写成 `false` 之后 `Mod+Shift+F` 今天什么都不做。
+   */
+  findInDocument: { key: 'f', shift: false },
 } as const satisfies Readonly<Record<string, Accelerator>>;
 
 /** 快捷键表里的一格键名。 */

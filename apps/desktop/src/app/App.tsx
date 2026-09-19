@@ -28,6 +28,7 @@ import { Banners } from '../shell/Banners.tsx';
 import { CommandPalette } from '../shell/CommandPalette.tsx';
 import { shortcutWhilePaletteOpen } from '../shell/commands.ts';
 import { EmptyState } from '../shell/EmptyState.tsx';
+import { FindBar } from '../shell/FindBar.tsx';
 import { Outline } from '../shell/Outline.tsx';
 import { ReadingProgress } from '../shell/ReadingProgress.tsx';
 import { Settings } from '../shell/Settings.tsx';
@@ -61,6 +62,7 @@ export function App() {
   const activeHeading = useAppStore((state) => state.activeHeading);
   const pendingScrollRestore = useAppStore((state) => state.pendingScrollRestore);
   const pendingSelection = useAppStore((state) => state.pendingSelection);
+  const pendingFindTarget = useAppStore((state) => state.pendingFindTarget);
   const mode = useAppStore((state) => state.preferences.mode);
 
   const bootstrap = useAppStore((state) => state.bootstrap);
@@ -69,6 +71,7 @@ export function App() {
   const adjustFontScale = useAppStore((state) => state.adjustFontScale);
   const resetFontScale = useAppStore((state) => state.resetFontScale);
   const toggleOutline = useAppStore((state) => state.toggleOutline);
+  const openFind = useAppStore((state) => state.openFind);
   const setMode = useAppStore((state) => state.setMode);
   const setDocumentText = useAppStore((state) => state.setDocumentText);
   const saveDocument = useAppStore((state) => state.saveDocument);
@@ -76,6 +79,7 @@ export function App() {
   const consumeScrollRestore = useAppStore((state) => state.consumeScrollRestore);
   const selectCell = useAppStore((state) => state.selectCell);
   const settleSelection = useAppStore((state) => state.settleSelection);
+  const consumeFindTarget = useAppStore((state) => state.consumeFindTarget);
   const setProgress = useAppStore((state) => state.setProgress);
   const setActiveHeading = useAppStore((state) => state.setActiveHeading);
 
@@ -200,11 +204,26 @@ export function App() {
         case 'openPalette':
           setPaletteOpen((open) => !open);
           break;
+        // 文档内查找。**每次调用都会把焦点交给查找框**（`openFind` 里那个
+        // 序号），所以栏已经开着时再按一次是"我要打字"，不是"关掉它" ——
+        // 关掉它走 `Esc` 或栏上那个 ×。
+        case 'findInDocument':
+          openFind();
+          break;
         default:
           unwired(command);
       }
     },
-    [mode, setMode, openViaDialog, saveDocument, adjustFontScale, resetFontScale, toggleOutline],
+    [
+      mode,
+      setMode,
+      openViaDialog,
+      saveDocument,
+      adjustFontScale,
+      resetFontScale,
+      toggleOutline,
+      openFind,
+    ],
   );
 
   // 快捷键。**平台差异只有一处**：`app/accelerator.ts`（`docs/02` §3.2 W10）。
@@ -296,6 +315,12 @@ export function App() {
               编辑态没人更新它 —— 留在那儿就是一根冻住的进度条。 */}
           {ready && mode === 'read' ? <ReadingProgress ratio={progress} /> : null}
 
+          {/* 查找栏只在阅读态挂载（T9d 第二批）。⚠️ 编辑态那道门是**刻意的**：
+              本栏跳的是"第几块"，而编辑态没有正文容器、也没有块这个概念 ——
+              编辑态的查找该由 `@codemirror/search` 提供（`docs/04` §2.3 记着
+              这个缺口，以及它与 `Mod+F` 抢键位的那件事）。 */}
+          {ready && mode === 'read' ? <FindBar /> : null}
+
           {ready ? (
             isEditorMode(mode) ? (
               /* 编辑 / 源码两档共用**同一个** `EditorPane`：切档走
@@ -324,6 +349,8 @@ export function App() {
                 onProgress={setProgress}
                 onActive={setActiveHeading}
                 onCellSelect={selectCell}
+                findTarget={pendingFindTarget}
+                onFindConsumed={consumeFindTarget}
               />
             )
           ) : (

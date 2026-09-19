@@ -672,11 +672,16 @@ const PALETTE_BACKDROP = '.app-palette-backdrop';
 const PALETTE_LIST = '.app-palette-list';
 const PALETTE_ITEM = '.app-palette-item';
 
-/** 从一份源码里抠出全部 `app-palette…` 名字。 */
+/** 从一份源码里抠出全部某个前缀的类名。 */
+function prefixedNames(source: string, prefix: string): Set<string> {
+  // 尾随的连字符要丢掉：组件里有 `'app-palette-item-'` / `'app-find-item-'`
+  // 这种 id **前缀**，它们不是类名，留着会让两侧的集合对不上。
+  return new Set(source.match(new RegExp(`${prefix}[a-z]*(?:-[a-z]+)*`, 'g')) ?? []);
+}
+
+/** 面板的类名。 */
 function paletteNames(source: string): Set<string> {
-  // 尾随的连字符要丢掉：组件里有个 `'app-palette-item-'` 的 id 前缀，
-  // 它是**前缀**不是类名，留着会让两侧的集合对不上。
-  return new Set(source.match(/app-palette[a-z]*(?:-[a-z]+)*/g) ?? []);
+  return prefixedNames(source, 'app-palette');
 }
 
 /**
@@ -814,5 +819,132 @@ test('⚠️ 命令面板的接线三处（本仓没有 `.test.tsx`，这是能�
     /⌘K|Ctrl\+K/.test(toolbar),
     false,
     'Toolbar.tsx 里出现了写死的键位提示 —— 它在另一个平台上就是错的',
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 查找栏（T9d 第二批）
+// ---------------------------------------------------------------------------
+//
+// 与上一节同一个形状：类名两侧、层级阶梯、列表能不能滚，以及几处接线。
+// 这一节的层级那一条**两头都要钉**（在表头之上、在设置面板之下）—— 只钉一头
+// 的话，一个 `z-index: 9999` 的改动照样能过。
+
+const FIND_BAR = '.app-find';
+const FIND_LIST = '.app-find-list';
+const FIND_ITEM = '.app-find-item';
+
+/** 查找栏的类名。 */
+function findNames(source: string): Set<string> {
+  return prefixedNames(source, 'app-find');
+}
+
+test('⚠️ 查找栏的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有', () => {
+  const inCss = findNames(readAppCss());
+  const inTsx = findNames(readSource('../shell/FindBar.tsx'));
+
+  const dead = [...inCss].filter((name) => !inTsx.has(name));
+  assert.deepEqual(dead, [], `app.css 里有这些类，但 FindBar.tsx 里没有：${dead.join(', ')}`);
+
+  const unstyled = [...inTsx].filter((name) => !inCss.has(name));
+  assert.deepEqual(
+    unstyled,
+    [],
+    `FindBar.tsx 里用了这些类，但 app.css 里没有规则：${unstyled.join(', ')}`,
+  );
+
+  // 哨兵：两个集合都非空，否则上面两条是空对空（夹具自检）。
+  assert.ok(inCss.size >= 8, `app.css 里解析出的查找栏类太少了（实得 ${String(inCss.size)} 个）`);
+  assert.equal(inTsx.size, inCss.size);
+});
+
+test('⚠️ 查找栏浮在正文之上、浮层之下（层级阶梯那一档，两头都要钉）', () => {
+  const body = ruleBody(readAppCss(), FIND_BAR);
+
+  assert.equal(declared(body, 'position'), 'absolute', '不是绝对定位就不会浮在正文之上');
+  // `right` 定位 + 固定宽度在窄窗口上会把左边挤出屏幕 —— 宽度必须相对可用宽度算。
+  assert.match(
+    String(declared(body, 'width')),
+    /^min\(/,
+    '宽度要写成 `min(…, 相对可用宽度)`，写死 px 在窄窗口上会把输入框挤出屏幕',
+  );
+
+  const raw = declared(body, 'z-index');
+  const z = Number(raw);
+  assert.ok(Number.isFinite(z), `z-index 解析不出数字（实得 ${String(raw)}）`);
+  // ⚠️ 下限那一头不是形式主义：表头 sticky 是 1，少了它滚动时表头会盖住查找栏。
+  assert.ok(z > 1, `查找栏必须在 sticky 表头（1）之上，实得 ${String(z)}`);
+  // 上限：设置面板 20 / 灯箱 100 / Viewer 110 / 命令面板 120 —— 它不该盖住任何一个。
+  assert.ok(z < 20, `查找栏不该盖住设置面板（20），实得 ${String(z)}`);
+});
+
+test('⚠️ 结果列表要能滚：`overflow-y: auto` 与 `min-height: 0` 缺一不可', () => {
+  const css = readAppCss();
+  const list = ruleBody(css, FIND_LIST);
+
+  assert.equal(declared(list, 'overflow-y'), 'auto', '列表不能滚的话，第 201 处之后就看不到了');
+  // ⚠️ 与命令面板同一条：flex 子项的默认 `min-height: auto` 不允许它缩到内容
+  // 高度以下 —— 少了它，`overflow-y: auto` 永远不触发，而没有任何报错。
+  assert.equal(declared(list, 'min-height'), '0', '少了它，overflow-y: auto 永远不会生效');
+
+  const bar = ruleBody(css, FIND_BAR);
+  assert.match(
+    String(declared(bar, 'max-height')),
+    /vh$/,
+    '面板的高度上限要相对视口算 —— 写死 px 在窄窗口上会顶出屏幕',
+  );
+});
+
+test('⚠️ 查找栏的选中态只由 `aria-selected` 表达（两侧都验）', () => {
+  const css = readAppCss();
+
+  assert.ok(
+    css.includes(`${FIND_ITEM}[aria-selected='true']`),
+    '选中态的规则要按 `aria-selected` 选（`app.css` 里没有这条）',
+  );
+
+  const tsx = readSource('../shell/FindBar.tsx');
+  assert.match(
+    tsx,
+    /aria-selected=\{index === active\}/,
+    'FindBar.tsx 没有把选中态写到 aria-selected 上 —— 上面那条 CSS 规则全部失效',
+  );
+
+  assert.equal(
+    /app-find-item--?(active|selected|current)/.test(tsx + css),
+    false,
+    '选中态另造了一个类名 —— 类名与无障碍会说两件事',
+  );
+});
+
+test('⚠️ 查找栏的接线四处（本仓没有 `.test.tsx`，这是能给的最强判据）', () => {
+  const app = codeOnly(readSource('../app/App.tsx'));
+
+  // ① 栏只在**阅读态**挂载。少了这道门，编辑态也会挂上一个跳"第几块"的栏，
+  //    而编辑态没有正文容器、也没有"块"这个概念。
+  assert.match(
+    app,
+    /\{ready && mode === 'read' \? <FindBar \/> : null\}/,
+    'App.tsx 没有按阅读态给查找栏设门',
+  );
+
+  // ② 键位走的是与命令面板**同一条** `runCommand`（各写一份的症状是
+  //    "面板里能开、快捷键开不了"，而两边都不报错）。
+  assert.match(app, /case 'findInDocument':/, 'runCommand 里没有 findInDocument 分支');
+  assert.match(app, /openFind\(\);/, 'runCommand 的 findInDocument 分支没有调 openFind');
+
+  // ③ 跳转目标必须递给正文组件，且消费回调必须接上 —— 少任何一半，查找就
+  //    只剩"列个表"：点了结果正文不会动，而且**没有任何报错**。
+  assert.match(app, /findTarget=\{pendingFindTarget\}/, 'App.tsx 没把跳转目标递给正文');
+  assert.match(app, /onFindConsumed=\{consumeFindTarget\}/, 'App.tsx 没接上消费回调');
+
+  // ④ 匹配口径只有一份：组件里不许自己找一遍，也不许自己拼计数文案。
+  const bar = codeOnly(readSource('../shell/FindBar.tsx'));
+  assert.match(bar, /findResultsOf\(findQuery, blockTexts\)/, 'FindBar 没从 store 的入口取结果');
+  assert.match(bar, /findCountLabel\(findQuery, active, results\)/, '计数文案没走纯数据那一份');
+  assert.equal(
+    /findInBlocks|indexOf\(|new RegExp/.test(bar),
+    false,
+    'FindBar.tsx 里自己找了一遍 —— 匹配口径只能有一份（在 shell/find.ts）',
   );
 });

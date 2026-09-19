@@ -24,6 +24,11 @@
  *    `reading/table/click.ts`（判据在替身 DOM 上跑），这里只挂监听。
  *    它只**报告**，不切档 —— 切档是用户的动作。
  *
+ * 6. **跳到查找命中的那一块**（T9d 第二批）。查找给的是**块号**，定位走
+ *    `controller.blockTop`，与大纲那条路共用 `revealModelTop`。
+ *    ⚠️ 正文内逐字高亮**不在本批** —— 那需要"块挂载时给它的渲染树加一层装饰"，
+ *    见 `docs/04` §2.3。
+ *
  * ## 虚拟化改了这里的哪三个前提
  *
  * 这三条都是"改完不报错、只是行为不对"，所以逐条写在明处：
@@ -42,6 +47,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { useEffect, useRef } from 'react';
 
 import { type CellSelection } from '../app/table-selection.ts';
+import { type FindHit } from '../shell/find.ts';
 import { attachTableCellClicks } from './table/click.ts';
 import {
   contentOrigin,
@@ -68,6 +74,36 @@ function docScale(element: Element): string {
   return (element as HTMLElement).style.getPropertyValue('--app-doc-scale');
 }
 
+/**
+ * 把一个**模型坐标**里的顶边滚到视口顶部，并立刻同步驱动一帧。
+ *
+ * 两个调用点：大纲 / 页内锚点的定位器（窗口外的标题）与查找的跳转（命中的那一块）。
+ * 抽出来是因为那三步的**顺序是载荷性的**，而写两遍就一定会有一遍把顺序写反：
+ *
+ * 1. `模型坐标 + 内容原点 = 滚动坐标`（`scroll.ts` 的 `contentOrigin`）；
+ * 2. **同步**驱动一次虚拟化 —— 目标块由此进入窗口、真元素出现。中间一旦让出
+ *    线程（哪怕一帧），屏幕上就会闪一次"滚到位置了但那里是空白"；
+ * 3. 把补偿量写回去（`scrolledTo` 为 `null` 表示不用写 —— 写一个相等的值会
+ *    打断滚动惯性）。
+ *
+ * ⚠️ 它**不**负责"再精确对齐一次"。标题那条路还要接着调 `scrollIntoView`
+ * （让浏览器算上 `scroll-margin-top`：标题不该正好顶在窗口边缘），而查找那条
+ * 路到此为止 —— 两个需求不一样，所以那一句留在调用点上。
+ */
+function revealModelTop(
+  root: HTMLElement,
+  host: Element,
+  controller: VirtualDocument,
+  top: number,
+): void {
+  root.scrollTop = contentOrigin(root, host) + top;
+
+  const result = controller.sync(root.scrollTop, root.clientHeight);
+  if (result.scrolledTo !== null) {
+    root.scrollTop = result.scrolledTo;
+  }
+}
+
 interface DocumentBodyProps {
   readonly nodes: readonly RenderNode[];
   readonly headings: readonly Heading[];
@@ -85,6 +121,14 @@ interface DocumentBodyProps {
   readonly onActive: (id: string | null) => void;
   /** 点中了表格里的一格（T9c 第六批）。落点在 store 的 `selectCell`。 */
   readonly onCellSelect: (selection: CellSelection) => void;
+  /**
+   * 待跳到的查找命中（T9d 第二批）。消费一次后由父级清空。
+   *
+   * 传的是**整条命中**：这一批只用 `.block`，`start` / `end` 是下一批
+   *（正文里高亮当前这一处）要用的那一半 —— 见 `store.ts` 里那个字段的注。
+   */
+  readonly findTarget: FindHit | null;
+  readonly onFindConsumed: () => void;
 }
 
 export function DocumentBody({
@@ -96,6 +140,8 @@ export function DocumentBody({
   onProgress,
   onActive,
   onCellSelect,
+  findTarget,
+  onFindConsumed,
 }: DocumentBodyProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const articleRef = useRef<HTMLElement>(null);
@@ -108,6 +154,7 @@ export function DocumentBody({
   const activeRef = useRef(onActive);
   const consumedRef = useRef(onRestoreConsumed);
   const cellSelectRef = useRef(onCellSelect);
+  const findConsumedRef = useRef(onFindConsumed);
   /**
    * ⚠️ `tableStarts` 也要过一手 ref，而且**理由与上面几条不同**：它是个数组，
    * 每次解析都会换一个新的（新文档、或编辑态改了正文之后的重解析）。进依赖数组
@@ -120,6 +167,7 @@ export function DocumentBody({
   consumedRef.current = onRestoreConsumed;
   cellSelectRef.current = onCellSelect;
   tableStartsRef.current = tableStarts;
+  findConsumedRef.current = onFindConsumed;
 
   // ── 1. 挂载（只挂视口附近那几块） ────────────────────────────────────
   useEffect(() => {
@@ -152,16 +200,8 @@ export function DocumentBody({
         return;
       }
 
-      // 先把容器滚到模型算出的位置：模型坐标 + 内容原点 = 滚动坐标。
-      root.scrollTop = contentOrigin(root, host) + top;
-
-      // 立刻**同步**驱动一次虚拟化 —— 目标块由此进入窗口、真元素出现。
-      // 同步做完的原因：中间一旦让出线程（哪怕一帧），屏幕上就会闪一次
-      // "滚到位置了但那里是空白"。
-      const result = controller.sync(root.scrollTop, root.clientHeight);
-      if (result.scrolledTo !== null) {
-        root.scrollTop = result.scrolledTo;
-      }
+      // 先滚到模型算出的位置并同步驱动一帧（目标块由此进窗口、真元素出现）。
+      revealModelTop(root, host, controller, top);
 
       // 再交给浏览器做精确对齐：它会一并算上 `scroll-margin-top`（标题不该正好
       // 顶在窗口边缘），而高度模型里没有这条信息。走到这里元素一定已经挂上了；
@@ -430,6 +470,33 @@ export function DocumentBody({
       onSelect: (selection) => cellSelectRef.current(selection),
     });
   }, []);
+
+  // ── 6. 跳到查找命中的那一块（T9d 第二批） ────────────────────────────
+  //
+  // 与 effect 3（恢复阅读位置）是同一类事，但**不同一件**：那个滚到"上次读到
+  // 哪儿"（按比例），这个滚到"某一块的顶边"（按模型坐标）。所以两条都留着。
+  //
+  // ⚠️ 依赖里的 `findTarget` 是**对象身份**，不是"值变了才跑"：`findInBlocks`
+  // 每次都新建命中对象，所以"只有一处命中时连按两下下一处"也会重跑 —— 而那
+  // 正是用户要的（他从别处滚开了，按一下就是想回去）。见 `store.ts` 那个字段的注。
+  //
+  // ⚠️ 消费是**一次性的**（成功与失败都消费）。失败那一支是真实的：块号可能
+  // 属于上一份文档，`blockTop` 对越界交回 `null`。那时什么都不做，但待办照样
+  // 要清 —— 留着它只会让下一次查找莫名其妙地少跳一次。
+  useEffect(() => {
+    const root = scrollRef.current;
+    const host = articleRef.current;
+    const controller = controllerRef.current;
+    if (findTarget === null || !root || !host || !controller) {
+      return;
+    }
+
+    const top = controller.blockTop(findTarget.block);
+    if (top !== null) {
+      revealModelTop(root, host, controller, top);
+    }
+    findConsumedRef.current();
+  }, [findTarget, nodes]);
 
   return (
     <div className="app-doc-scroll" ref={scrollRef}>

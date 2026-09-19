@@ -13,6 +13,11 @@
  * 清单里有两条长度**恰好相同**的三态命令（19 个码点），而查 `'切'` 时它们
  * 同分。谁在前？答案是"声明顺序" —— 而它成立靠的是 `Array.prototype.sort`
  * 的稳定性。那一条用真清单钉着，不是构造出来的巧合。
+ *
+ * ## 选中项的夹取与环绕**不在这里**
+ *
+ * 它们跟着实现搬到了 `shell/selection.test.ts`（T9d 第二批：查找栏要同一件事，
+ * 于是那两个函数成了共用的纯数据）。搬走的是五条用例，一条都没删。
  */
 
 import assert from 'node:assert/strict';
@@ -20,13 +25,11 @@ import { test } from 'node:test';
 
 import { type Platform, resolveAccelerator, SHORTCUTS, type ShortcutName } from '../app/accelerator.ts';
 import {
-  clampSelection,
   COMMANDS,
   commandHint,
   compareCommandHits,
   type CommandHit,
   filterCommands,
-  moveSelection,
   NOT_IN_PALETTE,
   shortcutWhilePaletteOpen,
 } from './commands.ts';
@@ -222,40 +225,5 @@ test('比较器：先比分数（降序），再比标题长度（升序），�
 });
 
 // ---------------------------------------------------------------------------
-// 选中项的夹取与移动
+// 选中项的夹取与移动 —— **搬到 `selection.test.ts` 了**（T9d 第二批）
 // ---------------------------------------------------------------------------
-
-test('夹取：负的归 0、越界的归最后一格、正常值原样', () => {
-  assert.equal(clampSelection(0, 3), 0);
-  assert.equal(clampSelection(2, 3), 2);
-  assert.equal(clampSelection(5, 3), 2, '清单变短之后越界的选中项必须夹回来');
-  assert.equal(clampSelection(-1, 3), 0);
-});
-
-test('⚠️ 没有可选项时交回 0 —— 不许交回 -1（`hits[-1]` 是 undefined，回车会静默无效）', () => {
-  assert.equal(clampSelection(0, 0), 0);
-  assert.equal(clampSelection(3, 0), 0);
-  assert.equal(clampSelection(-5, 0), 0);
-  assert.equal(moveSelection(0, 1, 0), 0, '空清单上按方向键不该算出 NaN');
-  assert.equal(moveSelection(0, -1, 0), 0);
-});
-
-test('移动是**环绕**的（到底了再按一下回到另一头）', () => {
-  assert.equal(moveSelection(0, 1, 3), 1);
-  assert.equal(moveSelection(2, 1, 3), 0, '最后一格往下回到第一格');
-  assert.equal(moveSelection(0, -1, 3), 2, '第一格往上回到最后一格');
-  assert.equal(moveSelection(1, -1, 3), 0);
-});
-
-test('移动前先把越界的输入夹回来（选中项可能是上一份更长的清单留下的）', () => {
-  // 8 是上一份 9 条清单里的位置，而现在只剩 2 条 ⇒ 先夹到 1。
-  assert.equal(moveSelection(8, 1, 2), 0, '夹到 1，再环绕到 0');
-  assert.equal(moveSelection(8, -1, 2), 0, '夹到 1，再退一格到 0');
-  assert.equal(moveSelection(-3, 1, 4), 1, '夹到 0 之后前进一格');
-});
-
-test('只有一格时怎么按都在原地', () => {
-  assert.equal(moveSelection(0, 1, 1), 0);
-  assert.equal(moveSelection(0, -1, 1), 0);
-  assert.equal(moveSelection(0, 7, 1), 0);
-});
