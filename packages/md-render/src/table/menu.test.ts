@@ -14,6 +14,9 @@
  *    好让这条错法有一个可指认的指纹。
  * 4. **"什么都没改就不显示摘要"**（`summaryText`）。一个永远显示"显示 20 / 20 行"
  *    的提示条会让用户学会无视它，于是它在该出现时也看不见了。
+ * 5. **复制按钮的清单与文案从格式表派生**（`copyButtons` / `COPY_FORMAT_LABELS`）。
+ *    加一种导出格式而忘了加按钮文案是**类型错误**（`Record<ExportFormat, …>`），
+ *    但"三种格式的文案串位了"不是 —— 那是一条只会在用户点了才发现的错法。
  *
  * ⚠️ 期望值一律**另写死一份**（工作约定 18）：`COMPARE_OP_ITEMS` 那条不变量遍历
  * `COMPARE_OPS` 生成语料，但六个 op 的**字面量**与六条文案都另写一遍 —— 否则
@@ -24,13 +27,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { splitBlocks } from '../block.ts';
+import { COPY_DONE, COPY_FAILED, COPY_IDLE, COPY_TEXT } from '../copy.ts';
 import { renderDocument } from '../render.ts';
 import { columnKinds } from './columns.ts';
 import {
   columnLabel,
   COMPARE_OP_ITEMS,
   COMPARE_OP_LABELS,
+  COPY_FORMAT_LABELS,
   DEFAULT_COMPARE_OP,
+  copyButtons,
   filterFromCompare,
   filterFromQuery,
   hiddenSortLabel,
@@ -42,6 +48,7 @@ import {
   summaryText,
 } from './menu.ts';
 import { readTable, type TableCell, type TableModel, type TableRow } from './model.ts';
+import { EXPORT_FORMATS } from './serialize.ts';
 import { EMPTY_VIEW, applyView, type TableView } from './view.ts';
 
 // ---------------------------------------------------------------------------
@@ -454,4 +461,70 @@ test('`MENU_COPY` 每一条都是非空串（真源在这里，`paint.ts` 只渲
   for (const [key, value] of Object.entries(MENU_COPY)) {
     assert.ok(value.length > 0, `MENU_COPY.${key} 不该为空`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// 11. 复制按钮的清单与文案 —— 从格式表派生
+// ---------------------------------------------------------------------------
+
+test('三种格式的按钮文案：逐字写死（不是从 `COPY_FORMAT_LABELS` 读回来的）', () => {
+  // 工作约定 18：断言引用的常量，值要**另写死一次**。否则"改文案"这个改动
+  // 会让断言跟着一起动，怎么改都绿。
+  assert.equal(COPY_FORMAT_LABELS.tsv, '复制 TSV');
+  assert.equal(COPY_FORMAT_LABELS.csv, '复制 CSV');
+  assert.equal(COPY_FORMAT_LABELS.markdown, '复制 Markdown');
+});
+
+test('按钮清单与 `EXPORT_FORMATS` **一一对应**，顺序也一致', () => {
+  // 顺序不是随手定的：TSV 排第一是因为"粘进表格软件"最常用，而它必须是
+  // **格式表自己的**顺序 —— 在 `menu.ts` 里再排一遍顺序，加一种格式时
+  // 两处迟早不一致（而两处不一致的样子是"按钮的顺序看着有点怪"）。
+  assert.deepEqual(
+    EXPORT_FORMATS,
+    ['tsv', 'csv', 'markdown'],
+    '前置：格式表就是这三种、这个顺序',
+  );
+
+  const buttons = copyButtons();
+  assert.deepEqual(
+    buttons.map((item) => item.format),
+    ['tsv', 'csv', 'markdown'],
+    '按钮的格式与格式表逐位相同',
+  );
+});
+
+test('每颗按钮的文案取自它自己那个格式（不许串位）', () => {
+  for (const item of copyButtons()) {
+    assert.equal(item.label, COPY_FORMAT_LABELS[item.format], `格式 ${item.format} 的文案`);
+  }
+});
+
+test('三颗按钮的文案两两不同 —— 否则用户分不出哪颗是哪颗', () => {
+  const labels = copyButtons().map((item) => item.label);
+  assert.equal(new Set(labels).size, labels.length, `文案不许重复：${labels.join(' / ')}`);
+});
+
+test('⚠️ 文案以 `COPY_TEXT[COPY_IDLE]`（"复制"）开头 —— 反馈态会**整颗换字**', () => {
+  // 这条钉的是"两个状态词不许同居"：点一下之后按钮上的字整个换成 `已复制` /
+  // `复制失败`（`copy.ts` 的 `COPY_TEXT`），所以空闲态的文案必须以同一个动词
+  // 开头。写成"导出 TSV"的话，点一下的字会从"导出"跳到"复制" —— 一句话里
+  // 换了主语，而这是界面上才看得出来的事。
+  //
+  // ⚠️ `COPY_TEXT[COPY_IDLE]` 是 `copy.ts` 的真源，这里再写死一次它的值。
+  const idle = COPY_TEXT[COPY_IDLE];
+  assert.equal(idle, '复制', '前置：空闲态的词根');
+
+  for (const item of copyButtons()) {
+    assert.ok(
+      item.label.startsWith(idle),
+      `「${item.label}」应当以「${idle}」开头`,
+    );
+  }
+});
+
+test('⚠️ 三个反馈态都有文案，且与空闲态**互不相同**', () => {
+  // 真源在 `copy.ts`（代码块的头部条也用同一份），这里只确认它没有退化成
+  // "三个状态一句话" —— 那种情况下按钮会亮一下又亮回来，看着像没生效。
+  const texts = [COPY_TEXT[COPY_IDLE], COPY_TEXT[COPY_DONE], COPY_TEXT[COPY_FAILED]];
+  assert.equal(new Set(texts).size, 3, `三个状态应当三句不同的话：${texts.join(' / ')}`);
 });

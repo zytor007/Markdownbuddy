@@ -47,6 +47,15 @@
  * 只是那边异步回来的是高亮结果，这边是剪贴板结果，而它在同一帧里还回不来）。
  */
 
+import {
+  COPY_DONE,
+  COPY_FAILED,
+  COPY_IDLE,
+  COPY_RESET_MS,
+  COPY_TEXT,
+  type ClipboardWriter,
+  type CopyState,
+} from '../copy.ts';
 import { foldPlanFor, type FoldPlan } from './fold.ts';
 import { findCodeChild } from './paint.ts';
 import { type CodeChrome } from './plan.ts';
@@ -87,22 +96,9 @@ export const ARIA_EXPANDED_ATTR = 'aria-expanded';
 
 // ── 复制状态 ────────────────────────────────────────────────────────────
 
-export const COPY_IDLE = 'idle';
-export const COPY_DONE = 'done';
-export const COPY_FAILED = 'failed';
-
-/** 复制按钮的状态。 */
-export type CopyState = typeof COPY_IDLE | typeof COPY_DONE | typeof COPY_FAILED;
-
-/** 状态 → 文案。**文案只有这一份**。 */
-const COPY_TEXT: Readonly<Record<CopyState, string>> = {
-  [COPY_IDLE]: '复制',
-  [COPY_DONE]: '已复制',
-  [COPY_FAILED]: '复制失败',
-};
-
-/** 反馈停留多久后回到 `复制`。够看清，又不至于让人等它。 */
-export const COPY_RESET_MS = 2000;
+// ⚠️ 复制状态 / 文案 / 复位时长**不在这里定义** —— 它们住在 `../copy.ts`，
+// 因为表格的交互条（`table/paint.ts`）也要用同一套（2026-09-20 T10c 抽出去）。
+// 两处各写一份文案的分叉，在源码里已经写不出来。
 
 /** 折叠按钮的文案。折叠态要说清"还有多少行没显示"。 */
 export function foldToggleText(fold: FoldPlan): string {
@@ -112,10 +108,11 @@ export function foldToggleText(fold: FoldPlan): string {
 /**
  * 写剪贴板。**失败必须 reject**（不许吞成"什么都没发生"）——
  * 按钮要能显示"复制失败"，否则用户按了没反应，只会以为是自己没点中。
+ *
+ * ⚠️ 这个接口**不在这里定义**：它在 `../copy.ts`（表格的交互条也用同一个，
+ * 那个文件是"复制这件事"的公共词汇表）。本文件只是它的一个消费者，
+ * 所以也不再从这里转出去 —— 转出去等于多一个"这个类型住哪儿"的答案。
  */
-export interface ClipboardWriter {
-  writeText(text: string): Promise<void>;
-}
 
 /** 建装具时要给的两样东西。都可以不给：不给就是"这一块没有那个控件/没人关心高度"。 */
 export interface CodeChromeHooks {

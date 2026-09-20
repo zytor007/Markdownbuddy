@@ -164,20 +164,19 @@ export {
   CODE_HEAD_ATTR,
   CODE_LABEL_ATTR,
   CODE_TOGGLE_ATTR,
-  COPY_DONE,
-  COPY_FAILED,
-  COPY_IDLE,
-  COPY_RESET_MS,
   FOLD_COLLAPSED,
   FOLD_EXPANDED,
   foldToggleText,
 } from './code/chrome.ts';
-export type {
-  ClipboardWriter,
-  CodeChromeHandle,
-  CodeChromeHooks,
-  CopyState,
-} from './code/chrome.ts';
+export type { CodeChromeHandle, CodeChromeHooks } from './code/chrome.ts';
+
+// ── 「复制」的公共词汇（T10c 抽出来的一份真源） ──────────────────────────
+//
+// 代码块的装具与表格的交互条都出复制按钮：**状态值域 / 三个词的文案 / 复位时长
+// 必须是同一套**。两处各写一份的话，分叉时不会有任何报错（只是时长不一样、
+// 或者一处写"已复制"另一处写"复制好了"），而界面上的不一致最难被自动化抓到。
+export { COPY_DONE, COPY_FAILED, COPY_IDLE, COPY_RESET_MS, COPY_TEXT } from './copy.ts';
+export type { ClipboardWriter, CopyState } from './copy.ts';
 
 // 高亮的**两侧**（T7b 补齐）。协议的三面都在 `worker-protocol.ts` 里：
 // 客户端（id 认领 / 超时 / 降级）、Worker 侧入口、主线程就地算的那条传输。
@@ -271,6 +270,9 @@ export {
   SORT_ASCENDING,
   SORT_DESCENDING,
   SORT_NONE,
+  TABLE_COPY_ATTR,
+  TABLE_COPY_FORMAT_ATTR,
+  TABLE_COPY_GROUP_ATTR,
   TABLE_FILTER_ATTR,
   TABLE_LABEL_ATTR,
   TABLE_MENU_ATTR,
@@ -292,12 +294,14 @@ export type {
   TableSkeleton,
 } from './table/paint.ts';
 
-// ── T10b · 表格交互条（筛选 / 列显隐）的判据层（纯数据） ─────────────────
+// ── T10b · 表格交互条（筛选 / 列显隐 / 三种格式的复制）的判据层（纯数据） ──
 export {
   columnLabel,
   COMPARE_OP_ITEMS,
   COMPARE_OP_LABELS,
+  COPY_FORMAT_LABELS,
   DEFAULT_COMPARE_OP,
+  copyButtons,
   filterFromCompare,
   filterFromQuery,
   hiddenSortLabel,
@@ -308,7 +312,7 @@ export {
   predicateFor,
   summaryText,
 } from './table/menu.ts';
-export type { MenuColumn, Predicate, SummaryInput } from './table/menu.ts';
+export type { CopyButton, MenuColumn, Predicate, SummaryInput } from './table/menu.ts';
 export { applyView, EMPTY_VIEW, viewSummary, withColumnFilter, withSort, withToggledColumn } from './table/view.ts';
 export type { TableView, ViewSummary } from './table/view.ts';
 

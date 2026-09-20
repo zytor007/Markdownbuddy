@@ -40,7 +40,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { findAll, flattenText, splitBlocks } from '@markdownbuddy/md-render';
+import {
+  createNode,
+  findAll,
+  flattenText,
+  renderDocument,
+  splitBlocks,
+  TABLE_COPY_FORMAT_ATTR,
+  TABLE_FILTER_ATTR,
+  TABLE_MENU_COLUMN_ATTR,
+  TABLE_SORT_ATTR,
+  TABLE_VISIBLE_ATTR,
+  type ClipboardWriter,
+} from '@markdownbuddy/md-render';
+import {
+  createFakeDom,
+  type FakeDom,
+  type FakeElement,
+  type FakeNode,
+} from '@markdownbuddy/md-render/fake-dom';
 
 import { MarkdownBuddyError } from '../ipc/index.ts';
 import type {
@@ -532,6 +550,22 @@ async function flushDebounced(): Promise<void> {
  * "退回了缓存"与"被重置成默认值"在断言里长得一模一样。
  */
 const CACHED_AT_BOOT: Preferences = { theme: 'dark', fontScale: 1.25, layout: 'paper', mode: 'edit' };
+
+// ⚠️ 这两个走**动态** import，而且必须排在 `installDom()` **前面**。
+//
+// `reading/blocks.ts` 在模块顶层就把 `PRISM` / `MATH` 那几个第三方库拉进来了，
+// 而它们的**模块求值里都有浏览器嗅探**：只要全局有 `document`，prism 核心的
+// `prism-file-highlight` 就去读 `Element.prototype.matches`（`prism.js:1759`），
+// MathJax 的 `BaseConfiguration` 就去调 `document.getElementsByTagName('base')`。
+//
+// 本文件的 `document` 替身是**最小形状**（`installDom` 那条注写着"只求别抛"），
+// 于是它们会在**加载期**把整个文件炸掉 —— 而症状看起来像是"这条用例写错了"。
+//
+// 先 import 的话 `document` 还不存在，它们各自走"这不是浏览器"那条分支。
+// `highlight.test.ts` / `graph.test.ts` / `math.test.ts` 就是这个顺序（静态
+// import 被提升到最前，那时还没有任何全局桩）—— 这里只是把它写成显式的。
+const { makeBlocks } = await import('../reading/blocks.ts');
+const { createClipboardWriter } = await import('../reading/clipboard.ts');
 
 installDom();
 cachePreferences(CACHED_AT_BOOT);
@@ -1680,6 +1714,255 @@ test('⚠️ 保存失败：错误进状态，而且正文照旧是脏的', asyn
   assert.equal(isDirty(state.document, state.savedText), true);
   assert.equal(state.savedText, OPENED_TEXT);
 });
+
+// ---------------------------------------------------------------------------
+// T10c · 表格交互**不落盘**（本批的验收核心）
+// ---------------------------------------------------------------------------
+//
+// 红线 3：排序 / 筛选 / 列显隐**永远不落盘** —— 文件里永远是那张普通 GFM 表格。
+// Rust 侧那两条（`crates/md-fs/tests/roundtrip.rs`）守的是"字节进 → 字节出"：
+// 「没编辑就一个字节都不改」与「只改一格就只动那一段」。**这一节守的是另一半**：
+// 用户在**阅读态那张表上真的点**之后，正文有没有被谁悄悄改掉 ——
+// 而在 JS 里唯一能承载"正文"的地方就是 store，所以判据只能落在这条通路上。
+//
+// 为什么不能写成"我说这份正文没变"：JS 的字符串是**不可变**的，本地常量
+// `const source = …` 无论发生什么都变不了 —— 拿它当判据是一条**恒真**的断言，
+// 而恒真的断言比没有断言更坏（它看起来像验过了）。
+
+/**
+ * 一份**刻意排得不齐**的表格正文。
+ *
+ * ⚠️ 参差是载荷性的：任何"保存时顺手把表格排齐"（补空格、对齐管道符）的写法，
+ * 作用在一张**排齐**的表上会产出**同样的字节** —— 逐字节门禁照样绿。所以这里
+ * 每一行都不补齐、分隔行的冒号位置也不统一（`crates/md-fs` 那份语料同一个理由）。
+ */
+const RAGGED_TABLE_DOC = [
+  '# 参差的表',
+  '',
+  '| 名 | 量 |备注 |',
+  '| :--- | ---: | :--- |',
+  '| 苹果 | 10 |脆 |',
+  '| 梨 | 100 |甜|',
+  '| 桃 | 9 | 软 |',
+  '',
+].join('\n');
+
+/** 让挂起的微任务跑完（剪贴板那一路要过 `createClipboardWriter` 的一层 `then`）。 */
+async function flushMicrotasks(): Promise<void> {
+  await new Promise<void>((resolve) => {
+    // 0ms **不**在定时器替身接管的两个时长里，所以它会真的跑（见那边的注）。
+    setTimeout(resolve, 0);
+  });
+}
+
+/**
+ * 子树里的全部**元素**，按文档顺序。
+ *
+ * 走 `childNodes`（而不是 `children`）：后者在真 DOM 上只含元素，在替身上含文本
+ * 节点 —— 用它遍历，两边看到的不是同一件事（那条盲区 `md-render` 里记着）。
+ */
+function elementsIn(root: FakeElement): FakeElement[] {
+  const out: FakeElement[] = [];
+  for (const child of root.childNodes) {
+    if (child.kind !== 'element') {
+      continue;
+    }
+    out.push(child, ...elementsIn(child));
+  }
+  return out;
+}
+
+/** 子树里第一个带这个属性的元素（`value` 省略 = 只看"属性在不在"）。找不到当场抛。 */
+/** 一个替身节点（含子树）的全部文字。走 `childNodes`，理由同 `elementsIn`。 */
+function textOf(node: FakeNode): string {
+  if (node.kind === 'text') {
+    return node.text;
+  }
+  return node.childNodes.map(textOf).join('');
+}
+
+/**
+ * 表体每一行的文字（格子之间用 `|` 连），按**此刻的**文档顺序。
+ *
+ * 判据落在「屏幕上那张表」上，而不是「我点了几个按钮」上：点击、`input`、`change`
+ * 三个事件派发出去**没有任何返回值** —— 光看调用没抛错，是看不出表格有没有真变的。
+ */
+function bodyTexts(table: FakeElement): string[] {
+  const tbody = elementsIn(table).find((element) => element.tag === 'tbody');
+  if (tbody === undefined) {
+    return [];
+  }
+  return elementsIn(tbody)
+    .filter((element) => element.tag === 'tr')
+    .map((row) =>
+      elementsIn(row)
+        .filter((element) => element.tag === 'td' || element.tag === 'th')
+        .map(textOf)
+        .join('|'),
+    );
+}
+
+/** 替身元素 → `mount` 要的 `HTMLElement`（形式 cast，与 `md-render` 的测试同款）。 */
+function asElement(el: FakeElement): HTMLElement {
+  return el as unknown as HTMLElement;
+}
+
+function findByAttr(root: FakeElement, attr: string, value?: string): FakeElement {
+  const found = elementsIn(root).find((element) =>
+    value === undefined ? element.getAttribute(attr) !== null : element.getAttribute(attr) === value,
+  );
+  assert.ok(found !== undefined, `子树里没有 [${attr}${value === undefined ? '' : `="${value}"`}]`);
+  return found;
+}
+
+/**
+ * 把一段 Markdown 里的**表格**渲染进替身 DOM，并走**应用那条** mounter 链
+ * （`makeBlocks` —— 与 `BLOCKS` 逐字相同，只是剪贴板是传进来的那一只）。
+ *
+ * 用替身 DOM 而不是真 DOM：`table/paint.ts` 是"只碰传进来的元素"的第七条 DOM
+ * 边界，它要的每个能力替身都真的实现了。真 DOM 在这台机器上起不来
+ * （headless Chrome 会创建自己的进程沙箱，被外层拒绝后 SIGKILL）。
+ */
+function mountTable(
+  markdown: string,
+  clipboard: ClipboardWriter | undefined,
+): { readonly fake: FakeDom; readonly el: FakeElement } {
+  const fake = createFakeDom();
+  const block = splitBlocks(renderDocument(markdown).nodes).find(
+    (candidate) => candidate.node.kind === 'element' && candidate.node.tag === 'table',
+  );
+  assert.ok(block !== undefined, '前置：这段 Markdown 里应当有一张表');
+
+  const el = createNode(block.node, fake.document) as unknown as FakeElement;
+  assert.equal(el.kind === 'element' ? el.tag : '', 'table', '前置：建出来的就是 <table>');
+
+  makeBlocks(clipboard).mount(block, asElement(el));
+  return { fake, el };
+}
+
+/** 在 `<table>` 的子树里找/点那些控件 —— 属性名与 `md-render` 导出的常量同源。 */
+const menuColumnOf = (el: FakeElement, column: number): FakeElement =>
+  findByAttr(el, TABLE_MENU_COLUMN_ATTR, String(column));
+
+test('⚠️【T10c】排序 + 筛选 + 藏列 + 复制走完之后，一个字节都不落盘', async () => {
+  reset();
+  writeOnDisk('/doc/table.md', RAGGED_TABLE_DOC);
+  await useAppStore.getState().openPath('/doc/table.md');
+
+  const opened = useAppStore.getState().document;
+  assert.ok(opened, '前置：文档打开了');
+  assert.equal(opened.text, RAGGED_TABLE_DOC, '前置：正文就是磁盘上那一份');
+
+  // ── 把这张表真的渲染出来，然后在上面真点 ──
+  const copied: string[] = [];
+  const clipboard = createClipboardWriter({
+    clipboard: {
+      writeText: (text: string): Promise<void> => {
+        copied.push(text);
+        return Promise.resolve();
+      },
+    },
+  });
+  assert.ok(clipboard !== undefined, '前置：替身宿主给了剪贴板');
+
+  const { fake, el } = mountTable(RAGGED_TABLE_DOC, clipboard);
+
+  // 1) 排序：点「量」那一列两次 ⇒ 无 → 升 → 降。
+  const sortButton = findByAttr(el, TABLE_SORT_ATTR, '1');
+  fake.click(sortButton);
+  fake.click(sortButton);
+
+  // 2) 藏列：把「备注」那一列收起来。
+  fake.toggle(findByAttr(menuColumnOf(el, 2), TABLE_VISIBLE_ATTR, '2'), false);
+
+  // 3) 筛选：名里含「梨」。
+  fake.input(findByAttr(menuColumnOf(el, 0), TABLE_FILTER_ATTR, '0'), '梨');
+
+  // 4) 复制：点 **TSV** 那一颗 —— 找它走的正是 `data-table-copy-format` 这个坐标。
+  //    复制出去的内容与视图无关（这一点 `md-render` 那边另有专门用例），这里要的是
+  //    "这颗按钮真的接上了剪贴板、而且给的是它自己那个格式"。
+  fake.click(findByAttr(el, TABLE_COPY_FORMAT_ATTR, 'tsv'));
+  await flushMicrotasks();
+
+  // ── 前置自检：上面那四下**真的**改动了屏幕上那张表 ──
+  //
+  // ⚠️ 这一组不能省。少了它，"正文没变"那条断言在"交互根本没生效"时也会过 ——
+  // 那样一来这条用例就退化成了一句恒真的话。
+  assert.deepEqual(bodyTexts(el), ['梨|100'], '前置：排序 + 藏列 + 筛选都生效了');
+  assert.equal(copied.length, 1, '前置：复制真的走到底了（剪贴板收到了一次）');
+  // 复制出去的必须是**文件里**那张表（三行三列），不是屏幕上那张筛完藏完的。
+  assert.ok(copied[0]?.includes('备注'), '前置：复制的文本里还带着被藏起来的那一列');
+  assert.ok(copied[0]?.includes('苹果'), '前置：复制的文本里还带着被筛掉的行');
+  assert.ok(copied[0]?.includes('\t'), '前置：点的确实是 TSV 那颗（列之间是制表符）');
+
+  // ── 主判据：正文一个字节都没变，于是**一条写盘命令都不该发** ──
+  const after = useAppStore.getState();
+  assert.deepEqual(
+    Buffer.from(after.document?.text ?? '', 'utf8'),
+    Buffer.from(RAGGED_TABLE_DOC, 'utf8'),
+    '正文不许被视图交互碰到（逐字节比，不是逐字符）',
+  );
+  assert.equal(isDirty(after.document, after.savedText), false, '不脏');
+
+  await useAppStore.getState().saveDocument();
+  // 这是"不落盘"在**线上协议**上的样子：连请求都不发。写盘会走乐观并发闸门，
+  // 而"没改过还按保存"去撞它，用户会收到一条"文件被别的程序改过了"。
+  assert.deepEqual(saveCalls(), [], '不脏 ⇒ 一条 save_document 都不该发出去');
+});
+
+test('⚠️【T10c·反】只改一格之后：字节**必须**变，而且只有那一段变', async () => {
+  // 与上一条**正反并排**。只写"不落盘"那一半的话，一个"永远不保存"的实现
+  // 也能让它全绿 —— 而那个实现会让用户丢掉全部改动。
+  reset();
+  writeOnDisk('/doc/table.md', RAGGED_TABLE_DOC);
+  await useAppStore.getState().openPath('/doc/table.md');
+
+  // 用户在编辑态把「软」改成了「面」（一个字符的编辑，两个都是 3 字节的汉字）。
+  const edited = RAGGED_TABLE_DOC.replace('| 桃 | 9 | 软 |', '| 桃 | 9 | 面 |');
+  assert.notEqual(edited, RAGGED_TABLE_DOC, '前置：这次替换真的命中了一处');
+
+  useAppStore.getState().setDocumentText(edited);
+  await useAppStore.getState().saveDocument();
+
+  const call = saveCalls().at(-1);
+  assert.ok(call !== undefined, '正文变了 ⇒ 必须发出去');
+
+  const before = Buffer.from(RAGGED_TABLE_DOC, 'utf8');
+  const after = Buffer.from(call.text, 'utf8');
+  assert.notDeepEqual(after, before, '改过就必须变 —— 一个字节都不差的实现会把改动丢掉');
+
+  // 差异跨度：公共前缀 + 公共后缀之外的那一段。
+  const span = changedSpan(before, after);
+  const head = Buffer.from(RAGGED_TABLE_DOC.slice(0, RAGGED_TABLE_DOC.indexOf('软')), 'utf8');
+  assert.equal(span.start, head.length, '差异正好从「软」那个字开始');
+  assert.equal(span.removed, 3, '被换掉的只有那一个字（UTF-8 里 3 字节）');
+  assert.equal(span.added, 3, '换上去的也只有那一个字');
+  // 顺带钉住"其余字节一处不少"：长度没变，且整份正文只差这一个字。
+  assert.equal(after.length, before.length);
+});
+
+/**
+ * 两份字节的**差异跨度**：公共前缀长度、被去掉的字节数、被加上去的字节数。
+ *
+ * 判据必须落在字节上而不是字符上：这一批的验收是"逐字节相同"，而 UTF-8 里
+ * 一个汉字 3 字节、一个换行 1 字节 —— 按字符算跨度会把两类改动看成一样的。
+ */
+function changedSpan(
+  before: Uint8Array,
+  after: Uint8Array,
+): { readonly start: number; readonly removed: number; readonly added: number } {
+  let start = 0;
+  while (start < before.length && start < after.length && before[start] === after[start]) {
+    start += 1;
+  }
+  let endBefore = before.length;
+  let endAfter = after.length;
+  while (endBefore > start && endAfter > start && before[endBefore - 1] === after[endAfter - 1]) {
+    endBefore -= 1;
+    endAfter -= 1;
+  }
+  return { start, removed: endBefore - start, added: endAfter - start };
+}
 
 test('⚠️ 切回阅读态之前把还没到点的重解析补上', async () => {
   reset();

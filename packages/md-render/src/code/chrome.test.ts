@@ -18,6 +18,8 @@ import { test } from 'node:test';
 
 import { splitBlocks, type Block } from '../block.ts';
 import { createFakeDom, type FakeDom, type FakeElement, type FakeNode } from '../fake-dom.ts';
+import { flush, manualClipboard } from '../test-clipboard.ts';
+import { installTimerHarness as installTimerHarnessFor, type TimerHarness } from '../test-timers.ts';
 import { createNode } from '../mount.ts';
 import { renderDocument } from '../render.ts';
 import {
@@ -29,14 +31,10 @@ import {
   CODE_HEAD_ATTR,
   CODE_LABEL_ATTR,
   CODE_TOGGLE_ATTR,
-  COPY_DONE,
-  COPY_FAILED,
-  COPY_IDLE,
-  COPY_RESET_MS,
   FOLD_COLLAPSED,
   FOLD_EXPANDED,
-  type ClipboardWriter,
 } from './chrome.ts';
+import { COPY_DONE, COPY_FAILED, COPY_IDLE, COPY_RESET_MS } from '../copy.ts';
 import { FOLD_THRESHOLD } from './fold.ts';
 import { codeChrome, type CodeChrome } from './plan.ts';
 
@@ -148,44 +146,6 @@ function textOf(node: FakeNode): string {
   return node.children.map(textOf).join('');
 }
 
-/** 手控的剪贴板：攒下每次写的文本，由用例决定什么时候成功 / 失败。 */
-interface ManualClipboard extends ClipboardWriter {
-  readonly written: string[];
-  settle(ok: boolean): void;
-}
-
-function manualClipboard(): ManualClipboard {
-  const written: string[] = [];
-  let resolve: (() => void) | null = null;
-  let reject: ((error: unknown) => void) | null = null;
-
-  return {
-    written,
-    writeText(text) {
-      written.push(text);
-      return new Promise<void>((ok, fail) => {
-        resolve = ok;
-        reject = fail;
-      });
-    },
-    settle(ok) {
-      assert.ok(resolve !== null, '前置自检：得先有人来写剪贴板');
-      if (ok) {
-        (resolve as () => void)();
-        return;
-      }
-      (reject as (error: unknown) => void)(new Error('没有剪贴板权限'));
-    },
-  };
-}
-
-/** 让挂起的微任务跑完（复制反馈是异步回来的）。 */
-async function flush(): Promise<void> {
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}
-
 /** `n` 行的代码围栏内容。尾换行不算一行，所以这是精确的 `n` 行。 */
 function fence(n: number): string {
   return `\`\`\`js\n${Array.from({ length: n }, (_, i) => `const v${String(i)} = ${String(i)};`).join('\n')}\n\`\`\`\n`;
@@ -196,75 +156,11 @@ function fence(n: number): string {
 // ---------------------------------------------------------------------------
 
 /**
- * 复制反馈 2 秒后复位。真等 2 秒会让每条用例慢两秒，而且**上一条用例遗留的
- * 定时器会飘到下一条里**（`node:test` 的用例是并发的，飘过来的回调会去改别的
- * 用例的按钮）。
- *
- * 与 `apps/desktop/src/app/store.test.ts` 那套同一个做法：包一层 `setTimeout`，
- * 但**只跟踪 `COPY_RESET_MS` 这个时长**的调用 —— 其余原样交给真定时器，
- * 否则会连 `node:test` 自己的超时机制一起接管。
+ * 复制反馈 2 秒后复位。替身在 `../test-timers.ts`（表格交互条那边也用同一只，
+ * 两处各写一份必然分叉）。
  */
-interface ChromeTimer {
-  readonly id: number;
-  run(): void;
-}
-
-let chromeTimers = new Map<number, ChromeTimer>();
-let timerSeq = 0;
-
-/**
- * 装上替身，返回**卸下**它的函数。
- *
- * 必须卸下：装上之后全文件所有 `COPY_RESET_MS` 的 `setTimeout` 都会进
- * `chromeTimers` ——不还回去的话，后面每条用例都会往里塞东西，而
- * `chromeTimers.size` 这种断言就会拿到 3 而不是 1（这个坑真的踩到了）。
- */
-function installTimerHarness(): () => void {
-  const realSetTimeout = globalThis.setTimeout.bind(globalThis);
-  const realClearTimeout = globalThis.clearTimeout.bind(globalThis);
-  chromeTimers = new Map();
-
-  Reflect.set(globalThis, 'setTimeout', (handler: () => void, ms?: number) => {
-    if (ms !== COPY_RESET_MS || typeof handler !== 'function') {
-      return realSetTimeout(handler, ms);
-    }
-    const id = (timerSeq += 1);
-    const real = realSetTimeout(() => {
-      chromeTimers.delete(id);
-      handler();
-    }, ms);
-    chromeTimers.set(id, {
-      id,
-      run() {
-        realClearTimeout(real);
-        chromeTimers.delete(id);
-        handler();
-      },
-    });
-    return id;
-  });
-
-  Reflect.set(globalThis, 'clearTimeout', (id: unknown) => {
-    if (typeof id === 'number' && chromeTimers.has(id)) {
-      chromeTimers.delete(id);
-      realClearTimeout(id);
-      return;
-    }
-    realClearTimeout(id as ReturnType<typeof setTimeout>);
-  });
-
-  return () => {
-    Reflect.set(globalThis, 'setTimeout', realSetTimeout);
-    Reflect.set(globalThis, 'clearTimeout', realClearTimeout);
-    chromeTimers = new Map();
-  };
-}
-
-/** 让所有待复位的反馈立刻到点。 */
-function fireResetTimers(): void {
-  for (const timer of [...chromeTimers.values()]) {
-    timer.run();
-  }
+function installTimerHarness(): TimerHarness {
+  return installTimerHarnessFor(COPY_RESET_MS);
 }
 
 // ---------------------------------------------------------------------------
@@ -370,7 +266,7 @@ test('复制成功与失败各有一个反馈 —— 失败不许被吞成"什�
 });
 
 test('反馈会自己复位；而且只接管了这一只定时器', async () => {
-  const restoreTimers = installTimerHarness();
+  const timers = installTimerHarness();
   try {
     const block = firstBlock('```js\nconst a = 1;\n```\n');
     const fake = createFakeDom();
@@ -383,7 +279,7 @@ test('反馈会自己复位；而且只接管了这一只定时器', async () =>
     setTimeout(() => {
       otherFired = true;
     }, 1);
-    assert.equal(chromeTimers.size, 0, '只接管 COPY_RESET_MS 这一个时长');
+    assert.equal(timers.pending.size, 0, '只接管 COPY_RESET_MS 这一个时长');
     await new Promise<void>((resolve) => {
       setTimeout(resolve, 5);
     });
@@ -392,13 +288,13 @@ test('反馈会自己复位；而且只接管了这一只定时器', async () =>
     fake.click(requireDeep(pre, CODE_COPY_ATTR));
     clipboard.settle(true);
     await flush();
-    assert.equal(chromeTimers.size, 1, '成功反馈排了一次复位');
+    assert.equal(timers.pending.size, 1, '成功反馈排了一次复位');
 
-    fireResetTimers();
+    timers.fire();
     assert.equal(requireDeep(pre, CODE_COPY_ATTR).attrs[CODE_COPY_ATTR], COPY_IDLE);
     assert.equal(textOf(requireDeep(pre, CODE_COPY_ATTR)), '复制');
   } finally {
-    restoreTimers();
+    timers.restore();
   }
 });
 
@@ -424,7 +320,7 @@ test('destroy 之后在途的复制反馈不许再写 —— 那块元素已经�
 });
 
 test('两个块的反馈互不干扰：拆掉 B 不许清掉 A 的复位定时器', async () => {
-  const restoreTimers = installTimerHarness();
+  const timers = installTimerHarness();
   try {
     const block = firstBlock('```js\nconst a = 1;\n```\n');
     const fake = createFakeDom();
@@ -437,18 +333,18 @@ test('两个块的反馈互不干扰：拆掉 B 不许清掉 A 的复位定时�
     fake.click(requireDeep(a, CODE_COPY_ATTR));
     clipboardA.settle(true);
     await flush();
-    assert.equal(chromeTimers.size, 1);
+    assert.equal(timers.pending.size, 1);
 
     // 每个块的定时器是**每个块各一份**的：挂在模块级的话，B 的 destroy 会把
     // A 那一只一起清掉 —— 症状是"两块代码块挨着时，A 的反馈永远不复位"。
     handleB.destroy();
-    assert.equal(chromeTimers.size, 1, 'B 的 destroy 只该清自己的');
+    assert.equal(timers.pending.size, 1, 'B 的 destroy 只该清自己的');
 
-    fireResetTimers();
+    timers.fire();
     assert.equal(requireDeep(a, CODE_COPY_ATTR).attrs[CODE_COPY_ATTR], COPY_IDLE);
     handleA.destroy();
   } finally {
-    restoreTimers();
+    timers.restore();
   }
 });
 

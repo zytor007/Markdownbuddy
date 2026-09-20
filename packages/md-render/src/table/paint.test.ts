@@ -27,10 +27,16 @@ import { test } from 'node:test';
 
 import { type Block } from '../block.ts';
 import { ARIA_EXPANDED_ATTR } from '../code/chrome.ts';
+import { COPY_DONE, COPY_FAILED, COPY_IDLE, COPY_RESET_MS } from '../copy.ts';
 import { createFakeDom, type FakeDom, type FakeElement, type FakeNode } from '../fake-dom.ts';
 import { createNode } from '../mount.ts';
 import { element, text, type ElementNode } from '../node.ts';
 import { renderDocument } from '../render.ts';
+import { flush, manualClipboard } from '../test-clipboard.ts';
+import {
+  installTimerHarness as installTimerHarnessFor,
+  type TimerHarness,
+} from '../test-timers.ts';
 import { type Filter } from './filter.ts';
 import { ALIGN_ATTR, readTable, type TableModel } from './model.ts';
 import { DEFAULT_COMPARE_OP, MENU_COPY } from './menu.ts';
@@ -47,6 +53,9 @@ import {
   SORT_ASCENDING,
   SORT_DESCENDING,
   SORT_NONE,
+  TABLE_COPY_ATTR,
+  TABLE_COPY_FORMAT_ATTR,
+  TABLE_COPY_GROUP_ATTR,
   TABLE_FILTER_ATTR,
   TABLE_LABEL_ATTR,
   TABLE_MENU_ATTR,
@@ -65,6 +74,7 @@ import {
   type TableChromeHooks,
   type TableSkeleton,
 } from './paint.ts';
+import { serializeTable } from './serialize.ts';
 import { sortRows, type SortState } from './sort.ts';
 import { EMPTY_VIEW, type TableView } from './view.ts';
 
@@ -1334,5 +1344,347 @@ test('`destroy` 之后交互条的监听**真的**摘掉了', () => {
   assert.equal(panel.getAttribute(HIDDEN_ATTR), null, 'destroy 之后按钮不再开合面板');
   fake.toggle(one(groupOf(table, 0), TABLE_VISIBLE_ATTR), false);
   assert.deepEqual(toggled, [0], 'destroy 之后复选框不再通知');
+});
+
+// ── 7. 复制那一组 ───────────────────────────────────────────────────────
+
+/**
+ * `THREE` 那张表在三种格式下的期望文本，**逐字手写**（工作约定 18：断言引用的
+ * 常量，值要另写死一次）。
+ *
+ * 为什么值得手写一份：这一批真正要钉的是"复制出去的是 `table/serialize.ts` 的
+ * 产物、中间没人再做后处理"。若断言写成 `serializeTable(model, 'tsv')`，那么
+ * 将来有人在 `paint.ts` 里给复制的文本裁一裁（"顺便只复制可见列"），断言会
+ * 跟着一起绿 —— 而那正是这一批明确**不**要的行为。
+ *
+ * ⚠️ 下面有一条"前置自检"用例把它们与序列化层对一遍，免得手写的三份悄悄过时。
+ */
+const THREE_TSV = '名\t量\t备注\n苹果\t10\t脆\n梨\t100\t甜\n桃\t9\t软\n橙\t50\t酸\n';
+const THREE_CSV = '名,量,备注\r\n苹果,10,脆\r\n梨,100,甜\r\n桃,9,软\r\n橙,50,酸\r\n';
+const THREE_MD =
+  '| 名 | 量 | 备注 |\n| --- | ---: | --- |\n| 苹果 | 10 | 脆 |\n| 梨 | 100 | 甜 |\n' +
+  '| 桃 | 9 | 软 |\n| 橙 | 50 | 酸 |\n';
+
+/** 复制按钮那一组（面板里最后一段）。 */
+const copyGroupOf = (table: FakeElement): FakeElement => one(table, TABLE_COPY_GROUP_ATTR);
+
+/**
+ * 只接管**复制反馈**那一只定时器（时长取 `copy.ts` 的真源）。
+ *
+ * 替身在 `../test-timers.ts` —— 代码块的头部条那边用的是同一只，两处各写一份
+ * 必然分叉（而分叉之后"取消掉了没有"这类断言会在其中一处变成恒真）。
+ */
+function installTimerHarness(): TimerHarness {
+  return installTimerHarnessFor(COPY_RESET_MS);
+}
+
+/** 复制成 `format` 这个格式的那颗按钮。 */
+function copyButtonOf(table: FakeElement, format: string): FakeElement {
+  const found = owning(table, TABLE_COPY_ATTR).find(
+    (el) => el.getAttribute(TABLE_COPY_FORMAT_ATTR) === format,
+  );
+  return required(found, `格式 ${format} 的复制按钮`);
+}
+
+/** 这颗按钮此刻的状态（`data-table-copy` 的值）。 */
+const copyStateOf = (button: FakeElement): string | null => button.getAttribute(TABLE_COPY_ATTR);
+
+test('前置自检：手写的三份期望文本与序列化层一致', () => {
+  // 它不是"实现用例"（那张表由 `serialize.test.ts` 守），而是防止上面三行
+  // 手写的常量悄悄过时 —— 过时之后，"复制的是序列化层的产物"那几条会**假绿**
+  // 或者莫名其妙地红，两种都不好查。
+  const { model } = tableOf(THREE);
+  assert.equal(serializeTable(model, 'tsv'), THREE_TSV);
+  assert.equal(serializeTable(model, 'csv'), THREE_CSV);
+  assert.equal(serializeTable(model, 'markdown'), THREE_MD);
+});
+
+test('没注入剪贴板 ⇒ 整组一个节点都不建，但交互条照旧在', () => {
+  // 与代码块那条同一条立场（"缺了它这块仍然完整"）。整组不建**包括**不留一个
+  // 空的那一组：留一个空的只是让 CSS 里多一条 `:empty` 分支。
+  const { table, model } = tableOf(THREE);
+  chromeOf(table, model, { onFilter: () => undefined });
+
+  assert.equal(owning(table, TABLE_COPY_ATTR).length, 0, '没剪贴板就不出复制按钮');
+  assert.equal(owning(table, TABLE_COPY_GROUP_ATTR).length, 0, '也不该留一个空的那一组');
+  // 反向：交互条本身在，所以"没有复制按钮"不是因为整条都没建（否则这条会假绿）。
+  assert.equal(owning(table, TABLE_TOOLBAR_ATTR).length, 1);
+});
+
+test('只注入剪贴板 ⇒ 有复制那一组、没有筛选框与复选框', () => {
+  const { table, model } = tableOf(THREE);
+  chromeOf(table, model, { clipboard: manualClipboard() });
+
+  assert.equal(owning(table, TABLE_COPY_ATTR).length, 3, '三种格式各一颗');
+  assert.equal(owning(table, TABLE_FILTER_ATTR).length, 0);
+  assert.equal(owning(table, TABLE_OP_ATTR).length, 0);
+  assert.equal(owning(table, TABLE_VALUE_ATTR).length, 0);
+  assert.equal(owning(table, TABLE_VISIBLE_ATTR).length, 0);
+  assert.equal(menuColumnNumbers(table).length, 0, '一个列组都不该建');
+});
+
+test('三颗按钮：格式逐位是 tsv / csv / markdown，文案逐字、状态初值、真 button', () => {
+  const { table, model } = tableOf(THREE);
+  chromeOf(table, model, { clipboard: manualClipboard() });
+
+  const buttons = owning(table, TABLE_COPY_ATTR);
+  assert.deepEqual(
+    buttons.map((el) => el.getAttribute(TABLE_COPY_FORMAT_ATTR)),
+    ['tsv', 'csv', 'markdown'],
+    '格式的顺序**跟 `EXPORT_FORMATS`**（那是格式表的真源，不另排一遍）',
+  );
+  // 文案逐字写死：从 `COPY_FORMAT_LABELS` 读回来的话，"改文案"会跟着一起绿。
+  assert.deepEqual(buttons.map(textOf), ['复制 TSV', '复制 CSV', '复制 Markdown']);
+
+  for (const button of buttons) {
+    assert.equal(button.tag, 'button', '必须是真的 button（Tab / Enter / 焦点环由浏览器给）');
+    assert.equal(button.getAttribute('type'), 'button', '别在表单里当提交按钮');
+    assert.equal(copyStateOf(button), COPY_IDLE, '初始是空闲态');
+  }
+});
+
+test('复制那一组在**面板里面**（收起时跟着一起藏起来）', () => {
+  const { table, model } = tableOf(THREE);
+  chromeOf(table, model, { clipboard: manualClipboard() });
+
+  const panel = panelOf(table);
+  assert.equal(copyGroupOf(table).parentNode, panel, '那一组的父节点是面板');
+  // 反向：面板本身带 `hidden`（收起），所以它不会在收起状态下露出来。
+  assert.equal(panel.getAttribute(HIDDEN_ATTR), '');
+});
+
+test('点哪颗复制哪份：三颗按钮各交**自己那个格式**的文本', async () => {
+  const { fake, table, model } = tableOf(THREE);
+  const clipboard = manualClipboard();
+  chromeOf(table, model, { clipboard });
+
+  const expected: readonly (readonly [string, string])[] = [
+    ['tsv', THREE_TSV],
+    ['csv', THREE_CSV],
+    ['markdown', THREE_MD],
+  ];
+
+  for (const [format, text] of expected) {
+    const before = clipboard.written.length;
+    fake.click(copyButtonOf(table, format));
+    // 前置自检：这一下**真的**写了一次 —— 不写的话下面两句都会在"什么都没发生"
+    // 上空转（`undefined === undefined` 那种假绿）。
+    assert.equal(clipboard.written.length, before + 1, `点 ${format} 应当写一次剪贴板`);
+    assert.equal(clipboard.written[before], text, `${format} 交给剪贴板的文本`);
+    clipboard.settle(true);
+    await flush();
+  }
+
+  assert.deepEqual(
+    clipboard.written,
+    [THREE_TSV, THREE_CSV, THREE_MD],
+    '三次写出去的顺序与点击顺序一致（没串位）',
+  );
+});
+
+test('⚠️ 排序 / 筛选 / 藏列之后复制，内容**一个字都不变** —— 复制的是文件里那张表', async () => {
+  // 本批最要紧的一条：复制是"把内容带走"，不是"把屏幕截下来"。
+  // 混起来是最坏的一种 —— 同一颗按钮在几次操作之后给出**不同的东西**，
+  // 而按钮上写不出这件事。
+  const { fake, table, model } = tableOf(THREE);
+  const clipboard = manualClipboard();
+  const handle = chromeOf(table, model, {
+    onFilter: () => undefined,
+    onToggleColumn: () => undefined,
+    clipboard,
+  });
+
+  handle.apply(
+    model,
+    viewWith({
+      sort: { column: 1, direction: 'desc' },
+      filters: [{ kind: 'contains', column: 2, query: '酸' }],
+      visibility: [false, true, true],
+    }),
+  );
+
+  // 前置自检：视图**真的**生效了。不造出这个前置的话，"内容没变"这条在
+  // "视图根本没生效"时也会过 —— 而那种情况恰恰是另一个 bug 在兜着它。
+  assert.equal(bodyTexts(table).length, 1, '前置：筛完只剩一行');
+  assert.equal(headerCellsOf(table).length, 2, '前置：藏完只剩两列');
+
+  fake.click(copyButtonOf(table, 'markdown'));
+  clipboard.settle(true);
+  await flush();
+
+  assert.deepEqual(
+    clipboard.written,
+    [THREE_MD],
+    '复制的是**文件里**那张表（四行三列），不是屏幕上这张（一行两列）',
+  );
+});
+
+test('写成功 ⇒ `已复制`；写失败 ⇒ `复制失败`（都写在**这一颗**按钮上）', async () => {
+  const { fake, table, model } = tableOf(THREE);
+  const clipboard = manualClipboard();
+  chromeOf(table, model, { clipboard });
+
+  const csv = copyButtonOf(table, 'csv');
+  fake.click(csv);
+  clipboard.settle(true);
+  await flush();
+  assert.equal(copyStateOf(csv), COPY_DONE);
+  assert.equal(textOf(csv), '已复制');
+
+  // 失败那一路：`navigator.clipboard` 在 webview 里真的会 reject（权限 / 非安全
+  // 上下文）。吞掉它的话用户按了没反应，只会以为自己没点中。
+  const tsv = copyButtonOf(table, 'tsv');
+  fake.click(tsv);
+  clipboard.settle(false);
+  await flush();
+  assert.equal(copyStateOf(tsv), COPY_FAILED);
+  assert.equal(textOf(tsv), '复制失败');
+
+  // 反向：失败那一下不许把**别人**也改成失败（三颗共用一只剪贴板）。
+  assert.equal(copyStateOf(csv), COPY_DONE, '上一颗的状态不受影响');
+  assert.equal(textOf(csv), '已复制');
+});
+
+test('反馈会自己复位，而且只排了**一只**定时器', async () => {
+  const timers = installTimerHarness();
+  try {
+    const { fake, table, model } = tableOf(THREE);
+    const clipboard = manualClipboard();
+    chromeOf(table, model, { clipboard });
+    const tsv = copyButtonOf(table, 'tsv');
+
+    assert.equal(timers.pending.size, 0, '前置：建的时候不排定时器');
+    fake.click(tsv);
+    clipboard.settle(true);
+    await flush();
+    assert.equal(copyStateOf(tsv), COPY_DONE);
+    assert.equal(timers.pending.size, 1, '成功反馈排了一次复位');
+
+    timers.fire();
+    assert.equal(copyStateOf(tsv), COPY_IDLE);
+    assert.equal(textOf(tsv), '复制');
+  } finally {
+    timers.restore();
+  }
+});
+
+test('⚠️ 同一颗按钮连点两次：只留**一只**定时器（旧那只被取消）', async () => {
+  const timers = installTimerHarness();
+  try {
+    const { fake, table, model } = tableOf(THREE);
+    const clipboard = manualClipboard();
+    chromeOf(table, model, { clipboard });
+    const tsv = copyButtonOf(table, 'tsv');
+
+    fake.click(tsv);
+    clipboard.settle(true);
+    await flush();
+    fake.click(tsv);
+    clipboard.settle(true);
+    await flush();
+
+    // 不取消旧那只的话这里是 2，而"2"的症状是：第一次点击的反馈会在第二次
+    // 点击之后**提前**复位（两只定时器各跑一遍）。
+    assert.equal(timers.pending.size, 1);
+  } finally {
+    timers.restore();
+  }
+});
+
+test('⚠️ 三颗按钮的定时器**各一份**：点第二颗不许清掉第一颗的', async () => {
+  const timers = installTimerHarness();
+  try {
+    const { fake, table, model } = tableOf(THREE);
+    const clipboard = manualClipboard();
+    chromeOf(table, model, { clipboard });
+    const tsv = copyButtonOf(table, 'tsv');
+    const csv = copyButtonOf(table, 'csv');
+
+    fake.click(tsv);
+    clipboard.settle(true);
+    await flush();
+    fake.click(csv);
+    clipboard.settle(true);
+    await flush();
+    assert.equal(timers.pending.size, 2, '两颗各排了一只');
+
+    // 只让**最早那只**到点：第二颗必须还在反馈里。
+    required([...timers.pending.values()][0], '第一只待复位的定时器').run();
+    assert.equal(copyStateOf(tsv), COPY_IDLE, '第一颗复位了');
+    assert.equal(copyStateOf(csv), COPY_DONE, '第二颗**不受影响**');
+
+    fake.click(tsv);
+    clipboard.settle(true);
+    await flush();
+    // 共用一只定时器（挂在 `buildTableMenu` 外面）的话，第二颗那一次会把第一颗
+    // 的反馈一起接管 —— 症状是"点了 A 再点 B，A 亮的字自己变回去了"。
+    assert.equal(copyStateOf(csv), COPY_DONE);
+  } finally {
+    timers.restore();
+  }
+});
+
+test('⚠️ 拆掉之后回到的复制结果不许再写 —— 那颗元素已经不是我们的了', async () => {
+  const { fake, table, model } = tableOf(THREE);
+  const clipboard = manualClipboard();
+  const handle = chromeOf(table, model, { clipboard });
+  const tsv = copyButtonOf(table, 'tsv');
+
+  fake.click(tsv);
+  // 前置自检：还没收尾，状态仍是初始那个 —— 否则下面那条会在"已经写过"的前提下通过。
+  assert.equal(copyStateOf(tsv), COPY_IDLE, '前置：点完还没收尾');
+  handle.destroy();
+  clipboard.settle(true);
+  await flush();
+
+  assert.equal(copyStateOf(tsv), COPY_IDLE, '拆掉之后回来的复制结果不许碰元素');
+  assert.equal(textOf(tsv), '复制 TSV', '文案也不许被换掉');
+});
+
+test('⚠️ `destroy` 还要清掉**已经排上**的复位定时器（另一半守卫）', async () => {
+  const timers = installTimerHarness();
+  try {
+    const { fake, table, model } = tableOf(THREE);
+    const clipboard = manualClipboard();
+    const handle = chromeOf(table, model, { clipboard });
+    const tsv = copyButtonOf(table, 'tsv');
+
+    fake.click(tsv);
+    clipboard.settle(true);
+    await flush();
+    assert.equal(timers.pending.size, 1, '前置：复位已经排上了');
+
+    handle.destroy();
+    // 与上一条是**两个不同的**守卫，各自有自己的判别输入：上一条钉 `cancelled`
+    // （在途的 promise 回来时拦一下），这一条钉 `clearTimeout`（已排上的那只
+    // 不许再跑）。少了任一半，另一边都能把其中一条用例糊过去 —— 所以两条都得在。
+    assert.equal(timers.pending.size, 0, 'destroy 应当把排上的复位定时器取消');
+  } finally {
+    timers.restore();
+  }
+});
+
+test('⚠️ 复制用的是**最近一次 `apply` 带来的**那份模型（不是建表时那份）', async () => {
+  // 钉的是 `MenuHandle.source` 那一格。今天生产上两者恒是同一个对象（mounter
+  // 每次重画传的就是建表那份），但 `buildTableChrome` 自己的立场是"`apply` 那份
+  // 才是权威的" —— 复制照着建表那份走，就等于在文件里留下一条"另一种取法"，
+  // 而那种错法只会在将来有人真的换模型时才显形。
+  const { fake, table, model } = tableOf(THREE);
+  const clipboard = manualClipboard();
+  const handle = chromeOf(table, model, { clipboard });
+
+  // 同一张表、只改一格的文本：形状不变，所以可以直接 apply 到这份 DOM 上。
+  const changed = tableOf(THREE.replace('| 苹果 | 10 | 脆 |', '| 苹果 | 10 | 面 |')).model;
+  handle.apply(changed, EMPTY_VIEW);
+
+  fake.click(copyButtonOf(table, 'tsv'));
+  clipboard.settle(true);
+  await flush();
+
+  assert.equal(
+    clipboard.written[0],
+    THREE_TSV.replace('脆', '面'),
+    '复制的是**新**那份模型（还是旧的话这里会是「脆」）',
+  );
 });
 

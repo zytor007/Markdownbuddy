@@ -71,6 +71,9 @@ import {
   HIDDEN_ATTR,
   SORT_ASCENDING,
   SORT_DESCENDING,
+  TABLE_COPY_ATTR,
+  TABLE_COPY_FORMAT_ATTR,
+  TABLE_COPY_GROUP_ATTR,
   TABLE_LABEL_ATTR,
   TABLE_MENU_ATTR,
   TABLE_MENU_COLUMN_ATTR,
@@ -356,12 +359,30 @@ test('交互条样式的属性名与 table/paint.ts 导出的一致（改名不�
     TABLE_MENU_ATTR,
     TABLE_MENU_COLUMN_ATTR,
     TABLE_VISIBLE_ATTR,
+    TABLE_COPY_GROUP_ATTR,
+    TABLE_COPY_ATTR,
   ]) {
     assert.ok(
       css.includes(`[${attr}`),
       `app.css 里没有任何规则选中 [${attr}] —— 属性名分叉了，样式会整体静默失效`,
     );
   }
+});
+
+test('⚠️ `data-table-copy-format` **故意**不进 CSS —— 它是坐标，不是样式', () => {
+  const css = readAppCss();
+
+  // 这一条把"没写样式"与"忘了写样式"分开。格式属性写在一颗按钮上，值只有
+  // tsv / csv / markdown 三种，三颗按钮的**外观完全一样**（字不同而已）——
+  // 按格式分样式正是"把同一件事做三遍"。
+  //
+  // 与 `editor/mapping.ts` 的 `CLASSES_WITHOUT_STYLE` 同一个手法：想给它写样式
+  // 的人**必须**先来改这条用例，而那一步会逼他把理由写下来。
+  assert.ok(
+    !css.includes(`[${TABLE_COPY_FORMAT_ATTR}`),
+    `${TABLE_COPY_FORMAT_ATTR} 是给测试与排查用的坐标，不该按它分样式；` +
+      '确实需要的话，请先把它从这份"故意不写"的名单里挪走并说明理由',
+  );
 });
 
 test('交互条必须钉在表格**上方**、且左对齐', () => {
@@ -450,6 +471,78 @@ test('面板里的输入框 / 下拉框随正文字号，且不许写死宽度',
   // 写死宽度会让每一列的输入框各撑满一行 —— 两列的表变成四行控件，而"控件变多了"
   // 看起来像渲染重复，不像样式写错。
   assert.equal(declared(body, 'width'), null, '不许写死宽度，交给 flex 分配');
+});
+
+// ---------------------------------------------------------------------------
+// 复制那一组（T10b）
+// ---------------------------------------------------------------------------
+
+const COPY_GROUP_SELECTOR = `.app-prose [${TABLE_COPY_GROUP_ATTR}]`;
+const COPY_SELECTOR = `.app-prose [${TABLE_COPY_ATTR}]`;
+/** 反馈态：选择器**只看状态属性**，不另造类名（两侧同一个真源）。 */
+const COPY_DONE_SELECTOR = `.app-prose [${TABLE_COPY_ATTR}='${COPY_DONE}']`;
+const COPY_FAILED_SELECTOR = `.app-prose [${TABLE_COPY_ATTR}='${COPY_FAILED}']`;
+
+test('复制按钮要"看起来像按钮"，且字号随正文', () => {
+  const body = ruleBody(readAppCss(), COPY_SELECTOR);
+
+  // ⚠️ 与展开按钮**成对照**：展开按钮被 reset 成 `padding: 0` + 无边框（它的高度
+  // 就在 `tableMenuHeight` 那一项里），复制按钮则住在**展开后**的面板里 ——
+  // 面板那一段高度本来就不在估算里（T10b 的已知偏离：靠 `onHeightChange` 重量）。
+  // 所以它**该有**内边距与边框：那是"这是个能点的东西"的全部来源。
+  assert.notEqual(declared(body, 'padding'), null, '复制按钮要有内边距（面板高度不在估算里）');
+  assert.notEqual(declared(body, 'padding'), '0', '这里不许照抄展开按钮的 reset');
+  assert.notEqual(declared(body, 'border'), null, '要有边框，否则三颗按钮连成一片');
+  assert.equal(declared(body, 'font'), 'inherit', '与同面板的输入框同一个字号');
+
+  // 反向：三颗按钮排成一行（同一个动作、只是格式不同）。少了 flex，它们会按
+  // 行内盒挤在一行里 —— 看起来像"复制 TSV复制 CSV复制 Markdown"一句话。
+  assert.equal(declared(ruleBody(readAppCss(), COPY_GROUP_SELECTOR), 'display'), 'flex');
+});
+
+test('⚠️ 两个反馈态各有规则，且状态取值与 md-render 导出的一致', () => {
+  const css = readAppCss();
+
+  // 前置：`COPY_DONE` / `COPY_FAILED` 是从 `@markdownbuddy/md-render` 里 import 的
+  // （`copy.ts` 的真源），所以这一条同时钉住了"两侧的字面值不许分叉"。
+  assert.equal(COPY_DONE, 'done', '前置自检：状态取值');
+  assert.equal(COPY_FAILED, 'failed', '前置自检：状态取值');
+
+  for (const [selector, state] of [
+    [COPY_DONE_SELECTOR, COPY_DONE],
+    [COPY_FAILED_SELECTOR, COPY_FAILED],
+  ] as const) {
+    const body = ruleBody(css, selector);
+    // 只写一半（比如只给了 `done`）的症状是：失败那一下颜色不变 —— 而"点了没反应"
+    // 与"复制失败了"在屏幕上是同一件事。
+    assert.notEqual(
+      declared(body, 'color'),
+      null,
+      `${selector} 没有规则 —— 状态 ${state} 在界面上没有任何反馈`,
+    );
+  }
+
+  // 反向：反馈的**文字**属于 `copy.ts`（`COPY_TEXT`），CSS 一个字都不许写。
+  // 写成 `content: '已复制'` 的话，改文案时两处会分叉，而分叉只表现为"某处还是旧话"。
+  assert.ok(!css.includes('已复制'), '反馈文字在 copy.ts 里，CSS 不许再写一份');
+  assert.ok(!css.includes('复制失败'), '反馈文字在 copy.ts 里，CSS 不许再写一份');
+});
+
+test('⚠️ 反馈色用 `md-tokens` 里**做过对比度校验**的那几对，不许自己凑', () => {
+  const css = readAppCss();
+
+  // 这两对是 `tokens.ts` 的对比度清单里逐条量过的：
+  // `{fg:'accent', bg:'bg'}`（"强调色会当文字用"）与
+  // `{fg:'danger', bg:'dangerBg'}`（"「已阻止自动保存」提示条"）。
+  // 自己拿两个 token 拼一对，深色主题下很容易变成"看得见但读不清" ——
+  // 而那种事**只有人眼能发现**，任何自动化都抓不到。
+  assert.equal(declared(ruleBody(css, COPY_DONE_SELECTOR), 'color'), 'var(--mb-color-accent)');
+  assert.equal(declared(ruleBody(css, COPY_FAILED_SELECTOR), 'color'), 'var(--mb-color-danger)');
+  assert.equal(
+    declared(ruleBody(css, COPY_FAILED_SELECTOR), 'background'),
+    'var(--mb-color-danger-bg)',
+    '失败态要用 dangerBg 打底（`danger` 只在那块底上量过对比度）',
+  );
 });
 
 // ---------------------------------------------------------------------------

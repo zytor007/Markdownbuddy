@@ -65,6 +65,9 @@
  *   `data-table-menu-column` / `data-table-visible` / `data-table-filter` /
  *   `data-table-op` / `data-table-value`。名字都在这份文件里导出，`app.css`
  *   与 `app.test.ts` 消费同一份常量。
+ * * **复制那一组**（T10b，面板里最后一段）—— `data-table-copy-group` 里三颗
+ *   `<button>`，各自带 `data-table-copy-format`（格式，不变）与 `data-table-copy`
+ *   （状态，点一下就变）。两枚属性为什么分开见 `TABLE_COPY_ATTR` 的注。
  *
  * 前四个由 `paintTable` 写（**内容**：模型长什么样就画成什么样），第五个由
  * `buildTableChrome` 的 `apply` 写（**控件状态**：这张表有没有排序装具）——
@@ -102,8 +105,26 @@
  *
  * 与"没剪贴板就不出复制按钮"同一条立场（`blocks.ts` 的 `clipboard` 那条注）：
  * 缺了筛选与列显隐，表格本身仍是一个完整正确的形态。而建一个点了不动的控件，
- * 是把"这条链路没接"伪装成"这个表坏了"。两个回调都没注入时**整条交互条都不建**
+ * 是把"这条链路没接"伪装成"这个表坏了"。三件回调都没注入时**整条交互条都不建**
  * （一个只有收起按钮的空工具条就是噪音）。
+ *
+ * ## 复制出去的是**文件里那张表**
+ *
+ * 排序 / 筛选 / 列显隐**一个都不影响**复制的内容：复制的是 `serializeTable(model)`
+ * 的结果，而那个 `model` 是**原始**模型 —— 于是"复制 Markdown"粘到别处得到的
+ * 是一张合法的 GFM 表格，"复制 TSV"得到的是文件里那几行几列。
+ *
+ * 这条口径照抄代码块的"**复制给的是全文**，与折叠状态无关"（`fold.ts` 的
+ * `copyText()`）。理由是同一个：复制是**把内容带走**，不是"把屏幕截下来"。
+ * 用户排了序是想看清某几行，不是为了在别处得到一份**顺序不同、少了两列**、
+ * 而且再也没法还原的数据 —— 那种内容一旦粘进别的东西里，就成了一份**新的**
+ * 事实，谁也不知道它跟文件哪一份对应。
+ *
+ * ⚠️ 代价要说清楚：**用户没法用复制来导出"我筛出来的那几行"**。那件事需要
+ * 另一个入口（导出当前视图），而它**还没有做** —— 属于 `docs/04` 的待办，
+ * 不是这里的取舍。今天把两种语义混在一颗按钮上（"按视图状态决定复制什么"）
+ * 是最坏的一种：同一颗按钮在不同的操作之后给出**不同的东西**，而按钮上
+ * 写不出这件事。
  *
  * ## 还没做的：列宽与横向滚动
  *
@@ -117,12 +138,22 @@
  */
 
 import { ARIA_EXPANDED_ATTR } from '../code/chrome.ts';
+import {
+  COPY_DONE,
+  COPY_FAILED,
+  COPY_IDLE,
+  COPY_RESET_MS,
+  COPY_TEXT,
+  type ClipboardWriter,
+  type CopyState,
+} from '../copy.ts';
 import { columnAlignments } from './columns.ts';
 import { type Filter } from './filter.ts';
 import {
   COMPARE_OP_ITEMS,
   DEFAULT_COMPARE_OP,
   MENU_COPY,
+  copyButtons,
   filterFromCompare,
   filterFromQuery,
   isCompareOp,
@@ -130,6 +161,7 @@ import {
   noticeFor,
 } from './menu.ts';
 import { ALIGN_ATTR, type Align, type TableModel } from './model.ts';
+import { serializeTable } from './serialize.ts';
 import { type SortState } from './sort.ts';
 import { applyView, type TableView } from './view.ts';
 import { isColumnVisible } from './visibility.ts';
@@ -191,6 +223,19 @@ export const TABLE_OP_ATTR = 'data-table-op';
 export const TABLE_VALUE_ATTR = 'data-table-value';
 /** 摘要文字（"已筛选：显示 12 / 20 行"）。没事时带 `hidden`。 */
 export const TABLE_SUMMARY_ATTR = 'data-table-summary';
+/** 复制按钮那一组（面板里最后一段）。**没注入剪贴板时整组不存在**。 */
+export const TABLE_COPY_GROUP_ATTR = 'data-table-copy-group';
+/**
+ * 一颗复制按钮。**属性值是状态**（`copy.ts` 的 `COPY_IDLE` / `COPY_DONE` /
+ * `COPY_FAILED`），不是格式 —— 格式在 `TABLE_COPY_FORMAT_ATTR` 上。
+ *
+ * 拆成两个属性而不是拼成一个（`tsv:idle`）：状态**会变**（点一下 → 2 秒后复位），
+ * 格式**不会**。拼在一起的话每次状态变化都得把格式重算一遍再写回去，而"重算时
+ * 把格式写错"是一个只会在第二次点击之后才看得见的错法。
+ */
+export const TABLE_COPY_ATTR = 'data-table-copy';
+/** 这一颗按钮复制成什么格式（`serialize.ts` 的 `ExportFormat`）。 */
+export const TABLE_COPY_FORMAT_ATTR = 'data-table-copy-format';
 
 /** `hidden`。**收起状态只有这一种表达**（`aria-expanded` 说的是同一件事，但它是给读屏的）。 */
 export const HIDDEN_ATTR = 'hidden';
@@ -238,6 +283,16 @@ export interface TableChromeHooks {
   readonly onFilter?: (column: number, filter: Filter | null) => void;
   /** 某一列的显隐被切换：参数是**源码列号**。 */
   readonly onToggleColumn?: (column: number) => void;
+  /**
+   * 剪贴板写手。**没注入就不建复制按钮**（与 `code/chrome.ts` 的 `clipboard`
+   * 同一条立场，见文件头）。
+   *
+   * 与上面三个回调的区别：它们回答"用户改了视图的哪一部分"，而这一个只回答
+   * "把这段文字写出去" —— 复制**不改视图**，所以没有对应的 `onCopy`。
+   * 复制的内容由这一层自己算（`serializeTable`，见文件头"复制出去的是文件里
+   * 那张表"），不需要外面知道。
+   */
+  readonly clipboard?: ClipboardWriter;
 }
 
 /** 表格装具的句柄。 */
@@ -743,26 +798,38 @@ interface MenuHandle {
   readonly panel: Element;
   readonly controls: readonly MenuControl[];
   readonly wired: readonly Wired[];
+  /**
+   * 复制要用**权威**那一份模型（`apply` 每次带进来的那份），而点击发生在两次
+   * `apply` 之间 —— 所以这里存一个可变格。用闭包里的建表模型也能跑（今天两者
+   * 恒是同一个对象），但那样"再传一份模型进来"这件事就永远改不动这组按钮了。
+   */
+  readonly source: { model: TableModel };
+  /** 要收的尾（清定时器 / 置取消位）。`destroy` 逐个调。 */
+  readonly teardown: readonly (() => void)[];
 }
 
 /**
- * 建交互条：`caption` + 展开按钮 + 摘要 + 面板。
+ * 建交互条：`caption` + 展开按钮 + 摘要 + 面板（列那几组 + 复制那一组）。
  *
- * **两个回调都没注入时返回 `null`**（整条都不建，见文件头）。
+ * **三件回调都没注入时返回 `null`**（整条都不建，见文件头）。
  */
 function buildTableMenu(
   table: Element,
   model: TableModel,
   onFilter: ((column: number, filter: Filter | null) => void) | undefined,
   onToggleColumn: ((column: number) => void) | undefined,
+  clipboard: ClipboardWriter | undefined,
 ): MenuHandle | null {
-  if (onFilter === undefined && onToggleColumn === undefined) {
+  if (onFilter === undefined && onToggleColumn === undefined && clipboard === undefined) {
     return null;
   }
 
   const doc = table.ownerDocument;
   const wired: Wired[] = [];
   const controls: MenuControl[] = [];
+  const teardown: (() => void)[] = [];
+  /** 见 `MenuHandle.source`。`paintMenu` 每次 `apply` 都会刷新它。 */
+  const source = { model };
 
   /**
    * 装监听，并记进名单（`destroy` 按这份名单逐个摘）。
@@ -815,7 +882,14 @@ function buildTableMenu(
     toggle.setAttribute(ARIA_EXPANDED_ATTR, open ? 'true' : 'false');
   });
 
-  for (const column of menuColumns(model)) {
+  // 列那几组。⚠️ **只在"有筛选或列显隐"时才建** —— 只注入剪贴板时（一种真实的
+  // 用法：应用层给了剪贴板、还没接筛选）建出来的是一堆**空的** `div`，里面一个
+  // 控件都没有。空盒子在屏幕上不可见，但它是"每列一个"地堆着的：一旦 CSS 给
+  // 这一组加上边框或间距，面板里就会凭空多出几列空白。
+  const columns =
+    onFilter === undefined && onToggleColumn === undefined ? [] : menuColumns(model);
+
+  for (const column of columns) {
     const group = doc.createElement('div');
     group.setAttribute(TABLE_MENU_COLUMN_ATTR, String(column.column));
 
@@ -906,12 +980,79 @@ function buildTableMenu(
     controls.push({ column: column.column, visible, query, op, value });
   }
 
+  // 复制那一组。**排在列那几组之后**：列显隐与筛选是"改这张表怎么看"，
+  // 复制是"把这张表带走" —— 一件作用于视图、一件作用于内容，混排会让人以为
+  // 复制用的是上面刚设好的筛选（它不用，见文件头）。
+  //
+  // 三颗按钮各自的定时器与取消位是**每颗一份**（建在循环里），理由与
+  // `code/chrome.ts` 的 `buildHead` 一字不差：挂在模块级或共用一份，
+  // 症状是"点完 TSV 再点 CSV，先点的那颗反馈提前消失"。
+  if (clipboard !== undefined) {
+    const group = doc.createElement('div');
+    group.setAttribute(TABLE_COPY_GROUP_ATTR, '');
+
+    for (const item of copyButtons()) {
+      const button = doc.createElement('button');
+      button.setAttribute('type', 'button');
+      button.setAttribute(TABLE_COPY_FORMAT_ATTR, item.format);
+      button.setAttribute(TABLE_COPY_ATTR, COPY_IDLE);
+      button.append(doc.createTextNode(item.label));
+
+      let resetTimer: ReturnType<typeof setTimeout> | null = null;
+      let cancelled = false;
+
+      const show = (state: CopyState): void => {
+        if (cancelled) {
+          return;
+        }
+        button.setAttribute(TABLE_COPY_ATTR, state);
+        setText(button, COPY_TEXT[state]);
+        if (resetTimer !== null) {
+          clearTimeout(resetTimer);
+        }
+        resetTimer = setTimeout(() => {
+          resetTimer = null;
+          button.setAttribute(TABLE_COPY_ATTR, COPY_IDLE);
+          setText(button, COPY_TEXT[COPY_IDLE]);
+        }, COPY_RESET_MS);
+      };
+
+      wire(button, 'click', () => {
+        // ⚠️ 读的是 `source.model`（`apply` 刷新过的那份），不是闭包里的建表模型。
+        // 复制给的是**文件里那张表** —— 与筛选 / 排序 / 藏列无关（见文件头）。
+        //
+        // 两参 `then(ok, err)` 而不是 `.catch()`：后者会把 `ok` 抛出的异常也吸进
+        // 失败分支，于是"复制明明成功了却显示复制失败"（与 `code/chrome.ts` 同款）。
+        void clipboard.writeText(serializeTable(source.model, item.format)).then(
+          () => {
+            show(COPY_DONE);
+          },
+          () => {
+            show(COPY_FAILED);
+          },
+        );
+      });
+
+      teardown.push(() => {
+        cancelled = true;
+        if (resetTimer !== null) {
+          clearTimeout(resetTimer);
+          resetTimer = null;
+        }
+      });
+
+      group.append(button);
+    }
+
+    panel.append(group);
+  }
+
   caption.append(toggle, summary, panel);
   // `caption` 按规范该是表格的第一个孩子（浏览器对"位置不对的 caption"照样
   // 渲染成表题，但没必要留一个不规范的结构）。
   table.insertBefore(caption, table.firstChild);
 
-  return { toggle, summary, panel, controls, wired };
+  return { toggle, summary, panel, controls, wired, source, teardown };
 }
 
 /**
@@ -926,8 +1067,16 @@ function buildTableMenu(
  * 复选框相反：它的状态**必须**写回去 —— 用户点一下之后，视图有可能**拒绝**
  * （"至少留一列"），那时界面得跟着退回去，否则屏幕上显示"这一列藏了"、
  * 而表格里那一列还在。
+ *
+ * 复制按钮同样一个字都不写：它的状态（`idle` / `done` / `failed`）**只由点击与
+ * 那颗定时器推着走**，视图变化与它无关。这里只顺手把权威模型换新（`source`），
+ * 让下一次点击复制的是**这一份**。
  */
 function paintMenu(handle: MenuHandle, table: TableModel, view: TableView): void {
+  // 换权威模型。放在这里而不是 `apply` 里单起一行：`paintMenu` 是"视图落地"
+  // 这件事的**唯一**入口，跟着它走就不会出现"某次重画忘了刷新"。
+  handle.source.model = table;
+
   let visibleCount = 0;
   for (let column = 0; column < table.columnCount; column += 1) {
     if (isColumnVisible(view.visibility, column)) {
@@ -1004,7 +1153,13 @@ export function buildTableChrome(
     }
   }
 
-  const menu = buildTableMenu(table, model, hooks.onFilter, hooks.onToggleColumn);
+  const menu = buildTableMenu(
+    table,
+    model,
+    hooks.onFilter,
+    hooks.onToggleColumn,
+    hooks.clipboard,
+  );
   if (menu !== null) {
     wired.push(...menu.wired);
   }
@@ -1033,6 +1188,15 @@ export function buildTableChrome(
         entry.element.removeEventListener(entry.type, entry.listener);
       }
       wired.length = 0;
+
+      // ⚠️ 定时器（复制反馈的复位）**不会**随着元素被丢弃而消失 —— `setTimeout`
+      // 的回调攥着按钮的引用，会照常在 2 秒后往一个已经摘出文档的元素上写属性。
+      // 而虚拟化复用下标：那时那个元素可能已经属于**另一块**表了。
+      if (menu !== null) {
+        for (const stop of menu.teardown) {
+          stop();
+        }
+      }
     },
   };
 }

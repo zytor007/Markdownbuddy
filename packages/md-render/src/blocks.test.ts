@@ -25,6 +25,7 @@ import {
   type HighlightSource,
 } from './code/paint.ts';
 import { createFakeDom, fakeElement, type FakeElement, type FakeNode } from './fake-dom.ts';
+import { flush, manualClipboard } from './test-clipboard.ts';
 import { createKatexRenderer, KATEX_RENDERER_NAME } from './math/katex.ts';
 import { MATH_STATE_ATTR, MATH_STATE_DEGRADED, MATH_STATE_RENDERED } from './math/paint.ts';
 import { mathElement } from './math/syntax.ts';
@@ -39,6 +40,8 @@ import {
   SORT_ASCENDING,
   SORT_DESCENDING,
   SORT_NONE,
+  TABLE_COPY_ATTR,
+  TABLE_COPY_FORMAT_ATTR,
   TABLE_FILTER_ATTR,
   TABLE_LABEL_ATTR,
   TABLE_MENU_COLUMN_ATTR,
@@ -53,10 +56,10 @@ import {
   CODE_HEAD_ATTR,
   CODE_LABEL_ATTR,
   CODE_TOGGLE_ATTR,
-  COPY_IDLE,
   FOLD_COLLAPSED,
   FOLD_EXPANDED,
 } from './code/chrome.ts';
+import { COPY_IDLE } from './copy.ts';
 
 /** 一组手挑的尺寸，让下面的断言可以写成精确数字。 */
 const METRICS: BlockMetrics = {
@@ -793,13 +796,6 @@ function manualSource(): ManualSource {
   };
 }
 
-/** 让挂起的微任务跑完（mounter 的高亮是异步的）。 */
-async function flush(): Promise<void> {
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}
-
 /** 拿一篇样例的第一个块，并前置断言它确实是代码块。 */
 function codeBlock(markdown: string): Block {
   const block = splitBlocks(renderDocument(markdown).nodes)[0];
@@ -1029,36 +1025,6 @@ const LONG_MARKDOWN = `\`\`\`c++\n${Array.from(
   (_, i) => `int v${String(i)} = ${String(i)};`,
 ).join('\n')}\n\`\`\`\n`;
 
-/** 手控的剪贴板：攒下每次写的内容，由用例决定什么时候成功 / 失败。 */
-function manualClipboard(): {
-  readonly written: string[];
-  settle(ok: boolean): void;
-  writeText(text: string): Promise<void>;
-} {
-  const written: string[] = [];
-  let resolve: (() => void) | null = null;
-  let reject: ((error: unknown) => void) | null = null;
-
-  return {
-    written,
-    writeText(text) {
-      written.push(text);
-      return new Promise<void>((ok, fail) => {
-        resolve = ok;
-        reject = fail;
-      });
-    },
-    settle(ok) {
-      assert.ok(resolve !== null, '前置自检：得先有人来写剪贴板');
-      if (ok) {
-        (resolve as () => void)();
-        return;
-      }
-      (reject as (error: unknown) => void)(new Error('没有权限'));
-    },
-  };
-}
-
 /** 整棵子树里带这个属性的第一个元素（装具是嵌套的：复制按钮在头部条里）。 */
 function findIn(element: FakeElement, attr: string): FakeElement | null {
   for (const child of element.children) {
@@ -1209,6 +1175,29 @@ function taggedIn(el: FakeElement, tag: string): FakeElement[] {
     .filter((child) => child.tag === tag);
 }
 
+/**
+ * 整棵子树里的全部**元素**，按文档顺序（不含 `root` 自己）。
+ *
+ * 走 `childNodes` 而不是 `children`：后者在真 DOM 上只含元素，在替身上含文本
+ * 节点（替身建模的是 `childNodes`）—— 用它遍历，两边拿到的不是同一件事。
+ */
+function allIn(root: FakeElement): FakeElement[] {
+  const out: FakeElement[] = [];
+  const walk = (node: FakeNode): void => {
+    if (node.kind !== 'element') {
+      return;
+    }
+    out.push(node);
+    for (const child of node.childNodes) {
+      walk(child);
+    }
+  };
+  for (const child of root.childNodes) {
+    walk(child);
+  }
+  return out;
+}
+
 /** 一行的格子（`th` / `td`），按文档顺序 —— 与 `table/model.ts` 的口径一致。 */
 function rowCells(row: FakeElement): FakeElement[] {
   return row.children
@@ -1343,25 +1332,10 @@ function menuControlsOf(
 ): { readonly box: FakeElement | null; readonly query: FakeElement | null; readonly value: FakeElement | null } {
   const wanted = String(column);
 
-  const walk = (node: FakeNode, out: FakeElement[]): void => {
-    if (node.kind !== 'element') {
-      return;
-    }
-    out.push(node);
-    for (const child of node.childNodes) {
-      walk(child, out);
-    }
-  };
-  const all: FakeElement[] = [];
-  for (const child of table.childNodes) {
-    walk(child, all);
-  }
-
-  const group = all.find((el) => el.attrs[TABLE_MENU_COLUMN_ATTR] === wanted);
+  const group = allIn(table).find((el) => el.attrs[TABLE_MENU_COLUMN_ATTR] === wanted);
   assert.ok(group !== undefined, `前置自检：交互条里第 ${wanted} 列的那一组控件`);
 
-  const inside: FakeElement[] = [];
-  walk(group, inside);
+  const inside = allIn(group);
 
   return {
     box: inside.find((el) => el.attrs[TABLE_VISIBLE_ATTR] !== undefined) ?? null,
@@ -1429,6 +1403,49 @@ test('⚠️ 交互条的两个回调真的接在 `withColumnFilter` / `withTogg
 
   fake.input(query, '');
   assert.deepEqual(tableBodyTexts(el), ['苹果|10', '梨|100', '桃|9'], '清空 ⇒ 不筛');
+});
+
+test('⚠️ 注入的剪贴板**真的**透传到表格的复制按钮上，复制的是文件里那张表', async () => {
+  // 这一条走完整条生产路径：`makeBuiltinPlugins(METRICS, { clipboard })` →
+  // `makeTableMounter(clipboard)` → `buildTableChrome` 的 hooks → 三颗按钮。
+  // 中间任何一环忘了传（比如 mounter 收了参数却没进 hooks），`paint.test.ts`
+  // 都看不见 —— 它直接调 `buildTableChrome`，绕过了那一环。而症状是
+  // "应用层明明给了剪贴板，表格里却没有复制按钮"，界面上只是一处缺失。
+  const clipboard = manualClipboard();
+  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { clipboard }));
+  const { fake, block, el } = tableFixture(
+    ['| 名 | 量 |', '| --- | ---: |', '| 苹果 | 10 |', '| 梨 | 100 |', '| 桃 | 9 |'].join('\n'),
+  );
+
+  mounter.mount(block, asElement(el));
+
+  // 三颗（TSV / CSV / Markdown），住在面板里。
+  const buttons = allIn(el).filter((node) => node.attrs[TABLE_COPY_ATTR] !== undefined);
+  assert.deepEqual(
+    buttons.map((node) => node.attrs[TABLE_COPY_FORMAT_ATTR]),
+    ['tsv', 'csv', 'markdown'],
+    '前置自检：三种格式各一颗',
+  );
+
+  // 先把视图改花：排序 + 筛 + 藏列 —— 复制出去的内容必须仍然只有原始那三行两列。
+  const box = menuControlsOf(el, 0).box;
+  assert.ok(box !== null, '前置自检：第 0 列有复选框');
+  fake.toggle(box, false);
+  const value = menuControlsOf(el, 1).value;
+  assert.ok(value !== null, '前置自检：第 1 列有数值框');
+  fake.input(value, '50');
+  assert.deepEqual(tableBodyTexts(el), ['100'], '前置自检：视图真的筛到只剩一行一列');
+
+  const tsv = buttons[0];
+  assert.ok(tsv !== undefined);
+  fake.click(tsv);
+  await flush();
+
+  assert.deepEqual(
+    clipboard.written,
+    ['名\t量\n苹果\t10\n梨\t100\n桃\t9\n'],
+    '复制的是**文件里**那张表（三行两列），与屏幕上的筛选 / 藏列无关',
+  );
 });
 
 test('match 认下的每一种表格形态都挂得出来 —— 分叉的症状是"一张没增强的表"', () => {

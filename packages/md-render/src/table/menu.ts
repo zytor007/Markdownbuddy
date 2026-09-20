@@ -1,17 +1,18 @@
 /**
- * 表格交互条（"筛选与列"）的**判据层**。一个 DOM 类型都不出现。
+ * 表格交互条（"表格操作"）的**判据层**。一个 DOM 类型都不出现。
  *
  * ## 它回答什么
  *
  * `paint.ts` 那一层只该做"建节点、写属性、装监听"，所以它需要有人在**建之前**
  * 就回答这几件事：菜单里有哪几列、每一列叫什么、这一列该给哪种筛选控件、
- * 输入框里的文字翻成哪条 `Filter`、以及那条摘要该写什么。
+ * 输入框里的文字翻成哪条 `Filter`、有哪些复制按钮以及每颗按钮上写什么、
+ * 以及那条摘要该写什么。
  *
  * 这些判断**都不能写在 paint 里**：paint 只能用替身 DOM 测，而"数字列该给不小于"、
  * "空输入框算不算一条条件"这类事在替身里测起来既绕又不真。搬到这里，它们就是
  * 普通的纯函数断言。
  *
- * ## 三条载荷性的口径
+ * ## 四条载荷性的口径
  *
  * 1. **数字列给"比较"、其余给"包含"**（`predicateFor`）。判据是列类型
  *    （`columns.ts` 的 `columnKinds`，与右对齐、排序共用同一份解析），所以不会
@@ -23,6 +24,10 @@
  * 3. ⚠️ **解析不出来的数字交回 `null`（= 这一条不生效），不是"筛掉全部"**。
  *    这是 `filter.ts` 文件头那张表的界面侧对应物：`abc` 让表格空掉是**看不见**的
  *    错法，而"输入框里有字、表格没变"是看得见的。
+ * 4. ⚠️ **复制按钮的清单与文案由格式表派生**（`copyButtons()`），而复制出去的是
+ *    **文件里那张表**、与排序 / 筛选 / 列显隐**无关**。取舍的完整论证在
+ *    `paint.ts` 的 `buildTableMenu` 那条注里（一句话版：口径照抄代码块的
+ *    "复制给的是**全文**，与折叠状态无关"）。
  *
  * ## 摘要为什么要在这里算
  *
@@ -36,15 +41,22 @@ import { columnKinds, type ColumnKind } from './columns.ts';
 import { COMPARE_OPS, type CompareOp, type Filter } from './filter.ts';
 import { type TableModel } from './model.ts';
 import { numericValue } from './number.ts';
+import { EXPORT_FORMATS, type ExportFormat } from './serialize.ts';
 import { isColumnVisible } from './visibility.ts';
 import { viewSummary, type TableView, type ViewSummary } from './view.ts';
 
 /** 交互条上的文案。真源在这里（`paint.ts` 只渲染）。 */
 export const MENU_COPY = {
-  /** 展开按钮。 */
-  toggle: '筛选与列',
-  /** 面板这一组的无障碍名（`role="group"` 的 `aria-label`）。 */
-  panelLabel: '筛选与列',
+  /**
+   * 展开按钮的文字。
+   *
+   * ⚠️ 面板里装的是三件事（筛选 / 列显隐 / 复制），所以这里**不能**只写"筛选项"：
+   * 按钮文字与 `aria-label` 都按"能包住三件"来写 —— 用户（与读屏）先看见入口，
+   * 再看见里面有什么，入口说得太窄就是一次误导。
+   */
+  toggle: '表格操作',
+  /** 面板这一组的无障碍名（`role="group"` 的 `aria-label`）。与 `toggle` 同一句。 */
+  panelLabel: '表格操作',
   /** 列显隐复选框的可见文字前缀（后面接列名）。 */
   visibility: '显示 ',
   /** 文本筛选输入的可见文字前缀（后面接列名）。 */
@@ -56,6 +68,40 @@ export const MENU_COPY = {
   /** 数字比较符下拉框的可见文字前缀（后面接列名）。 */
   compare: '比较 ',
 } as const;
+
+/**
+ * 格式 → 复制按钮上的文字。
+ *
+ * 用 `Record<ExportFormat, …>` 而不是 `switch`：本仓没开 `noImplicitReturns`，
+ * `switch` 漏一个 `case` **不会**报错；而这里加一种导出格式忘了加按钮文案
+ * 是**类型错误**（与 `filter.ts` 的比较符表、`serialize.ts` 的 `SERIALIZERS` 同款）。
+ *
+ * ⚠️ 前两个字是"复制"（`copy.ts` 的 `COPY_IDLE`），因为成功 / 失败那两个状态会把
+ * 整颗按钮的文案换掉（`已复制` / `复制失败`）。这条一致性有用例钉着 ——
+ * 两处各写一份词根，分叉时不会有任何报错。
+ */
+export const COPY_FORMAT_LABELS: Readonly<Record<ExportFormat, string>> = {
+  tsv: '复制 TSV',
+  csv: '复制 CSV',
+  markdown: '复制 Markdown',
+};
+
+/** 复制按钮的一项：这一颗复制成什么格式、上面写什么字。 */
+export interface CopyButton {
+  readonly format: ExportFormat;
+  /** 空闲态的文案（成功 / 失败态换掉它，见 `copy.ts` 的 `COPY_TEXT`）。 */
+  readonly label: string;
+}
+
+/**
+ * 复制按钮的清单，顺序**跟 `EXPORT_FORMATS`**（那是格式表的真源）。
+ *
+ * 顺序不是随手定的：TSV 排第一是因为"粘进表格软件"最常用，而它是**格式表自己的
+ * 顺序** —— 在别处再写一遍顺序，加一种格式时迟早两处不一致。
+ */
+export function copyButtons(): readonly CopyButton[] {
+  return EXPORT_FORMATS.map((format) => ({ format, label: COPY_FORMAT_LABELS[format] }));
+}
 
 /**
  * 这一列给哪种筛选控件。

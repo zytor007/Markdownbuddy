@@ -1181,26 +1181,35 @@ body {
   text-align: left;
 }
 
-/* ── 表格交互条（T10b：筛选 + 列显隐） ────────────────────────────────
+/* ── 表格交互条（T10b：筛选 + 列显隐 + 复制） ──────────────────────────
  *
  * 结构（`table/paint.ts` 建；属性名与它导出的常量是同一份，`app.test.ts` 钉着）：
  *
  *   <table>
  *     <caption data-table-toolbar>
- *       <button data-table-menu-toggle aria-expanded="false" aria-controls="…">筛选与列</button>
+ *       <button data-table-menu-toggle aria-expanded="false" aria-controls="…">表格操作</button>
  *       <span data-table-summary hidden>已筛选：显示 12 / 20 行</span>
- *       <div data-table-menu hidden role="group" aria-label="筛选与列">
+ *       <div data-table-menu hidden role="group" aria-label="表格操作">
  *         <div data-table-menu-column="0">
  *           <label><input type="checkbox" data-table-visible="0">显示 名称</label>
  *           <label>筛选 名称<input type="search" data-table-filter="0"></label>
  *         </div>
  *         …数字列另加 <select data-table-op="1"> + <input data-table-value="1">
+ *         <div data-table-copy-group>
+ *           <button data-table-copy-format="tsv" data-table-copy="idle">复制 TSV</button>
+ *           <button data-table-copy-format="csv" data-table-copy="idle">复制 CSV</button>
+ *           <button data-table-copy-format="markdown" data-table-copy="idle">复制 Markdown</button>
+ *         </div>
  *       </div>
  *     </caption>
  *     <thead>…</thead><tbody>…</tbody>
  *   </table>
  *
- * ## 三条载荷性的声明
+ * ⚠️ 复制那一组**只在注入了剪贴板时**才存在（`paint.ts` 的判据），所以下面那几条
+ * 规则在"没有剪贴板"的应用里一条都选不中 —— 这不是"写了没用"，而是"这一组本来
+ * 就不该出现"。同理，只注入剪贴板时列那几组一个都不建。
+ *
+ * ## 四条载荷性的声明
  *
  * 1. `caption-side: top` —— 浏览器默认值就是 top，写出来是把"这一行在表格**上方**"
  *    当成契约（它决定表头 `sticky` 滑上去时交互条早已滚走，而不是反过来的观感）。
@@ -1213,6 +1222,13 @@ body {
  *    （按钮的默认字号 / 行高会把这一行撑高，而 `blocks.ts` 的估算里只有
  *    `tableMenuHeight` 一项）。⚠️ 交互条**本身**是一整行新盒子，它那一份高度在
  *    `BlockMetrics.tableMenuHeight` 里，两者别混。
+ *    ⚠️ 但**复制按钮不在此列**：它们住在面板里，而面板展开与否本来就是"用户按下
+ *    才变高度"的那一类 —— 面板那一段高度不在 `estimateHeight` 里（T10b 的已知
+ *    偏离：`apply` 之后靠 `onHeightChange` 重量）。所以复制按钮**可以有**
+ *    内边距与边框，那正是"它看起来是个按钮"的来源。
+ * 4. 复制按钮的反馈色**只从状态属性来**（`data-table-copy="done" | "failed"`），
+ *    不另造类名 —— 与 `aria-sort` / `aria-expanded` 同一条立场：状态只有一个真源，
+ *    写在属性上，屏幕阅读器与样式各读各的。
  *
  * 输入框与下拉框也统一 `font: inherit`：不写的话它们用浏览器默认的 13.3px 与系统
  * 字体，和周围的小字号正文对不上 —— 而"差一点点"没人会去查代码。 */
@@ -1306,6 +1322,42 @@ body {
 
 .app-prose [data-table-menu] :is(input, select):disabled {
   opacity: 0.5;
+}
+
+/* 复制那一组。**排成一行**：三颗是同一个动作、只是格式不同，换行会让它看着
+   像两个分组。 */
+.app-prose [data-table-copy-group] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mb-space-2);
+}
+
+/* ⚠️ `font: inherit` 在这里**不是**为了省高度（面板高度本就不在估算里，见文件头
+   第 3 条），而是为了与旁边那几列的输入框同一个字号 —— 同一个面板里两种字号，
+   看起来像"复制这几颗是后来加的"。 */
+.app-prose [data-table-copy] {
+  font: inherit;
+  padding: var(--mb-space-1) var(--mb-space-2);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-color-bg);
+  color: inherit;
+  cursor: pointer;
+}
+
+/* 反馈态。颜色**只从状态属性来**（见文件头第 4 条）。
+   ⚠️ 这两对配色都是 `md-tokens` 里**已经做过对比度校验**的那几对
+   （`accent` on `bg`、`danger` on `dangerBg`）—— 自己凑一对没人量过的话，
+   深色主题下很容易变成"看得见但读不清"，而那种事只有人眼能发现。 */
+.app-prose [data-table-copy='done'] {
+  color: var(--mb-color-accent);
+  border-color: var(--mb-color-accent);
+}
+
+.app-prose [data-table-copy='failed'] {
+  color: var(--mb-color-danger);
+  border-color: var(--mb-color-danger);
+  background: var(--mb-color-danger-bg);
 }
 
 /* ── 窄屏卡片降级 ───────────────────────────────────────────────────

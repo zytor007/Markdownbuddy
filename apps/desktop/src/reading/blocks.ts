@@ -7,6 +7,10 @@
  * 挂载都新建一份等于反复重建同一张表；而虚拟化的每一帧都要问它两件事
  * （这一块估多高、它有没有 `mounter`），建在模块级常量上是零分配的那条路。
  *
+ * ⚠️ 但**拼装**那一步是 `makeBlocks(clipboard)`（下面那个工厂）—— 模块级那份
+ * 只是它绑上 `CLIPBOARD`。这样测试能拿到一份"与应用逐字相同、只是剪贴板是它
+ * 自己那只"的注册表，而不必另拼一份影子表。
+ *
  * 与 `math.ts` 的 `MATH` 是同一个理由，只是那份是"公式渲染器注册表"、这份是
  * "块插件注册表"。
  *
@@ -36,6 +40,7 @@ import {
   DEFAULT_BLOCK_METRICS,
   makeBuiltinPlugins,
   type BlockRegistry,
+  type ClipboardWriter,
 } from '@markdownbuddy/md-render';
 
 import { appLightbox } from './lightbox.ts';
@@ -43,6 +48,31 @@ import { CLIPBOARD } from './clipboard.ts';
 import { GRAPH } from './graph.ts';
 import { HIGHLIGHT } from './highlight.ts';
 import { MATH } from './math.ts';
+
+/**
+ * 造一份块注册表。**应用与测试共用这一份**（`BLOCKS` 就是它绑上 `CLIPBOARD`）。
+ *
+ * 为什么把 `clipboard` 留成参数而不是直接读 `CLIPBOARD`：测试环境里
+ * `navigator.clipboard` **不存在**（`clipboard.ts` 头注第 3 条），于是 `CLIPBOARD`
+ * 是 `undefined` ⇒ 一颗复制按钮都不建 —— 而"复制之后不落盘"这条门禁恰恰需要
+ * 那几颗按钮真的存在。让调用方给，测试就能给出自己那一只写手，而**其余部分
+ * 仍然是应用那条真路**（同一个 `MATH` / `HIGHLIGHT` / `GRAPH`、同一份尺寸）。
+ *
+ * 写成工厂而不是"测试自己再拼一遍 `makeBuiltinPlugins`"：那样拼的是一份**影子
+ * 注册表**，两处迟早分叉（比如将来 `graph` 多注入一项），而分叉的症状是
+ * "测试里的表格和应用里的表格不是同一张"。
+ */
+export function makeBlocks(clipboard: ClipboardWriter | undefined): BlockRegistry {
+  return createRegistry(
+    makeBuiltinPlugins(DEFAULT_BLOCK_METRICS, {
+      math: MATH,
+      lightbox: appLightbox,
+      highlight: HIGHLIGHT,
+      graph: GRAPH,
+      ...(clipboard === undefined ? {} : { clipboard }),
+    }),
+  );
+}
 
 /**
  * 应用唯一的块注册表。
@@ -56,16 +86,9 @@ import { MATH } from './math.ts';
  * Worker 池、熔断、状态栏这些东西存在。
  *
  * `clipboard` 与上面三个不同：它是**可能没有**的那一个（宿主不给剪贴板能力的
- * 时候），而且没有它不该让挂载失败 —— 只是**不出复制按钮**。所以这里用条件展开：
- * `exactOptionalPropertyTypes` 之下，"没有这个属性"与"属性是 undefined"是两种
- * 状态，而 `md-render` 只认前者（与 `makeBuiltinPlugins` 里 `mount` 那两处同款）。
+ * 时候），而且没有它不该让挂载失败 —— 只是**不出复制按钮**。条件展开那一条
+ * 由 `makeBlocks` 负责（`exactOptionalPropertyTypes` 之下，"没有这个属性"与
+ * "属性是 undefined"是两种状态，而 `md-render` 只认前者 —— 与
+ * `makeBuiltinPlugins` 里 `mount` 那两处同款）。
  */
-export const BLOCKS: BlockRegistry = createRegistry(
-  makeBuiltinPlugins(DEFAULT_BLOCK_METRICS, {
-    math: MATH,
-    lightbox: appLightbox,
-    highlight: HIGHLIGHT,
-    graph: GRAPH,
-    ...(CLIPBOARD === undefined ? {} : { clipboard: CLIPBOARD }),
-  }),
-);
+export const BLOCKS: BlockRegistry = makeBlocks(CLIPBOARD);

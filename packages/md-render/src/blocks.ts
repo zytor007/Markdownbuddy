@@ -31,8 +31,12 @@
  *   + 建 span/text），`code/chrome.ts` 建装具（头部条 / 折叠条 / 复制按钮）并管折叠。
  *   两者都只碰传进来的元素。与公式相反，它们**不需要**注入 HTML 字符串：
  *   高亮结果给的是结构化 token（安全论证写在那个文件头）。
- * * **表格** —— `table/paint.ts` 建表头排序按钮 + 写四个属性 + 按模型重排行序。
- *   同样只碰传进来的元素，也**不需要**任何注入（见 `makeTableMounter`）。
+ * * **表格** —— `table/paint.ts` 建表头排序按钮 + 交互条（筛选 / 列显隐 /
+ *   三种格式的复制）+ 写那些 `data-*` 属性（权威清单在那个文件头的"写在这份
+ *   DOM 上的属性"一节里，这里不复制一遍）+ 按模型重排行序。同样只碰传进来的
+ *   元素，也**不需要**任何注入（交互条唯一要的外部能力是剪贴板，而它是
+ *   **注入**的 `ClipboardWriter`，不是 `navigator.clipboard` ——
+ *   见 `makeTableMounter`）。
  *
  * 四个都在这里而不在 `mount.ts`，是因为 `registry.ts` 从 T1 就定下的规矩：
  * **各块的 mounter 填进本表的同一条记录里**（"这一块的一切"只有一个定义处）。
@@ -45,11 +49,12 @@
  */
 
 import { blockTag, blockText, lineCount, visualWidth } from './block.ts';
-import { buildCodeChrome, type ClipboardWriter } from './code/chrome.ts';
+import { buildCodeChrome } from './code/chrome.ts';
 import { foldPlan } from './code/fold.ts';
 import { plainResult } from './code/highlight.ts';
 import { findCodeChild, paintHighlight, type HighlightSource } from './code/paint.ts';
 import { codeChrome } from './code/plan.ts';
+import { type ClipboardWriter } from './copy.ts';
 import { createGraphMounter, type GraphMounterOptions } from './graph/paint.ts';
 import { readGraphBlock } from './graph/plan.ts';
 import { createImageMounter, imageFigure, type LightboxFactory } from './image/figure.ts';
@@ -445,8 +450,20 @@ function makeCodeMounter(
  *
  * 不通知的话，高度模型里它下面所有块的坐标全是旧的：滚过去露出一片空白，
  * 而且没有任何报错 —— 与折叠代码块走的是同一条通道、同一个理由。
+ *
+ * ## 剪贴板是**注入**进来的，而且只影响"多不多一颗按钮"
+ *
+ * 与 `makeCodeMounter` 同一个处境、同一条红线：`md-render` 不读
+ * `navigator.clipboard`（那会让它在裸 Node 里跑不起来，也让复制这件事在测试里
+ * 只能靠打桩全局）。没注入就没有复制按钮 —— 表格本身仍然是完整正确的形态。
+ *
+ * ⚠️ 但它**不**影响 `estimateHeight`：复制按钮住在**已经算过的**交互条那一行里
+ * （`metrics.tableMenuHeight` 是"一整行"的估算，那一行在不在由 mounter 决定，
+ * 而 mounter 无条件给）—— 所以有 / 没剪贴板的那张表，估算高度**相同**。
+ * 这条与代码块头部条的处境不同：那边的头部条是"标签 + 复制 + 折叠"三件事
+ * 拼出来的，高度也只有一个数。
  */
-function makeTableMounter(): NonNullable<BlockPlugin['mount']> {
+function makeTableMounter(clipboard: ClipboardWriter | undefined): NonNullable<BlockPlugin['mount']> {
   return (el, context) => {
     const model = readTable(context.block);
     if (model === null) {
@@ -489,6 +506,9 @@ function makeTableMounter(): NonNullable<BlockPlugin['mount']> {
         redraw();
         context.onHeightChange?.();
       },
+      // 复制**不是**视图状态：它不重画、不报高度（复制按钮的样子由它自己的
+      // 定时器管），所以这里没有 `onCopy` 那一项，只有写手本身。
+      ...(clipboard === undefined ? {} : { clipboard }),
     });
 
     redraw();
@@ -655,7 +675,7 @@ export function makeBuiltinPlugins(
       // 一样 —— 所以估算里没有它那一项（`app.css` 有门禁钉着）。
       // ⚠️ 但**交互条**（`caption` 那一行）不一样：它是一整行新盒子、藏不掉，
       // 所以估算里有 `tableMenuHeight` 一项（见上）。两者别混。
-      mount: makeTableMounter(),
+      mount: makeTableMounter(options.clipboard),
     },
     {
       // 公式块（`math/syntax.ts` 产 `div[data-block="math"]`）。
