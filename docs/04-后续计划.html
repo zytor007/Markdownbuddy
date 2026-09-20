@@ -617,14 +617,15 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t10a-表格交互的纯数据层筛选-列显隐-三种导出文本-已完成2026-09-19" data-target="t10a-表格交互的纯数据层筛选-列显隐-三种导出文本-已完成2026-09-19">T10a · 表格交互的纯数据层（筛选 / 列显隐 / 三种导出文本）✅ 已完成（2026-09-19）</a>
 <a class="toc-link lvl-3" href="#t10b-表格交互的界面接线筛选框-列显隐复选框-摘要条-已完成2026-09-20" data-target="t10b-表格交互的界面接线筛选框-列显隐复选框-摘要条-已完成2026-09-20">T10b · 表格交互的界面接线（筛选框 / 列显隐复选框 / 摘要条）✅ 已完成（2026-09-20）</a>
 <a class="toc-link lvl-3" href="#t10c-三种格式的复制按钮-不落盘门禁-已完成2026-09-20" data-target="t10c-三种格式的复制按钮-不落盘门禁-已完成2026-09-20">T10c · 三种格式的复制按钮 + 不落盘门禁 ✅ 已完成（2026-09-20）</a>
-<a class="toc-link lvl-2" href="#t11-m4-b-导出" data-target="t11-m4-b-导出">T11 · M4-b 导出</a>
+<a class="toc-link lvl-2" href="#t11-m4-b-导出-t11a纯函数地基已完成" data-target="t11-m4-b-导出-t11a纯函数地基已完成">T11 · M4-b 导出 🟡 T11a（纯函数地基）已完成</a>
+<a class="toc-link lvl-3" href="#t11a-渲染树-typst-源码纯函数地基-已完成2026-09-20" data-target="t11a-渲染树-typst-源码纯函数地基-已完成2026-09-20">T11a · 渲染树 → Typst 源码（纯函数地基）✅ 已完成（2026-09-20）</a>
 <a class="toc-link lvl-2" href="#t12-m5-性能攻坚-无障碍-i18n" data-target="t12-m5-性能攻坚-无障碍-i18n">T12 · M5 性能攻坚 · 无障碍 · i18n</a>
 <a class="toc-link lvl-2" href="#t13-m6-发布收尾" data-target="t13-m6-发布收尾">T13 · M6 发布收尾</a>
 <a class="toc-link lvl-1" href="#4-执行原则沿用已经验证过的做法" data-target="4-执行原则沿用已经验证过的做法">4. 执行原则（沿用已经验证过的做法）</a>
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>99,907</b> 字 · 约 <b>250</b> 分钟<br>
+      <b>104,608</b> 字 · 约 <b>262</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -686,7 +687,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M4</strong> 表格交互 · 导出 · 版式</td>
 <td>🟡 <strong>进行中</strong></td>
-<td>a <strong>表格交互</strong>：排序 T3b 已完成；<strong>筛选 / 列显隐 / 三种导出文本的纯数据层已完成</strong>（§3 T10a，四件产出全在 <code>packages/md-render/src/table/</code>，+87 条断言，<code>md-editor</code> / 外壳 / Rust / 工具一个字没改）；<strong>界面接线（交互条）已完成</strong>（§3 T10b：表头装具里那条<strong>交互条</strong> —— 展开按钮 + 逐列筛选框 / 列显隐复选框 / 摘要条；跨 <code>md-render</code> 四件 + 外壳 <code>app.css</code>，+100 条断言；⚠️ 抓到并修掉“监听器只记账、没装上”这个全绿静默故障）；<strong>不落盘门禁（排序筛选绝不落盘）待做</strong>（T10c），出图（T10d）依赖 T8。b 导出（Markdown → Typst 生成器 + 三档模板 + HTML 单文件）与 c 版式未开始</td>
+<td>a <strong>表格交互</strong>：排序 T3b 已完成；<strong>筛选 / 列显隐 / 三种导出文本的纯数据层已完成</strong>（§3 T10a，四件产出全在 <code>packages/md-render/src/table/</code>，+87 条断言，<code>md-editor</code> / 外壳 / Rust / 工具一个字没改）；<strong>界面接线（交互条）已完成</strong>（§3 T10b：表头装具里那条<strong>交互条</strong> —— 展开按钮 + 逐列筛选框 / 列显隐复选框 / 摘要条；跨 <code>md-render</code> 四件 + 外壳 <code>app.css</code>，+100 条断言；⚠️ 抓到并修掉“监听器只记账、没装上”这个全绿静默故障）；<strong>不落盘端到端门禁已完成</strong>（§3 T10c，+28 条：排序 + 筛选 + 藏列 + 复制走完之后正文<strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变）；出图（T10d）依赖 T8，<strong>未开始</strong>。b 导出：<strong>T11a（纯函数地基：渲染树 → Typst 源码）已完成</strong>（§3 T11a，新开 <code>packages/md-export</code>，131 条断言 + 36 处突变全捕获；<code>md-editor</code> / 外壳 / Rust / 工具<strong>一个字没改</strong>）；<strong>T11b（Typst 二进制与许可）/ T11c（三档模板 + 四种版式）/ T11d（HTML 单文件）/ T11e（行内批注）未开始</strong>。c 版式未开始</td>
 </tr>
 <tr>
 <td><strong>M5</strong> 性能 · 无障碍 · i18n</td>
@@ -731,6 +732,11 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td>零 CodeMirror、零 DOM 依赖 —— 注意这<strong>不是</strong>一条&quot;DOM 边界&quot;（边界说的是&quot;只有这里能碰 DOM&quot;），而是&quot;一个 DOM 类型都不出现&quot;：语法节点 → 装饰计划（<code>kinds.ts</code> 两张具名表 + 一张<strong>穷尽</strong>作用域表 / <code>lines.ts</code> 行边界与&quot;把一条块级拆成每行一条&quot; / <code>syntax.ts</code> 中性节点形状 + 半开相交 / <code>plan.ts</code> 四步 + 三作用域跳过规则 / <code>invariants.ts</code> <strong>独立于计划器</strong>的合法性检查器 + 行角色剖面 / <code>diff.ts</code> 结构化键 / 差分 / 门控 / <code>widgetKey</code> / <code>adapt.ts</code> 从 Lezer 树转中性形状（只走 <code>firstChild</code> / <code>nextSibling</code>，<strong>不</strong>读 <code>children</code>））。⚠️ 两条<strong>刻意</strong>的口径分叉，改任一处都会静默坏：<code>rangesIntersect</code> 用<strong>半开</strong>（相邻装饰不算相交）而 <code>selectionHits</code> 用<strong>闭</strong>（光标停在 <code>**粗体**</code> 紧后面也算压住）；<code>lineRoleProfile</code> <strong>只认</strong> <code>block-layout</code>（<code>block-replace</code> 与光标位置本来就有关，算进来&quot;与光标无关&quot;就恒真）。<strong>T9c 新增 <code>table.ts</code>（49 条，见 §3 T9c）</strong>，四个方向：正映射 <code>cellAt</code> 把&quot;用户点了第 2 行第 3 格&quot;翻译成&quot;源码里 <code>[from,to)</code> 那一段&quot;（红线 2 的前提 —— 翻译错一格，用户就会在<strong>别的地方</strong>看见改动且不报错），反向映射 <code>cellAtOffset</code> 回答&quot;光标现在在哪一格&quot;，<code>tableAt</code> 回答&quot;光标落在<strong>哪张表</strong>里&quot;，<code>nextCell</code> / <code>prevCell</code> 回答&quot;行主序的上一格 / 下一格&quot;（<strong>一行的格数取这一行自己的</strong>，不是表头列数 —— 参差行上这是唯一能区分两种实现的地方）。区间取自编辑态那棵 Lezer 树（<code>TableCell</code> 带精确区间），<strong>空格格没有节点</strong> ⇒ 零宽格（`</td>
 </tr>
 <tr>
+<td><code>packages/md-export</code> 导出管线（<strong>T11a 新开</strong>）</td>
+<td class="num">131</td>
+<td><strong>零运行时依赖、纯函数、能裸 Node 测</strong>（T11a 只交付地基那一层：渲染树 → Typst 源码；真去 <code>spawn typst</code> 出 PDF 是 T11b）。五个模块全在 <code>src/export/</code>：<code>escape.ts</code>（<strong>16 个必转义 + 15 个无害 + 1 个成对例外</strong> —— <code>[</code> 自己无害，但为了与 <code>]</code> 配对也进转义集，两处各有一条反向用例；<code>escapeTypstString</code> 只管字符串字面量里的 <code>\</code> 与 <code>&quot;</code>）/ <code>math.ts</code>（TeX → Typst，<strong>八个扫描表 + 九条已知偏离</strong>：<code>MATH_SYMBOLS</code> / <code>MATH_SPACING</code> / <code>MATH_UNARY</code> / <code>MATH_BINARY</code> / <code>MATH_TEXTUAL</code> / <code>MATH_OP</code> / <code>MATH_DROPPED</code> / <code>MATH_BLACKBOARD</code>，外加 <code>MATH_ANNOTATED</code>（<code>underbrace</code> / <code>overbrace</code>）与 <code>MATH_PHANTOM</code>。⚠️ <strong>Typst 的数学模式不认 <code>\command</code></strong>（实测），所以交接提示词里&quot;原样透传&quot;那条路线走不通 —— 改成<strong>映射子集 + 显式降级</strong>，整条公式<strong>全有或全无</strong>）/ <code>attrs.ts</code>（把渲染树的属性词汇<strong>拷成值</strong>：<code>import type</code> 取类型、常量各留一份真源，跨包边界不 import 运行时）/ <code>figure.ts</code>（<code>imageFigure</code> / <code>captionOf</code> 的<strong>纯数据镜像</strong> —— 零运行时依赖的约束禁止 import，于是把同一份判断再写一遍，用<strong>交叉断言</strong>钉住两处一致；图注取的是 <code>title</code> 而<strong>不是</strong> <code>alt</code>）/ <code>typst.ts</code>（<code>exportTypst(nodes, options?)</code>，覆盖标题 / 段落 / 硬换行 / 列表（有序含 <code>start</code> / 无序 / 嵌套 / 任务列表）/ 引用 / 提示框 / 代码块 / 行内代码 / 表格（<code>table.header</code> + <code>columnCount</code> 取<strong>每行最大宽度</strong>）/ 图片 / 公式（行内 + 块级）/ 脚注 / 分割线 / 链接 / 原始 HTML；降级项是<strong>判别联合</strong> <code>DegradedKind</code>）。⚠️ 三处&quot;不报错只是排版乱&quot;的高发点各有实测依据：<code>hr</code> 走 <code>#line(length: 100%)</code>（<code>---</code> 在 Typst 里<strong>静默</strong>变成一个长破折号）/ 行内代码用<strong>反引号包裹</strong>（N=1 当原文无反引号，run=1 时 N=3，run≥2 时 N=run+1）/ <code>#</code> 的<strong>模式纪律</strong>（<code>#figure(...)</code> 的实参是代码模式 ⇒ 里面写裸 <code>image(...)</code>；而 <code>link(...)[...]</code> 的方括号是内容模式 ⇒ 里面写 <code>#image(...)</code>）。判据全部对着<strong>真 Typst 0.15.1 二进制</strong>校准过：<code>tools/probe-typst.py</code> 编译 204 个数学项 + 31 个标记形态 + 全部 28 份语料，产物落到 <code>typst-facts.json</code>，再由 <code>facts.test.ts</code> 双向核对（<code>md-render</code> 与 <code>md-editor</code> 与外壳<strong>一个字没改</strong>）</td>
+</tr>
+<tr>
 <td><code>apps/desktop</code> 外壳</td>
 <td class="num">Rust 82 · TS 879</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>、<strong>T10b 交互条七件事（属性名与 <code>paint.ts</code> 一致 / 钉在表格上方且左对齐 / 面板自带 <code>[hidden]</code> 覆盖 / 摘要条不写死 <code>display</code> / 展开按钮 reset 且与高度估算绑定 / “只剩一列”那颗复选框要说清按不动 / 面板控件随正文字号且不写死宽度、<strong>T10c 复制那一组四件事（三颗排成一行且字号随正文 / 两个反馈态的配色只从状态属性来 / 反馈文字不许出现在 CSS 里 / “按格式分样式”这条口子被钉住）</strong>）<strong>的跨文件门禁，以及 <strong><code>app/store.test.ts</code> 里那条 T10c 不落盘门禁</strong>（排序 + 筛选 + 藏列 + 复制之后正文</strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变、并钉住“只有那一段变”））<strong>，以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），<strong>T8d 起 <code>reading/graph.ts</code> 还多了一层按引擎分发的 <code>renderGraph</code>（<code>Object.assign</code> 把 <code>version</code> 挂在函数自己身上 —— T8c 那个&quot;缓存从来没生效过&quot;的静默故障就是这里漏挂的）与 <code>ENGINE_VERSIONS</code> 表</strong>，以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与</strong>订阅版** —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong>T8d 的 <code>reading/graphExport.ts</code></strong>（Viewer 工具条那三项<strong>要宿主能力</strong>的动作：全屏 / 导出（SVG 直存、PNG 2x 走 canvas + <code>toBlob</code>）/ 复制源码 —— 三项的宿主能力都可注入，于是&quot;没给剪贴板就不出按钮&quot;这条反向断言验得到；<code>rasterizeGraph</code> 是<strong>全批唯一没有自动化判据</strong>的一段，见 §2.3）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>，T8d 又加了 <code>stubDownload</code> —— <code>document</code> + <code>URL</code> 的下载桩；不叫 <code>.test.</code> 所以不进产物）<strong>，以及 T9a 的 <code>editor/</code> 三件（<code>mapping.ts</code>：装饰种类 → 渲染形态与 CSS 类的</strong>两张穷尽表** + 标题档位&quot;按行问语法树&quot; / <code>livePreview.ts</code>：CM6 接线的五个可裸 Node 测的导出 —— <code>decorationsFor</code> 形态映射、<code>MarkdownWidget</code> 的 <code>eq()</code> 与 <code>destroy()</code>、<code>stepLivePreview</code> 门控、<code>livePreviewStateField</code> + <code>setLivePreviewDecorations</code>、<code>createLivePreviewCoordinator</code>（<strong>自己</strong>听 <code>pointerdown</code>/<code>pointerup</code> 的那个鼠标冻结守卫）/ <code>test-doc.ts</code>：本目录共用的夹具工厂，不叫 <code>.test.</code> 所以不进产物），以及 <strong>T9b 的七件</strong>（<code>app/accelerator.ts</code>：<code>Mod</code> 抽象层 —— <code>SHORTCUTS</code> 一张表同时喂判定与提示、平台探测<strong>先判 mac</strong>（<code>/win/i</code> 会匹配 <code>darwin</code>）、穷尽性开关（<code>unwired(shortcut: never)</code> 让漏接线变成编译错）；<code>app/save.ts</code>：保存通路的纯数据三件（派生 <code>isDirty</code> / <code>applySaveReport</code> 的并发令牌刷新 / 按 <code>code</code> 查人话的 <code>KNOWN_SAVE_FAILURE_CODES</code>，<strong>绝不解析 <code>message</code></strong>）；<code>editor/modes.ts</code>：三档循环的 <code>nextViewMode</code> / <code>previousViewMode</code> + <code>shortcutForMode</code>（档位 → 键位名的唯一映射）；<code>editor/session.ts</code>：<code>EditorView</code> 的生命周期决策（<code>createEditorSession</code> / <code>initialStateFor</code> / <code>reconfigureFor</code> / <code>replaceDocumentFor</code> / <code>documentSyncExtension</code> —— 三处<strong>点一下看不出来</strong>的判断全搬出组件）；<code>editor/port.ts</code>：<code>WidgetPort</code> 的<strong>真生产者</strong>（零 DOM 的 <code>widgetPlan</code> + 组装 <code>createEditorPort</code>）；<code>editor/EditorPane.tsx</code>：React 侧只剩&quot;建 view / 派事务 / 清理&quot;；<code>shell/ModeSwitch.tsx</code>：三档切换器，键位提示由 <code>resolveAccelerator</code> 渲染出来而不是写死 <code>⌘E</code><strong>），以及 <strong>T9c 第六批的六件</strong>（坐标通道 ②③）：<code>app/table-selection.ts</code>（②的</strong>纯数据<strong>那一半 —— 三个解析 + <code>cellSelectionFrom</code>，<strong>刻意严格</strong>：<code>^\d+$</code> 是唯一写法，因为 <code>Number('')</code> 是 0、<code>parseInt('1.5')</code> 是 1 ⇒ 不设闸就会把空属性当成&quot;表头第一格&quot;）；<code>reading/table/click.ts</code>（②的 <strong>DOM</strong> 那一半 —— 事件委托 + 一条循环往上走，<strong>刻意只用替身 DOM 真实现的 API</strong>（<code>parentNode</code> / <code>tagName</code> / <code>getAttribute</code> / <code>children</code> / 冒泡），<code>closest</code> / <code>querySelectorAll</code> / <code>matches</code> / <code>dataset</code> 一个都不用 ⇒ 整段判据能在裸 Node 里跑）；<code>editor/tableReveal.ts</code>（③的</strong>决策层** —— <code>resolveReveal</code> 把&quot;一行 + 一格坐标&quot;翻成&quot;源码区间&quot;或四种 <code>miss</code>）；以及 <code>store</code> 的 <code>pendingSelection</code> / <code>selectCell</code> / <code>settleSelection</code>（一次性消费 + 换文档必清，并记下结论）、<code>DocumentBody.tsx</code> 的委托接线、<code>EditorPane.tsx</code> 的消费 effect**）**，以及 <strong>T9c 第八批的两件</strong>（<code>no-cell</code> 那句提示）：<code>editor/tableReveal.ts</code> 加 <code>revealMissCopy</code>（<strong>按 <code>reason</code> 查表</strong>的两段文案 —— 状态栏短标签 + <code>title</code> 长解释，<strong>只有 <code>no-cell</code> 有</strong>，与 <code>app/save.ts</code> 的 <code>saveFailureMessage</code> 同一条纪律：查不到就不渲染、绝不兜底）与 <code>revealOutcome</code>（<code>RevealTarget</code> → `RevealMiss</td>
@@ -757,8 +763,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 153 / 前端 2505 / 工具 162 / 性能 20 / 分发 113 断言</strong>
-（前端 2505 = <code>md-tokens</code> 30 + <code>md-render</code> 1370 + <code>md-editor</code> 226 + 外壳 TS 879 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 153 / 前端 2636 / 工具 162 / 性能 20 / 分发 113 断言</strong>
+（前端 2636 = <code>md-tokens</code> 30 + <code>md-render</code> 1370 + <code>md-editor</code> 226 + <code>md-export</code> 131 + 外壳 TS 879 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
@@ -882,6 +888,22 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <strong>T10c（复制那一组 + 不落盘门禁）同样跨两个包</strong>（<code>md-render</code> <code>1348 → 1370</code> + 外壳 <code>873 → 879</code>，合计 <code>2477 → 2505</code>）—— <code>copy.ts</code>（新，公共词汇：状态值域 / 三个词的文案 / 复位时长 / <code>ClipboardWriter</code>）+ <code>copy.test.ts</code>（新，1 条）+ <code>table/menu.ts</code>（+6 条）+ <code>table/paint.ts</code>（+14 条）+ <code>blocks.ts</code>（+1 条）+ 外壳 <code>app/store.test.ts</code>（+2 条）+ <code>styles/app.test.ts</code>（+4 条）；<code>md-editor</code> / Rust / 工具 / 性能 / 分发<strong>一个字没改</strong>。⚠️ <code>code/chrome.ts</code> 的<strong>用例计数不变</strong>（12）—— 它只是把复制那套词汇<strong>搬出去</strong>（<code>COPY_*</code> / <code>CopyState</code> / <code>COPY_TEXT</code> / <code>ClipboardWriter</code> 各留一份真源），搬完顺手删掉了那个<strong>没人用的</strong>转出（<code>export type { ClipboardWriter }</code>：全仓的消费者都从包根 import）。
 ⚠️ 本批的验收核心（<strong>T10c 不落盘门禁</strong>）落在 <code>app/store.test.ts</code> 的<strong>一正一反两条并排</strong>用例上：正的断言&quot;排序 + 筛选 + 藏列 + 复制走完之后，store 里的正文<strong>逐字节</strong>与磁盘一致、<code>isDirty</code> 为假、且<strong>一条 <code>save_document</code> 都没发</strong>&quot;（最后半句是关键 —— 空转也发请求会去撞乐观并发闸门，用户会为一次<strong>什么都没改的保存</strong>收到&quot;文件被别的程序改过了&quot;）；反的断言&quot;只改一格 ⇒ 字节<strong>必须</strong>变，且用<strong>字节级</strong>差分钉住只有那一段变&quot;。Rust 侧那两条（<code>a_view_only_save_leaves_the_ragged_table_byte_identical</code> / <code>editing_one_table_cell_leaves_the_ragged_layout_alone</code>）守的是&quot;字节进 → 字节出&quot;，这一对守的是<strong>另一半</strong>：用户在阅读态那张表上<strong>真的点</strong>之后，正文有没有被谁悄悄改掉。⚠️ 两条用例都带<strong>前置自检</strong>（屏幕上那张表真的从&quot;三行三列&quot;变成了 <code>梨|100</code> 一行两列；复制真的落到剪贴板上了）—— 少了它，&quot;正文没变&quot;在<strong>交互根本没生效</strong>时也会过，那条断言就退化成一句<strong>恒真</strong>的话。
 ⚠️ 本批 43 处突变<strong>一处没逃</strong>（第一轮 41 抓住 / <strong>2 处非捕获</strong>，两处都当场处理掉了）：一处是<strong>真缺口</strong> —— <code>COPY_RESET_MS</code> 的<strong>值</strong>没有任何判据（两个装具都按&quot;等于这个时长&quot;去筛定时器，于是把它从 2 秒改成 0.2 秒、两个套件照旧全绿）⇒ 按工作约定 18 新建 <code>copy.test.ts</code> 把值<strong>再写死一次</strong>；另一处是<strong>我自己标注错误</strong> —— 把&quot;<code>data-table-copy-format</code> 进了 CSS&quot;标成&quot;探针够不着&quot;，实际被 <code>app.test.ts</code> 那条&quot;故意不进 CSS&quot;的用例当场抓住 ⇒ 改回正常突变。收口后重跑自检（两条伪造突变：一条标错、一条锚点失效）两个分支都活。
+<strong>T11a（渲染树 → Typst 源码）只动 <code>packages/md-export</code> 一个包 —— 而且它是本仓第一次&quot;新开一个包却不改任何旧包&quot;</strong>（<code>md-export</code> 131，合计 <code>2505 → 2636</code>；<code>md-render</code> / <code>md-editor</code> / 外壳 TS / 外壳 Rust / <code>md-tokens</code> / 工具 / 性能 / 分发<strong>一个字没改</strong>，<code>pnpm-lock.yaml</code> 只多一行 workspace 链接）。
+理由：这一批的输入是 <code>md-render</code> 的<strong>纯可序列化渲染树</strong>，输出是一个字符串 —— 两头都是纯数据，中间不需要任何人配合。
+⚠️ <strong>本批的七个实测结论</strong>（都是&quot;读源码看不出、跑一遍才知道&quot;的，写在这里免得 T11b 再摸一遍）：
+① <strong>Typst 的数学模式不认 <code>\command</code></strong> —— 交接提示词建议的&quot;路线 1（TeX 原样透传）&quot;<strong>不成立</strong>：<code>$\alpha$</code> 在 Typst 里是个<strong>未知变量</strong>而不是希腊字母 ⇒ 改走<strong>映射子集 + 显式降级</strong>，且<strong>整条公式全有或全无</strong>（半个公式比原样显示源码更坏）；未知命令落进 <code>degraded</code> 而不是猜一个近似符号。
+② <strong><code>bb(AB)</code> 是未知变量</strong> —— 黑板体退路的参数必须是<strong>字符串</strong>（<code>bb(&quot;AB&quot;)</code>），裸写 <code>bb(A)</code> 恰好能解析、但结果是错的（&quot;恰好能解析&quot;正是这类错误最难被发现的地方）。
+③ <strong><code>\underbrace</code> / <code>\overbrace</code> 的注解分支曾经是死代码</strong> —— 名字不在 <code>MATH_UNARY</code> 里，于是 <code>\underbrace{x}_{n}</code> 直接被判成未知命令。补进去之后加了一条 <code>MATH_ANNOTATED ⊆ MATH_UNARY</code> 的<strong>不变量</strong>用例（免得下次再出现&quot;表里有、扫描器不走&quot;）。
+④ <strong>TeX 在参数位置上的空格要跳过，输出侧绝对不能跳</strong> —— Typst 的标识符是<strong>贪婪</strong>的：<code>\alpha x</code> 里那个空格是<strong>有意义</strong>的（跳掉就变成未知变量 <code>alphax</code>）。这条是<strong>成对</strong>判据（跳过 vs 不跳过各有一条用例）。
+⑤ <strong><code>---</code> 不是分割线，是一个静默变长的破折号</strong> ⇒ 走 <code>#line(length: 100%)</code>；探针里专门留了一个&quot;分隔线陷阱&quot;形态证明这件事。
+⑥ <strong><code>#</code> 的模式纪律</strong> —— <code>#figure(image(...))</code> 里的 <code>image</code> 必须是<strong>裸</strong>的（实参是代码模式），而 <code>link(...)[...]</code> 的方括号回到内容模式 ⇒ 那里要写 <code>#image(...)</code>。写反了不报错，只是图出不来。
+⑦ <strong>没有被引用的脚注定义根本进不了渲染树</strong> —— 这是上游 <code>md-render</code> 的行为（不是导出的取舍），本批<strong>如实记成&quot;上游已知限制&quot;并配一条钉子用例</strong>，没有顺手去改 <code>md-render</code>。
+⚠️ <strong>本批 36 处突变全捕获（36 → 红 36，存活 0）</strong>，但<strong>第一轮有 4 处逃逸</strong>，四处都靠补判据收口，其中两处的形状值得记：
+· <strong><code>cdot</code> → <code>times</code></strong>：两个名字都是<strong>合法</strong>的 Typst 符号，值清单与探针都看不见差异 ⇒ 补一条<strong>符号配对金表</strong>（源命令 → 目标名字逐对写死）。
+· <strong><code>start:&quot;1&quot;</code> 的有序列表恒走 <code>#enum</code></strong>：真实渲染树上<strong>造不出</strong>区分输入（markdown-it 在 <code>start</code> 为 1 时本来就不写这个属性）⇒ 用手搭的节点补一条用例，并且<strong>没删</strong>那条分支（它防的是上游哪天开始写）。
+· 另两处是&quot;<strong>不可达分支没有判据</strong>&quot;与&quot;<strong>锚点缩进写错</strong>&quot;（后者是脚本自己的 bug，抓出来之后改的是脚本）—— 与 T10a 那两处同源。
+· ⚠️ 一处<strong>如实的判据缺失</strong>：<code>typst-facts.json</code> 是<strong>手工跑探针</strong>产出的（探针要真 Typst 二进制，CI 里没有），所以&quot;上游 Typst 改了转义规则&quot;这件事<strong>今天没有任何自动判据能发现</strong> —— 挂在 §2.3。
+· ✅ 跑门禁时<strong>顺手撞见并修掉一个老缺陷</strong>：收口清单里那条 <code>sh packaging/tests/*.test.sh</code> <strong>只跑第一个脚本</strong>（<code>sh a.sh b.sh</code> 里后面几个成了 <code>$1..$n</code>）⇒ 本地收口少跑 <strong>98 条</strong>而输出看起来是&quot;全绿&quot;。仓里其实早有证据：收口清单写&quot;（113）&quot;、T8a 与 T8b 两处验收记录写&quot;<strong>15</strong>&quot;，<strong>两次量到 15 都没追下去</strong>。已新增 <code>pnpm test:packaging</code>（显式 <code>for</code> + <code>set -e</code>，glob 落空时 <code>sh</code> 报 127 ⇒ &quot;一个都没跑到&quot;也是红的），本机实测 <strong>4 脚本 / 113 全绿</strong>；三处历史数字<strong>按原样留着</strong>（改掉就是篡改验收证据）。明细见 §2.3。
 外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;；
 <code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条（17 熔断 + 24 池 + 6 组装），
 再到 785 是 T7b 的 22 条（10 画布 + 6 协议两面 + 6 code mounter）；
@@ -1254,7 +1276,12 @@ Rust 从 120 涨到 122 是同一批的 2 条（<code>ipc/session.rs</code> 的&
 </tbody>
 </table></div>
 <p>| <strong>&quot;拒绝&quot;之后磁盘那一版没有入口再看一眼</strong>（T9e 第二批，<strong>如实缺口</strong>） | <code>dismissExternal</code> 只把 <code>external</code> 清成 <code>null</code>（<strong>刻意不动并发令牌</strong> —— 用户此刻的意思是&quot;我不认它&quot;），于是&quot;磁盘上有一份不一样的东西&quot;这条事实<strong>从界面上消失</strong>了。今天唯一的回头路是<strong>下一次</strong>外部写入（监听再报一次）或<strong>下一次保存被闸门拦下</strong>（<code>CHANGED_ON_DISK_CODE</code> 那条通路会把横幅带回来 —— 本批专门为它写了用例）。⚠️ 两条路都要求&quot;<strong>再有</strong>下一次&quot;，而用户此刻想看的是<strong>上一次</strong>那一份 | 做一条<strong>常驻</strong>的指示器（状态栏上一个&quot;磁盘上这份与手上这份不同&quot;的标记 + 打开差异视图的入口），它<strong>不随 <code>dismissExternal</code> 消失</strong>，只在正文与磁盘重新一致（<code>same</code> / <code>converged</code> / 一次成功保存）时才消失。⚠️ 判据要落在纯数据上：今天 <code>isDirty(document, savedText)</code> 只说&quot;与<strong>上次保存</strong>那份不同&quot;，而&quot;与<strong>磁盘现在</strong>那份不同&quot;这一位<strong>没人算</strong>（<code>refreshExternal</code> 算完就丢）⇒ 补它要先定&quot;谁负责在保存成功后刷新这一位&quot; |
-| <strong>后台标签&quot;磁盘变过&quot;在切过去之前没有任何提示</strong>（T9e 第二批，<strong>如实缺口</strong>） | <code>staleTabs</code> 只记路径 —— 判定要用的三个文本里有两个（<code>localText</code> / <code>savedText</code>）只有<strong>活动</strong>文档才有，所以那条通知在收到的那一刻<strong>判定不了</strong>，只能等用户切过去时补一次判定。于是那一刻之前，标签栏上<strong>没有任何标记</strong>（用户在标签栏里看不出&quot;这一个在磁盘上被改过&quot;）。⚠️ 这是<strong>刻意</strong>的取舍（凑不齐就不猜 —— 任何猜测都可能把&quot;用户有未保存改动&quot;那一档判错，而那一档是唯一会丢数据的），但它是<strong>可见</strong>的缺口，不是静默故障 | 给标签栏加一位&quot;磁盘上被改过&quot;的标记（<code>TabRef</code> 上加字段，与 <code>tabDirtyOf</code> 同一个形状），数据源就是 <code>staleTabs</code>。⚠️ 动手前先定一件事：<code>staleTabs</code> 现在是<strong>模块级</strong>的（与 <code>tabStash</code> 同源、不进 store），要画在标签栏上就必须进 store —— 而它一进 store，就得和 <code>persistTabs</code> / <code>syncWatch</code> 一样想清楚&quot;什么时候清&quot;（今天清在四处：激活 / 关标签 / 重读 / <code>bootstrap</code>） |</p>
+| <strong>后台标签&quot;磁盘变过&quot;在切过去之前没有任何提示</strong>（T9e 第二批，<strong>如实缺口</strong>） | <code>staleTabs</code> 只记路径 —— 判定要用的三个文本里有两个（<code>localText</code> / <code>savedText</code>）只有<strong>活动</strong>文档才有，所以那条通知在收到的那一刻<strong>判定不了</strong>，只能等用户切过去时补一次判定。于是那一刻之前，标签栏上<strong>没有任何标记</strong>（用户在标签栏里看不出&quot;这一个在磁盘上被改过&quot;）。⚠️ 这是<strong>刻意</strong>的取舍（凑不齐就不猜 —— 任何猜测都可能把&quot;用户有未保存改动&quot;那一档判错，而那一档是唯一会丢数据的），但它是<strong>可见</strong>的缺口，不是静默故障 | 给标签栏加一位&quot;磁盘上被改过&quot;的标记（<code>TabRef</code> 上加字段，与 <code>tabDirtyOf</code> 同一个形状），数据源就是 <code>staleTabs</code>。⚠️ 动手前先定一件事：<code>staleTabs</code> 现在是<strong>模块级</strong>的（与 <code>tabStash</code> 同源、不进 store），要画在标签栏上就必须进 store —— 而它一进 store，就得和 <code>persistTabs</code> / <code>syncWatch</code> 一样想清楚&quot;什么时候清&quot;（今天清在四处：激活 / 关标签 / 重读 / <code>bootstrap</code>） |
+| <strong><code>typst-facts.json</code> 与上游 Typst 版本绑定，却没有任何自动判据盯着它</strong>（T11a，<strong>新</strong>，如实缺口） | 那张事实表是 <code>tools/probe-typst.py</code> <strong>手工跑</strong>出来的（探针要<strong>真 Typst 二进制</strong>，而二进制不在仓库里、CI 也没有），它的作用是把&quot;实测过的转义规则 / 符号名 / 标记形态&quot;从&quot;某次跑过的结论&quot;变成&quot;仓库里的冻结契约&quot;—— <code>facts.test.ts</code> 拿它反向核 <code>escape.ts</code> / <code>math.ts</code> 的每一张表（204 数学 + 31 标记 + 28 语料）。⚠️ 但<strong>没有任何东西会重新跑探针</strong> ⇒ 如果上游 Typst 改了转义集（或改了某个符号的名字），<code>pnpm test</code> 会<strong>全绿</strong>，而真机上排版已经坏了 | <strong>T11b 定下要捆绑的 Typst 版本时</strong>，把版本号写进一个<strong>唯一的真源</strong>（现在 <code>typst-facts.json</code> 的 <code>typstVersion</code> 字段已经记着 <code>typst 0.15.1 (9dfd3a08)</code>，是唯一的落点），并让 T11b 的体积 / <code>NOTICE</code> 校验脚本<strong>顺便比对</strong>&quot;要捆绑的那个版本 == 事实表里记的那个版本&quot;，不一致就失败（一句话的判据，但它把&quot;隔两批悄悄升级上游&quot;这条静默路径堵住了）。另外：<strong>换版本时探针必须重跑一遍</strong>，产出的差异要人工看一遍再落盘 —— 这条写进 <code>probe-typst.py</code> 的文件头 |
+| <strong>TeX → Typst 只是&quot;映射子集&quot;，含未知命令的公式整条降级</strong>（T11a，<strong>如实能力缺口</strong>，不是缺陷） | Typst 数学模式<strong>不认 <code>\command</code></strong>（工作约定 14 的实测结论，见 §1），所以本批走的是&quot;扫描 TeX → 查八张表 → 命中就翻译、不命中就<strong>整条判降级</strong>&quot;。降级的行为是<strong>按原样显示源码</strong>（<code>degraded</code> 里带 <code>kind: 'math'</code> 与原始 TeX），不是猜一个近似符号、也不是只翻译认得的那一半。九条已知偏离（<code>\begin{align}</code> / 矩阵环境 / <code>\text{}</code> / 自定义宏那一类）逐条写在 <code>MATH_KNOWN_DEVIATIONS</code> 里，<code>math.test.ts</code> 有一条<strong>交叉断言</strong>钉住&quot;表里的每一条都真的会降级&quot;。⚠️ 于是&quot;一篇用了 <code>\begin{pmatrix}</code> 的论文导出成 PDF&quot;里面那些公式会<strong>显示成源码</strong> —— 这是<strong>可见</strong>的降级，不是静默错排 | 要看真实需求比重：T11c 接上三档模板之后拿<strong>真论文</strong>跑一遍，数一数降级的比例。若比例高到影响可用性，再按&quot;按需加的映射&quot;扩表（每加一条都要走同一个流程：<strong>先用真二进制实测，再进表，再补配对用例</strong>）—— 不要凭 TeX 语义相似就往上加。⚠️ <strong>绝对不要</strong>退回&quot;把 TeX 原样塞进 <code>$...$</code>&quot;：那会产出<strong>未知变量</strong>而不是报错，是这一批最想避免的失败形状 |
+| <strong>图片怎么进 PDF：注入点留了，策略没定</strong>（T11a，<strong>如实未做</strong>） | <code>exportTypst</code> 的 <code>ExportOptions</code> 里有一个可注入的 <code>resolveImage</code>，<code>renderImage</code> 拿到它就把图片源<strong>交给调用方决定</strong>（返回 <code>null</code> 表示&quot;这张图拿不到&quot;⇒ 走 <code>degraded</code>，<code>kind: 'image'</code>）；<strong>注入点有判据</strong>（<code>typst.test.ts</code> 用替身证明&quot;给了就用、没给就降级、<code>null</code> 也算拿不到&quot;）。⚠️ 但<strong>真实策略</strong>——外部相对路径 vs data URI vs 复制进临时目录——<strong>本批一个字都没写</strong>，因为三个选项的取舍取决于 T11b 是&quot;随包&quot;还是&quot;按需下载&quot;，以及 Typst 的 <code>--root</code> 参数怎么给 | T11b 定完二进制的形态之后一起定。要回答的三个问题：①相对路径的基准是<strong>文档所在目录</strong>还是<strong>工程根</strong>；②data URI 要不要先落地成临时文件（Typst 读的是文件系统，不吃 data URI）；③临时目录谁清、什么时候清（导出失败时也要清）。⚠️ 判据要落在&quot;<strong>拿不到的图片必须留下可见的痕迹</strong>&quot;上 —— 静默丢图是这一层最容易犯的错 |
+| <strong>Typst 二进制：随包内置 vs 按需下载 —— 本批没做这个决策</strong>（T11a，<strong>仍未定</strong>，交接提示词里的第 1 个必答问题） | 与 §6.3 的&quot;安装包 &lt; 15MB&quot;直接冲突（Typst 单平台二进制 ~30MB，中文字体再 +10~20MB）。本批<strong>刻意不碰</strong>：T11a 交付的是<strong>纯函数地基</strong>，一个字节都不涉及下载 / 打包 / 体积，所以这个决策在今天<strong>还没有阻塞任何已写下的代码</strong> | T11b 开工第一件事。选&quot;随包&quot;就必须<strong>显式改 §6.3 的门槛并写理由</strong>（同时在 §1.1 记成&quot;与方案的偏离&quot;、并同步改 <code>docs/02</code> 的那张表）—— <strong>不许默默破</strong>；选&quot;按需下载&quot;则要在 §2.3 补一条&quot;下载通道被网络环境挡住时的表现&quot;（这条本机验不了） |
+| ✅ <strong><code>sh packaging/tests/*.test.sh</code> 只跑第一个脚本（已修）</strong>（T11a 跑门禁时撞见，<strong>不是受阻项而是个已修的缺陷</strong>） | <code>sh a.sh b.sh c.sh</code> 里 <code>sh</code> 只把<strong>第一个</strong>当脚本、其余当 <code>$1..$n</code> ⇒ 那条&quot;跑一遍分发通道&quot;的命令<strong>只跑了 <code>check_adhoc_signature.test.sh</code> 的 15 条</strong>，另外 <strong>98 条被静默跳过</strong>。⚠️ 证据是仓里早就存在的两个数打架：收口清单写&quot;（113）&quot;，而 T8a / T8b 两处<strong>验收记录</strong>写&quot;<code>sh packaging/tests/*.test.sh</code> <strong>15</strong>&quot; —— <strong>两次量到 15 却没追下去</strong>。CI 不受影响（<code>.github/workflows/ci.yml</code> 是<strong>逐个</strong>列的四个脚本），所以这个坑<strong>只坑本地收口</strong>，而症状恰好是&quot;门禁全绿&quot; | ✅ <strong>已修</strong>：新增 <code>pnpm test:packaging</code>（<code>sh -c</code> 里显式 <code>for</code> 遍历 + <code>set -e</code> ⇒ 任一脚本红了立刻退；globs 落空时 <code>sh</code> 会对字面量路径报 127，<strong>不会</strong>打出&quot;全绿&quot;那行 ⇒ &quot;一个都没跑到&quot;也是红的）。本机实测 <strong>4 个脚本 / 113 条全绿</strong>。那三处历史记录（<code>（113）</code> 与两个 <code>15</code>）<strong>按原样留着</strong>（改掉就是篡改验收证据），修的是<strong>命令</strong>本身 |</p>
 <hr />
 <h2 id="3-分批计划" class="h-2"><a class="anchor" href="#3-分批计划" aria-label="本节链接">#</a>3. 分批计划</h2>
 <blockquote class="quote"><p>每批<strong>独立可交付、可验收、可提交</strong>。批与批之间尽量无重叠改动，便于回退。
@@ -5323,10 +5350,132 @@ MathJax 的 <code>BaseConfiguration</code> 一看见就调 <code>document.getEle
 的既有顺序（静态 import 被提升到最前）。<strong>先把顺序对齐，再想补全局</strong> —— 补 <code>Element</code>
 只是把下一个库的崩溃往后推一格。</li>
 </ol>
-<h3 id="t11-m4-b-导出" class="h-3"><a class="anchor" href="#t11-m4-b-导出" aria-label="本节链接">#</a>T11 · M4-b 导出</h3>
+<h3 id="t11-m4-b-导出-t11a纯函数地基已完成" class="h-3"><a class="anchor" href="#t11-m4-b-导出-t11a纯函数地基已完成" aria-label="本节链接">#</a>T11 · M4-b 导出 🟡 T11a（纯函数地基）已完成</h3>
 <p>Markdown → Typst 生成器（<strong>纯函数，可单测</strong>）→ 三档模板 + 内置二进制 + NOTICE 校验
 → HTML 单文件导出 → 四种版式 → 行内批注。
 <strong>验收</strong>：PDF 中表格行不跨页、代码块不被截断；中文 PDF 无豆腐块；导出 30 页 &lt; 3s。</p>
+<p>拆五批（a 先做 —— 零风险且价值最高）：<strong>a</strong> 生成器 · <strong>b</strong> 二进制与许可 · <strong>c</strong> 三档模板 + 四种版式 ·
+<strong>d</strong> HTML 单文件 · <strong>e</strong> 行内批注。⚠️ <strong>开工前必须先问用户的三件事</strong>（原封不动抄自 <code>docs/05-T11</code>）：
+① Typst 二进制<strong>随包还是按需下载</strong>（与 §6.3 的&quot;安装包 &lt; 15MB&quot;直接冲突）② 数学走<strong>原样透传 +
+已知偏离清单</strong>还是<strong>做转换层</strong> ③ 本批的<strong>终点</strong>。
+<strong>T11a 实测推翻了 ② 的前一半</strong> —— 见下；① 与 ③ 仍未定，都挂在 §2.3。</p>
+<h4 id="t11a-渲染树-typst-源码纯函数地基-已完成2026-09-20" class="h-4"><a class="anchor" href="#t11a-渲染树-typst-源码纯函数地基-已完成2026-09-20" aria-label="本节链接">#</a>T11a · 渲染树 → Typst 源码（纯函数地基）✅ 已完成（2026-09-20）</h4>
+<p><strong>放哪儿（开工先定的那件事）</strong>：新开 <code>packages/md-export</code>，<strong>纯函数 + 零运行时依赖 + 能裸 Node 测</strong>。
+不塞进 <code>md-render</code> 的理由不只是&quot;渲染核心要零依赖&quot;：导出这条路以后必然要拉进模板 / 字体 / 二进制的知识，
+不该让<strong>阅读器</strong>背这些。⚠️ 代价是<strong>跨包不能 import 运行时值</strong>（那会引入依赖）⇒ 渲染树的属性词汇
+（<code>data-latex</code> / <code>data-block</code> / <code>data-callout</code> …）与 <code>imageFigure</code> / <code>captionOf</code> 那两份判断
+在 <code>attrs.ts</code> / <code>figure.ts</code> 里<strong>各留一份</strong>，用 <code>import type</code> 只取类型，再用<strong>交叉断言</strong>钉住两处一致
+（<code>attrs.test.ts</code> / <code>figure.test.ts</code> 直接 import <code>md-render</code> 当 devDependency 来对账 ——
+<strong>测试里可以依赖，生产代码里不可以</strong>）。</p>
+<p><strong>交付物</strong>（<code>packages/md-export/src/export/</code>，131 条断言）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>escape.ts</code> + <code>escape.test.ts</code></td>
+<td>转义表：<strong>16 必转义 + 15 无害 + 1 成对例外</strong>（<code>[</code> 自己无害，但为与 <code>]</code> 配对也进转义集）+ <code>escapeTypstString</code>（只管字符串字面量里的 <code>\</code> 与 <code>&quot;</code>）。用例<strong>逐个字符</strong>双向：既断言&quot;转义了&quot;，也断言&quot;原文的字面文本还在&quot;（工作约定 15）</td>
+</tr>
+<tr>
+<td><code>math.ts</code> + <code>math.test.ts</code></td>
+<td>TeX → Typst。八张扫描表 + <code>MATH_ANNOTATED</code> + <code>MATH_PHANTOM</code> + <code>MATH_KNOWN_DEVIATIONS</code>（九条）。用例含<strong>符号配对金表</strong>、<strong>零重叠不变量</strong>、<code>MATH_ANNOTATED ⊆ MATH_UNARY</code>、<strong>参数位空格 vs 输出位不空格</strong>的成对断言、九条偏离<strong>逐条真的会降级</strong>的交叉断言</td>
+</tr>
+<tr>
+<td><code>attrs.ts</code> + <code>attrs.test.ts</code></td>
+<td>渲染树属性词汇的<strong>值拷贝</strong> + <code>isElement</code>（<strong>放宽到收 <code>undefined</code></strong> —— 树是 <code>children</code> 遍历出来的，越界访问在 <code>noUncheckedIndexedAccess</code> 下就是 <code>undefined</code>）+ <code>flattenText</code>。对账 <code>md-render</code> 的同名导出</td>
+</tr>
+<tr>
+<td><code>figure.ts</code> + <code>figure.test.ts</code></td>
+<td><code>imageFigure</code> / <code>captionOf</code> 的纯数据镜像。⚠️ <strong>图注取 <code>title</code> 而</strong>不是** <code>alt</code>** —— 这条是 <code>md-render</code> 的口径，镜像时最容易顺手写成 <code>alt</code></td>
+</tr>
+<tr>
+<td><code>typst.ts</code> + <code>typst.test.ts</code></td>
+<td><code>exportTypst(nodes, options?)</code>：标题 / 段落 / 硬换行 / 列表（有序含 <code>start</code> / 无序 / 嵌套 / 任务列表）/ 引用 / 提示框 / 代码块 / 行内代码 / 表格 / 图片 / 公式（行内 + 块级）/ 脚注 / 分割线 / 链接 / 原始 HTML。降级是<strong>判别联合</strong> <code>DegradedKind</code>（<code>math</code> / <code>html</code> / <code>graph</code> / <code>image</code> / <code>footnote</code> / <code>unreferenced-footnote</code>）</td>
+</tr>
+<tr>
+<td><code>fixtures.json</code> + <code>typst-facts.json</code></td>
+<td><strong>探针与 JS 测试共用的语料</strong>（28 份，含&quot;分隔线陷阱&quot;&quot;无反引号 / 有反引号的行内代码&quot;这些<strong>成对</strong>的形态）+ 探针实测产出的事实表（16 / 15 / 204 / 31 / 28 / version）</td>
+</tr>
+<tr>
+<td><code>tools/probe-typst.py</code></td>
+<td>拿<strong>真 Typst 0.15.1 二进制</strong>把每一条表项 / 每个标记形态 / 全部语料各编译一遍，产 <code>typst-facts.json</code>。<code>--typst</code> / <code>--write</code> / <code>--escape-only</code> 三个开关；<strong>没有二进制就退出码 2</strong>（不许静默算通过）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>七个实测结论</strong>（详见 §1 的同名段落 —— 都写进了代码注释，别让后来人以为是随手定的）：
+Typst 数学模式<strong>不认 <code>\command</code></strong>（⇒ 映射子集 + 显式降级）· <code>bb()</code> 要<strong>字符串参数</strong>（<code>bb(AB)</code> 是未知变量）·
+<code>\underbrace</code> 的注解分支曾经是<strong>死代码</strong> · <strong>TeX 参数位的空格要跳、输出位不能跳</strong>（Typst 标识符贪婪）·
+<code>---</code> 是<strong>静默变长的破折号</strong>（⇒ <code>#line(length: 100%)</code>）· <code>#</code> 的<strong>模式纪律</strong>（<code>#figure(image(...))</code> 里裸写、
+<code>link(...)[...]</code> 里带 <code>#</code>）· <strong>未被引用的脚注定义进不了渲染树</strong>（上游行为，如实钉住、不去改 <code>md-render</code>）。</p>
+<p><strong>验收（每一格都能在本机量）</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>条目</th>
+<th>判据落在哪</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>转义正确</td>
+<td><code>escape.test.ts</code> 12 条逐字符 + <strong>双向</strong>（既断言转义了、也断言原文的字面文本还在）</td>
+<td>✅ 探针再拿真二进制复核一遍：候选集 33 个字符 ×<strong>四种形态</strong>（行中 / 成对 / 行首 / 行首带空格 —— 只看行中会漏掉一半，<code>*</code> <code>_</code> 只在配对时变脸，<code>-</code> <code>+</code> <code>/</code> <code>=</code> 只在行首生效），逐格比对<strong>渲染出来的文本</strong>是否等于原文；结论落成 <code>escapedRenders: true</code> + 16 / 15 两张名单</td>
+</tr>
+<tr>
+<td>公式映射</td>
+<td><code>math.test.ts</code> 31 条 + 探针 204 项</td>
+<td>✅ 204 项<strong>全部</strong>在真 Typst 上编过并按预期出字；未知命令<strong>整条降级</strong>（不是翻译一半）</td>
+</tr>
+<tr>
+<td>标记形态</td>
+<td>探针 31 形态（每形态带 <code>want</code> / <code>avoid</code> 两段文本）</td>
+<td>✅ 含&quot;分隔线陷阱&quot;与两种行内代码的<strong>成对</strong>形态</td>
+</tr>
+<tr>
+<td>整篇文档</td>
+<td>探针 28 份语料<strong>真编译</strong></td>
+<td>✅ 28/28 编过；产物里查得到预期文本</td>
+</tr>
+<tr>
+<td>表格往返</td>
+<td><code>typst.test.ts</code> 用<strong>独立写的</strong> <code>readTableCall</code> 读回产物，与 <code>readTableNode().columnCount</code> 对账</td>
+<td>✅ 列数 / 表头行 / 单元格文本逐格比</td>
+</tr>
+<tr>
+<td>降级账<strong>两面</strong>一致</td>
+<td>全部语料上跑&quot;<code>degraded</code> 的账 ⇔ <code>trace</code> 里的降级事件&quot;双向核对</td>
+<td>✅（少了它，<code>degraded</code> 可能只是&quot;谁都没往里写&quot;）</td>
+</tr>
+<tr>
+<td>事实表与代码一致</td>
+<td><code>facts.test.ts</code> 15 条反向核每一张表</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>跨包口径一致</td>
+<td><code>attrs.test.ts</code> / <code>figure.test.ts</code> 对账 <code>md-render</code></td>
+<td>✅</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>门禁</strong>：<code>pnpm check</code>（5 个包全过 —— <code>md-export</code> 是新的第 5 个）/ <code>pnpm test</code>（<strong>2636</strong> 全绿）/
+<code>cargo test --workspace</code>（153）/ <code>pnpm test:tools</code> / <code>pnpm tokens</code> 44/44 / <code>pnpm licenses:js</code> /
+<strong><code>pnpm test:packaging</code></strong>（新，4 脚本 / <strong>113</strong> 全绿；旧的 <code>sh packaging/tests/*.test.sh</code> <strong>只跑第一个</strong>，见 §2.3）/
+<code>pnpm test:perf</code> 20 / <code>pnpm perf</code> / <code>pnpm chunks:check</code> / <code>pnpm notice:check</code> / <code>pnpm boundaries:dom</code>。
+⚠️ <code>cargo deny check</code>（<code>pnpm licenses:rs</code>）<strong>本机跑不了</strong> —— 这台机器上没装 <code>cargo-deny</code>
+（<code>error: no such command: 'deny'</code>），不是本批引入的回归；它只在 CI 里跑。
+<strong>突变验证</strong>：<code>/tmp/mutate-t11a.mjs</code> 36 处，<strong>基线先跑</strong>、锚点须<strong>恰好命中一次</strong>、
+<code>SIGINT</code> + <code>SIGTERM</code> + <code>SIGHUP</code> + <code>uncaughtException</code> + <code>unhandledRejection</code> 五条路径都还原源码 ——
+结果 <strong>36 → 红 36 / 存活 0</strong>（第一轮 4 处逃逸，明细见 §1）。</p>
+<p><strong>仍欠（都挂在 §2.3，一条都没假装完成）</strong>：Typst 二进制随包 vs 按需下载（T11b 的第一个决策）·
+<code>typst-facts.json</code> 与上游版本的绑定<strong>没有自动判据</strong>（T11b 用唯一真源比对）·
+图片进 PDF 的<strong>真实策略</strong>（注入点 <code>resolveImage</code> 已留且有判据，策略一个字没写）·
+TeX 映射覆盖面（含未知命令的公式<strong>如实降级成源码</strong>，代价要 T11c 拿真论文量一遍）。</p>
 <h3 id="t12-m5-性能攻坚-无障碍-i18n" class="h-3"><a class="anchor" href="#t12-m5-性能攻坚-无障碍-i18n" aria-label="本节链接">#</a>T12 · M5 性能攻坚 · 无障碍 · i18n</h3>
 <p>全量性能基准 + 回归门禁（<strong>超 15% 即失败</strong>）· 10MB/100 万字符全链路优化 · 无障碍六项
 · i18n（zh-CN / en-US）· Linux 中文字体缺失引导 · 网盘同步目录的监听降级。

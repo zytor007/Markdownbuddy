@@ -103,6 +103,12 @@ importers:
         specifier: 1.7.2
         version: 1.7.2
 
+  packages/md-export:
+    devDependencies:
+      '@markdownbuddy/md-render':
+        specifier: workspace:*
+        version: link:../md-render
+
   packages/md-render:
     dependencies:
       markdown-it:

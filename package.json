@@ -16,6 +16,7 @@
     "test:tools:js": "node --test tools/*.test.mjs",
     "test:tools:py": "python3 tools/run-tests.py",
     "test:perf": "node --test tests/perf/*.test.mjs",
+    "test:packaging": "sh -c 'set -e; n=0; for f in packaging/tests/*.test.sh; do n=$((n+1)); echo \"== $f\"; sh \"$f\"; done; echo \"$n 个分发通道测试脚本全绿\"'",
     "perf": "node tests/perf/parse.bench.mjs && node tests/perf/sort.bench.mjs",
     "spec:check": "node tools/fetch-spec.mjs --check",
     "spec:update": "node tools/fetch-spec.mjs --update",

@@ -1,0 +1,20 @@
+{
+  "name": "@markdownbuddy/md-export",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MarkdownBuddy 导出管线：渲染树 → Typst 源码（纯函数、零运行时依赖）",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test src/export/*.test.ts",
+    "check": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@markdownbuddy/md-render": "workspace:*"
+  }
+}
