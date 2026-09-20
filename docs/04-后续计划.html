@@ -617,15 +617,16 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t10a-表格交互的纯数据层筛选-列显隐-三种导出文本-已完成2026-09-19" data-target="t10a-表格交互的纯数据层筛选-列显隐-三种导出文本-已完成2026-09-19">T10a · 表格交互的纯数据层（筛选 / 列显隐 / 三种导出文本）✅ 已完成（2026-09-19）</a>
 <a class="toc-link lvl-3" href="#t10b-表格交互的界面接线筛选框-列显隐复选框-摘要条-已完成2026-09-20" data-target="t10b-表格交互的界面接线筛选框-列显隐复选框-摘要条-已完成2026-09-20">T10b · 表格交互的界面接线（筛选框 / 列显隐复选框 / 摘要条）✅ 已完成（2026-09-20）</a>
 <a class="toc-link lvl-3" href="#t10c-三种格式的复制按钮-不落盘门禁-已完成2026-09-20" data-target="t10c-三种格式的复制按钮-不落盘门禁-已完成2026-09-20">T10c · 三种格式的复制按钮 + 不落盘门禁 ✅ 已完成（2026-09-20）</a>
-<a class="toc-link lvl-2" href="#t11-m4-b-导出-t11a纯函数地基已完成" data-target="t11-m4-b-导出-t11a纯函数地基已完成">T11 · M4-b 导出 🟡 T11a（纯函数地基）已完成</a>
+<a class="toc-link lvl-2" href="#t11-m4-b-导出-t11a纯函数地基-t11b二进制取件与许可已完成" data-target="t11-m4-b-导出-t11a纯函数地基-t11b二进制取件与许可已完成">T11 · M4-b 导出 🟡 T11a（纯函数地基）+ T11b（二进制取件与许可）已完成</a>
 <a class="toc-link lvl-3" href="#t11a-渲染树-typst-源码纯函数地基-已完成2026-09-20" data-target="t11a-渲染树-typst-源码纯函数地基-已完成2026-09-20">T11a · 渲染树 → Typst 源码（纯函数地基）✅ 已完成（2026-09-20）</a>
+<a class="toc-link lvl-3" href="#t11b-typst-二进制取件内核与许可-已完成2026-09-20" data-target="t11b-typst-二进制取件内核与许可-已完成2026-09-20">T11b · Typst 二进制取件内核与许可 ✅ 已完成（2026-09-20）</a>
 <a class="toc-link lvl-2" href="#t12-m5-性能攻坚-无障碍-i18n" data-target="t12-m5-性能攻坚-无障碍-i18n">T12 · M5 性能攻坚 · 无障碍 · i18n</a>
 <a class="toc-link lvl-2" href="#t13-m6-发布收尾" data-target="t13-m6-发布收尾">T13 · M6 发布收尾</a>
 <a class="toc-link lvl-1" href="#4-执行原则沿用已经验证过的做法" data-target="4-执行原则沿用已经验证过的做法">4. 执行原则（沿用已经验证过的做法）</a>
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>104,608</b> 字 · 约 <b>262</b> 分钟<br>
+      <b>107,803</b> 字 · 约 <b>270</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -717,6 +718,11 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td>往返字节精确</td>
 </tr>
 <tr>
+<td><code>crates/md-typst</code> 导出引擎<strong>取件层</strong>（<strong>T11b 新开</strong>）</td>
+<td class="num">60</td>
+<td>按需下载的整条链路：清单（<code>vendor.json</code>，<strong>唯一真源</strong>，编译期 <code>include_str!</code> 嵌进二进制）→ 选平台三元组 → 下载归档 → 校验<strong>归档</strong> sha256 → 解包取出成员 → 校验<strong>可执行文件</strong> sha256 → 原子落位。六个模块：<code>manifest.rs</code>（八条不变量逐条配会红的输入；<code>deny_unknown_fields</code> <strong>两层都要写</strong> —— 顶层的挡不住目标里的键）/ <code>target.rs</code>（<code>triple_for</code> 是<strong>纯函数</strong>，六个平台一次跑全；<code>host_triple</code> 只把 <code>consts</code> 递进去、自己<strong>一条判断都没有</strong>）/ <code>archive.rs</code>（<strong>取出字节而不是解包到目录</strong> ⇒ 成员名只用来匹配、一个字符都不进文件系统 ⇒ zip-slip <strong>结构上不存在</strong>，不靠一段过滤代码去守）/ <code>verify.rs</code>（sha256 → 64 位<strong>小写</strong> hex）/ <code>engine.rs</code>（<strong>两次独立</strong>的哈希比较 + 归属文件先写、可执行文件<strong>最后</strong>写）/ <code>fetch.rs</code>（<code>Fetcher</code> trait 是整条链路上<strong>唯一</strong>需要真网络的接口）。用例四件：archive 11 / engine 18 / error 5 / manifest 26 —— engine 那 18 条起一个<strong>真的 <code>TcpListener</code></strong> 当取件源（走的是真 <code>HttpFetcher</code>），不联网、不依赖外网、不需要 Tauri；另有 <code>src/bin/typst-fetch.rs</code> 一个 CLI（<code>--check</code> 用&quot;一定失败&quot;的取件源 ⇒ <strong>&quot;没联网也过了&quot;本身就是判据</strong>）</td>
+</tr>
+<tr>
 <td><code>packages/md-tokens</code> 设计令牌</td>
 <td class="num">30</td>
 <td>44 项规范检查，不通过则不产物</td>
@@ -763,8 +769,10 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 153 / 前端 2636 / 工具 162 / 性能 20 / 分发 113 断言</strong>
-（前端 2636 = <code>md-tokens</code> 30 + <code>md-render</code> 1370 + <code>md-editor</code> 226 + <code>md-export</code> 131 + 外壳 TS 879 —— 顺手把口径写在这里，
+<p>合计 <strong>Rust 213 / 前端 2636 / 工具 162 / 性能 20 / 分发 113 断言</strong>
+（Rust 213 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 60</strong> + 外壳 Rust 82 —— T11b 新开第二个 crate，
+所以这一行第一次出现&quot;三个加数&quot;；
+前端 2636 = <code>md-tokens</code> 30 + <code>md-render</code> 1370 + <code>md-editor</code> 226 + <code>md-export</code> 131 + 外壳 TS 879 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
@@ -1277,10 +1285,13 @@ Rust 从 120 涨到 122 是同一批的 2 条（<code>ipc/session.rs</code> 的&
 </table></div>
 <p>| <strong>&quot;拒绝&quot;之后磁盘那一版没有入口再看一眼</strong>（T9e 第二批，<strong>如实缺口</strong>） | <code>dismissExternal</code> 只把 <code>external</code> 清成 <code>null</code>（<strong>刻意不动并发令牌</strong> —— 用户此刻的意思是&quot;我不认它&quot;），于是&quot;磁盘上有一份不一样的东西&quot;这条事实<strong>从界面上消失</strong>了。今天唯一的回头路是<strong>下一次</strong>外部写入（监听再报一次）或<strong>下一次保存被闸门拦下</strong>（<code>CHANGED_ON_DISK_CODE</code> 那条通路会把横幅带回来 —— 本批专门为它写了用例）。⚠️ 两条路都要求&quot;<strong>再有</strong>下一次&quot;，而用户此刻想看的是<strong>上一次</strong>那一份 | 做一条<strong>常驻</strong>的指示器（状态栏上一个&quot;磁盘上这份与手上这份不同&quot;的标记 + 打开差异视图的入口），它<strong>不随 <code>dismissExternal</code> 消失</strong>，只在正文与磁盘重新一致（<code>same</code> / <code>converged</code> / 一次成功保存）时才消失。⚠️ 判据要落在纯数据上：今天 <code>isDirty(document, savedText)</code> 只说&quot;与<strong>上次保存</strong>那份不同&quot;，而&quot;与<strong>磁盘现在</strong>那份不同&quot;这一位<strong>没人算</strong>（<code>refreshExternal</code> 算完就丢）⇒ 补它要先定&quot;谁负责在保存成功后刷新这一位&quot; |
 | <strong>后台标签&quot;磁盘变过&quot;在切过去之前没有任何提示</strong>（T9e 第二批，<strong>如实缺口</strong>） | <code>staleTabs</code> 只记路径 —— 判定要用的三个文本里有两个（<code>localText</code> / <code>savedText</code>）只有<strong>活动</strong>文档才有，所以那条通知在收到的那一刻<strong>判定不了</strong>，只能等用户切过去时补一次判定。于是那一刻之前，标签栏上<strong>没有任何标记</strong>（用户在标签栏里看不出&quot;这一个在磁盘上被改过&quot;）。⚠️ 这是<strong>刻意</strong>的取舍（凑不齐就不猜 —— 任何猜测都可能把&quot;用户有未保存改动&quot;那一档判错，而那一档是唯一会丢数据的），但它是<strong>可见</strong>的缺口，不是静默故障 | 给标签栏加一位&quot;磁盘上被改过&quot;的标记（<code>TabRef</code> 上加字段，与 <code>tabDirtyOf</code> 同一个形状），数据源就是 <code>staleTabs</code>。⚠️ 动手前先定一件事：<code>staleTabs</code> 现在是<strong>模块级</strong>的（与 <code>tabStash</code> 同源、不进 store），要画在标签栏上就必须进 store —— 而它一进 store，就得和 <code>persistTabs</code> / <code>syncWatch</code> 一样想清楚&quot;什么时候清&quot;（今天清在四处：激活 / 关标签 / 重读 / <code>bootstrap</code>） |
-| <strong><code>typst-facts.json</code> 与上游 Typst 版本绑定，却没有任何自动判据盯着它</strong>（T11a，<strong>新</strong>，如实缺口） | 那张事实表是 <code>tools/probe-typst.py</code> <strong>手工跑</strong>出来的（探针要<strong>真 Typst 二进制</strong>，而二进制不在仓库里、CI 也没有），它的作用是把&quot;实测过的转义规则 / 符号名 / 标记形态&quot;从&quot;某次跑过的结论&quot;变成&quot;仓库里的冻结契约&quot;—— <code>facts.test.ts</code> 拿它反向核 <code>escape.ts</code> / <code>math.ts</code> 的每一张表（204 数学 + 31 标记 + 28 语料）。⚠️ 但<strong>没有任何东西会重新跑探针</strong> ⇒ 如果上游 Typst 改了转义集（或改了某个符号的名字），<code>pnpm test</code> 会<strong>全绿</strong>，而真机上排版已经坏了 | <strong>T11b 定下要捆绑的 Typst 版本时</strong>，把版本号写进一个<strong>唯一的真源</strong>（现在 <code>typst-facts.json</code> 的 <code>typstVersion</code> 字段已经记着 <code>typst 0.15.1 (9dfd3a08)</code>，是唯一的落点），并让 T11b 的体积 / <code>NOTICE</code> 校验脚本<strong>顺便比对</strong>&quot;要捆绑的那个版本 == 事实表里记的那个版本&quot;，不一致就失败（一句话的判据，但它把&quot;隔两批悄悄升级上游&quot;这条静默路径堵住了）。另外：<strong>换版本时探针必须重跑一遍</strong>，产出的差异要人工看一遍再落盘 —— 这条写进 <code>probe-typst.py</code> 的文件头 |
+| ✅ <strong><code>typst-facts.json</code> 与上游 Typst 版本绑定，现在有判据盯着了</strong>（T11a 提出，T11b 已落地，2026-09-20） | 那张事实表是 <code>tools/probe-typst.py</code> <strong>手工跑</strong>出来的（探针要<strong>真 Typst 二进制</strong>，而二进制不在仓库里、CI 也没有），它的作用是把&quot;实测过的转义规则 / 符号名 / 标记形态&quot;从&quot;某次跑过的结论&quot;变成&quot;仓库里的冻结契约&quot;—— <code>facts.test.ts</code> 拿它反向核 <code>escape.ts</code> / <code>math.ts</code> 的每一张表（204 数学 + 31 标记 + 28 语料）。⚠️ 原来<strong>没有任何东西会重新跑探针</strong> ⇒ 如果上游 Typst 改了转义集（或改了某个符号的名字），<code>pnpm test</code> 会<strong>全绿</strong>，而真机上排版已经坏了 | ✅ <strong>已落地</strong>：版本号收进<strong>唯一真源</strong> <code>crates/md-typst/vendor.json</code>（<code>version: &quot;0.15.1&quot;</code>），判据是 <code>crates/md-typst/tests/manifest.rs</code> 的 <code>the_version_we_fetch_is_the_version_the_facts_table_was_measured_on</code> —— 它把清单里的版本与 <code>typst-facts.json</code> 的 <code>typstVersion</code> 字段<strong>逐字比一遍</strong>，对不上就红。⚠️ 它<strong>挡得住</strong>&quot;隔两批悄悄升级上游&quot;（改了清单版本号却忘了重跑探针），<strong>挡不住</strong>&quot;上游改了转义集而版本号没变&quot;——那一半只能靠<strong>换版本时人工重跑探针</strong>：四步流程（改 <code>vendor.json</code> 的 version → 用新二进制重跑探针 → diff 逐行人工看 → 两条哈希一起重量）已写进 <code>tools/probe-typst.py</code> 的<strong>文件头</strong>（T11a 的验收记录声称写过、实际没有，T11b 补上了） |
 | <strong>TeX → Typst 只是&quot;映射子集&quot;，含未知命令的公式整条降级</strong>（T11a，<strong>如实能力缺口</strong>，不是缺陷） | Typst 数学模式<strong>不认 <code>\command</code></strong>（工作约定 14 的实测结论，见 §1），所以本批走的是&quot;扫描 TeX → 查八张表 → 命中就翻译、不命中就<strong>整条判降级</strong>&quot;。降级的行为是<strong>按原样显示源码</strong>（<code>degraded</code> 里带 <code>kind: 'math'</code> 与原始 TeX），不是猜一个近似符号、也不是只翻译认得的那一半。九条已知偏离（<code>\begin{align}</code> / 矩阵环境 / <code>\text{}</code> / 自定义宏那一类）逐条写在 <code>MATH_KNOWN_DEVIATIONS</code> 里，<code>math.test.ts</code> 有一条<strong>交叉断言</strong>钉住&quot;表里的每一条都真的会降级&quot;。⚠️ 于是&quot;一篇用了 <code>\begin{pmatrix}</code> 的论文导出成 PDF&quot;里面那些公式会<strong>显示成源码</strong> —— 这是<strong>可见</strong>的降级，不是静默错排 | 要看真实需求比重：T11c 接上三档模板之后拿<strong>真论文</strong>跑一遍，数一数降级的比例。若比例高到影响可用性，再按&quot;按需加的映射&quot;扩表（每加一条都要走同一个流程：<strong>先用真二进制实测，再进表，再补配对用例</strong>）—— 不要凭 TeX 语义相似就往上加。⚠️ <strong>绝对不要</strong>退回&quot;把 TeX 原样塞进 <code>$...$</code>&quot;：那会产出<strong>未知变量</strong>而不是报错，是这一批最想避免的失败形状 |
-| <strong>图片怎么进 PDF：注入点留了，策略没定</strong>（T11a，<strong>如实未做</strong>） | <code>exportTypst</code> 的 <code>ExportOptions</code> 里有一个可注入的 <code>resolveImage</code>，<code>renderImage</code> 拿到它就把图片源<strong>交给调用方决定</strong>（返回 <code>null</code> 表示&quot;这张图拿不到&quot;⇒ 走 <code>degraded</code>，<code>kind: 'image'</code>）；<strong>注入点有判据</strong>（<code>typst.test.ts</code> 用替身证明&quot;给了就用、没给就降级、<code>null</code> 也算拿不到&quot;）。⚠️ 但<strong>真实策略</strong>——外部相对路径 vs data URI vs 复制进临时目录——<strong>本批一个字都没写</strong>，因为三个选项的取舍取决于 T11b 是&quot;随包&quot;还是&quot;按需下载&quot;，以及 Typst 的 <code>--root</code> 参数怎么给 | T11b 定完二进制的形态之后一起定。要回答的三个问题：①相对路径的基准是<strong>文档所在目录</strong>还是<strong>工程根</strong>；②data URI 要不要先落地成临时文件（Typst 读的是文件系统，不吃 data URI）；③临时目录谁清、什么时候清（导出失败时也要清）。⚠️ 判据要落在&quot;<strong>拿不到的图片必须留下可见的痕迹</strong>&quot;上 —— 静默丢图是这一层最容易犯的错 |
-| <strong>Typst 二进制：随包内置 vs 按需下载 —— 本批没做这个决策</strong>（T11a，<strong>仍未定</strong>，交接提示词里的第 1 个必答问题） | 与 §6.3 的&quot;安装包 &lt; 15MB&quot;直接冲突（Typst 单平台二进制 ~30MB，中文字体再 +10~20MB）。本批<strong>刻意不碰</strong>：T11a 交付的是<strong>纯函数地基</strong>，一个字节都不涉及下载 / 打包 / 体积，所以这个决策在今天<strong>还没有阻塞任何已写下的代码</strong> | T11b 开工第一件事。选&quot;随包&quot;就必须<strong>显式改 §6.3 的门槛并写理由</strong>（同时在 §1.1 记成&quot;与方案的偏离&quot;、并同步改 <code>docs/02</code> 的那张表）—— <strong>不许默默破</strong>；选&quot;按需下载&quot;则要在 §2.3 补一条&quot;下载通道被网络环境挡住时的表现&quot;（这条本机验不了） |
+| <strong>图片怎么进 PDF：形态已定（按需下载），策略仍未定</strong>（T11a 提出，T11b 复核后<strong>仍然未定</strong>，2026-09-20） | <code>exportTypst</code> 的 <code>ExportOptions</code> 里有一个可注入的 <code>resolveImage</code>，<code>renderImage</code> 拿到它就把图片源<strong>交给调用方决定</strong>（返回 <code>null</code> 表示&quot;这张图拿不到&quot;⇒ 走 <code>degraded</code>，<code>kind: 'image'</code>）；<strong>注入点有判据</strong>（<code>typst.test.ts</code> 用替身证明&quot;给了就用、没给就降级、<code>null</code> 也算拿不到&quot;）。⚠️ 但<strong>真实策略</strong>——外部相对路径 vs data URI vs 复制进临时目录——<strong>本批一个字都没写</strong> | ⚠️ <strong>T11b 把二进制形态定成&quot;按需下载&quot;之后，这条仍然定不了</strong>：三个选项的取舍不取决于二进制怎么来，而取决于 <strong>Typst 的 <code>--root</code> 参数怎么给</strong> —— 而 <code>--root</code> 怎么给要等 T11c 把&quot;取件目录 → 调用命令行&quot;这一段接上才有答案（引擎落在哪个目录、<code>--root</code> 指向哪里，决定了相对路径能不能直接用）。要回答的三个问题：①相对路径的基准是<strong>文档所在目录</strong>还是<strong>工程根</strong>（还是 <code>--root</code> 那个）；②data URI 要不要先落地成临时文件（Typst 读的是文件系统，不吃 data URI）；③临时目录谁清、什么时候清（导出失败时也要清）。⚠️ 判据要落在&quot;<strong>拿不到的图片必须留下可见的痕迹</strong>&quot;上 —— 静默丢图是这一层最容易犯的错。<strong>顺位主人：T11c</strong>（与 <code>--root</code> 一起定） |
+| ✅ <strong>Typst 二进制：按需下载（T11b 已定，2026-09-20）</strong>（T11a 提出，交接提示词里的第 1 个必答问题） | 与 §6.3 的&quot;安装包 &lt; 15MB&quot;直接冲突（Typst 单平台二进制 ~30MB，中文字体再 +10~20MB）。T11b 把账<strong>实测</strong>清楚了：六个归档压缩后 <strong>13.8–21.4MB</strong>、解开 <strong>42.9–53.2MB</strong> —— 任何<strong>一个</strong>平台单独随包都破门槛，而 §6.3 要求&quot;三平台&quot;都 &lt; 15MB | ✅ <strong>已定：按需下载</strong>。安装包<strong>一个字节都没变大</strong>，门槛<strong>一个字没改</strong>（所以 §1.1 里<strong>没有</strong>新增偏离条目）；代价是首次导出要联网，那一条<strong>另立一行</strong>（见下）。⚠️ &quot;随包&quot;这条路<strong>没有被否掉</strong>，只是今天不需要它 —— 真要走，改的是 <code>EnsureOptions</code> 之上那一层，取件内核不用动 |
+| ✅ <strong>中文字体：随包 + 常用字子集（T11b 已定，2026-09-20）</strong>（交接提示词里的第 2 个必答问题） | 与 §6.3 的&quot;安装包 &lt; 15MB&quot;同一个矛盾的另一半：Typst 自带的 Latin 字体渲染不了中文，中文 PDF 必须自带字体；而 Noto Serif SC 原始 <strong>11.63MB</strong> + Noto Sans SC 原始 <strong>8.33MB</strong> 随包直接吃掉 20MB | ✅ <strong>已定：随包 + 子集化</strong>。<strong>体积已实测</strong>（T11b，<code>pyftsubset</code> 把两套都子集到 <strong>GB2312 一二级汉字 6763 个 + ASCII + 中文标点</strong>，共 8410 个码点）：Noto Serif SC <strong>11.63MB → 2.24MB</strong>、Noto Sans SC <strong>8.33MB → 1.62MB</strong>，<strong>两套合计 3.86MB</strong> —— 远小于交接提示词里估的 10~20MB，<strong>不破 15MB 门槛</strong>。⚠️ 这个数<strong>只是量出来的</strong>，字体<strong>还没落地</strong>：子集脚本没进仓库、OFL 全文没进 <code>LICENSES/</code>、根 <code>NOTICE</code> 里也没写字体那一段、两套字体也还没接进导出（见下两行） |
+| <strong>字体随包的 OFL 三义务还没全部落地</strong>（T11b 已量体积，<strong>义务未完成</strong>） | Noto 系列是 <strong>SIL OFL 1.1</strong>，三义务：①<strong>附 OFL 文本</strong>（随分发走）②<strong>保留字体名</strong>（不许改 <code>name</code> 表里的 family / 版权 / 保留名 —— 所以子集化时用了 <code>--name-IDs=*</code> 保留全部 name 记录，实测子集后仍是 <code>Noto Serif SC / Regular</code>、<code>Noto Sans SC / Regular</code>）③<strong>不许单独卖字体</strong>（与我们的分发形态无关，天然满足）。⚠️ 今天<strong>只有第 ②条被实测确认了</strong>（子集产物的 name 表原样），①的落地物还没进仓库 | ①把<strong>子集脚本</strong>（GB2312 区间枚举 + <code>pyftsubset</code> 那一套）、<strong>上游地址</strong>与<strong>两条哈希</strong>（上游字体 / 子集产物）一起进仓库 —— ⚠️ <strong>子集产物本身不进仓库</strong>（<code>.gitignore</code> 的 <code>/apps/desktop/src-tauri/fonts/</code>，理由与 Typst 二进制同一条：能从上游重取、而仓库里那份会过期），于是&quot;字体名没被改&quot;这条判据要落在<strong>脚本跑完之后的自检</strong>上，不是一条盯着提交物的静态断言；②根 <code>NOTICE</code> 里加一段字体归属（Noto Serif SC / Noto Sans SC + SIL OFL 1.1 + 上游地址），并把 OFL 全文放到 <code>LICENSES/</code> 下（<strong>这个要进仓库</strong> —— 它是分发义务，不是可从上游重取的构建产物）；③⚠️ 代价要如实记：构建产物<strong>不再是自包含的</strong>（要联网取上游字体 + 本机有 <code>fontTools</code>）—— 若将来发现这代价太高（CI 离线 / Windows 构建机没有 Python），再改成&quot;提交子集产物&quot;并<strong>同时</strong>改 <code>.gitignore</code> 与这条记录。<strong>顺位主人：T11c</strong>（字体真正接进导出时一并做） |
+| <strong>按需下载：下载通道被网络环境挡住时的表现</strong>（T11b 定完形态之后<strong>新</strong>的如实缺口） | 引擎在<strong>首次导出时</strong>从 <code>github.com/typst/typst/releases</code> 取（清单 <code>crates/md-typst/vendor.json</code>，六个平台、两份哈希逐条实测）。本机验得了的是&quot;连不上时<strong>报什么</strong>&quot;（<code>an_http_error_is_reported_as_a_network_problem</code> + <code>a_failing_fetcher_reports_the_url_it_tried</code>：归类 <code>Network</code>、可重试、报错里带<strong>试过的那个地址</strong> —— 日志里只剩一行时，那是唯一能分清&quot;清单拼错了&quot;还是&quot;网络不通&quot;的东西），<strong>验不了</strong>的是&quot;用户的网络环境<strong>长什么样</strong>&quot;：公司代理、SSL 中间人、DNS 污染、GitHub 的可达性 | 在三种环境里各试一次首次导出，记下<strong>用户看到的那一句话</strong>：①公司代理 ②只有 IPv6 ③GitHub 不可达（或慢到 30 秒连不上）。⚠️ 判据落在&quot;<strong>失败是可见的、且不假装成功</strong>&quot;上：今天 <code>ensure</code> 失败会往上抛，而&quot;降级到<strong>快</strong>档（浏览器 Print CSS）&quot;这条出路<strong>还没接</strong>（那是 T11c 的事）⇒ 在那之前用户看到的是一个错误，不是一份 PDF。⚠️ 与体积门槛是同一枚硬币的两面：按需下载换来了安装包不破 15MB，代价就是这一条 |
 | ✅ <strong><code>sh packaging/tests/*.test.sh</code> 只跑第一个脚本（已修）</strong>（T11a 跑门禁时撞见，<strong>不是受阻项而是个已修的缺陷</strong>） | <code>sh a.sh b.sh c.sh</code> 里 <code>sh</code> 只把<strong>第一个</strong>当脚本、其余当 <code>$1..$n</code> ⇒ 那条&quot;跑一遍分发通道&quot;的命令<strong>只跑了 <code>check_adhoc_signature.test.sh</code> 的 15 条</strong>，另外 <strong>98 条被静默跳过</strong>。⚠️ 证据是仓里早就存在的两个数打架：收口清单写&quot;（113）&quot;，而 T8a / T8b 两处<strong>验收记录</strong>写&quot;<code>sh packaging/tests/*.test.sh</code> <strong>15</strong>&quot; —— <strong>两次量到 15 却没追下去</strong>。CI 不受影响（<code>.github/workflows/ci.yml</code> 是<strong>逐个</strong>列的四个脚本），所以这个坑<strong>只坑本地收口</strong>，而症状恰好是&quot;门禁全绿&quot; | ✅ <strong>已修</strong>：新增 <code>pnpm test:packaging</code>（<code>sh -c</code> 里显式 <code>for</code> 遍历 + <code>set -e</code> ⇒ 任一脚本红了立刻退；globs 落空时 <code>sh</code> 会对字面量路径报 127，<strong>不会</strong>打出&quot;全绿&quot;那行 ⇒ &quot;一个都没跑到&quot;也是红的）。本机实测 <strong>4 个脚本 / 113 条全绿</strong>。那三处历史记录（<code>（113）</code> 与两个 <code>15</code>）<strong>按原样留着</strong>（改掉就是篡改验收证据），修的是<strong>命令</strong>本身 |</p>
 <hr />
 <h2 id="3-分批计划" class="h-2"><a class="anchor" href="#3-分批计划" aria-label="本节链接">#</a>3. 分批计划</h2>
@@ -5350,7 +5361,7 @@ MathJax 的 <code>BaseConfiguration</code> 一看见就调 <code>document.getEle
 的既有顺序（静态 import 被提升到最前）。<strong>先把顺序对齐，再想补全局</strong> —— 补 <code>Element</code>
 只是把下一个库的崩溃往后推一格。</li>
 </ol>
-<h3 id="t11-m4-b-导出-t11a纯函数地基已完成" class="h-3"><a class="anchor" href="#t11-m4-b-导出-t11a纯函数地基已完成" aria-label="本节链接">#</a>T11 · M4-b 导出 🟡 T11a（纯函数地基）已完成</h3>
+<h3 id="t11-m4-b-导出-t11a纯函数地基-t11b二进制取件与许可已完成" class="h-3"><a class="anchor" href="#t11-m4-b-导出-t11a纯函数地基-t11b二进制取件与许可已完成" aria-label="本节链接">#</a>T11 · M4-b 导出 🟡 T11a（纯函数地基）+ T11b（二进制取件与许可）已完成</h3>
 <p>Markdown → Typst 生成器（<strong>纯函数，可单测</strong>）→ 三档模板 + 内置二进制 + NOTICE 校验
 → HTML 单文件导出 → 四种版式 → 行内批注。
 <strong>验收</strong>：PDF 中表格行不跨页、代码块不被截断；中文 PDF 无豆腐块；导出 30 页 &lt; 3s。</p>
@@ -5358,7 +5369,8 @@ MathJax 的 <code>BaseConfiguration</code> 一看见就调 <code>document.getEle
 <strong>d</strong> HTML 单文件 · <strong>e</strong> 行内批注。⚠️ <strong>开工前必须先问用户的三件事</strong>（原封不动抄自 <code>docs/05-T11</code>）：
 ① Typst 二进制<strong>随包还是按需下载</strong>（与 §6.3 的&quot;安装包 &lt; 15MB&quot;直接冲突）② 数学走<strong>原样透传 +
 已知偏离清单</strong>还是<strong>做转换层</strong> ③ 本批的<strong>终点</strong>。
-<strong>T11a 实测推翻了 ② 的前一半</strong> —— 见下；① 与 ③ 仍未定，都挂在 §2.3。</p>
+<strong>T11a 实测推翻了 ② 的前一半</strong>（⇒ 映射子集 + 显式降级）；<strong>① T11b 已定：按需下载</strong>（中文字体随包 +
+常用字子集 —— 那是同一枚硬币的另一半）；③ 仍未定，挂在 §2.3。</p>
 <h4 id="t11a-渲染树-typst-源码纯函数地基-已完成2026-09-20" class="h-4"><a class="anchor" href="#t11a-渲染树-typst-源码纯函数地基-已完成2026-09-20" aria-label="本节链接">#</a>T11a · 渲染树 → Typst 源码（纯函数地基）✅ 已完成（2026-09-20）</h4>
 <p><strong>放哪儿（开工先定的那件事）</strong>：新开 <code>packages/md-export</code>，<strong>纯函数 + 零运行时依赖 + 能裸 Node 测</strong>。
 不塞进 <code>md-render</code> 的理由不只是&quot;渲染核心要零依赖&quot;：导出这条路以后必然要拉进模板 / 字体 / 二进制的知识，
@@ -5472,10 +5484,136 @@ Typst 数学模式<strong>不认 <code>\command</code></strong>（⇒ 映射子�
 <strong>突变验证</strong>：<code>/tmp/mutate-t11a.mjs</code> 36 处，<strong>基线先跑</strong>、锚点须<strong>恰好命中一次</strong>、
 <code>SIGINT</code> + <code>SIGTERM</code> + <code>SIGHUP</code> + <code>uncaughtException</code> + <code>unhandledRejection</code> 五条路径都还原源码 ——
 结果 <strong>36 → 红 36 / 存活 0</strong>（第一轮 4 处逃逸，明细见 §1）。</p>
-<p><strong>仍欠（都挂在 §2.3，一条都没假装完成）</strong>：Typst 二进制随包 vs 按需下载（T11b 的第一个决策）·
-<code>typst-facts.json</code> 与上游版本的绑定<strong>没有自动判据</strong>（T11b 用唯一真源比对）·
-图片进 PDF 的<strong>真实策略</strong>（注入点 <code>resolveImage</code> 已留且有判据，策略一个字没写）·
+<p><strong>仍欠（都挂在 §2.3，一条都没假装完成）</strong>：<s>Typst 二进制随包 vs 按需下载</s>（<strong>T11b 已定</strong>）·
+<s><code>typst-facts.json</code> 与上游版本的绑定<strong>没有自动判据</strong></s>（<strong>T11b 已落地</strong>）·
+图片进 PDF 的<strong>真实策略</strong>（注入点 <code>resolveImage</code> 已留且有判据，策略一个字没写 —— <strong>T11b 复核后仍未定</strong>，
+它要等 T11c 的 <code>--root</code>）·
 TeX 映射覆盖面（含未知命令的公式<strong>如实降级成源码</strong>，代价要 T11c 拿真论文量一遍）。</p>
+<h4 id="t11b-typst-二进制取件内核与许可-已完成2026-09-20" class="h-4"><a class="anchor" href="#t11b-typst-二进制取件内核与许可-已完成2026-09-20" aria-label="本节链接">#</a>T11b · Typst 二进制取件内核与许可 ✅ 已完成（2026-09-20）</h4>
+<p><strong>开工先问的两个决策（都已问过用户）</strong>：① 二进制形态 → <strong>按需下载</strong>；② 中文字体 → <strong>随包 + 常用字子集</strong>。</p>
+<p><strong>放哪儿（本批最先定的一件事）</strong>：新开 <strong><code>crates/md-typst</code></strong>（workspace 第 7 个成员、第二个 Rust crate）。
+⚠️ 为什么<strong>不能</strong>塞进外壳 <code>ipc/</code>：<strong>架构红线 8</strong> —— 外壳只做翻译、不做字节判断，而这里全是字节判断
+（下载 / 解包 / 哈希）。清单 <code>vendor.json</code> 用 <code>include_str!</code> <strong>编译期嵌进二进制</strong>，是<strong>唯一真源</strong>。</p>
+<p><strong>交付物</strong>（<code>crates/md-typst/</code>，源码 7 件 + 测试 <strong>60</strong> 条）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vendor.json</code></td>
+<td><strong>唯一真源</strong>：<code>version</code> / <code>releaseBase</code> / 六个平台各一条（<code>asset</code> / 归档 <code>sha256</code> / <code>format</code> / <code>binary</code> 成员名 / <code>binarySha256</code> / <code>attribution</code> 成员名）。⚠️ Linux 两条是<strong>刻意的映射</strong>（身份是 <code>-gnu</code>，产物取 <code>-musl</code>）；每个平台的归属文件（LICENSE / NOTICE）<strong>上游归档里就有</strong>，六个平台布局一致</td>
+</tr>
+<tr>
+<td><code>src/manifest.rs</code> + <code>tests/manifest.rs</code>（<strong>26</strong>）</td>
+<td>解析 + <strong>八条不变量</strong>：三元组形态 / 目标必须存在 / 成员不许逃出顶层目录 / <code>format</code> 与 <code>asset</code> 后缀必须一致 / <code>deny_unknown_fields</code>（顶层<strong>与</strong>目标内<strong>两层都测</strong>）/ 版本与事实表逐字一致 …</td>
+</tr>
+<tr>
+<td><code>src/target.rs</code></td>
+<td><code>host_triple()</code> / <code>triple_for(os, arch)</code> / <code>archive_root()</code> / <code>binary_file_name()</code> / <code>attribution_file_name()</code></td>
+</tr>
+<tr>
+<td><code>src/fetch.rs</code></td>
+<td><code>HttpFetcher</code>（<code>ureq</code> 阻塞式 + <code>rustls</code>）。⚠️ <strong>实测坑</strong>：<code>read_to_vec()</code> 默认上限 <strong>10MB</strong>，而最大归档 <strong>21.4MB</strong> ⇒ 必须显式 <code>.with_config().limit(MAX_BODY_BYTES)</code>（64MB）；<code>timeout_global</code> 默认 <code>None</code></td>
+</tr>
+<tr>
+<td><code>src/archive.rs</code> + <code>tests/archive.rs</code>（<strong>11</strong>）</td>
+<td><code>sha256_hex</code>（<strong>含前导零</strong>的字节不许少一位）+ 从 zip / tar.xz <strong>取出成员字节</strong>。⚠️ <strong>取出字节而非解包到目录</strong> ⇒ 成员名只用来匹配、<strong>一个字符都不进文件系统</strong> ⇒ zip-slip <strong>结构上不存在</strong></td>
+</tr>
+<tr>
+<td><code>src/verify.rs</code></td>
+<td><strong>两次独立哈希</strong>：归档哈希守<strong>传输链路</strong> / 二进制哈希守<strong>解包步骤</strong>。⚠️ 必须是<strong>两个</strong>错误变体 —— 合成一个会让&quot;归档对、解出来的东西变了&quot;<strong>没有出口</strong></td>
+</tr>
+<tr>
+<td><code>src/engine.rs</code> + <code>tests/engine.rs</code>（<strong>18</strong>）</td>
+<td><code>ensure()</code> 全链路：选平台 → 下载 → 校验归档 → 解包 → 校验二进制 → <strong>原子落位</strong>（临时文件 + rename；可执行文件<strong>最后</strong>写 —— 它是&quot;装好了&quot;的判据；归属文件写上游原名）。<code>is_installed()</code> 快路径连归属文件一起查</td>
+</tr>
+<tr>
+<td><code>src/error.rs</code> + <code>tests/error.rs</code>（<strong>5</strong>）</td>
+<td>七个变体、四个<strong>稳定短码</strong>（写死一次 + 互不相同）、&quot;只有 <code>Network</code> 值得重试&quot;、<code>Io</code> 变体（<strong>全仓唯一覆盖</strong>）、两个哈希变体的<strong>期望值与实得值逐字相同</strong>（于是能不能分开只取决于变体本身）</td>
+</tr>
+<tr>
+<td><code>src/bin/typst-fetch.rs</code></td>
+<td>开发期取件 + 离线复核 CLI（复用同一套内核）。⚠️ <strong>刻意没有</strong>第二份 Node 实现 —— 两份实现不会同时错，但会<strong>分别</strong>错</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>实测结论（三条，都推翻了提示词里的假设）</strong>：</p>
+<ol>
+<li><strong>上游归档已经带着 LICENSE + NOTICE</strong>（+ <a href="http://README.md" target="_blank" rel="noopener noreferrer" class="external">README.md</a>），六个平台布局一致；NOTICE 是 21KB 第三方归属文本。
+⇒ 本批<strong>不需要</strong>自己造归属文件，只需要在落位时<strong>保留</strong>它（有判据）。</li>
+<li><strong>体积门槛被每个平台击穿</strong>：六个归档压缩后 13.8–21.4MB、解开 42.9–53.2MB ⇒ 任何<strong>一个</strong>平台
+单独随包都破&quot;三平台 &lt; 15MB&quot;。这是&quot;按需下载&quot;这个决策的<strong>账</strong>。</li>
+<li><strong>字体子集远小于估计</strong>：两套 Noto SC 子集到 GB2312 一二级汉字后<strong>合计 3.86MB</strong>（Serif 2.24 + Sans 1.62），
+不是提示词估的 10–20MB ⇒ <strong>不破门槛</strong>。⚠️ 但<strong>字体本身还没落地</strong>（见 §2.3）。</li>
+</ol>
+<p><strong>验收（每一格都能在本机量）</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>条目</th>
+<th>判据落在哪</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>清单是唯一真源</td>
+<td><code>embedded_manifest_is_valid</code> + 一格专门盯&quot;嵌入的那份 == 磁盘上 <code>vendor.json</code>&quot;</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>版本绑定有判据</td>
+<td><code>the_version_we_fetch_is_the_version_the_facts_table_was_measured_on</code>（清单 <code>version</code> vs <code>typst-facts.json</code> 的 <code>typstVersion</code>）</td>
+<td>✅（挡不住&quot;上游改了转义集而版本号没变&quot;，那一半靠探针文件头的四步流程）。⚠️ <strong>实测有两条在守，分工不同</strong>：改 <code>vendor.json</code> 的版本号，<strong>先</strong>红的是 <code>embedded_manifest_is_valid</code> 里那格<strong>写死的字面量</strong>（工作约定 18 的形状），它抓的是&quot;改了清单没改测试&quot;；而<strong>真正的不变量</strong>是上面那条对事实表的比对 —— 按换版本流程把字面量一起改掉之后，剩下的唯一挡板就是它</td>
+</tr>
+<tr>
+<td>下载链路</td>
+<td><code>tests/engine.rs</code> 起<strong>真的 <code>TcpListener</code></strong> 当取件源、走真 <code>HttpFetcher</code></td>
+<td>✅ 不联网、不依赖外网、不需要 Tauri</td>
+</tr>
+<tr>
+<td>大响应体不被截断</td>
+<td><code>a_body_bigger_than_ureqs_default_limit_comes_back_whole</code>（造 <strong>12MB</strong> 响应体，断言报 <code>ArchiveHashMismatch</code> 而非 <code>Download</code>）</td>
+<td>✅ 这是<strong>唯一</strong>能让 <code>MAX_BODY_BYTES</code> 那条实测坑变红的输入</td>
+</tr>
+<tr>
+<td>真 GitHub 端到端</td>
+<td><code>typst-fetch</code> bin 从 <code>github.com/typst/typst/releases</code> 真取一次</td>
+<td>✅ 手工验过一次</td>
+</tr>
+<tr>
+<td>失败归谁管</td>
+<td><code>tests/error.rs</code> 五个变体逐条</td>
+<td>✅ 四个短码写死一次 + 互不相同</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>门禁</strong>：<code>cargo test -p md-typst</code> <strong>60</strong> 全绿 / <code>cargo clippy -p md-typst --all-targets -- -D warnings</code> ✅ /
+<code>cargo fmt --all</code> ✅ / <code>pnpm notice:check</code> ✅ / <code>pnpm boundaries:dom</code> ✅ / <code>pnpm licenses:js</code> ✅ /
+<code>pnpm chunks:check</code> ✅。
+⚠️ 新 Rust 依赖（<code>sha2</code> / <code>lzma-rs</code> / <code>tar</code> / <code>zip</code> / <code>ureq</code>）<strong>都不自带 <code>NOTICE</code></strong>（逐个查过
+<code>~/.cargo/registry/src/</code>）⇒ <code>notice:check</code> 无影响。
+⚠️ <code>cargo test --workspace</code> 应为 <strong>153 + 60 = 213</strong>（本批未重跑全量）。</p>
+<p><strong>突变验证</strong>：<code>/tmp/mutate-t11b.mjs</code> <strong>56</strong> 处，锚点预检须<strong>恰好命中一次</strong>、
+<code>SIGINT</code> + <code>SIGTERM</code> + <code>SIGHUP</code> + <code>uncaughtException</code> + <code>unhandledRejection</code> 五条路径都还原源码 ——
+结果 <strong>56 → 红 52 / 等价 4 / 逃逸 0 / 锚点失效 0 / 假等价声明 0</strong>。⚠️ 两处&quot;点名的用例不是载荷&quot;是<strong>真发现</strong>，
+判据已补：① <code>sha256</code> 去前导零由 <code>sha256_matches_the_system_tool_on_both_fixtures</code> 抓（不是名字里写 64 位的那条 ——
+空串摘要里没有小于 <code>0x10</code> 的字节）⇒ 补 <code>hello</code> 向量；② &quot;归属件同顶层目录&quot;判据反相，<strong>补前</strong>那一格是假绿
+（原用例只改一个成员、第二个仍命中反相后的判据 ⇒ 照样被拒、照样过）⇒ 改成<strong>两个成员都改出去</strong>。
+⚠️ 补完<strong>本机单独实测过一次</strong>（把 <code>archive_root(member) != root</code> 反相，<code>cargo test --no-fail-fast</code>）：
+<code>manifest</code> 二进制里 <strong>10 条一起红</strong>，其中就有那条专门的拒绝用例 —— 而报告里显示的是<strong>第一条</strong>
+（<code>engine</code> 二进制先跑，所以打的是 <code>an_http_error_is_reported_as_a_network_problem</code>）。
+⇒ 报告只打首条时，&quot;抓它的是哪一条&quot;要用<strong>实测</strong>回答，别拿报告里的名字下结论。
+四条等价各带理由与<strong>失效条件</strong>。</p>
+<p><strong>仍欠（都挂在 §2.3，一条都没假装完成）</strong>：下载通道被网络环境挡住时的表现（公司代理 / 仅 IPv6 /
+GitHub 不可达 —— 本机只能验&quot;报什么&quot;，验不了&quot;用户的网络长什么样&quot;）· 字体随包的 OFL 三义务里
+&quot;附 OFL 文本&quot;与&quot;子集脚本进仓库&quot;还没落地 · 图片进 PDF 的策略（与 T11a 同一条，要等 T11c 的 <code>--root</code>）·
+NOTICE 的&quot;解包回读&quot;校验（上游归属文件会在安装时保留且有判据，但<strong>根 <code>NOTICE</code> 的撰写</strong>与
+<strong>解包后回读比对</strong>还没做）。</p>
 <h3 id="t12-m5-性能攻坚-无障碍-i18n" class="h-3"><a class="anchor" href="#t12-m5-性能攻坚-无障碍-i18n" aria-label="本节链接">#</a>T12 · M5 性能攻坚 · 无障碍 · i18n</h3>
 <p>全量性能基准 + 回归门禁（<strong>超 15% 即失败</strong>）· 10MB/100 万字符全链路优化 · 无障碍六项
 · i18n（zh-CN / en-US）· Linux 中文字体缺失引导 · 网盘同步目录的监听降级。

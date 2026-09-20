@@ -44,6 +44,14 @@ authors = ["MarkdownBuddy contributors"]
 # 从供应链角度看和 `foo = "*"` 是同一类问题。写上版本才是完整的依赖声明。
 md-fs = { path = "crates/md-fs", version = "0.1.0" }
 
+# 导出引擎的取件层（T11b）：把「要捆绑哪个 Typst、它的字节长什么样」变成
+# 一份**编译期嵌进二进制**的清单，并在运行期按需下载 + 校验 + 解包。
+#
+# 为什么是独立 crate 而不是塞进外壳：外壳不做字节判断（红线 8），而"哈希对不对"
+# 正是字节判断。放在这里才能用 `cargo test -p md-typst` 在几秒内跑完全套，
+# 包括"拿一个本地 HTTP 服务当真源"的端到端取件用例。
+md-typst = { path = "crates/md-typst", version = "0.1.0" }
+
 # 编码探测：先严格试 UTF-8，失败再猜。两者都是 Apache-2.0 / MIT，无 GPL 传染。
 encoding_rs = "0.8"
 chardetng = "0.1"
@@ -81,6 +89,42 @@ notify = "8"
 # （写内容 → 改 mtime → 原子替换的 rename），手写去抖就是"第二个没人测过的实现"
 # —— 与本仓"外壳不做判断"的立场一致。同一作者维护，MIT OR Apache-2.0。
 notify-debouncer-mini = "0.7"
+
+# ── 取件层（T11b）用的五个依赖 ────────────────────────────────────────────
+#
+# 这一组是**本仓第一次引入网络与归档解包**，所以每个都写清为什么是它。
+# 五个都在 deny.toml 的 allow 名单内（MIT / Apache-2.0 / ISC）。
+
+# 校验下载到的字节。纯 Rust，无 C 依赖。
+# 选 0.10 而不是 0.11：0.11 换了 `digest` 的大版本，而这里只需要
+# `Sha256::digest(bytes) -> [u8; 32]` 这一件事，没有升级的理由。
+sha2 = "0.10"
+
+# `.tar.xz` 的解压。**纯 Rust**（不链 liblzma），这一点是选它的全部理由：
+# 发布产物是静态 musl 的 Linux 二进制，任何要链 C 库的解压器都会在
+# 交叉编译时变成一个新战场。只用到 `xz_decompress` 一个函数。
+lzma-rs = "0.3"
+
+# tar 的读取。同上，纯 Rust。
+# 只用它把已经解压出来的 tar 字节流按成员名取出来 —— 不做落盘解包，
+# 因为落盘解包会把归档里的路径交给文件系统（`../` 之类的成员名就有了意义）。
+tar = "0.4"
+
+# zip 的读取（Windows 那两个归档是 zip）。
+# 只开 `deflate`：默认 features 里还带着 bzip2 / zstd / aes 那一串，
+# 而 GitHub 的 typst 归档只用了 deflate。少一个 feature 就少一串供应链。
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+# HTTP。选它而不是 reqwest：**它是阻塞式的**，于是取件这件事不需要把
+# tokio 运行时拖进一个本来只用它的 Tauri 应用里；体积也小得多。
+#
+# `default-features = false` 去掉 gzip —— GitHub 的 release 资源是原样字节，
+# 不会带 `Content-Encoding`，留着它只是白背一个 flate2。
+#
+# TLS 走 rustls 的 **ring** provider（`rustls` feature 映射到 `_ring`）而不是
+# 默认的 aws-lc-rs：aws-lc-rs 在 Windows 上要 cmake + NASM，那是给
+# "三平台都要能构建"这件事凭空加一个前置条件。ring 只需要一个 C 编译器。
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -1,0 +1,31 @@
+[package]
+name = "md-typst"
+description = "导出引擎的取件层：按清单下载 Typst、校验字节、解包落位"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+keywords = ["typst", "export", "pdf", "download", "sha256"]
+categories = ["command-line-utilities", "parsing"]
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+lzma-rs.workspace = true
+tar.workspace = true
+zip.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+# `TempDir` 只有一份（md-fs 的 `testutil`）。与其在这里再抄一份临时目录实现，
+# 不如让那一份成为唯一的 —— 抄一份的下场是两处对「析构时清干净」的口径分叉。
+md-fs = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

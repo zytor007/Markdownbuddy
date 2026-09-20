@@ -18,6 +18,17 @@
 # `-text` 彻底关掉行尾转换。这是这个文件里最重要的一行。
 tests/roundtrip/corpus/** -text
 
+# ★ 解包夹具（crates/md-typst/tests/fixtures）：同一条道理。
+#
+# 那两个归档（`tiny.tar.xz` / `tiny.zip`）的**字节本身就是判据** —— 用例里
+# 写死了它们的 sha256，而那个哈希是用系统工具（`tar -cJf` / `zip`）量出来的、
+# 不是被测代码算的。`text=auto` 一旦在检出时动过它们，哈希就对不上，
+# 而症状是"解包器坏了"，追下去才发现是 git 改的。
+#
+# `-diff` 顺带让它们不出现在文本 diff 里。
+crates/md-typst/tests/fixtures/*.tar.xz -text -diff
+crates/md-typst/tests/fixtures/*.zip -text -diff
+
 # 锁文件是生成的，diff 噪音大且冲突无法人工合并。
 pnpm-lock.yaml -diff
 Cargo.lock -diff
