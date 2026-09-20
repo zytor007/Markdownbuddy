@@ -68,10 +68,17 @@ import {
   GRAPH_VIEWER_OPEN,
   GRAPH_VIEWER_REDUCED_MOTION_ATTR,
   GRAPH_VIEWER_STAGE_ATTR,
+  HIDDEN_ATTR,
   SORT_ASCENDING,
   SORT_DESCENDING,
   TABLE_LABEL_ATTR,
+  TABLE_MENU_ATTR,
+  TABLE_MENU_COLUMN_ATTR,
+  TABLE_MENU_TOGGLE_ATTR,
   TABLE_SORT_ATTR,
+  TABLE_SUMMARY_ATTR,
+  TABLE_TOOLBAR_ATTR,
+  TABLE_VISIBLE_ATTR,
 } from '@markdownbuddy/md-render';
 
 import { SKELETON_ATTR } from '../reading/virtual.ts';
@@ -321,6 +328,128 @@ test('表格样式的属性名与 table/paint.ts 导出的一致（改名不许�
   for (const state of [SORT_ASCENDING, SORT_DESCENDING]) {
     assert.ok(css.includes(`[${ARIA_SORT_ATTR}='${state}']`), `缺少 ${state} 态的样式`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// 表格交互条（T10b：筛选 + 列显隐）
+// ---------------------------------------------------------------------------
+
+/** 交互条自己的选择器 —— `table/paint.ts` 把它建在表格的 `<caption>` 上。 */
+const TOOLBAR_SELECTOR = `.app-prose caption[${TABLE_TOOLBAR_ATTR}]`;
+/** 展开 / 收起的那块面板。 */
+const MENU_SELECTOR = `.app-prose [${TABLE_MENU_ATTR}]`;
+/** 面板的收起态：作者写了 `display` ⇒ 必须自带 `[hidden]` 覆盖（见下条用例）。 */
+const MENU_HIDDEN_SELECTOR = `${MENU_SELECTOR}[${HIDDEN_ATTR}]`;
+/** 只剩一列的禁用态：第二支选的是**整个 label**（复选框 + 它的文字）。 */
+const VISIBLE_DISABLED_SELECTOR = `.app-prose label:has(> [${TABLE_VISIBLE_ATTR}]:disabled)`;
+
+test('交互条样式的属性名与 table/paint.ts 导出的一致（改名不许静默失效）', () => {
+  const css = readAppCss();
+
+  // 与代码块 / 表格 / 图块那几条同一个立场：属性名是跨文件契约。改了名字之后
+  // 交互条**照样能用**（节点还在、监听还在、筛选也生效），只是没有边框、没有
+  // 面板背景、复选框没有强调色 —— 看起来像"这一块样式没写完"，没人会去查属性名。
+  for (const attr of [
+    TABLE_TOOLBAR_ATTR,
+    TABLE_MENU_TOGGLE_ATTR,
+    TABLE_SUMMARY_ATTR,
+    TABLE_MENU_ATTR,
+    TABLE_MENU_COLUMN_ATTR,
+    TABLE_VISIBLE_ATTR,
+  ]) {
+    assert.ok(
+      css.includes(`[${attr}`),
+      `app.css 里没有任何规则选中 [${attr}] —— 属性名分叉了，样式会整体静默失效`,
+    );
+  }
+});
+
+test('交互条必须钉在表格**上方**、且左对齐', () => {
+  const body = ruleBody(readAppCss(), TOOLBAR_SELECTOR);
+
+  // 两条都得显式写出来，因为它们的默认值**恰好**是一半对：`caption` 默认
+  // `caption-side: top`（对），但默认 `text-align: center`（错）。
+  //
+  // `top` 写出来是把"这一行在表头**上面**"当契约：表头 `sticky` 滑上来时，交互条
+  // 早已随文档滚走；反过来（`bottom`）则出现"想筛一张长表得先滚到表尾"。
+  assert.equal(declared(body, 'caption-side'), 'top', '交互条必须在表格上方');
+  assert.equal(declared(body, 'text-align'), 'start', '`caption` 默认居中，必须显式左对齐');
+});
+
+test('⚠️ 面板的收起靠自带 `[hidden]` 覆盖，不能只靠 UA 样式', () => {
+  const css = readAppCss();
+
+  // 前置：作者给面板写了 `display`。
+  const display = declared(ruleBody(css, MENU_SELECTOR), 'display');
+  assert.ok(display !== null, `前置：${MENU_SELECTOR} 应当声明 display（实得 ${String(display)}）`);
+
+  // 载荷判据：作者样式优先于 UA 样式 ⇒ UA 那条 `[hidden] { display: none }` 会被
+  // 上面那句盖掉。"收起"于是**静默**失效：面板一直摊着，屏幕上不像 bug、只像
+  // "这个工具条设计得啰嗦"，而 `aria-expanded` 还理直气壮地说着 `false`。
+  assert.equal(
+    declared(ruleBody(css, MENU_HIDDEN_SELECTOR), 'display'),
+    'none',
+    `${MENU_HIDDEN_SELECTOR} 必须把 display 压回 none`,
+  );
+
+  // 反向：覆盖规则的选择器必须**同时**带上属性与 `hidden` —— 只写 `[hidden]`
+  // 那种通用规则（比如 `.app-prose [hidden]`）在这个面板上会被 `display: grid`
+  // 盖掉，看起来一样是"写了但没生效"。
+  assert.ok(
+    MENU_HIDDEN_SELECTOR.includes(`[${HIDDEN_ATTR}]`),
+    '覆盖规则必须锚在面板自己的属性上',
+  );
+});
+
+test('摘要条不许写死 `display` —— 它靠 `hidden` 属性消失', () => {
+  const body = ruleBody(readAppCss(), `.app-prose [${TABLE_SUMMARY_ATTR}]`);
+
+  // 反向断言：`paint.ts` 的 `paintMenu()` 用 `hidden` 属性开合摘要条，而 `hidden`
+  // 的效果来自 UA 的 `display: none`。这里一旦写了 `display`，就会出现与面板同样的
+  // 静默失效（"什么都没改时也顶着一行空字"）。真要加强调，就在旁边补一条
+  // `[data-table-summary][hidden]`，别指望 UA 那条能赢过作者样式。
+  assert.equal(declared(body, 'display'), null, '摘要条不许声明 display（要靠 hidden 消失）');
+});
+
+test('展开按钮的 reset 与高度估算绑定（`font: inherit` + 无内边距）', () => {
+  const body = ruleBody(readAppCss(), `.app-prose [${TABLE_MENU_TOGGLE_ATTR}]`);
+
+  // `blocks.ts` 的表格估算里只有 `tableMenuHeight` **一项**，没有为按钮单独留余量。
+  // 按钮带上浏览器默认的字号（13.3px）/ 行高 / 内边距，这一行就比估算高 ——
+  // 分叉的表现是"滚动过去露白"，与代码块那条 reset 是同一件事。
+  assert.equal(declared(body, 'font'), 'inherit', '按钮的字号 / 行高必须随正文');
+  assert.equal(declared(body, 'padding'), '0', '按钮不许带内边距（估算里没有这一项）');
+});
+
+test('只剩一列时那颗复选框要说清"按不动"，且规则真的选得中东西', () => {
+  const css = readAppCss();
+
+  // 判据在 `visibility.ts`（"至少留一列"）：那一下会被视图**拒绝**。没有视觉反馈时，
+  // "按了没反应"与"界面坏了"是同一种观感 —— 用户会反复点。
+  const body = ruleBody(css, VISIBLE_DISABLED_SELECTOR);
+  assert.equal(declared(body, 'cursor'), 'not-allowed');
+  assert.notEqual(declared(body, 'opacity'), null, '禁用态要有可见的减弱');
+
+  // ⚠️ 反向：不许用"复选框的相邻兄弟"那种写法。`paint.ts` 往 label 里 append 的是
+  // **文本节点**，而 `+ *` 只匹配**元素** ⇒ 那条规则一条都选不中，是**死规则**。
+  // 死规则比没有规则更坏：它看起来像已经处理过了。
+  assert.ok(
+    !css.includes(`[${TABLE_VISIBLE_ATTR}]:disabled +`),
+    '不许用相邻兄弟选择器去选"复选框旁边的文字" —— 文本节点不是元素，选不中',
+  );
+});
+
+test('面板里的输入框 / 下拉框随正文字号，且不许写死宽度', () => {
+  const body = ruleBody(readAppCss(), `.app-prose [${TABLE_MENU_ATTR}] :is(input, select)`);
+
+  // 与展开按钮同一条：不写 `font: inherit` 时输入框用浏览器默认的 13.3px 与系统
+  // 字体，和周围的小字号正文对不上 —— "差一点点"没人会去查代码。
+  assert.equal(declared(body, 'font'), 'inherit');
+
+  // 反向：不许写 `width: 100%`。面板按列排（`[data-table-menu-column]` 是 flex 行），
+  // 写死宽度会让每一列的输入框各撑满一行 —— 两列的表变成四行控件，而"控件变多了"
+  // 看起来像渲染重复，不像样式写错。
+  assert.equal(declared(body, 'width'), null, '不许写死宽度，交给 flex 分配');
 });
 
 // ---------------------------------------------------------------------------

@@ -249,6 +249,25 @@ export interface FakeElement {
   readonly tagName: string;
   readonly attrs: Record<string, string>;
   /**
+   * 表单控件的**状态**：`<input>` / `<select>` 的 `value` / `checked` / `disabled`。
+   *
+   * ⚠️ 这三个名字建模的是真 DOM 的 **property**，不是 attribute —— 两者在真机上
+   * 本来就分家：用户在输入框里打字只改 property（`value` 属性还停在初始值上），
+   * 勾选框被点一下也只改 property。所以**读"用户现在输的是什么"一律读这三个**，
+   * 用 `getAttribute('value')` 去读会拿到**旧值**，而屏幕上什么都看不出来。
+   *
+   * 替身里它们是普通的可写字段，初值 `''` / `false` / `false`。
+   *
+   * ⚠️ 一处**刻意的简化**，且它让替身比真机**更严**：真 DOM 里 `<input checked>`
+   * 这个 **attribute** 会决定初始的 checkedness（没被用户碰过时），替身**不**建
+   * 这条联动 —— 于是"写 attribute、指望 property 跟着变"的实现在这里就红。
+   * 那正是想要的（生产代码只用 property），但它是分歧，不是缺陷，写下来免得
+   * 将来有人按真机规则去"修"它。
+   */
+  value: string;
+  checked: boolean;
+  disabled: boolean;
+  /**
    * 替身把 `childNodes` 建模成了 `children`（**含文本节点**）。
    *
    * ⚠️ 真 DOM 的 `Element.children` **只有元素**，文本节点不在里面 —— 这是本替身
@@ -361,6 +380,26 @@ export interface FakeDom {
   readonly log: string[];
   /** 在某元素上触发一次 `click`（沿父链冒泡，最后到文档）。 */
   click(target: FakeElement): FakeEvent;
+  /**
+   * 在输入框上"打一段字"：**先把值写进控件、再派发 `input`**。
+   *
+   * 两件事必须一次做完，因为它们合起来才是真机上那个事件：`input` 事件的语义
+   * 是"值**已经**变成这样了"，只派发不写值的话，处理函数读到的是老值，
+   * 而那条断言会以"看起来对"的方式绿掉（处理函数什么都没读到，于是什么都没发生）。
+   *
+   * ⚠️ 这里写的是控件的 **property**（`target.value`），与真机上用户敲键盘的
+   * 效果一致 —— 不是 `setAttribute('value')`（那只改初始值）。
+   */
+  input(target: FakeElement, value: string): FakeEvent;
+  /**
+   * 勾选框"被点了一下"：先设 `checked`、再派发 `change`。
+   *
+   * 复选框的语义事件是 `change`（不是 `input`，也不是 `click`）—— 真机上这三条
+   * 都会来，而"哪一条该触发业务"是与实现无关的约定；本项目定的是 `change`。
+   */
+  toggle(target: FakeElement, checked: boolean): FakeEvent;
+  /** 下拉框"选了另一项"：先设 `value`、再派发 `change`（与 `toggle` 同一个理由）。 */
+  choose(target: FakeElement, value: string): FakeEvent;
   /** 触发一次 `keydown`：目标取当前聚焦元素，没有就是文档本身。 */
   keydown(key: string): FakeEvent;
   /**
@@ -717,6 +756,11 @@ export function createFakeDom(): FakeDom {
       // 真 DOM 的 `Element.tagName` 对 HTML 元素是大写的（`createElement('div')` → `'DIV'`）。
       tagName: tag.toUpperCase(),
       attrs: {} as Record<string, string>,
+      // 表单控件的状态（见 `FakeElement` 那三个字段的注）。**不记 log** ——
+      // 它们是状态而不是"调用"，而现有的 log 断言是按行比对的。
+      value: '',
+      checked: false,
+      disabled: false,
       children: [] as FakeNode[],
       parentNode: null as FakeElement | FakeFragment | null,
       listeners: new Map<string, Set<FakeListener>>(),
@@ -960,6 +1004,30 @@ export function createFakeDom(): FakeDom {
     click(target: FakeElement): FakeEvent {
       log.push(`click → <${target.tag}>`);
       const event = makeEvent('click', target);
+      fire(target, event);
+      return event;
+    },
+
+    input(target: FakeElement, value: string): FakeEvent {
+      log.push(`input → <${target.tag}> ${JSON.stringify(value)}`);
+      target.value = value;
+      const event = makeEvent('input', target);
+      fire(target, event);
+      return event;
+    },
+
+    toggle(target: FakeElement, checked: boolean): FakeEvent {
+      log.push(`toggle → <${target.tag}> checked=${String(checked)}`);
+      target.checked = checked;
+      const event = makeEvent('change', target);
+      fire(target, event);
+      return event;
+    },
+
+    choose(target: FakeElement, value: string): FakeEvent {
+      log.push(`choose → <${target.tag}> ${JSON.stringify(value)}`);
+      target.value = value;
+      const event = makeEvent('change', target);
       fire(target, event);
       return event;
     },

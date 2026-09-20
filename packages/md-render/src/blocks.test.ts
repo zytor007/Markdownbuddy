@@ -39,8 +39,12 @@ import {
   SORT_ASCENDING,
   SORT_DESCENDING,
   SORT_NONE,
+  TABLE_FILTER_ATTR,
   TABLE_LABEL_ATTR,
+  TABLE_MENU_COLUMN_ATTR,
   TABLE_SORT_ATTR,
+  TABLE_VALUE_ATTR,
+  TABLE_VISIBLE_ATTR,
 } from './table/paint.ts';
 
 import {
@@ -63,6 +67,7 @@ const METRICS: BlockMetrics = {
   codePadding: 8,
   codeHeadHeight: 7,
   codeFoldBarHeight: 9,
+  tableMenuHeight: 11,
   headingLineHeight: 30,
   rowExtra: 4,
   chartHeight: 300,
@@ -416,12 +421,14 @@ test('标题 / 引用 / 列表 / 表格的估算都跟着公式走', () => {
   // 列表：2 项 → 2 × (20 + 4) + 5 = 53。
   const list = blockOf('ul', {}, [element('li', {}, [text('甲')]), element('li', {}, [text('乙')])]);
   assert.equal(registry.estimateHeight(list), 53);
-  // 表格：2 行（表头 + 一行） → 2 × (20 + 4) + 5 = 53。
+  // 表格：2 行（表头 + 一行） → 2 × (20 + 4) + 5 + **11** = 64。
+  // ⚠️ 那个 11 是**交互条**（`tableMenuHeight`，T10b 加的）—— 它是**固定一项**，
+  // 不随行数放大（下一条用例专门钉这件事）。
   const table = blockOf('table', {}, [
     element('thead', {}, [element('tr', {}, [element('th', {}, [text('名')])])]),
     element('tbody', {}, [element('tr', {}, [element('td', {}, [text('甲')])])]),
   ]);
-  assert.equal(registry.estimateHeight(table), 53);
+  assert.equal(registry.estimateHeight(table), 64);
   // 分割线：一行行高。
   assert.equal(registry.estimateHeight(blockOf('hr')), METRICS.lineHeight);
 });
@@ -477,9 +484,27 @@ test('空表格也占一行（0 行会让 spacer 与滚动手感脱节）', () =
   // 而删掉的那一刻恰好是有人真的产出一张空表的那一刻。
   const empty = blockOf('table', {}, [element('thead', {}, []), element('tbody', {}, [])]);
 
-  // 1 行 → 1 × (20 + 4) + 5 = 29。
-  assert.equal(registry.estimateHeight(empty), 29);
+  // 1 行 → 1 × (20 + 4) + 5 + 11（交互条）= 40。
+  assert.equal(registry.estimateHeight(empty), 40);
   assert.ok(registry.estimateHeight(empty) > METRICS.lineHeight, '空表至少要比一行高');
+});
+
+test('⚠️ 表格的交互条高度是**固定一项**，不随行数放大', () => {
+  // 单看一个行数分不出"固定项"与"按行加"是不是同一个数 —— 所以要两个行数：
+  // 若实现写成 `rows * (lineHeight + rowExtra + tableMenuHeight)`（把交互条折进
+  // 每一行），1 行给 `1 × 35 + 5 = 40`（**碰巧**等于正确值），3 行却给
+  // `3 × 35 + 5 = 110`（正确是 88）。只测一行的那种写法会整整齐齐地绿。
+  const oneRow = blockOf('table', {}, [element('thead', {}, [element('tr', {}, [])])]);
+  const threeRows = blockOf('table', {}, [
+    element('thead', {}, [element('tr', {}, [])]),
+    element('tbody', {}, [element('tr', {}, []), element('tr', {}, [])]),
+  ]);
+
+  assert.equal(registry.estimateHeight(oneRow), 1 * (20 + 4) + 5 + 11);
+  assert.equal(registry.estimateHeight(threeRows), 3 * (20 + 4) + 5 + 11);
+  // 两个行数之间的差必须**正好**是两行的行高 + 行距：交互条那一项在两次里各算
+  // 一次、被减掉，所以它不参与差值。
+  assert.equal(registry.estimateHeight(threeRows) - registry.estimateHeight(oneRow), 2 * (20 + 4));
 });
 
 test('没有 data-block="code" 的 pre 不被代码插件认领', () => {
@@ -1304,6 +1329,106 @@ test('点表头走三态循环：真重排 DOM，并且每一次都报高度', (
   fake.click(button);
   assert.deepEqual(tableBodyTexts(el), ['3', '1', '2']);
   assert.equal(notified, 3);
+});
+
+/**
+ * 交互条里某一列的控件。
+ *
+ * 走 `childNodes`（含文本节点）遍历 —— 与 `paint.ts` 同一口径；替身的 `children`
+ * 与真 DOM 的 `children` **不是**同一件事（见 `fake-dom.ts` 那条注）。
+ */
+function menuControlsOf(
+  table: FakeElement,
+  column: number,
+): { readonly box: FakeElement | null; readonly query: FakeElement | null; readonly value: FakeElement | null } {
+  const wanted = String(column);
+
+  const walk = (node: FakeNode, out: FakeElement[]): void => {
+    if (node.kind !== 'element') {
+      return;
+    }
+    out.push(node);
+    for (const child of node.childNodes) {
+      walk(child, out);
+    }
+  };
+  const all: FakeElement[] = [];
+  for (const child of table.childNodes) {
+    walk(child, all);
+  }
+
+  const group = all.find((el) => el.attrs[TABLE_MENU_COLUMN_ATTR] === wanted);
+  assert.ok(group !== undefined, `前置自检：交互条里第 ${wanted} 列的那一组控件`);
+
+  const inside: FakeElement[] = [];
+  walk(group, inside);
+
+  return {
+    box: inside.find((el) => el.attrs[TABLE_VISIBLE_ATTR] !== undefined) ?? null,
+    query: inside.find((el) => el.attrs[TABLE_FILTER_ATTR] !== undefined) ?? null,
+    value: inside.find((el) => el.attrs[TABLE_VALUE_ATTR] !== undefined) ?? null,
+  };
+}
+
+test('⚠️ 交互条的两个回调真的接在 `withColumnFilter` / `withToggledColumn` 上', () => {
+  // 这一条走的是**生产路径**（`registry.mount` → `makeTableMounter` 的闭包 →
+  // `view.ts` 的三个动作函数 → `applyView` → `paintTable`）。`paint.test.ts` 验的是
+  // `buildTableChrome` 那一半，两侧合起来才覆盖整条通路。
+  const { fake, block, el } = tableFixture(
+    ['| 名 | 量 |', '| --- | ---: |', '| 苹果 | 10 |', '| 梨 | 100 |', '| 桃 | 9 |'].join('\n'),
+  );
+
+  let notified = 0;
+  registry.mount(block, asElement(el), {
+    onHeightChange: () => {
+      notified += 1;
+    },
+  });
+
+  assert.deepEqual(tableBodyTexts(el), ['苹果|10', '梨|100', '桃|9'], '前置自检：三行');
+
+  // ── 1. 藏第 0 列 ──
+  // ⚠️ 载荷判据：初始视图的 `visibility` 是**空数组**（`EMPTY_VIEW`），而
+  // `toggleColumnVisibility` 对越界列号一律原样返回 ⇒ 不先归一化的话，用户点的
+  // **第一下**会被静默拒绝（界面上就是"勾选框点不动"），而 `projectTable` 那边
+  // 照旧把空数组当"全部可见"，于是渲染完全正常。
+  const box = menuControlsOf(el, 0).box;
+  assert.ok(box !== null, '前置自检：第 0 列有复选框');
+  assert.equal(box.checked, true, '前置自检：初始勾着');
+
+  fake.toggle(box, false);
+  assert.deepEqual(tableBodyTexts(el), ['10', '100', '9'], '第一下就要真的藏掉那一列');
+  assert.equal(notified, 1, '列少了 ⇒ 高度可能变 ⇒ 必须报');
+
+  // 藏起来的那一列**仍在菜单里**（否则用户没有入口把它放回来）。
+  assert.ok(menuControlsOf(el, 0).box !== null, '藏起来的列也必须留在菜单里');
+  assert.equal(box.checked, false, '视图说藏了，勾选框就得退掉');
+
+  fake.toggle(box, true);
+  assert.deepEqual(tableBodyTexts(el), ['苹果|10', '梨|100', '桃|9'], '放回来之后整列都回来');
+  assert.equal(notified, 2);
+
+  // ── 2. 数字列的比较筛选 ──
+  const value = menuControlsOf(el, 1).value;
+  assert.ok(value !== null, '前置自检：第 1 列（数字列）有数值框');
+  assert.equal(menuControlsOf(el, 1).query, null, '数字列不该同时给一个"包含"框');
+
+  fake.input(value, '50');
+  assert.deepEqual(tableBodyTexts(el), ['梨|100'], '量 ≥ 50 只剩梨');
+  assert.equal(notified, 3, '行少了 ⇒ 高度变了 ⇒ 必须报');
+
+  // 输入框里那半截不合法的文字**不生效**（不是"筛掉全部"）。
+  fake.input(value, 'abc');
+  assert.deepEqual(tableBodyTexts(el), ['苹果|10', '梨|100', '桃|9'], '解析不出来 ⇒ 这一条不生效');
+
+  // ── 3. 文本列的包含筛选 ──
+  const query = menuControlsOf(el, 0).query;
+  assert.ok(query !== null, '前置自检：第 0 列（文本列）有关键字框');
+  fake.input(query, '桃');
+  assert.deepEqual(tableBodyTexts(el), ['桃|9']);
+
+  fake.input(query, '');
+  assert.deepEqual(tableBodyTexts(el), ['苹果|10', '梨|100', '桃|9'], '清空 ⇒ 不筛');
 });
 
 test('match 认下的每一种表格形态都挂得出来 —— 分叉的症状是"一张没增强的表"', () => {

@@ -258,19 +258,59 @@ export type { TablePlan, TablePlanOptions } from './table/plan.ts';
 
 // ── T3c · 表格的界面层（DOM 边界第七条） ─────────────────────────────────
 export {
+  ARIA_CONTROLS_ATTR,
+  ARIA_LABEL_ATTR,
   ARIA_SORT_ATTR,
   buildTableChrome,
   COLUMN_ATTR,
+  HIDDEN_ATTR,
   paintTable,
   readSkeleton,
+  ROLE_ATTR,
   ROW_ATTR,
   SORT_ASCENDING,
   SORT_DESCENDING,
   SORT_NONE,
+  TABLE_FILTER_ATTR,
   TABLE_LABEL_ATTR,
+  TABLE_MENU_ATTR,
+  TABLE_MENU_COLUMN_ATTR,
+  TABLE_MENU_ID_PREFIX,
+  TABLE_MENU_TOGGLE_ATTR,
+  TABLE_OP_ATTR,
   TABLE_SORT_ATTR,
+  TABLE_SUMMARY_ATTR,
+  TABLE_TOOLBAR_ATTR,
+  TABLE_VALUE_ATTR,
+  TABLE_VISIBLE_ATTR,
 } from './table/paint.ts';
-export type { TableChromeHandle, TableChromeHooks, TableSkeleton } from './table/paint.ts';
+export type {
+  PaintedRow,
+  PaintedTable,
+  TableChromeHandle,
+  TableChromeHooks,
+  TableSkeleton,
+} from './table/paint.ts';
+
+// ── T10b · 表格交互条（筛选 / 列显隐）的判据层（纯数据） ─────────────────
+export {
+  columnLabel,
+  COMPARE_OP_ITEMS,
+  COMPARE_OP_LABELS,
+  DEFAULT_COMPARE_OP,
+  filterFromCompare,
+  filterFromQuery,
+  hiddenSortLabel,
+  isCompareOp,
+  MENU_COPY,
+  menuColumns,
+  noticeFor,
+  predicateFor,
+  summaryText,
+} from './table/menu.ts';
+export type { MenuColumn, Predicate, SummaryInput } from './table/menu.ts';
+export { applyView, EMPTY_VIEW, viewSummary, withColumnFilter, withSort, withToggledColumn } from './table/view.ts';
+export type { TableView, ViewSummary } from './table/view.ts';
 
 // ── T4a · 任务列表（GFM 扩展，纯数据工序） ───────────────────────────────
 export { applyTaskLists, checkbox, matchTaskMarker } from './tasklist.ts';

@@ -1181,6 +1181,133 @@ body {
   text-align: left;
 }
 
+/* ── 表格交互条（T10b：筛选 + 列显隐） ────────────────────────────────
+ *
+ * 结构（`table/paint.ts` 建；属性名与它导出的常量是同一份，`app.test.ts` 钉着）：
+ *
+ *   <table>
+ *     <caption data-table-toolbar>
+ *       <button data-table-menu-toggle aria-expanded="false" aria-controls="…">筛选与列</button>
+ *       <span data-table-summary hidden>已筛选：显示 12 / 20 行</span>
+ *       <div data-table-menu hidden role="group" aria-label="筛选与列">
+ *         <div data-table-menu-column="0">
+ *           <label><input type="checkbox" data-table-visible="0">显示 名称</label>
+ *           <label>筛选 名称<input type="search" data-table-filter="0"></label>
+ *         </div>
+ *         …数字列另加 <select data-table-op="1"> + <input data-table-value="1">
+ *       </div>
+ *     </caption>
+ *     <thead>…</thead><tbody>…</tbody>
+ *   </table>
+ *
+ * ## 三条载荷性的声明
+ *
+ * 1. `caption-side: top` —— 浏览器默认值就是 top，写出来是把"这一行在表格**上方**"
+ *    当成契约（它决定表头 `sticky` 滑上去时交互条早已滚走，而不是反过来的观感）。
+ * 2. ⚠️ `[data-table-menu][hidden] { display: none }` —— **这一条不能省**。
+ *    `hidden` 属性的效果来自 UA 样式表里的 `display: none`，而**作者写的
+ *    `display: grid` 会盖过它**（作者样式优先于 UA 样式）。省了这一条，"收起"
+ *    会静默失效：面板一直摊在那儿，屏幕上不像 bug、只像"这个工具条设计得啰嗦"，
+ *    而 `aria-expanded` 还理直气壮地说着 `false`。
+ * 3. 展开按钮 `font: inherit` + `padding: 0` —— 与表头那枚排序按钮同一条纪律
+ *    （按钮的默认字号 / 行高会把这一行撑高，而 `blocks.ts` 的估算里只有
+ *    `tableMenuHeight` 一项）。⚠️ 交互条**本身**是一整行新盒子，它那一份高度在
+ *    `BlockMetrics.tableMenuHeight` 里，两者别混。
+ *
+ * 输入框与下拉框也统一 `font: inherit`：不写的话它们用浏览器默认的 13.3px 与系统
+ * 字体，和周围的小字号正文对不上 —— 而"差一点点"没人会去查代码。 */
+
+.app-prose caption[data-table-toolbar] {
+  caption-side: top;
+  padding: var(--mb-space-1) 0 var(--mb-space-2);
+  /* `caption` 的默认对齐是居中，而这里的每一行都该跟正文左对齐。 */
+  text-align: start;
+  font-size: 0.86em;
+  line-height: var(--mb-leading-tight);
+  color: var(--mb-color-fg-subtle);
+}
+
+.app-prose [data-table-menu-toggle] {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-prose [data-table-menu-toggle]:hover,
+/* 展开态：状态取自生产代码写的 `aria-expanded`（屏幕阅读器读的也是它），
+   与 `aria-sort` 那条同一条立场 —— 不再另造一个类名。 */
+.app-prose [data-table-menu-toggle][aria-expanded='true'] {
+  color: var(--mb-color-accent);
+}
+
+.app-prose [data-table-summary] {
+  margin-inline-start: var(--mb-space-2);
+}
+
+.app-prose [data-table-menu] {
+  display: grid;
+  gap: var(--mb-space-2);
+  margin-top: var(--mb-space-2);
+  padding: var(--mb-space-3);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-md);
+  background: var(--mb-color-bg-subtle);
+}
+
+/* ⚠️ 见文件头第 2 条：上面那句 `display: grid` 会盖过 UA 的 `[hidden]`。 */
+.app-prose [data-table-menu][hidden] {
+  display: none;
+}
+
+.app-prose [data-table-menu-column] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mb-space-2);
+}
+
+.app-prose [data-table-menu-column] > label {
+  display: flex;
+  align-items: center;
+  gap: var(--mb-space-1);
+}
+
+.app-prose [data-table-menu] :is(input, select) {
+  font: inherit;
+  /* ⚠️ `overflow` 那条 CSS 坑的反面提醒：这里不写死宽度，让 flex 去分配 ——
+     写 `width: 100%` 会让每一列的输入框都撑满一行，两列的表变成四行控件。 */
+  min-width: 0;
+  padding: var(--mb-space-1) var(--mb-space-2);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-color-bg);
+  color: var(--mb-color-fg);
+}
+
+.app-prose [data-table-visible] {
+  accent-color: var(--mb-color-accent);
+}
+
+/* 只剩一列可见时那一列的复选框是禁用的（判据在 `visibility.ts`：
+   "至少留一列"）。指针形状要说清"这一下按不动"，否则用户会以为界面卡了。
+   ⚠️ 第二支选的是**整个 label**（`:has(…)`），不是"复选框的下一个兄弟"：
+   `paint.ts` 往 label 里 append 的是**文本节点**（`显示 名称`），而 `+ *` 只匹配
+   **元素** ⇒ 那样的规则一条都选不中，是一条**死规则** —— 写了像在做事、其实没做事，
+   而"文字没变灰"看起来只像样式没写完。 */
+.app-prose [data-table-visible]:disabled,
+.app-prose label:has(> [data-table-visible]:disabled) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.app-prose [data-table-menu] :is(input, select):disabled {
+  opacity: 0.5;
+}
+
 /* ── 窄屏卡片降级 ───────────────────────────────────────────────────
  *
  * 窄到放不下几列时，把每一行摊成一张卡片：每个格子上方用

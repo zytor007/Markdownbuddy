@@ -32,7 +32,13 @@
 import { filterRows, type Filter } from './filter.ts';
 import { type TableModel } from './model.ts';
 import { sortRows, type SortState } from './sort.ts';
-import { projectTable, type ColumnProjection, type ColumnVisibility } from './visibility.ts';
+import {
+  normalizeVisibility,
+  projectTable,
+  toggleColumnVisibility,
+  type ColumnProjection,
+  type ColumnVisibility,
+} from './visibility.ts';
 
 /** 一张表的视图状态。三个字段的列号**一律是源码列号**（见文件头）。 */
 export interface TableView {
@@ -81,4 +87,77 @@ export function viewSummary(table: TableModel, view: TableView): ViewSummary {
     shown: projection.model.body.length,
     hiddenColumns: table.columnCount - projection.model.columnCount,
   };
+}
+
+// ── 界面动作 → 新视图（T10b） ─────────────────────────────────────────────
+//
+// 界面（`menu.ts` 的控件 + `paint.ts` 的监听）只做两件事：把一次点击/一次输入
+// **翻译**成下面三个函数之一，再把交回的视图交给 `applyView()`。判断全在纯数据里，
+// 于是"点第二列的复选框藏了第三列"这类错法在裸 Node 里就能钉住。
+//
+// 三个函数都**返回新对象、永不改输入**（与 `sort.ts` / `filter.ts` /
+// `visibility.ts` 同款）。唯一的例外是"这次动作被拒绝"——那时返回的是**同一个
+// 引用**（与 `toggleColumnVisibility` 的契约一致），因此判据可以写
+// `assert.equal(next, before)` 而不是"内容相等"（内容相等在"切换一个已经可见的
+// 列"时也会成立，那正是突变验证里逃逸过的形状）。
+
+/** 换排序。`sort === null` 就是"回到文档顺序"。 */
+export function withSort(view: TableView, sort: SortState | null): TableView {
+  return { sort, filters: view.filters, visibility: view.visibility };
+}
+
+/**
+ * 换某一列的筛选：`filter === null` 表示"这一列不筛"（把那条条件**删掉**）。
+ *
+ * 一个列同时只能有一条条件 —— 这是刻意的：界面上那一列只有一个输入框，
+ * 允许同列多条的话，"清空输入框"就不知道该删哪一条，于是取消筛选会静默删错。
+ *
+ * 替换时**保持其余条件的相对顺序**（筛选之间是 AND，顺序不影响结果，但顺序影响
+ * 断言的可读性 —— 而"顺序不该变"这件事写下来比事后猜便宜）。
+ */
+export function withColumnFilter(view: TableView, column: number, filter: Filter | null): TableView {
+  if (filter !== null && filter.column !== column) {
+    // 传进来的条件不是这一列的 = 调用方把列号搞错了。当场炸而不是"按参数里的
+    // 列号存起来"：那种宽容会让"点第三列的输入框筛了第二列"变成一条**不报错**
+    // 的错法，而屏幕上只是"筛出来的行不对"。
+    throw new Error(
+      `withColumnFilter 收到的条件属于第 ${String(filter.column)} 列，而参数说的是第 ` +
+        `${String(column)} 列 —— 两者必须一致。`,
+    );
+  }
+
+  const filters: Filter[] = [];
+  for (const existing of view.filters) {
+    if (existing.column !== column) {
+      filters.push(existing);
+    }
+  }
+  if (filter !== null) {
+    filters.push(filter);
+  }
+
+  return { sort: view.sort, filters, visibility: view.visibility };
+}
+
+/**
+ * 切换某一列的显隐。**"最后一列"会被拒绝**（返回同一个引用）—— 判据在
+ * `visibility.ts` 里只写了一次，这里只是把视图的那一格换掉。
+ *
+ * ⚠️ 参数里有 `columnCount`，而且进来先**归一化**一次，这一步是**承重**的：
+ * 初始视图的 `visibility` 是空数组（`EMPTY_VIEW`），而 `toggleColumnVisibility`
+ * 对"列号不小于数组长度"一律**原样返回**（那是它自己的越界口径）。不归一化的话，
+ * 用户点的第一个复选框会被静默拒绝 —— 界面上就是"勾选框点不动"，而
+ * `projectTable` 那边照旧把空数组当成"全部可见"，于是渲染完全正常。
+ */
+export function withToggledColumn(
+  view: TableView,
+  column: number,
+  columnCount: number,
+): TableView {
+  const before = normalizeVisibility(view.visibility, columnCount);
+  const visibility = toggleColumnVisibility(before, column);
+  if (visibility === before) {
+    return view;
+  }
+  return { sort: view.sort, filters: view.filters, visibility };
 }

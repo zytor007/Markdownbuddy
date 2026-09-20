@@ -26,28 +26,47 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { type Block } from '../block.ts';
+import { ARIA_EXPANDED_ATTR } from '../code/chrome.ts';
 import { createFakeDom, type FakeDom, type FakeElement, type FakeNode } from '../fake-dom.ts';
 import { createNode } from '../mount.ts';
 import { element, text, type ElementNode } from '../node.ts';
 import { renderDocument } from '../render.ts';
+import { type Filter } from './filter.ts';
 import { ALIGN_ATTR, readTable, type TableModel } from './model.ts';
+import { DEFAULT_COMPARE_OP, MENU_COPY } from './menu.ts';
 import {
   ARIA_SORT_ATTR,
   buildTableChrome,
   COLUMN_ATTR,
+  HIDDEN_ATTR,
+  MENU_GROUP_ROLE,
   paintTable,
   readSkeleton,
+  ROLE_ATTR,
   ROW_ATTR,
   SORT_ASCENDING,
   SORT_DESCENDING,
   SORT_NONE,
+  TABLE_FILTER_ATTR,
   TABLE_LABEL_ATTR,
+  TABLE_MENU_ATTR,
+  TABLE_MENU_COLUMN_ATTR,
+  TABLE_MENU_ID_PREFIX,
+  TABLE_MENU_TOGGLE_ATTR,
+  TABLE_OP_ATTR,
   TABLE_SORT_ATTR,
+  TABLE_SUMMARY_ATTR,
+  TABLE_TOOLBAR_ATTR,
+  TABLE_VALUE_ATTR,
+  TABLE_VISIBLE_ATTR,
+  ARIA_CONTROLS_ATTR,
+  ARIA_LABEL_ATTR,
   type TableChromeHandle,
   type TableChromeHooks,
   type TableSkeleton,
 } from './paint.ts';
-import { sortRows } from './sort.ts';
+import { sortRows, type SortState } from './sort.ts';
+import { EMPTY_VIEW, type TableView } from './view.ts';
 
 // ---------------------------------------------------------------------------
 // 夹具
@@ -84,16 +103,41 @@ function asElement(el: FakeElement): Element {
 const skeletonOf = (table: FakeElement): TableSkeleton => readSkeleton(asElement(table));
 
 /**
- * 直接调 `paintTable`（**内容**那一半：行序 / 对齐 / 列标签）。
+ * "全列可见"的列号映射 —— 直接调 `paintTable` 的用例用它。
  *
- * 没有"排序状态"这一路参数 —— `aria-sort` 的判据在装具那一层手里（见下面
- * "aria-sort"那两条用例，它们走 `chrome.apply`，也就是生产路径）。
+ * 生产路径上这个值由 `applyView()` 交回（`projectTable` 在没藏列时给的就是
+ * 恒等映射），这里手写一份是**测试侧**的独立真源：从 `model.columnCount` 推出来，
+ * 而不是调被测代码去拿它。
  */
-const paint = (table: FakeElement, model: TableModel): void =>
-  paintTable(skeletonOf(table), model);
+const allColumns = (model: TableModel): readonly number[] =>
+  Array.from({ length: model.columnCount }, (_, at) => at);
 
-const chromeOf = (table: FakeElement, hooks?: TableChromeHooks): TableChromeHandle =>
-  buildTableChrome(asElement(table), hooks);
+/**
+ * 造一个"只排了序"的视图。
+ *
+ * 手写而不是复用 `withSort(EMPTY_VIEW, …)`：那是被测代码，拿它造夹具会让
+ * "视图怎么拼出来"这件事在断言里**循环论证**（工作约定 9 的同一立场）。
+ */
+function viewOf(sort: SortState): TableView {
+  return { sort, filters: [], visibility: [] };
+}
+
+/**
+ * 直接调 `paintTable`（**内容**那一半：列投影 / 行序与行集合 / 对齐 / 列标签 /
+ * 源码坐标）。
+ *
+ * 没有"视图"这一路参数 —— `aria-sort` 与交互条的判据在装具那一层手里（见下面
+ * "aria-sort"那几条用例，它们走 `chrome.apply`，也就是生产路径）。
+ */
+const paint = (table: FakeElement, model: TableModel): void => {
+  paintTable(skeletonOf(table), model, allColumns(model));
+};
+
+const chromeOf = (
+  table: FakeElement,
+  model: TableModel,
+  hooks?: TableChromeHooks,
+): TableChromeHandle => buildTableChrome(asElement(table), model, hooks);
 
 /** 某个替身元素的直接子元素里，标签一致的那些。 */
 function kids(el: FakeElement, tag: string): FakeElement[] {
@@ -302,27 +346,21 @@ test('表头那一格是空的时候，那一列不写标签属性', () => {
 
 test('有按钮时每个表头都有 aria-sort，且只有被排的那一列不是 none', () => {
   const { table, model } = tableOf(SAMPLE);
-  const handle = chromeOf(table, { onSort: () => undefined });
+  const handle = chromeOf(table, model, { onSort: () => undefined });
 
-  handle.apply(model, null);
+  handle.apply(model, EMPTY_VIEW);
   assert.deepEqual(
     headerCellsOf(table).map((cell) => cell.attrs[ARIA_SORT_ATTR]),
     [SORT_NONE, SORT_NONE],
   );
 
-  handle.apply(sortRows(model, { column: 1, direction: 'asc' }), {
-    column: 1,
-    direction: 'asc',
-  });
+  handle.apply(model, viewOf({ column: 1, direction: 'asc' }));
   assert.deepEqual(
     headerCellsOf(table).map((cell) => cell.attrs[ARIA_SORT_ATTR]),
     [SORT_NONE, SORT_ASCENDING],
   );
 
-  handle.apply(sortRows(model, { column: 0, direction: 'desc' }), {
-    column: 0,
-    direction: 'desc',
-  });
+  handle.apply(model, viewOf({ column: 0, direction: 'desc' }));
   assert.deepEqual(
     headerCellsOf(table).map((cell) => cell.attrs[ARIA_SORT_ATTR]),
     [SORT_DESCENDING, SORT_NONE],
@@ -336,7 +374,7 @@ test('没建按钮就一个 aria-sort 都不写（属性缺席 = 这张表没有
   // ⚠️ 这条走 `chrome.apply`（生产路径）**而不是** `paintTable`：写 `aria-sort`
   // 的判据在装具那一层手里（有没有注入 `onSort`），拿 `paintTable` 验它只会得到
   // 一个恒真的断言 —— "内容那一半根本不碰这个属性"。
-  chromeOf(table).apply(model, null);
+  chromeOf(table, model).apply(model, EMPTY_VIEW);
 
   for (const cell of headerCellsOf(table)) {
     assert.equal(cell.attrs[ARIA_SORT_ATTR], undefined);
@@ -354,10 +392,10 @@ test('排序后 tbody 的行按模型排好，且每行的格子跟着走', () =
 
   // 按**数值**排（1 < 20），不是按字符串（'20' < '1' —— 那会得到 乙, 甲）。
   // 而且升序的目标顺序恰好等于文档顺序 —— 这一下该被早退接住，一个节点都不搬。
-  paintTable(skeleton, sortRows(model, { column: 1, direction: 'asc' }));
+  paintTable(skeleton, sortRows(model, { column: 1, direction: 'asc' }), allColumns(model));
   assert.deepEqual(bodyTexts(table), ['甲|1', '乙|20']);
 
-  paintTable(skeleton, sortRows(model, { column: 1, direction: 'desc' }));
+  paintTable(skeleton, sortRows(model, { column: 1, direction: 'desc' }), allColumns(model));
   assert.deepEqual(bodyTexts(table), ['乙|20', '甲|1'], '每一行的格子要跟着行一起走');
 });
 
@@ -370,15 +408,15 @@ test('三态循环走完之后回到文档顺序（第二次重排也要对）',
   const skeleton = skeletonOf(table);
   assert.deepEqual(bodyTexts(table), ['3', '1', '2'], '前置自检：文档顺序');
 
-  paintTable(skeleton, sortRows(model, { column: 0, direction: 'asc' }));
+  paintTable(skeleton, sortRows(model, { column: 0, direction: 'asc' }), allColumns(model));
   assert.deepEqual(bodyTexts(table), ['1', '2', '3']);
 
-  paintTable(skeleton, sortRows(model, { column: 0, direction: 'desc' }));
+  paintTable(skeleton, sortRows(model, { column: 0, direction: 'desc' }), allColumns(model));
   assert.deepEqual(bodyTexts(table), ['3', '2', '1']);
 
   // ⚠️ 最后这一跳的目标顺序 = 文档顺序 = 骨架快照。早退若拿快照比就会在这里
   // 判成"没变"而跳过，行留在 ['3','2','1'] 上 —— 不报错，只是顺序怪。
-  paintTable(skeleton, model);
+  paintTable(skeleton, model, allColumns(model));
   assert.deepEqual(bodyTexts(table), ['3', '1', '2'], '解除排序要回到文档顺序');
 });
 
@@ -425,8 +463,8 @@ test('模型里有、骨架里没有的行号 → 抛（两处判据分叉不许
 // ---------------------------------------------------------------------------
 
 test('没注入 onSort 就不建按钮', () => {
-  const { table } = tableOf(SAMPLE);
-  chromeOf(table);
+  const { table, model } = tableOf(SAMPLE);
+  chromeOf(table, model);
 
   for (const cell of headerCellsOf(table)) {
     assert.deepEqual(kids(cell, 'button'), [], '不建控件才是"这台机器上没这个能力"的诚实形态');
@@ -434,8 +472,8 @@ test('没注入 onSort 就不建按钮', () => {
 });
 
 test('每个表头各一个按钮，属性值是列号，且表头文字一个字符都没丢', () => {
-  const { table } = tableOf(SAMPLE);
-  chromeOf(table, { onSort: () => undefined });
+  const { table, model } = tableOf(SAMPLE);
+  chromeOf(table, model, { onSort: () => undefined });
 
   const headerCells = headerCellsOf(table);
   assert.equal(headerCells.length, 2, '前置自检：两列');
@@ -462,9 +500,9 @@ test('每个表头各一个按钮，属性值是列号，且表头文字一个�
 });
 
 test('点哪个按钮通知哪一列', () => {
-  const { fake, table } = tableOf(SAMPLE);
+  const { fake, table, model } = tableOf(SAMPLE);
   const clicked: number[] = [];
-  chromeOf(table, { onSort: (column) => clicked.push(column) });
+  chromeOf(table, model, { onSort: (column) => clicked.push(column) });
 
   const headerCells = headerCellsOf(table);
   const second = required(headerCells[1], '第二格');
@@ -476,9 +514,9 @@ test('点哪个按钮通知哪一列', () => {
 });
 
 test('destroy 摘掉监听：之后再点表头没人响应', () => {
-  const { fake, table } = tableOf(SAMPLE);
+  const { fake, table, model } = tableOf(SAMPLE);
   const clicked: number[] = [];
-  const handle = chromeOf(table, { onSort: (column) => clicked.push(column) });
+  const handle = chromeOf(table, model, { onSort: (column) => clicked.push(column) });
 
   const first = required(headerCellsOf(table)[0], '第一格');
   const button = required(kids(first, 'button')[0], '第一列按钮');
@@ -552,11 +590,11 @@ test('⚠️ 排序之后 `data-row` 不跟着排序变 —— 它是**源码行
   // 行顺序会被排序改掉。按**此刻 DOM 的顺序**数第几行，就会把源码坐标写成
   // 一个视图量 —— 症状是"在一张排过序的表上点第 2 行，光标跳到别处"，不报错。
   const { table, model } = tableOf(SAMPLE);
-  const handle = chromeOf(table);
+  const handle = chromeOf(table, model);
 
   // 走生产路径（`chrome.apply`），不是直接 `paintTable`：坐标与 `aria-sort`
   // 同一处落下，"排序之后忘了重画"这种事要在这里也看得见。
-  handle.apply(model, null);
+  handle.apply(model, EMPTY_VIEW);
   assert.deepEqual(bodyCoords(table), [
     [
       ['1', '0'],
@@ -568,10 +606,7 @@ test('⚠️ 排序之后 `data-row` 不跟着排序变 —— 它是**源码行
     ],
   ], '前置自检：初始是文档顺序');
 
-  handle.apply(sortRows(model, { column: 1, direction: 'desc' }), {
-    column: 1,
-    direction: 'desc',
-  });
+  handle.apply(model, viewOf({ column: 1, direction: 'desc' }));
 
   // ⚠️ 前置自检：行**真的**换了位置。不写这一条的话，万一排序没生效，
   // 下面两行断言在**没排序**的 DOM 上也照样绿 —— 那就成了一条恒真的用例。
@@ -680,3 +715,624 @@ test('重画两次坐标不漂移（写第二遍是幂等的）', () => {
     '第二次重画的坐标必须与第一次逐字相同',
   );
 });
+
+// ---------------------------------------------------------------------------
+// 交互条（T10b：筛选 + 列显隐）
+//
+// 这一节守的是 T10b 加的那条**界面通路**：用户点/打 → 转成视图 → `applyView` →
+// 画回 DOM。三段里任何一段接错都**不报错**：
+//
+// * 控件建错了列（"点第三列的输入框筛了第二列"）→ 筛出来的行不对；
+// * 视图画不回控件（复选框不跟手）→ 屏幕上说"藏了"，表格里那一列还在；
+// * 投影没落到 DOM（`display: none` 那种省事写法）→ `data-column` 与视觉位置
+//   分叉，点一格定位到旁边那一列。
+//
+// ⚠️ 一条**已知盲区**（与文件头那条同源，写出来别当成已覆盖）：替身的
+// `children` **含文本节点**，所以"用 `children` 遍历"在这套用例里也能通过。
+// 本节刻意统一走 `childNodes` / `firstChild`，与生产代码同一口径。
+// ---------------------------------------------------------------------------
+
+/** 三列（名 / 量 / 备注）四行。量是数字列，另两列是文本列。 */
+const THREE = [
+  '| 名 | 量 | 备注 |',
+  '| :--- | ---: | :--- |',
+  '| 苹果 | 10 | 脆 |',
+  '| 梨 | 100 | 甜 |',
+  '| 桃 | 9 | 软 |',
+  '| 橙 | 50 | 酸 |',
+].join('\n');
+
+/** 拼一份视图 —— 只写要改的那几个字段，其余取"什么都不做"。 */
+function viewWith(partial: {
+  readonly sort?: SortState | null;
+  readonly filters?: readonly Filter[];
+  readonly visibility?: readonly boolean[];
+}): TableView {
+  return {
+    sort: partial.sort ?? null,
+    filters: partial.filters ?? [],
+    visibility: partial.visibility ?? [],
+  };
+}
+
+/**
+ * 子树里的全部**元素**，按文档顺序。
+ *
+ * 走 `childNodes`（而不是 `children`）：后者在真 DOM 上只含元素，在替身上含文本
+ * 节点 —— 用它写遍历，两边拿到的不是同一件事（见文件头那条盲区）。
+ */
+function descendants(root: FakeElement): FakeElement[] {
+  const out: FakeElement[] = [];
+  const walk = (node: FakeNode): void => {
+    if (node.kind !== 'element') {
+      return;
+    }
+    out.push(node);
+    for (const child of node.childNodes) {
+      walk(child);
+    }
+  };
+  for (const child of root.childNodes) {
+    walk(child);
+  }
+  return out;
+}
+
+/** 子树里带某个属性的元素。判据是"属性存在"，`''` 也算存在（真 DOM 的 `!== null`）。 */
+function owning(root: FakeElement, attr: string): FakeElement[] {
+  return descendants(root).filter((el) => el.getAttribute(attr) !== null);
+}
+
+/** 只取第一个，找不到当场抛 —— 免得后面的断言在一个 `undefined` 上空转。 */
+function one(root: FakeElement, attr: string): FakeElement {
+  return required(owning(root, attr)[0], `子树里带 ${attr} 的元素`);
+}
+
+const toolbarOf = (table: FakeElement): FakeElement => one(table, TABLE_TOOLBAR_ATTR);
+const toggleOf = (table: FakeElement): FakeElement => one(table, TABLE_MENU_TOGGLE_ATTR);
+const panelOf = (table: FakeElement): FakeElement => one(table, TABLE_MENU_ATTR);
+const summaryOf = (table: FakeElement): FakeElement => one(table, TABLE_SUMMARY_ATTR);
+
+/** 菜单里第 `column` 列那一组控件（`data-table-menu-column` 的值是**源码列号**）。 */
+function groupOf(table: FakeElement, column: number): FakeElement {
+  const value = String(column);
+  const found = descendants(table).find((el) => el.getAttribute(TABLE_MENU_COLUMN_ATTR) === value);
+  return required(found, `菜单里第 ${value} 列的那一组控件`);
+}
+
+/** 菜单里每一组的"源码列号"，按文档顺序。 */
+function menuColumnNumbers(table: FakeElement): string[] {
+  return owning(table, TABLE_MENU_COLUMN_ATTR).map(
+    (el) => el.getAttribute(TABLE_MENU_COLUMN_ATTR) ?? '',
+  );
+}
+
+// ── 1. 建不建：由回调决定 ───────────────────────────────────────────────
+
+test('两个回调都不注入 ⇒ 整条交互条一个节点都不建', () => {
+  // 判据在 `buildTableMenu` 的第一行。不建的话表格照常显示 —— 这正是它需要
+  // 断言的原因：屏幕上"没有工具条"与"工具条被建了但没样式"长得一样。
+  const { table, model } = tableOf(SAMPLE);
+  assert.equal(owning(table, TABLE_TOOLBAR_ATTR).length, 0, '前置：建之前没有交互条');
+
+  chromeOf(table, model, {});
+
+  assert.equal(owning(table, TABLE_TOOLBAR_ATTR).length, 0);
+  assert.equal(owning(table, TABLE_MENU_TOGGLE_ATTR).length, 0);
+  assert.equal(owning(table, TABLE_MENU_ATTR).length, 0);
+  assert.equal(kids(table, 'caption').length, 0, '一个 caption 都不该建');
+});
+
+test('只注入列显隐 ⇒ 有复选框、没有筛选输入框', () => {
+  const { table, model } = tableOf(SAMPLE);
+  chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  assert.equal(owning(table, TABLE_VISIBLE_ATTR).length, 2, '两列各一颗复选框');
+  assert.equal(owning(table, TABLE_FILTER_ATTR).length, 0, '没注入 onFilter ⇒ 不出输入框');
+  assert.equal(owning(table, TABLE_OP_ATTR).length, 0);
+  assert.equal(owning(table, TABLE_VALUE_ATTR).length, 0);
+});
+
+test('只注入筛选 ⇒ 有输入框、没有复选框', () => {
+  const { table, model } = tableOf(SAMPLE);
+  chromeOf(table, model, { onFilter: () => undefined });
+
+  assert.equal(owning(table, TABLE_VISIBLE_ATTR).length, 0, '没注入 onToggleColumn ⇒ 不出复选框');
+  // SAMPLE 是 名称（文本）+ 数量（数字）⇒ 一个"包含"框、一组"比较"控件。
+  assert.equal(owning(table, TABLE_FILTER_ATTR).length, 1);
+  assert.equal(owning(table, TABLE_OP_ATTR).length, 1);
+  assert.equal(owning(table, TABLE_VALUE_ATTR).length, 1);
+});
+
+test('交互条是表格的**第一个孩子**（`caption` 按规范该在最前）', () => {
+  const { table, model } = tableOf(SAMPLE);
+  chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  const first = table.childNodes[0];
+  assert.ok(first !== undefined && first.kind === 'element', '前置：表格有第一个孩子');
+  assert.equal(first.tag, 'caption');
+  assert.equal(first.getAttribute(TABLE_TOOLBAR_ATTR), '');
+});
+
+test('交互条内部顺序：展开按钮 → 摘要 → 面板', () => {
+  const { table, model } = tableOf(SAMPLE);
+  chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  assert.deepEqual(
+    toolbarOf(table)
+      .childNodes.filter((node) => node.kind === 'element')
+      .map((node) => (node.kind === 'element' ? node.tag : '')),
+    ['button', 'span', 'div'],
+  );
+});
+
+// ── 2. 控件形状 ─────────────────────────────────────────────────────────
+
+test('菜单按**源码列号**列全部列，藏起来的也在', () => {
+  const { table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  assert.deepEqual(menuColumnNumbers(table), ['0', '1', '2']);
+
+  // ⚠️ 载荷判据：藏掉第 0 列之后菜单项**一个不少**。菜单若按投影结果列，用户
+  // 藏掉一列之后就再也没有入口把它放回来（界面上那列不存在，复选框也跟着没了）。
+  handle.apply(model, viewWith({ visibility: [false, true, true] }));
+  assert.deepEqual(menuColumnNumbers(table), ['0', '1', '2'], '藏列不减少菜单项');
+});
+
+test('数字列给"比较"（下拉 + 数值框），文本列给"包含"（一个输入框）', () => {
+  const { table, model } = tableOf(THREE);
+  chromeOf(table, model, { onFilter: () => undefined });
+
+  // 第 1 列（量）是数字列 ⇒ 有 op 与 value；另两列没有。
+  assert.equal(owning(groupOf(table, 1), TABLE_OP_ATTR).length, 1);
+  assert.equal(owning(groupOf(table, 1), TABLE_VALUE_ATTR).length, 1);
+  assert.equal(owning(groupOf(table, 1), TABLE_FILTER_ATTR).length, 0);
+
+  for (const column of [0, 2]) {
+    assert.equal(owning(groupOf(table, column), TABLE_OP_ATTR).length, 0, `第 ${column} 列不该有比较控件`);
+    assert.equal(owning(groupOf(table, column), TABLE_VALUE_ATTR).length, 0);
+    assert.equal(owning(groupOf(table, column), TABLE_FILTER_ATTR).length, 1);
+  }
+});
+
+test('比较下拉的初始值是"不小于"，选项数等于六种比较符', () => {
+  const { table, model } = tableOf(SAMPLE);
+  chromeOf(table, model, { onFilter: () => undefined });
+
+  const op = one(groupOf(table, 1), TABLE_OP_ATTR);
+  assert.equal((op as unknown as { value: string }).value, DEFAULT_COMPARE_OP);
+  assert.equal(DEFAULT_COMPARE_OP, 'ge', '契约值另写一遍：默认是"不小于"');
+  assert.equal(kids(op, 'option').length, 6);
+  assert.deepEqual(
+    kids(op, 'option').map((option) => option.attrs['value']),
+    ['gt', 'ge', 'lt', 'le', 'eq', 'ne'],
+  );
+});
+
+test('每颗复选框初值都是"勾上"（默认全列可见）', () => {
+  const { table, model } = tableOf(THREE);
+  chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  for (const column of [0, 1, 2]) {
+    const box = one(groupOf(table, column), TABLE_VISIBLE_ATTR);
+    assert.equal((box as unknown as { checked: boolean }).checked, true, `第 ${column} 列应当勾着`);
+    assert.equal((box as unknown as { disabled: boolean }).disabled, false);
+  }
+});
+
+test('控件的可见文字里带列名（读屏念得出"这一下改的是哪一列"）', () => {
+  const { table, model } = tableOf(THREE);
+  chromeOf(table, model, { onToggleColumn: () => undefined, onFilter: () => undefined });
+
+  assert.deepEqual(
+    owning(groupOf(table, 0), TABLE_VISIBLE_ATTR).map((box) => textOf(box.parentNode as FakeNode)),
+    [`${MENU_COPY.visibility}名`],
+  );
+  assert.equal(
+    textOf(one(groupOf(table, 2), TABLE_FILTER_ATTR).parentNode as FakeNode),
+    `${MENU_COPY.filter}备注`,
+  );
+});
+
+test('展开按钮带 `aria-expanded` 与指向面板的 `aria-controls`', () => {
+  const { table, model } = tableOf(SAMPLE);
+  chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  const toggle = toggleOf(table);
+  const panel = panelOf(table);
+
+  assert.equal(textOf(toggle), MENU_COPY.toggle);
+  assert.equal(toggle.getAttribute(ARIA_EXPANDED_ATTR), 'false');
+  assert.equal(toggle.getAttribute(ARIA_CONTROLS_ATTR), panel.getAttribute('id'));
+  assert.ok(
+    (panel.getAttribute('id') ?? '').startsWith(TABLE_MENU_ID_PREFIX),
+    `面板 id 要以 ${TABLE_MENU_ID_PREFIX} 开头，实得「${panel.getAttribute('id') ?? ''}」`,
+  );
+});
+
+test('两张表的面板 id **不同**（`aria-controls` 不许指到别人家）', () => {
+  const first = tableOf(SAMPLE);
+  const second = tableOf(SAMPLE);
+  chromeOf(first.table, first.model, { onToggleColumn: () => undefined });
+  chromeOf(second.table, second.model, { onToggleColumn: () => undefined });
+
+  assert.notEqual(
+    panelOf(first.table).getAttribute('id'),
+    panelOf(second.table).getAttribute('id'),
+    '面板 id 是模块级计数器发的号，两张表不许撞',
+  );
+});
+
+test('面板是 `role=group` + 有名字 + 初始 `hidden`', () => {
+  const { table, model } = tableOf(SAMPLE);
+  chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  const panel = panelOf(table);
+  assert.equal(panel.getAttribute(ROLE_ATTR), MENU_GROUP_ROLE);
+  assert.equal(MENU_GROUP_ROLE, 'group', '契约值另写一遍');
+  assert.equal(panel.getAttribute(ARIA_LABEL_ATTR), MENU_COPY.panelLabel);
+  assert.equal(panel.getAttribute(HIDDEN_ATTR), '', '初始是收起的');
+});
+
+test('摘要初始是空的、带 `hidden`（什么都没改的表不该顶一行字）', () => {
+  const { table, model } = tableOf(SAMPLE);
+  chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  const summary = summaryOf(table);
+  assert.equal(summary.getAttribute(HIDDEN_ATTR), '');
+  assert.equal(textOf(summary), '');
+});
+
+// ── 3. 交互 → 回调 ──────────────────────────────────────────────────────
+
+test('点展开按钮：面板开合，`aria-expanded` 跟着走', () => {
+  const { fake, table, model } = tableOf(SAMPLE);
+  chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  const toggle = toggleOf(table);
+  const panel = panelOf(table);
+
+  fake.click(toggle);
+  assert.equal(panel.getAttribute(HIDDEN_ATTR), null, '展开后摘掉 hidden');
+  assert.equal(toggle.getAttribute(ARIA_EXPANDED_ATTR), 'true');
+
+  fake.click(toggle);
+  assert.equal(panel.getAttribute(HIDDEN_ATTR), '', '再点一次收起');
+  assert.equal(toggle.getAttribute(ARIA_EXPANDED_ATTR), 'false');
+});
+
+test('文本筛选框打字 ⇒ 交一条"包含"条件', () => {
+  const { fake, table, model } = tableOf(THREE);
+  const calls: (readonly [number, Filter | null])[] = [];
+  chromeOf(table, model, { onFilter: (column, filter) => calls.push([column, filter]) });
+
+  fake.input(one(groupOf(table, 2), TABLE_FILTER_ATTR), '酸');
+
+  assert.deepEqual(calls, [[2, { kind: 'contains', column: 2, query: '酸' }]]);
+});
+
+test('清空筛选框 ⇒ 交 `null`（这一列不筛，不是一条恒真的条件）', () => {
+  const { fake, table, model } = tableOf(THREE);
+  const calls: (readonly [number, Filter | null])[] = [];
+  chromeOf(table, model, { onFilter: (column, filter) => calls.push([column, filter]) });
+
+  const query = one(groupOf(table, 0), TABLE_FILTER_ATTR);
+  fake.input(query, '苹果');
+  fake.input(query, '');
+
+  assert.deepEqual(calls, [
+    [0, { kind: 'contains', column: 0, query: '苹果' }],
+    [0, null],
+  ]);
+});
+
+test('数字列输数值 ⇒ 交一条"比较"条件', () => {
+  const { fake, table, model } = tableOf(THREE);
+  const calls: (readonly [number, Filter | null])[] = [];
+  chromeOf(table, model, { onFilter: (column, filter) => calls.push([column, filter]) });
+
+  fake.input(one(groupOf(table, 1), TABLE_VALUE_ATTR), '50');
+
+  assert.deepEqual(calls, [[1, { kind: 'compare', column: 1, op: 'ge', value: 50 }]]);
+});
+
+test('⚠️ 改比较符之后再输数值，用的是**新**比较符（一对控件只有一份处理函数）', () => {
+  // 若实现里给比较符与数值框各写一个处理函数（或把 op 写死成默认值），症状是
+  // "换了比较符但筛出来的结果还是按不小于算" —— 屏幕上只是"筛得不太对"。
+  const { fake, table, model } = tableOf(THREE);
+  const calls: (readonly [number, Filter | null])[] = [];
+  chromeOf(table, model, { onFilter: (column, filter) => calls.push([column, filter]) });
+
+  const op = one(groupOf(table, 1), TABLE_OP_ATTR);
+  const value = one(groupOf(table, 1), TABLE_VALUE_ATTR);
+
+  fake.choose(op, 'lt');
+  fake.input(value, '5');
+
+  assert.deepEqual(calls.at(-1), [1, { kind: 'compare', column: 1, op: 'lt', value: 5 }]);
+});
+
+test('数字框里输 `abc` ⇒ 交 `null`（这一条不生效，不是"筛掉全部"）', () => {
+  const { fake, table, model } = tableOf(THREE);
+  const calls: (readonly [number, Filter | null])[] = [];
+  chromeOf(table, model, { onFilter: (column, filter) => calls.push([column, filter]) });
+
+  const value = one(groupOf(table, 1), TABLE_VALUE_ATTR);
+  fake.input(value, '5');
+  fake.input(value, 'abc');
+
+  assert.equal(calls.at(-1)?.[0], 1);
+  assert.equal(calls.at(-1)?.[1], null, '解析不出来的数字交 null');
+});
+
+test('勾选框被点 ⇒ 通知它那一列', () => {
+  const { fake, table, model } = tableOf(THREE);
+  const toggled: number[] = [];
+  chromeOf(table, model, { onToggleColumn: (column) => toggled.push(column) });
+
+  fake.toggle(one(groupOf(table, 2), TABLE_VISIBLE_ATTR), false);
+
+  assert.deepEqual(toggled, [2]);
+});
+
+test('⚠️ 点哪个控件通知哪一列（不许"永远用第 0 列"）', () => {
+  const { fake, table, model } = tableOf(THREE);
+  const calls: string[] = [];
+  chromeOf(table, model, {
+    onToggleColumn: (column) => calls.push(`vis:${String(column)}`),
+    onFilter: (column, filter) => calls.push(`filter:${String(column)}:${filter === null ? 'null' : filter.kind}`),
+  });
+
+  fake.toggle(one(groupOf(table, 1), TABLE_VISIBLE_ATTR), false);
+  fake.input(one(groupOf(table, 2), TABLE_FILTER_ATTR), '酸');
+  fake.input(one(groupOf(table, 1), TABLE_VALUE_ATTR), '50');
+
+  assert.deepEqual(calls, ['vis:1', 'filter:2:contains', 'filter:1:compare']);
+});
+
+// ── 4. 视图 → 控件 ──────────────────────────────────────────────────────
+
+test('⚠️ 复选框状态**写回**：视图说藏了，勾选框就跟着退掉', () => {
+  // 不写回的症状：用户点了"藏起来"而视图**拒绝**（"至少留一列"），复选框却停在
+  // 未被勾选的样子 —— 之后再没有任何东西能把它纠正回来（`paintMenu` 是唯一的写者）。
+  const { table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  handle.apply(model, viewWith({ visibility: [true, false, true] }));
+
+  const checkedOf = (column: number): boolean =>
+    (one(groupOf(table, column), TABLE_VISIBLE_ATTR) as unknown as { checked: boolean }).checked;
+
+  assert.equal(checkedOf(0), true);
+  assert.equal(checkedOf(1), false, '第 1 列被藏了 ⇒ 勾选框不许还勾着');
+  assert.equal(checkedOf(2), true);
+});
+
+test('⚠️ 筛选输入框**一个字都不写**（它是草稿，不是视图的镜像）', () => {
+  // 写回的症状：用户打"苹果"打到一半（视图里此刻只有一条不生效/旧的条件），
+  // 一次重画就把输入框重置 —— 表现为"打第二个字符时第一个字符自己没了"。
+  const { fake, table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onFilter: () => undefined });
+
+  const query = one(groupOf(table, 0), TABLE_FILTER_ATTR);
+  fake.input(query, '苹');
+  fake.input(one(groupOf(table, 1), TABLE_VALUE_ATTR), '1');
+  const op = one(groupOf(table, 1), TABLE_OP_ATTR);
+  fake.choose(op, 'lt');
+
+  // 视图里放的是**别的**值（模拟宿主把上一次的结果交回来）。
+  handle.apply(
+    model,
+    viewWith({
+      filters: [
+        { kind: 'contains', column: 0, query: '苹果' },
+        { kind: 'compare', column: 1, op: 'ge', value: 99 },
+      ],
+    }),
+  );
+
+  assert.equal((query as unknown as { value: string }).value, '苹', '输入框必须留着用户打的原文');
+  assert.equal((op as unknown as { value: string }).value, 'lt', '下拉框也只动用户没碰过的那些');
+});
+
+test('只剩一列可见时那颗复选框置灰（视图会拒绝，先说清楚）', () => {
+  const { table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  handle.apply(model, viewWith({ visibility: [true, false, false] }));
+
+  const disabledOf = (column: number): boolean =>
+    (one(groupOf(table, column), TABLE_VISIBLE_ATTR) as unknown as { disabled: boolean }).disabled;
+
+  assert.equal(disabledOf(0), true, '唯一的可见列不许再被藏');
+  assert.equal(disabledOf(1), false, '已经藏了的那些不必置灰');
+  assert.equal(disabledOf(2), false);
+});
+
+test('摘要：什么都没改 ⇒ `hidden` + 空文字；筛了 ⇒ 摘掉 `hidden` 并写出行数', () => {
+  const { table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onFilter: () => undefined });
+
+  const summary = summaryOf(table);
+  handle.apply(model, EMPTY_VIEW);
+  assert.equal(summary.getAttribute(HIDDEN_ATTR), '');
+  assert.equal(textOf(summary), '');
+
+  handle.apply(model, viewWith({ filters: [{ kind: 'compare', column: 1, op: 'ge', value: 50 }] }));
+  assert.equal(summary.getAttribute(HIDDEN_ATTR), null, '有话说时摘掉 hidden');
+  assert.equal(textOf(summary), '已筛选：显示 2 / 4 行');
+
+  handle.apply(model, EMPTY_VIEW);
+  assert.equal(summary.getAttribute(HIDDEN_ATTR), '', '退回什么都没有 ⇒ 重新藏起来');
+  assert.equal(textOf(summary), '');
+});
+
+test('摘要把"藏了几列"与"排的那列被藏了"一起说清', () => {
+  const { table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onFilter: () => undefined });
+
+  handle.apply(
+    model,
+    viewWith({ sort: { column: 2, direction: 'asc' }, visibility: [true, true, false] }),
+  );
+
+  assert.equal(textOf(summaryOf(table)), '已隐藏 1 列 · 已按「备注」排序（该列已隐藏）');
+});
+
+test('多次重画**不重建**面板（控件的对象身份不变）', () => {
+  // 重建的症状：输入框失焦、草稿被清掉 —— 而屏幕上"工具条还在"，看不出重建过。
+  const { fake, table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onFilter: () => undefined, onToggleColumn: () => undefined });
+
+  const query = one(groupOf(table, 0), TABLE_FILTER_ATTR);
+  const box = one(groupOf(table, 0), TABLE_VISIBLE_ATTR);
+  const toggle = toggleOf(table);
+
+  fake.click(toggle);
+  handle.apply(model, viewWith({ visibility: [false, true, true] }));
+  handle.apply(model, EMPTY_VIEW);
+
+  assert.equal(one(groupOf(table, 0), TABLE_FILTER_ATTR), query, '输入框还是原来那个节点');
+  assert.equal(one(groupOf(table, 0), TABLE_VISIBLE_ATTR), box, '复选框还是原来那个节点');
+  assert.equal(toggleOf(table), toggle, '展开按钮还是原来那个节点');
+});
+
+// ── 5. 视图 → DOM（列投影 / 行集合 / 坐标） ──────────────────────────────
+
+test('⚠️ 藏一列 ⇒ 那一列从 DOM 里**移出去**，剩下的格子写**源码列号**', () => {
+  // 用 `display: none` 省事的话，`data-column`（源码列号）与视觉位置分叉 ——
+  // 症状是"隐藏一列之后点一格定位到旁边那一列"，而屏幕上什么都看不出来。
+  const { table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  // 坐标是 `apply` 画的（与对齐、列标签同一个节奏）—— 先画一次再比。
+  handle.apply(model, EMPTY_VIEW);
+  assert.deepEqual(headerCellsOf(table).map(coord), [
+    ['0', '0'],
+    ['0', '1'],
+    ['0', '2'],
+  ]);
+
+  handle.apply(model, viewWith({ visibility: [false, true, true] }));
+
+  // DOM 里第 0 个格子的源码列号是 **1**（不是 0）—— 投影必须带上映射。
+  assert.deepEqual(headerCellsOf(table).map(coord), [
+    ['0', '1'],
+    ['0', '2'],
+  ]);
+  assert.deepEqual(
+    bodyCoords(table).slice(0, 1),
+    [[['1', '1'], ['1', '2']]],
+    '表体每一行也只剩两格，且列号是源码列号',
+  );
+});
+
+test('⚠️ 藏起来再放回来 ⇒ 格子还是**原来那个元素**（监听与属性都没丢）', () => {
+  // `replaceChildren` 只是把格子搬出/搬回，不重建。重建的话那颗排序按钮是新造的，
+  // 而"按钮还在、点了没反应"看起来只像点击没生效。
+  const { fake, table, model } = tableOf(SAMPLE);
+  const sorts: number[] = [];
+  const handle = chromeOf(table, model, { onSort: (column) => sorts.push(column) });
+
+  const before = headerCellsOf(table)[0];
+  const button = one(table, TABLE_SORT_ATTR);
+  assert.equal(button.getAttribute(TABLE_SORT_ATTR), '0', '前置：第一个按钮是第 0 列的');
+
+  handle.apply(model, viewWith({ visibility: [false, true] }));
+  assert.equal(headerCellsOf(table).length, 1, '藏掉第 0 列之后表头只剩一格');
+
+  handle.apply(model, EMPTY_VIEW);
+  assert.equal(headerCellsOf(table)[0], before, '放回来的必须是原来那个元素');
+
+  fake.click(button);
+  assert.deepEqual(sorts, [0], '监听还在（点一下仍然通知第 0 列）');
+});
+
+test('列没变时**一个格子都不搬**（`replaceChildren` 只在真的变了时才调）', () => {
+  // 与 `paintRows` 的"顺序没变时一个节点都不搬"同一条纪律：1000 行的表每次重画
+  // 都无脑 `replaceChildren` 一遍 = 1000 次节点搬运，每一次都让布局失效 ——
+  // 而"只排了个序""筛出全部行"这类视图本来一个格子都不用动。
+  //
+  // 这一条看的是**调用流水**（替身的 `log`）：真 DOM 里要验它得数 MutationObserver
+  // 的记录，而"搬了但结果是同一棵树"在屏幕上完全看不出来。
+  const { fake, table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  handle.apply(model, EMPTY_VIEW);
+  fake.log.length = 0;
+
+  handle.apply(model, EMPTY_VIEW);
+  handle.apply(model, viewWith({ sort: { column: 1, direction: 'asc' } }));
+
+  // 只筛 `tr`：摘要那一行每次都重写（`setText`），与"格子搬没搬"是两件事。
+  assert.deepEqual(
+    fake.log.filter((line) => line === 'replaceChildren → <tr>'),
+    [],
+    '列没变 ⇒ 一行格子都不许搬',
+  );
+});
+
+test('⚠️ 筛掉的行从 DOM 里**消失**（不是留着靠样式藏）', () => {  const { table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onFilter: () => undefined });
+
+  assert.deepEqual(bodyTexts(table), ['苹果|10|脆', '梨|100|甜', '桃|9|软', '橙|50|酸']);
+
+  handle.apply(model, viewWith({ filters: [{ kind: 'compare', column: 1, op: 'ge', value: 50 }] }));
+  assert.deepEqual(bodyTexts(table), ['梨|100|甜', '橙|50|酸']);
+
+  // 取消筛选 ⇒ 四行都回来，而且回到文档顺序（不是"留在上次的顺序上"）。
+  handle.apply(model, EMPTY_VIEW);
+  assert.deepEqual(bodyTexts(table), ['苹果|10|脆', '梨|100|甜', '桃|9|软', '橙|50|酸']);
+});
+
+test('筛掉的行仍在骨架里 —— `data-row` 仍是**源码行号**', () => {
+  const { table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onFilter: () => undefined });
+
+  // 只留"橙"（源码第 4 行）那一行。
+  handle.apply(model, viewWith({ filters: [{ kind: 'contains', column: 0, query: '橙' }] }));
+
+  assert.deepEqual(bodyTexts(table), ['橙|50|酸']);
+  assert.deepEqual(
+    bodyCoords(table),
+    [[['4', '0'], ['4', '1'], ['4', '2']]],
+    '留下的那一行的行号还是 4（源码行号），不是 1（筛后的位置）',
+  );
+});
+
+test('排的那一列被藏了 ⇒ 这张表上一个 `aria-sort` 都没有', () => {
+  const { table, model } = tableOf(THREE);
+  const handle = chromeOf(table, model, { onSort: () => undefined, onToggleColumn: () => undefined });
+
+  handle.apply(model, viewWith({ sort: { column: 2, direction: 'asc' }, visibility: [true, true, false] }));
+
+  // 那一格不在 DOM 里 ⇒ 如实一个都不写。`aria-sort` 与"被藏列"的关系只有
+  // `paintSortState` 走**可见列**这一条判据能保证。
+  assert.deepEqual(headerCellsOf(table).map((cell) => cell.getAttribute(ARIA_SORT_ATTR)), ['none', 'none']);
+});
+
+// ── 6. destroy ─────────────────────────────────────────────────────────
+
+test('`destroy` 之后交互条的监听**真的**摘掉了', () => {
+  // `doesNotThrow(() => x.destroy())` 那种写法证明不了任何事（空实现也过）。
+  // 这里钉的是行为：摘掉之后点按钮、勾复选框都不再有回调。
+  const { fake, table, model } = tableOf(THREE);
+  const toggled: number[] = [];
+  const handle = chromeOf(table, model, { onToggleColumn: (column) => toggled.push(column) });
+
+  const toggle = toggleOf(table);
+  const panel = panelOf(table);
+  fake.click(toggle);
+  assert.equal(panel.getAttribute(HIDDEN_ATTR), null, '前置：destroy 之前是能展开的');
+  fake.toggle(one(groupOf(table, 0), TABLE_VISIBLE_ATTR), false);
+  assert.deepEqual(toggled, [0], '前置：destroy 之前会通知');
+
+  handle.destroy();
+
+  fake.click(toggle);
+  assert.equal(panel.getAttribute(HIDDEN_ATTR), null, 'destroy 之后按钮不再开合面板');
+  fake.toggle(one(groupOf(table, 0), TABLE_VISIBLE_ATTR), false);
+  assert.deepEqual(toggled, [0], 'destroy 之后复选框不再通知');
+});
+

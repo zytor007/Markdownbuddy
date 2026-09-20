@@ -59,7 +59,14 @@ import { flattenText, type RenderNode, isElement } from './node.ts';
 import { FALLBACK_BLOCK_NAME, type BlockPlugin } from './registry.ts';
 import { readTable } from './table/model.ts';
 import { buildTableChrome } from './table/paint.ts';
-import { nextSortDirection, sortRows, type SortState } from './table/sort.ts';
+import { nextSortDirection } from './table/sort.ts';
+import {
+  EMPTY_VIEW,
+  withColumnFilter,
+  withSort,
+  withToggledColumn,
+  type TableView,
+} from './table/view.ts';
 
 /** 估算高度要用到的排版尺寸。单位统一是 px。 */
 export interface BlockMetrics {
@@ -92,6 +99,22 @@ export interface BlockMetrics {
   readonly headingLineHeight: number;
   /** 表格行 / 列表项在行高之外额外占的间距。 */
   readonly rowExtra: number;
+  /**
+   * 表格**交互条**（`caption` 那一行：展开按钮 + 摘要）的高度。T10b 加的。
+   *
+   * 与 `codeHeadHeight` 同一个处境、同一个理由：它**恒在**（生产里表格的
+   * mounter 无条件注入两个回调，见 `makeTableMounter`），所以估算公式必须把它
+   * 算进去 —— 漏一项的话，一篇有几十张表的文档攒出上千像素的偏差，spacer 与真实
+   * 内容对不上，滚过去露白。
+   *
+   * ⚠️ 与表头那枚排序按钮**不同**：那枚按钮被 CSS reset 成 `font: inherit` +
+   * `padding: 0`，行盒与没有按钮时一样，所以估算里没有它（`app.css` 有门禁钉着）。
+   * 交互条是一整行新盒子，藏不掉。
+   *
+   * 按默认字号反推：正文 16px × 0.86em ≈ 13.8px，行高与内边距合起来 ≈ 29px。
+   * 与另外几个一样是**估算**，准不准等 M2 用实测回填修正（§4.2）。
+   */
+  readonly tableMenuHeight: number;
   /** 图表块的**固定**占位高度（§4.2：对图表给一个固定占位高度）。 */
   readonly chartHeight: number;
   /**
@@ -131,6 +154,7 @@ export const DEFAULT_BLOCK_METRICS: BlockMetrics = {
   codeFoldBarHeight: 29,
   headingLineHeight: 32,
   rowExtra: 12,
+  tableMenuHeight: 29,
   chartHeight: 360,
   mathLineHeight: 42,
   imageHeight: 240,
@@ -388,21 +412,37 @@ function makeCodeMounter(
 
 /**
  * 造表格的 mounter。**无条件给**（与图片块同一个立场）—— 整列对齐、列标签、
- * 表头排序都不依赖任何注入：`md-render` 自己就能算，没有"链路没接"这种状态。
+ * 表头排序、筛选与列显隐都不依赖任何注入：`md-render` 自己就能算，没有
+ * "链路没接"这种状态。
  *
- * ## 排序状态由这一层持有，于是它有一个已知的寿命
+ * ## 视图状态由这一层持有，于是它有一个已知的寿命
  *
  * 与折叠态（`buildCodeChrome` 的 `expanded`）同一个处境：状态在这个闭包里，
- * 而虚拟化会把滚出视口的块**拆掉重建**，于是那一块回到文档顺序。
+ * 而虚拟化会把滚出视口的块**拆掉重建**，于是那一块回到文档顺序 / 全部可见。
  * 要跨卸载保住它，得把状态挪到应用层的 store（`README.md` 的"已知偏离"里
  * 记着同一条，那一条说的是折叠）。
  *
  * 这里**不做**"把状态写进 DOM 属性再读回来"那一手：属性是界面状态，不是记忆；
  * 读回来的那份还得判断来源可不可信 —— 而它解决不了根因（元素本身会被丢弃）。
+ * ⚠️ 一个**例外**：筛选输入框与比较符下拉框**确实**是状态的草稿（用户打了一半的
+ * `1.` 不是合法条件）—— 但那是界面层内部的草稿，不是"跨卸载的记忆"，
+ * 所以它留在 DOM 里，而视图里只放**生效的**条件（见 `paint.ts` 的 `paintMenu`）。
  *
- * ## 排序之后为什么要报高度
+ * ## 三个回调都把新视图算完之后再画
  *
- * 行序变了 → `table-layout: auto` 重算列宽 → **这一块的高度可能变**。
+ * `withSort` / `withColumnFilter` / `withToggledColumn` 都是**纯函数**（判断在
+ * `table/view.ts` 里），这一层只负责"把老状态换成新状态、重画、报高度"。
+ * 于是"点第二列的复选框藏了第三列"这类错法在裸 Node 里就能钉住，而这里只剩
+ * 三行连线。
+ *
+ * ## 每次交互之后为什么要报高度
+ *
+ * 三件事**都会**改这一块的高度：
+ *
+ * * 排序 —— 行序变了 → `table-layout: auto` 重算列宽；
+ * * 筛选 —— 行少了，整块矮一截；
+ * * 列显隐 —— 列宽重新分配，单元格内容换行与否跟着变。
+ *
  * 不通知的话，高度模型里它下面所有块的坐标全是旧的：滚过去露出一片空白，
  * 而且没有任何报错 —— 与折叠代码块走的是同一条通道、同一个理由。
  */
@@ -415,7 +455,7 @@ function makeTableMounter(): NonNullable<BlockPlugin['mount']> {
       // **同一个** `blockTag`，所以结构上分不了叉 —— 这里不可能真炸。
       // 真正会分叉的是 `readTable`（读**渲染树**）与 `paint.ts` 的
       // `readSkeleton`（读 **DOM**）：后者是前者的重写，"第 j 行"的取法差一点，
-      // 模型里的行号就映射不回 DOM 行 —— 那一处的检查在 `paintOrder` 里，
+      // 模型里的行号就映射不回 DOM 行 —— 那一处的检查在 `paintRows` 里，
       // 也是唯一有测试专门喂坏输入的那一处。
       throw new Error(
         '表格块插件拿到了读不出表格的节点：match 的判据（table 标签）' +
@@ -423,17 +463,29 @@ function makeTableMounter(): NonNullable<BlockPlugin['mount']> {
       );
     }
 
-    let sort: SortState | null = null;
+    /** 这一块的视图状态。初始是"不排序 / 不筛选 / 全列可见"。 */
+    let view: TableView = EMPTY_VIEW;
 
-    /** 重画：模型与排序状态**同一次**落下去（对齐从模型算，行序从模型读）。 */
+    /** 重画：模型与视图**同一次**落下去（管线只在 `applyView` 里走一遍）。 */
     const redraw = (): void => {
-      chrome.apply(sortRows(model, sort), sort);
+      chrome.apply(model, view);
     };
 
-    const chrome = buildTableChrome(el, {
+    const chrome = buildTableChrome(el, model, {
       onSort(column) {
         // 三态循环在 `sort.ts`：无 → 升 → 降 → 无；换一列从升序重来。
-        sort = nextSortDirection(sort, column);
+        view = withSort(view, nextSortDirection(view.sort, column));
+        redraw();
+        context.onHeightChange?.();
+      },
+      onFilter(column, filter) {
+        view = withColumnFilter(view, column, filter);
+        redraw();
+        context.onHeightChange?.();
+      },
+      onToggleColumn(column) {
+        // 列数是**原始**模型的（菜单里列的是源码列，藏了列也还在菜单里）。
+        view = withToggledColumn(view, column, model.columnCount);
         redraw();
         context.onHeightChange?.();
       },
@@ -443,7 +495,7 @@ function makeTableMounter(): NonNullable<BlockPlugin['mount']> {
 
     return {
       destroy() {
-        // 装具那边只有"监听"可摘（没有定时器、没有在途请求）：排序是同步的。
+        // 装具那边只有"监听"可摘（没有定时器、没有在途请求）：三件事都是同步的。
         chrome.destroy();
       },
     };
@@ -590,12 +642,19 @@ export function makeBuiltinPlugins(
       estimateHeight: (block) => {
         // 忽略：单元格内的折行、行高的行间差异。按行数估已足够摆 spacer。
         const rows = Math.max(1, countTag(block.node, 'tr'));
-        return rows * (metrics.lineHeight + metrics.rowExtra) + metrics.paragraphGap;
+        // 加的是**交互条**那一行（T10b）：它恒在（mounter 无条件注入两个回调），
+        // 藏不掉，所以估算必须算上 —— 理由见 `tableMenuHeight` 的注。
+        return (
+          rows * (metrics.lineHeight + metrics.rowExtra) +
+          metrics.paragraphGap +
+          metrics.tableMenuHeight
+        );
       },
-      // 无条件给 mount（与 image 同款）。⚠️ 装具（表头按钮、`aria-sort`）**不改
-      // 表格的高度**：按钮在 CSS 里被 reset 成 `font: inherit` + `padding: 0`，
-      // 行盒与没有按钮时一样 —— 所以上面的估算不用为它加一项（这一点有 CSS
-      // 门禁钉着，见 `apps/desktop/src/styles/app.test.ts`）。
+      // 无条件给 mount（与 image 同款）。⚠️ **表头那枚排序按钮**不改表格的高度：
+      // 它在 CSS 里被 reset 成 `font: inherit` + `padding: 0`，行盒与没有按钮时
+      // 一样 —— 所以估算里没有它那一项（`app.css` 有门禁钉着）。
+      // ⚠️ 但**交互条**（`caption` 那一行）不一样：它是一整行新盒子、藏不掉，
+      // 所以估算里有 `tableMenuHeight` 一项（见上）。两者别混。
       mount: makeTableMounter(),
     },
     {

@@ -15,7 +15,15 @@ import { test } from 'node:test';
 import { splitBlocks } from '../block.ts';
 import { renderDocument } from '../render.ts';
 import { allCellTexts, readTable, type TableModel } from './model.ts';
-import { applyView, EMPTY_VIEW, viewSummary, type TableView } from './view.ts';
+import {
+  applyView,
+  EMPTY_VIEW,
+  viewSummary,
+  withColumnFilter,
+  withSort,
+  withToggledColumn,
+  type TableView,
+} from './view.ts';
 
 // ---------------------------------------------------------------------------
 // 语料
@@ -238,4 +246,145 @@ test('视图状态是纯数据，能过 JSON 往返（可以进会话文件）',
 
   const back = JSON.parse(JSON.stringify(view)) as TableView;
   assert.deepEqual(applyView(table, back).model, applyView(table, view).model);
+});
+
+// ---------------------------------------------------------------------------
+// 6. 界面动作 → 新视图（T10b）
+//
+// 界面（`paint.ts` 的监听 + `blocks.ts` 的 mounter）只把一次点击 / 一次输入
+// **翻译**成下面三个函数之一。判断全在这里，于是"点第二列的复选框藏了第三列"
+// 这类错法在裸 Node 里就能钉住。
+//
+// 三个函数都**返回新对象、永不改输入**；唯一的例外是"这次动作被拒绝"——那时
+// 交回的是**同一个引用**，所以判据写 `assert.equal(next, before)` 而不是"内容相等"
+//（内容相等在"切换一个已经可见的列"时也会成立，那正是突变验证里逃逸过的形状）。
+// ---------------------------------------------------------------------------
+
+test('`withSort`：换排序，筛选与显隐原样带过去', () => {
+  const view: TableView = {
+    sort: { column: 0, direction: 'asc' },
+    filters: [{ kind: 'contains', column: 1, query: '量' }],
+    visibility: [true, false, true],
+  };
+
+  const next = withSort(view, { column: 2, direction: 'desc' });
+
+  assert.deepEqual(next.sort, { column: 2, direction: 'desc' });
+  assert.deepEqual(next.filters, view.filters);
+  assert.deepEqual(next.visibility, view.visibility);
+  assert.notEqual(next, view, '交回新对象');
+});
+
+test('`withSort(view, null)`：回到文档顺序', () => {
+  const view: TableView = { ...EMPTY_VIEW, sort: { column: 1, direction: 'desc' } };
+  assert.equal(withSort(view, null).sort, null);
+});
+
+test('`withColumnFilter`：加一条条件', () => {
+  const next = withColumnFilter(EMPTY_VIEW, 2, { kind: 'contains', column: 2, query: '软' });
+  assert.deepEqual(next.filters, [{ kind: 'contains', column: 2, query: '软' }]);
+});
+
+test('⚠️ `withColumnFilter`：换同列的条件 ⇒ 旧的被**顶掉**，不留两条', () => {
+  // 同列只有一个输入框，允许两条的话"清空输入框"就不知道该删哪一条 ——
+  // 于是取消筛选会静默删错（或者根本没删掉）。
+  const view: TableView = {
+    ...EMPTY_VIEW,
+    filters: [
+      { kind: 'contains', column: 0, query: 'a' },
+      { kind: 'compare', column: 1, op: 'ge', value: 1 },
+      { kind: 'contains', column: 2, query: 'c' },
+    ],
+  };
+
+  const next = withColumnFilter(view, 1, { kind: 'compare', column: 1, op: 'lt', value: 9 });
+
+  assert.deepEqual(next.filters, [
+    { kind: 'contains', column: 0, query: 'a' },
+    { kind: 'contains', column: 2, query: 'c' },
+    { kind: 'compare', column: 1, op: 'lt', value: 9 },
+  ]);
+  assert.equal(
+    next.filters.filter((filter) => filter.column === 1).length,
+    1,
+    '第 1 列只剩一条',
+  );
+});
+
+test('`withColumnFilter(null)`：只删那一列的条件，别人的一个不动', () => {
+  const view: TableView = {
+    ...EMPTY_VIEW,
+    filters: [
+      { kind: 'contains', column: 0, query: 'a' },
+      { kind: 'compare', column: 1, op: 'ge', value: 1 },
+      { kind: 'contains', column: 2, query: 'c' },
+    ],
+  };
+
+  const next = withColumnFilter(view, 1, null);
+
+  assert.deepEqual(next.filters, [
+    { kind: 'contains', column: 0, query: 'a' },
+    { kind: 'contains', column: 2, query: 'c' },
+  ]);
+});
+
+test('`withColumnFilter(null)` 在那一列本来就没条件时也不出错', () => {
+  const next = withColumnFilter(EMPTY_VIEW, 3, null);
+  assert.deepEqual(next.filters, []);
+});
+
+test('⚠️ `withColumnFilter`：条件的列号与参数不符 ⇒ 当场抛', () => {
+  // 宽容地"按参数里的列号存起来"会让"点第三列的输入框筛了第二列"变成一条
+  // **不报错**的错法 —— 而屏幕上只是"筛出来的行不对"。
+  assert.throws(
+    () => withColumnFilter(EMPTY_VIEW, 2, { kind: 'contains', column: 3, query: 'x' }),
+    /必须一致/,
+  );
+  // `null` 没有列号可对，任何列号都合法（那是"这一列不筛"）。
+  assert.doesNotThrow(() => withColumnFilter(EMPTY_VIEW, 7, null));
+});
+
+test('⚠️ `withToggledColumn`：初始视图（`visibility` 是**空数组**）上第一下必须生效', () => {
+  // `EMPTY_VIEW.visibility` 是 `[]`，而 `toggleColumnVisibility` 对"列号不小于
+  // 数组长度"一律原样返回（那是它自己的越界口径）。不先归一化的话，用户点的
+  // **第一下**会被静默拒绝 —— 界面上就是"勾选框点不动"，而 `projectTable` 那边
+  // 照旧把空数组当成"全部可见"，于是渲染完全正常。
+  assert.deepEqual(EMPTY_VIEW.visibility, [], '前置：初始视图的可见性是空数组');
+
+  const next = withToggledColumn(EMPTY_VIEW, 1, 3);
+
+  assert.deepEqual(next.visibility, [true, false, true]);
+  assert.notEqual(next, EMPTY_VIEW, '第一下是**生效**的（不是"原样退回"）');
+});
+
+test('`withToggledColumn`：切换两次回到全可见', () => {
+  const once = withToggledColumn(EMPTY_VIEW, 0, 2);
+  const twice = withToggledColumn(once, 0, 2);
+  assert.deepEqual(twice.visibility, [true, true]);
+});
+
+test('⚠️ `withToggledColumn`：藏掉最后一列会被拒绝，且交回**同一个引用**', () => {
+  // 判据写在 `visibility.ts`（"至少留一列"），这里只是把视图那一格换掉。
+  // 判据必须是**引用相等**：内容相等在"切换一个已经可见的列"时也会成立。
+  const view: TableView = { ...EMPTY_VIEW, visibility: [true, false] };
+
+  const next = withToggledColumn(view, 0, 2);
+
+  assert.equal(next, view, '被拒绝时必须交回同一个引用');
+});
+
+test('三个动作都**不改输入**视图', () => {
+  const view: TableView = {
+    sort: { column: 1, direction: 'asc' },
+    filters: [{ kind: 'contains', column: 0, query: 'a' }],
+    visibility: [true, false],
+  };
+  const before = JSON.stringify(view);
+
+  withSort(view, null);
+  withColumnFilter(view, 0, null);
+  withToggledColumn(view, 1, 2);
+
+  assert.equal(JSON.stringify(view), before);
 });
