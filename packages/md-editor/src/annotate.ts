@@ -246,8 +246,14 @@ export function parseAnnotations(text: string): Annotation[] {
 /**
  * 去掉指定的若干条批注，返回新正文。区间**之外一个字符都不动**。
  *
- * 区间按起点排序、且互不重叠时结果最直观；重叠的区间会被**去重**（同一条
- * 批注传两次不会删两次 —— 第二次的位置已经不对了）。
+ * 区间按起点排序，然后一次线性扫描（`cursor` 只往前走）。
+ *
+ * ⚠️ `span.from < cursor` 那道闸真正挡的是**包含**关系，不是"同一条传两次"——
+ * 后者**不需要**它：`text.slice(cursor, span.from)` 在 `cursor > span.from`
+ * 时本来就返回空串，`cursor` 也不会倒退。而**包含**时（后一条整个落在前一条
+ * 里面）不挡的话 `cursor` 会被推回**前面**，那一段就被删两遍。
+ * 这条是**突变验证**抓出来的：原来那句注释把两件事混成了一件，
+ * `annotate.test.ts` 里补了包含关系的用例，注释也按实测改准。
  */
 export function removeAnnotations(text: string, annotations: readonly SourceRange[]): string {
   const spans = [...annotations].sort((a, b) => a.from - b.from);

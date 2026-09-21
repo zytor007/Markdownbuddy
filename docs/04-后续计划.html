@@ -622,13 +622,14 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t11b-typst-二进制取件内核与许可-已完成2026-09-20" data-target="t11b-typst-二进制取件内核与许可-已完成2026-09-20">T11b · Typst 二进制取件内核与许可 ✅ 已完成（2026-09-20）</a>
 <a class="toc-link lvl-3" href="#t11c-两档模板-四种版式-已完成2026-09-20" data-target="t11c-两档模板-四种版式-已完成2026-09-20">T11c · 两档模板 + 四种版式 ✅ 已完成（2026-09-20）</a>
 <a class="toc-link lvl-3" href="#t11d-自包含单文件-html-已完成2026-09-21" data-target="t11d-自包含单文件-html-已完成2026-09-21">T11d · 自包含单文件 HTML ✅ 已完成（2026-09-21）</a>
+<a class="toc-link lvl-3" href="#t11e-行内批注-已完成2026-09-21" data-target="t11e-行内批注-已完成2026-09-21">T11e · 行内批注 ✅ 已完成（2026-09-21）</a>
 <a class="toc-link lvl-2" href="#t12-m5-性能攻坚-无障碍-i18n" data-target="t12-m5-性能攻坚-无障碍-i18n">T12 · M5 性能攻坚 · 无障碍 · i18n</a>
 <a class="toc-link lvl-2" href="#t13-m6-发布收尾" data-target="t13-m6-发布收尾">T13 · M6 发布收尾</a>
 <a class="toc-link lvl-1" href="#4-执行原则沿用已经验证过的做法" data-target="4-执行原则沿用已经验证过的做法">4. 执行原则（沿用已经验证过的做法）</a>
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>116,301</b> 字 · 约 <b>291</b> 分钟<br>
+      <b>122,455</b> 字 · 约 <b>306</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -690,7 +691,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M4</strong> 表格交互 · 导出 · 版式</td>
 <td>🟡 <strong>进行中</strong></td>
-<td>a <strong>表格交互</strong>：排序 T3b 已完成；<strong>筛选 / 列显隐 / 三种导出文本的纯数据层已完成</strong>（§3 T10a，四件产出全在 <code>packages/md-render/src/table/</code>，+87 条断言，<code>md-editor</code> / 外壳 / Rust / 工具一个字没改）；<strong>界面接线（交互条）已完成</strong>（§3 T10b：表头装具里那条<strong>交互条</strong> —— 展开按钮 + 逐列筛选框 / 列显隐复选框 / 摘要条；跨 <code>md-render</code> 四件 + 外壳 <code>app.css</code>，+100 条断言；⚠️ 抓到并修掉“监听器只记账、没装上”这个全绿静默故障）；<strong>不落盘端到端门禁已完成</strong>（§3 T10c，+28 条：排序 + 筛选 + 藏列 + 复制走完之后正文<strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变）；出图（T10d）依赖 T8，<strong>未开始</strong>。b 导出：<strong>T11a（纯函数地基：渲染树 → Typst 源码）已完成</strong>（§3 T11a，新开 <code>packages/md-export</code>，131 条断言 + 36 处突变全捕获；<code>md-editor</code> / 外壳 / Rust / 工具<strong>一个字没改</strong>）；<strong>T11b（Typst 二进制取件内核与许可）已完成</strong>（§3 T11b，新开 <code>crates/md-typst</code> —— workspace 第 7 个成员、第二个 Rust crate；60 条 + 56 处突变）；<strong>T11c（两档模板 + 四种版式）已完成</strong>（§3 T11c，<code>md-export</code> 131 → 186，四种版式的语义令牌 + 两档 preamble；顺带把中文字体<strong>真正落地</strong>：四个子集文件 5.56MB + OFL 全文 + NOTICE 条目，<strong>进仓库</strong>）；<strong>T11d（自包含单文件 HTML）已完成</strong>（§3 T11d，<code>md-export</code> 186 → 235：<code>inlineCss</code> / <code>inlineBody</code> / <code>buildHtmlDocument</code> / <strong>独立写的零外链读回器 <code>externalRefs</code></strong> + 体积报告；⚠️ 正文是<strong>调用方传入的字符串</strong> —— 公式 / 高亮 / 图块都是 DOM 侧挂载出来的；⚠️ <strong>突变 39 处抓出 5 个真缺口</strong>并补了判据 —— 都是&quot;看起来有判据、其实那一支一次都没走到&quot;的地方）；<strong>T11e（行内批注）未开始</strong>。c 版式已完成（⚠️ 「快」档是浏览器 Print CSS，<strong>另立一批</strong>，本批只做 Typst 侧两档）</td>
+<td>a <strong>表格交互</strong>：排序 T3b 已完成；<strong>筛选 / 列显隐 / 三种导出文本的纯数据层已完成</strong>（§3 T10a，四件产出全在 <code>packages/md-render/src/table/</code>，+87 条断言，<code>md-editor</code> / 外壳 / Rust / 工具一个字没改）；<strong>界面接线（交互条）已完成</strong>（§3 T10b：表头装具里那条<strong>交互条</strong> —— 展开按钮 + 逐列筛选框 / 列显隐复选框 / 摘要条；跨 <code>md-render</code> 四件 + 外壳 <code>app.css</code>，+100 条断言；⚠️ 抓到并修掉“监听器只记账、没装上”这个全绿静默故障）；<strong>不落盘端到端门禁已完成</strong>（§3 T10c，+28 条：排序 + 筛选 + 藏列 + 复制走完之后正文<strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变）；出图（T10d）依赖 T8，<strong>未开始</strong>。b 导出：<strong>T11a（纯函数地基：渲染树 → Typst 源码）已完成</strong>（§3 T11a，新开 <code>packages/md-export</code>，131 条断言 + 36 处突变全捕获；<code>md-editor</code> / 外壳 / Rust / 工具<strong>一个字没改</strong>）；<strong>T11b（Typst 二进制取件内核与许可）已完成</strong>（§3 T11b，新开 <code>crates/md-typst</code> —— workspace 第 7 个成员、第二个 Rust crate；60 条 + 56 处突变）；<strong>T11c（两档模板 + 四种版式）已完成</strong>（§3 T11c，<code>md-export</code> 131 → 186，四种版式的语义令牌 + 两档 preamble；顺带把中文字体<strong>真正落地</strong>：四个子集文件 5.56MB + OFL 全文 + NOTICE 条目，<strong>进仓库</strong>）；<strong>T11d（自包含单文件 HTML）已完成</strong>（§3 T11d，<code>md-export</code> 186 → 235：<code>inlineCss</code> / <code>inlineBody</code> / <code>buildHtmlDocument</code> / <strong>独立写的零外链读回器 <code>externalRefs</code></strong> + 体积报告；⚠️ 正文是<strong>调用方传入的字符串</strong> —— 公式 / 高亮 / 图块都是 DOM 侧挂载出来的；⚠️ <strong>突变 39 处抓出 5 个真缺口</strong>并补了判据 —— 都是&quot;看起来有判据、其实那一支一次都没走到&quot;的地方）；<strong>T11e（行内批注）已完成</strong>（§3 T11e —— 本批是 T11 里<strong>第一处横跨三个地方</strong>的：<code>md-render</code> 新增<strong>注释识别工序</strong>（<code>comment.ts</code>，1370 → 1434）、<code>md-editor</code> 新增<strong>批注纯逻辑</strong>（<code>annotate.ts</code>，226 → 242）、外壳新增<strong>跨包端到端判据</strong>（879 → 885）；往返语料加一份 <code>annotated-lf.md</code>。⚠️ <strong>突变 44 处（三个套件）首提逃逸 5 条</strong>，逐条查清后补了判据：两条判据真缺（<strong>定界符常量自己的值</strong>没人看 —— 改 <code>COMMENT_OPEN</code> 全套 63 条不红；闭合符搜索起点 —— <code>'&lt;!----&gt;'</code> 抓不住、要 <code>'&lt;!--&gt;'</code> 才抓得住）、一条判据缺（<code>removeAnnotations</code> 那道闸的注释把&quot;重复&quot;与&quot;包含&quot;混成一件，实测改准）、两条等价（差分探针三跑 sha256 相同））。⚠️ <strong>今天&quot;批注不改变渲染结果&quot;这条判据在改造前是不成立的</strong> —— <code>MarkdownIt({html:false})</code> 把 <code>&lt;!-- 批注 --&gt;</code> 渲染成<strong>可见文本</strong>；⚠️ 更关键的实测是<strong>注释内容会被当 markdown 解析</strong>（<code>&lt;!-- *强调* --&gt;</code> 里真的出现一个 <code>em</code>）⇒ 必须做<strong>跨节点的状态机</strong>，不能在 <code>text</code> 分支逐个剥）。c 版式已完成（⚠️ 「快」档是浏览器 Print CSS，<strong>另立一批</strong>，本批只做 Typst 侧两档）</td>
 </tr>
 <tr>
 <td><strong>M5</strong> 性能 · 无障碍 · i18n</td>
@@ -731,12 +732,12 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池 + 图形块</td>
-<td class="num">1370</td>
-<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态 —— <strong>T10c 起复制那套词汇（状态值域 / 三个词的文案 / 复位时长 / <code>ClipboardWriter</code>）抽到 <code>copy.ts</code>，两处装具共用一份</strong>）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong>（T10b 起多了那条<strong>交互条</strong>：展开按钮 / 逐列筛选框 / 列显隐复选框 / 摘要条 / <strong>T10c 的三颗复制按钮（TSV / CSV / Markdown）</strong> —— 判断全在 <code>table/menu.ts</code>，DOM 侧那 49 条只管“节点建对没有、监听装上没有、写回对不对”）/ 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）+ Mermaid 适配器（T8b：注入式，<strong>不</strong> import mermaid；抛异常与&quot;不抛但产物是 mermaid 自己的错误图&quot;两类都判成失败，返回值是判别联合而不是抛错）+ <strong>T8d 的四个新模块：严格 JSON 配置解析（<code>graph/config.ts</code>，一组反向用例证明&quot;函数 / 注释 / 尾逗号 / 单引号键一律不收&quot;）、ECharts SSR 适配器（<code>graph/echarts.ts</code> —— 它</strong>能在裸 Node 里真跑</strong>，所以&quot;什么算失败&quot;是实测的而不是读源码猜的：结构写错抛异常归 <code>engine-threw</code>，它</strong>没有** mermaid 那种&quot;合法错误 SVG&quot;路径，那一道闸刻意留空）、导出纯数据层（<code>graph/export.ts</code>：文件名 / MIME / 倍率 / 画布尺寸 —— 导出这条路上唯一可确定断言的东西）、视口兜底（<code>graph/viewport.ts</code>：先取整再判可用）<strong>均为纯数据（DOM 侧</strong>九<strong>条边界 —— T8c 新增第八条 <code>graph/paint.ts</code>，T8c 尾巴新增第九条 <code>graph/viewer.ts</code>（缩放 / 平移 / 全屏遮罩；<code>transform</code> 写在</strong>产物<strong>上而不是舞台上 —— 舞台同时是&quot;量可见区尺寸&quot;与&quot;量手势原点&quot;的对象，而 <code>getBoundingClientRect()</code> 返回的是</strong>变换之后<strong>的矩形，写在它身上会让&quot;适应窗口&quot;变成正反馈），见 §3 T8c；T8b <strong>没有</strong>新增边界，它一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code>：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写六个属性（T9c 第五批把四个加成了六个：多了 <code>data-row</code> / <code>data-column</code> 这对</strong>源码坐标</strong>）+ 按模型重排行序**（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩 + <strong>T8c 的 <code>graph/paint.ts</code></strong>（第八条：<code>DOMParser</code> + <code>importNode</code> 换 SVG 子树，<strong>不是</strong> <code>innerHTML</code> —— 那条规矩仍是全包唯一一处，且 T8c 起有脚本守着）+ <strong>T8c 尾巴的 <code>graph/viewer.ts</code></strong>（第九条），全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<strong>T9d 第三批新增的 <code>onContentChange</code> 通道</strong>（<code>registry.ts</code> 的 <code>BlockMountExtras</code> 第四项，语义是&quot;这一块<strong>自己换了内容</strong>、而<strong>高度不一定变</strong>&quot;：代码块的语法高亮是异步的，结果回来时 <code>paintHighlight</code> 会 <code>code.replaceChildren(...)</code> 把文本节点整批换掉，而叠在块上的<strong>装饰</strong>拿着指向具体文本节点的 <code>Range</code>，节点一换那些 <code>Range</code> 就指着游离节点、高亮<strong>静默</strong>消失 —— 并进 <code>onHeightChange</code> 的代价不是&quot;多量一次&quot;：那一条会 <code>model.forget</code>，于是每画完一块代码就作废一次实测高度、再走一遍滚动补偿，表现成&quot;高亮画完的瞬间视口自己挪一下&quot;），以及 <strong><code>fake-dom.ts</code> 补上的三项真 DOM 语义</strong>（<code>nodeType</code>（元素 1 / 文本 3 / 碎片 11）、<code>data</code>（与 <code>text</code> 同一个串）、<code>childNodes</code>（与 <code>children</code> 同一个数组）—— ⚠️ 后两项是<strong>别名</strong>、不是新状态：替身的 <code>children</code> 建模的正是真 DOM 的 <code>childNodes</code>（<strong>含文本节点</strong>），而真 DOM 的 <code>Element.children</code> <strong>只有元素</strong>，这是替身与真机唯一一处<strong>语义分叉</strong> ⇒ &quot;用 <code>children</code> 遍历子树&quot;在替身上<strong>永远是对的</strong>、在真机上会漏掉全部文本）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层</td>
+<td class="num">1434</td>
+<td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态 —— <strong>T10c 起复制那套词汇（状态值域 / 三个词的文案 / 复位时长 / <code>ClipboardWriter</code>）抽到 <code>copy.ts</code>，两处装具共用一份</strong>）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong>（T10b 起多了那条<strong>交互条</strong>：展开按钮 / 逐列筛选框 / 列显隐复选框 / 摘要条 / <strong>T10c 的三颗复制按钮（TSV / CSV / Markdown）</strong> —— 判断全在 <code>table/menu.ts</code>，DOM 侧那 49 条只管“节点建对没有、监听装上没有、写回对不对”）/ 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）+ Mermaid 适配器（T8b：注入式，<strong>不</strong> import mermaid；抛异常与&quot;不抛但产物是 mermaid 自己的错误图&quot;两类都判成失败，返回值是判别联合而不是抛错）+ <strong>T8d 的四个新模块：严格 JSON 配置解析（<code>graph/config.ts</code>，一组反向用例证明&quot;函数 / 注释 / 尾逗号 / 单引号键一律不收&quot;）、ECharts SSR 适配器（<code>graph/echarts.ts</code> —— 它</strong>能在裸 Node 里真跑</strong>，所以&quot;什么算失败&quot;是实测的而不是读源码猜的：结构写错抛异常归 <code>engine-threw</code>，它</strong>没有** mermaid 那种&quot;合法错误 SVG&quot;路径，那一道闸刻意留空）、导出纯数据层（<code>graph/export.ts</code>：文件名 / MIME / 倍率 / 画布尺寸 —— 导出这条路上唯一可确定断言的东西）、视口兜底（<code>graph/viewport.ts</code>：先取整再判可用）<strong>均为纯数据（DOM 侧</strong>九<strong>条边界 —— T8c 新增第八条 <code>graph/paint.ts</code>，T8c 尾巴新增第九条 <code>graph/viewer.ts</code>（缩放 / 平移 / 全屏遮罩；<code>transform</code> 写在</strong>产物<strong>上而不是舞台上 —— 舞台同时是&quot;量可见区尺寸&quot;与&quot;量手势原点&quot;的对象，而 <code>getBoundingClientRect()</code> 返回的是</strong>变换之后<strong>的矩形，写在它身上会让&quot;适应窗口&quot;变成正反馈），见 §3 T8c；T8b <strong>没有</strong>新增边界，它一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code>：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写六个属性（T9c 第五批把四个加成了六个：多了 <code>data-row</code> / <code>data-column</code> 这对</strong>源码坐标</strong>）+ 按模型重排行序**（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩 + <strong>T8c 的 <code>graph/paint.ts</code></strong>（第八条：<code>DOMParser</code> + <code>importNode</code> 换 SVG 子树，<strong>不是</strong> <code>innerHTML</code> —— 那条规矩仍是全包唯一一处，且 T8c 起有脚本守着）+ <strong>T8c 尾巴的 <code>graph/viewer.ts</code></strong>（第九条），全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<strong>T9d 第三批新增的 <code>onContentChange</code> 通道</strong>（<code>registry.ts</code> 的 <code>BlockMountExtras</code> 第四项，语义是&quot;这一块<strong>自己换了内容</strong>、而<strong>高度不一定变</strong>&quot;：代码块的语法高亮是异步的，结果回来时 <code>paintHighlight</code> 会 <code>code.replaceChildren(...)</code> 把文本节点整批换掉，而叠在块上的<strong>装饰</strong>拿着指向具体文本节点的 <code>Range</code>，节点一换那些 <code>Range</code> 就指着游离节点、高亮<strong>静默</strong>消失 —— 并进 <code>onHeightChange</code> 的代价不是&quot;多量一次&quot;：那一条会 <code>model.forget</code>，于是每画完一块代码就作废一次实测高度、再走一遍滚动补偿，表现成&quot;高亮画完的瞬间视口自己挪一下&quot;），以及 <strong><code>fake-dom.ts</code> 补上的三项真 DOM 语义</strong>（<code>nodeType</code>（元素 1 / 文本 3 / 碎片 11）、<code>data</code>（与 <code>text</code> 同一个串）、<code>childNodes</code>（与 <code>children</code> 同一个数组）—— ⚠️ 后两项是<strong>别名</strong>、不是新状态：替身的 <code>children</code> 建模的正是真 DOM 的 <code>childNodes</code>（<strong>含文本节点</strong>），而真 DOM 的 <code>Element.children</code> <strong>只有元素</strong>，这是替身与真机唯一一处<strong>语义分叉</strong> ⇒ &quot;用 <code>children</code> 遍历子树&quot;在替身上<strong>永远是对的</strong>、在真机上会漏掉全部文本）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层。<strong>T11e 新增第三个&quot;渲染树工序&quot; <code>comment.ts</code>（+64 条）</strong>：把 HTML 注释（批注）从行内节点流里剥掉，让&quot;带批注的文档&quot;与&quot;去掉批注的同一份文档&quot;渲染出<strong>逐字节相同</strong>的树。它与 <code>callout.ts</code> / <code>task.ts</code> 同属一类 —— <strong>不占 markdown-it 的 token 流</strong>（红线 10），只对已建好的树做一次改写；⚠️ 但它比前两道<strong>难得多</strong>，因为<strong>注释内容会被 markdown 解析</strong>（<code>&lt;!-- *强调* --&gt;</code> 的 token 流是 <code>text | em | text</code>）⇒ 必须是<strong>跨节点状态机</strong>而不是&quot;在 <code>text</code> 分支逐个剥&quot;。落在 <code>renderInline</code> 出口 ⇒ <strong>标题锚点 / 大纲条目 / <code>flattenText</code> 一并修好</strong>（批注不再污染 <code>id</code>）</td>
 </tr>
 <tr>
-<td><code>packages/md-editor</code> 编辑内核<strong>纯数据层</strong>（T9a 新增；T9c 加表格原地编辑的<strong>翻译层</strong>）</td>
-<td class="num">226</td>
+<td><code>packages/md-editor</code> 编辑内核<strong>纯数据层</strong>（T9a 新增；T9c 加表格原地编辑的<strong>翻译层</strong>；<strong>T11e 加行内批注</strong>）</td>
+<td class="num">242</td>
 <td>零 CodeMirror、零 DOM 依赖 —— 注意这<strong>不是</strong>一条&quot;DOM 边界&quot;（边界说的是&quot;只有这里能碰 DOM&quot;），而是&quot;一个 DOM 类型都不出现&quot;：语法节点 → 装饰计划（<code>kinds.ts</code> 两张具名表 + 一张<strong>穷尽</strong>作用域表 / <code>lines.ts</code> 行边界与&quot;把一条块级拆成每行一条&quot; / <code>syntax.ts</code> 中性节点形状 + 半开相交 / <code>plan.ts</code> 四步 + 三作用域跳过规则 / <code>invariants.ts</code> <strong>独立于计划器</strong>的合法性检查器 + 行角色剖面 / <code>diff.ts</code> 结构化键 / 差分 / 门控 / <code>widgetKey</code> / <code>adapt.ts</code> 从 Lezer 树转中性形状（只走 <code>firstChild</code> / <code>nextSibling</code>，<strong>不</strong>读 <code>children</code>））。⚠️ 两条<strong>刻意</strong>的口径分叉，改任一处都会静默坏：<code>rangesIntersect</code> 用<strong>半开</strong>（相邻装饰不算相交）而 <code>selectionHits</code> 用<strong>闭</strong>（光标停在 <code>**粗体**</code> 紧后面也算压住）；<code>lineRoleProfile</code> <strong>只认</strong> <code>block-layout</code>（<code>block-replace</code> 与光标位置本来就有关，算进来&quot;与光标无关&quot;就恒真）。<strong>T9c 新增 <code>table.ts</code>（49 条，见 §3 T9c）</strong>，四个方向：正映射 <code>cellAt</code> 把&quot;用户点了第 2 行第 3 格&quot;翻译成&quot;源码里 <code>[from,to)</code> 那一段&quot;（红线 2 的前提 —— 翻译错一格，用户就会在<strong>别的地方</strong>看见改动且不报错），反向映射 <code>cellAtOffset</code> 回答&quot;光标现在在哪一格&quot;，<code>tableAt</code> 回答&quot;光标落在<strong>哪张表</strong>里&quot;，<code>nextCell</code> / <code>prevCell</code> 回答&quot;行主序的上一格 / 下一格&quot;（<strong>一行的格数取这一行自己的</strong>，不是表头列数 —— 参差行上这是唯一能区分两种实现的地方）。区间取自编辑态那棵 Lezer 树（<code>TableCell</code> 带精确区间），<strong>空格格没有节点</strong> ⇒ 零宽格（`</td>
 </tr>
 <tr>
@@ -746,7 +747,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 82 · TS 879</td>
+<td class="num">Rust 82 · TS 885</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>、<strong>T10b 交互条七件事（属性名与 <code>paint.ts</code> 一致 / 钉在表格上方且左对齐 / 面板自带 <code>[hidden]</code> 覆盖 / 摘要条不写死 <code>display</code> / 展开按钮 reset 且与高度估算绑定 / “只剩一列”那颗复选框要说清按不动 / 面板控件随正文字号且不写死宽度、<strong>T10c 复制那一组四件事（三颗排成一行且字号随正文 / 两个反馈态的配色只从状态属性来 / 反馈文字不许出现在 CSS 里 / “按格式分样式”这条口子被钉住）</strong>）<strong>的跨文件门禁，以及 <strong><code>app/store.test.ts</code> 里那条 T10c 不落盘门禁</strong>（排序 + 筛选 + 藏列 + 复制之后正文</strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变、并钉住“只有那一段变”））<strong>，以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），<strong>T8d 起 <code>reading/graph.ts</code> 还多了一层按引擎分发的 <code>renderGraph</code>（<code>Object.assign</code> 把 <code>version</code> 挂在函数自己身上 —— T8c 那个&quot;缓存从来没生效过&quot;的静默故障就是这里漏挂的）与 <code>ENGINE_VERSIONS</code> 表</strong>，以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与</strong>订阅版** —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong>T8d 的 <code>reading/graphExport.ts</code></strong>（Viewer 工具条那三项<strong>要宿主能力</strong>的动作：全屏 / 导出（SVG 直存、PNG 2x 走 canvas + <code>toBlob</code>）/ 复制源码 —— 三项的宿主能力都可注入，于是&quot;没给剪贴板就不出按钮&quot;这条反向断言验得到；<code>rasterizeGraph</code> 是<strong>全批唯一没有自动化判据</strong>的一段，见 §2.3）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>，T8d 又加了 <code>stubDownload</code> —— <code>document</code> + <code>URL</code> 的下载桩；不叫 <code>.test.</code> 所以不进产物）<strong>，以及 T9a 的 <code>editor/</code> 三件（<code>mapping.ts</code>：装饰种类 → 渲染形态与 CSS 类的</strong>两张穷尽表** + 标题档位&quot;按行问语法树&quot; / <code>livePreview.ts</code>：CM6 接线的五个可裸 Node 测的导出 —— <code>decorationsFor</code> 形态映射、<code>MarkdownWidget</code> 的 <code>eq()</code> 与 <code>destroy()</code>、<code>stepLivePreview</code> 门控、<code>livePreviewStateField</code> + <code>setLivePreviewDecorations</code>、<code>createLivePreviewCoordinator</code>（<strong>自己</strong>听 <code>pointerdown</code>/<code>pointerup</code> 的那个鼠标冻结守卫）/ <code>test-doc.ts</code>：本目录共用的夹具工厂，不叫 <code>.test.</code> 所以不进产物），以及 <strong>T9b 的七件</strong>（<code>app/accelerator.ts</code>：<code>Mod</code> 抽象层 —— <code>SHORTCUTS</code> 一张表同时喂判定与提示、平台探测<strong>先判 mac</strong>（<code>/win/i</code> 会匹配 <code>darwin</code>）、穷尽性开关（<code>unwired(shortcut: never)</code> 让漏接线变成编译错）；<code>app/save.ts</code>：保存通路的纯数据三件（派生 <code>isDirty</code> / <code>applySaveReport</code> 的并发令牌刷新 / 按 <code>code</code> 查人话的 <code>KNOWN_SAVE_FAILURE_CODES</code>，<strong>绝不解析 <code>message</code></strong>）；<code>editor/modes.ts</code>：三档循环的 <code>nextViewMode</code> / <code>previousViewMode</code> + <code>shortcutForMode</code>（档位 → 键位名的唯一映射）；<code>editor/session.ts</code>：<code>EditorView</code> 的生命周期决策（<code>createEditorSession</code> / <code>initialStateFor</code> / <code>reconfigureFor</code> / <code>replaceDocumentFor</code> / <code>documentSyncExtension</code> —— 三处<strong>点一下看不出来</strong>的判断全搬出组件）；<code>editor/port.ts</code>：<code>WidgetPort</code> 的<strong>真生产者</strong>（零 DOM 的 <code>widgetPlan</code> + 组装 <code>createEditorPort</code>）；<code>editor/EditorPane.tsx</code>：React 侧只剩&quot;建 view / 派事务 / 清理&quot;；<code>shell/ModeSwitch.tsx</code>：三档切换器，键位提示由 <code>resolveAccelerator</code> 渲染出来而不是写死 <code>⌘E</code><strong>），以及 <strong>T9c 第六批的六件</strong>（坐标通道 ②③）：<code>app/table-selection.ts</code>（②的</strong>纯数据<strong>那一半 —— 三个解析 + <code>cellSelectionFrom</code>，<strong>刻意严格</strong>：<code>^\d+$</code> 是唯一写法，因为 <code>Number('')</code> 是 0、<code>parseInt('1.5')</code> 是 1 ⇒ 不设闸就会把空属性当成&quot;表头第一格&quot;）；<code>reading/table/click.ts</code>（②的 <strong>DOM</strong> 那一半 —— 事件委托 + 一条循环往上走，<strong>刻意只用替身 DOM 真实现的 API</strong>（<code>parentNode</code> / <code>tagName</code> / <code>getAttribute</code> / <code>children</code> / 冒泡），<code>closest</code> / <code>querySelectorAll</code> / <code>matches</code> / <code>dataset</code> 一个都不用 ⇒ 整段判据能在裸 Node 里跑）；<code>editor/tableReveal.ts</code>（③的</strong>决策层** —— <code>resolveReveal</code> 把&quot;一行 + 一格坐标&quot;翻成&quot;源码区间&quot;或四种 <code>miss</code>）；以及 <code>store</code> 的 <code>pendingSelection</code> / <code>selectCell</code> / <code>settleSelection</code>（一次性消费 + 换文档必清，并记下结论）、<code>DocumentBody.tsx</code> 的委托接线、<code>EditorPane.tsx</code> 的消费 effect**）**，以及 <strong>T9c 第八批的两件</strong>（<code>no-cell</code> 那句提示）：<code>editor/tableReveal.ts</code> 加 <code>revealMissCopy</code>（<strong>按 <code>reason</code> 查表</strong>的两段文案 —— 状态栏短标签 + <code>title</code> 长解释，<strong>只有 <code>no-cell</code> 有</strong>，与 <code>app/save.ts</code> 的 <code>saveFailureMessage</code> 同一条纪律：查不到就不渲染、绝不兜底）与 <code>revealOutcome</code>（<code>RevealTarget</code> → `RevealMiss</td>
 </tr>
 <tr>
@@ -756,8 +757,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>tools/</code> 两个 Python 测试运行器（含运行器自身）</td>
-<td class="num">69</td>
-<td><code>run-tests.py</code> 显式枚举，空目录判失败。<strong>T11c 起多了一个被它枚举的测试文件</strong>：<code>subset-fonts.test.py</code>（<strong>27</strong> 条 —— 字表口径 7 + 名单 5 + 名字扫描 4 + <code>check()</code> 在<strong>六种</strong>坏产物上会红 11）。⚠️ 它<strong>不</strong>依赖 <code>fontTools</code>，所以<strong>系统 python3 3.9 也能跑</strong>；被枚举靠的是 <code>glob(&quot;*.test.py&quot;)</code>，所以加文件不需要改运行器（也不需要改 <code>test:tools</code> 的命令）。⚠️ <strong>其中 3 条是突变验证之后补的</strong>（&quot;红在哪一项上&quot;）—— 见 §1 的 T11c 段与 §3 T11c 的突变小节</td>
+<td class="num">70</td>
+<td><code>run-tests.py</code> 显式枚举，空目录判失败。<strong>T11c 起多了一个被它枚举的测试文件</strong>：<code>subset-fonts.test.py</code>（<strong>27</strong> 条 —— 字表口径 7 + 名单 5 + 名字扫描 4 + <code>check()</code> 在<strong>六种</strong>坏产物上会红 11）。⚠️ 它<strong>不</strong>依赖 <code>fontTools</code>，所以<strong>系统 python3 3.9 也能跑</strong>；被枚举靠的是 <code>glob(&quot;*.test.py&quot;)</code>，所以加文件不需要改运行器（也不需要改 <code>test:tools</code> 的命令）。⚠️ <strong>其中 3 条是突变验证之后补的</strong>（&quot;红在哪一项上&quot;）—— 见 §1 的 T11c 段与 §3 T11c 的突变小节。<strong>T11e 起 <code>gen-roundtrip-corpus.test.py</code> 也 +1 条</strong>（34 → 35，<code>test_批注语料名副其实</code>）—— 见 §1 的 T11e 段</td>
 </tr>
 <tr>
 <td><code>tests/perf</code> 性能基线语料与基准自身</td>
@@ -771,10 +772,10 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 213 / 前端 2740 / 工具 189 / 性能 20 / 分发 113 断言</strong>
+<p>合计 <strong>Rust 213 / 前端 2826 / 工具 190 / 性能 20 / 分发 113 断言</strong>
 （Rust 213 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 60</strong> + 外壳 Rust 82 —— T11b 新开第二个 crate，
 所以这一行第一次出现&quot;三个加数&quot;；
-前端 2740 = <code>md-tokens</code> 30 + <code>md-render</code> 1370 + <code>md-editor</code> 226 + <strong><code>md-export</code> 235</strong> + 外壳 TS 879 —— 顺手把口径写在这里，
+前端 2826 = <code>md-tokens</code> 30 + <code>md-render</code> 1434 + <code>md-editor</code> 242 + <strong><code>md-export</code> 235</strong> + 外壳 TS 885 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
@@ -933,6 +934,12 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 ④ <strong><code>srcset</code> 的降级支没被走到</strong>（原用例两个地址都拿得到）⇒ 补一条&quot;一项拿得到、一项拿不到&quot;的用例（拿不到还留着原地址 = 单文件里留了一条指向不存在位置的引用）；
 ⑤ <strong><code>escapeHtml</code> 不处理 <code>&quot;</code> 也没人管</strong> ⇒ 补 <code>&lt;meta content=&quot;…&quot;&gt;</code> 的注入面用例（引号不转义就能往后挂一个新属性）。
 ⚠️ 另有一处<strong>顺手实测并改准的注释</strong>：<code>URL_FN</code> 原来写&quot;未加引号那一支排除 <code>'</code> <code>&quot;</code> <code>)</code> —— 否则 <code>url(a) format(&quot;woff&quot;)</code> 会把后面的 <code>format(&quot;woff&quot;)</code> 一起吞进来&quot;。<strong>实测两种写法在所有良构输入上逐字相同</strong>，真正起边界作用的是排除 <code>)</code>（只在 <code>url(a'b)</code> 这类畸形输入上才有差别）。注释已按实测改准 —— 这正是&quot;注释说的和代码做的不是一件事 = 注释在撒谎&quot;（工作约定 6）那一类。
+<strong>T11e（行内批注）是 T11 里第一处横跨三个地方的批次</strong>（<code>md-render</code> <code>1370 → 1434</code> + <code>md-editor</code> <code>226 → 242</code> + 外壳 <code>879 → 885</code>，合计 <code>2740 → 2826</code>；Rust 与 <code>md-export</code> / <code>md-tokens</code> / 性能 / 分发<strong>一个字没改</strong>）。增量 86 = <code>md-render/src/comment.test.ts</code> <strong>64</strong>（新，<strong>63 条首提 + 突变验证补的 1 条</strong>）+ <code>md-editor/src/annotate.test.ts</code> <strong>16</strong>（新）+ <code>apps/desktop/src/editor/annotation.test.ts</code> <strong>6</strong>（新，<strong>本仓第一处跨包判据</strong>）+ <code>tools/gen-roundtrip-corpus.test.py</code> <strong>+1</strong>（<code>test_批注语料名副其实</code>）+ 往返语料新增 <code>annotated-lf.md</code> 一份（19 个文件）。
+⚠️ <strong>本批的三个决策是开工前与用户确认过的</strong>（下一批的人<strong>不需要</strong>再问一遍）：① <strong>终点 = 纯数据层</strong>（界面接线 —— <code>Mod+Shift+R</code>、真写盘、装饰 —— <strong>另立一批</strong>）② <strong>阅读态完全不显示</strong>（判据就是&quot;渲染树逐字节一致&quot;）③ <strong>持久化形态 = 注释紧跟锚点文本之后</strong>（<code>被批注文本&lt;!-- 批注内容 --&gt;</code>，注释<strong>不包住</strong>文本 ⇒ 删掉注释即得到&quot;无批注文档&quot;，判据最干净）。
+⚠️ <strong>本批最值钱的一条实测</strong>：<strong>注释内容会被 markdown-it 当成正文解析</strong> —— <code>&lt;!-- *强调* --&gt;</code> 的 token 流是 <code>text(&quot;&lt;!-- &quot;) | em | text(&quot; --&gt;&quot;)</code>，树里真的长出一个 <code>&lt;em&gt;</code>。所以<strong>不能&quot;在 <code>text</code> 分支逐个剥&quot;</strong>，必须做<strong>跨节点的状态机</strong>（从看到 <code>&lt;!--</code> 起把后续节点整批吞掉，直到某个文本节点里出现 <code>--&gt;</code>）。反过来说<strong>代码是天然安全的</strong>：<code>`&lt;!-- x --&gt;`</code> 是单个 <code>code_inline</code>、围栏是单个 <code>fence</code>，里面根本没有 <code>text</code> 节点让状态机启动 ⇒ <strong>不需要</strong>&quot;先判断哪几段是代码&quot;。
+⚠️ <strong>改造前那条判据是不成立的</strong>：<code>MarkdownIt({html:false})</code> 把 <code>&lt;!-- 批注 --&gt;</code> 渲染成<strong>可见文本</strong>（<code>&lt;p&gt;&amp;lt;!-- 批注 --&amp;gt;&lt;/p&gt;</code>），而且<strong>批注还会污染标题锚点</strong>（<code>id=&quot;标题----批注&quot;</code>，影响 TOC 跳转）—— 落点选在 <code>renderInline</code> 出口，所以标题锚点 / 大纲条目 / <code>flattenText</code> <strong>一并修好</strong>。
+⚠️ <strong>两处&quot;节点结构&quot;的实测坑</strong>（都写成了会红的用例，见 §3 T11e）：① <strong>一个文本节点最多产出一个节点</strong>（<code>'正文&lt;!-- a --&gt;正文2'</code> 在 markdown-it 里是<strong>一个</strong> <code>text</code> token）② <strong>空的文本节点照样要产出</strong>（markdown-it 自己就会产：<code>'**加粗**'</code> 的行内流是 <code>text(&quot;&quot;) | strong | text(&quot;&quot;)</code>）—— 收边时<strong>只改文本、绝不删节点</strong>，删了会让节点结构与参照差一格<strong>而 HTML 完全一样</strong>（最难发现的那种不一致）。
+⚠️ <strong>另有一条如实缺口（不是实现缺陷）</strong>：<code>**加粗&lt;!-- 批注 --&gt;**</code> 里的 <code>**</code> 前面变成了 <code>&gt;</code>（标点），按 CommonMark 的 flanking 规则<strong>不再构成强调</strong> ⇒ <strong>用户加粗的字会掉</strong>。这不是&quot;插注释插错了&quot;，而是&quot;<strong>往源码里插字符会改解析</strong>&quot;这件事本身 —— 已写进&quot;仍欠&quot;并配了一条<strong>钉住它确实会变</strong>的用例。
 外壳从 152 降到 150 是收口那一轮删的两条：见 §3 T6b 的&quot;老入口收口&quot;；
 <code>md-render</code> 从 716 涨到 763 是 T7a 的 47 条（17 熔断 + 24 池 + 6 组装），
 再到 785 是 T7b 的 22 条（10 画布 + 6 协议两面 + 6 code mounter）；
@@ -1315,7 +1322,12 @@ Rust 从 120 涨到 122 是同一批的 2 条（<code>ipc/session.rs</code> 的&
 | <strong>按需下载：下载通道被网络环境挡住时的表现</strong>（T11b 定完形态之后<strong>新</strong>的如实缺口） | 引擎在<strong>首次导出时</strong>从 <code>github.com/typst/typst/releases</code> 取（清单 <code>crates/md-typst/vendor.json</code>，六个平台、两份哈希逐条实测）。本机验得了的是&quot;连不上时<strong>报什么</strong>&quot;（<code>an_http_error_is_reported_as_a_network_problem</code> + <code>a_failing_fetcher_reports_the_url_it_tried</code>：归类 <code>Network</code>、可重试、报错里带<strong>试过的那个地址</strong> —— 日志里只剩一行时，那是唯一能分清&quot;清单拼错了&quot;还是&quot;网络不通&quot;的东西），<strong>验不了</strong>的是&quot;用户的网络环境<strong>长什么样</strong>&quot;：公司代理、SSL 中间人、DNS 污染、GitHub 的可达性 | 在三种环境里各试一次首次导出，记下<strong>用户看到的那一句话</strong>：①公司代理 ②只有 IPv6 ③GitHub 不可达（或慢到 30 秒连不上）。⚠️ 判据落在&quot;<strong>失败是可见的、且不假装成功</strong>&quot;上：今天 <code>ensure</code> 失败会往上抛，而&quot;降级到<strong>快</strong>档（浏览器 Print CSS）&quot;这条出路<strong>还没接</strong>（⚠️ <strong>不是 T11c 的事</strong> —— T11c 只做 Typst 侧两档；快档在 T11c 开工前就与用户确认成<strong>另立一批</strong>，见 §3 T11c 的&quot;仍欠&quot;）⇒ 在那之前用户看到的是一个错误，不是一份 PDF。⚠️ 与体积门槛是同一枚硬币的两面：按需下载换来了安装包不破 15MB，代价就是这一条 |
 | ✅ <strong><code>sh packaging/tests/*.test.sh</code> 只跑第一个脚本（已修）</strong>（T11a 跑门禁时撞见，<strong>不是受阻项而是个已修的缺陷</strong>） | <code>sh a.sh b.sh c.sh</code> 里 <code>sh</code> 只把<strong>第一个</strong>当脚本、其余当 <code>$1..$n</code> ⇒ 那条&quot;跑一遍分发通道&quot;的命令<strong>只跑了 <code>check_adhoc_signature.test.sh</code> 的 15 条</strong>，另外 <strong>98 条被静默跳过</strong>。⚠️ 证据是仓里早就存在的两个数打架：收口清单写&quot;（113）&quot;，而 T8a / T8b 两处<strong>验收记录</strong>写&quot;<code>sh packaging/tests/*.test.sh</code> <strong>15</strong>&quot; —— <strong>两次量到 15 却没追下去</strong>。CI 不受影响（<code>.github/workflows/ci.yml</code> 是<strong>逐个</strong>列的四个脚本），所以这个坑<strong>只坑本地收口</strong>，而症状恰好是&quot;门禁全绿&quot; | ✅ <strong>已修</strong>：新增 <code>pnpm test:packaging</code>（<code>sh -c</code> 里显式 <code>for</code> 遍历 + <code>set -e</code> ⇒ 任一脚本红了立刻退；globs 落空时 <code>sh</code> 会对字面量路径报 127，<strong>不会</strong>打出&quot;全绿&quot;那行 ⇒ &quot;一个都没跑到&quot;也是红的）。本机实测 <strong>4 个脚本 / 113 条全绿</strong>。那三处历史记录（<code>（113）</code> 与两个 <code>15</code>）<strong>按原样留着</strong>（改掉就是篡改验收证据），修的是<strong>命令</strong>本身 |
 | <strong>「快」档（浏览器 Print CSS）整个没做</strong>（T11c 开工前与用户确认<strong>另立一批</strong>，<strong>不是受阻项而是排期</strong>） | T11 的&quot;三档&quot;里，<strong>快</strong>档与另两档<strong>不是同一种实现</strong>：好 / 精是 <strong>Typst 出口</strong>（A4 版心毫米数 + preamble），快档是<strong>浏览器 Print CSS</strong>（<code>@media print</code> + CSS 变量）⇒ §5.3 已写清&quot;两个出口不是一套数&quot;，它自带一批的体量。⚠️ 判据形状也不同：Typst 那边能拿<strong>真二进制</strong>编译出 PDF 再读 <code>/BaseFont</code>，快档那边<strong>只能量 CSS</strong>（本机没有 headless 浏览器，§1.1 偏离 3） | 另立一批做。&quot;四种版式切换只改 CSS 变量、无重排抖动&quot;这条要落在<strong>读源码 + 令牌一致性</strong>上，观感留真机 |
-| <strong>字体子集的上游哈希没进仓库</strong>（T11b 记的&quot;两条哈希&quot;没做完，T11c 复核后<strong>仍未做</strong>） | <code>tools/subset-fonts.py</code> 能<strong>重新生成</strong>（要联网下 <strong>113MB</strong> 两个上游归档 + 本机装 <code>fontTools</code>），但仓库里<strong>没有</strong>上游归档的 sha256、也没有产物的 sha256 ⇒ &quot;上游哪天换了同一个 tag 下的产物&quot;这件事看不出来。⚠️ 今天<strong>不会静默出错</strong>：<code>--check</code> 验的是产物本身（文件头 / 体积 / 名字 / 字重），而且<strong>产物已进仓库</strong>（被人改过会在 diff 里看得见）—— 缺的是&quot;<strong>重新生成</strong>时对不对得上&quot; | 把上游归档与产物的 sha256 都写进 <code>tools/subset-fonts.py</code> 的常量表 + 一条 <code>--check</code> 断言（形状照抄 <code>crates/md-typst/vendor.json</code> 的 <code>sha256</code> / <code>binarySha256</code>）。⚠️ 与 Typst 那条的<strong>分工</strong>：Typst 的哈希守的是<strong>每次下载</strong>（运行时要取），字体这条守的是<strong>每次重新生成</strong>（构建期才取） |</p>
+| <strong>字体子集的上游哈希没进仓库</strong>（T11b 记的&quot;两条哈希&quot;没做完，T11c 复核后<strong>仍未做</strong>） | <code>tools/subset-fonts.py</code> 能<strong>重新生成</strong>（要联网下 <strong>113MB</strong> 两个上游归档 + 本机装 <code>fontTools</code>），但仓库里<strong>没有</strong>上游归档的 sha256、也没有产物的 sha256 ⇒ &quot;上游哪天换了同一个 tag 下的产物&quot;这件事看不出来。⚠️ 今天<strong>不会静默出错</strong>：<code>--check</code> 验的是产物本身（文件头 / 体积 / 名字 / 字重），而且<strong>产物已进仓库</strong>（被人改过会在 diff 里看得见）—— 缺的是&quot;<strong>重新生成</strong>时对不对得上&quot; | 把上游归档与产物的 sha256 都写进 <code>tools/subset-fonts.py</code> 的常量表 + 一条 <code>--check</code> 断言（形状照抄 <code>crates/md-typst/vendor.json</code> 的 <code>sha256</code> / <code>binarySha256</code>）。⚠️ 与 Typst 那条的<strong>分工</strong>：Typst 的哈希守的是<strong>每次下载</strong>（运行时要取），字体这条守的是<strong>每次重新生成</strong>（构建期才取） |
+| <strong>导出还没有接线</strong>（T11a 提出，T11c / T11d 复核后<strong>仍然未接</strong>，2026-09-21 <strong>补登记</strong>） | <code>buildPreamble</code> / <code>exportTypst</code> / <code>buildHtmlDocument</code> 今天<strong>只有测试在调</strong>（与 <code>tablePlan()</code> 同一种状态）。⚠️ 补登记的理由：T11c / T11d 两处收口都写着&quot;仍欠（<strong>都挂在 §2.3</strong>）&quot;，而<strong>实际一条都没登记</strong>（复核时才发现）—— 现按原样补上，并把那两处的措辞改准。缺的活：真正 <code>spawn typst</code> 出 PDF、取&quot;<strong>已挂载 DOM</strong> 的 HTML&quot;、读图片字节、写盘、界面入口 | 另立一批（<strong>导出接线批</strong>）。⚠️ 它与&quot;图片怎么进 PDF&quot;（上一行）<strong>必须同一批</strong>：三个选项的取舍取决于 <code>--root</code> 怎么给，而 <code>--root</code> 要等&quot;取件目录 → 调用命令行&quot;这一段接上才有答案。⚠️ 另有两条<strong>同批要定</strong>：①导出用的正文 CSS 从哪来（「快」档那批的事）②产物大小<strong>只报不拦</strong>（&quot;拦住&quot;要先知道该拦多少）。明细在 §3 T11d 的&quot;仍欠&quot; |
+| <strong>批注的界面接线整个没做</strong>（T11e 的决策 ①：终点 = 纯数据层） | <code>insertAnnotation</code> / <code>parseAnnotations</code> 今天<strong>只有测试在调</strong>（与上面那条同一种状态）。缺三件：①<code>Mod+Shift+R</code> 的键位（实测<strong>未被占用</strong>）②编辑态的批注装饰（<code>md-editor</code> 的装饰计划要认&quot;这一段是批注&quot;）③真写盘（走 T9 那条保存通路）。⚠️ 另有两条<strong>只有界面层能回答</strong>的设计问题：「选中为空时按它做什么」与「批注面板长什么样」 | 另立一批（<strong>批注接线批</strong>）。⚠️ 接线时必须<strong>同时</strong>接上&quot;<strong>批注不许落在代码里</strong>&quot;那道闸 —— <code>parseAnnotations</code> 是<strong>词法</strong>扫描，它不知道哪一段是围栏（那是解析器的活），而渲染侧<strong>刻意不剥</strong>围栏里的注释（&quot;代码是内容&quot;更要紧）⇒ 两边都没错，但<strong>界面层手上有语法树</strong>（<code>SyntaxNode</code>），该在那里拦。明细在 §3 T11e 的&quot;仍欠&quot; |
+| <strong>批注落在强调定界符紧前面时会掉格式</strong>（T11e 的<strong>如实缺口</strong>，不是实现缺陷） | <code>**加粗&lt;!-- 批注 --&gt;**</code> 实测<strong>不再构成强调</strong>：<code>**</code> 前面变成 <code>&gt;</code>（标点），按 CommonMark 的 flanking 规则那一对定界符失效 ⇒ <strong>用户加粗的字会掉</strong>。这不是&quot;插注释插错了&quot;，而是&quot;<strong>往源码里插字符会改解析</strong>&quot;这件事本身 —— 判据按&quot;<strong>钉住它确实会变</strong>&quot;写（<strong>不是</strong>&quot;应该不变&quot;）。⚠️ 同类位置还有：批注插在<strong>行首</strong>会改列表 / 引用的判定，插进<strong>表格分隔行</strong>会改列数 | 界面层在插入前<strong>用语法树判一次位置</strong>，落到这些位置时给出提示或换一种插法（比如把注释插到<strong>整行末尾</strong>）。⚠️ <strong>不要</strong>在 <code>md-render</code> 侧&quot;打补丁&quot;去还原强调 —— 那是让渲染器去猜&quot;用户本来想要什么&quot;，而源码里写的确实不再是强调。真要改就得<strong>升级持久化形态</strong>（比如成对定界符），那是一次<strong>破坏性</strong>的语法变更 |
+| <strong>&quot;跨行批注&quot;做不到</strong>（T11e 的<strong>如实缺口</strong>） | 持久化形态（<code>被批注文本&lt;!-- 批注内容 --&gt;</code>）<strong>没有定界符</strong>，锚点只能靠&quot;注释紧跟在谁后面&quot;推出来 ⇒ 锚点是<strong>行级</strong>的。所以 <code>insertAnnotation</code> 对跨行选区<strong>明确拒绝</strong>（<code>selection-spans-lines</code>），而不是截断成最后一行 —— &quot;写下去的东西和用户选的东西不是一件事&quot;比&quot;操作失败&quot;严重得多 | 要做就得<strong>升级语法</strong>（成对定界符 <code>&lt;!-- 批注 --&gt;文本&lt;!-- /批注 --&gt;</code>，可校验成对与嵌套），但那会让&quot;删掉注释 = 无批注文档&quot;这条最干净的判据多出一条&quot;成对才生效&quot;的规则。⚠️ 今天<strong>接受</strong>这个限制：批注是行内批注，跨段落的评论走别的形态（若将来要做） |
+| <strong>阅读态的批注呈现（边注 / 角标）没做</strong>（T11e 的决策 ②：完全不显示） | 这是<strong>刻意</strong>的：本批的判据就是&quot;<strong>渲染树逐字节一致</strong>&quot;，批注不进渲染树、也不进 DOM。代价是&quot;我知道这里有批注&quot;这件事<strong>在阅读态看不见</strong> | 要做的话得另开一条&quot;<strong>源码范围 → 位置标记</strong>&quot;的通道（不能走渲染树，否则判据的口径就要改成&quot;可见正文一致、只有批注层不同&quot;，量起来更绕）。⚠️ 两个必须先解决的难点：<strong>跨块选区</strong>与<strong>编辑后范围漂移</strong>（改一个字之后，原来那条批注还锚在谁身上） |</p>
 <hr />
 <h2 id="3-分批计划" class="h-2"><a class="anchor" href="#3-分批计划" aria-label="本节链接">#</a>3. 分批计划</h2>
 <blockquote class="quote"><p>每批<strong>独立可交付、可验收、可提交</strong>。批与批之间尽量无重叠改动，便于回退。
@@ -5992,7 +6004,7 @@ HTML 字符串</strong>；③ <strong>KaTeX 字体只内联 woff2</strong>；④
 <code>pnpm test:tools</code> / <code>pnpm licenses:js</code> / <code>pnpm boundaries:dom</code> / <code>cargo fmt --all --check</code> /
 <code>cargo test --workspace --no-fail-fast</code>（<strong>213</strong>）。
 ⚠️ 本批<strong>没动一行 Rust、没动外壳、没动 <code>md-render</code></strong>。</p>
-<p><strong>仍欠（都挂在 §2.3）</strong>：</p>
+<p><strong>仍欠</strong>（**&quot;导出还没有接线&quot;**那一条已登记进 §2.3；其余明细在本小节）：</p>
 <ul>
 <li><strong>导出还没有接线</strong> —— <code>buildHtmlDocument</code> 今天<strong>只有测试在调</strong>（与 <code>exportTypst</code> 同一种状态）。
 真正取&quot;已挂载 DOM 的 HTML&quot;、读图片字节、写盘、界面入口，全是<strong>导出接线批</strong>的活。</li>
@@ -6007,6 +6019,254 @@ HTML 字符串</strong>；③ <strong>KaTeX 字体只内联 woff2</strong>；④
 <li><strong><code>URL_FN</code> 里&quot;排除引号&quot;那半条没有独立用例</strong> —— 它今天只作为<strong>等价突变</strong>的申报存在
 （两支在所有良构输入上逐字相同）。⚠️ 失效条件：<strong>哪天正文可能来自第三方 HTML</strong>
 （不再是我们自己的序列化器），这条等价立刻不成立，那时要补一条畸形输入（<code>url(a'b)</code>）的用例。</li>
+</ul>
+<h4 id="t11e-行内批注-已完成2026-09-21" class="h-4"><a class="anchor" href="#t11e-行内批注-已完成2026-09-21" aria-label="本节链接">#</a>T11e · 行内批注 ✅ 已完成（2026-09-21）</h4>
+<p><strong>本批的三个决策（开工前与用户确认过，下一批不需要再问）</strong>：① <strong>终点 = 纯数据层</strong> ——
+界面接线（<code>Mod+Shift+R</code> / 装饰 / 真写盘）<strong>另立一批</strong>，一个提交收口；② <strong>阅读态完全不显示</strong> ——
+注释只是注释，判据就是&quot;<strong>渲染树逐字节一致</strong>&quot;；③ <strong>持久化形态 = 注释紧跟锚点文本之后</strong>
+（<code>被批注文本&lt;!-- 批注内容 --&gt;</code>）—— 注释<strong>不包住</strong>文本，所以&quot;删掉注释 = 没批注的同一份文档&quot;
+这条判据最干净，也最接近 Typora 的做法。</p>
+<p><strong>这是 T11 里第一处横跨三个地方的批次</strong>（<code>md-render</code> <code>1370 → 1434</code> + <code>md-editor</code> <code>226 → 242</code></p>
+<ul>
+<li>外壳 <code>879 → 885</code>，合计 <code>2740 → 2826</code>；Rust / <code>md-export</code> / <code>md-tokens</code> / 性能 / 分发
+<strong>一个字没改</strong>）。增量 86 = <code>comment.test.ts</code> <strong>64</strong>（新 —— <strong>63 条首提 + 突变验证补的 1 条</strong>）</li>
+<li><code>annotate.test.ts</code> <strong>16</strong>（新，另有<strong>两条断言</strong>是突变验证补进既有用例的，条数不变）</li>
+<li><code>annotation.test.ts</code> <strong>6</strong>（新，<strong>本仓第一处跨包判据</strong>）+ 语料生成器测试 <strong>+1</strong>。</li>
+</ul>
+<p><strong>⚠️ 改造前那条判据是不成立的</strong>（这是本批存在的理由）：引擎以 <code>MarkdownIt({html:false})</code>
+构造，<code>&lt;!-- 批注 --&gt;</code> 会退化成<strong>可见文本</strong> —— 实测渲染出 <code>&lt;p&gt;&amp;lt;!-- 批注 --&amp;gt;&lt;/p&gt;</code>。
+而且<strong>批注还会污染标题锚点</strong>：<code>## 标题里的批注&lt;!-- 锚点不许被污染 --&gt;</code> 实测得到
+<code>id=&quot;标题里的批注----锚点不许被污染&quot;</code> ⇒ TOC 跳转会带上批注文本。</p>
+<p><strong>⚠️ 本批最值钱的一条实测：注释内容会被当成正文解析。</strong> <code>&lt;!-- *强调* --&gt;</code> 的 token 流实测是</p>
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>text(&quot;&lt;!-- &quot;) | em | text(&quot; --&gt;&quot;)
+</code></pre></div>
+<p>—— 注释里的 <code>*</code> <strong>真的</strong>被解析成了强调，树里长出一个 <code>&lt;em&gt;</code>；同理
+<code>&lt;!-- [链接](x.md) --&gt;</code> 里会出现 <code>link</code>、<code>&lt;!-- 多行\n第二行 --&gt;</code> 里会出现 <code>softbreak</code>。
+⇒ <strong>不能&quot;在 <code>text</code> 分支里逐个剥&quot;</strong>，必须做<strong>跨节点的状态机</strong>：从看到 <code>&lt;!--</code> 起把后续节点
+<strong>整批吞掉</strong>，直到某个文本节点里出现 <code>--&gt;</code>。</p>
+<p>反过来说，<strong>代码是天然安全的</strong> —— <code>`&lt;!-- x --&gt;`</code> 是单个 <code>code_inline</code> token，
+围栏代码块是单个 <code>fence</code> token，里面<strong>根本没有 <code>text</code> 节点</strong>让状态机启动。
+这条结论有个直接好处：<strong>不需要</strong>&quot;先判断哪几段是代码再删注释&quot;（那条路走不通 ——
+markdown-it 的行内 token <strong>不带源码偏移</strong>，拿不到&quot;这段 <code>code_inline</code> 在原文的哪一格&quot;）。</p>
+<p><strong>为什么落点是&quot;渲染树工序&quot;而不是&quot;解析前删源码&quot;</strong>：删源码看起来最省事，但代码块里的注释
+会被一起删掉 —— 而那个注释是<strong>内容</strong>。所以只能在<strong>解析之后</strong>动手，那时 <code>code_inline</code> /
+<code>fence</code> / <code>code_block</code> 已经是<strong>别的 token 类型</strong>，天然被排除在外。这与 <code>applyCallouts</code> /
+<code>applyTaskLists</code> 是同一类工序：<strong>不占 markdown-it 的 token 流</strong>（红线 10）。</p>
+<p><strong>落点选在 <code>renderInline</code> 出口</strong>，于是<strong>标题锚点 / 大纲条目 / <code>flattenText</code> 一并修好</strong> ——
+不需要在 <code>renderHeading</code> 里单独再剥一次。</p>
+<p><strong>交付物</strong>（三处，全部零 CodeMirror / 零 DOM）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>产出</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>md-render/src/comment.ts</code></td>
+<td><code>COMMENT_OPEN</code> / <code>COMMENT_CLOSE</code> 常量；<code>commentSpans(source)</code> 扫一段文本里的<strong>闭合</strong>注释区间；<code>stripComments(source)</code> 去注释；<code>stripCommentNodes(nodes)</code> <strong>跨节点状态机</strong>；<code>stripInlineComments(nodes, source)</code> 段落级 = 剥 + <strong>收边</strong></td>
+</tr>
+<tr>
+<td><code>md-editor/src/annotate.ts</code></td>
+<td><code>ANNOTATION_OPEN</code> / <code>ANNOTATION_CLOSE</code>（<strong>拷一份</strong>而不是 import）；<code>buildAnnotation(comment)</code> / <code>insertAnnotation(text, range, comment)</code> / <code>parseAnnotations(text)</code> / <code>removeAnnotations(text, ranges)</code> / <code>stripAnnotations(text)</code>；拒绝理由是<strong>判别联合</strong> <code>AnnotationRejection</code>（七种，每种对应一个具体的坏法）</td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/editor/annotation.test.ts</code></td>
+<td><strong>本仓第一处跨包判据</strong>：同时 import 两个包 —— ①<strong>两边定界符常量逐字比对</strong> ②<strong>两边各自扫出的注释区间逐条相同</strong> ③<strong>端到端</strong>（<code>insertAnnotation</code> 写进去 → <code>renderDocument</code> 渲染 → 与&quot;去掉批注的同一份文档&quot;的树逐字节相同）</td>
+</tr>
+<tr>
+<td><code>tools/gen-roundtrip-corpus.py</code></td>
+<td>新增 <code>body_annotated()</code> + 一个 case ⇒ <code>tests/roundtrip/corpus/annotated-lf.md</code>（<strong>六种形状各一处</strong>：行内 / 段末 / 标题里 / 列表项 / 引用块 / 表格单元格，外加<strong>未闭合的 <code>&lt;!--</code></strong> 与<strong>代码块里的注释</strong>）；测试侧 +1 条 <code>test_批注语料名副其实</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>为什么跨包判据放在外壳而不是 <code>md-render</code> 里</strong>：<code>md-render</code> 的 <code>dependencies</code> 是<strong>空的</strong>
+（它能裸 Node 测、能进 Worker 就是因为这个），加一条 <code>md-editor</code> 会让分层判据与
+<code>licenses:js</code> 当场红。外壳是两个包的生产消费者，放这里最自然。</p>
+<p><strong>⚠️ 两处&quot;节点结构&quot;的实测坑</strong>（都写成了会红的用例）：</p>
+<ol>
+<li><strong>一个文本节点最多产出一个节点</strong> —— <code>'正文&lt;!-- a --&gt;正文2'</code> 在 markdown-it 里是
+<strong>一个</strong> <code>text</code> token，参照（去掉注释）也是<strong>一个</strong>节点。所以注释闭合处的残渣要
+<strong>并回</strong>开头那一截所在的节点，不能新起一个。</li>
+<li><strong>空的文本节点照样要产出</strong>（<code>text('')</code>）—— markdown-it <strong>自己就会产</strong>：实测
+<code>'**加粗**'</code> 的行内流是 <code>text(&quot;&quot;) | strong | text(&quot;&quot;)</code>，两端各一个空的。
+⇒ <strong>收边时只改文本、绝不删节点</strong>：删掉它们会让节点结构与参照差一格，
+<strong>而 HTML 完全一样</strong> —— 正是最难发现的那种不一致。</li>
+</ol>
+<p><strong>⚠️ &quot;整段只有注释&quot;这条判定必须看源码，不能看节点</strong>：<code>'&lt;!-- *a* --&gt;'</code> 剥完剩下的节点是
+<code>[text(&quot;&quot;)]</code> 加一个 <code>em</code>（注释里的 <code>*</code> 真被解析了），<strong>从节点上看不出&quot;它整条都是注释&quot;</strong>。
+所以 <code>stripInlineComments</code> 拿 <code>stripComments(source).trim() === ''</code> 判&quot;这段行内流在
+markdown-it 那边根本不存在&quot;⇒ 交回空数组。</p>
+<p><strong>收边（<code>stripInlineComments</code> 存在的全部理由）</strong>：markdown-it 切段落时已经把整段行内源码
+<code>.trim()</code> 过一遍，所以注释不在两端时<strong>一个字都不许动</strong>（那两个空格在参照里也是内部的），
+只有源码<strong>真的以注释开头 / 结尾</strong>时才收边。⚠️ 收尾找的是&quot;<strong>最后一个文本节点</strong>&quot;而不是
+&quot;最后一个节点&quot;：脚注的返回链接是插件<strong>追加</strong>进行内流的、源码里没有它。</p>
+<p><strong>验收（每一格都能在本机量）</strong>：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>条目</th>
+<th>判据落在哪</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>带批注 vs 去批注，树一致</strong></td>
+<td><code>comment.test.ts</code> 的 <code>PAIRS</code> 表 —— 参照是<strong>手打</strong>的，不由被测函数算出来</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>判据表本身有没有牙</td>
+<td>一条<strong>故意不相等</strong>的对照（<code>render('正文 &lt;!-- a --&gt;')</code> vs <code>render('正文')</code> 必须 <code>notDeepEqual</code>）</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>注释内容被 markdown 切开</td>
+<td><code>&lt;!-- *强调* --&gt;</code> / <code>&lt;!-- [链接](x.md) --&gt;</code> / 跨软换行 —— 中间那些<strong>结构节点</strong>一起被吞掉</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>代码是内容</td>
+<td><code>`&lt;!-- x --&gt;`</code> 与围栏里的注释<strong>一个都不剥</strong></td>
+<td>✅</td>
+</tr>
+<tr>
+<td>未闭合的 <code>&lt;!--</code></td>
+<td>原样保留（且<strong>不多出一个空节点</strong>）</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>标题锚点不被污染</td>
+<td><code>## 标题&lt;!-- 批注 --&gt;</code> 的 <code>id</code> 与去批注版逐字相同</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>注释跨空行</td>
+<td><strong>识别不了</strong>（有意）—— 两边都原样保留</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>批注还会污染标题锚点</td>
+<td>改造前实测 <code>id=&quot;标题----批注&quot;</code>，改造后逐字相同</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>构造侧的三种拒绝</td>
+<td><code>comment-contains-close</code> / <code>comment-spans-blank-line</code> / <code>selection-spans-lines</code> 各一条</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>往返：插进去再剥掉</td>
+<td>逐字节回到原文（六组夹具 + 同一行两条批注各自读回各自的锚点）</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>常量两份必须一致</td>
+<td><strong>跨包</strong>逐字比对 <code>COMMENT_OPEN === ANNOTATION_OPEN</code></td>
+<td>✅</td>
+</tr>
+<tr>
+<td><strong>常量自己的值再写死一次</strong></td>
+<td><code>COMMENT_OPEN === '&lt;!--'</code> / <code>COMMENT_CLOSE === '--&gt;'</code> <strong>逐字</strong>（工作约定 18：表里那些源全是字面量 <code>&lt;!--</code>，改常量值<strong>一条都不红</strong>）</td>
+<td>✅（突变验证补的）</td>
+</tr>
+<tr>
+<td><strong><code>&lt;!--&gt;</code> 不认</strong></td>
+<td>找 <code>--&gt;</code> 的起点是 <code>open + 定界符长度</code>（不是 <code>open + 1</code>）；且<strong>渲染侧同口径</strong>（<code>stripComments('a&lt;!--&gt;b')</code> 原样）</td>
+<td>✅（突变验证补的）</td>
+</tr>
+<tr>
+<td><strong><code>removeAnnotations</code> 的包含关系</strong></td>
+<td>后一条整个落在前一条<strong>里面</strong>时不许把那段删两遍（<code>'abcdef'</code> 删 <code>[1,4)</code> + <code>[2,3)</code> ⇒ <code>'aef'</code>，两种传参顺序同结果）</td>
+<td>✅（突变验证补的）</td>
+</tr>
+<tr>
+<td>两套扫描器口径一致</td>
+<td>同一份输入上，<code>commentSpans</code> 与 <code>parseAnnotations</code> 的区间<strong>逐条相同</strong></td>
+<td>✅</td>
+</tr>
+<tr>
+<td>纯函数</td>
+<td>同一输入两次逐字节相同</td>
+<td>✅</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>突变验证</strong>（<code>/tmp/mutate-t11e.mjs</code>；⚠️ <strong>这是第一份要跑三个套件的脚本</strong> ——
+<code>render</code>（<code>packages/md-render</code>）/ <code>editor</code>（<code>packages/md-editor</code>）/ <code>desktop</code>（<code>apps/desktop</code>），
+所以每条突变都要声明&quot;归哪个套件&quot;，基线也按套件各守一个数；<code>/tmp</code> 会被清理）：</p>
+<p><strong>44 处 → 捕获 42 / 等价 2 / 逃逸 0 / 锚点失效 0 / 突变无效 0 / 抓错用例 0 / 假等价 0</strong>。
+首提那次是 <strong>43 → 捕获 38 / 等价 0 / 逃逸 5</strong>（<strong>抓错用例 0</strong> —— 上批踩过的 TAP <code>\#</code> 转义
+这次一开始就归一化了，没再踩）。五条逃逸逐条查清：<strong>两条判据真缺、一条判据缺（包含关系）、
+两条等价</strong>。</p>
+<p>⚠️ <strong>两条&quot;判据真缺&quot;</strong>（都补了会红的用例）：</p>
+<ol>
+<li><strong>定界符常量自己的值没人看</strong> —— 把 <code>COMMENT_OPEN</code> 从 <code>'&lt;!--'</code> 改成 <code>'&lt;!-'</code>（<strong>少一个减号</strong>），
+全套 63 条<strong>一条都不红</strong>：<code>indexOf('&lt;!-')</code> 在 <code>'&lt;!-- 批注 --&gt;'</code> 上命中<strong>同一个位置</strong>。
+而 <code>'&lt;!-x--&gt;'</code> 这类输入上的行为已经变了。⇒ 这正是<strong>工作约定 18</strong>（&quot;测试引用常量时，
+常量的值要另写死一次&quot;）—— 表里的源全是用字面量 <code>&lt;!--</code> 打的，常量被改了看不出来。
+补的那条只管&quot;渲染侧自己的值对不对&quot;；&quot;两份拷贝有没有分叉&quot;由<strong>跨包</strong>那条管，各管一半。</li>
+<li><strong>闭合符的搜索起点</strong> —— 把 <code>open + COMMENT_OPEN.length</code> 写成 <code>open + 1</code>，
+<code>'&lt;!----&gt;'</code> 那条<strong>抓不住</strong>（两种写法在它上面给出同一个区间）。
+能区分它们的是 <code>'&lt;!--&gt;'</code> —— HTML 里<strong>合法</strong>的空注释，而本扫描器<strong>不认</strong>它
+（找 <code>--&gt;</code> 的起点是 4，那个 <code>--&gt;</code> 从下标 2 就开始了）。<strong>渲染侧也不认</strong>（状态机先吃掉
+<code>&lt;!--</code>，剩下的 <code>'&gt;'</code> 里没有 <code>--&gt;</code>）⇒ 两边一致，这是<strong>有意</strong>的简化：认它就得给
+&quot;注释里的 markdown 会被解析&quot;那条规则多开一个例外形状。⇒ 补 <code>'&lt;!--&gt;'</code> / <code>'a&lt;!--&gt;b'</code>
+两条，外加一条&quot;与渲染侧同口径&quot;的机器判据。</li>
+</ol>
+<p>⚠️ <strong>一条&quot;判据缺（包含关系）&quot;</strong>：<code>removeAnnotations</code> 里 <code>span.from &lt; cursor</code> 那道闸，
+原注释写的是&quot;挡<strong>同一条传两次</strong>&quot;—— <strong>实测那是错的</strong>：<code>text.slice(cursor, span.from)</code> 在
+<code>cursor &gt; span.from</code> 时本来就返回<strong>空串</strong>，<code>cursor</code> 也不会倒退，所以完全重合的区间把闸
+拿掉照样对。真正需要它的是<strong>包含</strong>关系（后一条整个落在前一条<strong>里面</strong>）：不挡的话 <code>cursor</code>
+被推回<strong>前面</strong>，那一段就<strong>被删两遍</strong>（结果是&quot;少了一截&quot;）。⇒ 补 <code>'abcdef'</code> 删
+<code>[1,4)</code> + <code>[2,3)</code> 的用例（两种传参顺序都验），<strong>注释也按实测改准</strong> ——
+又是&quot;注释说的和代码做的不是一件事&quot;（工作约定 6）那一类。</p>
+<p>⚠️ <strong>两条等价</strong>（都跑了<strong>差分探针</strong>取证，不是手推）：<code>splitText</code> 里 <code>if (open &gt; 0)</code> →
+<code>open &gt;= 0</code>（多一片空串进 <code>pieces</code>，而空串拼进 <code>kept</code> 是无操作、<code>pieces</code> 只被读
+<code>keep</code> 与 <code>kind</code>），以及 <code>stripCommentNodes</code> 里&quot;闭合处一片保留文本都没有 ⇒ 不产出节点&quot;
+那条 <code>continue</code> 拿掉（改走&quot;把空串并回同一个节点&quot;那一支，内容一字不变、只多一次对象重建）。
+<strong>探针三跑 sha256 全是 <code>c6f37ae833876223</code></strong>（5237 条语料 / 5237 行指纹 / 644158 字节）⇒
+两处等价有据。两条的<strong>失效条件</strong>都写在脚本与下面&quot;仍欠&quot;里。</p>
+<p>⚠️ <strong>第二条等价其实点出一件事</strong>：那段 <code>continue</code> <strong>不是死代码</strong> —— 它保住的是前一个
+节点的<strong>身份</strong>（<code>continue</code> 时不重建对象），而今天<strong>没有任何判据在看节点身份</strong>
+（全是 <code>deepEqual</code>）。所以它是&quot;当前不可观测&quot;，不是&quot;没用&quot;。</p>
+<p><strong>自检</strong>（<code>--selfcheck</code>）两个分支都活：① 把 <code>stripCommentNodes</code> 的<strong>快路径</strong>拿掉
+（普通文档也走慢路径 ⇒ 节点对象被重建）⇒ <strong>必须被抓</strong>（由&quot;不含注释时<strong>原样返回同一个数组</strong>&quot;
+那一条抓住）；② 拿掉<strong>且</strong>把那条抓手用例掏空 ⇒ <strong>必须逃逸</strong> —— 证明&quot;那条用例是唯一抓手&quot;
+这个说法成立。跑完工作区<strong>零残留</strong>。</p>
+<p><strong>门禁</strong>：<code>pnpm test</code>（<strong>2826</strong> 全绿，<code>md-render</code> <strong>1434</strong> / <code>md-editor</code> <strong>242</strong> / 外壳 <strong>885</strong>）/
+<code>pnpm check</code>（5 个包 tsc）/ <code>pnpm test:tools</code>（<strong>190</strong>，含新增那条语料断言）/
+<code>pnpm licenses:js</code> / <code>pnpm boundaries:dom</code> / <code>cargo fmt --all --check</code> /
+<code>cargo test --workspace --no-fail-fast</code>（<strong>213</strong>，含 <code>md-fs</code> 的
+<code>the_manifest_covers_every_file_on_disk</code> —— 它核对了新增的那份语料与清单一一对应）。
+⚠️ 本批<strong>没动一行 Rust</strong>（只新增了一份语料文件，<code>md-fs</code> 的 71 条一条没改）。</p>
+<p><strong>仍欠</strong>（<strong>界面接线</strong> / <strong>flanking 缺口</strong> / <strong>跨行批注</strong> / <strong>阅读态呈现</strong>四条已登记进 §2.3；其余明细在本小节）：</p>
+<ul>
+<li><strong>界面没接线</strong> —— <code>insertAnnotation</code> / <code>parseAnnotations</code> 今天<strong>只有测试在调</strong>。
+<code>Mod+Shift+R</code>、编辑态的批注装饰、真写盘，全是<strong>批注接线批</strong>的活。</li>
+<li>⚠️ <strong><code>**加粗&lt;!-- 批注 --&gt;**</code> 会掉格式</strong>（如实缺口，<strong>不是</strong>实现缺陷）：<code>**</code> 前面变成
+<code>&gt;</code>（标点），按 CommonMark 的 flanking 规则<strong>不再构成强调</strong> ⇒ 用户加粗的字会掉。
+这不是&quot;插注释插错了&quot;，而是&quot;<strong>往源码里插字符会改解析</strong>&quot;这件事本身。
+已配一条<strong>钉住它确实会变</strong>的用例（不是&quot;应该不变&quot;）。</li>
+<li><strong><code>parseAnnotations</code> 是词法扫描，它不知道代码</strong> —— 围栏里写 <code>&lt;!-- x --&gt;</code> 时它<strong>会</strong>报一条
+批注，而渲染侧<strong>不会</strong>剥（那是对的，&quot;代码是内容&quot;更要紧）。两边不一致是<strong>有意</strong>的，
+但意味着<strong>界面层必须拦</strong>（它手上有语法树 <code>SyntaxNode</code>）。</li>
+<li><strong>锚点是行级的</strong> —— 无定界符的语法表达不了跨行锚点，所以跨行选区在 <code>insertAnnotation</code>
+那一层就被<strong>拒绝</strong>（而不是截断成最后一行）。&quot;跨行批注&quot;要等语法升级。</li>
+<li><strong>阅读态的批注呈现（边注 / 角标）没做</strong> —— 这是本批决策 ② 的直接后果（&quot;完全不显示&quot;）。
+要做的话得另开一条&quot;源码范围 → 位置标记&quot;的通道，跨块选区与编辑后范围漂移都要处理。</li>
+<li><strong>批注的界面入口还没定</strong> —— <code>Mod+Shift+R</code> 是 <code>docs/05-T11</code> 给的建议键位（实测<strong>未被占用</strong>），
+但&quot;选中为空时按它做什么&quot;、&quot;批注面板长什么样&quot;都还没设计。</li>
+<li>⚠️ <strong>两条等价突变的失效条件</strong>（都不是&quot;永远等价&quot;，是&quot;今天观测不到&quot;）：
+① <code>splitText</code> 里 <code>open &gt; 0</code> 与 <code>open &gt;= 0</code> 等价 —— 失效条件是<strong>哪天 <code>splitText</code> 被导出
+并直接断言 <code>pieces</code> 的形状</strong>（那时&quot;多一片空串&quot;就看得见了）；
+② &quot;闭合处一片保留文本都没有 ⇒ 不产出节点&quot;那条 <code>continue</code> —— 它保住的是前一个节点的
+<strong>身份</strong>，而今天全是 <code>deepEqual</code>，失效条件是<strong>哪天有判据去比节点身份</strong>。
+两条的失效条件同样写在 <code>/tmp/mutate-t11e.mjs</code> 的 <code>equiv</code> 字段里。</li>
+<li><strong><code>&lt;!--&gt;</code>（HTML 里合法的空注释）本仓不认</strong> —— 有意简化，两边口径一致且各有机器判据；
+真要认，就得给&quot;注释里的 markdown 会被解析&quot;那条规则多开一个例外形状。</li>
 </ul>
 <h3 id="t12-m5-性能攻坚-无障碍-i18n" class="h-3"><a class="anchor" href="#t12-m5-性能攻坚-无障碍-i18n" aria-label="本节链接">#</a>T12 · M5 性能攻坚 · 无障碍 · i18n</h3>
 <p>全量性能基准 + 回归门禁（<strong>超 15% 即失败</strong>）· 10MB/100 万字符全链路优化 · 无障碍六项

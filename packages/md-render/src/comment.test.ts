@@ -20,7 +20,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { commentSpans, stripCommentNodes, stripComments, stripInlineComments } from './comment.ts';
+import {
+  COMMENT_CLOSE,
+  COMMENT_OPEN,
+  commentSpans,
+  stripCommentNodes,
+  stripComments,
+  stripInlineComments,
+} from './comment.ts';
 import { isText, text, type RenderNode } from './node.ts';
 import { renderDocument } from './render.ts';
 
@@ -164,6 +171,21 @@ test('⚠️ 已知边界二：注释紧贴强调定界符时，参照自己会�
 
 // ────────────────────────── 单元：commentSpans / stripComments ──────────────────────────
 
+test('⚠️ 定界符的值再写死一次 —— 改坏了没有任何一处会红', () => {
+  // 工作约定 18：**测试引用常量时，常量的值要另写死一次**。
+  //
+  // 这条是**突变验证抓出来的**：上面那张 `PAIRS` 表里的源全是用字面量 `<!--`
+  // 打的，于是把 `COMMENT_OPEN` 从 `'<!--'` 改成 `'<!-'`（少一个减号）之后，
+  // `indexOf('<!-')` 照样能在 `'<!-- 批注 -->'` 上命中**同一个位置** ——
+  // 全套 63 条**一条都不红**，而 `'<!-x-->'` 这类输入上的行为已经变了。
+  //
+  // 所以这里把值**逐字**钉住。跨包那份（与 `md-editor` 的 `ANNOTATION_OPEN`
+  // 比对）在外壳的 `annotation.test.ts` 里，两处各管一半：
+  // 这条管"渲染侧自己的值对不对"，那条管"两份拷贝有没有分叉"。
+  assert.equal(COMMENT_OPEN, '<!--');
+  assert.equal(COMMENT_CLOSE, '-->');
+});
+
 test('`commentSpans` 认第一个 `-->`，不认嵌套；未闭合直接停下', () => {
   // `'a<!-- x -->b'`：`<!-- x -->` 是 10 个字符，从下标 1 到 11（半开）。
   assert.deepEqual(commentSpans('a<!-- x -->b'), [{ start: 1, end: 11 }]);
@@ -174,6 +196,20 @@ test('`commentSpans` 认第一个 `-->`，不认嵌套；未闭合直接停下',
   assert.deepEqual(commentSpans('a<!-- b -->c<!-- 未闭合'), [{ start: 1, end: 11 }]);
   // 空的 `<!---->`：开合紧挨着。
   assert.deepEqual(commentSpans('<!---->'), [{ start: 0, end: 7 }]);
+  // ⚠️ 另一条**突变验证抓出来的**判据：闭合符要**在定界符之后**才开始找。
+  //
+  // `'<!-->'` 是 HTML 里合法的空注释，而本扫描器**不认**它 —— 因为找 `-->`
+  // 的起点是 `open + COMMENT_OPEN.length`（= 4），而 `'<!-->'` 里那个 `-->`
+  // 从下标 2 就开始了（`<`,`!`,`-`,`-`,`>` 的后三个）。**渲染侧也不认**
+  // （状态机先吃掉 `<!--`，剩下的 `'>'` 里没有 `-->`）⇒ 两边一致，这是**有意**的
+  // 简化：认它就得让"注释里的 markdown 会被解析"那条多出一个例外形状。
+  //
+  // 把起点写成 `open + 1` 时这条会红 —— 而 `'<!---->'` 那条**抓不住**
+  // （两种写法在它上面给出同一个区间）。这就是"夹具要能区分它"那句话的实例。
+  assert.deepEqual(commentSpans('<!-->'), []);
+  assert.deepEqual(commentSpans('a<!-->b'), []);
+  // 与渲染侧同口径（这条是上面那句"两边一致"的机器判据）。
+  assert.equal(stripComments('a<!-->b'), 'a<!-->b');
 });
 
 test('`stripComments` 只删闭合的那几条，未闭合的尾部落下', () => {

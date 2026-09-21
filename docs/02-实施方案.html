@@ -613,6 +613,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#46-性能架构" data-target="46-性能架构">4.6 性能架构</a>
 <a class="toc-link lvl-2" href="#47-导出管线" data-target="47-导出管线">4.7 导出管线</a>
 <a class="toc-link lvl-2" href="#48-文件与编码层windows-红线的实现" data-target="48-文件与编码层windows-红线的实现">4.8 文件与编码层（Windows 红线的实现）</a>
+<a class="toc-link lvl-2" href="#49-行内批注" data-target="49-行内批注">4.9 行内批注</a>
 <a class="toc-link lvl-1" href="#5-设计系统落地" data-target="5-设计系统落地">5. 设计系统落地</a>
 <a class="toc-link lvl-2" href="#51-令牌三层结构" data-target="51-令牌三层结构">5.1 令牌三层结构</a>
 <a class="toc-link lvl-2" href="#52-核心令牌表已经过验证直接固化" data-target="52-核心令牌表已经过验证直接固化">5.2 核心令牌表（已经过验证，直接固化）</a>
@@ -645,7 +646,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#112-版式令牌md-tokenslayoutts-节选" data-target="112-版式令牌md-tokenslayoutts-节选">11.2 版式令牌（md-tokens/layout.ts 节选）</a>
     </nav>
     <div class="rail-meta">
-      <b>12,061</b> 字 · 约 <b>30</b> 分钟<br>
+      <b>12,946</b> 字 · 约 <b>32</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -1627,9 +1628,41 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
   ├─ 原子写：写临时文件 → fsync → 替换（Windows 用 ReplaceFile 语义）
   └─ 写后回读校验：字节比对，不一致则回滚并报错
 </code></pre></div>
-<h2 id="5-设计系统落地" class="h-2"><a class="anchor" href="#5-设计系统落地" aria-label="本节链接">#</a><strong>回读校验这一步不能省</strong>。它是&quot;永不损坏用户文件&quot;这条承诺的技术兑现方式。</h2>
-<h2 id="51-令牌三层结构" class="h-2"><a class="anchor" href="#51-令牌三层结构" aria-label="本节链接">#</a>5. 设计系统落地</h2>
-<h3 id="52-核心令牌表已经过验证直接固化" class="h-3"><a class="anchor" href="#52-核心令牌表已经过验证直接固化" aria-label="本节链接">#</a>5.1 令牌三层结构</h3>
+<p><strong>回读校验这一步不能省</strong>。它是&quot;永不损坏用户文件&quot;这条承诺的技术兑现方式。</p>
+<h3 id="49-行内批注" class="h-3"><a class="anchor" href="#49-行内批注" aria-label="本节链接">#</a>4.9 行内批注</h3>
+<p>选中一段文本 → 留一条评论，评论以 <strong>HTML 注释</strong>的形式<strong>持久化在 <code>.md</code> 里</strong>（无锁定、无专有格式）：</p>
+<div class="code-block has-lang"><span class="code-lang">markdown</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>被批注的文本&lt;!-- 批注内容 --&gt;
+</code></pre></div>
+<p>注释<strong>紧跟</strong>在被批注文本之后、<strong>不包住</strong>它。这条语法选择换来的是最干净的一条判据 ——
+<strong>把注释删掉就得到&quot;没批注的同一份文档&quot;</strong>，于是：</p>
+<blockquote class="quote"><p><strong>带批注的文档与去掉批注的同一份文档，渲染出的树必须逐字节相同。</strong></p>
+</blockquote>
+<p>这是&quot;注释真的只是注释&quot;的证明，也是这条特性的<strong>全部</strong>技术承诺。它落在 <code>md-render</code> 的
+<strong>第三道渲染树工序</strong>（与提示框 <code>applyCallouts</code> / 任务列表 <code>applyTaskLists</code> 同类：
+<strong>不占 markdown-it 的 token 流</strong>，只对已建好的树做一次改写）。</p>
+<p>⚠️ <strong>为什么不能&quot;解析前先把源码里的注释删掉&quot;</strong>：那样会把<strong>代码块里的</strong>注释一起删掉 ——
+而代码块里的 <code>&lt;!-- … --&gt;</code> 是<strong>内容</strong>，不是批注。要按源码删，就得先知道哪几段是代码，
+而那正是解析器在做的事（而且 markdown-it 的行内 token <strong>不带源码偏移</strong>）。所以只能在
+<strong>解析之后</strong>动手：那时 <code>code_inline</code> / <code>fence</code> / <code>code_block</code> 已经是<strong>别的 token 类型</strong>，
+天然被排除在外。</p>
+<p>⚠️ <strong>实测约束：注释内容会被当成正文解析。</strong> <code>&lt;!-- *强调* --&gt;</code> 的 token 流是
+<code>text(&quot;&lt;!-- &quot;) | em | text(&quot; --&gt;&quot;)</code> —— 注释里的 <code>*</code> <strong>真的</strong>变成一个 <code>&lt;em&gt;</code>。
+⇒ 剥离必须是<strong>跨节点的状态机</strong>，不能&quot;在 <code>text</code> 分支里逐个剥&quot;。</p>
+<p><strong>锚点是行级的</strong>：语法里没有定界符，锚点只能靠&quot;注释紧跟在谁后面&quot;推出来 ⇒
+<strong>跨行选区被拒绝</strong>（而不是截断成最后一行）。&quot;跨行批注&quot;要等语法升级。</p>
+<p>⚠️ <strong>一条如实的能力边界</strong>：批注落在强调定界符<strong>紧前面</strong>时会改解析 ——
+<code>**加粗&lt;!-- 批注 --&gt;**</code> 里的 <code>**</code> 前面变成 <code>&gt;</code>（标点），按 CommonMark 的 flanking 规则
+<strong>不再构成强调</strong>，用户加粗的字会掉。这不是实现缺陷，而是&quot;<strong>往源码里插字符会改解析</strong>&quot;
+这件事本身；界面层要在这类位置给出提示，或换一种插法。</p>
+<p>⚠️ <strong>批注的剥离是渲染侧的活，构造侧的活是&quot;拒绝&quot;</strong>：<code>md-editor</code> 的批注纯逻辑对
+&quot;内容含 <code>--&gt;</code>&quot;、&quot;内容含空行&quot;、&quot;选区跨行&quot;三种输入<strong>明确拒绝</strong>，而不是静默改写 ——
+&quot;写下去的东西和用户选的东西不是一件事&quot;比&quot;操作失败&quot;严重得多。</p>
+<p>⚠️ <strong>一处口径</strong>：<code>&lt;!--&gt;</code>（HTML 里合法的空注释）本仓<strong>不认</strong> —— 找闭合符的起点是
+&quot;<code>&lt;!--</code> 之后&quot;，而那个 <code>--&gt;</code> 与 <code>&lt;!--</code> 重叠。渲染侧与编辑侧口径一致，各有机器判据。
+这是<strong>有意</strong>的简化：认它就得给&quot;注释内容会被当正文解析&quot;那条规则多开一个例外形状。</p>
+<hr />
+<h2 id="5-设计系统落地" class="h-2"><a class="anchor" href="#5-设计系统落地" aria-label="本节链接">#</a>5. 设计系统落地</h2>
+<h3 id="51-令牌三层结构" class="h-3"><a class="anchor" href="#51-令牌三层结构" aria-label="本节链接">#</a>5.1 令牌三层结构</h3>
 <div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>基础令牌 (primitive)   --gray-900: #16171a;  --space-4: 1rem
      ▼
 语义令牌 (semantic)    --bg: var(--gray-950);  --fg: var(--gray-100)
@@ -1637,7 +1670,7 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 版式令牌 (layout)      --lh-body: 1.75;  --measure: 46rem
 </code></pre></div>
 <p><strong>只有第三层暴露给用户配置</strong>，前两层是内部实现。这样用户改&quot;行高&quot;不会把配色弄坏。</p>
-<h3 id="53-四种文档版式" class="h-3"><a class="anchor" href="#53-四种文档版式" aria-label="本节链接">#</a>5.2 核心令牌表（已经过验证，直接固化）</h3>
+<h3 id="52-核心令牌表已经过验证直接固化" class="h-3"><a class="anchor" href="#52-核心令牌表已经过验证直接固化" aria-label="本节链接">#</a>5.2 核心令牌表（已经过验证，直接固化）</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1700,7 +1733,7 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 </tbody>
 </table></div>
 <p><strong>全局排版规则</strong>：<code>font-feature-settings: &quot;palt&quot; 1</code> · <code>line-break: strict</code> · <code>overflow-wrap: break-word</code> · <code>hanging-punctuation: first allow-end</code>（Safari） · <code>text-wrap: balance</code>（标题）· <code>text-wrap: pretty</code>（段落）。</p>
-<h3 id="6-质量保障" class="h-3"><a class="anchor" href="#6-质量保障" aria-label="本节链接">#</a>5.3 四种文档版式</h3>
+<h3 id="53-四种文档版式" class="h-3"><a class="anchor" href="#53-四种文档版式" aria-label="本节链接">#</a>5.3 四种文档版式</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1735,8 +1768,8 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 <p>版式 = 一组令牌覆盖，不是四套 CSS。切换版式只改 CSS 变量。</p>
 <p><strong>两个出口，不是一套数。</strong> 上表的 <code>measure</code> 是 <strong>CSS 出口</strong>的量（屏幕阅读栏宽）—— 46rem ≈ 194.7mm，换到 A4 上只剩 7.6mm 页边距，放不下。<strong>Typst 出口</strong>（T11c）另立一组毫米数：技术文档 158mm / 研报 170mm / 论文 138mm / 信纸 130mm，左右页边距由版心推出来（26 / 20 / 36 / 40mm）。两个出口的<strong>定性意图必须一致</strong>（哪档衬线、哪档段首缩进、哪档数字强调、只有哪档带底色），数值不必一致 —— 所以两边各有一组断言钉住定性意图，而不是互相抄数字。</p>
 <hr />
-<h2 id="61-测试四层" class="h-2"><a class="anchor" href="#61-测试四层" aria-label="本节链接">#</a>6. 质量保障</h2>
-<h3 id="62-红线门禁ci-阻断" class="h-3"><a class="anchor" href="#62-红线门禁ci-阻断" aria-label="本节链接">#</a>6.1 测试四层</h3>
+<h2 id="6-质量保障" class="h-2"><a class="anchor" href="#6-质量保障" aria-label="本节链接">#</a>6. 质量保障</h2>
+<h3 id="61-测试四层" class="h-3"><a class="anchor" href="#61-测试四层" aria-label="本节链接">#</a>6.1 测试四层</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1768,7 +1801,7 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 </tr>
 </tbody>
 </table></div>
-<h3 id="63-性能门禁" class="h-3"><a class="anchor" href="#63-性能门禁" aria-label="本节链接">#</a>6.2 红线门禁（CI 阻断）</h3>
+<h3 id="62-红线门禁ci-阻断" class="h-3"><a class="anchor" href="#62-红线门禁ci-阻断" aria-label="本节链接">#</a>6.2 红线门禁（CI 阻断）</h3>
 <p>以下测试失败<strong>直接阻断合并</strong>，不允许&quot;先合并后修&quot;：</p>
 <ol>
 <li><strong>Round-trip 字节校验</strong>：对语料库中每个 <code>.md</code> 文件执行 <code>读 → 不改动 → 写</code>，<strong>输出必须与输入逐字节相同</strong>。语料必须覆盖：
@@ -1785,7 +1818,7 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 <li><strong>性能门禁</strong>（见 §6.3）</li>
 <li><strong>依赖许可证扫描</strong>：<code>cargo-deny</code> + <code>pnpm licenses</code>，<strong>禁止任何 GPL/AGPL/SSPL 依赖进入产物</strong></li>
 </ol>
-<h3 id="64-无障碍" class="h-3"><a class="anchor" href="#64-无障碍" aria-label="本节链接">#</a>6.3 性能门禁</h3>
+<h3 id="63-性能门禁" class="h-3"><a class="anchor" href="#63-性能门禁" aria-label="本节链接">#</a>6.3 性能门禁</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1843,7 +1876,7 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 </tbody>
 </table></div>
 <p><strong>性能回归超过 15% 即视为失败</strong>，需在 PR 中说明原因或修回。</p>
-<h3 id="7-cicd-与发布" class="h-3"><a class="anchor" href="#7-cicd-与发布" aria-label="本节链接">#</a>6.4 无障碍</h3>
+<h3 id="64-无障碍" class="h-3"><a class="anchor" href="#64-无障碍" aria-label="本节链接">#</a>6.4 无障碍</h3>
 <ul>
 <li>正文对比度 ≥ 4.5:1（WCAG AA），大字号 ≥ 3:1</li>
 <li>400% 缩放至 320px 宽无横向滚动</li>
@@ -1853,8 +1886,8 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 <li><code>prefers-reduced-motion</code> 时禁用所有过渡</li>
 </ul>
 <hr />
-<h2 id="71-构建加速务必一开始就做" class="h-2"><a class="anchor" href="#71-构建加速务必一开始就做" aria-label="本节链接">#</a>7. CI/CD 与发布</h2>
-<h3 id="72-流水线" class="h-3"><a class="anchor" href="#72-流水线" aria-label="本节链接">#</a>7.1 构建加速（务必一开始就做）</h3>
+<h2 id="7-cicd-与发布" class="h-2"><a class="anchor" href="#7-cicd-与发布" aria-label="本节链接">#</a>7. CI/CD 与发布</h2>
+<h3 id="71-构建加速务必一开始就做" class="h-3"><a class="anchor" href="#71-构建加速务必一开始就做" aria-label="本节链接">#</a>7.1 构建加速（务必一开始就做）</h3>
 <p>Rust 全量编译在标准 GitHub Runner 上单平台约需 9 分钟以上。加持久化缓存后可降到 30–60 秒级别（约 90%+ 缩减）。</p>
 <ul>
 <li>使用 <code>Swatinem/rust-cache</code>（针对 Rust 的专用缓存，比通用 <code>actions/cache</code> 更有效）</li>
@@ -1863,7 +1896,7 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 </ul>
 <div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>不要</strong>用宿主机的本地构建产物做发布。必须走隔离的 CI 流水线，避免本地依赖污染。</p>
 </blockquote>
-<h3 id="73-发布物清单" class="h-3"><a class="anchor" href="#73-发布物清单" aria-label="本节链接">#</a>7.2 流水线</h3>
+<h3 id="72-流水线" class="h-3"><a class="anchor" href="#72-流水线" aria-label="本节链接">#</a>7.2 流水线</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1895,7 +1928,7 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 </tr>
 </tbody>
 </table></div>
-<h3 id="8-开源运营" class="h-3"><a class="anchor" href="#8-开源运营" aria-label="本节链接">#</a>7.3 发布物清单</h3>
+<h3 id="73-发布物清单" class="h-3"><a class="anchor" href="#73-发布物清单" aria-label="本节链接">#</a>7.3 发布物清单</h3>
 <div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>MarkdownBuddy_{ver}_x64-setup.exe          Windows NSIS（scoop 清单指向同一产物）
 MarkdownBuddy_{ver}_x64_en-US.msi          Windows MSI（企业）
 MarkdownBuddy_{ver}_{arch}.tar.gz          macOS .app（已 ad-hoc 签名）——主通道
@@ -1907,15 +1940,15 @@ MarkdownBuddy_{ver}_amd64.AppImage         Linux 通用
 latest.json                                Tauri Updater 清单（含 minisign 签名）
 </code></pre></div>
 <hr />
-<h2 id="81-许可证" class="h-2"><a class="anchor" href="#81-许可证" aria-label="本节链接">#</a>8. 开源运营</h2>
-<h3 id="82-依赖许可证清单关键项" class="h-3"><a class="anchor" href="#82-依赖许可证清单关键项" aria-label="本节链接">#</a>8.1 许可证</h3>
+<h2 id="8-开源运营" class="h-2"><a class="anchor" href="#8-开源运营" aria-label="本节链接">#</a>8. 开源运营</h2>
+<h3 id="81-许可证" class="h-3"><a class="anchor" href="#81-许可证" aria-label="本节链接">#</a>8.1 许可证</h3>
 <ul>
 <li><strong>代码：MIT OR Apache-2.0 双许可</strong>（Rust 生态惯例，使用者可按需选择）</li>
 <li><strong>文档：CC BY 4.0</strong></li>
 <li><strong>字体：随包字体单独遵循 OFL</strong>（思源系列）</li>
 <li>每个源文件头部不加版权头（避免噪音），统一在 <code>LICENSE-MIT</code> / <code>LICENSE-APACHE</code> 与 <code>NOTICE</code> 中声明</li>
 </ul>
-<h3 id="83-治理与协作" class="h-3"><a class="anchor" href="#83-治理与协作" aria-label="本节链接">#</a>8.2 依赖许可证清单（关键项）</h3>
+<h3 id="82-依赖许可证清单关键项" class="h-3"><a class="anchor" href="#82-依赖许可证清单关键项" aria-label="本节链接">#</a>8.2 依赖许可证清单（关键项）</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1997,7 +2030,7 @@ latest.json                                Tauri Updater 清单（含 minisign �
 </tr>
 </tbody>
 </table></div>
-<h3 id="84-国际化" class="h-3"><a class="anchor" href="#84-国际化" aria-label="本节链接">#</a>8.3 治理与协作</h3>
+<h3 id="83-治理与协作" class="h-3"><a class="anchor" href="#83-治理与协作" aria-label="本节链接">#</a>8.3 治理与协作</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2050,17 +2083,17 @@ latest.json                                Tauri Updater 清单（含 minisign �
 <li>不得引入 GPL / AGPL / SSPL 依赖</li>
 <li>块级装饰不得用 ViewPlugin 提供</li>
 </ol>
-<h3 id="9-里程碑排期" class="h-3"><a class="anchor" href="#9-里程碑排期" aria-label="本节链接">#</a>8.4 国际化</h3>
+<h3 id="84-国际化" class="h-3"><a class="anchor" href="#84-国际化" aria-label="本节链接">#</a>8.4 国际化</h3>
 <ul>
 <li>UI 文案走 i18n 资源（<code>zh-CN</code> / <code>en-US</code>），不硬编码</li>
 <li>首批发布即支持中英双语（Windows 上英文用户占比不低）</li>
 <li>数字/日期格式化用 <code>Intl</code>，不手写</li>
 </ul>
 <hr />
-<h2 id="m0-骨架与排版地基" class="h-2"><a class="anchor" href="#m0-骨架与排版地基" aria-label="本节链接">#</a>9. 里程碑排期</h2>
+<h2 id="9-里程碑排期" class="h-2"><a class="anchor" href="#9-里程碑排期" aria-label="本节链接">#</a>9. 里程碑排期</h2>
 <blockquote class="quote"><p>每个里程碑的&quot;验收&quot;都是可测量、可复现的，不是主观判断。</p>
 </blockquote>
-<h3 id="m1-表格-代码-公式一等公民" class="h-3"><a class="anchor" href="#m1-表格-代码-公式一等公民" aria-label="本节链接">#</a>M0 · 骨架与排版地基</h3>
+<h3 id="m0-骨架与排版地基" class="h-3"><a class="anchor" href="#m0-骨架与排版地基" aria-label="本节链接">#</a>M0 · 骨架与排版地基</h3>
 <p><strong>目标</strong>：证明&quot;这套排版真的比现有工具好看&quot;，且 Windows 上跑得通。</p>
 <div class="table-wrap"><table>
 <thead>
@@ -2102,7 +2135,7 @@ latest.json                                Tauri Updater 清单（含 minisign �
 </table></div>
 <p><strong>验收</strong>：1MB 文档首屏 &lt; 300ms；round-trip 语料 100% 字节一致；三平台构建产物可启动；Windows 100%/125%/150% 缩放无布局破碎；<strong>找 3 篇真实文档（中文技术文档 / 中英混排 README / 英文长文）与 MarkViewer、Typora 并排比对，观感不输</strong>。</p>
 <hr />
-<h3 id="m2-图形与数据图表" class="h-3"><a class="anchor" href="#m2-图形与数据图表" aria-label="本节链接">#</a>M1 · 表格 · 代码 · 公式（一等公民）</h3>
+<h3 id="m1-表格-代码-公式一等公民" class="h-3"><a class="anchor" href="#m1-表格-代码-公式一等公民" aria-label="本节链接">#</a>M1 · 表格 · 代码 · 公式（一等公民）</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2139,7 +2172,7 @@ latest.json                                Tauri Updater 清单（含 minisign �
 </table></div>
 <p><strong>验收</strong>：1000 行表格排序 &lt; 50ms；滚动 ≥ 55fps；Prism 高亮不阻塞主线程（Worker 完成）；KaTeX 渲染无 CLS（布局偏移 ≈ 0）。</p>
 <hr />
-<h3 id="m3-编辑态与导航完整" class="h-3"><a class="anchor" href="#m3-编辑态与导航完整" aria-label="本节链接">#</a>M2 · 图形与数据图表</h3>
+<h3 id="m2-图形与数据图表" class="h-3"><a class="anchor" href="#m2-图形与数据图表" aria-label="本节链接">#</a>M2 · 图形与数据图表</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2180,7 +2213,7 @@ latest.json                                Tauri Updater 清单（含 minisign �
 </table></div>
 <p><strong>验收</strong>：Mermaid 30 节点 &lt; 100ms；万节点图主线程阻塞率 &lt; 20%（基线 94.2%）；Worker 主动 kill 后应用仍可正常阅读；10MB 文档滚动 ≥ 55fps。</p>
 <hr />
-<h3 id="m4-表格交互-导出-版式" class="h-3"><a class="anchor" href="#m4-表格交互-导出-版式" aria-label="本节链接">#</a>M3 · 编辑态与导航完整</h3>
+<h3 id="m3-编辑态与导航完整" class="h-3"><a class="anchor" href="#m3-编辑态与导航完整" aria-label="本节链接">#</a>M3 · 编辑态与导航完整</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2221,7 +2254,7 @@ latest.json                                Tauri Updater 清单（含 minisign �
 </table></div>
 <p><strong>验收</strong>：输入延迟 &lt; 16ms；<strong>编辑态无行高跳动</strong>（点击格式化行时 CLS = 0）；编辑保存后 diff 仅含用户意图变更（CI 自动校验）；<code>Mod+K</code> / <code>Mod+F</code> / 标签切换在 Windows 上全部可用。</p>
 <hr />
-<h3 id="m5-性能攻坚-无障碍-国际化" class="h-3"><a class="anchor" href="#m5-性能攻坚-无障碍-国际化" aria-label="本节链接">#</a>M4 · 表格交互 · 导出 · 版式</h3>
+<h3 id="m4-表格交互-导出-版式" class="h-3"><a class="anchor" href="#m4-表格交互-导出-版式" aria-label="本节链接">#</a>M4 · 表格交互 · 导出 · 版式</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2266,8 +2299,18 @@ latest.json                                Tauri Updater 清单（含 minisign �
 <li><strong>表格行不跨页是我们要兑现的，不是引擎给的。</strong> Typst 0.15.1 在单元格里含独立盒子（<code>#block</code>）时会<strong>把 20 行的表拦腰切开</strong>。判据是 <code>#show table.cell: it =&gt; block(breakable: false, it)</code> 那一行<strong>逐字在 preamble 里</strong>，两档都有；而整表包一层 <code>#block(breakable: false)</code> 是<strong>陷阱</strong> —— 20 行会塌成 1 页、内容溢出被裁，<strong>编译退出码还是 0</strong>。</li>
 <li><strong>&quot;中文 PDF 无豆腐块 / 无字体回退异常&quot;的判据是 PDF 里的 <code>/BaseFont</code>，不是&quot;抽得出中文&quot;。</strong> 字体名不存在时 Typst 只打一条 <code>warning: unknown font family</code>、<strong>退出码 0</strong>，然后由系统字体兜底 —— 中文照样抽得出来。只有 <code>/BaseFont</code> 里出现 <code>Noto</code> 才算随包字体真的被用上。</li>
 </ul>
+<p>⚠️ 还有一处<strong>经 T11e 实测后必须写清口径</strong>（批注那一项）：</p>
+<ul>
+<li><strong>&quot;批注不改变渲染结果&quot;在 T11e 之前是不成立的。</strong> 引擎以 <code>html:false</code> 构造，
+<code>&lt;!-- 批注 --&gt;</code> 会退化成<strong>可见文本</strong>（实测 <code>&lt;p&gt;&amp;lt;!-- 批注 --&amp;gt;&lt;/p&gt;</code>），
+而且会<strong>污染标题锚点</strong>（<code>id=&quot;标题----批注&quot;</code>）。T11e 把&quot;注释识别&quot;做成 <code>md-render</code> 的
+第三道渲染树工序，判据才成立 —— 详见 §4.9 与 <code>docs/04</code> §3 T11e。</li>
+<li>⚠️ <strong>它有一条如实的边界</strong>：批注落在强调定界符<strong>紧前面</strong>时会改解析
+（<code>**加粗&lt;!-- 批注 --&gt;**</code> 里的 <code>**</code> 前面变成标点 ⇒ 不再是强调）。这不是实现缺陷，
+而是&quot;往源码里插字符会改解析&quot;这件事本身。</li>
+</ul>
 <hr />
-<h3 id="m6-开源发布" class="h-3"><a class="anchor" href="#m6-开源发布" aria-label="本节链接">#</a>M5 · 性能攻坚 · 无障碍 · 国际化</h3>
+<h3 id="m5-性能攻坚-无障碍-国际化" class="h-3"><a class="anchor" href="#m5-性能攻坚-无障碍-国际化" aria-label="本节链接">#</a>M5 · 性能攻坚 · 无障碍 · 国际化</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2304,7 +2347,7 @@ latest.json                                Tauri Updater 清单（含 minisign �
 </table></div>
 <p><strong>验收</strong>：§6.3 全部性能门槛达成；缩放至 400% 无横向滚动；键盘可完成全部核心操作；零 P0/P1 无障碍问题。</p>
 <hr />
-<h3 id="10-风险登记册" class="h-3"><a class="anchor" href="#10-风险登记册" aria-label="本节链接">#</a>M6 · 开源发布</h3>
+<h3 id="m6-开源发布" class="h-3"><a class="anchor" href="#m6-开源发布" aria-label="本节链接">#</a>M6 · 开源发布</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2345,7 +2388,7 @@ latest.json                                Tauri Updater 清单（含 minisign �
 </table></div>
 <p><strong>验收</strong>：<code>scoop install markdownbuddy</code> 与 <code>curl | sh</code> 两条主通道，在一台全新机器上零警告、零手动绕过地装好并打开文件；自动更新链路端到端验证通过；直下通道给出清晰的绕过指引；新用户从下载到打开第一个文件 &lt; 3 分钟（真人测试）。</p>
 <hr />
-<h2 id="11-附关键配置文件示例" class="h-2"><a class="anchor" href="#11-附关键配置文件示例" aria-label="本节链接">#</a>10. 风险登记册</h2>
+<h2 id="10-风险登记册" class="h-2"><a class="anchor" href="#10-风险登记册" aria-label="本节链接">#</a>10. 风险登记册</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -2444,8 +2487,8 @@ latest.json                                Tauri Updater 清单（含 minisign �
 </tbody>
 </table></div>
 <hr />
-<h2 id="111-windows-打包与文件关联tauriconfjson-节选" class="h-2"><a class="anchor" href="#111-windows-打包与文件关联tauriconfjson-节选" aria-label="本节链接">#</a>11. 附：关键配置文件示例</h2>
-<h3 id="112-版式令牌md-tokenslayoutts-节选" class="h-3"><a class="anchor" href="#112-版式令牌md-tokenslayoutts-节选" aria-label="本节链接">#</a>11.1 Windows 打包与文件关联（<code>tauri.conf.json</code> 节选）</h3>
+<h2 id="11-附关键配置文件示例" class="h-2"><a class="anchor" href="#11-附关键配置文件示例" aria-label="本节链接">#</a>11. 附：关键配置文件示例</h2>
+<h3 id="111-windows-打包与文件关联tauriconfjson-节选" class="h-3"><a class="anchor" href="#111-windows-打包与文件关联tauriconfjson-节选" aria-label="本节链接">#</a>11.1 Windows 打包与文件关联（<code>tauri.conf.json</code> 节选）</h3>
 <div class="code-block has-lang"><span class="code-lang">json</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"productName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MarkdownBuddy"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"identifier"</span><span class="p">:</span><span class="w"> </span><span class="s2">"com.markdownbuddy.app"</span><span class="p">,</span>
@@ -2469,7 +2512,7 @@ latest.json                                Tauri Updater 清单（含 minisign �
 <blockquote class="quote"><p><code>webviewInstallMode: downloadBootstrapper</code> = 仅在检测到 WebView2 缺失时才下载安装，不把运行时打进包体（打进会多约 150MB）。
 <code>installMode: currentUser</code> = 不弹 UAC。</p>
 </blockquote>
-<h3 id="112-版式令牌md-tokenslayoutts-节选-1" class="h-3"><a class="anchor" href="#112-版式令牌md-tokenslayoutts-节选-1" aria-label="本节链接">#</a>11.2 版式令牌（<code>md-tokens/layout.ts</code> 节选）</h3>
+<h3 id="112-版式令牌md-tokenslayoutts-节选" class="h-3"><a class="anchor" href="#112-版式令牌md-tokenslayoutts-节选" aria-label="本节链接">#</a>11.2 版式令牌（<code>md-tokens/layout.ts</code> 节选）</h3>
 <div class="code-block has-lang"><span class="code-lang">ts</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">layoutTokens</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">technical</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="s2">"--font-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"var(--font-sans)"</span><span class="p">,</span>

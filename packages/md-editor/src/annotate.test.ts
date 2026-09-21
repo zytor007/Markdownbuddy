@@ -193,13 +193,36 @@ test('`insertAnnotation` 的七种拒绝，逐条对号', () => {
 test('`removeAnnotations` 只删给定的区间，别的一个字符都不动', () => {
   const text = '正文<!-- a --> 尾巴';
   assert.equal(removeAnnotations(text, [{ from: 2, to: 12 }]), '正文 尾巴');
-  // 同一条传两次不会删两次（第二次的位置已经不对了）。
+  // 同一条传两次不会删两次。
   assert.equal(
     removeAnnotations(text, [
       { from: 2, to: 12 },
       { from: 2, to: 12 },
     ]),
     '正文 尾巴',
+  );
+  // ⚠️ **突变验证抓出来的**：上面那条**不是**在考"跳过重叠"那道闸。
+  //
+  // `text.slice(cursor, span.from)` 在 `cursor > span.from` 时返回**空串**，
+  // 所以"同一条传两次"这种**完全重合**的区间，把那道闸拿掉也照样对。
+  // 真正需要它的是**包含**关系：后一条整个落在前一条里面时，`cursor` 会被
+  // 推回**前面**去，于是那一段被**删两遍**（结果是"少了一截"而不是"多删一截"）。
+  //
+  // `'abcdef'` 删 `[1,4)` 再删 `[2,3)`：后者整个在前者里面。
+  assert.equal(
+    removeAnnotations('abcdef', [
+      { from: 1, to: 4 },
+      { from: 2, to: 3 },
+    ]),
+    'aef',
+  );
+  // 反向：先传里面的、再传外面的（排序之后是同一个顺序，结果必须一样）。
+  assert.equal(
+    removeAnnotations('abcdef', [
+      { from: 2, to: 3 },
+      { from: 1, to: 4 },
+    ]),
+    'aef',
   );
   // 乱序传入也按位置处理。`'甲<!-- a -->乙<!-- b -->丙'`：
   // 甲 = 0，`<!-- a -->` = 1..11，乙 = 11，`<!-- b -->` = 12..22，丙 = 22。
