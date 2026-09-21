@@ -148,6 +148,27 @@ test('页眉文字缺省时取标题；给了 `headerText` 就听它的', () => 
   assert.equal(byHeader.includes('    [季度报告]'), false, '页眉该用 headerText');
 });
 
+test('页眉的"封面不显示"判据是**物理页号 > 1**（放宽成 > 0 封面就会带上页眉）', () => {
+  // ⚠️ 页眉里那个 `counter(page)` 取的是**物理页号**（封面就是第 1 页），而自动页脚
+  // 那个计数器在封面之后被 `#counter(page).update(1)` 重置过 —— 两个值不是同一个
+  // （实测 眉=2 / 脚=1）。所以这条判断只能写成 `> 1`：写成 `> 0` 封面也会显示页眉，
+  // 写成 `> 2` 正文第一页就没了。
+  //
+  // 这条用例是**突变验证抓出来的**（T11c）：把 `> 1` 改成 `> 0` 时全部 185 条断言
+  // 依然全绿 —— 因为原来只有"页眉那一行在不在"的断言，没有人盯着**那个数**。
+  const out = fine();
+  assert.equal(
+    out.includes('if counter(page).get().first() > 1 {'),
+    true,
+    '页眉里那条判断必须逐字是 `> 1` —— 它比较的是物理页号，封面就是第 1 页',
+  );
+  assert.equal(
+    /counter\(page\)\.get\(\)\.first\(\) > 0/.test(out),
+    false,
+    '放宽成 `> 0` 之后封面也会带上页眉，而这条错误没有任何别的判据会响',
+  );
+});
+
 test('封面缺标题时用兜底文字，而不是留一个空 content block', () => {
   const src = buildPreamble('fine', LAYOUTS.technical);
   assert.equal(src.includes('[未命名文档]'), true);

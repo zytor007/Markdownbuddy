@@ -188,10 +188,28 @@ def font_names_present(path: Path, names: list[str]) -> list[str]:
     return [name for name in names if name.encode("utf-16-be") not in data]
 
 
-def check(out_dir: Path) -> int:
-    """校验产物。CI 走这条路，不需要 fontTools。"""
-    problems: list[str] = []
+def font_total(out_dir: Path) -> int:
+    """四个产物的字节数之和（缺文件的按 0 计）。"""
     total = 0
+    for _upstream, name, _must_keep in SUBSETS:
+        path = out_dir / name
+        if path.is_file():
+            total += path.stat().st_size
+    return total
+
+
+def problems_of(out_dir: Path) -> list[str]:
+    """产物的全部问题。**空列表 = 通过。**
+
+    ⚠️ 这个函数单独抽出来，是为了让测试能问"红在**哪一项**上" —— 只看
+    `check()` 的返回值 0/1 是**不够**的：一个坏产物常常**同时**命中好几条判据
+    （截断成 1KB 的产物既"太小"、又"名字没了"），于是把其中**任意一条**判据删掉，
+    返回值还是 1、用例照旧全绿 —— 那正是"判据被删了却没人发现"的形状。
+
+    这是 T11c 的突变验证**实测**抓到的：三条判据（太小 / 文件头 / 总量）各删一条，
+    `pnpm test:tools` 全绿。判据本身没坏，是**测试问的问题太粗**。
+    """
+    problems: list[str] = []
 
     for _upstream, name, must_keep in SUBSETS:
         path = out_dir / name
@@ -200,7 +218,6 @@ def check(out_dir: Path) -> int:
             continue
 
         size = path.stat().st_size
-        total += size
         if size < MIN_FILE_BYTES:
             problems.append(f"{name} 只有 {size} 字节，像是字表算空了")
         elif size > MAX_FILE_BYTES:
@@ -219,19 +236,26 @@ def check(out_dir: Path) -> int:
                 "（后果是中文加粗静默失效，没有任何别的判据会响）"
             )
 
+    total = font_total(out_dir)
     if total > MAX_TOTAL_BYTES:
         problems.append(
             f"四个文件合计 {total / 1048576:.1f}MB，超过 {MAX_TOTAL_BYTES / 1048576:.0f}MB "
             "—— 这会吃掉 docs/02 §6.3 的'安装包 < 15MB'，先看文件头的字表口径再决定"
         )
 
+    return problems
+
+
+def check(out_dir: Path) -> int:
+    """校验产物并打印。CI 走这条路，不需要 fontTools。"""
+    problems = problems_of(out_dir)
     if problems:
         for problem in problems:
             print(f"::error::{problem}")
         return 1
 
     print(
-        f"字体产物：{len(SUBSETS)} 个文件，合计 {total / 1048576:.2f}MB，"
+        f"字体产物：{len(SUBSETS)} 个文件，合计 {font_total(out_dir) / 1048576:.2f}MB，"
         "版权声明、许可声明与字重标记都在。"
     )
     return 0

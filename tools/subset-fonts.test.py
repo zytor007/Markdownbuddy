@@ -236,6 +236,39 @@ class TestCheckGoesRed(unittest.TestCase):
             (out / "NotoSerifSC-Regular.otf").write_bytes(b"OTTO" + b"\x00" * (300 * 1024))
             self.assertEqual(sf.check(out), 1)
 
+    def _problems(self, out_dir: Path) -> str:
+        """把 `problems_of()` 的清单拼成一段文本 —— 用来断言"红在**哪一项**上"。
+
+        ⚠️ 只断言 `check() == 1` 是**不够**的：一个坏产物常常同时命中好几条判据
+        （截断成 1KB 的产物既"太小"、又"名字没了"），于是把其中任意一条判据删掉，
+        返回值还是 1、用例照旧全绿。**T11c 的突变验证实测抓到了三次**
+        （太小 / 文件头 / 总量各删一条，`pnpm test:tools` 全绿）。
+        """
+        return " ｜ ".join(sf.problems_of(out_dir))
+
+    def test_太小那一项的红落在体积这条判据上(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            self._fill_rest(out)
+            (out / "NotoSansSC-Bold.otf").write_bytes(b"OTTO" + b"\x00" * 1024)
+            self.assertIn("像是字表算空了", self._problems(out))
+
+    def test_文件头那一项的红落在文件头这条判据上(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            self._fill_rest(out)
+            (out / "NotoSansSC-Bold.otf").write_bytes(b"<html>" + b"\x00" * (300 * 1024))
+            self.assertIn("不是字体", self._problems(out))
+
+    def test_体积超限那一项的红落在总量这条判据上(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            self._fill_rest(out)
+            blob = (sf.DEFAULT_OUT / "NotoSerifSC-Bold.otf").read_bytes()
+            padding = b"\x00" * (sf.MAX_TOTAL_BYTES - len(blob))
+            (out / "NotoSerifSC-Bold.otf").write_bytes(blob + padding)
+            self.assertIn("超过", self._problems(out))
+
     def test_名字扫描真的能抓到被剥掉的那种产物(self) -> None:
         # 上面那条只证明"会红"，这条证明**红在名字这一项上**
         # （体积与文件头都合法，唯一的问题就是名字没了）。
