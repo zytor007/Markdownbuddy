@@ -2,6 +2,17 @@
   "_comment": "由 tools/gen-roundtrip-corpus.py 生成，请勿手改。",
   "cases": [
     {
+      "name": "annotated-lf.md",
+      "bytes": 574,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
       "name": "big5-lf.md",
       "bytes": 258,
       "encoding": null,

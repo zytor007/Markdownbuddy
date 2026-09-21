@@ -324,6 +324,17 @@ export type { TaskMarker } from './tasklist.ts';
 export { applyCallouts, CALLOUT_ATTR, CALLOUT_TYPES, matchCalloutLine } from './callout.ts';
 export type { CalloutType } from './callout.ts';
 
+// ── T11e · HTML 注释批注（纯数据工序，挂在 renderInline 出口） ────────────
+export {
+  COMMENT_CLOSE,
+  COMMENT_OPEN,
+  commentSpans,
+  stripCommentNodes,
+  stripComments,
+  stripInlineComments,
+} from './comment.ts';
+export type { CommentSpan } from './comment.ts';
+
 // ── T4c · 脚注（唯一占 token 流的能力：块规则 + 行内规则 + core 规则） ────
 export {
   FOOTNOTE_BACKREF_ATTR,

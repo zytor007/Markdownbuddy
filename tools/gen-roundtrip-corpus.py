@@ -198,6 +198,56 @@ def body_traditional() -> list[str]:
     ]
 
 
+def body_annotated() -> list[str]:
+    """带**行内批注**的正文（`docs/04` §3 T11e）。
+
+    批注的持久化形态是"**紧跟锚点文本之后**的一条 HTML 注释"：
+
+        被批注的文本<!-- 批注内容 -->
+
+    这份语料刻意把**六种形状**都放进来，因为它们的处理路径各不相同：
+
+    * **行内的**（注释夹在正文中间）—— 删掉之后两侧的空白**不许**被吃掉；
+    * **段末的** —— 注释压在段落右端，暴露出来的尾空白要按 markdown 的规则收掉；
+    * **标题里的** —— 它同时会污染标题锚点（`id`），是最容易漏的一处；
+    * **列表项 / 引用块 / 表格单元格里的** —— 各走一条渲染路径
+      （`hidden` 段落 / 嵌套块 / `inline` 分支）；
+    * **未闭合的 `<!--`** —— 它**不是**注释，必须原样保留；
+    * **代码块里的 `<!-- … -->`** —— 那是**内容**，一个字都不许动
+      （渲染侧靠"围栏是单个 `fence` token"天然排除，不靠源码扫描）。
+
+    这份语料是给 `md-fs` 的**往返**用的（逐字节存取一致）。
+    渲染侧的判据不在这里，在 `packages/md-render/src/comment.test.ts` 与
+    `apps/desktop/src/editor/annotation.test.ts`。
+    """
+    return [
+        "# 带批注的正文",
+        "",
+        "行内的批注夹在正文中间<!-- 这一条两侧都是字 -->，删掉它两个空格都要留下。",
+        "",
+        "这一条的批注压在段末<!-- 尾空白要被吃掉 -->",
+        "",
+        "## 标题里的批注<!-- 锚点不许被污染 -->",
+        "",
+        "- 列表项里的批注<!-- 这一项要复核 -->",
+        "",
+        "> 引用块里的批注<!-- 引文有疑问 -->",
+        "",
+        "| 列 | 值 |",
+        "| --- | --- |",
+        "| 甲 | 12<!-- 数字要核 --> |",
+        "",
+        "未闭合的 `<!-- 不是注释` 必须原样保留：<!-- 未闭合",
+        "",
+        "代码块里的注释是内容，不许被动：",
+        "",
+        "```html",
+        "<!-- 这是要展示的代码 -->",
+        "```",
+        "",
+    ]
+
+
 def encode(text: str, encoding: str) -> bytes:
     return text.encode(encoding)
 
@@ -408,6 +458,12 @@ def cases() -> list[tuple[str, bytes, dict[str, object]]]:
         (
             "gfm-table-lf.md",
             build(body_table_ragged(), eol=LF),
+            {"encoding": "UTF-8", "legacy": False, "hasBom": False, "eol": "LF", "mixed": False,
+             "lossless": True, "autoSaveAllowed": True},
+        ),
+        (
+            "annotated-lf.md",
+            build(body_annotated(), eol=LF),
             {"encoding": "UTF-8", "legacy": False, "hasBom": False, "eol": "LF", "mixed": False,
              "lossless": True, "autoSaveAllowed": True},
         ),

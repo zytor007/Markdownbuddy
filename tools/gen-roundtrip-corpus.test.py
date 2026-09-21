@@ -83,6 +83,7 @@ EXPECTED_NAMES = frozenset(
         "tabs-and-trailing-ws.md",
         "reference-links.md",
         "gfm-table-lf.md",
+        "annotated-lf.md",
     }
 )
 
@@ -119,6 +120,7 @@ CODECS = {
     "tabs-and-trailing-ws.md": "utf-8",
     "reference-links.md": "utf-8",
     "gfm-table-lf.md": "utf-8",
+    "annotated-lf.md": "utf-8",
 }
 
 
@@ -385,6 +387,38 @@ class TestCases(unittest.TestCase):
         # 5) md-fs 那条用例按这个标记做替换，它必须**只出现一次**：
         #    `str::replace` 替换**全部**，出现两次会让"只动那一段"的跨度断言失去意义。
         self.assertEqual(text.count("长备注占位"), 1, "替换标记不唯一")
+
+    def test_批注语料名副其实(self):
+        """这份语料必须**真的**把六种形状都放进去（T11e）。
+
+        与 `test_表格语料名副其实` 同源：一个叫 `annotated-lf.md` 的文件里
+        如果只有一条行内注释，它守不住任何东西 —— 而往返门禁照样全绿。
+        逐条钉住，缺哪一种就红。
+        """
+        data, _ = case_map()["annotated-lf.md"]
+        text = data.decode("utf-8")
+
+        # 1) 行内的（注释两侧都有正文 ⇒ 剥完两侧的空白不许被吃掉）。
+        self.assertIn("正文中间<!-- 这一条两侧都是字 -->，", text, "行内批注不见了")
+        # 2) 段末的（注释压在段落右端 ⇒ 暴露出来的尾空白要收掉）。
+        self.assertIn("压在段末<!-- 尾空白要被吃掉 -->\n", text, "段末批注不见了")
+        # 3) 标题里的（会污染锚点 `id`，最容易漏）。
+        self.assertIn("## 标题里的批注<!-- 锚点不许被污染 -->", text, "标题里的批注不见了")
+        # 4) 列表项 / 引用块 / 表格单元格（各走一条渲染路径）。
+        self.assertIn("- 列表项里的批注<!-- 这一项要复核 -->", text, "列表项里的批注不见了")
+        self.assertIn("> 引用块里的批注<!-- 引文有疑问 -->", text, "引用块里的批注不见了")
+        self.assertIn("| 甲 | 12<!-- 数字要核 --> |", text, "表格单元格里的批注不见了")
+        # 5) 未闭合的 `<!--` —— 它**不是**注释，必须原样保留。
+        self.assertIn("：<!-- 未闭合\n", text, "未闭合的 `<!--` 不见了")
+        # 6) 代码块里的注释是**内容**，不许被动。
+        self.assertIn("<!-- 这是要展示的代码 -->", text, "代码块里的注释不见了")
+
+        # ⚠️ 闭合的注释必须**恰好 7 条** = **6 条批注** + **1 条在代码块里**（那是内容）。
+        # 多一条说明上面某个断言写的是别处，少一条说明有一种形状没进来。
+        # 这一条是"逐条都对上了但整体不对"的兜底 —— 而 7 这个数刻意**不是** 6，
+        # 因为它把"代码块里那条也是闭合注释"这件事一起钉住了：
+        # 渲染侧必须剥 6 条、留 1 条。
+        self.assertEqual(text.count("-->"), 7, "闭合的注释条数不对（6 条批注 + 1 条代码内容）")
 
     def test_正文覆盖了_6_2_点名的语法(self):
         # §6.2 点名的：表格 / 嵌套列表 / 围栏代码块 / 数学公式 / 行内 HTML / 引用式链接。

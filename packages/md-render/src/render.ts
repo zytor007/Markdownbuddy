@@ -32,6 +32,13 @@
  * **原始 HTML 不渲染**：引擎以 `html: false` 构造，`<div>` 这类标签会作为
  * 可见文本出现，而不是被执行或解析。这是 M0 的安全选择（无 HTML 解析器、
  * 无 XSS 面）；将来要做，也应该是显式开关 + 白名单清洗。
+ *
+ * **唯一的例外是 HTML 注释**：`<!-- … -->` 会被**剥掉**（`comment.ts`）。
+ * 它是行内批注（`docs/04` §3 T11e）的持久化形态 —— 注释是**给人看的旁注**，
+ * 不是内容，所以"注释真的只是注释"（带批注的文档与去掉批注的同一份文档
+ * 渲染出的树逐字节相同）比"`<div>` 一律当文本"这条一致性更重要。
+ * 注意这不影响上一条：`html: false` 下连注释都只是普通文本，剥它**不需要**
+ * 任何 HTML 解析器。
  */
 
 import MarkdownIt, { type Token } from 'markdown-it';
@@ -39,6 +46,7 @@ import MarkdownIt, { type Token } from 'markdown-it';
 import { element, flattenText, isElement, type ElementNode, type RenderNode, text } from './node.ts';
 import { type Heading, Slugger } from './slug.ts';
 import { applyCallouts } from './callout.ts';
+import { stripCommentNodes, stripInlineComments } from './comment.ts';
 import {
   footnoteAnchorElement,
   footnoteContainerAttrs,
@@ -511,10 +519,19 @@ function renderInline(
     index += 1;
   }
 
-  return nodes;
+  // 第三道**渲染树工序**（前两道在 `renderDocument` 末尾）：剥掉 HTML 注释批注。
+  // 放在这里而不是只放在段落那一层，是因为注释可能整个待在容器里面
+  // （`**<!-- a -->加粗**` 的注释在 `strong` 的行内流里，不在段落那一层）。
+  // 详见 `comment.ts` 文件头。
+  return stripCommentNodes(nodes);
 }
 
-/** 从区间里取出唯一的行内 token 的 children，渲染出来。 */
+/**
+ * 从区间里取出唯一的行内 token 的 children，渲染出来。
+ *
+ * 这里多做一步**收边**（`stripInlineComments`）：段落 / 标题 / 表格单元格
+ * 这一层的边缘空白，markdown-it 在切块时已经吃过一次，剥注释可能把它暴露出来。
+ */
 function inlineOf(
   tokens: readonly Token[],
   context: Context,
@@ -524,7 +541,10 @@ function inlineOf(
   for (let index = from; index < to; index += 1) {
     const token = tokens[index];
     if (token?.type === 'inline' && token.children) {
-      return renderInline(token.children, context, 0, token.children.length);
+      return stripInlineComments(
+        renderInline(token.children, context, 0, token.children.length),
+        token.content,
+      );
     }
   }
   return [];
@@ -661,8 +681,13 @@ function renderBlock(
 
   if (token.type === 'inline') {
     const children = token.children;
+    // 表格单元格走这条路（`th_open` / `td_open` 的直接子节点是 `inline`），
+    // 所以这里同样要收边 —— 单元格内容也被 markdown-it 处理过一遍。
     return {
-      nodes: renderInline(children ?? [], context, 0, children?.length ?? 0),
+      nodes: stripInlineComments(
+        renderInline(children ?? [], context, 0, children?.length ?? 0),
+        token.content,
+      ),
       next: index + 1,
     };
   }
@@ -682,6 +707,16 @@ function renderBlock(
   if (token.type === 'paragraph_open') {
     const end = close < 0 ? to : close;
     const children = inlineOf(tokens, context, index + 1, end);
+
+    // 整段只有一条注释 ⇒ 剥完什么都不剩。**必须整段丢掉**，否则会多出一个
+    // 空的 `<p></p>`，而"去掉批注的参照"那边那一段根本不存在
+    // （`'<!-- a -->\n\n正文'` 的参照是 `'\n\n正文'`，markdown-it 只产一个段落）。
+    //
+    // 不担心误伤：markdown-it 不会为一个没有内容的段落产 `inline` token，
+    // 所以"段落却拿不到任何节点"在**没有注释**的文档里不会发生。
+    if (children.length === 0) {
+      return { nodes: [], next: end + 1 };
+    }
 
     // 紧凑列表里，markdown-it 会把段落的 `paragraph_open` 标成 `hidden`。
     // 此时**必须**丢掉 `<p>` 外层：留着它，紧凑列表的行间距会和松散列表一样，
@@ -798,7 +833,11 @@ export function renderDocument(
   // 1. 提示框（`> [!NOTE]`）—— 只认**文档顶层**的引用块，所以必须拿到完整的顶层数组。
   // 2. 任务列表（`- [ ] foo`）—— 读的是"列表项第一个段落以什么开头"这个树上的位置关系。
   //
-  // 两道工序的判定互不干涉：提示框只看 `blockquote` 的第一个段落，任务列表只看
+  // 第三道工序（剥 HTML 注释批注，`comment.ts`）不在这里 —— 它必须发生在
+  // **每一层行内流**上（注释可能整个待在 `strong` 里面），所以挂在 `renderInline`
+  // 的出口上，不挂在顶层。
+  //
+  // 这两道工序的判定互不干涉：提示框只看 `blockquote` 的第一个段落，任务列表只看
   // `li` 的第一个段落；一个节点不可能同时是这两者。所以顺序不影响结果 ——
   // 但**不能只靠这句话**：`callout.test.ts` 里有一条"两个标记出现在同一份文档里"
   // 的用例把这件事钉住（`> [!NOTE]` 里套一个 `- [ ] foo`）。

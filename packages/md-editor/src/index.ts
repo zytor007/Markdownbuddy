@@ -94,3 +94,17 @@ export {
   type TableCells,
   type TableRowCells,
 } from './table.ts';
+
+export {
+  ANNOTATION_CLOSE,
+  ANNOTATION_OPEN,
+  buildAnnotation,
+  insertAnnotation,
+  parseAnnotations,
+  removeAnnotations,
+  stripAnnotations,
+  type Annotation,
+  type AnnotationBuild,
+  type AnnotationInsert,
+  type AnnotationRejection,
+} from './annotate.ts';
