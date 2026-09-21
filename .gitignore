@@ -58,6 +58,16 @@ tests/perf/results/
 # `.typst-cache/` 同时也是 `typst-fetch` 那个入口的默认落位目录。
 /.typst-cache/
 
-# 随包的中文字体（T11b）：**这个是要进安装包的**，但不进仓库。
-# 理由同上：思源字体从上游取得到，而仓库里那份会过期。
-/apps/desktop/src-tauri/fonts/
+# 随包的中文字体（T11b 定形态、T11c 落地）：**这个进仓库**。
+#
+# 与上面 `.typst-cache/` 的判断依据**不同**，别照着改：
+#
+#   * Typst 二进制是**工具**（50MB，一个平台一份，按需下载），仓库里存一份
+#     只会过期，换版本时也没有任何东西会响；
+#   * 字体是**测试夹具** —— 探针要拿它验"中文 PDF 里嵌入的确实是随包字体"
+#     （判据是 PDF 的 `/BaseFont`，见 `tools/probe-typst.py` 的 `probe_templates`），
+#     而"从上游重取一份"要下 113MB 的两个压缩包、还要装 fontTools 重新子集化。
+#     本仓对夹具的惯例是提交（`crates/md-typst/tests/fixtures/` 那两个归档同理）。
+#
+# 产物是 4 个文件 5.56MB，生成脚本 `tools/subset-fonts.py`（上游版本、字表口径、
+# 体积上限都写在里面），门禁是 `python3 tools/subset-fonts.py --check`。

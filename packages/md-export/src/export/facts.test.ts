@@ -42,6 +42,8 @@ import {
 } from './math.ts';
 import { TYPST_HARMLESS, TYPST_MUST_ESCAPE } from './escape.ts';
 import { FIGURE_CAPTION_ATTR } from './figure.ts';
+import { LAYOUT_IDS } from './layout.ts';
+import { TEMPLATE_TIERS } from './template.ts';
 
 const here = (name: string): string => fileURLToPath(new URL(name, import.meta.url));
 
@@ -55,6 +57,7 @@ interface Facts {
   readonly math: { readonly ok: readonly string[]; readonly bad: readonly unknown[] };
   readonly markup: { readonly ok: readonly string[]; readonly bad: readonly unknown[] };
   readonly documents: { readonly ok: readonly string[]; readonly bad: readonly unknown[] };
+  readonly templates: { readonly ok: readonly string[]; readonly bad: readonly unknown[] };
 }
 
 const facts: Facts = JSON.parse(readFileSync(here('typst-facts.json'), 'utf8'));
@@ -223,4 +226,65 @@ test('图块那两篇语料指向同一张真实存在的图（探针目录里�
 
 test('`FIGURE_CAPTION_ATTR` 是图片块判据读的那个属性', () => {
   assert.equal(FIGURE_CAPTION_ATTR, 'title');
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// 模板与版式（T11c）
+// ────────────────────────────────────────────────────────────────────────────
+//
+// 这一段的形状与上面几段**刻意一致**：探针跑真二进制拿到事实，这里断言"代码与
+// 事实没有分叉"。区别在于模板那一层走的是 **PDF**（HTML 产物里没有页眉页脚页码，
+// 也不发射 `font-family`，验不了分页与字体）。
+
+test('模板那一层：全部格通过、且数量没被悄悄改小', () => {
+  assert.deepEqual(facts.templates.bad, []);
+  // 数量写死是有意的：删掉一格（比如"不封会被切开"那个对照）会让**别的**断言
+  // 照样绿，而那条判据其实已经没了。改数量必须是一次显式的动作。
+  assert.equal(facts.templates.ok.length, 27);
+});
+
+test('几格**关键的**模板事实必须在清单里（删掉它们等于那几条判据没了）', () => {
+  const labels = new Set(facts.templates.ok);
+  for (const label of [
+    // 表格行三格缺一不可：不封会被切开（对照，证明探针抓得到）、封了不切
+    // （`TABLE_ROW_GUARD` 就是靠这一格才敢写）、整表封会溢出（陷阱，别照做）。
+    '表格行 · 不封（对照：证明这个探针抓得到）',
+    '表格行 · #show table.cell 封一层 ⇒ 不再被切开',
+    '表格行 · 整表包 #block(breakable: false)（陷阱：内容溢出被裁）',
+    // 页码：裸 counter 出的是字面量，这个坑在 `template.ts` 的注释里引用了。
+    '页码 · 裸 `#counter(page)` 渲染成**字面量**（不是数字）',
+    '页码 · `context { … .display() }` 才渲染成数字',
+    // 封面与页眉：精档的四条判据全靠这两格。
+    '封面 · #page(header: none, …) 让封面那页没有页眉',
+    '封面 · 正文页码从 1 重新数（封面那页没有页码）',
+    '页眉 · 陷阱：自动页脚（`numbering`）与手动 `counter` 有偏移 ⇒ 页眉里别放页码',
+    // 字体：缺字体是静默回退，"抽到中文"证明不了字体对 —— 这两格是唯一能守的点。
+    '字体 · 字体名不存在时只有 warning、退出码仍是 0、文本照抽（静默回退）',
+    '字体 · 随包字体真的被嵌入（判据是 PDF 里的 /BaseFont，不是「抽到了中文」）',
+    // 行距：`layout.ts` 里存 leading 而不是"倍数"的理由就在这一格。
+    '行距 · 实测 `行距 = 自然行高 + leading`',
+  ]) {
+    assert.equal(labels.has(label), true, `模板事实里少了「${label}」`);
+  }
+});
+
+test('真产物的八格与「档位 × 版式」**双向**对齐', () => {
+  // 只查一个方向不够：加了一档版式/档位没重跑探针 ⇒ 那一组**从来没被编译过**
+  // （而它不报错）；删了一组没重跑 ⇒ facts 里留着一条早就消失的名字。
+  const expected = TEMPLATE_TIERS.flatMap((tier) =>
+    LAYOUT_IDS.map((id) => `真产物 · ${tier}/${id}`),
+  );
+  const actual = facts.templates.ok.filter((label) => label.startsWith('真产物 · '));
+  assert.deepEqual([...actual].sort(), [...expected].sort());
+});
+
+test('版式令牌那五类开关都有格（加了新令牌忘了补探针 ⇒ 红）', () => {
+  const labels = [...facts.templates.ok];
+  for (const prefix of ['底色 ·', '等宽数字 ·', '段首缩进 ·', '目录 ·', '标题编号 ·']) {
+    assert.equal(
+      labels.some((label) => label.startsWith(prefix)),
+      true,
+      `模板事实里少了「${prefix}」那一类`,
+    );
+  }
 });

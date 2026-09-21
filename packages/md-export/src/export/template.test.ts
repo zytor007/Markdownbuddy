@@ -1,0 +1,285 @@
+/**
+ * 模板 preamble 的用例。
+ *
+ * ## 判据的形状
+ *
+ * preamble 是**文本**，所以最容易写成"把生成器的输出抄一遍当期望值"。这里刻意
+ * 换三条更有牙的路子：
+ *
+ * * **关键构造必须逐字在**：`TABLE_ROW_GUARD` 那一行是"表格行不跨页"的唯一保证
+ *   （实测：不加它，20 行的表会被从中间切开）。这条判据不能写成"包含 `#show`"
+ *   这种模糊匹配 —— 断言的必须是那一行本身。
+ * * **两档的差异要能互相排除**：精档有的（封面 / 页眉 / 目录 / 编号）好档必须
+ *   **没有**，反过来也一样。只查"精档有封面"会让"好档也有封面"悄悄通过。
+ * * **版式令牌要真的进产物**：四档的字号 / 行距 / 版心 / 缩进 / 底色各自有可观测
+ *   的痕迹（`first-line-indent` / `features: ("tnum",)` / `fill: rgb(…)` /
+ *   由版心推出来的 `x: …mm`）。断言这些痕迹，而不是断言"函数被调用过"。
+ *
+ * 最后还有一组**注入**用例：封面标题是用户输入，里面出现 `]` 或 `#` 会把
+ * content block 提前结束掉 —— 那是"编译报错"还是"静默截断"取决于后续内容，
+ * 两种都不能接受。
+ */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { LAYOUTS, LAYOUT_IDS } from './layout.ts';
+import {
+  DEFAULT_TIER,
+  TABLE_ROW_GUARD,
+  TEMPLATE_TIERS,
+  buildPreamble,
+} from './template.ts';
+
+/** 好档与精档的产物（技术文档版式，无元信息）。 */
+const good = (): string => buildPreamble('good', LAYOUTS.technical);
+const fine = (): string => buildPreamble('fine', LAYOUTS.technical);
+
+// ────────────────────────────────────────────────────────────────────────────
+// 两档共有的最低保证
+// ────────────────────────────────────────────────────────────────────────────
+
+test('默认档是「好」', () => {
+  // `docs/02` §4.7 把"好"写成"默认推荐"。
+  assert.equal(DEFAULT_TIER, 'good');
+});
+
+test('**两档都必须有**表格行封块那一行（这是"表格行不跨页"的唯一保证）', () => {
+  // 实测：Typst 默认**不**保证这件事 —— 单元格里含独立盒子时行会被拦腰切开。
+  // 所以这条不是"精档的锦上添花"，是好档的最低保证。缺了它，
+  // `docs/02` §4.7 那句"分页正确（表格行不跨页）"就是假的。
+  for (const tier of TEMPLATE_TIERS) {
+    assert.equal(
+      buildPreamble(tier, LAYOUTS.technical).includes(TABLE_ROW_GUARD),
+      true,
+      `${tier} 档少了表格行封块`,
+    );
+  }
+  // 顺带钉住那一行本身没被写歪（show rule 的箭头与参数位置都不能变）。
+  assert.equal(TABLE_ROW_GUARD, '#show table.cell: it => block(breakable: false, it)');
+});
+
+test('两档都设了纸张、页边距、字体、字号、行距与页码', () => {
+  for (const tier of TEMPLATE_TIERS) {
+    const src = buildPreamble(tier, LAYOUTS.technical);
+    for (const fragment of [
+      '#set page(',
+      'paper: "a4"',
+      'margin: (x: 26mm, top: 28mm, bottom: 26mm)',
+      'numbering: "1"',
+      '#set text(font: (',
+      'size: 11pt',
+      'lang: "zh"',
+      '#set par(',
+      'leading: 0.75em',
+    ]) {
+      assert.equal(src.includes(fragment), true, `${tier} 档少了 ${fragment}`);
+    }
+  }
+});
+
+test('**不允许**整表包 `#block(breakable: false)`（那会让放不下的内容溢出被裁）', () => {
+  // 实测：20 行的表整张包一层会塌成 1 页，编译退出码 0、内容却丢了。
+  // 这是最坏的一类错法，所以专门留一条反向断言。
+  for (const tier of TEMPLATE_TIERS) {
+    assert.equal(buildPreamble(tier, LAYOUTS.technical).includes('#block(breakable: false)['), false);
+  }
+});
+
+test('产物以空行收尾（拼接正文时不必再补分隔）', () => {
+  for (const tier of TEMPLATE_TIERS) {
+    const src = buildPreamble(tier, LAYOUTS.technical);
+    assert.equal(src.endsWith('\n\n'), true, `${tier} 档的结尾是 ${JSON.stringify(src.slice(-4))}`);
+  }
+});
+
+test('第一行是注释：说明这份产物是哪一档哪一版式', () => {
+  const src = buildPreamble('fine', LAYOUTS.paper);
+  assert.equal(src.startsWith('// MarkdownBuddy 导出 · 模板「精」· 版式「论文」'), true, src.slice(0, 60));
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// 两档的差异（互相排除）
+// ────────────────────────────────────────────────────────────────────────────
+
+test('精档有封面、页眉、目录、标题编号', () => {
+  const src = fine();
+  for (const fragment of [
+    '#page(header: none, footer: none, numbering: none',
+    '#set page(header: context {',
+    '#set heading(numbering: "1.1")',
+    '#counter(page).update(1)',
+    '#outline(title: [目录], indent: auto)',
+  ]) {
+    assert.equal(src.includes(fragment), true, `精档少了 ${fragment}`);
+  }
+});
+
+test('好档**没有**封面、页眉、目录、标题编号', () => {
+  const src = good();
+  for (const fragment of [
+    '#page(header: none',
+    'header: context',
+    '#set heading(',
+    '#outline(',
+    '#counter(page).update',
+  ]) {
+    assert.equal(src.includes(fragment), false, `好档不该有 ${fragment}`);
+  }
+});
+
+test('`outline: false` 时精档不插目录（其余照旧）', () => {
+  const withOutline = buildPreamble('fine', LAYOUTS.technical);
+  const without = buildPreamble('fine', LAYOUTS.technical, { outline: false });
+  assert.equal(withOutline.includes('#outline('), true);
+  assert.equal(without.includes('#outline('), false);
+  // 关掉目录不该顺手把封面也关掉。
+  assert.equal(without.includes('#page(header: none'), true);
+});
+
+test('页眉文字缺省时取标题；给了 `headerText` 就听它的', () => {
+  const byTitle = buildPreamble('fine', LAYOUTS.technical, { title: '季度报告' });
+  assert.equal(byTitle.includes('    [季度报告]'), true);
+  const byHeader = buildPreamble('fine', LAYOUTS.technical, {
+    title: '季度报告',
+    headerText: '内部资料',
+  });
+  assert.equal(byHeader.includes('    [内部资料]'), true);
+  assert.equal(byHeader.includes('    [季度报告]'), false, '页眉该用 headerText');
+});
+
+test('封面缺标题时用兜底文字，而不是留一个空 content block', () => {
+  const src = buildPreamble('fine', LAYOUTS.technical);
+  assert.equal(src.includes('[未命名文档]'), true);
+  assert.equal(src.includes('[]'), false, '不该出现空的 content block');
+});
+
+test('没给日期就**不写**日期那一行（不替用户编一个）', () => {
+  const withDate = buildPreamble('fine', LAYOUTS.technical, { date: '2026-09-20' });
+  // ⚠️ 日期里的连字符会被转义成 `\-` —— `escape.ts` 对 `-` 是"一律转义"（它只在
+  // 行首危险，但位置判定要跨节点维持状态，而多转义的代价实测为零）。
+  // 所以这里断言的必须是转义后的形式，不是原样。
+  assert.equal(withDate.includes('[2026\\-09\\-20]'), true);
+  assert.equal(fine().includes('2026'), false, '没给日期时产物里不该有任何年份');
+});
+
+test('元信息给了空串等同于没给（`.trim()` 之后判空）', () => {
+  const src = buildPreamble('fine', LAYOUTS.technical, { subtitle: '   ', author: '' });
+  assert.equal(src.includes('luma(45%)'), false, '空副标题不该生成那一行');
+  assert.equal(src.split('\n').filter((l) => l.includes('#align(center)')).length, 1);
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// 版式令牌真的进产物
+// ────────────────────────────────────────────────────────────────────────────
+
+test('四档的字号 / 行距 / 版心各自进产物，且由版心推出左右页边距', () => {
+  const expected: Record<string, { x: string; leading: string }> = {
+    technical: { x: '26mm', leading: '0.75em' },
+    report: { x: '20mm', leading: '0.7em' },
+    paper: { x: '36mm', leading: '0.8em' },
+    letter: { x: '40mm', leading: '0.7em' },
+  };
+  for (const id of LAYOUT_IDS) {
+    const src = buildPreamble('good', LAYOUTS[id]);
+    assert.equal(src.includes(`x: ${expected[id]!.x},`), true, `${id} 的页边距不对`);
+    assert.equal(src.includes(`leading: ${expected[id]!.leading}`), true, `${id} 的行距不对`);
+    assert.equal(src.includes(`size: ${LAYOUTS[id].fontSizePt}pt`), true, `${id} 的字号不对`);
+  }
+});
+
+test('字体角色决定字体栈的第一位（随包字体优先）', () => {
+  // 栈里第一位必须是随包字体 —— 后面的系统字体只是"兜底"，兜底生效意味着
+  // 我们随包的字体没被用上，而这件事**没有**任何报错（见 template.ts 的 FONT_STACKS）。
+  assert.equal(good().includes('font: ("Noto Sans SC"'), true);
+  assert.equal(buildPreamble('good', LAYOUTS.paper).includes('font: ("Noto Serif SC"'), true);
+});
+
+test('论文的段首缩进写全了 `all: true`（否则段首那一段不缩进）', () => {
+  const src = buildPreamble('good', LAYOUTS.paper);
+  assert.equal(src.includes('first-line-indent: (amount: 2em, all: true)'), true);
+  assert.equal(src.includes('spacing: 0em'), true, '论文靠缩进分段，段间不加空');
+});
+
+test('不缩进的档位**不出现** `first-line-indent`', () => {
+  for (const id of ['technical', 'report', 'letter'] as const) {
+    assert.equal(buildPreamble('good', LAYOUTS[id]).includes('first-line-indent'), false, id);
+  }
+});
+
+test('研报的等宽数字写成 `features: ("tnum",)`，且只有它写', () => {
+  assert.equal(buildPreamble('good', LAYOUTS.report).includes('features: ("tnum",)'), true);
+  for (const id of ['technical', 'paper', 'letter'] as const) {
+    assert.equal(buildPreamble('good', LAYOUTS[id]).includes('features:'), false, id);
+  }
+});
+
+test('信纸的暖底色进产物，且只有它进', () => {
+  assert.equal(buildPreamble('good', LAYOUTS.letter).includes('#set page(fill: rgb("#f7f3ea"))'), true);
+  for (const id of ['technical', 'report', 'paper'] as const) {
+    assert.equal(buildPreamble('good', LAYOUTS[id]).includes('#set page(fill:'), false, id);
+  }
+});
+
+test('信纸**不**两端对齐（`justify: false` 要真的写出来）', () => {
+  assert.equal(buildPreamble('good', LAYOUTS.letter).includes('justify: false'), true);
+  assert.equal(good().includes('justify: true'), true);
+});
+
+test('8 个组合（2 档 × 4 版式）两两不同', () => {
+  // 防的是"版式没被模板吃进去"：如果 buildPreamble 忽略了 tokens，
+  // 四个版式会产出同一段文本，而上面那些逐条断言会因为只查了技术文档而全绿。
+  const seen = new Map<string, string>();
+  for (const tier of TEMPLATE_TIERS) {
+    for (const id of LAYOUT_IDS) {
+      const key = buildPreamble(tier, LAYOUTS[id]);
+      const other = seen.get(key);
+      assert.equal(other, undefined, `${tier}/${id} 与 ${other} 产出了同一段 preamble`);
+      seen.set(key, `${tier}/${id}`);
+    }
+  }
+  assert.equal(seen.size, TEMPLATE_TIERS.length * LAYOUT_IDS.length);
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// 注入：封面标题是用户输入
+// ────────────────────────────────────────────────────────────────────────────
+
+test('标题里的 `]` `[` `#` 被转义，不会提前结束 content block', () => {
+  const src = buildPreamble('fine', LAYOUTS.technical, { title: '报告] #set text(size: 99pt) [' });
+  // 转义后的形式必须在。⚠️ `(` `)` 实测裸用无害（见 `escape.ts` 那张表），
+  // 所以它们**不**带反斜杠 —— 断言写成 `\\(` 会红。
+  assert.equal(src.includes('报告\\] \\#set text(size: 99pt) \\['), true, src);
+  // 裸的形式必须不在 —— 否则 `]` 会把封面那一块提前结束，后面的 `#set` 就成了正文的一部分。
+  assert.equal(src.includes('报告]'), false);
+  assert.equal(src.includes('99pt) ['), false);
+});
+
+test('页眉文字同样被转义（它也在 content block 里）', () => {
+  const src = buildPreamble('fine', LAYOUTS.technical, { headerText: 'A]B' });
+  assert.equal(src.includes('[A\\]B]'), true);
+  assert.equal(src.includes('[A]B]'), false);
+});
+
+test('副标题、作者、日期三处也都走转义', () => {
+  const src = buildPreamble('fine', LAYOUTS.technical, {
+    subtitle: 'S]1',
+    author: 'A]2',
+    date: 'D]3',
+  });
+  for (const escaped of ['[S\\]1]', '[A\\]2]', '[D\\]3]']) {
+    assert.equal(src.includes(escaped), true, `少了 ${escaped}`);
+  }
+  // ⚠️ 负向后顾是必须的：转义后的 `\]1]` 里也有 `]1]` 这一段子串，
+  // 不加 `(?<!\\)` 会把"已经转义好了"误判成"有裸的 `]`"。
+  assert.equal(/(?<!\\)\]\d\]/.test(src), false, '有未转义的 `]` 混进了 content block');
+});
+
+test('字体名里的双引号被转义（否则字符串会提前闭合）', () => {
+  // 字体名来自代码里的常量，但这条判据是给"将来把字体名做成可配置"留的：
+  // 一旦它来自用户，未转义的 `"` 会把 `#set text(font: (…))` 切坏。
+  const src = buildPreamble('good', LAYOUTS.technical);
+  // 栈里每一项都是成对的引号，数一遍就知道有没有落单。
+  const stack = /#set text\(font: \((.*?)\), size/.exec(src)?.[1] ?? '';
+  assert.equal(stack.split('"').length % 2, 1, `字体栈的引号不成对：${stack}`);
+});

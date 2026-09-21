@@ -645,7 +645,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#112-版式令牌md-tokenslayoutts-节选" data-target="112-版式令牌md-tokenslayoutts-节选">11.2 版式令牌（md-tokens/layout.ts 节选）</a>
     </nav>
     <div class="rail-meta">
-      <b>11,282</b> 字 · 约 <b>28</b> 分钟<br>
+      <b>11,715</b> 字 · 约 <b>29</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -726,7 +726,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <p>而我们已经有一条完整的 Markdown AST 管线（remark/markdown-it），<strong>自己生成 Typst 源码完全可行</strong>。于是：</p>
 <div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>Markdown ──解析──▶ AST ──自研生成器──▶ .typ 源码 ──内置 Typst──▶ PDF
 </code></pre></div>
-<p>好处：依赖树里没有 GPL；导出模板可以用 Typst 原生语法写（<code>#set page()</code> / 中文断行 / 表格不跨页），比 LaTeX 模板好维护得多；体积从&quot;4–6GB TeX Live 或外部 Pandoc&quot;降到<strong>一个约 30MB 的二进制</strong>。</p>
+<p>好处：依赖树里没有 GPL；导出模板可以用 Typst 原生语法写（<code>#set page()</code> / 中文断行 / 表格行与代码块的分页可以显式控制），比 LaTeX 模板好维护得多；体积从&quot;4–6GB TeX Live 或外部 Pandoc&quot;降到<strong>一个约 30MB 的二进制</strong>。</p>
 <p><strong>保留一条逃生通道</strong>：若用户本机已装 Pandoc，设置里可开启&quot;使用 Pandoc 导出&quot;，此时由用户自己的 Pandoc 完成转换，我们不分发、不捆绑。</p>
 <hr />
 <h2 id="1-范围与交付定义" class="h-2"><a class="anchor" href="#1-范围与交付定义" aria-label="本节链接">#</a>1. 范围与交付定义</h2>
@@ -1585,8 +1585,8 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 </tr>
 <tr>
 <td><strong>好</strong></td>
-<td>Typst 默认模板</td>
-<td>默认推荐。分页正确（表格行不跨页、代码块整体下移）、支持目录与页码</td>
+<td>Typst 默认模板 + 一行表格围栏</td>
+<td>默认推荐。支持目录与页码。⚠️ <strong>&quot;表格行不跨页&quot;不是 Typst 的默认行为</strong>（T11c 实测），由 <code>md-export</code> 显式写进 preamble 的 <code>#show table.cell: it =&gt; block(breakable: false, it)</code> 兑现</td>
 </tr>
 <tr>
 <td><strong>精</strong></td>
@@ -1721,6 +1721,7 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 </tbody>
 </table></div>
 <p>版式 = 一组令牌覆盖，不是四套 CSS。切换版式只改 CSS 变量。</p>
+<p><strong>两个出口，不是一套数。</strong> 上表的 <code>measure</code> 是 <strong>CSS 出口</strong>的量（屏幕阅读栏宽）—— 46rem ≈ 194.7mm，换到 A4 上只剩 7.6mm 页边距，放不下。<strong>Typst 出口</strong>（T11c）另立一组毫米数：技术文档 158mm / 研报 170mm / 论文 138mm / 信纸 130mm，左右页边距由版心推出来（26 / 20 / 36 / 40mm）。两个出口的<strong>定性意图必须一致</strong>（哪档衬线、哪档段首缩进、哪档数字强调、只有哪档带底色），数值不必一致 —— 所以两边各有一组断言钉住定性意图，而不是互相抄数字。</p>
 <hr />
 <h2 id="61-测试四层" class="h-2"><a class="anchor" href="#61-测试四层" aria-label="本节链接">#</a>6. 质量保障</h2>
 <h3 id="62-红线门禁ci-阻断" class="h-3"><a class="anchor" href="#62-红线门禁ci-阻断" aria-label="本节链接">#</a>6.1 测试四层</h3>
@@ -2239,7 +2240,7 @@ latest.json                                Tauri Updater 清单（含 minisign �
 </tr>
 <tr>
 <td>四种文档版式（技术文档 / 研报 / 论文 / 信纸）</td>
-<td><code>md-tokens</code></td>
+<td><code>md-export/export/layout.ts</code>（原计划 <code>md-tokens</code>，T11c 实测只有一个消费者 ⇒ 放进消费它的包里，见 <code>docs/04</code> §3 T11c）</td>
 </tr>
 <tr>
 <td>行内批注（<code>Mod+Shift+R</code>，HTML 注释持久化）</td>
@@ -2247,7 +2248,12 @@ latest.json                                Tauri Updater 清单（含 minisign �
 </tr>
 </tbody>
 </table></div>
-<p><strong>验收</strong>：PDF 中<strong>表格行不跨页</strong>、代码块不被截断（人工比对样本）；中文 PDF 无豆腐块、无字体回退异常；四种版式切换仅改 CSS 变量、无重排抖动；导出 30 页文档 &lt; 3s。</p>
+<p><strong>验收</strong>：PDF 中<strong>表格行不跨页</strong>、代码块不被截断（人工比对样本）；中文 PDF 无豆腐块、无字体回退异常；四种版式切换仅改令牌、无重排抖动；导出 30 页文档 &lt; 3s。</p>
+<p>⚠️ 上面这条验收里有两处<strong>经 T11c 实测后必须写清口径</strong>（否则会被当成&quot;引擎已经保证了&quot;）：</p>
+<ul>
+<li><strong>表格行不跨页是我们要兑现的，不是引擎给的。</strong> Typst 0.15.1 在单元格里含独立盒子（<code>#block</code>）时会<strong>把 20 行的表拦腰切开</strong>。判据是 <code>#show table.cell: it =&gt; block(breakable: false, it)</code> 那一行<strong>逐字在 preamble 里</strong>，两档都有；而整表包一层 <code>#block(breakable: false)</code> 是<strong>陷阱</strong> —— 20 行会塌成 1 页、内容溢出被裁，<strong>编译退出码还是 0</strong>。</li>
+<li><strong>&quot;中文 PDF 无豆腐块 / 无字体回退异常&quot;的判据是 PDF 里的 <code>/BaseFont</code>，不是&quot;抽得出中文&quot;。</strong> 字体名不存在时 Typst 只打一条 <code>warning: unknown font family</code>、<strong>退出码 0</strong>，然后由系统字体兜底 —— 中文照样抽得出来。只有 <code>/BaseFont</code> 里出现 <code>Noto</code> 才算随包字体真的被用上。</li>
+</ul>
 <hr />
 <h3 id="m6-开源发布" class="h-3"><a class="anchor" href="#m6-开源发布" aria-label="本节链接">#</a>M5 · 性能攻坚 · 无障碍 · 国际化</h3>
 <div class="table-wrap"><table>

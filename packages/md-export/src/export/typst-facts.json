@@ -1,5 +1,5 @@
 {
-  "_note": "本文件由 tools/probe-typst.py --write 生成，是 escape.ts / math.ts 两张表以及 typst.ts 产物形态的事实来源。改代码里的表或产物形状之前先重跑探针。",
+  "_note": "本文件由 tools/probe-typst.py --write 生成，是 escape.ts / math.ts 两张表、typst.ts 产物形态、以及 template.ts + layout.ts 那一层（`templates` 段）的事实来源。改代码里的表或产物形状之前先重跑探针。",
   "typstVersion": "typst 0.15.1 (9dfd3a08)",
   "escape": {
     "mustEscape": [
@@ -314,6 +314,38 @@
       "cjk",
       "empty",
       "onlyWhitespace"
+    ],
+    "bad": []
+  },
+  "templates": {
+    "ok": [
+      "表格行 · 不封（对照：证明这个探针抓得到）",
+      "表格行 · #show table.cell 封一层 ⇒ 不再被切开",
+      "表格行 · 整表包 #block(breakable: false)（陷阱：内容溢出被裁）",
+      "table 没有 `breakable` 参数（试过就知道，别照别的引擎的习惯写）",
+      "页码 · 裸 `#counter(page)` 渲染成**字面量**（不是数字）",
+      "页码 · `context { … .display() }` 才渲染成数字",
+      "封面 · #page(header: none, …) 让封面那页没有页眉",
+      "封面 · 正文页码从 1 重新数（封面那页没有页码）",
+      "页眉 · 在 `context { … }` 里写，页眉与页脚拿到同一个页码（模板的写法）",
+      "页眉 · 陷阱：自动页脚（`numbering`）与手动 `counter` 有偏移 ⇒ 页眉里别放页码",
+      "底色 · #set page(fill: rgb(\"#f7f3ea\"))",
+      "等宽数字 · #set text(features: (\"tnum\",))",
+      "段首缩进 · #set par(first-line-indent: (amount: 2em, all: true))",
+      "目录 · #outline(title: [目录], indent: auto)",
+      "标题编号 · #set heading(numbering: \"1.1\")",
+      "目录 · 渲染出来的是一段有内容的目录（不是空块）",
+      "字体 · 字体名不存在时只有 warning、退出码仍是 0、文本照抽（静默回退）",
+      "字体 · 随包字体真的被嵌入（判据是 PDF 里的 /BaseFont，不是「抽到了中文」）",
+      "行距 · 实测 `行距 = 自然行高 + leading`",
+      "真产物 · good/technical",
+      "真产物 · good/report",
+      "真产物 · good/paper",
+      "真产物 · good/letter",
+      "真产物 · fine/technical",
+      "真产物 · fine/report",
+      "真产物 · fine/paper",
+      "真产物 · fine/letter"
     ],
     "bad": []
   }

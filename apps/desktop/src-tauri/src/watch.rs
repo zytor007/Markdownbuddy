@@ -536,9 +536,26 @@ mod tests {
 
         state.set_paths(&[dir.path().to_path_buf()]).unwrap();
 
+        let started = std::time::Instant::now();
         for round in 0..5 {
             std::fs::write(dir.join("a.md"), format!("round {round}")).unwrap();
         }
+        let elapsed = started.elapsed();
+        let window = Duration::from_millis(DEBOUNCE_MS);
+
+        // ⚠️ 这是一条**前提断言**，不是产品断言。这条用例要验的是"落在同一个去抖
+        // 窗口里的多次写会被合并成一批"；如果连写五次本身就跨出了窗口，那么"报了
+        // 两批"完全正常 —— 而去抖到底有没有生效**根本没被测到**。
+        //
+        // 加它是因为它真的红过一次（2026-09-20，T11c 收口时跑全量测试，机器被
+        // cargo 的并行测试占满）：当时的失败信息是下面那句"生产窗口下连写五次也该
+        // 只报一批"，看不出是产品坏了还是测试跑在慢机器上。**前提不成立时要说清
+        // 前提**，否则下一次还是要去猜。
+        assert!(
+            elapsed * 2 < window,
+            "连写五次花了 {elapsed:?}，已经追平去抖窗口 {window:?} —— 这条用例的前提\
+             （五次写落在同一个窗口里）不成立。不是产品坏了：等机器空下来再跑一次。"
+        );
 
         recv(&receiver);
         expect_quiet(&receiver, "生产窗口下连写五次也该只报一批");

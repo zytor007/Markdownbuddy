@@ -41,9 +41,16 @@ import {
 } from './attrs.ts';
 import { exportTypst, type DegradedKind } from './typst.ts';
 
-/** 只跑一段 Markdown 的产物（最常用的入口）。 */
+/**
+ * 只跑一段 Markdown 的**正文**（最常用的入口）。
+ *
+ * ⚠️ 取的是 `.body` 而不是 `.source`：后者带着模板 preamble（纸张、版式、
+ * 分页保证、精档的封面页眉目录），那是 `template.test.ts` 的地盘。
+ * 本文件管的是"渲染树 → 正文"这一段映射，用 `.body` 才能让"换版式""换档位"
+ * 这类改动不惊动这些断言 —— 而它们变了**本来也不该**让这些断言红。
+ */
 function exportOf(markdown: string, options?: Parameters<typeof exportTypst>[1]): string {
-  return exportTypst(renderDocument(markdown).nodes, options).source;
+  return exportTypst(renderDocument(markdown).nodes, options).body;
 }
 
 /** 一段 Markdown 的产物 + 降级清单。 */
@@ -54,9 +61,9 @@ function resultOf(
   return exportTypst(renderDocument(markdown).nodes, options);
 }
 
-/** 手造一棵树。 */
+/** 手造一棵树的**正文**。 */
 function exportTree(nodes: readonly RenderNode[]): string {
-  return exportTypst(nodes).source;
+  return exportTypst(nodes).body;
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -283,7 +290,7 @@ test('分隔线走 `#line(length: 100%)`，**不能**写成 `---`', () => {
   assert.equal(exportOf('上文\n\n---\n\n下文\n'), '上文\n\n#line(length: 100%)\n\n下文\n');
   // 反向：产物里**任何**一整行都不该是 `---`（那正是破折号的写法）
   for (const name of fixtureNames) {
-    const lines = resultOf(fixtures[name] ?? '').source.split('\n');
+    const lines = resultOf(fixtures[name] ?? '').body.split('\n');
     assert.equal(lines.includes('---'), false, `${name}：产物里出现了裸的 ---`);
   }
 });
@@ -414,7 +421,7 @@ test('【往返】真实表格：列数与每一格的可见文字跟 `readTable
   const model = readTableNode(table as ElementNode);
   assert.notEqual(model, null);
 
-  const read = readTableCall(exportTypst(nodes).source);
+  const read = readTableCall(exportTypst(nodes).body);
 
   assert.equal(read.columns, model?.columnCount, '列数');
 
@@ -511,16 +518,16 @@ test('认不出的公式**可见地**降级，并记一条 `math`', () => {
   // 记录里带着认不出的命令名 —— 调用方才能提示"有 3 处公式没能转换"
   assert.equal(result.degraded[0]?.detail.includes('\\begin'), true, result.degraded[0]?.detail);
   // 产物里必须**看得见**：一句说明 + 一段等宽源码 + 一个框
-  assert.equal(result.source.includes('公式未能转换'), true);
-  assert.equal(result.source.includes('#block(stroke: 0.4pt'), true);
-  assert.equal(result.source.includes('#raw('), true);
+  assert.equal(result.body.includes('公式未能转换'), true);
+  assert.equal(result.body.includes('#block(stroke: 0.4pt'), true);
+  assert.equal(result.body.includes('#raw('), true);
 });
 
 test('行内公式降级走 `#box`（不打断段落）', () => {
   const result = resultOf('行内 $\\nope$ 结束\n');
   assert.equal(result.degraded.length, 1);
-  assert.equal(result.source.includes('#box(stroke: 0.4pt, inset: 3pt)'), true);
-  assert.equal(result.source.includes('公式未能转换'), true);
+  assert.equal(result.body.includes('#box(stroke: 0.4pt, inset: 3pt)'), true);
+  assert.equal(result.body.includes('公式未能转换'), true);
 });
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -536,22 +543,22 @@ test('图表块降级成可见的源码块（图要画出来得有引擎产出�
   const result = exportTypst([chart]);
   assert.equal(result.degraded.length, 1);
   assert.equal(result.degraded[0]?.kind, 'graph');
-  assert.equal(result.source.includes('图表未嵌入，按源码显示'), true);
+  assert.equal(result.body.includes('图表未嵌入，按源码显示'), true);
   // 源码一字不丢（与"图块插件不在时落到代码插件"的既有降级一致）
-  assert.equal(result.source.includes('A --> B;'), true);
+  assert.equal(result.body.includes('A --> B;'), true);
 });
 
 test('原始 HTML 降级：源码留着、记一条 `html`', () => {
   const block = element('div', { [RAW_HTML_ATTR]: 'true' }, [text('<div class="x">')]);
   const blockResult = exportTypst([block]);
   assert.equal(blockResult.degraded[0]?.kind, 'html');
-  assert.equal(blockResult.source.includes('原始 HTML 未解析，按源码显示'), true);
+  assert.equal(blockResult.body.includes('原始 HTML 未解析，按源码显示'), true);
 
   const inline = element('span', { [RAW_HTML_ATTR]: 'true' }, [text('<b>')]);
   const inlineResult = exportTypst([element('p', {}, [inline])]);
   assert.equal(inlineResult.degraded[0]?.kind, 'html');
-  assert.equal(inlineResult.source.includes('行内原始 HTML'), false, '行内降级不写"未解析"以外的字');
-  assert.equal(inlineResult.source.includes('#box(stroke: 0.4pt'), true);
+  assert.equal(inlineResult.body.includes('行内原始 HTML'), false, '行内降级不写"未解析"以外的字');
+  assert.equal(inlineResult.body.includes('#box(stroke: 0.4pt'), true);
 });
 
 test('图片：路径直接进 `#image`，`data:` 与网络地址可见降级', () => {
@@ -560,7 +567,7 @@ test('图片：路径直接进 `#image`，`data:` 与网络地址可见降级', 
   for (const src of ['https://e.com/a.png', 'data:image/png;base64,AAAA']) {
     const result = resultOf(`![a](${src})\n`);
     assert.equal(result.degraded[0]?.kind, 'image', src);
-    assert.equal(result.source.includes('图片无法嵌入'), true, src);
+    assert.equal(result.body.includes('图片无法嵌入'), true, src);
   }
 });
 
@@ -570,14 +577,14 @@ test('`resolveImage` 能把 `data:` 换成落地后的路径', () => {
     resolveImage: (src) => (src.startsWith('http') ? '/tmp/landed.png' : src),
   });
   assert.deepEqual(result.degraded, []);
-  assert.equal(result.source.includes('image("/tmp/landed.png")'), true);
-  assert.equal(result.source.includes('caption: [图注]'), true);
+  assert.equal(result.body.includes('image("/tmp/landed.png")'), true);
+  assert.equal(result.body.includes('caption: [图注]'), true);
 });
 
 test('图片没有 `src` 也不静默（出一句"缺少 src"）', () => {
   const result = exportTypst([element('p', {}, [element('img', { alt: 'x' }, [])])]);
   assert.equal(result.degraded[0]?.kind, 'image');
-  assert.equal(result.source.includes('图片缺少 src'), true);
+  assert.equal(result.body.includes('图片缺少 src'), true);
 });
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -586,13 +593,13 @@ test('图片没有 `src` 也不静默（出一句"缺少 src"）', () => {
 
 test('脚注定义在**引用处**展开，文末那一节不再重复输出', () => {
   const result = resultOf('正文[^1] 与 [^2]\n\n[^1]: 注一\n[^2]: 注二\n');
-  assert.equal(result.source, '正文#footnote[注一] 与 #footnote[注二]\n');
+  assert.equal(result.body, '正文#footnote[注一] 与 #footnote[注二]\n');
   assert.deepEqual(result.degraded, []);
 });
 
 test('返回链接（`↩︎`）被丢掉 —— 它指向的编号在分页排版里不存在', () => {
   const result = resultOf('正文[^1]\n\n[^1]: 注一\n');
-  assert.equal(result.source.includes('↩'), false);
+  assert.equal(result.body.includes('↩'), false);
 });
 
 test('返回链接节点在手造树里也同样被丢掉（那条分支的唯一可达路径）', () => {
@@ -601,13 +608,13 @@ test('返回链接节点在手造树里也同样被丢掉（那条分支的唯�
   // 只能是手造的树 —— 突变验证发现"让返回链接照常输出"在真实语料上全绿，
   // 于是补了这条。
   const backref = element('a', { 'data-footnote-backref': '', href: '#fnref-1' }, [text('↩︎')]);
-  const source = exportTypst([element('p', {}, [text('注一'), backref])]).source;
+  const source = exportTypst([element('p', {}, [text('注一'), backref])]).body;
   assert.equal(source, '注一\n');
 
   // 反向：它旁边的 `data-footnote-ref` 仍然是照常处理的（别把两者一起吞掉）
   const ref = element('a', { 'data-footnote-ref': '', href: '#fn-404' }, [text('1')]);
   const withRef = exportTypst([element('p', {}, [text('注一'), ref, backref])]);
-  assert.equal(withRef.source.includes('↩'), false);
+  assert.equal(withRef.body.includes('↩'), false);
   assert.equal(withRef.degraded.length, 1, '引用找不到定义仍然要记账');
 });
 
@@ -619,7 +626,7 @@ test('引用找不到定义时**不静默**：退化成上标编号 + 记一条 
   ]);
   const result = exportTypst([element('p', {}, [text('正文'), ref])]);
   assert.equal(result.degraded[0]?.kind, 'footnote');
-  assert.equal(result.source.includes('#super[1]'), true);
+  assert.equal(result.body.includes('#super[1]'), true);
   assert.equal(result.degraded[0]?.detail.includes('#fn-404'), true);
 });
 
@@ -633,9 +640,9 @@ test('没人引用的定义：手造树时补到文末并记账（真实渲染�
   const result = exportTypst([element('p', {}, [text('正文')]), orphans]);
   assert.equal(result.degraded.length, 1);
   assert.equal(result.degraded[0]?.kind, 'unreferenced-footnote');
-  assert.equal(result.source.includes('未被引用的脚注：'), true);
-  assert.equal(result.source.includes('没人引用我'), true, '内容必须留着');
-  assert.equal(result.source.includes('正文'), true);
+  assert.equal(result.body.includes('未被引用的脚注：'), true);
+  assert.equal(result.body.includes('没人引用我'), true, '内容必须留着');
+  assert.equal(result.body.includes('正文'), true);
 });
 
 test('【上游已知限制】真实渲染器里未引用的定义**根本进不了树**', () => {
@@ -647,13 +654,13 @@ test('【上游已知限制】真实渲染器里未引用的定义**根本进不
   // 红了怎么办：说明上游开始把未引用定义放进树了 —— 那是好事，
   // 请把上一条用例的"手造树"改成真实语料，并删掉这条与 `typst.ts` 里的头注。
   const result = resultOf('正文\n\n[^9]: 没人引用我\n');
-  assert.equal(result.source, '正文\n');
+  assert.equal(result.body, '正文\n');
   assert.deepEqual(result.degraded, []);
 
   // 有别的脚注被引用时也一样（那一节的 <ol> 里只放被引用过的那些）
   const partly = resultOf('正文[^1]\n\n[^1]: 注一\n\n[^9]: 没人引用我\n');
-  assert.equal(partly.source.includes('没人引用我'), false);
-  assert.equal(partly.source.includes('注一'), true);
+  assert.equal(partly.body.includes('没人引用我'), false);
+  assert.equal(partly.body.includes('注一'), true);
 });
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -680,7 +687,7 @@ test('全部语料：`degraded` 里每一条都在产物里**留了痕**', () =>
     const result = resultOf(fixtures[name] ?? '');
     for (const item of result.degraded) {
       assert.equal(
-        TRACES[item.kind].test(result.source),
+        TRACES[item.kind].test(result.body),
         true,
         `${name}：记了 kind=${item.kind}（${item.detail}），但产物里找不到痕迹`,
       );
@@ -698,7 +705,7 @@ test('全部语料：产物里的痕迹都有对应的账（反过来也要成�
     if (result.degraded.length === 0) {
       for (const pattern of structural) {
         assert.equal(
-          pattern.test(result.source),
+          pattern.test(result.body),
           false,
           `${name}：产物里有 ${pattern} 的痕迹，却一条账都没记`,
         );
@@ -709,7 +716,7 @@ test('全部语料：产物里的痕迹都有对应的账（反过来也要成�
 
 test('全部语料：产物都以换行结尾，且块之间没有连着三个换行', () => {
   for (const name of fixtureNames) {
-    const source = resultOf(fixtures[name] ?? '').source;
+    const source = resultOf(fixtures[name] ?? '').body;
     assert.equal(source.endsWith('\n'), true, name);
     assert.equal(source.includes('\n\n\n'), false, `${name}：多出来的空行`);
   }
@@ -840,3 +847,84 @@ function parseCells(line: string): string[] {
 function unescape(text: string): string {
   return text.replace(/\\(.)/g, '$1');
 }
+
+// ────────────────────────────────────────────────────────────────────────────
+// 完整文档：preamble + body
+// ────────────────────────────────────────────────────────────────────────────
+//
+// 上面那些用例盯的是"渲染树 → 正文"。这一段盯的是**两段之间的关系** ——
+// 也就是"把模板与正文拼起来"这件事有没有出错。判据刻意只查关系（拼接、
+// 谁先谁后、谁动谁不动），不查 preamble 的内容：那是 `template.test.ts` 的事，
+// 在这里再抄一遍就会变成两份要一起维护的期望值。
+
+test('`source` 恰好是 `preamble` 与 `body` 拼起来的', () => {
+  const out = exportTypst(renderDocument('# 标题\n\n正文').nodes);
+  assert.equal(out.source, out.preamble + out.body);
+});
+
+test('默认是「好」档 + 技术文档版式', () => {
+  const out = exportTypst(renderDocument('正文').nodes);
+  assert.equal(out.preamble.includes('模板「好」'), true, out.preamble.slice(0, 40));
+  assert.equal(out.preamble.includes('版式「技术文档」'), true);
+});
+
+test('preamble 在前、正文在后，中间隔着空行', () => {
+  const out = exportTypst(renderDocument('正文').nodes);
+  assert.equal(out.source.startsWith(out.preamble), true);
+  assert.equal(out.source.endsWith(out.body), true);
+  assert.equal(out.preamble.endsWith('\n\n'), true, 'preamble 要以空行收尾，否则会与正文粘在一起');
+  assert.equal(out.body.startsWith('正文'), true);
+});
+
+test('换版式只动 preamble，正文一字不变', () => {
+  // 这条钉的是"版式是个纯外观维度"：如果哪天有人把版式做进了正文
+  // （比如给每段加缩进空格），这里会红。
+  const nodes = renderDocument('# 标题\n\n正文一段。\n\n- 列表项').nodes;
+  const technical = exportTypst(nodes, { layout: 'technical' });
+  const paper = exportTypst(nodes, { layout: 'paper' });
+  assert.equal(paper.body, technical.body);
+  assert.notEqual(paper.preamble, technical.preamble);
+  assert.notEqual(paper.source, technical.source);
+});
+
+test('换档位只动 preamble，正文一字不变', () => {
+  const nodes = renderDocument('# 标题\n\n正文一段。').nodes;
+  const good = exportTypst(nodes, { tier: 'good' });
+  const fine = exportTypst(nodes, { tier: 'fine' });
+  assert.equal(fine.body, good.body);
+  assert.notEqual(fine.preamble, good.preamble);
+});
+
+test('模板元信息只对精档生效 —— 好档给了也进不去产物', () => {
+  const nodes = renderDocument('正文').nodes;
+  const good = exportTypst(nodes, { tier: 'good', template: { title: '季度报告' } });
+  assert.equal(good.preamble.includes('季度报告'), false);
+  const fine = exportTypst(nodes, { tier: 'fine', template: { title: '季度报告' } });
+  assert.equal(fine.preamble.includes('季度报告'), true);
+});
+
+test('`degraded` 与模板无关：同一棵树上两档记一样的账', () => {
+  // 降级清单描述的是"渲染树里哪些东西没能转"，与纸张字体无关。
+  // 这条防的是"模板把某个节点的转换路径带偏了"。
+  const nodes = renderDocument('一段公式 $\\notacommand{x}$ 与一张图 ![图](a.png)').nodes;
+  const good = exportTypst(nodes, { tier: 'good' });
+  const fine = exportTypst(nodes, { tier: 'fine' });
+  assert.deepEqual(fine.degraded, good.degraded);
+});
+
+test('`degraded` 里的每一处痕迹都能在**正文**里找到（与模板无关）', () => {
+  // 上面那条断言"两档一样"，这条断言"痕迹落在 body 而不是 preamble"。
+  // 合起来才说明：降级这件事既没被模板吃掉，也没被模板搬走。
+  const result = resultOf('一段公式 $\\notacommand{x}$');
+  assert.equal(result.degraded.length > 0, true);
+  assert.equal(result.body.includes('公式未能转换'), true);
+  assert.equal(result.preamble.includes('公式未能转换'), false);
+});
+
+test('空文档也产出完整的、能编译的骨架（不是空字符串）', () => {
+  // 空文档不是边角料：新建一个文件马上导出就是这个形状。
+  const out = exportTypst(renderDocument('').nodes);
+  assert.equal(out.body, '\n');
+  assert.equal(out.preamble.length > 0, true);
+  assert.equal(out.source, out.preamble + out.body);
+});

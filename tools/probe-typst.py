@@ -171,6 +171,32 @@ def text_of(body: str) -> str:
     return html.unescape(TAG.sub("", body)).strip()
 
 
+def embedded_fonts(page) -> list[str]:  # noqa: ANN001 - pypdf 的 PageObject
+    """一页里嵌入的字体名（`/BaseFont`，含 `DescendantFonts` 里那些）。
+
+    这是"中文用的确实是随包字体"的**唯一**硬判据。⚠️ 别拿"文本抽得到中文"
+    当判据 —— 实测字体名不存在时 Typst 只打一行 warning、退出码 0，系统拿别的
+    字体兜了底，中文照样抽得出来。
+    """
+    names: set[str] = set()
+    resources = page.get("/Resources")
+    if resources is None:
+        return []
+    fonts = resources.get("/Font")
+    if fonts is None:
+        return []
+    for _key, ref in fonts.items():
+        obj = ref.get_object()
+        base = obj.get("/BaseFont")
+        if base is not None:
+            names.add(str(base))
+        for descendant in obj.get("/DescendantFonts") or []:
+            base = descendant.get_object().get("/BaseFont")
+            if base is not None:
+                names.add(str(base))
+    return sorted(names)
+
+
 class Typst:
     """把编译包成一次调用 —— 每次都建临时目录，互不干扰。"""
 
@@ -192,6 +218,41 @@ class Typst:
         body = out.read_text(encoding="utf-8") if out.exists() else ""
         err = next((l.strip() for l in proc.stderr.splitlines() if l.startswith("error")), "")
         return proc.returncode == 0, err, body
+
+    def pdf(
+        self, source: str, extra: list[str] | None = None
+    ) -> tuple[bool, str, list[str], list[list[str]]]:
+        """编译成 PDF，读回**每页文本**与**每页嵌入的字体名**。
+
+        为什么模板那一层不能用上面的 `compile()`（HTML 输出）：实测 HTML 产物里
+        没有页眉 / 页脚 / 页码，也不发射 `font-family`，而且官方自曝
+        `html export is under active development and incomplete`。
+        模板要验的恰好就是分页与字体 —— 只有 PDF 这一条路。
+
+        `extra` 用来传 `--font-path`（随包字体在仓库里，不在系统字体目录）。
+        """
+        self.counter += 1
+        name = f"p{self.counter}"
+        typ = self.work / f"{name}.typ"
+        out = self.work / f"{name}.pdf"
+        typ.write_text(source, encoding="utf-8")
+        proc = subprocess.run(
+            [self.binary, "compile", "-f", "pdf", *(extra or []), str(typ), str(out)],
+            capture_output=True,
+            text=True,
+        )
+        notes = [
+            l.strip()
+            for l in proc.stderr.splitlines()
+            if l.strip().startswith(("error", "warning"))
+        ]
+        pages: list[str] = []
+        fonts: list[list[str]] = []
+        if out.exists():
+            for page in PdfReader(str(out)).pages:  # type: ignore[misc]
+                pages.append(page.extract_text() or "")
+                fonts.append(embedded_fonts(page))
+        return proc.returncode == 0, (notes[0] if notes else ""), pages, fonts
 
 
 def probe_escape(t: Typst) -> dict:
@@ -309,6 +370,357 @@ def probe_documents(t: Typst) -> dict[str, list[dict]]:
     return result
 
 
+# ────────────────────────────────────────────────────────────────────────────
+# 模板与版式（T11c）
+# ────────────────────────────────────────────────────────────────────────────
+#
+# 这一段的判据**不能走 HTML 输出**（本文件上面那些探针走的就是它）。实测三件事：
+#
+#   * HTML 产物里**没有**页眉 / 页脚 / 页码 —— 一个字都不发射；
+#   * HTML 产物**不发射** `font-family`，所以字体有没有生效在那里看不见；
+#   * 官方在产物里自曝 `html export is under active development and incomplete`。
+#
+# 而模板这一层要验的恰好就是分页与字体。所以这里走 **PDF + pypdf**。
+
+try:  # pypdf 只在模板这一段用得到，所以放在这里而不是文件顶。
+    from pypdf import PdfReader  # type: ignore[import-not-found]
+except ImportError:  # pragma: no cover - 由 probe_templates 转成退出码 2
+    PdfReader = None  # type: ignore[assignment]
+
+#: 随包中文字体落位（由 `tools/subset-fonts.py` 从上游生成）。
+FONT_DIR = REPO_ROOT / "apps" / "desktop" / "src-tauri" / "fonts"
+
+#: 真产物那一组的输入：一段能撑出多页的 Markdown（40 行的表 + 两章正文）。
+TEMPLATE_NODE_EXPRS = """
+import { renderDocument } from './packages/md-render/src/index.ts';
+import { exportTypst, LAYOUT_IDS } from './packages/md-export/src/index.ts';
+const rows = Array.from({ length: 40 }, (_, i) => `| ${i + 1} | 第 ${i + 1} 行 |`).join('\\n');
+const md = [
+  '# 第一章 概述',
+  '',
+  '这是一段中文正文，用来验证分页、页眉与页码是否落在该在的位置上。',
+  '',
+  '# 第二章 表格',
+  '',
+  '| 序号 | 说明 |',
+  '| --- | --- |',
+  rows,
+  '',
+].join('\\n');
+const out = {};
+for (const tier of ['good', 'fine']) {
+  for (const layout of LAYOUT_IDS) {
+    out[tier + '/' + layout] = exportTypst(renderDocument(md).nodes, {
+      tier,
+      layout,
+      template: {
+        title: '季度技术报告',
+        subtitle: '三档模板与四种版式',
+        author: 'MarkdownBuddy',
+        date: '2026-09-20',
+      },
+    }).source;
+  }
+}
+console.log(JSON.stringify(out));
+"""
+
+#: 表格行会不会被拦腰切开的探针源。
+#:
+#: 构造的关键：单元格里放一个**固定高度的 `#block`**，行号在它前面、尾部标记在它
+#: 里面。若这一行被从中间切开，行号会留在上一页、尾部标记掉到下一页 ——
+#: 于是"同一个行号出现在两页"就是铁证。
+def table_source(seal: bool, rows: int = 20, wrap_whole: bool = False) -> str:
+    body = "".join(
+        f"  [行号{i}\\ #block(height: 1.2cm, width: 100%)[尾部标记{i}]], [值{i}],\n"
+        for i in range(1, rows + 1)
+    )
+    rule = "#show table.cell: it => block(breakable: false, it)\n" if seal else ""
+    table = (
+        '#table(\n  columns: 2,\n  table.header([列A], [列B]),\n'
+        "  stroke: 0.5pt,\n" + body + ")\n"
+    )
+    if wrap_whole:
+        table = "#block(breakable: false)[\n" + table + "]\n"
+    return '#set page(paper: "a4")\n' + rule + table
+
+
+def torn_rows(pages: list[str]) -> list[str]:
+    """行号与尾部标记落在不同页的行 —— 也就是被拦腰切开的那些。"""
+    head: dict[str, int] = {}
+    tail: dict[str, int] = {}
+    for index, text in enumerate(pages, 1):
+        for n in set(re.findall(r"行号\s*(\d+)", text)):
+            head.setdefault(n, index)
+        for n in set(re.findall(r"尾部标记\s*(\d+)", text)):
+            tail.setdefault(n, index)
+    return sorted((n for n in head if n in tail and head[n] != tail[n]), key=int)
+
+
+def page_numbers(pages: list[str]) -> list[str]:
+    """逐页抽出"独占一行的数字" —— 也就是页脚里的页码。"""
+    out: list[str] = []
+    for text in pages:
+        found = re.findall(r"^\s*(\d+)\s*$", text, re.M)
+        out.append(found[0] if found else "")
+    return out
+
+
+def probe_templates(t: Typst) -> dict[str, list[dict]]:
+    """模板那一层的判据：先验上游行为，再验我们自己的真产物。"""
+    if PdfReader is None:
+        print(
+            "::error::模板探针需要 pypdf（PDF 是唯一能验分页与字体的出口）。\n"
+            "  没有它就**不许算通过** —— HTML 输出里没有页眉页脚页码，也不发射 font-family。\n"
+            "  装法：<venv>/bin/python -m pip install pypdf"
+        )
+        raise SystemExit(2)
+
+    result: dict[str, list[dict]] = {"ok": [], "bad": []}
+
+    def record(label: str, passed: bool, detail: str) -> None:
+        result["ok" if passed else "bad"].append({"label": label, "detail": detail})
+
+    # ── 上游行为：表格行 ───────────────────────────────────────────────────
+    ok, err, pages, _ = t.pdf(table_source(seal=False))
+    torn = torn_rows(pages)
+    record(
+        "表格行 · 不封（对照：证明这个探针抓得到）",
+        ok and len(torn) > 0,
+        f"页数 {len(pages)}；被切开 {torn}；{err}",
+    )
+
+    ok, err, pages, _ = t.pdf(table_source(seal=True))
+    torn = torn_rows(pages)
+    record(
+        "表格行 · #show table.cell 封一层 ⇒ 不再被切开",
+        ok and not torn,
+        f"页数 {len(pages)}；被切开 {torn}；{err}",
+    )
+
+    ok, _, pages, _ = t.pdf(table_source(seal=False, wrap_whole=True))
+    record(
+        "表格行 · 整表包 #block(breakable: false)（陷阱：内容溢出被裁）",
+        ok and len(pages) == 1,
+        f"20 行塌成 {len(pages)} 页（期望 1 —— 说明内容溢出了纸面，编译却仍然成功）",
+    )
+
+    ok, err, _, _ = t.pdf('#table(columns: 2, breakable: false, [a], [b])\n')
+    record(
+        "table 没有 `breakable` 参数（试过就知道，别照别的引擎的习惯写）",
+        not ok and "breakable" in err,
+        err or "居然编译过了",
+    )
+
+    # ── 上游行为：页码 ─────────────────────────────────────────────────────
+    body = "正文一。\n" * 90
+    ok, _, pages, _ = t.pdf("#set page(footer: [#counter(page)])\n" + body)
+    text = "".join(pages)
+    record(
+        "页码 · 裸 `#counter(page)` 渲染成**字面量**（不是数字）",
+        ok and "counter(page)" in text and not page_numbers(pages)[0],
+        f"页脚抽出 {page_numbers(pages)}；文本里有 `counter(page)`：{'counter(page)' in text}",
+    )
+
+    ok, _, pages, _ = t.pdf(
+        "#set page(footer: context { align(center)[#counter(page).display()] })\n" + body
+    )
+    record(
+        "页码 · `context { … .display() }` 才渲染成数字",
+        ok and page_numbers(pages)[0] == "1",
+        f"页脚抽出 {page_numbers(pages)}",
+    )
+
+    # ── 上游行为：封面 / 页眉 / 页码从 1 起 ────────────────────────────────
+    cover_src = (
+        "#set page(paper: \"a4\", numbering: \"1\",\n"
+        "  header: context {\n"
+        "    if counter(page).get().first() > 1 [ 页眉在 ]\n"
+        "  })\n"
+        "#page(header: none, footer: none, numbering: none)[封面页]\n"
+        "#counter(page).update(1)\n"
+        "正文第一页。\n#pagebreak()\n正文第二页。\n"
+    )
+    ok, err, pages, _ = t.pdf(cover_src)
+    record(
+        "封面 · #page(header: none, …) 让封面那页没有页眉",
+        ok and len(pages) >= 3 and "页眉在" not in pages[0] and "页眉在" in pages[1],
+        f"页数 {len(pages)}；p1 有页眉：{'页眉在' in pages[0] if pages else '?'}；{err}",
+    )
+    nums = page_numbers(pages)
+    record(
+        "封面 · 正文页码从 1 重新数（封面那页没有页码）",
+        ok and nums[0] == "" and nums[1] == "1" and nums[2] == "2",
+        f"逐页页码 {nums}",
+    )
+
+    # ── 上游行为：页眉里的 counter 与页脚是不是同一个值 ───────────────────
+    #
+    # 这一格有**两个**结论，两个都进 facts：
+    #
+    #   ① 在 `context { … }` 里写，页眉与页脚拿到的是**同一个值**（这是模板的写法）；
+    #   ② 把 `counter(page).display()` 放进 `#grid(…)` 的**参数位置**，它会丢掉
+    #      上下文，给出一个固定值 —— 页眉与页脚就此对不上，而且**没有任何警告**。
+    #
+    # ② 是本项目踩过的坑（`template.ts` 的页眉故意不用 grid 布局，理由就在这儿）。
+    header_src = (
+        "#set page(paper: \"a4\", numbering: \"1\",\n"
+        "  header: context { [眉#counter(page).display()] },\n"
+        "  footer: context { align(center)[脚#counter(page).display()] })\n"
+        "#counter(page).update(1)\n正文。\n#pagebreak()\n正文。\n"
+    )
+    ok, _, pages, _ = t.pdf(header_src)
+    heads = [re.search(r"眉\s*(\d+)", p) for p in pages]
+    feet = [re.search(r"脚\s*(\d+)", p) for p in pages]
+    same = all(h and f and h.group(1) == f.group(1) for h, f in zip(heads, feet))
+    record(
+        "页眉 · 在 `context { … }` 里写，页眉与页脚拿到同一个页码（模板的写法）",
+        ok and same,
+        "逐页 眉=" + str([h.group(1) if h else "?" for h in heads])
+        + " 脚=" + str([f.group(1) if f else "?" for f in feet]),
+    )
+
+    grid_src = (
+        "#set page(paper: \"a4\", numbering: \"1\",\n"
+        "  header: context { if counter(page).get().first() > 1 [眉#counter(page).display()] })\n"
+        "#page(header: none, footer: none, numbering: none)[封面]\n"
+        "#counter(page).update(1)\n正文。\n"
+    )
+    ok, _, pages, _ = t.pdf(grid_src)
+    heads = [re.search(r"眉\s*(\d+)", p) for p in pages]
+    feet = [page_numbers(p) for p in pages]
+    differs = any(
+        h and f and h.group(1) != f for h, f in zip(heads, feet)
+    )
+    record(
+        "页眉 · 陷阱：自动页脚（`numbering`）与手动 `counter` 有偏移 ⇒ 页眉里别放页码",
+        ok and differs,
+        "逐页 眉=" + str([h.group(1) if h else "?" for h in heads])
+        + " 脚=" + str(feet),
+    )
+
+    # ── 上游行为：版式用到的几个开关 ───────────────────────────────────────
+    for label, source in [
+        ("底色 · #set page(fill: rgb(\"#f7f3ea\"))", '#set page(fill: rgb("#f7f3ea"))\n正文\n'),
+        ("等宽数字 · #set text(features: (\"tnum\",))", '#set text(features: ("tnum",))\n1234567890\n'),
+        (
+            "段首缩进 · #set par(first-line-indent: (amount: 2em, all: true))",
+            "#set par(first-line-indent: (amount: 2em, all: true))\n第一段。\n\n第二段。\n",
+        ),
+        ("目录 · #outline(title: [目录], indent: auto)", "#outline(title: [目录], indent: auto)\n= 一节\n正文\n"),
+        ("标题编号 · #set heading(numbering: \"1.1\")", '#set heading(numbering: "1.1")\n= 一节\n正文\n'),
+    ]:
+        ok, err, pages, _ = t.pdf(source)
+        record(label, ok, err or "编译通过")
+
+    ok, _, pages, _ = t.pdf("#outline(title: [目录], indent: auto)\n= 一节\n正文\n")
+    record(
+        "目录 · 渲染出来的是一段有内容的目录（不是空块）",
+        ok and any("目录" in p for p in pages),
+        f"页数 {len(pages)}",
+    )
+
+    # ── 上游行为：字体 ─────────────────────────────────────────────────────
+    #
+    # 这一格是"中文 PDF 没有豆腐块"这条验收**唯一**能自动守的点。实测：
+    # 字体名不存在时 Typst 只打一行 `warning: unknown font family`、**退出码 0**、
+    # PDF 照常产出、中文照常抽得出来（系统拿别的字体兜了底）。
+    # 也就是说 **"抽到了中文"证明不了字体对** —— 只有 PDF 里嵌入的字体名能证明。
+    ok, err, pages, fonts = t.pdf('#set text(font: ("NoSuchFontFamilyXYZ",), size: 12pt)\n这是一段中文。\n')
+    embedded = " ".join(name for page in fonts for name in page)
+    record(
+        "字体 · 字体名不存在时只有 warning、退出码仍是 0、文本照抽（静默回退）",
+        ok and "unknown font family" in err and "这是一段中文" in "".join(pages),
+        f"退出码 0：{ok}；warning：{err or '(无)'}；嵌入 {embedded}",
+    )
+
+    if FONT_DIR.is_dir():
+        # ⚠️ `#set text(font: …)` 要的是**字体族名**（`Noto Serif SC`），不是文件名
+        # （`NotoSerifSC-Regular.otf`）。传文件名**不会有任何报错** —— 只打一行
+        # `unknown font family: notoserifsc-regular.otf`，然后系统拿别的字体兜底，
+        # 中文照样抽得出来。这一格就是靠 PDF 里的 `/BaseFont` 把那种情况抓出来。
+        ok, err, pages, fonts = t.pdf(
+            '#set text(font: ("Noto Serif SC", "Noto Sans SC"), size: 12pt)\n'
+            "这是一段中文。\n",
+            extra=["--font-path", str(FONT_DIR)],
+        )
+        embedded = " ".join(name for page in fonts for name in page)
+        record(
+            "字体 · 随包字体真的被嵌入（判据是 PDF 里的 /BaseFont，不是「抽到了中文」）",
+            ok and "Noto" in embedded,
+            f"嵌入 {embedded}；{err}",
+        )
+    else:
+        record(
+            f"字体 · 随包字体目录存在（{FONT_DIR.relative_to(REPO_ROOT)}）",
+            False,
+            "目录不在 —— 跑 tools/subset-fonts.py 生成，或确认它没被 .gitignore 挡住",
+        )
+
+    # ── 上游行为：行距公式 ─────────────────────────────────────────────────
+    #
+    # §5.3 说的"行高 1.8"是 CSS 语义；Typst 的 `par.leading` 是**行间额外间距**。
+    # 两者的关系不是"乘以某个系数"，而是 `行距 = 自然行高 + leading`，
+    # 而自然行高**随字体变**。所以 `layout.ts` 里存的是 leading 本身。
+    leading_src = (
+        "#set text(size: 11pt)\n"
+        "#set par(leading: 0.75em)\n"
+        "#context {\n"
+        "  let one = measure(block(width: 300pt)[甲]).height\n"
+        "  let two = measure(block(width: 300pt)[甲#linebreak()乙]).height\n"
+        "  [diff=#((two - one).pt())]\n"
+        "}\n"
+    )
+    ok, err, pages, _ = t.pdf(leading_src)
+    match = re.search(r"diff=([\d.]+)", "".join(pages))
+    detail = "量不到 diff" if not match else f"leading 0.75em + 11pt 字号 ⇒ 行距 {match.group(1)}pt"
+    record("行距 · 实测 `行距 = 自然行高 + leading`", ok and match is not None, f"{detail}；{err}")
+
+    # ── 我们自己的真产物：2 档 × 4 版式 ────────────────────────────────────
+    raw = subprocess.run(
+        ["node", "-e", TEMPLATE_NODE_EXPRS], cwd=REPO_ROOT, capture_output=True, text=True
+    )
+    if raw.returncode != 0:
+        print(f"::error::跑不通模板生成：{raw.stderr.strip()[:600]}")
+        raise SystemExit(1)
+
+    for name, source in json.loads(raw.stdout).items():
+        tier, _layout = name.split("/")
+        ok, err, pages, fonts = t.pdf(source, extra=["--font-path", str(FONT_DIR)])
+        text = "".join(pages)
+        embedded = " ".join(n for page in fonts for n in page)
+        nums = page_numbers(pages)
+
+        problems: list[str] = []
+        if not ok:
+            problems.append(f"编译失败：{err}")
+        if "Noto" not in embedded:
+            problems.append(f"随包字体没被嵌入（实际 {embedded}）")
+        if tier == "good":
+            # 好档**没有**封面、也没有页眉 ⇒ 标题根本不该出现在产物里。
+            # 它靠 `template` 那几项元信息进不去（`buildPreamble` 只在精档读它们）。
+            if "季度技术报告" in text:
+                problems.append("好档的产物里有封面标题（不该有 —— 好档没有封面）")
+            if pages and "第一章" not in pages[0]:
+                problems.append("好档的第 1 页不是正文（是不是误加了封面？）")
+            if nums and nums[0] != "1":
+                problems.append(f"好档第 1 页的页码是 {nums[0]!r}，期望 '1'")
+        else:
+            # 精档：封面占第 1 页（标题在、正文不在、没有页眉），正文从第 2 页起。
+            if "季度技术报告" not in text:
+                problems.append("精档的产物里没有封面标题")
+            if pages and "第一章" in pages[0]:
+                problems.append("精档的第 1 页是正文（封面没生成？）")
+            if len(pages) < 2 or "第一章" not in pages[1]:
+                problems.append("精档第 2 页没看到正文")
+            if len(nums) > 1 and nums[1] != "1":
+                problems.append(f"精档正文第 1 页的页码是 {nums[1]!r}，期望 '1'")
+
+        record(f"真产物 · {name}", not problems, "；".join(problems) or f"{len(pages)} 页，页码 {nums}")
+
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--typst", default=None, help="typst 可执行文件路径")
@@ -337,11 +749,12 @@ def main() -> int:
         t = Typst(binary, work)
         escape = probe_escape(t)
         if args.escape_only:
-            math = markup = documents = None
+            math = markup = documents = templates = None
         else:
             math = probe_math(t)
             markup = probe_markup(t)
             documents = probe_documents(t)
+            templates = probe_templates(t)
 
     must = [c for c, r in escape.items() if not r["bare_is_safe"]]
     harmless = [c for c, r in escape.items() if r["bare_is_safe"]]
@@ -376,9 +789,15 @@ def main() -> int:
         for entry in documents["bad"]:
             print(f"  ⚠️ {entry['name']}  → {entry['err']}")
 
+    if templates is not None:
+        print(f"模板与版式：检查 {len(templates['ok']) + len(templates['bad'])} 格"
+              f" · 通过 {len(templates['ok'])} · 不通过 {len(templates['bad'])}")
+        for entry in templates["bad"]:
+            print(f"  ⚠️ {entry['label']}  → {entry['detail']}")
+
     if args.write:
         facts = {
-            "_note": "本文件由 tools/probe-typst.py --write 生成，是 escape.ts / math.ts 两张表以及 typst.ts 产物形态的事实来源。改代码里的表或产物形状之前先重跑探针。",
+            "_note": "本文件由 tools/probe-typst.py --write 生成，是 escape.ts / math.ts 两张表、typst.ts 产物形态、以及 template.ts + layout.ts 那一层（`templates` 段）的事实来源。改代码里的表或产物形状之前先重跑探针。",
             "typstVersion": version,
             "escape": {
                 "mustEscape": must,
@@ -400,6 +819,12 @@ def main() -> int:
                 "ok": [e["name"] for e in documents["ok"]],
                 "bad": documents["bad"],
             },
+            "templates": None
+            if templates is None
+            else {
+                "ok": [e["label"] for e in templates["ok"]],
+                "bad": templates["bad"],
+            },
         }
         FACTS_PATH.write_text(
             json.dumps(facts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -408,7 +833,10 @@ def main() -> int:
 
     clean = (
         not esc_fail
-        and all(section is None or not section["bad"] for section in (math, markup, documents))
+        and all(
+            section is None or not section["bad"]
+            for section in (math, markup, documents, templates)
+        )
     )
     return 0 if clean else 1
 

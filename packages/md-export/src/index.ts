@@ -1,8 +1,11 @@
 /**
  * `@markdownbuddy/md-export` —— 导出管线。
  *
- * T11a 交付的是**地基那一层**：渲染树 → Typst 源码。纯函数、零运行时依赖、
- * 能裸 Node 测。真正去 `spawn typst` 出 PDF 的是下一批（T11b）。
+ * 交付了三层地基，全部是**纯函数、零运行时依赖、能裸 Node 测**：
+ *
+ * * **T11a** 渲染树 → Typst 正文（`typst.ts` + `escape.ts` / `math.ts` / `figure.ts`）；
+ * * **T11c** 模板与版式 → Typst 前导（`template.ts` + `layout.ts`）；
+ * * 真正去 `spawn typst` 出 PDF 的是 `crates/md-typst`（T11b），不在这里。
  *
  * 这里的出口全部是**纯数据进出**：不吃全局状态、不碰文件系统。
  */
@@ -15,6 +18,25 @@ export {
   TYPST_HARMLESS,
   TYPST_MUST_ESCAPE,
 } from './export/escape.ts';
+
+export {
+  A4_HEIGHT_MM,
+  A4_WIDTH_MM,
+  DEFAULT_LAYOUT,
+  LAYOUT_IDS,
+  LAYOUTS,
+  MARGIN_BOTTOM_MM,
+  MARGIN_TOP_MM,
+} from './export/layout.ts';
+export type { FontRole, LayoutId, LayoutTokens } from './export/layout.ts';
+
+export {
+  buildPreamble,
+  DEFAULT_TIER,
+  TABLE_ROW_GUARD,
+  TEMPLATE_TIERS,
+} from './export/template.ts';
+export type { TemplateOptions, TemplateTier } from './export/template.ts';
 
 export {
   convertTexMath,

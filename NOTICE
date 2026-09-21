@@ -84,6 +84,41 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+--------------------------------------------------------------------------------
+ Noto Serif SC / Noto Sans SC — 随包中文字体 — SIL OFL 1.1
+ https://github.com/notofonts/noto-cjk
+--------------------------------------------------------------------------------
+
+Noto Serif SC（上游 Serif2.003）· Noto Sans SC（上游 Sans2.004）
+
+© 2017-2024 Adobe (http://www.adobe.com/).   — Noto Serif SC
+© 2014-2021 Adobe (http://www.adobe.com/).   — Noto Sans SC
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
+随包分发的是**常用字子集**（GB2312 一级汉字 3755 + ASCII + 标点，共 4536 字），
+四个文件（宋 / 黑 × Regular / Bold）合计 5.56MB，落在
+`apps/desktop/src-tauri/fonts/`。生成脚本 `tools/subset-fonts.py` 里写着上游地址、
+字表口径与体积上限，`python3 tools/subset-fonts.py --check` 是它的门禁。
+
+OFL 的三条义务：
+
+  1. **附全文** —— `LICENSES/SIL-OFL-1.1.txt`（上游那份 `LICENSE`，原文照录）。
+  2. **保留版权声明与许可声明** —— 子集化时传 `--name-IDs=*`。判据不是"文件名对"，
+     是字体文件里真的有那两串 UTF-16BE 的文本：版权行（`© 2017-2024 Adobe …`）
+     与许可声明（`This Font Software is licensed under the SIL Open Font License …`）。
+  3. **不单独售卖字体** —— 与我们的分发形态无关，天然满足。
+
+⚠️ 两个**实测**换来的口径，别改回去：
+
+  * **必须带 Bold 字重**。Typst **不会合成粗体** —— 只给 Regular 时
+    `#text(weight: "bold")` 产出的 PDF 里 `Tr` 全是 0、没有任何描边操作符、
+    也没有 warning，中文加粗会**静默失效**（看着就是普通粗细）。
+  * **只带一级字，不带二级字**。带上二级字四个文件从 5.56MB 涨到 9.6MB，而
+    `docs/02` §6.3 的门槛是"安装包 < 15MB"。代价是生僻字会沿字体栈回退到系统
+    字体（`template.ts` 的 `FONT_STACKS`），系统也没有时才是豆腐块。要不要加回来，
+    留给发布收尾批按**实测的安装包体积**定。
+
 ================================================================================
  弱 copyleft 组件 / Copyleft-style components
 ================================================================================
@@ -113,14 +148,7 @@ copyleft 不传染本项目的代码。
     `LICENSE` + `NOTICE`（六个平台布局一致，T11b 实测），取件内核在落位时**保留**它们
     （有判据：`crates/md-typst/tests/engine.rs`）。**若将来改成随包**，这份文件里要
     补一段原文照录的上游 `NOTICE`（它是与本文件**两份**）。构建期"解包回读"校验仍欠
-    （见 `docs/04` §2.3，顺位主人 T11c）。
+    （见 `docs/04` §2.3，顺位主人 **M6 开源发布** —— 那是"分发形态"的事，T11c 只做
+    模板与版式，碰不到打包链路）。
   * **MathJax**（Apache-2.0）—— 上游**不带** `NOTICE` 文件，因此只需保留
     许可声明，不触发 §4(d)。
-  * **Noto Serif SC / Noto Sans SC**（**SIL OFL 1.1**）—— 中文 PDF 无豆腐块的唯一解，
-    形态已定：**随包 + 常用字子集**（T11b，2026-09-20）。⚠️ OFL 的三条义务里，
-    本文件将来要兑现的是前两条：①**附 OFL 全文**（落到 `LICENSES/`）②**保留字体名**
-    （子集化**不改** `name` 表 —— T11b 已用 `pyftsubset --name-IDs=*` 实测确认子集产物
-    仍是 `Noto Serif SC / Regular`、`Noto Sans SC / Regular`）。③"不许单独售卖字体"
-    与我们的分发形态无关，天然满足。
-    ⚠️ **字体尚未落地**（只量了体积：两套子集合计 3.86MB），因此这一条**暂时留在这里**；
-    子集脚本 / 两套字体 / OFL 文本进仓库之后，把它挪进上面的正文区并补上版权行与上游地址。

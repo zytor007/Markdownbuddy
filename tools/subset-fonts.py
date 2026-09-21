@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""从上游思源字体生成随包用的常用字子集。
+
+## 为什么要有这个脚本（而不是把子集好的字体当素材直接提交了事）
+
+上游的 `NotoSerifSC-Regular.otf` 是 **11.6MB**、四个文件加起来 40MB —— 直接随包会
+把 `docs/02` §6.3 的"安装包 < 15MB"吃光。所以随包的是**子集**，而这个脚本是
+"子集是怎么来的"的唯一记录。字体文件本身**提交进仓库**（它是测试夹具，见 `.gitignore`
+里那一段的说明），但**没有这个脚本就没法重新生成**，也没法在换上游版本时对账。
+
+## 字表口径（这是本脚本最需要解释的一个决定）
+
+| 范围 | 字符数 | 为什么 |
+|---|---|---|
+| ASCII 可见字符 + 空格 | 95 | 代码块、英文、数字 |
+| **GB2312 一级汉字**（0xB0A1–0xD7F9） | 3755 | 现代中文文档的实际用字下限 |
+| GB2312 符号区 | ~700 | 全角标点、序号、罗马数字 |
+| 常用但不在 GB2312 里的标点 | 23 | `…` `—` `「」` 这类 |
+
+合计约 **4536** 个字符，四个字重加起来约 **5.4MB**。
+
+### 为什么**不**带 GB2312 二级汉字（那 3008 个生僻字）
+
+实测过：把二级字也带上，四个文件从 5.4MB 涨到 **9.6MB**（多 4.2MB），而
+`docs/02` §6.3 的门槛是"安装包 < 15MB"—— 多出来的 4.2MB 要从安装包里挤。
+所以二级字**有意**不带，代价是：
+
+⚠️ **文档里出现二级字时，Typst 会沿字体栈回退到系统字体**（`template.ts` 的
+`FONT_STACKS`：思源 → 思源 → 微软雅黑 / 苹方）。系统字体也没有时才是豆腐块。
+这条回退**没有任何警告**（实测：`warning: unknown font family` 只在**整族**都
+找不到时才出现，缺单个字形不报）。要不要把二级字加回来，留给发布收尾那批按
+**实测的安装包体积**决定 —— 那时才有真实数字，现在只能按门槛倒推。
+
+### 为什么要带 Bold 字重（而不是只带 Regular）
+
+实测（`typst-facts.json` 的 `templates.fonts`）：**Typst 不会合成粗体**。
+只给 Regular 时，`#text(weight: "bold")` 的产物里 `Tr` 全是 `0`（纯填充模式）、
+没有任何描边操作符、也没有 warning —— 也就是说**中文加粗会静默失效**，
+看上去就是普通粗细。所以四个文件（宋 / 黑 × Regular / Bold）一个都不能少。
+
+## 用法
+
+    # 生成（需要 fontTools，且上游 OTF 要在手边）
+    python3 tools/subset-fonts.py --upstream /path/to/upstream-otf
+
+    # 只校验产物（CI 用，不需要 fontTools）
+    python3 tools/subset-fonts.py --check
+
+上游取法（一次性，两个压缩包共 113MB）：
+
+    curl -L -o NotoSerifSC.zip \\
+      https://github.com/notofonts/noto-cjk/releases/download/Serif2.003/14_NotoSerifSC.zip
+    curl -L -o NotoSansSC.zip \\
+      https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/18_NotoSansSC.zip
+    unzip -j NotoSerifSC.zip 'SubsetOTF/SC/NotoSerifSC-*.otf' -d upstream
+    unzip -j NotoSansSC.zip  'NotoSansSC-*.otf' -d upstream
+
+## 许可
+
+思源宋体 / 思源黑体是 **SIL Open Font License 1.1**。三义务的落点：
+
+1. **附全文** —— `LICENSES/SIL-OFL-1.1.txt`（与本脚本同批提交）；
+2. **保留字体名** —— 子集化时传 `--name-IDs='*'`，本脚本的 `--check` 会扫字节验证；
+3. **不单独售卖** —— 无操作，这里只是随应用分发。
+"""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_OUT = REPO_ROOT / "apps" / "desktop" / "src-tauri" / "fonts"
+
+#: 四个随包文件：(上游文件名, 产物文件名, 字体文件里**必须还在**的文本)。
+#:
+#: 第三项里前三条是 OFL 义务②的判据。它**不是**"文件名对"—— 子集化时少传
+#: `--name-IDs='*'` 会把 `name` 表整张剥掉，产物照常能用、体积还更小，
+#: 但版权声明与许可声明就没了，而没有任何东西会报错。
+#:
+#: 第四项（`Bold` / `Regular`）是**字重**的判据，加它是因为前三条拦不住一件事：
+#: 同族的 Regular 与 Bold 两份文件，**族名、版权行、许可声明逐字相同** ——
+#: 把两个文件的内容对调（发布脚本里复制粘贴写错一行就会发生），前三条
+#: **全部照常通过**，文件名也还是对的，而后果是中文加粗静默失效（Typst 不合成
+#: 粗体，见文件头）。实测 2026-09-20：`name` 表里 `Bold` 在 Bold 产物里出现 4 次、
+#: 在 Regular 产物里 0 次，`Regular` 反之（3 次 / 0 次）—— 所以这一项抓得住互换。
+SUBSETS: list[tuple[str, str, tuple[str, ...]]] = [
+    (
+        "NotoSerifSC-Regular.otf",
+        "NotoSerifSC-Regular.otf",
+        ("Noto Serif SC", "Adobe", "SIL Open Font License", "Regular"),
+    ),
+    (
+        "NotoSerifSC-Bold.otf",
+        "NotoSerifSC-Bold.otf",
+        ("Noto Serif SC", "Adobe", "SIL Open Font License", "Bold"),
+    ),
+    (
+        "NotoSansSC-Regular.otf",
+        "NotoSansSC-Regular.otf",
+        ("Noto Sans SC", "Adobe", "SIL Open Font License", "Regular"),
+    ),
+    (
+        "NotoSansSC-Bold.otf",
+        "NotoSansSC-Bold.otf",
+        ("Noto Sans SC", "Adobe", "SIL Open Font License", "Bold"),
+    ),
+]
+
+#: 四个文件加起来的上限。实测 5.4MB，留一点余量。
+#:
+#: 这条断言的意义不是"省空间"，是**换上游版本时会响** —— 思源字体哪天换了
+#: 轮廓表达方式让子集涨到 8MB，`docs/02` §6.3 的门槛就被悄悄吃掉了。
+MAX_TOTAL_BYTES = 6 * 1024 * 1024
+
+#: 单个文件的合理区间。太小说明字表算错了，太大说明没子集成功。
+MIN_FILE_BYTES = 200 * 1024
+MAX_FILE_BYTES = 4 * 1024 * 1024
+
+#: OTF / TTF 的文件魔数。
+FONT_MAGIC = (b"OTTO", b"\x00\x01\x00\x00", b"true", b"ttcf")
+
+#: 中文排版常用、但不在 GB2312 里的标点。
+EXTRA_PUNCTUATION = "　、。〈〉《》「」『』【】〔〕〖〗…—–·×÷±°′″‰％‘’“”•"
+
+
+def common_chars() -> list[str]:
+    """随包字体要覆盖的字符集。口径见文件头那张表。"""
+    chars: set[str] = set()
+    chars.update(chr(code) for code in range(0x20, 0x7F))
+
+    # GB2312 一级汉字（0xB0A1–0xD7F9 是最后一个一级汉字，后面几个码位是空的，
+    # 所以靠 `decode` 抛异常来跳过，而不是靠把上界写死）。
+    for hi in range(0xB0, 0xD8):
+        for lo in range(0xA1, 0xFF):
+            try:
+                chars.add(bytes([hi, lo]).decode("gb2312"))
+            except UnicodeDecodeError:
+                continue
+
+    # GB2312 的符号区（全角标点、序号、罗马数字、制表符…）。
+    for hi in range(0xA1, 0xAA):
+        for lo in range(0xA1, 0xFF):
+            try:
+                chars.add(bytes([hi, lo]).decode("gb2312"))
+            except UnicodeDecodeError:
+                continue
+
+    chars.update(EXTRA_PUNCTUATION)
+    return sorted(chars)
+
+
+def level1_hanzi() -> list[str]:
+    """GB2312 一级汉字。**单独抽出来是为了让测试能断言"二级字不在字表里"**。"""
+    out: set[str] = set()
+    for hi in range(0xB0, 0xD8):
+        for lo in range(0xA1, 0xFF):
+            try:
+                out.add(bytes([hi, lo]).decode("gb2312"))
+            except UnicodeDecodeError:
+                continue
+    return sorted(out)
+
+
+def level2_hanzi() -> list[str]:
+    """GB2312 二级汉字（**有意不带**，见文件头）。测试拿它做反向断言。"""
+    out: set[str] = set()
+    for hi in range(0xD8, 0xF8):
+        for lo in range(0xA1, 0xFF):
+            try:
+                out.add(bytes([hi, lo]).decode("gb2312"))
+            except UnicodeDecodeError:
+                continue
+    return sorted(out)
+
+
+def font_names_present(path: Path, names: list[str]) -> list[str]:
+    """字体文件里找不到的名字。
+
+    不引 fontTools：`name` 表里的字符串是 **UTF-16BE 明文**，直接扫字节就够。
+    这条判据守的是 OFL 义务②（保留字体名）—— 子集化时少传一个参数就会红。
+    """
+    data = path.read_bytes()
+    return [name for name in names if name.encode("utf-16-be") not in data]
+
+
+def check(out_dir: Path) -> int:
+    """校验产物。CI 走这条路，不需要 fontTools。"""
+    problems: list[str] = []
+    total = 0
+
+    for _upstream, name, must_keep in SUBSETS:
+        path = out_dir / name
+        if not path.is_file():
+            problems.append(f"{name} 不在 —— 跑 tools/subset-fonts.py 生成")
+            continue
+
+        size = path.stat().st_size
+        total += size
+        if size < MIN_FILE_BYTES:
+            problems.append(f"{name} 只有 {size} 字节，像是字表算空了")
+        elif size > MAX_FILE_BYTES:
+            problems.append(f"{name} 有 {size / 1048576:.1f}MB，像是没子集成功")
+
+        head = path.read_bytes()[:4]
+        if head not in FONT_MAGIC:
+            problems.append(f"{name} 的文件头是 {head!r}，不是字体")
+
+        missing = font_names_present(path, list(must_keep))
+        if missing:
+            problems.append(
+                f"{name} 里找不到 {missing} —— 族名 / 版权行 / 许可声明（OFL 义务②）"
+                "与字重标记都必须在字体里：少传 --name-IDs=* 会把 name 表整张剥掉，"
+                "而同族两个字重的文件内容对调会让字重标记对不上"
+                "（后果是中文加粗静默失效，没有任何别的判据会响）"
+            )
+
+    if total > MAX_TOTAL_BYTES:
+        problems.append(
+            f"四个文件合计 {total / 1048576:.1f}MB，超过 {MAX_TOTAL_BYTES / 1048576:.0f}MB "
+            "—— 这会吃掉 docs/02 §6.3 的'安装包 < 15MB'，先看文件头的字表口径再决定"
+        )
+
+    if problems:
+        for problem in problems:
+            print(f"::error::{problem}")
+        return 1
+
+    print(
+        f"字体产物：{len(SUBSETS)} 个文件，合计 {total / 1048576:.2f}MB，"
+        "版权声明、许可声明与字重标记都在。"
+    )
+    return 0
+
+
+def generate(upstream: Path, out_dir: Path) -> int:
+    pyftsubset = shutil.which("pyftsubset")
+    if pyftsubset is None:
+        sibling = Path(sys.executable).parent / "pyftsubset"
+        pyftsubset = str(sibling) if sibling.is_file() else None
+    if pyftsubset is None:
+        print(
+            "::error::找不到 pyftsubset（fontTools 的子集化入口）。\n"
+            "  装法：<venv>/bin/python -m pip install fonttools"
+        )
+        return 2
+
+    missing = [name for name, _out, _must in SUBSETS if not (upstream / name).is_file()]
+    if missing:
+        print(
+            "::error::上游字体不全，缺：" + "、".join(missing) + "\n"
+            "  取法见本文件头（两个压缩包共 113MB，解压后放同一个目录）。"
+        )
+        return 2
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    chars = common_chars()
+    print(f"字表：{len(chars)} 个字符（一级汉字 {len(level1_hanzi())} 个）")
+
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8", delete=False) as handle:
+        handle.write("".join(chars))
+        text_file = Path(handle.name)
+
+    try:
+        for upstream_name, out_name, _must in SUBSETS:
+            src = upstream / upstream_name
+            dst = out_dir / out_name
+            proc = subprocess.run(
+                [
+                    pyftsubset,
+                    str(src),
+                    f"--text-file={text_file}",
+                    f"--output-file={dst}",
+                    # 中文排版要靠 OpenType 特性（标点挤压、竖排替代…），一个都不能丢。
+                    "--layout-features=*",
+                    # OFL 义务②：保留字体名。
+                    "--name-IDs=*",
+                    "--name-languages=*",
+                    # CFF 的子程序在子集化后容易出问题，展开成直白的轮廓更稳。
+                    "--desubroutinize",
+                    "--drop-tables+=DSIG",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if proc.returncode != 0:
+                print(f"::error::子集化 {upstream_name} 失败：{proc.stderr.strip()[:400]}")
+                return 1
+            print(
+                f"  {out_name:28} {src.stat().st_size / 1048576:6.1f}MB → "
+                f"{dst.stat().st_size / 1048576:.2f}MB"
+            )
+    finally:
+        text_file.unlink(missing_ok=True)
+
+    print()
+    return check(out_dir)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="生成 / 校验随包的中文字体子集")
+    parser.add_argument("--upstream", help="上游 OTF 所在目录（生成时必需）")
+    parser.add_argument("--out", default=str(DEFAULT_OUT), help="产物目录")
+    parser.add_argument("--check", action="store_true", help="只校验产物，不生成")
+    args = parser.parse_args()
+
+    out_dir = Path(args.out)
+
+    if args.check:
+        return check(out_dir)
+
+    if not args.upstream:
+        parser.error("生成时要给 --upstream（或改用 --check 只校验）")
+    return generate(Path(args.upstream), out_dir)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

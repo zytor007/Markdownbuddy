@@ -20,6 +20,16 @@
  * 同时把明细塞进 `degraded` 让调用方能提示"有 3 处公式没能转换"。
  * 绝不出现"什么都不说、那一块就没了"。
  *
+ * ## 产物分成两段：`preamble` 与 `body`
+ *
+ * `preamble` 是**模板**（纸张、版式令牌、分页保证、精档的封面/页眉/目录），
+ * 由 `template.ts` 按"档位 × 版式"两个正交维度生成；`body` 是这一层从渲染树
+ * 翻出来的正文。`source` 是两段拼起来的完整文档 —— 直接写进 `.typ` 就能编译。
+ *
+ * 拆开是因为它们的**变化原因完全不同**：改版式只动 preamble，改渲染树的映射
+ * 只动 body。合在一起的话，"正文没变但整份源码变了"和"正文变了"分不清，
+ * 而测试恰恰要盯的就是后者。
+ *
  * ## 已知限制（不是漏做，是有意不做）
  *
  * * **图表围栏**（`mermaid` / `echarts` / `chartjs`）会**作为代码块**出现在
@@ -61,7 +71,14 @@ import {
 } from './attrs.ts';
 import { escapeTypst, escapeTypstString } from './escape.ts';
 import { exportFigure, type ExportFigure } from './figure.ts';
+import { DEFAULT_LAYOUT, LAYOUTS, type LayoutId } from './layout.ts';
 import { convertTexMath } from './math.ts';
+import {
+  DEFAULT_TIER,
+  buildPreamble,
+  type TemplateOptions,
+  type TemplateTier,
+} from './template.ts';
 
 /** 降级的种类。调用方按它分组提示。 */
 export type DegradedKind = 'math' | 'html' | 'graph' | 'image' | 'footnote' | 'unreferenced-footnote';
@@ -83,12 +100,38 @@ export interface ExportOptions {
    * 不提供时按"原值就是文件路径"处理（`data:` / `http(s):` 除外，见文件头）。
    */
   readonly resolveImage?: (src: string) => string;
+
+  /**
+   * 模板档位。默认 `'good'`（`docs/02` §4.7 说"好"是"默认推荐"）。
+   *
+   * 与 `layout` 是**两个正交维度** —— 别把它们合成一个枚举，那是 2 × 4 个名字，
+   * 下一批加一档就翻倍（`docs/05-T11` 的 T11c 一节把这条写成了硬要求）。
+   */
+  readonly tier?: TemplateTier;
+
+  /** 文档版式。默认 `'technical'`（`docs/02` §5.3 的"技术文档（默认）"）。 */
+  readonly layout?: LayoutId;
+
+  /**
+   * 模板的元信息：封面标题 / 副标题 / 作者 / 日期 / 页眉文字 / 要不要目录。
+   *
+   * **只对 `'fine'` 档有意义** —— `'good'` 档没有封面也没有页眉，给了也进不去。
+   * 一个字段都不给时，`'fine'` 档仍然产出一份编译得过的文档（封面用兜底标题）。
+   */
+  readonly template?: TemplateOptions;
 }
 
 /** 一次导出的产物。 */
 export interface TypstExport {
-  /** Typst 源码。以换行结尾，可直接写文件。 */
+  /** 完整文档源码（`preamble` + `body`）。以换行结尾，可直接写文件。 */
   readonly source: string;
+  /**
+   * 模板前导：纸张 / 页边距 / 字体 / 版式令牌 / 分页保证，
+   * 精档还有封面、页眉、目录、标题编号。
+   */
+  readonly preamble: string;
+  /** 由渲染树翻出来的正文（不含模板）。 */
+  readonly body: string;
   /** 没能转换的地方，按出现顺序。空数组 = 全量转换。 */
   readonly degraded: readonly DegradedItem[];
 }
@@ -157,7 +200,14 @@ export function exportTypst(
 
   appendUnreferencedFootnotes(blocks, ctx);
 
-  return { source: `${blocks.join('\n\n')}\n`, degraded: ctx.degraded };
+  const body = `${blocks.join('\n\n')}\n`;
+  const preamble = buildPreamble(
+    options.tier ?? DEFAULT_TIER,
+    LAYOUTS[options.layout ?? DEFAULT_LAYOUT],
+    options.template,
+  );
+
+  return { source: `${preamble}${body}`, preamble, body, degraded: ctx.degraded };
 }
 
 // ────────────────────────────────────────────────────────────────────────────
