@@ -56,6 +56,28 @@ const SCALING_MAX_RATIO = 3.0;
 /** 1000 行排序不可能低于这个数。低于它说明这个"测量"根本没在测东西。 */
 const VACUITY_FLOOR_MS = 0.005;
 
+/**
+ * **噪声地板**：与基线比时，差值小于它就不判（不管比值多大）。
+ *
+ * **0.02ms 是实测出来的**（2026-09-21，Apple M4 / darwin-arm64 / Node 22，连跑 6 次）：
+ *
+ * ```
+ * 0.1765 / 0.1825 / 0.1826 / 0.1846 / 0.1848 / 0.1950 ms
+ * ```
+ *
+ * 极差 0.0185ms（10.1%），取 0.02ms。
+ *
+ * ⚠️ **第一版写的是 0.05ms，那是个错。** 0.05 / 0.184 = **28%** ——
+ * 比 §6.3 的 15% 容差还大，于是这条地板会把容差**整个吞掉**，
+ * `sort-1000` 那一项永远返回 `noise`、永远不判。而且它照样打印出一行
+ * 看着很正常的报告，**没有任何症状**。
+ * 教训：地板要用**实测的跑间极差**定，不能"取个看着保险的数"。
+ */
+const NOISE_FLOOR_MS = 0.02;
+
+/** 存档里记的脚本名（相对仓库根）。 */
+const SCRIPT = 'tests/perf/sort.bench.mjs';
+
 const WARMUP = 3;
 const ITERATIONS = 20;
 
@@ -307,4 +329,32 @@ if (failures.length > 0) {
   process.exitCode = 1;
 } else {
   console.log('✓ 正确性核对与缩放断言全部通过。');
+}
+
+// ---------------------------------------------------------------------------
+// 机器可读的存档段（`tests/perf/regression.mjs` 靠它取数据）
+// ---------------------------------------------------------------------------
+//
+// 与 `parse.bench.mjs` 同款：**加一段**而不是换一套输出。
+// 只报**验收档**（1000 行）那一项 —— 它就是 §6.3 里 `sort-1000-rows` 的代理。
+// 更大的两档由缩放断言守着，不进存档。
+if (process.argv.includes('--json')) {
+  const payload =
+    acceptance === undefined
+      ? { script: SCRIPT, metrics: {}, failures: [...failures, `没有 ${TABLE_ROWS} 行那一档`] }
+      : {
+          script: SCRIPT,
+          metrics: {
+            'sort-1000': {
+              unit: 'ms',
+              p50: acceptance.numericAsc.p50,
+              min: acceptance.numericAsc.min,
+              p95: acceptance.numericAsc.p95,
+              max: acceptance.numericAsc.max,
+              floor: NOISE_FLOOR_MS,
+            },
+          },
+          failures,
+        };
+  process.stdout.write(`\n<<<PERF-JSON>>>\n${JSON.stringify(payload)}\n<<<END-PERF-JSON>>>\n`);
 }

@@ -646,7 +646,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#112-版式令牌md-tokenslayoutts-节选" data-target="112-版式令牌md-tokenslayoutts-节选">11.2 版式令牌（md-tokens/layout.ts 节选）</a>
     </nav>
     <div class="rail-meta">
-      <b>12,946</b> 字 · 约 <b>32</b> 分钟<br>
+      <b>13,319</b> 字 · 约 <b>33</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -1876,6 +1876,25 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 </tbody>
 </table></div>
 <p><strong>性能回归超过 15% 即视为失败</strong>，需在 PR 中说明原因或修回。</p>
+<blockquote class="quote"><p><strong>这张表的落地位置（T12a 起）：<code>tests/perf/metrics.mjs</code>。</strong>
+上表九项被<strong>逐字</strong>抄进那份 <code>METRICS</code>，<code>tests/perf/metrics.test.mjs</code> 用<strong>两条</strong>判据守住它：
+①场景名 / 门槛 / 单位 / 方向拿一份<strong>手抄本</strong>（<code>FROZEN</code>）逐字比对 —— 抄错一个字就红；
+②场景名与测量方式<strong>回到本表</strong>里找（<code>readFileSync</code> 本文件，<code>section.includes(...)</code>）
+—— 防的是&quot;表改了、代码没改&quot;两边各写各的。并给每一项补了三件
+**本表没写、但决定&quot;能不能量&quot;**的事：</p>
+<ul>
+<li><code>where</code> —— 在哪能<strong>如实</strong>量：<code>node</code>（裸 Node 里就能量）/ <code>browser</code>（要真渲染进程）/
+<code>native</code>（要打包后的二进制）/ <code>build</code>（要三平台构建产物）</li>
+<li><code>blockedBy</code> —— 今天<strong>具体缺哪一件东西</strong>（&quot;需真机&quot;是一句没有信息量的话）</li>
+<li><code>proxy</code> —— 我们<strong>真的在量</strong>的那个替代指标，以及它给的是条款的<strong>下界</strong>（<code>lower</code>：
+条款真实值不会低于它 ⇒ 它超标则条款必然超标）还是<strong>必要条件</strong>（<code>necessary</code>）
+—— ⚠️ <strong>两者都不能反过来读</strong></li>
+</ul>
+<p>上面那句&quot;回归超过 15% 即失败&quot;由 <code>tests/perf/regression.mjs</code> 执行：<strong>基线存档 + 同机比值</strong>；
+不可比时（换机器 / 换 Node 大版本）<strong>一条硬判据都不生效</strong>，且把 <code>unguarded=N/M</code>
+打在报告第一行。⚠️ 两个 Node 代理的跑间重现性是<strong>实测过</strong>的（安静机器极差 4.8% / 7.6%，
+机器上有重活时同一份代码能涨 +39%）⇒ <strong>红了两遍才算回归</strong>，这条协议写在门禁的红路径输出里。</p>
+</blockquote>
 <h3 id="64-无障碍" class="h-3"><a class="anchor" href="#64-无障碍" aria-label="本节链接">#</a>6.4 无障碍</h3>
 <ul>
 <li>正文对比度 ≥ 4.5:1（WCAG AA），大字号 ≥ 3:1</li>

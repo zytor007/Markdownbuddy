@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "env": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "machine": "Apple M4",
+    "osRelease": "25.5.0",
+    "node": "v22.20.0",
+    "nodeMajor": "22",
+    "recordedAt": "2026-09-21T08:40:37.569Z"
+  },
+  "metrics": {
+    "parse-1mb": {
+      "unit": "ms",
+      "p50": 81.3251,
+      "min": 77.6881,
+      "p95": 92.2614,
+      "max": 92.2614,
+      "floor": 6
+    },
+    "sort-1000": {
+      "unit": "ms",
+      "p50": 0.1748,
+      "min": 0.1718,
+      "p95": 0.3457,
+      "max": 0.3457,
+      "floor": 0.02
+    }
+  }
+}

@@ -39,6 +39,9 @@
 import { flattenText, findAll, renderDocument } from '../../packages/md-render/src/index.ts';
 import { LARGE_SECTIONS, describeDocument, makeDocument } from './corpus.mjs';
 
+/** 存档里记的脚本名（相对仓库根）—— 与 `metrics.mjs` 的 `PROXIES[].script` 同一个写法。 */
+const SCRIPT = 'tests/perf/parse.bench.mjs';
+
 // ---------------------------------------------------------------------------
 // 阈值
 // ---------------------------------------------------------------------------
@@ -59,6 +62,30 @@ const SCALING_MAX_RATIO = 3.0;
 
 /** 1MB 的解析不可能低于 1ms。低于它说明这个"测量"根本没在测东西。 */
 const VACUITY_FLOOR_MS = 1;
+
+/**
+ * **噪声地板**：与基线比时，差值小于它就不判（不管比值多大）。
+ *
+ * ⚠️ 它与 `VACUITY_FLOOR_MS` 是两件事，虽然今天取值接近：
+ * 那个说"测量是不是空的"，这个说"两次测量之间的差是不是抖动"。
+ * 分开写是因为它们的**失效方向相反** —— 把噪声地板抬太高会掩盖真回归，
+ * 把空测量地板抬太高会让门禁自己红。
+ *
+ * **6ms 是实测出来的**（2026-09-21，Apple M4 / darwin-arm64 / Node 22，连跑 6 次）：
+ *
+ * ```
+ * 80.94 / 82.19 / 85.04 / 85.24 / 85.77 / 86.47 ms
+ * ```
+ *
+ * 极差 5.53ms（6.5%），取 6ms —— 刚好把整段观测到的抖动圈进去。
+ *
+ * ⚠️ **它必须小于容差对应的绝对值，否则这条地板会把容差架空**：
+ * 15% 容差在 84ms 上是 12.6ms > 6ms ⇒ 有效阈值仍是 15%，地板只负责压抖动。
+ * 反例就在隔壁：`sort.bench.mjs` 的第一版地板是 0.05ms，而它那一档的 p50 是
+ * 0.18ms —— 0.05/0.18 = **28%**，等于把 15% 的容差整个吞掉，
+ * 那条判据会永远返回 `noise`。地板定多大，**要用实测的跑间极差说话**，不能凭感觉。
+ */
+const NOISE_FLOOR_MS = 6;
 
 /** 每节的顶层节点数：h2 / p / ul / table / pre / blockquote。 */
 const TOP_LEVEL_PER_SECTION = 6;
@@ -207,4 +234,37 @@ if (failures.length > 0) {
   process.exitCode = 1;
 } else {
   console.log('✓ 结构核对与缩放断言全部通过。');
+}
+
+// ---------------------------------------------------------------------------
+// 机器可读的存档段（`tests/perf/regression.mjs` 靠它取数据）
+// ---------------------------------------------------------------------------
+//
+// ⚠️ **刻意做成"加一段"而不是"换一套输出"**：`pnpm perf` 直接跑这个文件时
+// 仍然要看到那张人读的表。标记用一对醒目的哨兵包住，取数据的一端按标记切，
+// 于是"人看的"与"机器看的"不必二选一。
+//
+// ⚠️ 只报**全量那一档**（1MB / 2 万行）—— 它就是 §6.3 里 `first-screen-1mb`
+// 的代理。小档的数字由缩放断言守着，不进存档：进存档就等于给每条规模都
+// 记一份基线，而它们**本来就该同涨同落**，记三份只会让 diff 变脏。
+if (process.argv.includes('--json')) {
+  const acceptance = rows[rows.length - 1];
+  const payload =
+    acceptance === undefined
+      ? { script: SCRIPT, metrics: {}, failures: [...failures, '没有任何一档跑成功'] }
+      : {
+          script: SCRIPT,
+          metrics: {
+            'parse-1mb': {
+              unit: 'ms',
+              p50: acceptance.stats.p50,
+              min: acceptance.stats.min,
+              p95: acceptance.stats.p95,
+              max: acceptance.stats.max,
+              floor: NOISE_FLOOR_MS,
+            },
+          },
+          failures,
+        };
+  process.stdout.write(`\n<<<PERF-JSON>>>\n${JSON.stringify(payload)}\n<<<END-PERF-JSON>>>\n`);
 }
