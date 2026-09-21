@@ -1,10 +1,11 @@
 /**
  * `@markdownbuddy/md-export` —— 导出管线。
  *
- * 交付了三层地基，全部是**纯函数、零运行时依赖、能裸 Node 测**：
+ * 交付了四层地基，全部是**纯函数、零运行时依赖、能裸 Node 测**：
  *
  * * **T11a** 渲染树 → Typst 正文（`typst.ts` + `escape.ts` / `math.ts` / `figure.ts`）；
  * * **T11c** 模板与版式 → Typst 前导（`template.ts` + `layout.ts`）；
+ * * **T11d** 正文 + CSS → **自包含单文件 HTML**（`html.ts`）—— 资源内联、零外链、体积报告；
  * * 真正去 `spawn typst` 出 PDF 的是 `crates/md-typst`（T11b），不在这里。
  *
  * 这里的出口全部是**纯数据进出**：不吃全局状态、不碰文件系统。
@@ -60,6 +61,30 @@ export type { DegradedItem, DegradedKind, ExportOptions, TypstExport } from './e
 
 export { captionOf, exportFigure, FIGURE_CAPTION_ATTR } from './export/figure.ts';
 export type { ExportFigure } from './export/figure.ts';
+
+export {
+  base64,
+  buildHtmlDocument,
+  dataUri,
+  externalRefs,
+  inlineBody,
+  inlineCss,
+  MISSING_ATTR,
+  MISSING_PLACEHOLDER,
+  utf8Bytes,
+} from './export/html.ts';
+export type {
+  AssetReport,
+  AssetResolver,
+  ExternalRef,
+  HtmlDocumentOptions,
+  HtmlExport,
+  HtmlMeta,
+  HtmlSizeReport,
+  InlinedAsset,
+  MissingAsset,
+  ResolvedAsset,
+} from './export/html.ts';
 
 export {
   ALIGN_ATTR,

@@ -645,7 +645,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#112-版式令牌md-tokenslayoutts-节选" data-target="112-版式令牌md-tokenslayoutts-节选">11.2 版式令牌（md-tokens/layout.ts 节选）</a>
     </nav>
     <div class="rail-meta">
-      <b>11,715</b> 字 · 约 <b>29</b> 分钟<br>
+      <b>12,061</b> 字 · 约 <b>30</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -1598,6 +1598,18 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 <p><strong>Typst 相比浏览器打印的根本优势</strong>（这是选它的核心理由）：浏览器打印的逻辑是&quot;把一整页 HTML 按 A4 切分&quot;，切到哪算哪，表格被拦腰截断、代码块被切掉一半；Typst 是排版引擎，分页时会<strong>把表格行、代码块当作不可分割的整体</strong>处理。这是&quot;把内容排进页面&quot;与&quot;把页面切出内容&quot;的本质区别。</p>
 <p><strong>中文支持</strong>：Typst 内置对 CJK 断行、中西文间距、标点挤压的原生支持，需要随包提供字体预设（思源宋体 / 思源黑体 / 系统字体三选一）。</p>
 <p><strong>许可证合规</strong>：Typst 为 Apache-2.0，随包分发必须<strong>携带其 <code>NOTICE</code> 文件</strong>。构建脚本里加一步校验。</p>
+<p><strong>另一条出口：HTML 单文件导出（自包含，样式内联）</strong> —— 与上面那条 Typst 管线<strong>不是一条路</strong>，
+它不 spawn 任何东西，产物是一个可以直接双击打开、也可以交给浏览器打印的 <code>.html</code>。</p>
+<p>⚠️ <strong>一处 T11d 实测后才写清的约束</strong>：这条出口的<strong>正文必须是&quot;已挂载的 DOM&quot;序列化出来的字符串</strong>，
+不能拿渲染树直接序列化。原因是公式 / 代码高亮 / 图块 SVG 都是 <strong>DOM 侧 <code>registry.mount()</code></strong>
+挂上去的 —— <code>md-render</code> 的 <code>serializeHtml(树)</code> 得到的是<strong>未挂载的树</strong>（公式只剩 LaTeX 源码、
+代码块没有高亮、图块只有降级态）。拿它当正文，产物里就<strong>没有 KaTeX 产物可内联</strong>，
+于是&quot;内联 KaTeX 的 CSS 与字体、否则公式变成乱码&quot;这条要求<strong>根本无从谈起</strong>。</p>
+<p><strong>零外链的判据</strong>（这是这条出口唯一的硬承诺）：产物里<strong>只能有用户自己写的链接</strong>
+（<code>&lt;a href&gt;</code> / <code>&lt;area href&gt;</code>），<strong>资源引用一条都不许有</strong>。判据是&quot;<strong>不是 <code>data:</code> / <code>#</code> / <code>about:</code>
+的全是外链</strong>&quot;—— ⚠️ <strong>相对路径也算</strong>（单文件导出之后那个位置根本不存在），
+写成&quot;产物里没有 <code>http</code>&quot;会漏掉整整一类。拿不到的资源一律<strong>降级成占位并把原地址留在属性里</strong>
+（既不静默丢内容，也不在产物里留外链）。</p>
 <h3 id="48-文件与编码层windows-红线的实现" class="h-3"><a class="anchor" href="#48-文件与编码层windows-红线的实现" aria-label="本节链接">#</a>4.8 文件与编码层（Windows 红线的实现）</h3>
 <p>这是整个项目<strong>最不能出错</strong>的模块。设计原则：<strong>读的时候尽量宽容，写的时候绝对保守</strong>。</p>
 <div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>打开文件
