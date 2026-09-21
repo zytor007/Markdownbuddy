@@ -115,16 +115,25 @@ function countUrls(css: string): number {
   return [...css.matchAll(/url\(/gi)].length;
 }
 
-/** 删项之后可能留下的三种残留。 */
-const DANGLING = [', ,', ', ,', '(,', ',)', ': ;', ', ;', ':;}', ';}'];
+/** 删项之后可能留下的残留。 */
+const DANGLING = [', ,', '(,', ',)', ': ;', ', ;', ':;}', ';}'];
 
-/** 断言一段 CSS 里没有删项残留。 */
+/**
+ * 断言一段 CSS 里没有删项残留。
+ *
+ * ⚠️ 最后那条正则（`,\s*[;}]`）是**突变验证补上的**。原来只查 `, ,` / `(,` 这些，
+ * 查不到**列表末尾的孤儿逗号**（`src: url(a),}`）—— 而它和空值一样是非法 CSS，
+ * 浏览器会把整条声明丢掉、不报错。实测：把"删前面那个逗号"改成空操作，
+ * 全套 44 条用例**一条都没红**，就是因为这条断言没写。
+ */
 function assertNoDangling(css: string, label: string): void {
   for (const bad of DANGLING) {
     assert.equal(css.includes(bad), false, `${label}：产物里有删项残留 ${JSON.stringify(bad)}`);
   }
   // 连续两个逗号（允许中间有空白）
   assert.equal(/,\s*,/.test(css), false, `${label}：产物里有连续逗号`);
+  // 孤儿逗号：紧贴在 `;` 或 `}` 前面
+  assert.equal(/,\s*[;}]/.test(css), false, `${label}：产物里有孤儿逗号`);
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -299,6 +308,43 @@ test('全都拿不到时 `src` 声明被整条清掉，不留 `src:;`', () => {
   assert.equal(out.css.includes('font-family:X'), true, '不该动别的声明');
 });
 
+// ⚠️ 以下三条是**突变验证补的** —— 它们覆盖的都是"看起来已经有判据、其实那一支
+// 一次都没走到"的地方。三条都实测过：改坏之后原来的 44 条一条都不会红。
+
+test('⚠️ 删项要连**后面**那个逗号一起删（可用项排在被删项之后时才走到这一支）', () => {
+  // 上面那个 KaTeX 形状里 **woff2 排在最前面且一定拿得到**，于是删除是从后往前、
+  // 每次删的都是"当时最后一个"，走的全是"删前面那个逗号"那一支 ——
+  // "删后面那个逗号"**一次都没走到**。实测把它改成空操作，全套 44 条一条都没红。
+  const out = inlineCss(
+    '@font-face{src:url(a.woff) format("woff"),url(b.woff2) format("woff2")}',
+    woff2Only().resolve,
+  );
+  assert.equal(out.css.includes('format("woff2")'), true, '留下的那一项配着自己的 format');
+  assert.equal(out.css.includes('format("woff")'), false, '拿不到的那一项没删干净');
+  assert.equal(/src:\s*url\(data:/.test(out.css), true, `前面留下了孤儿逗号：${out.css}`);
+  assertNoDangling(out.css, '删中间项');
+});
+
+test('⚠️ 裁剪后不许在 `}` 前留下孤儿逗号（`src:a,}` 会被浏览器整条丢掉）', () => {
+  // 与上一条同源：KaTeX 那个形状每次删"当时最后一个"，所以留下残留的形状正好是
+  // `,}` —— 而原来的 DANGLING 里没有这一条，查不到。实测把"删前面那个逗号"改成
+  // 空操作，全套一条都没红。
+  const out = inlineCss(fontFaceCss(), woff2Only().resolve);
+  assert.equal(/,\s*[;}]/.test(out.css), false, `有孤儿逗号：${out.css.slice(0, 160)}`);
+  assertNoDangling(out.css, '末尾孤儿逗号');
+});
+
+test('中间那条空声明也要清掉（`src:` 后面还有别的声明）', () => {
+  // ⚠️ `EMPTY_DECLARATION`（吃分号的那条）原来**没有任何用例覆盖**：上游 KaTeX 的
+  // 形状里 `src:` 恰好是每个 `@font-face` 的最后一条声明，只走 `_LAST` 那条。
+  // 实测把 `EMPTY_DECLARATION` 那一半删掉，全套一条都没红。
+  const out = inlineCss('@font-face{font-family:X;src:url(a.woff);font-weight:400}', () => null);
+  assert.equal(/src\s*:/.test(out.css), false, `留下了空的 src：${out.css}`);
+  assert.equal(out.css.includes('font-family:X'), true, '不该动前面的声明');
+  assert.equal(out.css.includes('font-weight:400'), true, '不该动后面的声明');
+  assertNoDangling(out.css, '中间空声明');
+});
+
 // ────────────────────────────────────────────────────────────────────────────
 // 正文的资源属性
 // ────────────────────────────────────────────────────────────────────────────
@@ -318,6 +364,20 @@ test('`srcset` 的每一项都单独内联，描述符原样留着', () => {
   assert.equal(out.html.includes(' 1x'), true, '描述符 1x 丢了');
   assert.equal(out.html.includes(' 2x'), true, '描述符 2x 丢了');
   assert.equal(out.inlined.length, 2);
+});
+
+test('⚠️ `srcset` 里拿不到的那一项也降级成占位（不许保留原地址）', () => {
+  // ⚠️ 突变验证补的：上面那个 srcset 用例**两个地址都拿得到**，所以"拿不到"那一支
+  // 完全没被走到。实测把降级改成"保留原地址"，全套一条都没红 ——
+  // 而保留原地址就等于在单文件里留了一条指向不存在位置的引用，正是本批要消灭的东西。
+  const resolve: AssetResolver = (src) => (src === 'a.png' ? dataUri('image/png', bytes(16)) : null);
+  const out = inlineBody('<img srcset="a.png 1x, gone.png 2x" />', resolve);
+  assert.equal(out.html.includes('gone.png'), false, '拿不到的那一项还留着原地址');
+  assert.equal(out.html.includes(MISSING_PLACEHOLDER), true, '没换成占位');
+  assert.equal(out.html.includes(' 2x'), true, '描述符 2x 丢了');
+  assert.equal(out.missing.length, 1);
+  assert.equal(out.missing[0]!.src, 'gone.png');
+  assert.equal(out.missing[0]!.where, 'body');
 });
 
 test('`video[poster]` / `link[href]` / `object[data]` 都算资源位置', () => {
@@ -493,6 +553,19 @@ test('缺省标题与语言有兜底，且 title 里的尖括号被转义', () =
   const escaped = buildHtmlDocument({ body: '', meta: { title: '</title><script>x</script>' }, resolveAsset: () => null });
   assert.equal(escaped.html.includes('</title><script>'), false, 'title 能闭合标签 = 注入面');
   assert.equal(escaped.html.includes('&lt;/title&gt;'), true);
+});
+
+test('⚠️ 属性值里的 `"` 必须被转义（否则属性能被提前闭合 ⇒ 注入面）', () => {
+  // ⚠️ 突变验证补的：上面那两条转义用例只喂了 `&` 与 `<`，`"` 那一支没被走到 ——
+  // 而 `<meta content="…">` 里的 `"` 一旦不转义，后面就能挂一个新属性上去。
+  const out = buildHtmlDocument({
+    body: '',
+    meta: { title: 't', author: 'a" onload="alert(1)' },
+    resolveAsset: () => null,
+  });
+  assert.equal(out.html.includes('onload="alert(1)"'), false, 'author 的引号把属性提前闭合了');
+  assert.equal(out.html.includes('&quot;'), true, '没转义引号');
+  assert.equal(/<meta name="author" content="[^"]*"/.test(out.html), true, 'author 的 meta 没写出来');
 });
 
 test('⚠️ CSS 里的 `</style` 被中和（否则能提前闭合、把后面当 HTML 解析）', () => {
