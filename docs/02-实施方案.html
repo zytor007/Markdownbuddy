@@ -646,7 +646,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#112-版式令牌md-tokenslayoutts-节选" data-target="112-版式令牌md-tokenslayoutts-节选">11.2 版式令牌（md-tokens/layout.ts 节选）</a>
     </nav>
     <div class="rail-meta">
-      <b>13,319</b> 字 · 约 <b>33</b> 分钟<br>
+      <b>13,764</b> 字 · 约 <b>34</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -1565,6 +1565,39 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 </tr>
 </tbody>
 </table></div>
+<p>⚠️ <strong>实测：四条里今天只有三条见着</strong>（T12b 逐处核过，2026-09-22）。上面那张表是<strong>方案</strong>，
+不是现状 —— 而&quot;方案里的支柱&quot;与&quot;仓库里跑着的支柱&quot;在文档里长得一模一样，所以在这里写准：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>支柱</th>
+<th>今天的状态（含实测）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>增量解析</td>
+<td>❌ <strong>没有</strong>。<code>md-render</code> 里 <code>增量</code> / <code>incremental</code> <strong>0 命中</strong>，<code>renderDocument()</code> 每次都是<strong>全量解析 + 全量建树</strong>；<code>render.ts</code> 的文件头只说&quot;选 token 流是为了<strong>将来</strong>能按块缓存&quot;。⚠️ 实测后果：全量解析 10MB = <strong>866ms</strong>，加逐块估算 32ms 与建模型 2ms ⇒ <strong>纯计算下界 900ms，占 §6.3 的 <code>open-10mb</code> 1500ms 预算的 62%</strong>。已登记 <code>docs/04</code> §2.3</td>
+</tr>
+<tr>
+<td>视口虚拟化</td>
+<td>✅ <strong>有</strong>。<code>packages/md-render/src/virtual/</code>（<code>computeViewport</code> / <code>planMount</code> / Fenwick 前缀和 / <code>compensate</code>），常量名是 <code>DEFAULT_MAX_LIVE = 320</code> / <code>DEFAULT_VIEWPORT_BUFFER = 60</code>。⚠️ 实测：<strong><code>maxLive</code> 从不生效</strong> —— 视口 8 块 + 缓冲 120 块 = 窗口 <strong>128 块</strong>，&quot;超预算先从上方削&quot;那条规则一次都没触发过；真正决定窗口大小的是 <code>buffer</code></td>
+</tr>
+<tr>
+<td>重组件延迟挂载</td>
+<td>✅ <strong>有</strong>。<code>apps/desktop/src/reading/proximity.ts</code>（提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走&quot;立刻挂&quot;的降级）+ <code>virtual.ts</code> 的骨架分支（骨架按 <code>estimateHeight</code> 占位）</td>
+</tr>
+<tr>
+<td>Worker 池</td>
+<td>✅ <strong>有</strong>。<code>packages/md-render/src/code/worker-protocol.ts</code> 与 <code>apps/desktop/src/reading/highlight.ts</code>（<code>min(4, hardwareConcurrency)</code> + <strong>100% 降级</strong> + 状态栏徽标）</td>
+</tr>
+</tbody>
+</table></div>
+<p>⚠️ <strong>性能数字别只读一个</strong>（T12b 实测）：一帧的<strong>纯计算</strong> p95 = <strong>37.4µs</strong>，而 55fps 的帧预算
+是 18.2ms —— 占 <strong>0.21%</strong>，也就是说<strong>虚拟化数学不是瓶颈</strong>（差三个数量级）。
+而&quot;每帧新建几个块&quot;是<strong>滚动速度的函数</strong>：稳态 50px/帧 ⇒ <strong>0.56 块</strong>；
+拖动滚动条 11100px/帧 ⇒ <strong>102 块</strong>。所以那个数字<strong>必须连着步进一起读</strong>，
+否则&quot;每帧新建 100 块&quot;会被当成滚动时的常态。</p>
 <p><strong>降级铁律</strong>：<strong>Worker 崩溃必须 100% 降级回主线程执行</strong>，并在状态栏静默标记。宁可慢，不能白屏。Worker 内要有独立错误边界 + 超时熔断（单任务超过 5s 直接杀 Worker 转主线程）。</p>
 <h3 id="47-导出管线" class="h-3"><a class="anchor" href="#47-导出管线" aria-label="本节链接">#</a>4.7 导出管线</h3>
 <div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>Markdown ─▶ md-core 解析 ─▶ AST ─▶ md-export 生成 .typ ─▶ 内置 Typst ─▶ PDF

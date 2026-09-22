@@ -589,6 +589,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#22-本轮已补齐d01-d03均可自动化且已自动化" data-target="22-本轮已补齐d01-d03均可自动化且已自动化">2.2 本轮已补齐（D0.1 / D0.3，均可自动化且已自动化）</a>
 <a class="toc-link lvl-2" href="#23-被外部挡住列出解除条件不假装完成" data-target="23-被外部挡住列出解除条件不假装完成">2.3 被外部挡住（列出解除条件，不假装完成）</a>
 <a class="toc-link lvl-3" href="#231-t12a-的逐条重判2026-09-2159-60-条" data-target="231-t12a-的逐条重判2026-09-2159-60-条">2.3.1 T12a 的逐条重判（2026-09-21，59 → 60 条）</a>
+<a class="toc-link lvl-3" href="#232-t12b-的逐条重判2026-09-2260-61-条" data-target="232-t12b-的逐条重判2026-09-2260-61-条">2.3.2 T12b 的逐条重判（2026-09-22，60 → 61 条）</a>
 <a class="toc-link lvl-1" href="#3-分批计划" data-target="3-分批计划">3. 分批计划</a>
 <a class="toc-link lvl-2" href="#t0-m0-收尾-已完成" data-target="t0-m0-收尾-已完成">T0 · M0 收尾 ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t1-m1-a-渲染架构块组件注册表42-已完成" data-target="t1-m1-a-渲染架构块组件注册表42-已完成">T1 · M1-a 渲染架构：块组件注册表（§4.2） ✅ 已完成</a>
@@ -626,12 +627,13 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t11e-行内批注-已完成2026-09-21" data-target="t11e-行内批注-已完成2026-09-21">T11e · 行内批注 ✅ 已完成（2026-09-21）</a>
 <a class="toc-link lvl-2" href="#t12-m5-性能攻坚-无障碍-i18n" data-target="t12-m5-性能攻坚-无障碍-i18n">T12 · M5 性能攻坚 · 无障碍 · i18n</a>
 <a class="toc-link lvl-3" href="#t12a-全量基准与回归门禁-已完成2026-09-21" data-target="t12a-全量基准与回归门禁-已完成2026-09-21">T12a · 全量基准与回归门禁 ✅ 已完成（2026-09-21）</a>
+<a class="toc-link lvl-3" href="#t12b-10mb-100-万字符全链路先量再改-已完成2026-09-22" data-target="t12b-10mb-100-万字符全链路先量再改-已完成2026-09-22">T12b · 10MB / 100 万字符全链路：先量再改 ✅ 已完成（2026-09-22）</a>
 <a class="toc-link lvl-2" href="#t13-m6-发布收尾" data-target="t13-m6-发布收尾">T13 · M6 发布收尾</a>
 <a class="toc-link lvl-1" href="#4-执行原则沿用已经验证过的做法" data-target="4-执行原则沿用已经验证过的做法">4. 执行原则（沿用已经验证过的做法）</a>
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>126,457</b> 字 · 约 <b>316</b> 分钟<br>
+      <b>131,902</b> 字 · 约 <b>330</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -698,7 +700,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M5</strong> 性能 · 无障碍 · i18n</td>
 <td>🟡 <strong>进行中</strong></td>
-<td><strong>T12a 全量基准与回归门禁已完成</strong>（§3 T12a）：§6.3 九项门槛有了<strong>唯一真源表</strong>（<code>tests/perf/metrics.mjs</code>），每项都写清&quot;在哪能如实量 / 具体缺什么 / 替代指标给的是下界还是必要条件&quot;；<strong>&quot;回归超 15% 即失败&quot;落成&quot;基线存档 + 比值比较&quot;</strong>（<code>baseline.json</code> 进仓库、带机器与 Node 大版本标注；同机同 Node 才有牙，不可比时<strong>一条硬判据都不生效</strong>且把 <code>unguarded=N/M</code> 打在报告第一行）；门禁自身 <strong>102 条判据</strong>（含假仓库测试与符号链接下 <code>invokedDirectly</code> 那条）。⚠️ 本批抓出<strong>三件开工时没预料到的事</strong>：①仓库里那份 <code>baseline.json</code> 曾经是<strong>测试夹具伪造的</strong>（<code>p50: 42</code> 就是夹具默认值）⇒ 第 3 层判据<strong>一次都没生效过</strong>，已补&quot;<code>--write</code> 只许写进它守的仓库&quot;这道闸 + 两条判据；②门禁在干净树上<strong>三次红两次</strong>（假回归 +20.1% / +28.9%）⇒ 量出跑间重现性（安静 4.8% / 7.6%，受扰 <strong>+39%</strong>），红路径从此打印&quot;<strong>先重跑一次</strong>&quot;协议；③本机 <code>fs.rmSync</code> 的<strong>批量删除守卫</strong>抛在<strong>清理阶段</strong> ⇒ 门禁颜色一度取决于&quot;这一轮删了多少个临时目录&quot;（那条符号链接用例时红时绿，失败信息与用例毫无关系）⇒ 抽 <code>tmp.mjs</code> 的 <code>cleanupTemp()</code> 吞掉清理异常。⚠️ 顺带<strong>实测出安装包体积的一处真缺陷</strong>：<code>dist</code> 45.14MB 里 <strong>34.80MB 是 source map</strong>，而 <code>frontendDist</code> 指向整个 <code>dist</code> ⇒ 会原样进安装包（已登记 §2.3，<strong>只报不拦</strong>）。<strong>T12b–e 未开始</strong></td>
+<td><strong>T12a 全量基准与回归门禁已完成</strong>（§3 T12a）：§6.3 九项门槛有了<strong>唯一真源表</strong>（<code>tests/perf/metrics.mjs</code>），每项都写清&quot;在哪能如实量 / 具体缺什么 / 替代指标给的是下界还是必要条件&quot;；<strong>&quot;回归超 15% 即失败&quot;落成&quot;基线存档 + 比值比较&quot;</strong>（<code>baseline.json</code> 进仓库、带机器与 Node 大版本标注；同机同 Node 才有牙，不可比时<strong>一条硬判据都不生效</strong>且把 <code>unguarded=N/M</code> 打在报告第一行）；门禁自身 <strong>102 条判据</strong>（含假仓库测试与符号链接下 <code>invokedDirectly</code> 那条）。⚠️ 本批抓出<strong>三件开工时没预料到的事</strong>：①仓库里那份 <code>baseline.json</code> 曾经是<strong>测试夹具伪造的</strong>（<code>p50: 42</code> 就是夹具默认值）⇒ 第 3 层判据<strong>一次都没生效过</strong>，已补&quot;<code>--write</code> 只许写进它守的仓库&quot;这道闸 + 两条判据；②门禁在干净树上<strong>三次红两次</strong>（假回归 +20.1% / +28.9%）⇒ 量出跑间重现性（安静 4.8% / 7.6%，受扰 <strong>+39%</strong>），红路径从此打印&quot;<strong>先重跑一次</strong>&quot;协议；③本机 <code>fs.rmSync</code> 的<strong>批量删除守卫</strong>抛在<strong>清理阶段</strong> ⇒ 门禁颜色一度取决于&quot;这一轮删了多少个临时目录&quot;（那条符号链接用例时红时绿，失败信息与用例毫无关系）⇒ 抽 <code>tmp.mjs</code> 的 <code>cleanupTemp()</code> 吞掉清理异常。⚠️ 顺带<strong>实测出安装包体积的一处真缺陷</strong>：<code>dist</code> 45.14MB 里 <strong>34.80MB 是 source map</strong>，而 <code>frontendDist</code> 指向整个 <code>dist</code> ⇒ 会原样进安装包（已登记 §2.3，<strong>只报不拦</strong>）。<strong>T12b（10MB / 100 万字符全链路：先量再改）已完成</strong>（§3 T12b —— ⚠️ 本批<strong>没有做任何性能优化</strong>，<code>packages/</code> / <code>apps/</code> / <code>crates/</code> 一个字节都没动）：10MB 档语料（10000 节 / 200000 行 / <strong>60000 块</strong> / 10,101,151 字节）+ <code>ten-mb.bench.mjs</code>（解析建树 / 逐块估算 + 建高度模型 / 滚动 600 帧的纯计算，<strong>两档速度</strong>）+ <code>ten-mb.bench.test.mjs</code>（<strong>12</strong> 条源码文本判据，<strong>其中 2 条是突变验证逼出来的</strong>）。量出来的三件事：①<strong>打开 10MB 的纯计算下界 = 900ms</strong>（866 解析 + 32 估算 + 2 模型），占 §6.3 的 1500ms 预算 <strong>62%</strong>；②<strong>一帧的纯计算 p95 = 37.4µs</strong>，是帧预算 18.2ms 的 <strong>0.21%</strong> ⇒ 虚拟化数学不是瓶颈（差三个数量级）；③**<code>maxLive=320</code> 从不生效** —— 视口 8 块 + 缓冲 120 块 = 窗口 <strong>128 块</strong>，&quot;超预算先削上方&quot;那条规则一次都没触发过。⚠️ 顺带抓出<strong>两个&quot;判据在跑、却没有区分力&quot;<strong>的真问题：①<code>viewport-frame-10mb</code> 的噪声地板写的是 <strong>20µs</strong>，而测量值只有 <strong>10.6µs</strong> ⇒ 它</strong>永远返回 <code>noise</code>、永远不判红</strong>（改成 0.5µs 后判定从 <code>noise</code> 变成 <code>ok</code>，并补了&quot;地板不许吞掉容差&quot;的判据）；②基准的重放<strong>整窗每帧重量一遍</strong>，而生产代码 <code>measureWindow</code> <strong>只量未实测的块</strong>（工作约定 21：判据不许跑在生产不走的路径上）。⚠️ <strong>突变验证 97 处</strong>（95 条会跑 + 2 条自检；<strong>终局 95 条全部捕获、0 逃逸、0 假等价</strong>；首轮 94 条 → 91 抓 / 1 等价 / <strong>2 逃逸</strong>，两条都当场补了判据 ⇒ <code>ten-mb.bench.test.mjs</code> 10 → 12，<code>tests/perf</code> 136 → 138。⚠️ 第二轮有一条&quot;等价声明&quot;翻成&quot;假等价&quot;，查清是<strong>门禁自己受扰红了</strong>而 <code>live</code> 套件只看退出码 ⇒ 加了一条硬规则&quot;<strong><code>live</code> 突变必须写 <code>expectOut</code></strong>&quot;，并把那条歧义的换成两条有确定原因的）—— 两条逃逸都是&quot;<strong>看起来有判据、其实那一支从没被走到过</strong>&quot;：把&quot;稳态滚动&quot;那一档整个删掉、以及把进存档的档从&quot;全程遍历&quot;改成&quot;稳态&quot;，<strong>全套 136 条一条都不红</strong>。⚠️ 同一轮还<strong>查出了 T12a 突变脚本自身的一个 bug</strong>：它的 <code>FILES</code> 快照名单漏了 <code>metrics.test.mjs</code>，于是自检② 那次掏空<strong>没被还原</strong>、半突变态被提交进了仓库（提交 <code>7fa21c1</code>）—— <code>metrics.test.mjs</code> 里&quot;跑间重现性要带一个百分数&quot;那句断言从那时起就不存在了，本批补回并给脚本加了&quot;不在名单里的文件不许突变&quot;这道硬闸。⚠️ 如实缺口：<strong>增量解析（O(变更)）没有落地</strong> —— §4.6 的四支柱实测<strong>只有三条见着</strong>（已补登 §2.3）。<strong>T12c–e 未开始</strong></td>
 </tr>
 <tr>
 <td><strong>M6</strong> 开源发布</td>
@@ -763,9 +765,9 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td><code>run-tests.py</code> 显式枚举，空目录判失败。<strong>T11c 起多了一个被它枚举的测试文件</strong>：<code>subset-fonts.test.py</code>（<strong>27</strong> 条 —— 字表口径 7 + 名单 5 + 名字扫描 4 + <code>check()</code> 在<strong>六种</strong>坏产物上会红 11）。⚠️ 它<strong>不</strong>依赖 <code>fontTools</code>，所以<strong>系统 python3 3.9 也能跑</strong>；被枚举靠的是 <code>glob(&quot;*.test.py&quot;)</code>，所以加文件不需要改运行器（也不需要改 <code>test:tools</code> 的命令）。⚠️ <strong>其中 3 条是突变验证之后补的</strong>（&quot;红在哪一项上&quot;）—— 见 §1 的 T11c 段与 §3 T11c 的突变小节。<strong>T11e 起 <code>gen-roundtrip-corpus.test.py</code> 也 +1 条</strong>（34 → 35，<code>test_批注语料名副其实</code>）—— 见 §1 的 T11e 段</td>
 </tr>
 <tr>
-<td><code>tests/perf</code> 性能基线语料与基准自身（<strong>T12a 起加四份门禁判据</strong>）</td>
-<td class="num">122</td>
-<td>语料真的压到 1MB / 2 万行；表格语料真的造出 1000 行、真的带千分位与空值。<strong>T12a 新增 102 条</strong>：<code>metrics.test.mjs</code> <strong>17</strong>（§6.3 九项门槛的<strong>唯一真源</strong>逐字冻结 —— 场景名 / 门槛 / 单位 / 方向 / 测量方式 / 门槛限定语 / <code>where</code> / <code>proxy</code> 归属 / <strong>每项的 <code>bounds</code> 值</strong> / 代理的跑间重现性，含&quot;九项删成八项&quot;与&quot;帧率方向反过来&quot;这两种<strong>没有症状</strong>的错法）+ <code>baseline.test.mjs</code> <strong>35</strong>（三档判定与九个判定值：同机比值 / 不可比 / 噪声地板，外加存档往返、&quot;手改基线抹平回归&quot;那条闸、<code>nodeMajor</code> 必须是<strong>裸大版本号</strong>、<code>staleEntries</code> 的 <code>no-baseline</code> 那一支）+ <code>bundle-size.test.mjs</code> <strong>22</strong>（前端资源体积的秤，含&quot;<code>frontendDist</code> 指向别处&quot;那道结构闸）+ <code>regression.test.mjs</code> <strong>28</strong>（门禁 CLI 的假仓库测试：三条出口 / 基准自身失败 / <strong>基准的 JSON 缺了它该产出的那一项</strong> / <code>--write</code> 的<strong>先查后写</strong>与<strong>只许写进自己守的仓库</strong> / 符号链接下的 <code>invokedDirectly</code> / <strong>&quot;不许手写名单&quot;可测</strong>）</td>
+<td><code>tests/perf</code> 性能基线语料与基准自身（<strong>T12a 起加四份门禁判据</strong>，<strong>T12b 再加 10MB 档与它的基准</strong>）</td>
+<td class="num">138</td>
+<td>语料真的压到 1MB / 2 万行；表格语料真的造出 1000 行、真的带千分位与空值；<strong>T12b 起还压到 10MB / 20 万行 / 6 万块</strong>（且与大档<strong>严格成十倍</strong> —— 缩放判据全靠这个等式）。<strong>T12a 新增 102 条</strong>：<code>metrics.test.mjs</code> <strong>17</strong>（§6.3 九项门槛的<strong>唯一真源</strong>逐字冻结 —— 场景名 / 门槛 / 单位 / 方向 / 测量方式 / 门槛限定语 / <code>where</code> / <code>proxy</code> 归属 / <strong>每项的 <code>bounds</code> 值</strong> / 代理的跑间重现性，含&quot;九项删成八项&quot;与&quot;帧率方向反过来&quot;这两种<strong>没有症状</strong>的错法）+ <code>baseline.test.mjs</code> <strong>35</strong>（三档判定与九个判定值：同机比值 / 不可比 / 噪声地板，外加存档往返、&quot;手改基线抹平回归&quot;那条闸、<code>nodeMajor</code> 必须是<strong>裸大版本号</strong>、<code>staleEntries</code> 的 <code>no-baseline</code> 那一支）+ <code>bundle-size.test.mjs</code> <strong>22</strong>（前端资源体积的秤，含&quot;<code>frontendDist</code> 指向别处&quot;那道结构闸）+ <code>regression.test.mjs</code> <strong>28</strong>（门禁 CLI 的假仓库测试：三条出口 / 基准自身失败 / <strong>基准的 JSON 缺了它该产出的那一项</strong> / <code>--write</code> 的<strong>先查后写</strong>与<strong>只许写进自己守的仓库</strong> / 符号链接下的 <code>invokedDirectly</code> / <strong>&quot;不许手写名单&quot;可测</strong>）。<strong>T12b 新增 16 条</strong>：<code>corpus.test.mjs</code> <strong>17 → 19</strong> + <code>metrics.test.mjs</code> <strong>17 → 18</strong>（每个基准代理的 id 都真的写在它那个脚本里）+ <code>regression.test.mjs</code> <strong>28 → 29</strong>（假仓库夹具先自检：每个基准都有默认值、同一脚本的指标写在<strong>一次</strong>输出里）+ <code>ten-mb.bench.test.mjs</code> <strong>12</strong>（源码文本判据：<code>sync()</code> 的调用序列<strong>逐字冻结</strong> / 重放那一侧也钉住 / <code>isMeasured</code> 守卫必须照抄 / 十个阈值逐字冻结 / <code>TARGET_MS</code> 必须等于 §6.3 的门槛 / 帧预算断言必须落在<strong>一帧之内</strong> / <strong>两个噪声地板都不许把容差吞掉</strong> / 它得真的被 <code>pnpm perf</code> 跑到且<strong>排在门禁之前</strong>；⚠️ <strong>其中 2 条是突变验证逼出来的</strong> —— &quot;两档速度都在&quot;与&quot;进存档的是最坏那一档&quot;，见 §3 T12b）</td>
 </tr>
 <tr>
 <td><code>packaging/</code> 五通道</td>
@@ -774,7 +776,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 213 / 前端 2826 / 工具 190 / 性能 122 / 分发 113 断言</strong>
+<p>合计 <strong>Rust 213 / 前端 2826 / 工具 190 / 性能 138 / 分发 113 断言</strong>
 （Rust 213 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 60</strong> + 外壳 Rust 82 —— T11b 新开第二个 crate，
 所以这一行第一次出现&quot;三个加数&quot;；
 前端 2826 = <code>md-tokens</code> 30 + <code>md-render</code> 1434 + <code>md-editor</code> 242 + <strong><code>md-export</code> 235</strong> + 外壳 TS 885 —— 顺手把口径写在这里，
@@ -1330,6 +1332,7 @@ Rust 从 120 涨到 122 是同一批的 2 条（<code>ipc/session.rs</code> 的&
 | <strong>批注落在强调定界符紧前面时会掉格式</strong>（T11e 的<strong>如实缺口</strong>，不是实现缺陷） | <code>**加粗&lt;!-- 批注 --&gt;**</code> 实测<strong>不再构成强调</strong>：<code>**</code> 前面变成 <code>&gt;</code>（标点），按 CommonMark 的 flanking 规则那一对定界符失效 ⇒ <strong>用户加粗的字会掉</strong>。这不是&quot;插注释插错了&quot;，而是&quot;<strong>往源码里插字符会改解析</strong>&quot;这件事本身 —— 判据按&quot;<strong>钉住它确实会变</strong>&quot;写（<strong>不是</strong>&quot;应该不变&quot;）。⚠️ 同类位置还有：批注插在<strong>行首</strong>会改列表 / 引用的判定，插进<strong>表格分隔行</strong>会改列数 | 界面层在插入前<strong>用语法树判一次位置</strong>，落到这些位置时给出提示或换一种插法（比如把注释插到<strong>整行末尾</strong>）。⚠️ <strong>不要</strong>在 <code>md-render</code> 侧&quot;打补丁&quot;去还原强调 —— 那是让渲染器去猜&quot;用户本来想要什么&quot;，而源码里写的确实不再是强调。真要改就得<strong>升级持久化形态</strong>（比如成对定界符），那是一次<strong>破坏性</strong>的语法变更 |
 | <strong>&quot;跨行批注&quot;做不到</strong>（T11e 的<strong>如实缺口</strong>） | 持久化形态（<code>被批注文本&lt;!-- 批注内容 --&gt;</code>）<strong>没有定界符</strong>，锚点只能靠&quot;注释紧跟在谁后面&quot;推出来 ⇒ 锚点是<strong>行级</strong>的。所以 <code>insertAnnotation</code> 对跨行选区<strong>明确拒绝</strong>（<code>selection-spans-lines</code>），而不是截断成最后一行 —— &quot;写下去的东西和用户选的东西不是一件事&quot;比&quot;操作失败&quot;严重得多 | 要做就得<strong>升级语法</strong>（成对定界符 <code>&lt;!-- 批注 --&gt;文本&lt;!-- /批注 --&gt;</code>，可校验成对与嵌套），但那会让&quot;删掉注释 = 无批注文档&quot;这条最干净的判据多出一条&quot;成对才生效&quot;的规则。⚠️ 今天<strong>接受</strong>这个限制：批注是行内批注，跨段落的评论走别的形态（若将来要做） |
 | <strong>阅读态的批注呈现（边注 / 角标）没做</strong>（T11e 的决策 ②：完全不显示） | 这是<strong>刻意</strong>的：本批的判据就是&quot;<strong>渲染树逐字节一致</strong>&quot;，批注不进渲染树、也不进 DOM。代价是&quot;我知道这里有批注&quot;这件事<strong>在阅读态看不见</strong> | 要做的话得另开一条&quot;<strong>源码范围 → 位置标记</strong>&quot;的通道（不能走渲染树，否则判据的口径就要改成&quot;可见正文一致、只有批注层不同&quot;，量起来更绕）。⚠️ 两个必须先解决的难点：<strong>跨块选区</strong>与<strong>编辑后范围漂移</strong>（改一个字之后，原来那条批注还锚在谁身上） |
+| <strong>⚠️ 增量解析（O(变更)）没有落地 —— §4.6 的四支柱实测只有三条见着</strong>（T12b <strong>实测出来的真缺口</strong>，2026-09-22） | 实施方案 §4.6 列了四条支柱（<strong>增量解析 / 视口虚拟化 / 重组件延迟挂载 / Worker 池</strong>），而 T12b 开工前按交接提示词那条&quot;<strong>检查一件容易被忘记的事：增量解析（O(变更)）到底做了没有</strong>&quot;逐处核了一遍：<code>md-render</code> 里 <code>增量</code> / <code>incremental</code> <strong>0 命中</strong>；<code>renderDocument()</code> 每次调用都是<strong>全量解析 + 全量建树</strong>；<code>render.ts</code> 的文件头只说&quot;选 token 流是为了<strong>将来</strong>能按块缓存&quot;。⇒ 四支柱里<strong>只有三条真见着</strong>：视口虚拟化（<code>virtual/viewport.ts</code> 的 <code>DEFAULT_MAX_LIVE=320</code> / <code>DEFAULT_VIEWPORT_BUFFER=60</code>）、重组件延迟挂载（<code>reading/proximity.ts</code> 的提前 200px + 命中即退订）、Worker 池（<code>code/worker-protocol.ts</code> 与 <code>reading/highlight.ts</code>），<strong>增量解析没有</strong>。⚠️（Fenwick 前缀和的<strong>高度模型</strong> <code>virtual/heights.ts</code> 属于<strong>视口虚拟化那一栏的一部分</strong>，不是第五支柱 —— 早先这一格把它写成了独立支柱、于是&quot;见着几个&quot;数错了，已改准。）⚠️ 后果是<strong>实测过的</strong>：全量解析 10MB 是 <strong>866ms</strong>（p50，Apple M4 / Node 22.20.0），而 §6.3 的 <code>open-10mb</code> 预算是 <strong>1500ms</strong> ⇒ <strong>纯计算下界已占 62%</strong>（866 解析 + 32 逐块估算 + 2 建模型 = 900ms）。<strong>编辑态每次按键都走这条全量路</strong>的话，<code>input-latency</code> 那 16ms 的预算里这一项就要吃掉几十毫秒 | 增量解析<strong>不是优化项，是 §4.6 承诺过的支柱</strong>。要做的：按块缓存 + 只重解析变更所在的那一段。前提条件今天已经具备两件 —— ①渲染核心的产物是<strong>纯可序列化渲染树</strong>（块边界是数据，不是 DOM）②<code>splitBlocks()</code> 已经能给出块与渲染节点的对应。⚠️ <strong>三个必须先定的问题</strong>：①<strong>块的源码区间从哪来</strong>（<code>renderDocument</code> 今天不返回区间 ⇒ 要么扩返回值、要么另开一条&quot;区间查询&quot;）②<strong>变更检测的粒度</strong>（按键级 diff 是编辑器的活，<code>md-render</code> 只该接受&quot;哪一段变了&quot;这个输入）③<strong>缓存失效的边界</strong>（标题锚点 / 目录 / 查找结果这些<strong>跨块</strong>的产物要不要一起失效 —— 它们今天全是全量重算的）。⚠️ <strong>定下来之前不许&quot;顺手加一个缓存&quot;</strong>：半对的缓存比没有缓存危险得多（症状是&quot;改了正文某处、别处的锚点没跟着变&quot;，<strong>不报错</strong>） |
 | <strong>⚠️ <code>dist</code> 里躺着 34.80MB 的 source map，会原样进安装包</strong>（T12a <strong>实测出来的真缺陷</strong>，2026-09-21） | <code>tests/perf/bundle-size.mjs</code> 第一次把秤对准 <code>dist</code> 就量出来了：<strong>总计 45.14MB，其中 34.80MB 是 65 个 <code>.map</code></strong>。而 <code>tauri.conf.json</code> 的 <code>build.frontendDist</code> 指向<strong>整个 <code>dist</code></strong> ⇒ 打包时这些调试产物<strong>跟着进去</strong>。⚠️ 而 <code>apps/desktop/vite.config.ts</code> 里那句注释写着&quot;体积预算 15MB 放得下&quot; —— <strong>那句话在撒谎</strong>（按 45.14MB 算，§6.3 的 15MB 门槛已经破了）。⚠️ 判据<strong>刻意只报不拦</strong>：拦住要先定&quot;该拦多少&quot;，而&quot;该拦多少&quot;取决于&quot;怎么让 <code>.map</code> 不进产物&quot; | 两件事，<strong>顺序不能反</strong>：①先让调试产物<strong>不进产物</strong>（<code>build.sourcemap</code> 关掉、或让 <code>frontendDist</code> 指向一个只含可发布资源的目录、或加一步 prune）—— 三选一要定，因为三者的代价不同（关掉 sourcemap 会让线上崩溃栈不可读；改 <code>frontendDist</code> 要同步改 Tauri 的打包配置与 dev 通路）；②<strong>然后</strong>才能把体积那一项从&quot;只报&quot;升级成&quot;会拦&quot;。⚠️ 今天 <code>bundle-size.mjs</code> 的 <code>overBudget</code> 算的是 <strong><code>shippable</code>（去掉调试产物）</strong>，不是 <code>total</code> —— 这个口径是<strong>刻意</strong>的（它量的是&quot;本该进产物的东西有多大&quot;），所以<strong>它今天报 PASS 不代表安装包没问题</strong>，这一点写在脚本的文件头里 |</p>
 <h4 id="231-t12a-的逐条重判2026-09-2159-60-条" class="h-4"><a class="anchor" href="#231-t12a-的逐条重判2026-09-2159-60-条" aria-label="本节链接">#</a>2.3.1 T12a 的逐条重判（2026-09-21，59 → 60 条）</h4>
 <p>本批开工前定的口径是&quot;<strong>这 59 条逐条重判，不许只往里加新的</strong>&quot;。结论：</p>
@@ -1398,6 +1401,76 @@ Rust 从 120 涨到 122 是同一批的 2 条（<code>ipc/session.rs</code> 的&
 </table></div>
 <p>⚠️ <strong>一句如实的话</strong>：本批<strong>一条都没解除</strong> —— 它做的是&quot;把门槛变成会红的判据 + 把
 '缺什么'写准&quot;。解除要真机 / 浏览器 / 打包流水线，那三样本机都没有（§1.1 偏离 3）。</p>
+<h4 id="232-t12b-的逐条重判2026-09-2260-61-条" class="h-4"><a class="anchor" href="#232-t12b-的逐条重判2026-09-2260-61-条" aria-label="本节链接">#</a>2.3.2 T12b 的逐条重判（2026-09-22，60 → 61 条）</h4>
+<p>T12b 的口径比 T12a <strong>窄</strong>：只重判与性能有关的那几条（其余 T12a 刚逐条看过，本批不动），
+并把本批<strong>实测出来的真缺口</strong>补登一条。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>分类</th>
+<th class="num">条数</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>① <strong>本批解除</strong></td>
+<td class="num"><strong>0</strong></td>
+<td>一条都没解除 —— 本批做的是&quot;<strong>先量再改</strong>&quot;，量出来的全是<strong>基线</strong></td>
+</tr>
+<tr>
+<td>② <strong>历史已解除</strong>（✅ 标记的）</td>
+<td class="num"><strong>5</strong></td>
+<td>未动（T12a 刚逐条复核过）</td>
+</tr>
+<tr>
+<td>③ <strong>仍受阻</strong></td>
+<td class="num"><strong>55</strong></td>
+<td>逐条复核<strong>结论未变</strong>；其中 <strong>2 条</strong>本批把抓手从&quot;没有&quot;升级成&quot;有代理&quot;（见下）</td>
+</tr>
+<tr>
+<td>④ <strong>本批新增</strong></td>
+<td class="num"><strong>1</strong></td>
+<td>增量解析未落地（上一节那条）</td>
+</tr>
+<tr>
+<td>合计</td>
+<td class="num"><strong>61</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>③ 里本批<strong>升级了抓手</strong>的 2 条 —— 它们此前在 <code>metrics.mjs</code> 里的 <code>proxy</code> 都是 <code>null</code>
+（&quot;连替代指标都还没有&quot;）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>条款</th>
+<th>本批之前</th>
+<th>本批之后</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>open-10mb</code>（10MB 文档打开 &lt; 1500ms）</td>
+<td><code>proxy: null</code></td>
+<td><strong><code>lower</code> 代理</strong> <code>parse-10mb</code> —— 解析 + 建树 + 逐块估算，实测 p50 <strong>866ms</strong></td>
+</tr>
+<tr>
+<td><code>scroll-fps-10mb</code>（滚动 ≥ 55fps）</td>
+<td><code>proxy: null</code></td>
+<td><strong><code>necessary</code> 代理</strong> <code>viewport-frame-10mb</code> —— 一帧里的<strong>纯计算</strong>，实测 p50 <strong>10.7µs</strong>（帧预算 18.2ms 的 0.06%）</td>
+</tr>
+</tbody>
+</table></div>
+<p>⇒ <code>withoutProxy()</code> 从<strong>六项</strong>缩到<strong>四项</strong>（<code>input-latency</code> / <code>mermaid-30-nodes</code> /
+<code>cold-start</code> / <code>idle-memory</code>），并有判据钉住这个集合不许悄悄变大。</p>
+<p>⚠️ <strong>&quot;有代理&quot; ≠ &quot;条款被覆盖了&quot;</strong>：五项有代理的条款里<strong>四项</strong>量的是 <code>lower</code> 或
+<code>necessary</code> —— 代理只是&quot;<strong>超标就必然出事</strong>&quot;的那半截，条款本身仍要真机。
+⚠️ 另记一条<strong>方向</strong>上的事：<code>scroll-fps-10mb</code> 的代理是 <code>necessary</code> 而不是 <code>lower</code>，
+理由不是&quot;它更保守&quot;而是<strong>方向不同</strong> —— 纯计算是帧率成立的<strong>必要条件</strong>
+（它要是超了 18.2ms 的帧预算，55fps 必然不可能），但<strong>它小不代表能到 55fps</strong>；
+写成 <code>lower</code> 会把&quot;纯计算 10µs&quot;读成&quot;帧率至少 55fps&quot;，那是两件不同的事。</p>
 <hr />
 <h2 id="3-分批计划" class="h-2"><a class="anchor" href="#3-分批计划" aria-label="本节链接">#</a>3. 分批计划</h2>
 <blockquote class="quote"><p>每批<strong>独立可交付、可验收、可提交</strong>。批与批之间尽量无重叠改动，便于回退。
@@ -6586,6 +6659,273 @@ markdown-it 那边根本不存在&quot;⇒ 交回空数组。</p>
 <li><strong>九项里七项要真机 / 浏览器 / 打包产物</strong> —— 本批只做到&quot;把'缺什么'写准&quot;，<strong>一条都没解除</strong>。</li>
 <li><strong>体积判据只报不拦</strong>；<code>overBudget</code> 算的是 <code>shippable</code>（去掉调试产物）而不是 <code>total</code>
 —— 这个口径是<strong>刻意</strong>的，所以<strong>它报 PASS 不代表安装包没问题</strong>（写在脚本文件头）。</li>
+</ul>
+<h4 id="t12b-10mb-100-万字符全链路先量再改-已完成2026-09-22" class="h-4"><a class="anchor" href="#t12b-10mb-100-万字符全链路先量再改-已完成2026-09-22" aria-label="本节链接">#</a>T12b · 10MB / 100 万字符全链路：<strong>先量再改</strong> ✅ 已完成（2026-09-22）</h4>
+<p><strong>本批的口径逐字来自交接提示词那句&quot;先量再改&quot;</strong>：本机能量的只有&quot;解析 + 建树 + 虚拟化核心&quot;，
+所以先把这三段的真实数字量出来、写进 <code>tests/perf</code> 并留基线，<strong>改不改留给下一批</strong>。</p>
+<p>⚠️ 本批<strong>没有做任何性能优化</strong> —— <code>packages/</code> / <code>apps/</code> / <code>crates/</code> <strong>一个字节都没动</strong>，
+所以前端 / Rust / 工具 / 分发那四套判据<strong>一条都不受影响</strong>。</p>
+<p><strong>交付物</strong>（2 个新文件 + 6 处改动，全部在 <code>tests/perf/</code> 与 <code>package.json</code>）</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>干什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ten-mb.bench.mjs</code>（新）</td>
+<td>10MB 全链路里本机可量的那一段：①解析 + 建树 ②逐块估算 + 建高度模型 ③滚动 600 帧的纯计算（<strong>两档速度</strong>）</td>
+</tr>
+<tr>
+<td><code>ten-mb.bench.test.mjs</code>（新）</td>
+<td><strong>12 条源码文本判据</strong> —— 钉住&quot;重放的那条序列&quot;、&quot;十个阈值&quot;、&quot;地板不许吞掉容差&quot;、&quot;两档速度都在&quot;、&quot;进存档的是最坏那一档&quot;、&quot;它得真的被 <code>pnpm perf</code> 跑到&quot;。⚠️ <strong>刻意不跑基准</strong>（一次十秒出头，慢的判据迟早会被跳过 —— 工作约定 5）。⚠️ <strong>其中 2 条是突变验证逼出来的</strong></td>
+</tr>
+<tr>
+<td><code>corpus.mjs</code></td>
+<td>新增 10MB 档：<code>TEN_MB_SECTIONS = LARGE_SECTIONS * 10</code> / <code>TEN_MB_TARGET_BYTES</code> / <code>makeTenMbDocument()</code></td>
+</tr>
+<tr>
+<td><code>corpus.test.mjs</code></td>
+<td>+2 条（含&quot;10MB 档恰好是大档的<strong>十倍</strong>&quot;—— 缩放判据全靠这个等式）</td>
+</tr>
+<tr>
+<td><code>metrics.mjs</code></td>
+<td>+2 条代理（<code>parse-10mb</code> / <code>viewport-frame-10mb</code>）、接上两条条款、把两处已过期的 <code>blockedBy</code> 改准、补一段&quot;覆盖进度&quot;</td>
+</tr>
+<tr>
+<td><code>regression.test.mjs</code></td>
+<td>假仓库夹具改成<strong>按脚本分组</strong>（原来按代理逐个写文件，而新代理有两个住在<strong>同一个</strong>脚本里）+ <code>DEFAULT_EMITTED</code> 覆盖表 + 一条<strong>夹具自检</strong></td>
+</tr>
+<tr>
+<td><code>package.json</code></td>
+<td><code>perf</code> 串插进 <code>ten-mb.bench.mjs</code>（<strong>必须在 <code>regression.mjs</code> 之前</strong>，有判据钉住顺序）</td>
+</tr>
+<tr>
+<td><code>baseline.json</code></td>
+<td>重记（两项 → 四项）</td>
+</tr>
+</tbody>
+</table></div>
+<p>判据：<code>tests/perf</code> <strong>122 → 138</strong>（+16，含突变验证补的 2 条）。门禁实跑：<code>comparable=yes unguarded=0/4</code>，退出码 0。</p>
+<p><strong>关键实测（Apple M4 / darwin-arm64 / Node 22.20.0）</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项</th>
+<th>实测</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10MB 档语料</td>
+<td>10000 节 / 200000 行 / <strong>60000 块</strong> / 10,101,151 字节</td>
+</tr>
+<tr>
+<td>① 解析 + 建树</td>
+<td><strong>866ms</strong> p50（min 858 / max 936）；1MB 档 87.6ms ⇒ 十倍输入 <strong>9.88×</strong>（线性 ~10，上限 15）</td>
+</tr>
+<tr>
+<td>② 逐块估算 <code>estimateHeight</code> × 60000</td>
+<td><strong>31.7ms</strong> p50</td>
+</tr>
+<tr>
+<td>② 建高度模型（前缀和）</td>
+<td><strong>2.2ms</strong> p50</td>
+</tr>
+<tr>
+<td><strong>打开 10MB 的纯计算下界</strong></td>
+<td><strong>900ms = §6.3 的 1500ms 预算的 62%</strong></td>
+</tr>
+<tr>
+<td>③ 一帧的纯计算（全程遍历档）</td>
+<td>p50 <strong>10.8µs</strong> / p95 <strong>37.4µs</strong> = 帧预算 18.2ms 的 <strong>0.21%</strong></td>
+</tr>
+<tr>
+<td>③ 窗口规模</td>
+<td>平均 <strong>127.8 块</strong> / 最大 131（预算 <code>maxLive=320</code>）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>⚠️ 三条结论（都是&quot;量出来才知道&quot;的）</strong></p>
+<p><strong>① <code>maxLive=320</code> 在今天从不生效 —— 真正决定窗口的是 <code>buffer=60</code>。</strong>
+视口 900px ÷ 块高均值 111px ≈ <strong>8 块</strong>，窗口 = 8 + 2×60 = <strong>128 块</strong>，离 320 差得远。
+<code>computeViewport</code> 里那条&quot;超预算先从上方削&quot;的规则<strong>一次都没触发过</strong>
+（<code>viewport.ts</code> 自己的注释写着&quot;只有视口本身就能装下 200 块以上时才需要削&quot;，实测印证了）。
+⇒ 窗口里 <strong>94% 是缓冲、不是视口</strong>。这不构成缺陷（缓冲本来就是给滚动方向留余量的），
+但它是&quot;<strong>改窗口大小之前该知道</strong>&quot;的那件事 —— 也正是交接提示词要求&quot;用真实文档回归一次&quot;的原因。</p>
+<p><strong>② 虚拟化数学不是瓶颈（差三个数量级）。</strong>
+一帧的纯计算 p95 是 37.4µs —— 而且取的还是&quot;每帧要处理约 100 个新块&quot;的那一档，
+而 55fps 的帧预算是 <strong>18.2ms</strong>，占 <strong>0.21%</strong>。
+⇒ 真到该优化的时候，<strong>不该先动 <code>computeViewport</code> / <code>planMount</code></strong>。</p>
+<p><strong>③ ⚠️ &quot;每帧新建几个块&quot;不是一个常数，它是滚动速度的函数 —— 这是本批最容易被读错的一处。</strong>
+第一版只跑了一档&quot;600 帧走完整篇&quot;，于是把&quot;每帧新建 <strong>100 块</strong>&quot;当成了滚动成本。
+补上第二档才看清：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>档</th>
+<th class="num">每帧步进</th>
+<th class="num">每帧新建块数</th>
+<th>每帧纯计算 p50</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全程遍历（≈ <strong>拖动滚动条</strong>）</td>
+<td class="num">11100px</td>
+<td class="num"><strong>102.4</strong></td>
+<td>10.8µs</td>
+</tr>
+<tr>
+<td>稳态滚动（≈ <strong>真实滚轮</strong> @60fps）</td>
+<td class="num">50px</td>
+<td class="num"><strong>0.56</strong></td>
+<td>2.9µs</td>
+</tr>
+</tbody>
+</table></div>
+<p>⇒ 稳态滚动下<strong>每帧只新建半块</strong>，DOM 那一半也很便宜；真正贵的是&quot;<strong>跳</strong>&quot;
+（拖动滚动条、<code>Ctrl+F</code> 跳转、首屏），那种帧一次要新建整个窗口（实测最坏 <strong>129 块</strong>）。
+两档都把步进印在标题上，报告里不会混。</p>
+<p><strong>⚠️ 顺带实测出两个真问题（都是&quot;判据在跑、却没有区分力&quot;）</strong></p>
+<p><strong>① 噪声地板把容差整个吞掉了。</strong> <code>viewport-frame-10mb</code> 的第一版地板写的是 <strong>20µs</strong>，
+而它的测量值是 <strong>10.6µs</strong> —— <strong>地板比测量值还大</strong>。而 <code>judgeOne</code> 的顺序是
+&quot;<strong>先判噪声地板、再判比值</strong>&quot;，于是<strong>任何</strong>差值都落进 <code>|delta| &lt;= floor</code>
+⇒ 这一项<strong>永远返回 <code>noise</code>、永远不判红</strong>。门禁天天在跑，它从落地起就没有区分力。
+实测跨进程极差：<code>parse-10mb</code> <strong>4.5%</strong>（859.1 / 870.0 / 832.6ms）、
+<code>viewport-frame-10mb</code> <strong>0.8%</strong>（10.67 / 10.58 / 10.58µs）⇒ 容差 15% 对应的绝对值分别是
+<strong>125ms</strong> 与 <strong>1.59µs</strong>。地板改成 <strong>0.5µs</strong>，并补了两条<strong>运行时判据</strong>
+（<code>floor &lt; DEFAULT_TOLERANCE × p50</code> —— 读的是 <code>baseline.mjs</code> 的容差，<strong>不另抄一个 0.15</strong>）。
+修完门禁报告里这一项的判定从 <code>noise</code> 变成 <strong><code>ok</code></strong>，说明它真的在判了。</p>
+<p><strong>② 重放跑到生产不走的路径上了</strong>（工作约定 21）。生产代码 <code>measureWindow</code> 的第一句是
+<code>if (model.isMeasured(index) || !elements.has(index)) continue;</code> —— 它<strong>只量还没量过的块</strong>。
+而基准第一版<strong>整窗每帧重量一遍</strong>，于是报出的&quot;每帧回填 127.6 块&quot;是假的
+（真实值是&quot;新块数&quot;，而稳态档只有 <strong>0.68 块</strong>）。
+⚠️ 这条偏差<strong>看起来更&quot;充分&quot;</strong>、跑出来也只是慢一点，报告上没有任何异常 ——
+所以 <code>ten-mb.bench.test.mjs</code> 专门有一条判据盯着 <code>scrollThrough()</code> 里必须出现 <code>model.isMeasured(</code>。</p>
+<p><strong>⚠️ 还有一处夹具自检是被真事故逼出来的。</strong> 测试里切函数体的小工具 <code>bodyOf</code> 第一版
+直接找 marker 之后<strong>第一个</strong> <code>{</code>，于是 <code>function scrollThrough({ step, from })</code>
+切出来的是 <code>step, from</code> <strong>12 个字符</strong> —— <strong>解构参数里那个 <code>{</code> 骗过了配对</strong>。
+后果不是&quot;某条判据红&quot;，而是<strong>三条判据一起静默地看错地方</strong>：<code>callSequence</code> 返回空数组，
+报出来的是&quot;序列对不上了&quot;，把人往&quot;<code>sync()</code> 改了&quot;那个方向带 —— 而 <code>sync()</code> 一个字都没动。
+⇒ 改成按<strong>括号深度</strong>找函数体，并补一条<strong>夹具自检</strong>（工作约定 4）。</p>
+<p><strong>突变验证 97 处</strong>（95 条会跑 + 2 条自检；脚本 <code>/private/tmp/mutate-t12b.mjs</code>）
+—— 两种套件：<code>perf</code> 跑 <code>tests/perf/*.test.mjs</code> 的 TAP，<code>live</code> 直接跑 <code>regression.mjs</code>
+判<strong>退出码 + <code>expectOut</code></strong>（输出里必须出现点名的那句话）。
+⚠️ 它是在 <strong>T12a 那份脚本的骨架上改的</strong>，不是新写的 —— T12b 动过 <code>metrics.mjs</code> /
+<code>metrics.test.mjs</code> / <code>regression.test.mjs</code> / <code>corpus.mjs</code>，也就是 <strong>T12a 那套判据所在的文件本批都动过</strong>，
+所以 T12a 的突变表<strong>整张带过来重跑</strong>（顺带修三处被本批改动弄过期的锚点）。</p>
+<p><strong>首轮：94 条 → 捕获 91 / 等价 1 / 逃逸 2 / 锚点失效 0 / 突变无效 0 / 抓错用例 0 / 假等价 0。</strong>
+两条逃逸都是<strong>同一个形状</strong> —— &quot;<strong>注释说了、判据没说</strong>&quot;（→ 新工作约定 <strong>27</strong>）。
+⚠️ 它与 T11d 那 5 条的&quot;<strong>看起来有判据、其实那一支从没被走到过</strong>&quot;<strong>不是一回事</strong>：
+那 5 条是<strong>判据写歪了</strong>，这两条是<strong>判据根本没写、而注释把该写的都写了</strong> ——
+注释写得越细越有说服力，读的人越会<strong>跳过</strong>&quot;有没有一条用例在管它&quot;这一步。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>逃逸的突变</th>
+<th>为什么不红</th>
+<th>补的判据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>把&quot;稳态滚动&quot;那一档整个删掉</strong>（退回第一版：只有一档）</td>
+<td><code>RUNS</code> 从两档变一档，而<strong>没有任何判据看 <code>RUNS</code> 里有没有两档</strong>。于是&quot;每帧新建 100 块&quot;又成了唯一那个数字 —— 而那正是文件头写的&quot;本批最容易被读错的一处&quot;（真值在稳态档是 <strong>0.56 块</strong>，差 200 倍）。删档之后报告照样出、照样绿</td>
+<td><code>⚠️ 两档速度都在，而且它们**不是同一档**</code> —— 钉 <code>key</code> 的<strong>顺序与值</strong>、两档 <code>step</code> <strong>必须不同</strong>、稳态档必须真的用 <code>STEADY_STEP_PX</code>、<code>reachesEnd</code> 必须是 <code>true/false</code></td>
+</tr>
+<tr>
+<td><strong>进存档的档从&quot;全程遍历&quot;改成&quot;稳态&quot;</strong></td>
+<td><code>--json</code> 段那句注释写着&quot;拿稳态那一档进存档等于给自己放水 —— 门禁从此对'拖动滚动条变慢了'失明&quot;，<strong>注释说了、判据没说</strong>（工作约定 6 的镜像）</td>
+<td><code>⚠️ 进存档的是**最坏那一档**</code> —— 钉 <code>--json</code> 段里必须出现 <code>scrollResults.traverse.stats</code>、且<strong>不许</strong>出现 <code>scrollResults.steady</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>⇒ 补完两条，<code>ten-mb.bench.test.mjs</code> <strong>10 → 12</strong>，<code>tests/perf</code> <strong>136 → 138</strong>；
+两条突变单独重跑<strong>都被点名的那条判据抓住</strong>。</p>
+<p><strong>⚠️ 同一轮查出了 T12a 突变脚本自身的一个 bug —— 半突变态被提交进了仓库。</strong></p>
+<p>T12a 那份脚本的 <code>FILES</code>（快照 / 还原名单）是 <code>[MET, BAS, REG, BUN, PB, SB]</code>，
+而它的<strong>自检② 突变改的是 <code>metrics.test.mjs</code></strong>（<code>file2</code>）—— 那个文件<strong>不在名单里</strong>，
+于是 <code>restoreAll()</code> 根本不还原它：自检跑完，磁盘上留下的是<strong>半突变态</strong>，
+随后被提交（<code>7fa21c1</code>）。</p>
+<p>后果<strong>实测</strong>：<code>metrics.test.mjs</code> 里那句
+<code>assert.match(proxy.reproducibility, /%/, …)</code> 被换成了 <code>// SKIPPED</code>，
+&quot;跑间重现性里要有一个百分数&quot;这条断言<strong>从此不存在</strong>。而它正是 T12a 自检②
+声称&quot;只有它一个抓手&quot;的那条抓手 —— 也就是说那句声明当时已经不成立。
+（⚠️ T12b 读这份文件时把 <code>// SKIPPED</code> 当成了无意义的遗留注释删掉，证据也没了；
+是这次突变验证的锚点预检报&quot;命中 0 次&quot;才把它翻出来的。）
+⇒ 当场实测：只剩 <code>length &gt; 15</code> 一道闸时，把 <code>reproducibility</code> 抹成
+<code>'安静机器 79.3–85.5ms'</code>（<strong>16 个字符</strong>）<strong>照样绿</strong> —— 缺口是真的。
+⇒ 两处修补：①<strong>把被掏空的那句断言补回去</strong>；②脚本加两道硬闸 ——
+<code>FILES</code> 补全 + <code>applyMutation</code> 里&quot;<strong>不在快照名单里的文件直接抛</strong>&quot;。</p>
+<p><strong>⚠️ 还有一个脚本健壮性问题：<code>SIGKILL</code> 接不住。</strong> 首轮全量跑被工具超时
+<code>SIGKILL</code> 掉（退出码 <strong>137</strong> = 128+9），信号处理器根本没执行 ⇒ 磁盘上留下
+<code>budgetNote: '主线程内'</code> 这个半突变态，而下一次启动的锚点预检报的是
+&quot;命中 0 次&quot;（<strong>一句与真因无关的话</strong>）。⇒ 脚本改成<strong>启动时把原文落盘</strong>到
+<code>/tmp/mutate-t12b-snapshot/</code>，任何时候都能 <code>node /tmp/mutate-t12b.mjs --restore</code>
+收拾干净；并且全量跑必须放后台（前台会被 120 秒的超时杀掉）。</p>
+<p><strong>等价 1 处</strong>（写清了理由，不是&quot;懒得补&quot;）：<code>ten-mb.bench.mjs</code> 的
+<code>process.exitCode = 1</code> 改成 <code>0</code> —— 今天基准<strong>一条失败都不报</strong>（实测全绿），
+所以那一支根本走不到，改它不改变任何可观测行为。</p>
+<p><strong>⚠️⚠️ 而这一条等价声明，在第二轮</strong>翻了** —— 翻出来的东西比它本身值钱得多。**</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>轮</th>
+<th>同一条突变的结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一轮（94 条）</td>
+<td><code>equiv</code> —— 声明成立，确实没红</td>
+</tr>
+<tr>
+<td>第二轮（94 条）</td>
+<td><strong><code>假等价</code></strong> —— &quot;实际红：退出码 1&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>同一条突变、同一个仓库、同一份判据，<strong>两轮结论相反</strong>。查清之后是两件事叠在一起：</p>
+<ol>
+<li><strong>那一支确实走不到</strong>（改 <code>process.exitCode</code> 真的不改变行为）—— 声明没错；</li>
+<li><strong>红的是门禁自己</strong>：第二轮那次 live 跑之前刚连着跑了 90 轮基准，机器受扰，
+<code>sort-1000</code> 超了 15% 容差（这正是 T12a 记录的跑间重现性，红路径自己会打印
+&quot;<strong>先重跑一次</strong>&quot;）。<strong>与这条突变毫无关系。</strong></li>
+</ol>
+<p>⇒ <strong>根因在脚本的判据上</strong>：<code>live</code> 套件的 <code>caught</code> 判据是&quot;<strong>退出码非零</strong>&quot;，
+于是&quot;<strong>门禁自己红了</strong>&quot;与&quot;<strong>突变被抓到了</strong>&quot;<strong>分不开</strong> —— 一条无法解释的判据。
+这跟 T12a 文件头警告过的那个陷阱是同一个（&quot;光看退出码非零，会把'基线里那条本来
+就该红的回归'误认成'突变被抓到了'&quot;），只是当时<strong>只写在注释里、没有落成规则</strong>。</p>
+<p>⇒ <strong>两处修（都在脚本里）</strong>：</p>
+<ul>
+<li><code>precheck()</code> 加一条硬规则：<strong><code>suite: 'live'</code> 的突变必须写 <code>expectOut</code></strong> ——
+没写就<strong>在基线之前</strong>拦下（&quot;没有 <code>expectOut</code> 的 live 突变，等于一条无法解释的判据&quot;）。</li>
+<li>那条歧义的突变<strong>换成两条各自有确定原因、且都带 <code>expectOut</code> 的</strong>：
+<ul>
+<li>「<strong>无条件</strong>非零退出但一条失败都不报」⇒ 门禁必须报 <code>却没有报告任何失败项</code>；</li>
+<li>「报了失败却退出码 0」⇒ 门禁必须报 <code>注入的失败项</code>。
+⚠️ 后一条<strong>不是</strong>在测退出码：门禁读的是 <code>payload.failures</code>（不是退出码），
+所以它证明的是&quot;<strong>基准自己报的失败一定能传过去，与退出码无关</strong>&quot;。</li>
+</ul>
+</li>
+</ul>
+<p>⇒ 突变数 <strong>94 → 97</strong>（95 条会跑 + 2 条自检）。</p>
+<p><strong>第三轮（终局）：95 条 → 捕获 95 / 等价 0 / 逃逸 0 / 锚点失效 0 / 突变无效 0 /
+抓错用例 0 / 假等价 0，退出码 0。</strong> <code>--selfcheck</code> 两条自检突变
+（一抓一逃）<strong>两个分支都活</strong>，退出码 0 ⇒ &quot;那条用例是唯一抓手&quot;成立、判据可信。</p>
+<p><strong>仍欠</strong>（都挂在 §2.3）</p>
+<ul>
+<li><strong>增量解析（O(变更)）没有落地</strong> —— §4.6 的四支柱实测<strong>只有三条见着</strong>（增量解析 ❌ /
+视口虚拟化 ✅ / 重组件延迟挂载 ✅ / Worker 池 ✅），已补登 §2.3。</li>
+<li><strong>改不改虚拟化参数</strong>（<code>maxLive</code> / <code>buffer</code>）<strong>本批没动</strong> —— 本批的产出是<strong>基线</strong>，
+&quot;可能不是最优&quot;这件事现在有数了；调它要另立一批（且要先有一条&quot;调完确实更好&quot;的判据）。</li>
+<li><strong>DOM 那一半量不到</strong> —— 每帧新建的块数报出来了，但&quot;建 129 个 DOM 节点要几毫秒&quot;
+只能在真渲染进程里量（§1.1 偏离 3）。</li>
+<li><strong>&quot;100 万字符&quot;那一档没有单独建语料</strong> —— 10MB 档在<strong>字节数</strong>与<strong>行数</strong>两个维度上都更大
+（10,101,151 字节 / 200,000 行），而 UTF-8 中文下 100 万字符 ≈ 3MB ⇒ 它被 10MB 档<strong>覆盖</strong>。</li>
 </ul>
 <h3 id="t13-m6-发布收尾" class="h-3"><a class="anchor" href="#t13-m6-发布收尾" aria-label="本节链接">#</a>T13 · M6 发布收尾</h3>
 <p>scoop <code>hash</code> / winget <code>InstallerSha256</code> 填真值 · 自动更新（Updater + minisign）

@@ -191,13 +191,12 @@ test('恰好一项能在裸 Node 里如实量', () => {
   );
 });
 
-test('今天还没有替代指标的条款恰好六项', () => {
+test('今天还没有替代指标的条款恰好四项', () => {
   // 同样单独钉一次：这个集合**变小**是好消息（又一项有抓手了），
   // **变大**意味着有人把一个能在本机量的条款划走了。
+  // T12b 让 `open-10mb` / `scroll-fps-10mb` 从这里毕业（六项 → 四项）。
   const ids = withoutProxy().map((metric) => metric.id);
   assert.deepEqual(ids, [
-    'open-10mb',
-    'scroll-fps-10mb',
     'input-latency',
     'mermaid-30-nodes',
     'cold-start',
@@ -219,6 +218,20 @@ test('每个替代指标都指向一条真条款，且反向也对得上', () =>
     if (metric.proxy !== null) {
       assert.equal(proxyById(metric.proxy).metricId, metric.id, `${metric.proxy} 的归属不对`);
     }
+  }
+});
+
+test('⚠️ 每个基准代理的 id 都真的写在它那个脚本里', () => {
+  // 这条**只保证"字面量出现过"**，不保证"脚本会产出它" —— 后者由
+  // `regression.mjs` 的 `collect` 在真跑时兜底（"的 JSON 里没有 xxx（度量口径变了？）"，
+  // 有专门的用例钉着）。两条判据管的是**不同的事**：
+  // 这一条在**毫秒级**发现"改了一边"，那一条要跑完 10MB 基准（十几秒）才发现。
+  for (const proxy of PROXIES.filter((item) => item.script.endsWith('.bench.mjs'))) {
+    const source = readFileSync(fileURLToPath(new URL(`../../${proxy.script}`, import.meta.url)), 'utf8');
+    assert.ok(
+      source.includes(`'${proxy.id}':`),
+      `${proxy.script} 里找不到 '${proxy.id}': —— id 只改了一边，门禁会报"度量口径变了"`,
+    );
   }
 });
 
@@ -249,6 +262,8 @@ test('⚠️ 每一项的 `bounds` 到底是哪一档，逐字冻结（工作约
   const FROZEN_BOUNDS = {
     'parse-1mb': 'lower',
     'sort-1000': 'lower',
+    'parse-10mb': 'lower',
+    'viewport-frame-10mb': 'necessary',
     'frontend-assets': 'necessary',
   };
   assert.deepEqual(
@@ -283,11 +298,20 @@ test('⚠️ 进比值比较的替代指标必须写清自己的跑间重现性'
   // 能涨 39% —— **单次结果区分不了这两种情况**。
   // 不把这个数字写在代理身上，下一个人就会以为"基线一比就准"。
   const bench = PROXIES.filter((proxy) => proxy.script.endsWith('.bench.mjs'));
-  assert.equal(bench.length, 2, '进存档的基准代理数量变了，这条判据要跟着改');
+  assert.equal(bench.length, 4, '进存档的基准代理数量变了，这条判据要跟着改');
   for (const proxy of bench) {
     assert.equal(typeof proxy.reproducibility, 'string', `${proxy.id} 没写跑间重现性`);
     assert.ok(proxy.reproducibility.length > 15, `${proxy.id} 的 reproducibility 太短`);
-    // SKIPPED
+    // ⚠️ **这一句在 T12b 开工时不存在，是补回来的。**
+    //
+    // T12a 的突变脚本自检② 干的事就是"把这句话掏空 + 把百分数抹掉"，
+    // 但 `metrics.test.mjs` **不在那份脚本的 `FILES` 名单里** ⇒ `restoreAll()`
+    // 不还原它 ⇒ 掏空之后没人补回来，而半突变态被提交进了仓库（提交 `7fa21c1`）。
+    // 后果：`assert.ok(length > 15)` 是**唯一**一道闸，而
+    // `'安静机器 79.3–85.5ms'` 有 16 个字符 —— 抹掉百分数**照样绿**。
+    // 也就是说 T12a 自检② 声称"只有它一个抓手"的那条抓手，其实当时已经没了。
+    // 实测见 `docs/04` §3 T12b 的突变块。
+    assert.match(proxy.reproducibility, /%/, `${proxy.id} 的 reproducibility 里要有一个百分数`);
   }
   // 反向：不进比值比较的项**不该**有这个字段 —— 有的话会让人以为它也要比值判。
   for (const proxy of PROXIES) {

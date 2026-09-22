@@ -48,21 +48,69 @@ const entry = (p50, floor = 0) => ({
 });
 
 /**
+ * 每个基准在假仓库里**默认**产出的值。
+ *
+ * ⚠️ **必须覆盖每一个基准。** 漏一个的症状不是"某条用例红"，而是**所有**
+ * 假仓库用例都开始报"的 JSON 里没有 xxx（度量口径变了？）" —— 那看起来像
+ * 门禁坏了，而不是像夹具该更新了。`makeRepo` 里有自检，下面还有一条用例钉着。
+ *
+ * ⚠️ 值是**假的但同量级**（10MB 解析几百毫秒、一帧几十微秒），这样
+ * `formatReport` 打印出来的那几行与真跑时长得一样 —— 报告格式本身也是被测对象。
+ */
+const DEFAULT_EMITTED = {
+  'parse-1mb': 100,
+  'sort-1000': 1,
+  'parse-10mb': 900,
+  'viewport-frame-10mb': 0.011,
+};
+
+/**
  * 造一个假仓库。
  *
- * @param {{ emitted?: Record<string, number>, failures?: string[], exitCode?: number, baseline?: object|null }} options
+ * `emitted` 是**覆盖表**（缺的键取 `DEFAULT_EMITTED`）；值为 `null` 表示
+ * **这一项不产出** —— 专门用来考"缺项"那条路。
+ *
+ * @param {{ emitted?: Record<string, number|null>, failures?: string[], exitCode?: number, baseline?: object|null }} options
  */
-function makeRepo({ emitted = { 'parse-1mb': 100, 'sort-1000': 1 }, failures = [], exitCode = 0, baseline } = {}) {
+function makeRepo({ emitted = {}, failures = [], exitCode = 0, baseline } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'mbb-reg-'));
   const perfDir = join(root, 'tests', 'perf');
   mkdirSync(perfDir, { recursive: true });
 
-  for (const proxy of benchmarkProxies()) {
-    const value = emitted[proxy.id];
-    const metrics = value === undefined ? {} : { [proxy.id]: entry(value) };
-    const payload = JSON.stringify({ script: proxy.script, metrics, failures });
+  const proxies = benchmarkProxies();
+  for (const proxy of proxies) {
+    // 夹具自检：每个基准都要有一个默认值，否则假仓库会缺项。
+    assert.ok(
+      proxy.id in DEFAULT_EMITTED,
+      `假仓库夹具没有 ${proxy.id} 的默认值 —— 加了新基准之后要在这里补一行，` +
+        '否则所有假仓库用例都会报"度量口径变了"',
+    );
+  }
+
+  // ⚠️ **按脚本分组，不是按代理。**
+  //
+  // `parse-10mb` 与 `viewport-frame-10mb` 住在**同一个** `ten-mb.bench.mjs` 里
+  // （一次运行、一份 JSON、两个指标）。按代理逐个写文件的话，后写的会把先写的
+  // 覆盖掉 —— 于是前一项永远"没产出"，而门禁报出来的是"度量口径变了"。
+  // 假仓库必须像真仓库一样：**一个脚本、一次输出、多个指标**。
+  const values = { ...DEFAULT_EMITTED, ...emitted };
+  const byScript = new Map();
+  for (const proxy of proxies) {
+    byScript.set(proxy.script, [...(byScript.get(proxy.script) ?? []), proxy]);
+  }
+
+  for (const [script, group] of byScript) {
+    const metrics = {};
+    for (const proxy of group) {
+      const value = values[proxy.id];
+      if (value === undefined || value === null) {
+        continue; // `null` = 这一项不产出
+      }
+      metrics[proxy.id] = entry(value);
+    }
+    const payload = JSON.stringify({ script, metrics, failures });
     writeFileSync(
-      join(root, proxy.script),
+      join(root, script),
       [
         `process.stdout.write('<<<PERF-JSON>>>\\n');`,
         `process.stdout.write(${JSON.stringify(`${payload}\n`)});`,
@@ -81,9 +129,23 @@ function makeRepo({ emitted = { 'parse-1mb': 100, 'sort-1000': 1 }, failures = [
   return root;
 }
 
-/** 用**本机**的环境造一份基线（否则会被判成不可比，测不到想测的那一支）。 */
-function baselineWith(metrics, envOverrides = {}) {
-  return makeRecord({ env: { ...currentEnv(), ...envOverrides }, metrics });
+/**
+ * 用**本机**的环境造一份基线，**覆盖全部基准**（否则会被判成不可比，
+ * 或者一部分项落进 `no-baseline`，测不到想测的那一支）。
+ *
+ * `overrides` 只写用例真正关心的那几项；其余取 `DEFAULT_EMITTED` 的同名值
+ * —— 于是"容差内"那条用例里所有项都是 0 差值，`unguarded` 的分母也随基准数自动走。
+ */
+function baselineWith(overrides = {}, envOverrides = {}) {
+  return makeRecord({
+    env: { ...currentEnv(), ...envOverrides },
+    metrics: {
+      ...Object.fromEntries(
+        Object.entries(DEFAULT_EMITTED).map(([id, value]) => [id, entry(value, 0)]),
+      ),
+      ...overrides,
+    },
+  });
 }
 
 /** 跑 `main` 并把输出收成文本。 */
@@ -100,11 +162,54 @@ function runMain(argv, io) {
 test('只有 `.bench.mjs` 产出的指标进存档', () => {
   // ⚠️ 判据是**后缀**而不是手写名单：手写名单会在有人加第三个基准时静默漏掉它 ——
   // 那个基准跑了、数字打印了，但没进存档，于是它的回归永远没人判。
+  // 下面这份期望值另写死一次（工作约定 18）—— 它是"我以为应该是这四个"，
+  // 与 `benchmarkProxies()` 的产出对不上就红。
   const ids = benchmarkProxies().map((proxy) => proxy.id);
-  assert.deepEqual(ids, ['parse-1mb', 'sort-1000']);
+  assert.deepEqual(ids, ['parse-1mb', 'sort-1000', 'parse-10mb', 'viewport-frame-10mb']);
   for (const proxy of benchmarkProxies()) {
     assert.ok(proxy.script.endsWith('.bench.mjs'), `${proxy.id} 的脚本不是基准`);
   }
+});
+
+/** 从假壳的源码里把那份 JSON 载荷**解出来**（假壳把它写成了一个 JS 字符串字面量）。 */
+function payloadOf(shellSource) {
+  for (const match of shellSource.matchAll(/process\.stdout\.write\("((?:[^"\\]|\\.)*)"\);/g)) {
+    // 先按 JS 字符串字面量还原（去掉 `\"` 这类转义），再当 JSON 解。
+    const text = JSON.parse(`"${match[1]}"`);
+    if (text.includes('"metrics"')) {
+      return JSON.parse(text.trim());
+    }
+  }
+  return assert.fail('假壳里找不到带 metrics 的 JSON 载荷 —— 夹具的形状变了');
+}
+
+test('⚠️ 夹具先自检：每个基准都有默认值，同一脚本的指标写在**一次**输出里', () => {
+  // 工作约定 4：夹具自己不先自检，"看起来有判据"与"那一支被走到过"就分不开。
+  //
+  // 这里盯的是 `makeRepo` 的**两个**形状假设，两条都会让**所有**假仓库用例
+  // 一起报出一个误导性的错（"度量口径变了"）：
+  //   ① 每个基准都要有默认值 —— 否则假仓库里那一项就是"没产出"；
+  //   ② 同一个脚本里的多个指标必须写进**同一份** JSON ——
+  //      `parse-10mb` 与 `viewport-frame-10mb` 就住在同一个 `ten-mb.bench.mjs` 里。
+  //      按代理逐个写文件的话，后一个会覆盖前一个。
+  const proxies = benchmarkProxies();
+  for (const proxy of proxies) {
+    assert.ok(proxy.id in DEFAULT_EMITTED, `夹具没有 ${proxy.id} 的默认值`);
+  }
+
+  const root = makeRepo();
+  for (const script of new Set(proxies.map((proxy) => proxy.script))) {
+    const payload = payloadOf(readFileSync(join(root, script), 'utf8'));
+    assert.deepEqual(
+      Object.keys(payload.metrics).sort(),
+      proxies
+        .filter((proxy) => proxy.script === script)
+        .map((proxy) => proxy.id)
+        .sort(),
+      `${script} 的假壳里没带齐它的全部指标 —— 同一脚本的多个指标要写在一次输出里`,
+    );
+  }
+  cleanupTemp(root);
 });
 
 test('⚠️ "不许手写名单"是可测的：喂一张带第三个基准的清单', () => {
@@ -183,22 +288,17 @@ test('`--print` 在存档不存在时说清"用 --write"', () => {
 // ---------------------------------------------------------------------------
 
 test('同机、容差内 ⇒ 退出码 0，且报告里 comparable=yes', () => {
-  const root = makeRepo({
-    emitted: { 'parse-1mb': 100, 'sort-1000': 1 },
-    baseline: baselineWith({ 'parse-1mb': entry(100, 0), 'sort-1000': entry(1, 0) }),
-  });
+  const root = makeRepo({ baseline: baselineWith() });
   const { code, text } = runMain([], { cwd: root });
   assert.equal(code, 0);
-  assert.match(text, /comparable=yes unguarded=0\/2/);
+  // 分母是**基准数**（4），不是写死的 2 —— 加第五个基准时这条不会变成假红。
+  assert.match(text, /comparable=yes unguarded=0\/4/);
   assert.match(text, /没有超过容差的回归/);
   cleanupTemp(root);
 });
 
 test('⚠️ 同机、超容差 ⇒ 退出码 1，并点名是哪一项、超了多少', () => {
-  const root = makeRepo({
-    emitted: { 'parse-1mb': 200, 'sort-1000': 1 },
-    baseline: baselineWith({ 'parse-1mb': entry(100, 0), 'sort-1000': entry(1, 0) }),
-  });
+  const root = makeRepo({ emitted: { 'parse-1mb': 200 }, baseline: baselineWith() });
   const { code, text } = runMain([], { cwd: root });
   assert.equal(code, 1);
   assert.match(text, /✗ 1 项未达标/);
@@ -215,17 +315,14 @@ test('⚠️ 换了机器 ⇒ 退出码 0，但报告必须写明"没有任何�
   // 这是本门禁最容易被人误读的一处：`✓` 出现了，但第 3 层判据根本没生效。
   // 退出码 0 是对的（不可比 ⇒ 不判），**但输出必须把这件事说清**。
   const root = makeRepo({
-    emitted: { 'parse-1mb': 300, 'sort-1000': 1 },
-    baseline: baselineWith(
-      { 'parse-1mb': entry(100, 0), 'sort-1000': entry(1, 0) },
-      { machine: '别的机器' },
-    ),
+    emitted: { 'parse-1mb': 300 },
+    baseline: baselineWith({}, { machine: '别的机器' }),
   });
   const { code, text } = runMain([], { cwd: root });
   assert.equal(code, 0);
-  assert.match(text, /comparable=no unguarded=2\/2/);
+  assert.match(text, /comparable=no unguarded=4\/4/);
   assert.match(text, /没有任何硬判据生效/);
-  assert.match(text, /unguarded=2\/2 —— 第 3 层判据没有生效/);
+  assert.match(text, /unguarded=4\/4 —— 第 3 层判据没有生效/);
   cleanupTemp(root);
 });
 
@@ -233,7 +330,7 @@ test('没有基线 ⇒ 退出码 0，但每项都是 no-baseline', () => {
   const root = makeRepo();
   const { code, text } = runMain([], { cwd: root });
   assert.equal(code, 0);
-  assert.match(text, /no-baseline 2/);
+  assert.match(text, /no-baseline 4/);
   cleanupTemp(root);
 });
 
@@ -245,9 +342,8 @@ test('⚠️ 基准自己报了失败 ⇒ 退出码 1，哪怕比值全在容差
   // 第 1、2 层判据（缩放比、回归天花板）住在基准脚本里。它们红了而门禁说
   // "没有回归"，等于把真正的原因埋掉。
   const root = makeRepo({
-    emitted: { 'parse-1mb': 100, 'sort-1000': 1 },
     failures: ['缩放异常：全量 耗时涨了 4.20×'],
-    baseline: baselineWith({ 'parse-1mb': entry(100, 0), 'sort-1000': entry(1, 0) }),
+    baseline: baselineWith(),
   });
   const { code, text } = runMain([], { cwd: root });
   assert.equal(code, 1);
@@ -267,8 +363,8 @@ test('⚠️ 基准的 JSON 里没有它该产出的那一项 ⇒ 红（不许�
   // 而真实原因恰恰是本脚本最该喊出来的那件事：**基准改了度量口径、或者 id 被改名**
   // —— 门禁从此对那一项永远失明。
   const root = makeRepo({
-    emitted: { 'sort-1000': 1 }, // 只有一项 —— `parse-1mb` 那一项不产出
-    baseline: baselineWith({ 'parse-1mb': entry(100, 0), 'sort-1000': entry(1, 0) }),
+    emitted: { 'parse-1mb': null }, // `null` = 这一项不产出（夹具的"缺项"写法）
+    baseline: baselineWith(),
   });
   const { code, text } = runMain([], { cwd: root });
   assert.equal(code, 1, '基准少产出一项，门禁不许绿');
@@ -286,9 +382,8 @@ test('⚠️ 基准异常退出却没报失败项 ⇒ 也要红（疑似崩了�
   // （否则基准红一次会变成"取不到数据"）。代价是非零码就没人看了 ——
   // 所以必须单独补一条"非零码 + 零失败项 = 异常"。
   const root = makeRepo({
-    emitted: { 'parse-1mb': 100, 'sort-1000': 1 },
     exitCode: 7,
-    baseline: baselineWith({ 'parse-1mb': entry(100, 0), 'sort-1000': entry(1, 0) }),
+    baseline: baselineWith(),
   });
   const { code, text } = runMain([], { cwd: root });
   assert.equal(code, 1);
@@ -319,7 +414,6 @@ test('⚠️ 基准报失败时 `--write` 必须**一个字都不写**', () => {
   // 后果是**坏测量被固化成正常水位**，之后所有回归都被它掩盖 ——
   // 而那个文件长得完全正常。
   const root = makeRepo({
-    emitted: { 'parse-1mb': 100, 'sort-1000': 1 },
     failures: ['结构核对失败：解析疑似被截断'],
   });
   const path = join(root, 'tests', 'perf', 'baseline.json');

@@ -28,10 +28,13 @@ import {
   TABLE_ROWS,
   TARGET_BYTES,
   TARGET_LINES,
+  TEN_MB_SECTIONS,
+  TEN_MB_TARGET_BYTES,
   describeDocument,
   makeDocument,
   makeLargeDocument,
   makeTable,
+  makeTenMbDocument,
 } from './corpus.mjs';
 
 /** 目标量级的容差带。语料只需"压到量级"，不必逐字节钉死。 */
@@ -74,6 +77,39 @@ test('LINES_PER_SECTION 乘节数就是 2 万行', () => {
   // 再把 LARGE_SECTIONS 凑成 1053，"2 万行"这个条款就被偷偷绕过去了。
   assert.equal(TARGET_LINES, 20_000, `2 万行这个量级变了：现在算出 ${TARGET_LINES}`);
   assert.equal(LARGE_SECTIONS, 1000, `大档节数变了：现在是 ${LARGE_SECTIONS}`);
+});
+
+test('10MB 档语料真的压到 10MB 与 20 万行', () => {
+  // §6.3 有两条 10MB 的条款（`open-10mb` / `scroll-fps-10mb`）。
+  // 在这条出现之前，那两条的 `blockedBy` 里写着"**且缺 10MB 语料**" ——
+  // 语料不到 10MB 的话，任何"10MB 基准"量的都是别的东西。
+  const stats = describeDocument(makeTenMbDocument());
+
+  assert.equal(
+    stats.lines,
+    TARGET_LINES * 10,
+    `10MB 档应当 ${TARGET_LINES * 10} 行，实际 ${stats.lines}`,
+  );
+  assert.ok(
+    stats.bytes >= TEN_MB_TARGET_BYTES * (1 - BYTE_TOLERANCE) &&
+      stats.bytes <= TEN_MB_TARGET_BYTES * (1 + BYTE_TOLERANCE),
+    `10MB 档应当在 ${TEN_MB_TARGET_BYTES} 字节上下 ${BYTE_TOLERANCE * 100}%，实际 ${stats.bytes}`,
+  );
+});
+
+test('⚠️ 10MB 档恰好是大档的**十倍** —— 缩放判据全靠这个等式', () => {
+  // `ten-mb.bench.mjs` 里唯一机器无关的硬判据是"十倍输入不许慢过十五倍"。
+  // 这个句子只有在两边**严格成十倍关系**时才成立。有人把 `TEN_MB_SECTIONS`
+  // 改成一个不对齐的数（比如 12000），那句话就从"十倍"变成了"十二倍"，
+  // 而阈值 15 会**照样绿** —— 判据悄悄失去了意义。所以这里把等式单独钉住。
+  assert.equal(
+    TEN_MB_SECTIONS,
+    LARGE_SECTIONS * 10,
+    `10MB 档必须恰好是大档的十倍：${TEN_MB_SECTIONS} vs ${LARGE_SECTIONS}×10`,
+  );
+  // 工作约定 18：这个值另写死一次，否则断言与常量一起动。
+  assert.equal(TEN_MB_SECTIONS, 10_000, `10MB 档节数变了：现在是 ${TEN_MB_SECTIONS}`);
+  assert.equal(TEN_MB_TARGET_BYTES, 10_000_000, `10MB 目标字节变了：${TEN_MB_TARGET_BYTES}`);
 });
 
 test('规模随节数线性增长（没有额外掺东西）', () => {

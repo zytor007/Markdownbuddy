@@ -14,6 +14,15 @@
  *
  * 这份表把两者分开。每一项都带一个 `where`：
  *
+ * ⚠️ **覆盖进度**（会过时，所以带日期）：截至 **T12b**（2026-09-21）九项里
+ * **五项**有替代指标（`parse-1mb` / `sort-1000` / `parse-10mb` /
+ * `viewport-frame-10mb` / `frontend-assets`），**四项**没有
+ * （`input-latency` / `mermaid-30-nodes` / `cold-start` / `idle-memory`）。
+ *
+ * ⚠️ **"有代理" ≠ "条款被覆盖了"**：五项里有**四项**量的是 `lower` 或
+ * `necessary` —— 也就是说条款本身仍然要真机，代理只是"超标就必然出事"的那半截。
+ * 别把这张表的进度读成验收进度。
+ *
  * | `where` | 含义 | 例 |
  * |---|---|---|
  * | `node` | 裸 Node 里就能**如实**量（纯计算，不含布局与绘制） | 1000 行表格排序 |
@@ -115,8 +124,9 @@ export const METRICS = [
     measurement: '同上',
     budgetNote: null,
     where: WHERE.BROWSER,
-    proxy: null,
-    blockedBy: '缺 Playwright trace 采集脚本；**且缺 10MB 语料**（`corpus.mjs` 的大档是 1MB / 2 万行，见 T12b）',
+    proxy: 'parse-10mb',
+    blockedBy: '缺 Playwright trace 采集脚本（要真渲染进程；本仓无 .test.tsx、无 e2e 目录）。' +
+      '10MB 语料已不再是缺口 —— T12b 补了 `corpus.mjs` 的 `makeTenMbDocument()`',
   },
   {
     id: 'scroll-fps-10mb',
@@ -127,8 +137,9 @@ export const METRICS = [
     measurement: '长任务 + 帧间隔采样',
     budgetNote: null,
     where: WHERE.BROWSER,
-    proxy: null,
-    blockedBy: '缺帧间隔采样（要 `requestAnimationFrame` + 真 10MB 文档）',
+    proxy: 'viewport-frame-10mb',
+    blockedBy: '缺帧间隔采样（要 `requestAnimationFrame` + 真 10MB 文档）。' +
+      '一帧里的**纯计算**那一半已由 `ten-mb.bench.mjs` 量到；缺的是 DOM 那一半',
   },
   {
     id: 'input-latency',
@@ -245,6 +256,30 @@ export const PROXIES = [
     hard: true,
     softReason: null,
     reproducibility: '安静机器 0.1765–0.1854ms（极差 4.8%）；有重活时同向涨 ~20%',
+  },
+  {
+    id: 'parse-10mb',
+    metricId: 'open-10mb',
+    label: '10MB / 20 万行 / 6 万块的解析 + 建树 + 逐块估算（打开文档的**纯计算下界**）',
+    script: 'tests/perf/ten-mb.bench.mjs',
+    bounds: 'lower',
+    hard: true,
+    softReason: null,
+    reproducibility: '安静机器 p50 859.1 / 870.0 / 832.6ms（三次独立进程，极差 4.5%）',
+  },
+  {
+    id: 'viewport-frame-10mb',
+    metricId: 'scroll-fps-10mb',
+    // ⚠️ `necessary` 而不是 `lower`，理由不是"它更保守"而是**方向不同**：
+    // 纯计算是帧率成立的**必要条件**（它要是超了 18.2ms 的帧预算，55fps 必然不可能），
+    // 但**它小不代表能到 55fps** —— 一帧里还有建 DOM / 样式 / 布局 / 绘制。
+    // 写 `lower` 会把"纯计算 10µs"读成"帧率至少 55fps"，那是两件不同的事。
+    label: '一帧里的**纯计算**（两遍 computeViewport + planMount + 实测回填 + 写 spacer）',
+    script: 'tests/perf/ten-mb.bench.mjs',
+    bounds: 'necessary',
+    hard: true,
+    softReason: null,
+    reproducibility: '安静机器 p50 10.67 / 10.58 / 10.58µs（三次独立进程，极差 0.8%）',
   },
   {
     id: 'frontend-assets',
