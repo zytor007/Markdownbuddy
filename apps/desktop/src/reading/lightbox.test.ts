@@ -145,7 +145,26 @@ test('图片块在应用层的入口里变成 `<figure>` —— 插件表把 ima
   const figure = blocks[0];
   assert.ok(figure !== undefined, '前置自检：样例应当产出一个块');
   assert.equal(figure.tag, 'figure', '还是 <p> 的话说明插件表里没有 image 这一条');
-  assert.equal(childElement(figure, 1).tag, 'figcaption');
+  // ⚠️ 下标 1 是 T12c 加的**放大按钮**（`figureNode` 的子节点顺序是
+  // `[img, button, figcaption]`）—— 图注因此从 1 挪到 2。
+  assert.equal(childElement(figure, 1).tag, 'button');
+  assert.equal(childElement(figure, 2).tag, 'figcaption');
+});
+
+test('应用层给放大按钮的文案真的到达 DOM —— 键盘入口不是"建了但没名字"', () => {
+  // ⚠️ 这一条是 T12c 的接线证据：`LIGHTBOX` 里那个 `zoomLabel` 要一路走到
+  // 按钮的可见文字与 `aria-label` 上。少了它，按钮照建、只是**无名**
+  // （屏幕上空白、读屏念"按钮"），而没有任何报错。
+  const { blocks } = mount('![图](a.png)\n');
+  const button = childElement(firstBlock(blocks), 1);
+
+  assert.equal(button.tag, 'button');
+  // ⚠️ 读**文本子节点**而不是 `textContent`：替身的 `textContent` 只在显式赋值时才有
+  // 值，而 `createNode` 走的是 `append(text)` 那条路（真 DOM 里两者等价，替身里不等价）。
+  const label = button.children[0];
+  assert.equal(label?.kind === 'text' ? label.text : null, '放大查看', '按钮上要有可见文字');
+  // 文案**另写死一次**（工作约定 18）：只比 `IMAGE_ZOOM_LABEL` 的话，改常量一条都不红。
+  assert.equal(button.attrs['aria-label'], '放大查看', '无障碍名与可见文字同一个串');
 });
 
 test('点图弹出灯箱，遮罩挂在 `document.body` 上 —— 灯箱工厂真的注进去了', () => {

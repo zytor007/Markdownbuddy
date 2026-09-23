@@ -69,6 +69,8 @@ import {
   GRAPH_VIEWER_REDUCED_MOTION_ATTR,
   GRAPH_VIEWER_STAGE_ATTR,
   HIDDEN_ATTR,
+  IMAGE_ZOOM_ATTR,
+  IMAGE_ZOOM_OPEN,
   SORT_ASCENDING,
   SORT_DESCENDING,
   TABLE_COPY_ATTR,
@@ -90,6 +92,7 @@ import { DIFF_ROW_KINDS, SKIP_KIND } from '../shell/diff.ts';
 import { CLASSES, CLASSES_WITHOUT_STYLE, RENDER_MODES } from '../editor/mapping.ts';
 import { VIEW_MODE_CHOICES } from '../app/preferences.ts';
 import { DECORATION_SCOPES, type DecorationKind } from '@markdownbuddy/md-editor';
+import { contrastRequirements, themes } from '@markdownbuddy/md-tokens';
 
 /**
  * 读 `app.css` 的原文，并**去掉注释**。
@@ -153,6 +156,79 @@ function declared(body: string, name: string): string | null {
     }
   }
   return null;
+}
+
+/** 一条规则：选择器、声明块，以及它外面那层 `@media`（没有就是 `null`）。 */
+interface CssRule {
+  readonly selector: string;
+  readonly body: string;
+  readonly atRule: string | null;
+}
+
+/**
+ * 把 CSS 拆成一条条规则。
+ *
+ * ⚠️ 为什么不能只用 `ruleBody()`：那个按**子串**找（`css.indexOf('选择器 {')`），
+ * 于是**组合选择器**会骗过它 —— `app.css` 里同时有
+ *
+ * ```css
+ * .app-outline,
+ * .app-doc-scroll { … }      ← 这里也含 `.app-doc-scroll {`
+ * ```
+ *
+ * 于是"取 `.app-doc-scroll` 那条规则"会静默取到**滚动条配色**那一条，
+ * 而下面那些"不该出现 `overflow-x: auto`"的断言就变成了在别人的声明块里找东西
+ * —— **看起来有判据，其实看错了地方**（工作约定的老毛病）。
+ *
+ * 按**括号深度**扫一遍就没有这个问题：选择器取"上一个 `{` 或 `}` 之后的那一段"，
+ * 组合选择器因此是**一整条**（含换行），要做精确匹配就精确匹配它。
+ */
+function allRules(css: string): readonly CssRule[] {
+  const rules: CssRule[] = [];
+  const open: { selector: string; bodyStart: number; atRule: string | null }[] = [];
+  let boundary = 0;
+
+  for (let i = 0; i < css.length; i += 1) {
+    const char = css[i];
+    if (char === '{') {
+      const selector = css.slice(boundary, i).trim();
+      open.push({
+        selector,
+        bodyStart: i + 1,
+        // 最外层那一条如果是 `@media …`，它就是里面所有规则的 `atRule`。
+        atRule:
+          open.length === 0
+            ? selector.startsWith('@')
+              ? selector
+              : null
+            : (open[0]?.atRule ?? null),
+      });
+      boundary = i + 1;
+    } else if (char === '}') {
+      const frame = open.pop();
+      if (frame !== undefined && !frame.selector.startsWith('@')) {
+        rules.push({
+          selector: frame.selector,
+          body: css.slice(frame.bodyStart, i),
+          atRule: frame.atRule,
+        });
+      }
+      boundary = i + 1;
+    }
+  }
+
+  assert.ok(rules.length > 200, `前置自检：只拆出 ${rules.length} 条规则，扫描器坏了`);
+  return rules;
+}
+
+/** `--mb-color-fg-muted` → `fgMuted`（`md-tokens/src/emit.ts` 的 `camelToKebab` 反着走）。 */
+function roleOfColorVar(name: string): string | null {
+  const matched = /^--mb-color-([a-z0-9-]+)$/.exec(name);
+  const body = matched?.[1];
+  if (body === undefined) {
+    return null;
+  }
+  return body.replace(/-([a-z0-9])/g, (_all, char: string) => char.toUpperCase());
 }
 
 const FOLD_SELECTOR = `.app-prose pre[${CODE_FOLD_ATTR}='${FOLD_COLLAPSED}'] > code`;
@@ -1667,4 +1743,265 @@ test('⚠️ 外部变更横幅的接线：两条通路都汇到 `refreshExterna
   // 这是一条**文本判据**（本仓没有 `.test.tsx`）：它挡的是"顺手把用到的状态都
   // 塞进依赖里"这个习惯，而那个习惯在这里恰好是错的。
   assert.match(app, /\[refreshExternal\],/, '订阅的依赖数组里只能有 refreshExternal 这一项');
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// T12c · 无障碍六项（§6.4）—— 能在 CSS 文本上判定的那几条
+//
+// §6.4 有六条，其中三条**只能靠真机**（观感 / 400% 缩放的实机确认），
+// 在 `docs/04` §2.3 里如实挂着。这里守的是另外几条的机器侧那一半：
+//
+// | 条目 | 这里守什么 |
+// |---|---|
+// | 对比度 ≥ 4.5:1 | 令牌层的 20 条相对比在 `pnpm tokens`；**这里**守"CSS 里真的只用登记过的文字色" |
+// | 400% 缩放无横滚 | 固定 px 宽度的显式白名单 + 正文容器不许横滚 |
+// | 焦点可见 | `outline: none` 的白名单（每条带理由）+ 全局焦点环必须真画出来 |
+// | reduced-motion | 那条 `@media` 必须覆盖得住**所有**过渡与动画（含"逃逸口"） |
+// | 图表/图片的入口 | 放大按钮的属性名两侧一致，且**不许被藏起来** |
+// ═══════════════════════════════════════════════════════════════════════════
+
+test('⚠️ 放大按钮的样式挂在 md-render 导出的属性名上，而且**不许藏起来**', () => {
+  // 这颗按钮是键盘用户打开灯箱的**唯一**入口（T12c）。属性名两侧不一致的症状是
+  // "样式整条不生效" —— 按钮会以 UA 默认长相出现（读起来像没写完）；
+  // 而"藏起来"（hover 才现、或 opacity: 0）的症状更隐蔽：鼠标用户一切正常，
+  // 键盘用户 Tab 到一个屏幕上看不见的东西。§6.4 的"焦点可见"那一半就死在这儿。
+  const css = readAppCss();
+  const selector = `.app-prose figure > [${IMAGE_ZOOM_ATTR}='${IMAGE_ZOOM_OPEN}']`;
+  const body = ruleBody(css, selector);
+
+  assert.equal(declared(body, 'opacity'), null, '不许用 `opacity: 0` 把它藏起来');
+  assert.equal(declared(body, 'visibility'), null, '不许用 `visibility: hidden` 把它藏起来');
+  assert.notEqual(declared(body, 'display'), 'none', '不许 `display: none` 把它藏起来');
+
+  // 悬停反馈：至少要改一样**看得见**的东西。
+  //
+  // ⚠️ 这里**不能**写成 `body.includes('color:')` —— 突变验证实测出来的：
+  // `border-color: …` 里就含子串 `color:`，于是把 `color:` 整条删掉那条断言照样绿。
+  // 判据要问"哪条声明"，不是"这个串在不在这儿"（工作约定 6 的同款）。
+  const hover = ruleBody(css, `${selector}:hover`);
+  const feedback = ['color', 'background', 'border-color', 'text-decoration'].filter(
+    (property) => declared(hover, property) !== null,
+  );
+  assert.ok(feedback.length > 0, '悬停时要有反馈（否则用户不知道它可点）');
+});
+
+test('⚠️ CSS 里当**文字色**用的，必须是 md-tokens 里登记过对比度的角色', () => {
+  // 对比度那一项在令牌层已经钉死了（`pnpm tokens` 的 20 条 `contrast/*`），但那
+  // 只说明"令牌两两相对过得了"。**真正决定屏幕上是什么**的是这里：CSS 把哪个
+  // 角色用在了 `color` 上。把 `--mb-color-border`（装饰线，从没做过对比度校验）
+  // 当文字色用，令牌层一条都不会红 —— 而字会看不清。
+  const css = readAppCss();
+  const textRoles = new Set<string>(contrastRequirements.map((req) => req.fg));
+  const knownRoles = new Set<string>(Object.keys(themes.light));
+  const problems: string[] = [];
+  let checked = 0;
+
+  for (const rule of allRules(css)) {
+    const value = declared(rule.body, 'color');
+    if (value === null) {
+      continue;
+    }
+    for (const matched of value.matchAll(/var\((--mb-color-[a-z0-9-]+)\)/g)) {
+      checked += 1;
+      const name = matched[1] ?? '';
+      const role = roleOfColorVar(name);
+      if (role === null || !knownRoles.has(role)) {
+        // 拼错的令牌名**不报错**：`var()` 解析不出来 ⇒ 这条声明被丢掉 ⇒ 颜色继承。
+        problems.push(`${rule.selector} 用了不存在的令牌 ${name}`);
+        continue;
+      }
+      if (!textRoles.has(role)) {
+        problems.push(`${rule.selector} 把装饰角色 ${role} 当文字色用（它没有对比度要求）`);
+      }
+    }
+  }
+
+  assert.equal(problems.length, 0, `文字色必须来自登记过的角色：\n  ${problems.join('\n  ')}`);
+  // 夹具自检：扫描器坏掉（比如正则写错）时上面那条会**恒绿**。
+  assert.ok(checked >= 20, `前置自检：只扫到 ${checked} 处 color: var(--mb-color-…)，扫描器坏了`);
+});
+
+/**
+ * 固定 px 宽度的**显式白名单** —— 每一条都要写清理由。
+ *
+ * 「400% 缩放到 320px 宽没有横向滚动」的根因就是这类声明：版心一旦按 px 钉死，
+ * 窗口比它窄时除了横滚没有别的出路。加一条新的固定宽度必须**在这里过一次手**，
+ * 而那次过手就是"想清楚它会不会把窄窗口撑破"的唯一时机。
+ */
+const FIXED_WIDTH_WHITELIST: readonly {
+  readonly selector: string;
+  readonly property: string;
+  readonly value: string;
+  readonly why: string;
+}[] = [
+  {
+    selector: ".app-prose mjx-container[jax='SVG'] > svg",
+    property: 'min-width',
+    value: '1px',
+    why: '公式 SVG 的下限：MathJax 的产物在极窄容器里会被算成 0 宽而整个消失。1px 是"别塌成 0"，不是版心宽度。',
+  },
+];
+
+test('⚠️ 固定 px 宽度必须逐条登记（「320px 宽无横滚」的根因就在这里）', () => {
+  const css = readAppCss();
+  const problems: string[] = [];
+  const used = new Set<string>();
+  const keyOf = (selector: string, property: string, value: string): string =>
+    `${selector}|${property}|${value}`;
+
+  for (const rule of allRules(css)) {
+    for (const property of ['width', 'min-width', 'max-width', 'flex-basis']) {
+      const value = declared(rule.body, property);
+      // 只盯**固定 px**：`0` / `100%` / `max-content` / `min(…)` 都会跟着容器走。
+      if (value === null || !/[0-9]+px/.test(value)) {
+        continue;
+      }
+      const allowed = FIXED_WIDTH_WHITELIST.some(
+        (entry) =>
+          entry.selector === rule.selector &&
+          entry.property === property &&
+          entry.value === value.trim(),
+      );
+      if (allowed) {
+        used.add(keyOf(rule.selector, property, value.trim()));
+        continue;
+      }
+      problems.push(`${rule.selector} { ${property}: ${value} }`);
+    }
+  }
+
+  assert.equal(
+    problems.length,
+    0,
+    `这些固定 px 宽度没登记过 —— 窄窗口（400% 缩放 ≈ 320px 宽）会横滚：\n  ${problems.join('\n  ')}`,
+  );
+  // ⚠️ 反向：白名单里过期的条目要自己消失（工作约定 24：手工维护的名单会静默过期）。
+  for (const entry of FIXED_WIDTH_WHITELIST) {
+    assert.ok(
+      used.has(keyOf(entry.selector, entry.property, entry.value)),
+      `白名单里这条已经不存在了，删掉它：${entry.selector} { ${entry.property}: ${entry.value} }`,
+    );
+  }
+});
+
+test('⚠️ 正文容器不许横滚、也不许有固定宽度（那是 400% 缩放的兜底）', () => {
+  // ⚠️ 选择器要**精确匹配**那一条：`app.css` 里另有一条组合选择器
+  // `.app-outline,\n.app-doc-scroll`（滚动条配色），用 `ruleBody` 会先撞上它。
+  const scrollers = allRules(readAppCss()).filter((rule) => rule.selector === '.app-doc-scroll');
+  assert.equal(scrollers.length, 1, '前置自检：`.app-doc-scroll` 的规则应当只有一条');
+
+  const body = scrollers[0]?.body ?? '';
+  const overflowX = declared(body, 'overflow-x');
+  assert.ok(overflowX !== null, '前置自检：`.app-doc-scroll` 应当显式写 `overflow-x`');
+  assert.equal(
+    /^(auto|scroll)$/.test(overflowX ?? ''),
+    false,
+    `正文容器一旦能横滚，"400% 缩放无横滚"就没了兜底（现在写的是 ${overflowX}）`,
+  );
+  assert.equal(declared(body, 'width'), null, '正文容器不许写死宽度');
+  assert.equal(declared(body, 'min-width'), null, '正文容器不许写死最小宽度');
+});
+
+/**
+ * `outline: none` 的**显式白名单** —— 每条都要写清"抹掉之后用户靠什么知道焦点在哪"。
+ *
+ * 一刀切地禁止 `outline: none` 是错的（那两处遮罩确实不该描一圈焦点环），
+ * 而放它随便出现更错。所以这里是名单 + 理由：**新加一处就必须在这里过一次手**。
+ */
+const OUTLINE_NONE_WHITELIST: readonly { readonly selector: string; readonly why: string }[] = [
+  {
+    selector: "[data-lightbox='open']",
+    why: '灯箱遮罩：它是**被程序聚焦**的（`tabindex="-1"`），给整个视口描一圈焦点框只会更乱。',
+  },
+  {
+    selector: "[data-graph-viewer='open']",
+    why: 'Viewer 遮罩：同上。',
+  },
+  {
+    selector: '.app-palette-input:focus',
+    why: '命令面板输入框：换成一条强调色底边线 —— "焦点在哪"仍然看得见，只是不描外圈。',
+  },
+  {
+    selector: '.app-find-input:focus',
+    why: '查找栏输入框：同上，与命令面板同一条口径。',
+  },
+];
+
+test('⚠️ `outline: none` 只许出现在白名单里，且全局焦点环必须真的画出来', () => {
+  const css = readAppCss();
+  const found = allRules(css)
+    .filter((rule) => /outline\s*:\s*none/.test(rule.body))
+    .map((rule) => rule.selector)
+    .sort();
+
+  assert.deepEqual(
+    found,
+    OUTLINE_NONE_WHITELIST.map((entry) => entry.selector).sort(),
+    '多一处少一处都要在这里过一次手（§6.4「焦点可见」）',
+  );
+
+  // 全局焦点环：它是所有控件的兜底，所以它自己必须是**画出来**的。
+  const focusRules = allRules(css).filter((rule) => rule.selector === ':focus-visible');
+  assert.equal(focusRules.length, 1, '前置自检：全局 `:focus-visible` 应当只有一条');
+  const outline = declared(focusRules[0]?.body ?? '', 'outline');
+  assert.ok(outline !== null, '全局 `:focus-visible` 必须写 `outline`');
+  assert.notEqual(outline, 'none', '全局焦点环被抹掉了 —— 所有控件的兜底就没了');
+  assert.notEqual(declared(focusRules[0]?.body ?? '', 'outline-offset'), null, '焦点环要留出偏移');
+
+  // 抹掉 outline 的两处输入框，必须给了**替代的可见反馈**（不是"抹掉就完事"）。
+  for (const selector of ['.app-palette-input:focus', '.app-find-input:focus']) {
+    const body = ruleBody(css, selector);
+    assert.notEqual(
+      declared(body, 'border-bottom-color'),
+      null,
+      `${selector} 抹了 outline 却没给替代反馈 —— 键盘用户看不出焦点在不在这儿`,
+    );
+  }
+});
+
+test('⚠️ 减少动态效果那条 `@media` 覆盖得住**所有**过渡与动画（含逃逸口）', () => {
+  const css = readAppCss();
+  const rules = allRules(css);
+  const reduced = rules.filter(
+    (rule) => rule.atRule !== null && rule.atRule.includes('prefers-reduced-motion: reduce'),
+  );
+  assert.equal(reduced.length, 1, '前置自检：`prefers-reduced-motion: reduce` 那条应当只有一处');
+
+  const block = reduced[0];
+  // 通用选择器：**新加的**过渡会自动落进覆盖面里。写成一串具体选择器的话，
+  // 下一个人加一条过渡就漏在外面 —— 而那正是这条判据要防的形态（静默失效）。
+  assert.equal(
+    (block?.selector ?? '').replace(/\s+/g, ' '),
+    '*, *::before, *::after',
+    '减少动态效果那条必须用通用选择器，否则新加的过渡会漏在覆盖面外',
+  );
+  assert.match(declared(block?.body ?? '', 'transition-duration') ?? '', /!important/, '过渡时长必须被 `!important` 压住');
+  assert.match(declared(block?.body ?? '', 'animation-duration') ?? '', /!important/, '动画时长必须被 `!important` 压住');
+  assert.match(
+    declared(block?.body ?? '', 'animation-iteration-count') ?? '',
+    /!important/,
+    '无限循环的动画（骨架屏）必须被压成一次 —— 只改时长的话它照样一直在闪',
+  );
+
+  // 逃逸口：`!important` 的过渡/动画只许出现在下面这一处（它本身就是"减少动态效果"
+  // 的第二道保险，见 app.css 里那条注）。别处再冒一个出来，就绕过了上面那条 `@media`。
+  const ESCAPES_WHITELIST: readonly { readonly selector: string; readonly why: string }[] = [
+    {
+      selector:
+        "[data-graph-viewer='open'][data-graph-reduced-motion='true'], " +
+        "[data-graph-viewer='open'][data-graph-reduced-motion='true'] *",
+      why: 'Viewer 自己的减少动态效果（由 `graph/viewer.ts` 写在属性上）：与系统偏好是两个触发源，故冗余一份。',
+    },
+  ];
+  const escapes = rules
+    .filter(
+      (rule) => rule.atRule === null && /(transition|animation)[^;]*!important/.test(rule.body),
+    )
+    .map((rule) => rule.selector.replace(/\s+/g, ' '))
+    .sort();
+  assert.deepEqual(
+    escapes,
+    ESCAPES_WHITELIST.map((entry) => entry.selector).sort(),
+    '`!important` 的过渡/动画是绕过 `@media` 的逃逸口，只许留在白名单那一处',
+  );
 });

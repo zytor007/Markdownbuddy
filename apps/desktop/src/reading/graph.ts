@@ -63,7 +63,7 @@ import {
 } from '@markdownbuddy/md-render';
 
 import { mediaQueryMatches, watchMediaQuery } from './media.ts';
-import { openGraphViewer } from './graphViewer.ts';
+import { CONTENT_LABEL, openGraphViewer } from './graphViewer.ts';
 import { parseSvg } from './svg.ts';
 
 // 转发出去：`graph.test.ts` 与将来的调用方按 `graph.ts` 找它。
@@ -535,6 +535,10 @@ export const GRAPH: GraphRenderOptions = {
   cache: GRAPH_RUNTIME.cache,
   theme: () => GRAPH_RUNTIME.theme(),
   registerRedraw: (redraw) => GRAPH_RUNTIME.registerRedraw(redraw),
+  // 正文那块图的**无障碍名**（T12c）：ECharts 的 SSR 产物一个名字都没有，
+  // 由 `md-render` 的 `nameGraph()` 补上；mermaid 自带 `aria-labelledby`，它不覆盖。
+  // 与 Viewer 里那份共用同一个串 —— 真源在 `graphViewer.ts`。
+  contentLabel: CONTENT_LABEL,
   openViewer: {
     label: '放大查看',
     open: openGraphViewer,

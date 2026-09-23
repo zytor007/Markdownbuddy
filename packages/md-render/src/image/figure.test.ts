@@ -28,8 +28,10 @@ import {
   createImageMounter,
   figureLightboxImage,
   figureNode,
+  IMAGE_ZOOM_ATTR,
+  IMAGE_ZOOM_OPEN,
   imageFigure,
-  type LightboxFactory,
+  type ImageLightbox,
 } from './figure.ts';
 import { createLightbox } from './lightbox.ts';
 
@@ -47,8 +49,19 @@ function fakeBody(doc: Document): FakeElement {
   return (doc as unknown as { readonly body: FakeElement }).body;
 }
 
-/** 应用层那只工厂的最小等价物：遮罩挂到 `doc.body`。 */
-const LIGHTBOX_FACTORY: LightboxFactory = (doc) => createLightbox(asElement(fakeBody(doc)));
+/**
+ * 放大按钮的文案。
+ *
+ * ⚠️ 断言里**另写死一次**那句 `'放大查看'`（工作约定 18）：只引用这个常量的话，
+ * 把它的值改成别的串，全套用例照样绿 —— 而"按钮叫什么"正是这一批要钉的东西。
+ */
+const ZOOM_LABEL = '放大查看';
+
+/** 应用层那份注入项的最小等价物：遮罩挂到 `doc.body`，按钮文案见上。 */
+const LIGHTBOX: ImageLightbox = {
+  make: (doc) => createLightbox(asElement(fakeBody(doc))),
+  zoomLabel: ZOOM_LABEL,
+};
 
 // ---------------------------------------------------------------------------
 // 判定（纯数据）
@@ -162,6 +175,42 @@ test('figureNode：链接图整块搬进 figure —— 搬的是同一个节点�
   assert.equal(figure.children[0], link);
 });
 
+// ── T12c：放大按钮（键盘用户打开灯箱的唯一入口） ─────────────────────────
+
+test('figureNode：给了 zoom 就在图与图注之间建一颗**真 button**', () => {
+  // ⚠️ 这一组钉的是"键盘到得了"这条**结构性**前提：按钮必须是真 `<button>`
+  // （Tab / Enter / Space / 焦点环由浏览器给），而不是带 `role` 的 span/div。
+  const figure = figureNode({ img: img(), link: null, caption: '图注' }, { label: ZOOM_LABEL });
+
+  assert.deepEqual(childTags(figure), ['img', 'button', 'figcaption']);
+
+  const button = figure.children[1];
+  assert.ok(button !== undefined && button.kind === 'element');
+  assert.equal(button.attrs['type'], 'button', '默认 type=submit，落进 form 里会提交并刷新页面');
+  assert.equal(button.attrs[IMAGE_ZOOM_ATTR], IMAGE_ZOOM_OPEN);
+  // ⚠️ 文案**另写死一次**（工作约定 18）：只比 `ZOOM_LABEL` 的话，
+  // 把常量改成别的串照样全绿，而"按钮叫什么"正是这批要钉的东西。
+  assert.equal(button.attrs['aria-label'], '放大查看', '无障碍名要写字面上，不能只靠可见文字');
+  assert.deepEqual(button.children, [{ kind: 'text', text: '放大查看' }]);
+});
+
+test('figureNode：不给 zoom 时一颗按钮都不建（红线 14 的反向断言）', () => {
+  const figure = figureNode({ img: img(), link: null, caption: '图注' });
+
+  assert.deepEqual(childTags(figure), ['img', 'figcaption']);
+});
+
+test('figureNode：图注永远在**最后** —— 按钮只能夹在中间', () => {
+  // HTML 规范要求 `figcaption` 是 `figure` 的首个子节点或末个子节点。
+  // 把按钮 append 到末尾的那种写法会让图注变成中间那个 —— 规范上不合法，
+  // 而浏览器多半照样渲染（没有报错，只有读屏与语义悄悄变了）。
+  const figure = figureNode({ img: img(), link: null, caption: '图注' }, { label: ZOOM_LABEL });
+  const tags = childTags(figure);
+
+  assert.equal(tags[tags.length - 1], 'figcaption');
+  assert.equal(tags[0], 'img', 'img 必须在第一位 —— builtImage() 靠这条不变量取灯箱触发器');
+});
+
 // ---------------------------------------------------------------------------
 // 灯箱该不该接管（`figureLightboxImage`）
 // ---------------------------------------------------------------------------
@@ -238,7 +287,7 @@ function mountImage(markdown: string, options: { lightbox?: boolean } = {}): Mou
   const registry = createRegistry(
     makeBuiltinPlugins(
       DEFAULT_BLOCK_METRICS,
-      options.lightbox === false ? {} : { lightbox: LIGHTBOX_FACTORY },
+      options.lightbox === false ? {} : { lightbox: LIGHTBOX },
     ),
   );
   assert.equal(
@@ -278,12 +327,34 @@ function overlayIn(body: FakeElement): FakeElement {
   return childElement(body, 0);
 }
 
-/** 图注文字（`figcaption` 的文本）。 */
+/**
+ * 图注文字（`figcaption` 的文本）。
+ *
+ * ⚠️ 按**标签**找而不是按下标：T12c 之后 figure 的子节点是
+ * `[img, button, figcaption]`，写死下标的那种做法会在"多一颗按钮"时
+ * 静默看错地方（取到按钮的文字，而断言照样过或报一句误导人的话）。
+ */
 function captionText(figure: FakeElement): string | null {
-  const caption = childElement(figure, 1);
-  assert.equal(caption.tag, 'figcaption', '前置自检：第二个子节点应当是图注');
-  const label = caption.children[0];
-  return label?.kind === 'text' ? label.text : null;
+  for (const child of figure.children) {
+    if (child.kind === 'element' && child.tag === 'figcaption') {
+      const label = child.children[0];
+      return label?.kind === 'text' ? label.text : null;
+    }
+  }
+  throw new Error('前置自检：figure 里应当有一个 figcaption');
+}
+
+/** figure 里那颗放大按钮（没有就是 `null`）。 */
+function zoomIn(figure: FakeElement): FakeElement | null {
+  // ⚠️ 用 `for...of` 而不是 `children.find(谓词)`：`FakeNode` 是个联合类型
+  // （元素 / 文本 / 碎片），而 `Array.prototype.find` 的谓词**不是**类型守卫
+  // ⇒ 交回来的还是那个联合，`child.attrs` 当场编译不过（tsc 抓出来的）。
+  for (const child of figure.children) {
+    if (child.kind === 'element' && child.attrs[IMAGE_ZOOM_ATTR] === IMAGE_ZOOM_OPEN) {
+      return child;
+    }
+  }
+  return null;
 }
 
 test('挂载：`<p>` 在**原来的位置上**被换成 `<figure>`，图注来自 title', () => {
@@ -292,7 +363,7 @@ test('挂载：`<p>` 在**原来的位置上**被换成 `<figure>`，图注来�
   const figure = childElement(host, 0);
   assert.equal(figure.tag, 'figure', '这一块在 DOM 侧必须变成 figure');
   assert.equal(before.parentNode, null, '旧的 <p> 必须被摘下来（否则一棵树里有两份内容）');
-  assert.equal(figure.children.length, 2, '图 + 图注');
+  assert.equal(figure.children.length, 3, '图 + 放大按钮 + 图注');
   assert.equal(captionText(figure), '图 1 · 渲染管线');
 
   const image = imageIn(figure);
@@ -304,7 +375,7 @@ test('挂载：没有 title 就只有 figure、没有 figcaption', () => {
   const { host, before } = mountImage('![图](a.png)\n');
 
   assert.equal(before.parentNode, null);
-  assert.equal(childElement(host, 0).children.length, 1);
+  assert.equal(childElement(host, 0).children.length, 2, '图 + 放大按钮（没有 title 就没有图注）');
   assert.equal(
     childElement(host, 0).children.some((child) => child.kind === 'element' && child.tag === 'figcaption'),
     false,
@@ -350,7 +421,12 @@ test('挂载：点**图注**不开灯箱（触发器只装在图上，不装在 
   const { fake, host, body } = mountImage('![图](a.png "图注")\n');
 
   const figure = childElement(host, 0);
-  fake.click(childElement(figure, 1));
+  // ⚠️ 下标 2：T12c 之后 figcaption 前面多了一颗放大按钮（`[img, button, figcaption]`）。
+  // 写成 1 的话这条用例会去点那颗**按钮**，于是"点图注不开灯箱"变成"点按钮也不开灯箱"
+  // —— 一条看起来还在守规矩、其实守错地方的红线。
+  const caption = childElement(figure, 2);
+  assert.equal(caption.tag, 'figcaption', '前置自检：第三个子节点应当是图注');
+  fake.click(caption);
 
   assert.deepEqual(body.children, [], '点图注不该弹灯箱');
 });
@@ -363,11 +439,83 @@ test('挂载：没有 `src` 的图点击不开灯箱', () => {
   assert.deepEqual(body.children, []);
 });
 
+// ── T12c：键盘入口（放大按钮）端到端 ────────────────────────────────────
+
+test('挂载：**点放大按钮**打开灯箱 —— 键盘用户的入口真的接着', () => {
+  // 这条与上面"点图打开灯箱"是**两条**入口，各验一次。少了它，`wireLightbox`
+  // 只接图片那一条时全套依旧绿，而症状正是本批要修的那条缺口：键盘用户
+  // Tab 得到一个按不动的按钮。
+  const { fake, host, body } = mountImage('![图](a.png "图注")\n');
+  const button = zoomIn(childElement(host, 0));
+  assert.ok(button !== null, '前置自检：注入了灯箱就该有放大按钮');
+  assert.deepEqual(body.children, [], '前置自检：还没按的时候不该有遮罩');
+
+  fake.click(button);
+
+  const shown = childElement(overlayIn(body), 0);
+  assert.equal(shown.tag, 'img');
+  assert.equal(shown.attrs['src'], 'a.png', '按钮开的灯箱显示的也是这张图');
+  assert.equal(shown.attrs['alt'], '图');
+});
+
+test('挂载：链接着的图**不建**放大按钮（它的点击归宿是那个链接）', () => {
+  const { host } = mountImage('[![图](a.png)](https://example.com)\n');
+
+  assert.equal(zoomIn(childElement(host, 0)), null);
+});
+
+test('挂载：没有 `src` 的图**不建**放大按钮（按了只会弹破图框）', () => {
+  const { host } = mountImage('![]()\n');
+
+  assert.equal(zoomIn(childElement(host, 0)), null);
+});
+
+test('destroy 之后按按钮不再开灯箱（按钮上的监听也要摘）', () => {
+  const { fake, host, body, handle } = mountImage('![图](a.png)\n');
+  const button = zoomIn(childElement(host, 0));
+  assert.ok(button !== null, '前置自检：应当有放大按钮');
+
+  handle.destroy();
+  fake.click(button);
+
+  assert.deepEqual(body.children, []);
+  assert.ok(
+    fake.log.includes('removeEventListener <button> click'),
+    'destroy 必须把按钮上那条监听也摘掉 —— 只摘 img 那条的实现，在这条用例下会红',
+  );
+});
+
+test('update 之后按钮是**新**建的那颗、且已经接上（旧监听不许跟着活下来）', () => {
+  const { fake, host, body, handle } = mountImage('![甲](a.png "旧图注")\n');
+  const oldButton = zoomIn(childElement(host, 0));
+  assert.ok(oldButton !== null, '前置自检：应当有放大按钮');
+
+  const update = handle.update;
+  assert.ok(update !== undefined, '图片块必须实现 update');
+  update(imageParagraph('b.png', '新图注'));
+
+  const newButton = zoomIn(childElement(host, 0));
+  assert.ok(newButton !== null, '更新之后照样要有按钮（它走同一条 figureNode 路径）');
+  assert.notEqual(newButton, oldButton, '前置自检：按钮应当确实换了一颗');
+
+  // 旧按钮上的监听必须已经摘掉：它游离了，但虚拟化会复用元素。
+  fake.click(oldButton);
+  assert.deepEqual(body.children, [], '旧按钮上的监听必须已经被摘掉');
+
+  // 新按钮必须真的能开灯箱，而且显示的是**新**地址。
+  fake.click(newButton);
+  assert.equal(childElement(overlayIn(body), 0).attrs['src'], 'b.png');
+});
+
 test('挂载：没注入灯箱时点击什么都不发生（而且不炸）', () => {
   const { fake, host, body } = mountImage('![图](a.png "图注")\n', { lightbox: false });
 
   const figure = childElement(host, 0);
   assert.equal(figure.tag, 'figure', '图注与灯箱是两件事：没有灯箱也要有 figure');
+  // 反向断言（红线 14：链路没接就**不给入口**）：没注入灯箱时连按钮都不该建。
+  // 少这一条的话，键盘用户会 Tab 到一颗按不动的按钮 —— 比没有按钮更糟。
+  assert.equal(zoomIn(figure), null, '没接灯箱就不该有放大按钮');
+  assert.equal(figure.children.length, 2, '没接灯箱时是图 + 图注，没有第三样');
   assert.doesNotThrow(() => fake.click(imageIn(figure)));
   assert.deepEqual(body.children, []);
   assert.deepEqual(
@@ -375,13 +523,18 @@ test('挂载：没注入灯箱时点击什么都不发生（而且不炸）', ()
     [],
     '没注入灯箱就不该给图挂监听 —— 挂一个什么都不做的监听是把"没接"伪装成"接了"',
   );
+  assert.deepEqual(
+    fake.log.filter((line) => line.startsWith('addEventListener <button>')),
+    [],
+    '没建按钮，自然也不该有按钮上的监听',
+  );
 });
 
 test('两块图片共用**同一个**灯箱（各带一个的话，Esc 只关掉上面那层）', () => {
   // 这条钉的是"按文档记忆"：工厂只该被调用一次。忘了记忆的实现会让第二块图片
   // 拿到第二个遮罩，而症状只是"两层黑叠在一起、Esc 关不掉"。
   const calls: Document[] = [];
-  const factory: LightboxFactory = (doc) => {
+  const factory: ImageLightbox['make'] = (doc) => {
     calls.push(doc);
     return createLightbox(asElement(fakeBody(doc)));
   };
@@ -393,7 +546,11 @@ test('两块图片共用**同一个**灯箱（各带一个的话，Esc 只关掉
 
   const blocks = splitBlocks(nodes);
   assert.equal(blocks.length, 2, '前置自检：样例应当产出两个块');
-  const registry = createRegistry(makeBuiltinPlugins(DEFAULT_BLOCK_METRICS, { lightbox: factory }));
+  const registry = createRegistry(
+    makeBuiltinPlugins(DEFAULT_BLOCK_METRICS, {
+      lightbox: { make: factory, zoomLabel: ZOOM_LABEL },
+    }),
+  );
 
   for (const [index, block] of blocks.entries()) {
     registry.mount(block, asElement(childElement(host, index)));
@@ -484,7 +641,7 @@ test('mounter 收到读不出图片的节点时当场抛错（`match` 与 mounte
   // 所以这个形状只能靠"块说自己是图片块、节点却不是"造出来 —— 也就是两处判据
   // 分叉的那个形状。
   const fake = createFakeDom();
-  const mounter = createImageMounter(LIGHTBOX_FACTORY);
+  const mounter = createImageMounter(LIGHTBOX);
   const notAnImage: Block = { id: 'b0', index: 0, node: element('p', {}, [text('没有图')]) };
 
   assert.throws(
@@ -495,7 +652,7 @@ test('mounter 收到读不出图片的节点时当场抛错（`match` 与 mounte
 
 test('mounter 拿到没有父节点的元素时当场抛错（换标签要求它已经挂在文档里）', () => {
   const fake = createFakeDom();
-  const mounter = createImageMounter(LIGHTBOX_FACTORY);
+  const mounter = createImageMounter(LIGHTBOX);
   const orphan = createNode(imageParagraph('a.png'), fake.document);
 
   assert.throws(

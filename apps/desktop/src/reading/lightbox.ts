@@ -22,10 +22,34 @@
  *   没有它，`mountDocument` 就没法在换文档时把上一份的遮罩收掉。
  */
 
-import { createLightbox, type Lightbox } from '@markdownbuddy/md-render';
+import { createLightbox, type ImageLightbox, type Lightbox } from '@markdownbuddy/md-render';
 
 /** 每个文档一个灯箱。用 `WeakMap` 而不是普通 `Map`：文档换掉了就该被回收。 */
 const lightboxes = new WeakMap<Document, Lightbox>();
+
+/**
+ * 正文里那颗**放大按钮**的文案 —— 键盘用户打开灯箱的唯一入口（T12c）。
+ *
+ * 放在应用层而不是渲染核心：`md-render` 里一个中文字面量都不许有
+ * （它要零运行时依赖、要能在裸 Node 里跑，T12d 还要按语言换这一串）。
+ * 与 `reading/graph.ts` 那张文案表同一条分工 —— 那边给的是 `label: '放大查看'`。
+ *
+ * 文字同时当 `aria-label` 用（见 `figureNode`）：可见文字与无障碍名同一个串，
+ * 读屏念出来的就是屏幕上写的那句。
+ */
+const IMAGE_ZOOM_LABEL = '放大查看';
+
+/**
+ * 灯箱的注入项（`BuiltinPluginOptions.lightbox` 要的就是这个形状）。
+ *
+ * ⚠️ 工厂与文案**必须一起给**，所以这里是一个常量而不是两个导出：
+ * 分开给的话，"接上了灯箱却忘了文案"的后果是键盘用户在正文里**找不到入口**，
+ * 而屏幕上一切正常、没有任何报错。
+ */
+export const LIGHTBOX: ImageLightbox = {
+  make: appLightbox,
+  zoomLabel: IMAGE_ZOOM_LABEL,
+};
 
 /**
  * 取这个文档的灯箱（没有就造一个）。

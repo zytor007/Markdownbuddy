@@ -58,6 +58,27 @@
  *
  * 所以：**没有 `title` 就不做图注**，图仍然进 `<figure>`（它本来就是独立成块的
  * 插图），只是没有 `<figcaption>`。
+ *
+ * ## 放大按钮：键盘用户打开灯箱的**唯一**入口（T12c 收口的那条缺口）
+ *
+ * `docs/04` §T4e 登记过一条**已知的无障碍缺口**：灯箱的触发是"点图"，而图不在
+ * Tab 序列里 ⇒ **键盘用户根本打不开灯箱**。当时记下的解法是"图片块整体可聚焦
+ * + 一个可见的放大按钮"，并写明"那属于 M5 的无障碍专项"—— 就是这里。
+ *
+ * 定下来的形态是**只加一颗可见的 `<button>`**（真按钮：Tab 到得了、Enter / Space
+ * 打得开、焦点环由浏览器给），而 `figure` 自己**不**额外进 Tab 序列。理由是
+ * 停靠点数量：图片块整体可聚焦的话，一张图要按两次 Tab 才过得去，而正文里
+ * 图往往连着出现 —— 对键盘用户那是**退步**。
+ *
+ * 三条边界：
+ *
+ * * **按钮只在能打开灯箱的图上建**（判据仍是 `figureLightboxImage()`：裸图 + 有
+ *   `src`）。链接着的图与没有 `src` 的图**不建按钮** —— 建一个按不动的按钮
+ *   比没有按钮更糟。
+ * * **没注入灯箱就一个按钮都不建**（红线 14：链路没接就不给入口）。所以"按钮在"
+ *   与"点了有反应"是同一件事，没有第二态可以对错。
+ * * **文案由注入方给**（`ImageLightbox.zoomLabel`），渲染核心一个中文字面量都不加 ——
+ *   与 `graph/paint.ts` 的 `openViewer.label` 同款，T12d 加语言表时这一层不用动。
  */
 
 import { createNode } from '../mount.ts';
@@ -67,6 +88,18 @@ import { type Lightbox } from './lightbox.ts';
 
 /** 图注的来源属性。写成常量是为了让测试与实现引用同一份 —— 改它要连着改断言。 */
 export const FIGURE_CAPTION_ATTR = 'title';
+
+/**
+ * 放大按钮的标记属性。CSS 与测试都按它找那颗按钮。
+ *
+ * 值只有 `open` 一个 —— 与 `LIGHTBOX_ATTR` 同一个立场：按钮**在**就代表
+ * "这张图能放大"。不能放大的图**根本不建**按钮（见 `figureNode`），
+ * 所以这里没有 `disabled` 之类的第二态。
+ */
+export const IMAGE_ZOOM_ATTR = 'data-image-zoom';
+
+/** `IMAGE_ZOOM_ATTR` 的值。 */
+export const IMAGE_ZOOM_OPEN = 'open';
 
 /** 一个"图片块"认出来的东西。`null` 表示这一块不是图片块。 */
 export interface ImageFigure {
@@ -143,14 +176,47 @@ export function figureLightboxImage(figure: ImageFigure): ElementNode | null {
 }
 
 /**
+ * 放大按钮的注入项。`null` = 这一块**不建**按钮（红线 14：链路没接就不给入口）。
+ */
+export interface FigureZoom {
+  /** 按钮的**可见文字**与 `aria-label`（同一个串，见 `graph/paint.ts` 的同款）。 */
+  readonly label: string;
+}
+
+/**
  * 把认出来的东西造成 `<figure>` 渲染节点。
  *
  * 造的是**渲染节点**（纯数据），落地交给 `mount.ts` 的 `createNode` ——
  * 图注这一块不自己建 DOM，否则"节点怎么变 DOM"就有第二份实现，
  * 而两份实现迟早会在属性、子节点顺序上分叉。
+ *
+ * ## 子节点顺序是**载荷性**的
+ *
+ * `[img, button?, figcaption?]`：
+ *
+ * * `img` 必须在**第一位** —— `builtImage()` 靠它取灯箱触发器（那条不变量
+ *   只有这一处依赖），而 `figureLightboxImage()` 认下的块一定会走到那儿。
+ * * `figcaption` 必须在**最后一位**（HTML 规范要求它是 `figure` 的首个子节点
+ *   或末个子节点）⇒ 放大按钮只能夹在中间。
+ * * 默认不给 `zoom` 时形态与 T12c 之前**逐字相同** —— 既有断言不用改口径。
  */
-export function figureNode(figure: ImageFigure): ElementNode {
+export function figureNode(figure: ImageFigure, zoom: FigureZoom | null = null): ElementNode {
   const children: RenderNode[] = [figure.link ?? figure.img];
+
+  if (zoom !== null) {
+    children.push(
+      element(
+        'button',
+        {
+          // 默认 `type` 是 `submit`：万一这一块落进 `<form>` 里，点一下会提交并刷新页面。
+          type: 'button',
+          [IMAGE_ZOOM_ATTR]: IMAGE_ZOOM_OPEN,
+          'aria-label': zoom.label,
+        },
+        [text(zoom.label)],
+      ),
+    );
+  }
 
   if (figure.caption !== null) {
     // `figcaption` 放最后：HTML 规范要求它得是 figure 的**第一个或最后一个**子节点。
@@ -193,25 +259,67 @@ export function figureNode(figure: ImageFigure): ElementNode {
  */
 export type LightboxFactory = (doc: Document) => Lightbox;
 
+/**
+ * 灯箱的注入项：**工厂与放大按钮的文案一起给**。
+ *
+ * 为什么不是两个独立的可选项（`lightbox` + `zoomLabel`）：那两处判据一定会分叉，
+ * 而分叉的两种症状**都不报错** —— "灯箱接上了、键盘用户还是打不开"（忘了给文案）
+ * 与"按钮建出来了、点了没反应"（给了文案没给工厂）。合成一项之后，
+ * "接了就两样都有"是**结构性**的，不靠记性。
+ */
+export interface ImageLightbox {
+  /** 按文档造灯箱（一个文档一个遮罩）。 */
+  readonly make: LightboxFactory;
+  /** 放大按钮的可见文字与 `aria-label`（同一个串）。 */
+  readonly zoomLabel: string;
+}
+
 export function createImageMounter(
-  makeLightbox?: LightboxFactory,
+  lightbox?: ImageLightbox,
 ): NonNullable<BlockPlugin['mount']> {
   // 插件表只造一次 mounter，而"一个文档一个灯箱"是这里的责任 —— 所以记忆点也在这里。
   const lightboxes = new WeakMap<Document, Lightbox>();
 
   const lightboxIn = (doc: Document): Lightbox | null => {
-    if (makeLightbox === undefined) {
-      // 没注入 = 不接管点击：图注照旧，只是点图不会放大。与公式那边
-      // "没注入就没有 mounter"同一个立场 —— 两个状态必须能区分开。
+    if (lightbox === undefined) {
+      // 没注入 = 不接管点击：图注照旧，只是点图不会放大、也**不建放大按钮**。
+      // 与公式那边"没注入就没有 mounter"同一个立场 —— 两个状态必须能区分开。
       return null;
     }
     const existing = lightboxes.get(doc);
     if (existing !== undefined) {
       return existing;
     }
-    const created = makeLightbox(doc);
+    const created = lightbox.make(doc);
     lightboxes.set(doc, created);
     return created;
+  };
+
+  /**
+   * 一次算清"这一块要不要放大入口"：`target` 与 `zoom` 出自**同一个**
+   * `figureLightboxImage()`。
+   *
+   * 分成两处算的话，两处迟早分叉，而分叉的症状是"按钮在、点了没反应"
+   * （或者反过来：图能点开、按钮却没建）—— 两种都不报错。所以这里只出口一次，
+   * `figureNode`（建不建按钮）与 `wireLightbox`（接不接监听）都吃这一份结论。
+   */
+  const entryFor = (
+    figure: ImageFigure,
+    live: Lightbox | null,
+  ): { readonly zoom: FigureZoom | null; readonly target: ElementNode | null } => {
+    // ⚠️ 文案在**注入项**上（`ImageLightbox.zoomLabel`），不在每文档一个的控制器上
+    // —— 两者是两种东西：控制器按文档造，文案全局一份。
+    // `live !== null` 蕴含"注入了灯箱"（`lightboxIn` 只在没注入时交回 `null`），
+    // 但 TS 推不出这条蕴含 ⇒ 先从注入项上把文案取出来；取不到就是同一种"没接"。
+    const label = live === null ? null : (lightbox?.zoomLabel ?? null);
+    if (label === null) {
+      return { zoom: null, target: null };
+    }
+    const target = figureLightboxImage(figure);
+    if (target === null) {
+      return { zoom: null, target: null };
+    }
+    return { zoom: { label }, target };
   };
 
   return (el, context) => {
@@ -227,6 +335,7 @@ export function createImageMounter(
 
     const doc = el.ownerDocument;
     const lightbox = lightboxIn(doc);
+    const entry = entryFor(figure, lightbox);
 
     const parent = el.parentNode;
     if (parent === null) {
@@ -244,8 +353,8 @@ export function createImageMounter(
     // `RenderNode → Node`（它也得处理文本节点），而这里传进去的一定是元素节点
     // （`figureNode` 的返回类型就是 `ElementNode`）。下面 `builtImage()` 里那句
     // `tagName` 检查会当场证伪它。
-    let built = createNode(figureNode(figure), doc) as Element;
-    let unwire = wireLightbox(built, figure, lightbox);
+    let built = createNode(figureNode(figure, entry.zoom), doc) as Element;
+    let unwire = wireLightbox(built, entry.target, lightbox);
     parent.replaceChild(built, el);
 
     return {
@@ -261,13 +370,16 @@ export function createImageMounter(
           throw new Error('图片块已经被从文档里摘掉了，没法更新它。');
         }
 
-        const nextBuilt = createNode(figureNode(replaced), doc) as Element;
+        // 换上去的节点要**重算一次**入口判据：`update` 交来的是一份新节点，
+        // 它的 `src` / 链接可以跟上一次不同（比如从"有图"改成"没有 src"）。
+        const nextEntry = entryFor(replaced, lightbox);
+        const nextBuilt = createNode(figureNode(replaced, nextEntry.zoom), doc) as Element;
         // 顺序要紧：先摘旧监听，再换节点，最后给新节点接线。反过来的话
         // 中间会有一小段"旧 img 已被丢掉、但它的监听还挂在上面"的时刻。
         unwire();
         holder.replaceChild(nextBuilt, built);
         built = nextBuilt;
-        unwire = wireLightbox(nextBuilt, replaced, lightbox);
+        unwire = wireLightbox(nextBuilt, nextEntry.target, lightbox);
       },
       /**
        * 清掉灯箱触发器上的那个点击监听。
@@ -287,38 +399,41 @@ export function createImageMounter(
 }
 
 /**
- * 把灯箱触发器接上：点那张图就放大。交回"摘掉监听"的函数。
+ * 把灯箱的**两个**入口接上：点那张图（鼠标）、或按那颗放大按钮（键盘）。
+ * 交回"摘掉监听"的函数。
  *
- * ## 触发器装在 `img` 自己身上，不是装在 `figure` 上
+ * ## 为什么是两颗入口
  *
- * `figure` 里除了图还有 `figcaption`。装在 `figure` 上的话，点图注也会弹灯箱 ——
- * 而用户点图注往往只是想选中那行字。
+ * 点图放大只服务鼠标 —— 图不在 Tab 序列里，键盘用户**根本进不来**
+ * （`docs/04` §T4e 登记的那条缺口）。放大按钮补的就是这一条：它是真 `<button>`，
+ * Tab 到得了、Enter / Space 打得开、焦点环走全局那条 `:focus-visible`。
  *
- * ## 判据全部来自 `figureLightboxImage()`
+ * ## 触发器装在 `img` 与按钮上，不是装在 `figure` 上
  *
- * 链接包着的图、没有 `src` 的图、没注入灯箱 —— 三种情况都在那儿就已经返回 `null`
- * 了。这里**不做第二遍判断**（比如再查一次 `figure.link`）：两处判据一定会分叉，
- * 而分叉的症状是"某些图点了没反应"，没有报错。
+ * `figure` 里除了图还有 `figcaption`（可能还有放大按钮）。装在 `figure` 上的话，
+ * 点图注也会弹灯箱 —— 而用户点图注往往只是想选中那行字。
+ *
+ * ## 判据只有一处：`entryFor()`
+ *
+ * 链接包着的图、没有 `src` 的图、没注入灯箱 —— 三种情况在 `entryFor()` 那里
+ * `target` 就是 `null`，于是**按钮根本没建**、这里也直接交回空函数。
+ * 这一层**不做第二遍判断**（比如再查一次 `figure.link`）：两处判据一定会分叉，
+ * 而分叉的症状是"某些图点了没反应"或"Tab 到一个按不动的按钮"，都没有报错。
  */
 function wireLightbox(
   built: Element,
-  figure: ImageFigure,
+  target: ElementNode | null,
   lightbox: Lightbox | null,
 ): () => void {
-  if (lightbox === null) {
+  if (lightbox === null || target === null) {
     return () => {
-      // 没注入灯箱：没有监听可摘。**不是**"忘了写"。
-    };
-  }
-
-  const target = figureLightboxImage(figure);
-  if (target === null) {
-    return () => {
-      // 这一块本来就没有触发器（链接图 / 没有 src）：同样没有监听可摘。
+      // 这一块本来就没有入口（没注入灯箱 / 链接图 / 没有 src）：没有监听可摘。
+      // **不是**"忘了写"。
     };
   }
 
   const image = builtImage(built);
+  const button = builtZoom(built);
   const src = target.attrs['src'] ?? '';
   const alt = target.attrs['alt'] ?? '';
 
@@ -327,9 +442,11 @@ function wireLightbox(
   };
 
   image.addEventListener('click', onClick);
+  button.addEventListener('click', onClick);
 
   return () => {
     image.removeEventListener('click', onClick);
+    button.removeEventListener('click', onClick);
   };
 }
 
@@ -352,6 +469,34 @@ function builtImage(built: Element): Element {
     );
   }
   return first;
+}
+
+/**
+ * 从刚建出来的 `figure` 元素里取出那颗**放大按钮**。
+ *
+ * 与 `builtImage()` 同款：取不到就当场炸。⚠️ 这里炸的是**真缺口** ——
+ * "按钮建了却没接线"的症状是"Tab 到一个按不动的按钮"，那是肉眼最容易漏过的
+ * 一种失败（界面上它长得完全正常，只是按下去什么都不发生）。
+ *
+ * 按属性找而不是按下标找：按钮在 `[img, button, figcaption]` 里是第二位，
+ * 但那个下标是 `figureNode` 的内部安排 —— 照抄一份到这里就是第二份判据。
+ */
+function builtZoom(built: Element): Element {
+  for (let i = 0; i < built.children.length; i += 1) {
+    const child = built.children[i];
+    // ⚠️ 替身 DOM 的 `children` 建模的是 `childNodes`（**含文本节点**），
+    // 真 DOM 的 `children` 只有元素 ⇒ 先按 `nodeType` 收窄，两边才是同一个口径。
+    if (child === undefined || child.nodeType !== 1) {
+      continue;
+    }
+    if (child.getAttribute(IMAGE_ZOOM_ATTR) === IMAGE_ZOOM_OPEN) {
+      return child;
+    }
+  }
+  throw new Error(
+    'figure 里没有放大按钮 —— `entryFor()` 说这一块能放大、`figureNode` 却没建按钮' +
+      '（两处判据分叉了；键盘用户会"打不开灯箱"而没有任何报错）。',
+  );
 }
 
 /** 唯一的元素子节点；还有**非空白文本**或第二个元素就是 `null`。 */

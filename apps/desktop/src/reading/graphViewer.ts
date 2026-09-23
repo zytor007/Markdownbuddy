@@ -49,13 +49,19 @@ const VIEWER_LABELS: GraphViewerLabels = {
 };
 
 /**
- * 传给 Viewer 的内容名称（落在 `<svg>` 的 `aria-label` 上）。
+ * 内容的无障碍名（落在 `<svg>` 的 `aria-label` 上）—— Viewer 里那份与正文里那份
+ * **是同一个串**，所以这里是唯一真源（T12c 起正文那块也读它，见 `reading/graph.ts`
+ * 的 `contentLabel`）。
  *
  * 与"放大查看"（正文那个按钮）分开是必要的：一个说的是"这个按钮做什么"，
  * 一个说的是"这块内容是什么"。合成一句会让屏幕阅读器读出
  * "放大查看 图形"这种半截话。
+ *
+ * ⚠️ 正文那块由 `md-render` 的 `nameGraph()` **只补不覆盖**：产物自带名字
+ * （mermaid 有 `aria-labelledby`）就一个字都不动，只有 ECharts 那种纯 `<svg>`
+ * 才落到这个串上。
  */
-const CONTENT_LABEL = '图形';
+export const CONTENT_LABEL = '图形';
 
 /** 每个文档一个 Viewer。用 `WeakMap` 而不是普通 `Map`：文档换掉了就该被回收。 */
 const viewers = new WeakMap<Document, GraphViewer>();

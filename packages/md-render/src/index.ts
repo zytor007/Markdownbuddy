@@ -418,9 +418,16 @@ export {
   FIGURE_CAPTION_ATTR,
   figureLightboxImage,
   figureNode,
+  IMAGE_ZOOM_ATTR,
+  IMAGE_ZOOM_OPEN,
   imageFigure,
 } from './image/figure.ts';
-export type { ImageFigure, LightboxFactory } from './image/figure.ts';
+export type {
+  FigureZoom,
+  ImageFigure,
+  ImageLightbox,
+  LightboxFactory,
+} from './image/figure.ts';
 
 export { createLightbox, LIGHTBOX_ATTR, LIGHTBOX_OPEN } from './image/lightbox.ts';
 export type { Lightbox, LightboxImage } from './image/lightbox.ts';

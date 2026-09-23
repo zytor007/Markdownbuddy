@@ -57,7 +57,7 @@ import { codeChrome } from './code/plan.ts';
 import { type ClipboardWriter } from './copy.ts';
 import { createGraphMounter, type GraphMounterOptions } from './graph/paint.ts';
 import { readGraphBlock } from './graph/plan.ts';
-import { createImageMounter, imageFigure, type LightboxFactory } from './image/figure.ts';
+import { createImageMounter, imageFigure, type ImageLightbox } from './image/figure.ts';
 import { paintMath } from './math/paint.ts';
 import { type MathRegistry } from './math/tex.ts';
 import { flattenText, type RenderNode, isElement } from './node.ts';
@@ -201,17 +201,27 @@ export interface BuiltinPluginOptions {
    */
   readonly math?: MathRegistry;
   /**
-   * 灯箱工厂：**遮罩挂到哪个元素里**由应用层决定（`(doc) => createLightbox(doc.body)`）。
+   * 灯箱注入项：**工厂 + 放大按钮的文案**（`{ make, zoomLabel }`）。
+   *
+   * 工厂回答"遮罩挂到哪个元素里"（应用层给的是 `(doc) => createLightbox(doc.body)`）；
+   * `zoomLabel` 是正文里那颗**放大按钮**的可见文字 —— 键盘用户打开灯箱的唯一入口
+   * （T12c 收口 `docs/04` §T4e 登记的那条缺口）。
    *
    * 与 `math` 不同，不注入**不会**让 `registry.mount()` 抛错 —— 图片块的
-   * mounter 在没灯箱时照样工作（换 figure、出图注），只是点击不放大。
+   * mounter 在没灯箱时照样工作（换 figure、出图注），只是点击不放大、
+   * 也**不建放大按钮**（红线 14：链路没接就不给入口）。
    * 理由是两者的"缺省状态"不一样：没 KaTeX 时公式**没有别的正确形态**
    * （源码不是"渲染结果"），而没灯箱时 figure + 图注本身就是一个完整正确的形态。
+   *
+   * ⚠️ **T12c 起工厂与文案合成一项**，而不是两个独立的可选项：分开给的话，
+   * "接上了灯箱却忘了文案"与"给了文案却没接灯箱"都会静默地留下同一个后果 ——
+   * 键盘用户打不开灯箱（或者 Tab 到一颗按不动的按钮）。合成一项之后，
+   * "接了就两样都有"是结构性的。判据在 `image/figure.ts` 的 `entryFor()`。
    *
    * 工厂而不是实例：模块加载时 `document.body` 还不一定在（而且那样一来
    * 测试里 import 一下这个包就得有 DOM）。详见 `image/figure.ts` 的头注。
    */
-  readonly lightbox?: LightboxFactory;
+  readonly lightbox?: ImageLightbox;
   /**
    * 高亮来源。**没注入就没有 mounter** —— 与 `math` 同一条约定（`registry.mount()`
    * 会点名报错，而不是安静地挂出一块不高亮的代码）。

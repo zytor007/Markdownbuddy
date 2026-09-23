@@ -926,6 +926,38 @@ body {
   text-align: center;
 }
 
+/* 放大按钮（T12c）—— 键盘用户打开灯箱的**唯一**入口。
+   （属性名由 md-render 的 `IMAGE_ZOOM_ATTR` 定义，值固定 `open`；
+   不能放大的图**根本不建**这颗按钮，所以没有第二种取值。）
+
+   ⚠️ **必须常驻可见**：只在 `:hover` 时出现的按钮对键盘用户等于不存在 ——
+   Tab 到它的时候屏幕上什么都没有，而"焦点在哪"正是 §6.4 那一条。
+   所以这里不写 `opacity: 0`、也不写 `visibility: hidden`（标签栏那颗关闭按钮
+   用 `opacity: 0` 是有理由的：它旁边永远有一个可见的标签在说明它是什么，
+   而这里没有别的线索）。压住它的是**字号与颜色**：xs + muted，
+   悬停/聚焦时回到正文色 —— 不抢戏，但一直看得见。 */
+.app-prose figure > [data-image-zoom='open'] {
+  display: block;
+  margin: var(--mb-space-2) auto 0;
+  padding: var(--mb-space-1) var(--mb-space-2);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-sm);
+  background: transparent;
+  color: var(--mb-color-fg-muted);
+  font: inherit;
+  font-size: var(--mb-text-xs);
+  line-height: var(--mb-leading-ui);
+  cursor: zoom-in;
+  transition:
+    color var(--mb-motion-duration-fast) var(--mb-motion-ease-standard),
+    border-color var(--mb-motion-duration-fast) var(--mb-motion-ease-standard);
+}
+
+.app-prose figure > [data-image-zoom='open']:hover {
+  color: var(--mb-color-fg);
+  border-color: var(--mb-color-border-strong);
+}
+
 /* ── 图片灯箱 ─────────────────────────────────────────────────────────
    遮罩挂在 `document.body` 上（不在正文里），所以下面用的是**标记属性**
    —— 那个属性由 md-render 的 `LIGHTBOX_ATTR` 定义，值固定是 `open`

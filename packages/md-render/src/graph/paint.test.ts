@@ -462,6 +462,8 @@ function harness(
     readonly theme?: () => GraphTheme;
     readonly registerRedraw?: (redraw: () => void) => () => void;
     readonly openViewer?: GraphViewerEntry;
+    /** 正文那块图的**无障碍名**（T12c）。省略 = 不补名字。 */
+    readonly contentLabel?: string;
     /** 适配器上挂不挂版本号（不挂 = 不该走缓存）。 */
     readonly withVersion?: boolean;
     readonly source?: string;
@@ -501,6 +503,7 @@ function harness(
     ...(options.theme === undefined ? {} : { theme: options.theme }),
     ...(options.registerRedraw === undefined ? {} : { registerRedraw: options.registerRedraw }),
     ...(options.openViewer === undefined ? {} : { openViewer: options.openViewer }),
+    ...(options.contentLabel === undefined ? {} : { contentLabel: options.contentLabel }),
   });
 
   let heightChanges = 0;
@@ -761,4 +764,97 @@ test('换标签之后**报高度**（成功与降级两条路都要报）', asyn
   const failRig = harness([fail('engine-threw')]);
   await failRig.add('b0', RECT);
   assert.equal(failRig.heightChanges(), 1, '降级那条路没报高度（小字会多占一行）');
+});
+
+// ---------------------------------------------------------------------------
+// T12c · 正文那块图的无障碍名（§6.4「图表产出的 SVG 要有 title / aria-label」）
+//
+// 两个引擎在这件事上**不一样**，而这件事只能靠读产物发现：
+//
+// * mermaid 自带 `role="graphics-document document"` + `aria-roledescription` +
+//   指向它自己 `<title>` / `<desc>` 的 `aria-labelledby` / `aria-describedby`；
+// * ECharts 的 SSR 产物**一个都没有**，读屏用户在那块上听到的只有"图形"。
+//
+// 于是口径是**只补不覆盖**。三条用例各守一面：补（裸产物）、不覆盖（自带名字）、
+// 不注入就不补（不拿默认值顶）。
+// ---------------------------------------------------------------------------
+
+test('正文 SVG 没有名字时补上注入的那一个（ECharts 那种裸产物）', async () => {
+  const rig = harness([ok()], { contentLabel: '图形' });
+  const figure = await rig.add('b0', RECT);
+  const svg = figure.children[0];
+
+  assert.ok(svg !== undefined && svg.kind === 'element', '前置自检：figure 里应当有那个 SVG');
+  assert.equal(svg.attrs['role'], 'img', '读屏要把整块当一个对象念');
+  assert.equal(svg.attrs['aria-label'], '图形');
+});
+
+test('产物**自带**名字时一个字都不动（mermaid 用 `aria-labelledby`）', async () => {
+  // ⚠️ 只查 `aria-label` 的实现会在这里把它盖掉 —— 而症状是"读屏念的名字
+  // 从'流程图'变成'图形'"，界面上完全看不出来。
+  //
+  // 夹具的 `parseSvg` 交回的是一个**光板** `<svg>`（不带产物自己的属性），
+  // 所以这一条必须自带一个会把 `aria-labelledby` 写上去的解析器 ——
+  // 用夹具默认那个的话，"不覆盖"这条分支**根本走不到**，用例会假绿。
+  const withOwnName: GraphSvgParser = (svg, doc) => {
+    if (!svg.trimStart().startsWith('<svg')) {
+      return null;
+    }
+    const parsed = doc.createElement('svg');
+    parsed.setAttribute('aria-labelledby', 'chart-title-g1');
+    parsed.setAttribute('role', 'graphics-document document');
+    parsed.setAttribute('aria-roledescription', 'flowchart-v2');
+    return parsed;
+  };
+
+  const fake = createFakeDom();
+  const node = graphNode();
+  const [pre] = mountAll([node], fake.document);
+  assert.ok(pre !== undefined && pre.kind === 'element', '夹具没造出元素');
+  bodyOf(fake).append(pre);
+
+  const mount = createGraphMounter({
+    render: sourceOf(ok()).render,
+    parseSvg: withOwnName,
+    translate,
+    contentLabel: '图形',
+  });
+  mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node } });
+  await settle();
+
+  const children = bodyOf(fake).children;
+  const figure = children[children.length - 1];
+  assert.ok(figure !== undefined && figure.kind === 'element', '文档里没有元素');
+  const svg = figure.children[0];
+  assert.ok(svg !== undefined && svg.kind === 'element', '前置自检：figure 里应当有那个 SVG');
+
+  assert.equal(svg.attrs['aria-labelledby'], 'chart-title-g1', '产物自己的引用被覆盖了');
+  assert.equal(svg.attrs['aria-label'], undefined, '不许盖掉产物自己的名字');
+  assert.equal(svg.attrs['role'], 'graphics-document document', '不许把更准的语义降成 img');
+});
+
+test('没注入名字就**不补**（不拿一个默认值顶上）', async () => {
+  // 渲染核心一个中文字面量都没有；补一个英文占位只会让读屏念出更奇怪的东西。
+  const rig = harness([ok()]);
+  const figure = await rig.add('b0', RECT);
+  const svg = figure.children[0];
+
+  assert.ok(svg !== undefined && svg.kind === 'element', '前置自检：figure 里应当有那个 SVG');
+  assert.equal(svg.attrs['aria-label'], undefined);
+  assert.equal(svg.attrs['role'], undefined);
+});
+
+test('**空串**也算"没名字"（写了 `aria-label=""` 比不写更糟）', async () => {
+  // ⚠️ 这一条是突变验证逼出来的：`nameGraph` 里那个 `contentLabel === ''` 的分支
+  // 原本一条判据都没有 —— 把它删掉全套 34 条**一条都不红**，而后果是给图形挂上
+  // `role="img"` + 一个**空的**无障碍名。那比什么都不写更糟：读屏会把它当成
+  // "一个有名字的图形"，只是名字是空的（有的实现干脆念"图形"），
+  // 而"我们本来就没接上名字"这条事实反而被这层假外壳盖住了。
+  const rig = harness([ok()], { contentLabel: '' });
+  const figure = await rig.add('b0', RECT);
+  const svg = figure.children[0];
+
+  assert.ok(svg !== undefined && svg.kind === 'element', '前置自检：figure 里应当有那个 SVG');
+  assert.equal(svg.attrs['aria-label'], undefined, '空串不许写成 `aria-label=""`');
+  assert.equal(svg.attrs['role'], undefined, '没补名字就不该顺手把 role 也改了');
 });

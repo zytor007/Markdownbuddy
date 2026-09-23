@@ -14,9 +14,11 @@
  * 与 `math.ts` 的 `MATH` 是同一个理由，只是那份是"公式渲染器注册表"、这份是
  * "块插件注册表"。
  *
- * `lightbox` 传的是**工厂**（`appLightbox`）而不是实例：这个常量在 import 时就被
- * 求值，而那时候还不该碰 `document.body`（见 `lightbox.ts` 的头注）。工厂让"一个
- * 文档一个遮罩"那件事推迟到真正挂载时。
+ * `lightbox` 传的是**注入项**（`LIGHTBOX` = 工厂 + 放大按钮文案），不是实例：
+ * 这个常量在 import 时就被求值，而那时候还不该碰 `document.body`
+ * （见 `lightbox.ts` 的头注）。工厂让"一个文档一个遮罩"那件事推迟到真正挂载时；
+ * 文案是 T12c 加的放大按钮的可见文字（键盘用户打开灯箱的唯一入口），
+ * 与工厂**绑在一起给**，理由见 `md-render` 的 `ImageLightbox` 头注。
  *
  * ## 这里曾经还有 `mountDocument` / `mountBlocks`
  *
@@ -43,7 +45,7 @@ import {
   type ClipboardWriter,
 } from '@markdownbuddy/md-render';
 
-import { appLightbox } from './lightbox.ts';
+import { LIGHTBOX } from './lightbox.ts';
 import { CLIPBOARD } from './clipboard.ts';
 import { GRAPH } from './graph.ts';
 import { HIGHLIGHT } from './highlight.ts';
@@ -66,7 +68,7 @@ export function makeBlocks(clipboard: ClipboardWriter | undefined): BlockRegistr
   return createRegistry(
     makeBuiltinPlugins(DEFAULT_BLOCK_METRICS, {
       math: MATH,
-      lightbox: appLightbox,
+      lightbox: LIGHTBOX,
       highlight: HIGHLIGHT,
       graph: GRAPH,
       ...(clipboard === undefined ? {} : { clipboard }),

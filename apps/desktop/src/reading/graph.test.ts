@@ -219,7 +219,7 @@ test('重画回调里注销**别的**那块，不会让它被漏掉', () => {
 });
 
 // ---------------------------------------------------------------------------
-// GRAPH 的四项注入：都接到同一个运行时上
+// GRAPH 的五项注入：都接到同一个运行时上（第五项是 T12c 的无障碍名）
 // ---------------------------------------------------------------------------
 
 test('`GRAPH.cache` 就是运行时那一个缓存（接线接的是**同一个对象**）', () => {
@@ -236,6 +236,14 @@ test('`GRAPH` 带齐四项新注入（少一项就是一个静默的坏法）', 
   assert.notEqual(viewer, undefined, '缺 `openViewer` ⇒ 正文那块图上没有"放大查看"按钮');
   assert.equal(viewer?.label, '放大查看');
   assert.equal(typeof viewer?.open, 'function');
+});
+
+test('`GRAPH.contentLabel` 是真的注进去了（T12c：正文那块图的无障碍名）', () => {
+  // 少了它，ECharts 那种**不带名字**的产物在正文里就是一个无名图形 ——
+  // 读屏只念"图形"。而 mermaid 自带 `aria-labelledby`，`nameGraph()` 一个字都不覆盖。
+  // ⚠️ 字面量**另写死一次**（工作约定 18）：只比 `CONTENT_LABEL` 的话，
+  // 把常量改成别的串照样全绿，而"读屏念什么"正是这一条要钉的。
+  assert.equal(GRAPH.contentLabel, '图形', '正文那块图的无障碍名（与 Viewer 里那份同一个串）');
 });
 
 test('`GRAPH.registerRedraw` 与 `GRAPH.theme` 读的是运行时那一个（不是各记各的）', () => {

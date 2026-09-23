@@ -322,6 +322,18 @@ export interface GraphMounterOptions {
   readonly registerRedraw?: (redraw: () => void) => () => void;
   /** Viewer 入口。省略 = 不出那个按钮。 */
   readonly openViewer?: GraphViewerEntry;
+  /**
+   * 这块图**是什么**的无障碍名（读屏念的那一句，应用层给的是 `'图形'`）。
+   *
+   * §6.4 要求"图表产出的 SVG 要有 `<title>` / `aria-label`"。两个引擎交回来的
+   * 产物在这件事上不一样（mermaid 自带、ECharts 一个都没有）⇒ 由 `nameGraph()`
+   * **只补不覆盖**。
+   *
+   * ⚠️ 省略 = **不补**（而不是拿一个默认值顶上）：渲染核心一个中文字面量都没有，
+   * 补一个英文占位只会让读屏念出更奇怪的东西。与 `openViewer` 不同，这一项缺失
+   * 不会让任何入口消失 —— 产物自带名字时它本来就没用。
+   */
+  readonly contentLabel?: string;
 }
 
 /**
@@ -347,7 +359,8 @@ export interface GraphMounterOptions {
 export function createGraphMounter(
   options: GraphMounterOptions,
 ): NonNullable<BlockPlugin['mount']> {
-  const { render, parseSvg, translate, cache, theme, registerRedraw, openViewer } = options;
+  const { render, parseSvg, translate, cache, theme, registerRedraw, openViewer, contentLabel } =
+    options;
 
   return (el, context) => {
     const block = readGraphBlock(context.block.node);
@@ -442,7 +455,7 @@ export function createGraphMounter(
 
     /** 画"渲染成功"的块（缓存命中与真渲染两条路共用）。 */
     const paintRendered = (svgText: string, svg: Element): void => {
-      swapIn(buildRendered(doc, svgText, svg, openViewer));
+      swapIn(buildRendered(doc, svgText, svg, openViewer, contentLabel));
     };
 
     const degrade = (failure: GraphFailure): void => {
@@ -563,16 +576,36 @@ export function createGraphMounter(
  * `openViewer` 没注入时**一个按钮都不建**（红线 14：链路没接就不给入口）。
  * 建了的话它带的是**原始字符串**而不是节点：Viewer 会把节点 `append` 进自己的遮罩，
  * 而 `append` 是**移动**语义 —— 正文里那块图会当场空掉，且关掉 Viewer 也回不来。
+ *
+ * ## 无障碍名：**只补不覆盖**（T12c 收口 §6.4 的"图表 SVG 要有 `<title>` / `aria-label`"）
+ *
+ * 两个引擎交回来的产物在这一点上并不一样，而这件事**只能靠读产物**发现：
+ *
+ * * mermaid 自带一整套：`role="graphics-document document"` +
+ *   `aria-roledescription="<图型名>"` + 指向它自己那两个 `<title>` / `<desc>` 的
+ *   `aria-labelledby` / `aria-describedby`（见 `graph/mermaid.ts` 头注那张表）。
+ *   给它再盖一个 `role="img"` 会**丢掉比我们更准的语义**（"这是一份图形文档"
+ *   比"这是一张图"精确）。
+ * * ECharts 的 SSR 产物**一个都没有** —— 它交回来的就是一张纯 `<svg>`。
+ *   读屏用户在那块上听到的是"图形"，没有任何名字。
+ *
+ * 所以这里的口径是**只补不覆盖**：产物自己带了 `aria-label` 或 `aria-labelledby`
+ * 就一个字都不动；两者都没有时才补 `role="img"` + 注入进来的名字。
+ * ⚠️ **没注入名字就不补**（而不是拿一个猜的默认值填上）：渲染核心一个中文字面量
+ * 都没有，而"补一个英文占位"只会让读屏念出更奇怪的东西。这一条与红线 14 同源 ——
+ * 缺什么就如实缺着，别拿看起来像样的东西顶上。
  */
 function buildRendered(
   doc: Document,
   svgText: string,
   svg: Element,
   openViewer: GraphViewerEntry | undefined,
+  contentLabel: string | undefined,
 ): Element {
   const figure = doc.createElement('figure');
   figure.setAttribute('data-block', 'graph');
   figure.setAttribute(GRAPH_STATE_ATTR, GRAPH_STATE_RENDERED);
+  nameGraph(svg, contentLabel);
   figure.append(svg);
 
   if (openViewer !== undefined) {
@@ -592,6 +625,26 @@ function buildRendered(
   }
 
   return figure;
+}
+
+/**
+ * 给产物的 `<svg>` 补一个无障碍名 —— **只补不覆盖**（理由见 `buildRendered` 的头注）。
+ *
+ * 判据是"产物自己有没有名字"，而名字有**两种**写法，缺一不可：
+ * `aria-label`（字面名字）与 `aria-labelledby`（指向产物里某个元素的 id）。
+ * 只查前者的话，mermaid 那种用 `aria-labelledby` 的产物会被我们盖掉 ——
+ * 覆盖的症状是"读屏念的名字从'流程图'变成'图形'"，没有任何报错。
+ */
+function nameGraph(svg: Element, contentLabel: string | undefined): void {
+  if (contentLabel === undefined || contentLabel === '') {
+    return;
+  }
+  if (svg.getAttribute('aria-label') !== null || svg.getAttribute('aria-labelledby') !== null) {
+    return;
+  }
+  // `role="img"`：读屏把整块当一个对象念，而不是去数里面那几十个 `<path>`。
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', contentLabel);
 }
 
 /**
