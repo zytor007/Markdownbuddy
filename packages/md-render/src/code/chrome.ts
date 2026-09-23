@@ -51,11 +51,12 @@ import {
   COPY_DONE,
   COPY_FAILED,
   COPY_IDLE,
+  COPY_KEYS,
   COPY_RESET_MS,
-  COPY_TEXT,
   type ClipboardWriter,
   type CopyState,
 } from '../copy.ts';
+import { MESSAGE_KEYS, message, requireTranslator, type Message, type Translator } from '../i18n.ts';
 import { foldPlanFor, type FoldPlan } from './fold.ts';
 import { findCodeChild } from './paint.ts';
 import { type CodeChrome } from './plan.ts';
@@ -100,9 +101,11 @@ export const ARIA_EXPANDED_ATTR = 'aria-expanded';
 // 因为表格的交互条（`table/paint.ts`）也要用同一套（2026-09-20 T10c 抽出去）。
 // 两处各写一份文案的分叉，在源码里已经写不出来。
 
-/** 折叠按钮的文案。折叠态要说清"还有多少行没显示"。 */
-export function foldToggleText(fold: FoldPlan): string {
-  return fold.collapsed ? `展开全部（还有 ${String(fold.hiddenLines)} 行）` : '收起';
+/** 折叠按钮的文案（`{ key, params }`）。折叠态要说清"还有多少行没显示"。 */
+export function foldToggleMessage(fold: FoldPlan): Message {
+  return fold.collapsed
+    ? message(MESSAGE_KEYS.codeFoldMore, { count: String(fold.hiddenLines) })
+    : message(MESSAGE_KEYS.codeFoldLess);
 }
 
 /**
@@ -126,6 +129,12 @@ export interface CodeChromeHooks {
   readonly onHeightChange?: () => void;
   /** 剪贴板。见文件头"没有注入剪贴板时不出复制按钮"。 */
   readonly clipboard?: ClipboardWriter;
+  /**
+   * 翻译器（T12d）。**要用到文案时才点名报错**（`requireTranslator`）——
+   * 不注入剪贴板、也没有可折的块时，这一层一个字符串都不需要，
+   * 那种调用（比如裸 Node 里单测装具的属性）不该被迫给一只 `t`。
+   */
+  readonly translate?: Translator;
 }
 
 /** 装具的句柄。只用来收尾。 */
@@ -169,7 +178,11 @@ function buildHead(
   const button = doc.createElement('button');
   button.setAttribute('type', 'button');
   button.setAttribute(CODE_COPY_ATTR, COPY_IDLE);
-  button.append(doc.createTextNode(COPY_TEXT[COPY_IDLE]));
+  // 文案由状态推出来（`COPY_KEYS`），字由语言表给（T12d：渲染核心不出字符串）。
+  // ⚠️ 取名在**建按钮之前**：没注入 `t` 就当场点名报错，而不是先挂一颗没字的按钮。
+  const t = requireTranslator(hooks.translate, '代码块的复制按钮');
+  const copyText = (state: CopyState): string => t(message(COPY_KEYS[state]));
+  button.append(doc.createTextNode(copyText(COPY_IDLE)));
 
   let resetTimer: ReturnType<typeof setTimeout> | null = null;
   // 拆掉之后一律不动 DOM：那个按钮可能已经被摘出文档，而**下标会被复用** ——
@@ -182,14 +195,14 @@ function buildHead(
       return;
     }
     button.setAttribute(CODE_COPY_ATTR, state);
-    setText(button, COPY_TEXT[state]);
+    setText(button, copyText(state));
     if (resetTimer !== null) {
       clearTimeout(resetTimer);
     }
     resetTimer = setTimeout(() => {
       resetTimer = null;
       button.setAttribute(CODE_COPY_ATTR, COPY_IDLE);
-      setText(button, COPY_TEXT[COPY_IDLE]);
+      setText(button, copyText(COPY_IDLE));
     }, COPY_RESET_MS);
   };
 
@@ -231,10 +244,10 @@ function buildHead(
  * 不折叠的块**什么都不写**（属性缺席就是"没得折"）—— 与 `paint.ts` 里
  * "还没画完时没有 `pending` 值"同一条立场：多一个状态值就多一个 CSS 分支。
  */
-function paintFold(pre: Element, toggle: Element, fold: FoldPlan): void {
+function paintFold(pre: Element, toggle: Element, fold: FoldPlan, t: Translator): void {
   pre.setAttribute(CODE_FOLD_ATTR, fold.collapsed ? FOLD_COLLAPSED : FOLD_EXPANDED);
   toggle.setAttribute(ARIA_EXPANDED_ATTR, fold.collapsed ? 'false' : 'true');
-  setText(toggle, foldToggleText(fold));
+  setText(toggle, t(foldToggleMessage(fold)));
 }
 
 /**
@@ -275,12 +288,14 @@ export function buildCodeChrome(
 
   const bar = doc.createElement('div');
   bar.setAttribute(CODE_FOLD_BAR_ATTR, '');
+  // 折叠条的文案也要查表 —— 与复制按钮同一条口径（T12d）。
+  const t = requireTranslator(hooks.translate, '代码块的折叠条');
   const toggle = doc.createElement('button');
   toggle.setAttribute('type', 'button');
   toggle.setAttribute(CODE_TOGGLE_ATTR, '');
   toggle.addEventListener('click', () => {
     expanded = !expanded;
-    paintFold(pre, toggle, foldPlanFor(chrome.source, { expanded }));
+    paintFold(pre, toggle, foldPlanFor(chrome.source, { expanded }), t);
     // 高度变了，模型必须知道（见 `CodeChromeHooks.onHeightChange`）。
     hooks.onHeightChange?.();
   });
@@ -288,7 +303,7 @@ export function buildCodeChrome(
   // **追加到末尾**（`code` 之后）：折叠条必须落在裁剪区之外，见文件头。
   pre.append(bar);
 
-  paintFold(pre, toggle, chrome.fold);
+  paintFold(pre, toggle, chrome.fold, t);
 
   return {
     destroy() {

@@ -58,6 +58,7 @@ import { type ClipboardWriter } from './copy.ts';
 import { createGraphMounter, type GraphMounterOptions } from './graph/paint.ts';
 import { readGraphBlock } from './graph/plan.ts';
 import { createImageMounter, imageFigure, type ImageLightbox } from './image/figure.ts';
+import { type Translator } from './i18n.ts';
 import { paintMath } from './math/paint.ts';
 import { type MathRegistry } from './math/tex.ts';
 import { flattenText, type RenderNode, isElement } from './node.ts';
@@ -236,6 +237,19 @@ export interface BuiltinPluginOptions {
    */
   readonly highlight?: HighlightSource;
   /**
+   * 翻译器（T12d）。**没注入就不出文案** —— 严格说：装具与交互条要用到文案的那一刻
+   * 点名报错（`requireTranslator`），而不是画一颗没有字的按钮。
+   *
+   * 为什么渲染核心不自己带一张语言表：那会把"当前语言"这份**全局状态**拖进来，
+   * 于是同一棵渲染树在不同语言下产出不同的结果，spec 门禁与往返校验的口径就说不清了。
+   * 所以键在渲染核心（`i18n.ts` 的 `MESSAGE_KEYS`）、字在应用层
+   * （`apps/desktop/src/locales/zh-CN.ts`）。图块早在 T8 就是这么做的。
+   *
+   * ⚠️ 它与 `clipboard` **不是**同一档：没有剪贴板只是少一颗按钮（合法降级），
+   * 而没有 `t` 是**装配漏了一项** —— 那条链路今天就接不上，所以那一种是报错。
+   */
+  readonly translate?: Translator;
+  /**
    * 剪贴板。**没注入就不出复制按钮** —— 与灯箱同一条立场，与 `math` / `highlight`
    * 相反：缺了剪贴板，代码块本身仍是完整正确的形态（看得到、选得中、用户自己按
    * 快捷键也能复制），所以它的缺席不该让挂载失败。
@@ -341,6 +355,7 @@ function makeMathMounter(math: MathRegistry | undefined): BlockPlugin['mount'] |
 function makeCodeMounter(
   highlight: HighlightSource | undefined,
   clipboard: ClipboardWriter | undefined,
+  translate: Translator | undefined,
 ): BlockPlugin['mount'] | undefined {
   if (highlight === undefined) {
     return undefined;
@@ -376,6 +391,10 @@ function makeCodeMounter(
         ? {}
         : { onHeightChange: context.onHeightChange }),
       ...(clipboard === undefined ? {} : { clipboard }),
+      // 文案查表器（T12d）：装具要写"复制 / 展开全部（还有 N 行）"这些字。
+      // 与 `clipboard` 一样条件展开（`exactOptionalPropertyTypes` 之下"没有这个属性"
+      // 与"属性是 undefined"是两种状态）—— 没给就没给，装具那一层会点名报错。
+      ...(translate === undefined ? {} : { translate }),
     });
 
     // 用两参 `then(ok, err)` 而不是 `.catch()`：后者会把 `ok`（也就是 `paintHighlight`）
@@ -473,7 +492,10 @@ function makeCodeMounter(
  * 这条与代码块头部条的处境不同：那边的头部条是"标签 + 复制 + 折叠"三件事
  * 拼出来的，高度也只有一个数。
  */
-function makeTableMounter(clipboard: ClipboardWriter | undefined): NonNullable<BlockPlugin['mount']> {
+function makeTableMounter(
+  clipboard: ClipboardWriter | undefined,
+  translate: Translator | undefined,
+): NonNullable<BlockPlugin['mount']> {
   return (el, context) => {
     const model = readTable(context.block);
     if (model === null) {
@@ -519,6 +541,8 @@ function makeTableMounter(clipboard: ClipboardWriter | undefined): NonNullable<B
       // 复制**不是**视图状态：它不重画、不报高度（复制按钮的样子由它自己的
       // 定时器管），所以这里没有 `onCopy` 那一项，只有写手本身。
       ...(clipboard === undefined ? {} : { clipboard }),
+      // 文案查表器（T12d）：交互条的标签 / 占位符 / 复制按钮 / 摘要都要它。
+      ...(translate === undefined ? {} : { translate }),
     });
 
     redraw();
@@ -624,7 +648,7 @@ export function makeBuiltinPlugins(
   assertMetrics(metrics);
 
   const mathMount = makeMathMounter(options.math);
-  const codeMount = makeCodeMounter(options.highlight, options.clipboard);
+  const codeMount = makeCodeMounter(options.highlight, options.clipboard, options.translate);
   const imageMount = createImageMounter(options.lightbox);
   const graphMount = makeGraphMounter(options.graph);
 
@@ -685,7 +709,7 @@ export function makeBuiltinPlugins(
       // 一样 —— 所以估算里没有它那一项（`app.css` 有门禁钉着）。
       // ⚠️ 但**交互条**（`caption` 那一行）不一样：它是一整行新盒子、藏不掉，
       // 所以估算里有 `tableMenuHeight` 一项（见上）。两者别混。
-      mount: makeTableMounter(options.clipboard),
+      mount: makeTableMounter(options.clipboard, options.translate),
     },
     {
       // 公式块（`math/syntax.ts` 产 `div[data-block="math"]`）。

@@ -1,0 +1,172 @@
+/**
+ * 渲染核心的**文案词汇**：键、参数，以及"谁来翻"这三件事。
+ *
+ * ## 为什么渲染核心不能自己带语言表
+ *
+ * `md-render` 的两条硬约束：**零运行时依赖**（`dependencies` 是空的）与
+ * **纯可序列化**（产物是数据，不是 DOM）。带一张语言表会把两件东西一起拖进来：
+ * 一份随语言变化的全局状态（当前语言），以及"查表"这个动作 —— 于是同一棵渲染树
+ * 在不同语言下会产出不同的结果，`spec` 门禁与往返校验的口径当场就说不清了。
+ *
+ * 所以分工是：**渲染核心只产出 `{ key, params }`（纯数据，与语言无关），
+ * 应用层注入 `t` 去查表**。这与 `onSort` / `onCopy` / `openViewer` / `lightbox`
+ * 那几处注入同款。
+ *
+ * ## 先例：图块早在 T8 就这么做了
+ *
+ * `graph/fallback.ts` 的 `note` 是 `{ key, params }`，`GraphTranslator` 由应用层注入。
+ * 那个文件头里写着理由（"没有理由再造一处同样的债"）。本模块把那件事**一般化**：
+ * 代码块装具、表格交互条、图块的键**都在这里登记**，于是"渲染核心一共有几处文案"
+ * 变成了一个**可枚举**的问题（工作约定 19：共几处要由脚本复算，别手数）。
+ *
+ * ⚠️ 图块的键**留在 `graph/fallback.ts`**（那份表按"失败原因"穷举，与那边
+ * `GRAPH_FAILURE_REASONS` 的 `satisfies` 咬在一起），本模块只收**另外两处**。
+ * 两条登记表都导出，穷举门禁把两张表并起来查 —— 见 `MESSAGE_KEYS` 的注。
+ *
+ * ## 键的命名
+ *
+ * `<域>.<物>.<事>`：`code.copy` / `code.fold.more` / `table.menu.toggle` /
+ * `table.summary.filtered`。域与文件名对齐，于是"这个键该在哪个文件里被用掉"
+ * 一眼可见。参数名写在键旁边的注里 —— 应用层的语言表要照着填。
+ */
+
+/**
+ * 一条待翻译的文案：**键 + 参数**。
+ *
+ * `params` 的值类型收成 `string`（不是 `string | number`）：占位符最终都要拼进
+ * 一个字符串里，而"把数字格式化成本地写法"是**应用层**的事（§8.4：数字 / 日期
+ * 走 `Intl`，不手写）。渲染核心给的是**事实**（`count: '70'`），怎么念由应用决定。
+ */
+export interface Message {
+  readonly key: string;
+  readonly params: Readonly<Record<string, string>>;
+}
+
+/**
+ * 把 `{ key, params }` 翻成人话。
+ *
+ * ⚠️ 实现**必须**在查不到键时**交回键本身**（而不是空串、也不是抛错）：
+ * 屏幕上出现 `code.fold.more` 这样的串，一眼看得出漏翻、还能直接 grep；
+ * 空串在界面上是"这里本来就没字"，抛错会把一次漏翻升级成一次崩溃。
+ * 这条口径写在应用层那张表上（`apps/desktop/src/locales/zh-CN.ts`），
+ * 并有判据钉着（`apps/desktop/src/locales/locales.test.ts`）。
+ */
+export interface Translator {
+  (message: Message): string;
+}
+
+/**
+ * 取翻译器；**没注入就点名报错**。
+ *
+ * 红线 14 的口径：**"链路没接"与"渲染失败"是两种状态**。没注入 `t` 时如果
+ * 悄悄用一个空串顶上，界面上就是一颗**没有字的按钮** —— 看起来像"样式没写完"，
+ * 而真因在装配层（`makeBuiltinPlugins` 少给了一项）。所以这里当场炸，并且
+ * 把**是谁**需要的文案说清楚。
+ *
+ * 与 `registry.mount()` 那条"没有 mounter 就点名报错"同款 —— 那一条也是
+ * "宁可炸在装配层，也不要挂出一块看起来正常的东西"。
+ */
+export function requireTranslator(
+  translate: Translator | undefined,
+  who: string,
+): Translator {
+  if (translate === undefined) {
+    throw new Error(
+      `${who} 需要文案，但没有注入 \`translate\` —— 渲染核心不出字符串，` +
+        '只出 `{ key, params }`（见 md-render 的 i18n.ts）。' +
+        '应用层装配插件表时把 `translate` 一起给进来（没有它就只能画出一颗没有字的按钮）。',
+    );
+  }
+  return translate;
+}
+
+/**
+ * 渲染核心的文案键登记表（**代码块装具 + 表格交互条**）。
+ *
+ * 为什么是一张**运行时对象**而不是只写成联合类型：类型在运行时就没了，于是
+ * "语言表漏了一个键"这件事只能靠肉眼看。有了这张表，门禁可以**穷举**每一个键
+ * 去查语言表（工作约定 19）。
+ *
+ * ⚠️ 图块那六个键在 `GRAPH_NOTE_KEYS`（`graph/fallback.ts`）—— 它们按失败原因
+ * 穷举，与那边的 `satisfies` 咬在一起，搬过来会把那条链子拆散。
+ * 语言表的穷举门禁把**两张表并起来**查。
+ */
+export const MESSAGE_KEYS = {
+  // ── 复制按钮那三个词（`copy.ts` 的公共词汇：代码块与表格两处共用）────────
+  /**
+   * 复制按钮：空闲态。
+   *
+   * ⚠️ 域是 `copy.` 而**不是** `code.`：这三个词是代码块装具与表格交互条**共用**的
+   * （`copy.ts` 是它们唯一的真源）。挂在 `code.` 下面会让"表格的复制按钮为什么
+   * 用了一个 code 的键"变成一个每次读代码都要重新解释一遍的问题。
+   */
+  copyIdle: 'copy.idle',
+  /** 复制按钮：写成功。 */
+  copyDone: 'copy.done',
+  /** 复制按钮：写失败（权限 / 非安全上下文 / 宿主没实现）。 */
+  copyFailed: 'copy.failed',
+  /** 折叠条：还有多少行没显示。参数 `{ count }`。 */
+  codeFoldMore: 'code.fold.more',
+  /** 折叠条：收起。 */
+  codeFoldLess: 'code.fold.less',
+
+  // ── 表格交互条（`table/menu.ts`）──────────────────────────────────────
+  /** 展开按钮的文字，也是面板那一组的无障碍名。 */
+  tableMenuToggle: 'table.menu.toggle',
+  /** 列显隐复选框的可见文字前缀。参数 `{ column }`。 */
+  tableMenuVisibility: 'table.menu.visibility',
+  /** 文本筛选输入的可见文字前缀。参数 `{ column }`。 */
+  tableMenuFilter: 'table.menu.filter',
+  /** 文本筛选输入框的占位符。 */
+  tableMenuQueryPlaceholder: 'table.menu.queryPlaceholder',
+  /** 数字比较的输入框占位符。 */
+  tableMenuValuePlaceholder: 'table.menu.valuePlaceholder',
+  /** 数字比较符下拉框的可见文字前缀。参数 `{ column }`。 */
+  tableMenuCompare: 'table.menu.compare',
+  /**
+   * 表头没有文字时，菜单里那一列叫什么。参数 `{ index }`（**1 基**，给人看的）。
+   *
+   * ⚠️ 这一条在 T12d 之前是硬编码在 `menu.ts` 的 `columnLabel()` 里的 ——
+   * 一个没有名字的复选框/输入框，读屏只能念"复选框"三个字。
+   */
+  tableMenuColumnFallback: 'table.menu.columnFallback',
+  /** 比较符下拉框：大于。 */
+  tableOpGt: 'table.op.gt',
+  /** 比较符下拉框：不小于。 */
+  tableOpGe: 'table.op.ge',
+  /** 比较符下拉框：小于。 */
+  tableOpLt: 'table.op.lt',
+  /** 比较符下拉框：不大于。 */
+  tableOpLe: 'table.op.le',
+  /** 比较符下拉框：等于。 */
+  tableOpEq: 'table.op.eq',
+  /** 比较符下拉框：不等于。 */
+  tableOpNe: 'table.op.ne',
+  /** 复制按钮：TSV。 */
+  tableCopyTsv: 'table.copy.tsv',
+  /** 复制按钮：CSV。 */
+  tableCopyCsv: 'table.copy.csv',
+  /** 复制按钮：Markdown。 */
+  tableCopyMarkdown: 'table.copy.markdown',
+
+  // ── 表格摘要条（`table/menu.ts` 的 `noticeFor`）────────────────────────
+  /** 筛掉了行。参数 `{ shown }` / `{ total }`。 */
+  tableSummaryFiltered: 'table.summary.filtered',
+  /** 藏了几列。参数 `{ count }`。 */
+  tableSummaryHiddenColumns: 'table.summary.hiddenColumns',
+  /** 排的那一列被藏了。参数 `{ label }`。 */
+  tableSummarySortedHidden: 'table.summary.sortedHidden',
+  /** 摘要三段之间的分隔符。 */
+  tableSummarySeparator: 'table.summary.separator',
+} as const;
+
+/** 本模块登记的键的取值类型。 */
+export type MessageKey = (typeof MESSAGE_KEYS)[keyof typeof MESSAGE_KEYS];
+
+/** 造一条文案。参数可选 —— 大部分键不带参数。 */
+export function message(
+  key: MessageKey,
+  params: Readonly<Record<string, string>> = {},
+): Message {
+  return { key, params };
+}

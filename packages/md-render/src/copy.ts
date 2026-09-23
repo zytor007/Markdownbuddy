@@ -15,9 +15,11 @@
  *
  * ## 这个文件是纯数据
  *
- * 一个 DOM 类型都不出现：它只回答"状态叫什么、文案是什么、多久复位"。
+ * 一个 DOM 类型都不出现：它只回答"状态叫什么、文案是哪个键、多久复位"。
  * 于是它既能在裸 Node 里被测，也不会把 DOM 拖进判断层。
  */
+
+import { MESSAGE_KEYS, type MessageKey } from './i18n.ts';
 
 /**
  * 剪贴板的写手。**只有这一个方法** —— 读剪贴板是另一件事（权限、隐私），
@@ -43,13 +45,18 @@ export const COPY_FAILED = 'failed';
 export type CopyState = typeof COPY_IDLE | typeof COPY_DONE | typeof COPY_FAILED;
 
 /**
- * 状态 → 按钮文案。**按钮文案就是反馈**，所以状态写在属性上、文案由状态推出来：
- * 两处各写一份迟早分叉（有一条用例钉着"每个状态都有文案"）。
+ * 状态 → 文案**键**。**按钮文案就是反馈**，所以状态写在属性上、文案由状态推出来：
+ * 两处各写一份迟早分叉（有一条用例钉着"每个状态都有键"）。
+ *
+ * ⚠️ T12d 起这里是**键**而不是中文串 —— 字在应用层的语言表里
+ * （`apps/desktop/src/locales/zh-CN.ts`）。渲染核心一个中文字面量都不留：
+ * 它要零运行时依赖、要能在裸 Node 里跑，而语言表会把"当前语言"这份全局状态拖进来。
+ * 消费者拿 `t(message(COPY_KEYS[state]))` 去查表（`code/chrome.ts` / `table/paint.ts`）。
  */
-export const COPY_TEXT: Readonly<Record<CopyState, string>> = {
-  [COPY_IDLE]: '复制',
-  [COPY_DONE]: '已复制',
-  [COPY_FAILED]: '复制失败',
+export const COPY_KEYS: Readonly<Record<CopyState, MessageKey>> = {
+  [COPY_IDLE]: MESSAGE_KEYS.copyIdle,
+  [COPY_DONE]: MESSAGE_KEYS.copyDone,
+  [COPY_FAILED]: MESSAGE_KEYS.copyFailed,
 };
 
 /**

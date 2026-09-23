@@ -142,17 +142,20 @@ import {
   COPY_DONE,
   COPY_FAILED,
   COPY_IDLE,
+  COPY_KEYS,
   COPY_RESET_MS,
-  COPY_TEXT,
   type ClipboardWriter,
   type CopyState,
 } from '../copy.ts';
+import { MESSAGE_KEYS, message, requireTranslator, type Translator } from '../i18n.ts';
 import { columnAlignments } from './columns.ts';
 import { type Filter } from './filter.ts';
 import {
+  columnHeaderText,
   COMPARE_OP_ITEMS,
   DEFAULT_COMPARE_OP,
-  MENU_COPY,
+  hiddenSortColumn,
+  MENU_KEYS,
   copyButtons,
   filterFromCompare,
   filterFromQuery,
@@ -293,6 +296,14 @@ export interface TableChromeHooks {
    * 那张表"），不需要外面知道。
    */
   readonly clipboard?: ClipboardWriter;
+  /**
+   * 翻译器（T12d）。交互条上的文案（展开按钮 / 各列标签 / 占位符 / 复制按钮 /
+   * 摘要）全是**键**，字由它去查（与 `code/chrome.ts` 同一套词汇）。
+   *
+   * ⚠️ 与 `clipboard` 一样是**按需点名**：四种注入一个都不给时（比如裸 Node 里
+   * 单测骨架与排序按钮），这一层一个字符串都不需要 —— 那种调用不该被迫给 `t`。
+   */
+  readonly translate?: Translator;
 }
 
 /** 表格装具的句柄。 */
@@ -806,6 +817,32 @@ interface MenuHandle {
   readonly source: { model: TableModel };
   /** 要收的尾（清定时器 / 置取消位）。`destroy` 逐个调。 */
   readonly teardown: readonly (() => void)[];
+  /**
+   * 摘要那三段要用的查表器（T12d）。
+   *
+   * 摘要是**每次 `apply` 现算**的（行数、藏了几列都随视图变），所以它不能像按钮文案
+   * 那样在建的时候一次翻好 —— 于是把 `t` 一起交给句柄，`paintMenu` 每次重画时再查。
+   */
+  readonly translate: Translator;
+}
+
+/**
+ * 这一列**叫什么**：有表头文字就用它，没有就用兜底那条键（`第 N 列`，1 基）。
+ *
+ * 兜底**不能省**：没有名字的复选框与输入框，读屏只能念"复选框"三个字。
+ * ⚠️ 名字先在这里翻好，再作为 `{ column }` 参数进外层那条键（`显示 {column}`）——
+ * 两层消息嵌套是**有意**的：外层管"这个控件是干什么的"，内层管"它管的是哪一列"，
+ * 两层各自可以独立改语言。
+ *
+ * 放成模块级函数是因为**两个地方**要用它：建交互条时（列标签）与每次重画时
+ * （摘要里"排的那一列被藏了"）。两处各写一遍迟早分叉，而分叉的症状是
+ * "菜单里叫第 2 列、摘要里叫别的"。
+ */
+function columnName(table: TableModel, column: number, t: Translator): string {
+  return (
+    columnHeaderText(table, column) ??
+    t(message(MESSAGE_KEYS.tableMenuColumnFallback, { index: String(column + 1) }))
+  );
 }
 
 /**
@@ -819,10 +856,18 @@ function buildTableMenu(
   onFilter: ((column: number, filter: Filter | null) => void) | undefined,
   onToggleColumn: ((column: number) => void) | undefined,
   clipboard: ClipboardWriter | undefined,
+  translate: Translator | undefined,
 ): MenuHandle | null {
   if (onFilter === undefined && onToggleColumn === undefined && clipboard === undefined) {
     return null;
   }
+
+  // 文案查表器：这一层要写好几处键（展开按钮 / 面板名 / 各列标签 / 占位符 / 摘要）。
+  // ⚠️ **走到这里就一定有文案要写**（上面那道闸已经保证至少有一件注入）⇒ 点名报错。
+  const t = requireTranslator(translate, '表格交互条');
+
+  /** 这一列叫什么（见模块级的 `columnName`）。 */
+  const nameOf = (column: number): string => columnName(model, column, t);
 
   const doc = table.ownerDocument;
   const wired: Wired[] = [];
@@ -855,7 +900,7 @@ function buildTableMenu(
   toggle.setAttribute(TABLE_MENU_TOGGLE_ATTR, '');
   toggle.setAttribute(ARIA_CONTROLS_ATTR, panelId);
   toggle.setAttribute(ARIA_EXPANDED_ATTR, 'false');
-  toggle.append(doc.createTextNode(MENU_COPY.toggle));
+  toggle.append(doc.createTextNode(t(message(MENU_KEYS.toggle))));
 
   // 摘要初始是空的、带着 `hidden`：一块什么都没改过的表不该在上面顶一行字。
   const summary = doc.createElement('span');
@@ -866,7 +911,7 @@ function buildTableMenu(
   panel.setAttribute(TABLE_MENU_ATTR, '');
   panel.setAttribute('id', panelId);
   panel.setAttribute(ROLE_ATTR, MENU_GROUP_ROLE);
-  panel.setAttribute(ARIA_LABEL_ATTR, MENU_COPY.panelLabel);
+  panel.setAttribute(ARIA_LABEL_ATTR, t(message(MENU_KEYS.panelLabel)));
   panel.setAttribute(HIDDEN_ATTR, '');
 
   // 收起 / 展开。状态记在闭包里而不是从 `hidden` 属性读回来：读回来的那份
@@ -903,7 +948,9 @@ function buildTableMenu(
       label.append(box);
       // 列名进 label 的**文字**（不是占位符、不是 title）：读屏念一个复选框时
       // 读的就是它，而"显示 " + 列名正好说清这一下按的是什么。
-      label.append(doc.createTextNode(`${MENU_COPY.visibility}${column.label}`));
+      label.append(
+        doc.createTextNode(t(message(MENU_KEYS.visibility, { column: nameOf(column.column) }))),
+      );
       group.append(label);
       visible = box;
       wire(box, 'change', () => onToggleColumn(column.column));
@@ -915,7 +962,7 @@ function buildTableMenu(
 
     if (onFilter !== undefined) {
       const label = doc.createElement('label');
-      label.append(doc.createTextNode(`${MENU_COPY.filter}${column.label}`));
+      label.append(doc.createTextNode(t(message(MENU_KEYS.filter, { column: nameOf(column.column) }))));
 
       if (column.predicate === 'compare') {
         op = doc.createElement('select');
@@ -923,7 +970,7 @@ function buildTableMenu(
         for (const item of COMPARE_OP_ITEMS) {
           const option = doc.createElement('option');
           option.setAttribute('value', item.op);
-          option.append(doc.createTextNode(item.label));
+          option.append(doc.createTextNode(t(message(item.key))));
           op.append(option);
         }
         field(op).value = DEFAULT_COMPARE_OP;
@@ -936,13 +983,13 @@ function buildTableMenu(
         // 的理由（`docs/04` §3 T10a 第 4 条）。`inputmode` 只管移动端的键盘。
         value.setAttribute('inputmode', 'decimal');
         value.setAttribute(TABLE_VALUE_ATTR, String(column.column));
-        value.setAttribute('placeholder', MENU_COPY.valuePlaceholder);
+        value.setAttribute('placeholder', t(message(MENU_KEYS.valuePlaceholder)));
         label.append(op, value);
       } else {
         query = doc.createElement('input');
         query.setAttribute('type', 'search');
         query.setAttribute(TABLE_FILTER_ATTR, String(column.column));
-        query.setAttribute('placeholder', MENU_COPY.queryPlaceholder);
+        query.setAttribute('placeholder', t(message(MENU_KEYS.queryPlaceholder)));
         label.append(query);
       }
 
@@ -996,7 +1043,9 @@ function buildTableMenu(
       button.setAttribute('type', 'button');
       button.setAttribute(TABLE_COPY_FORMAT_ATTR, item.format);
       button.setAttribute(TABLE_COPY_ATTR, COPY_IDLE);
-      button.append(doc.createTextNode(item.label));
+      // 空闲态是**这一种格式**的文案（`table.copy.tsv` 等），反馈态与复位走共用的
+      // 那三个键（`COPY_KEYS`）—— 与 T12d 之前**逐字一致**的行为，只是字改从语言表来。
+      button.append(doc.createTextNode(t(message(item.key))));
 
       let resetTimer: ReturnType<typeof setTimeout> | null = null;
       let cancelled = false;
@@ -1006,14 +1055,14 @@ function buildTableMenu(
           return;
         }
         button.setAttribute(TABLE_COPY_ATTR, state);
-        setText(button, COPY_TEXT[state]);
+        setText(button, t(message(COPY_KEYS[state])));
         if (resetTimer !== null) {
           clearTimeout(resetTimer);
         }
         resetTimer = setTimeout(() => {
           resetTimer = null;
           button.setAttribute(TABLE_COPY_ATTR, COPY_IDLE);
-          setText(button, COPY_TEXT[COPY_IDLE]);
+          setText(button, t(message(COPY_KEYS[COPY_IDLE])));
         }, COPY_RESET_MS);
       };
 
@@ -1052,7 +1101,7 @@ function buildTableMenu(
   // 渲染成表题，但没必要留一个不规范的结构）。
   table.insertBefore(caption, table.firstChild);
 
-  return { toggle, summary, panel, controls, wired, source, teardown };
+  return { toggle, summary, panel, controls, wired, source, teardown, translate: t };
 }
 
 /**
@@ -1097,9 +1146,24 @@ function paintMenu(handle: MenuHandle, table: TableModel, view: TableView): void
     box.disabled = visible && visibleCount === 1;
   }
 
-  const notice = noticeFor(table, view);
-  setText(handle.summary, notice ?? '');
-  if (notice === null) {
+  // 三段各自是一条键（T12d），分隔符本身也是界面文案 ⇒ 由这里查表后连接。
+  // ⚠️ 空数组 = "什么都没改" ⇒ 那一行不显示（`hidden`），与 T12d 之前同一条口径：
+  // 一个永远显示"已筛选：显示 20 / 20 行"的提示条会让人开始无视它。
+  // 排的那一列被藏了没有？交回的是**列号**（事实），名字在这里翻（T12d）。
+  const hiddenSort = hiddenSortColumn(view);
+  const notice = noticeFor(
+    table,
+    view,
+    hiddenSort === null ? null : columnName(table, hiddenSort, handle.translate),
+  );
+  const noticeText =
+    notice.length === 0
+      ? ''
+      : notice.map((part) => handle.translate(part)).join(
+          handle.translate(message(MESSAGE_KEYS.tableSummarySeparator)),
+        );
+  setText(handle.summary, noticeText);
+  if (notice.length === 0) {
     handle.summary.setAttribute(HIDDEN_ATTR, '');
   } else {
     handle.summary.removeAttribute(HIDDEN_ATTR);
@@ -1159,6 +1223,7 @@ export function buildTableChrome(
     hooks.onFilter,
     hooks.onToggleColumn,
     hooks.clipboard,
+    hooks.translate,
   );
   if (menu !== null) {
     wired.push(...menu.wired);

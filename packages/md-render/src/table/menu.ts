@@ -37,6 +37,7 @@
  * 拆到界面里就得在三个地方各判一次"要不要显示那一行"。
  */
 
+import { MESSAGE_KEYS, message, type Message, type MessageKey } from '../i18n.ts';
 import { columnKinds, type ColumnKind } from './columns.ts';
 import { COMPARE_OPS, type CompareOp, type Filter } from './filter.ts';
 import { type TableModel } from './model.ts';
@@ -45,8 +46,11 @@ import { EXPORT_FORMATS, type ExportFormat } from './serialize.ts';
 import { isColumnVisible } from './visibility.ts';
 import { viewSummary, type TableView, type ViewSummary } from './view.ts';
 
-/** 交互条上的文案。真源在这里（`paint.ts` 只渲染）。 */
-export const MENU_COPY = {
+/**
+ * 交互条上的文案**键**。真源在这里（`paint.ts` 只渲染），字在应用层的语言表里
+ * （`apps/desktop/src/locales/zh-CN.ts`）—— 渲染核心一个中文字面量都不留（T12d）。
+ */
+export const MENU_KEYS = {
   /**
    * 展开按钮的文字。
    *
@@ -54,43 +58,50 @@ export const MENU_COPY = {
    * 按钮文字与 `aria-label` 都按"能包住三件"来写 —— 用户（与读屏）先看见入口，
    * 再看见里面有什么，入口说得太窄就是一次误导。
    */
-  toggle: '表格操作',
+  toggle: MESSAGE_KEYS.tableMenuToggle,
   /** 面板这一组的无障碍名（`role="group"` 的 `aria-label`）。与 `toggle` 同一句。 */
-  panelLabel: '表格操作',
-  /** 列显隐复选框的可见文字前缀（后面接列名）。 */
-  visibility: '显示 ',
-  /** 文本筛选输入的可见文字前缀（后面接列名）。 */
-  filter: '筛选 ',
+  panelLabel: MESSAGE_KEYS.tableMenuToggle,
+  /** 列显隐复选框的可见文字。参数 `{ column }`。 */
+  visibility: MESSAGE_KEYS.tableMenuVisibility,
+  /** 文本筛选输入的可见文字。参数 `{ column }`。 */
+  filter: MESSAGE_KEYS.tableMenuFilter,
   /** 文本筛选输入框的占位符。 */
-  queryPlaceholder: '关键字',
-  /** 数字比较的输入框占位符。 */
-  valuePlaceholder: '数值',
-  /** 数字比较符下拉框的可见文字前缀（后面接列名）。 */
-  compare: '比较 ',
+  queryPlaceholder: MESSAGE_KEYS.tableMenuQueryPlaceholder,
+  /**
+   * 数字比较的输入框占位符。
+   *
+   * ⚠️ T12d 把原先这里的 `compare: '比较 '` **删掉了** —— 它一个消费者都没有
+   * （比较那一支的可见文字是"筛选「列名」"，比较符本身显示在下拉框里）。
+   * 死条目留着的话，加语言表时会多翻一条永远不出现在界面上的字，
+   * 而 T12d2 那条"两份表键集合必须相同"的门禁还会把它当成漏翻。
+   */
+  valuePlaceholder: MESSAGE_KEYS.tableMenuValuePlaceholder,
 } as const;
 
 /**
- * 格式 → 复制按钮上的文字。
+ * 格式 → 复制按钮上的文案**键**。
  *
  * 用 `Record<ExportFormat, …>` 而不是 `switch`：本仓没开 `noImplicitReturns`，
  * `switch` 漏一个 `case` **不会**报错；而这里加一种导出格式忘了加按钮文案
  * 是**类型错误**（与 `filter.ts` 的比较符表、`serialize.ts` 的 `SERIALIZERS` 同款）。
  *
- * ⚠️ 前两个字是"复制"（`copy.ts` 的 `COPY_IDLE`），因为成功 / 失败那两个状态会把
- * 整颗按钮的文案换掉（`已复制` / `复制失败`）。这条一致性有用例钉着 ——
- * 两处各写一份词根，分叉时不会有任何报错。
+ * ⚠️ T12d 之前这里是"复制 TSV"这样的**中文串**，而 `copy.ts` 的
+ * `COPY_TEXT[COPY_IDLE]` 是"复制" —— 两者共享同一个词根，有一条用例钉着这件事。
+ * 现在两边都是键，于是那条"词根一致"的判据**搬到了应用层**
+ * （`locales.test.ts`：`table.copy.tsv` 的值必须以 `code.copy` 的值为前缀）——
+ * 字符串不在这里了，判据也不能留在这里。
  */
-export const COPY_FORMAT_LABELS: Readonly<Record<ExportFormat, string>> = {
-  tsv: '复制 TSV',
-  csv: '复制 CSV',
-  markdown: '复制 Markdown',
+export const COPY_FORMAT_KEYS: Readonly<Record<ExportFormat, MessageKey>> = {
+  tsv: MESSAGE_KEYS.tableCopyTsv,
+  csv: MESSAGE_KEYS.tableCopyCsv,
+  markdown: MESSAGE_KEYS.tableCopyMarkdown,
 };
 
-/** 复制按钮的一项：这一颗复制成什么格式、上面写什么字。 */
+/** 复制按钮的一项：这一颗复制成什么格式、上面写哪条文案。 */
 export interface CopyButton {
   readonly format: ExportFormat;
-  /** 空闲态的文案（成功 / 失败态换掉它，见 `copy.ts` 的 `COPY_TEXT`）。 */
-  readonly label: string;
+  /** 空闲态的文案键（成功 / 失败态换掉它，见 `copy.ts` 的 `COPY_KEYS`）。 */
+  readonly key: MessageKey;
 }
 
 /**
@@ -100,7 +111,7 @@ export interface CopyButton {
  * 顺序** —— 在别处再写一遍顺序，加一种格式时迟早两处不一致。
  */
 export function copyButtons(): readonly CopyButton[] {
-  return EXPORT_FORMATS.map((format) => ({ format, label: COPY_FORMAT_LABELS[format] }));
+  return EXPORT_FORMATS.map((format) => ({ format, key: COPY_FORMAT_KEYS[format] }));
 }
 
 /**
@@ -116,23 +127,27 @@ export function predicateFor(kind: ColumnKind): Predicate {
 }
 
 /**
- * 菜单里这一列叫什么。
+ * 这一列的**表头文字**（trim 过）。空表头、没有表头行 ⇒ `null`。
  *
- * 表头那一格是空的时候回退成 `第 N 列`（**1 基**，因为是给人看的）：
- * 一个没有名字的复选框和一个没有名字的输入框，屏幕阅读器只能念"复选框"三个字，
- * 用户根本不知道自己在改哪一列。
+ * ⚠️ T12d 之前这个函数叫 `columnLabel`，返回的是"回退到 `第 N 列` 之后的名字"——
+ * 于是那句中文落在了渲染核心里。现在它只回答**事实**（这一列有没有自己的名字），
+ * "没有名字时怎么称呼它"由界面拿 `table.menu.columnFallback` 那条键去翻。
+ *
+ * 那条键的存在理由没变：一个没有名字的复选框和一个没有名字的输入框，屏幕阅读器
+ * 只能念"复选框"三个字，用户根本不知道自己在改哪一列 —— 所以界面**必须**兜底，
+ * 只是那个句子归语言表管。
  */
-export function columnLabel(table: TableModel, column: number): string {
+export function columnHeaderText(table: TableModel, column: number): string | null {
   const text = table.header?.cells[column]?.text.trim() ?? '';
-  return text === '' ? `第 ${String(column + 1)} 列` : text;
+  return text === '' ? null : text;
 }
 
 /** 菜单里的一列。 */
 export interface MenuColumn {
   /** **源码列号**（不是"第几个可见列"）。 */
   readonly column: number;
-  /** 列名（`columnLabel` 的结果，永远非空）。 */
-  readonly label: string;
+  /** 表头文字；空表头是 `null`（显示名由界面兜底，见 `columnHeaderText`）。 */
+  readonly header: string | null;
   readonly kind: ColumnKind;
   readonly predicate: Predicate;
 }
@@ -155,7 +170,7 @@ export function menuColumns(table: TableModel): readonly MenuColumn[] {
     const kind: ColumnKind = raw ?? 'text';
     columns.push({
       column,
-      label: columnLabel(table, column),
+      header: columnHeaderText(table, column),
       kind,
       predicate: predicateFor(kind),
     });
@@ -171,18 +186,18 @@ export function menuColumns(table: TableModel): readonly MenuColumn[] {
  * 文案里带符号（`大于 >`）：符号是**快速识别**用的，汉字是**屏幕阅读器**用的 ——
  * 只写 `>` 时读屏大多念不出有意义的东西。
  */
-export const COMPARE_OP_LABELS: Readonly<Record<CompareOp, string>> = {
-  gt: '大于 >',
-  ge: '不小于 ≥',
-  lt: '小于 <',
-  le: '不大于 ≤',
-  eq: '等于 =',
-  ne: '不等于 ≠',
+export const COMPARE_OP_KEYS: Readonly<Record<CompareOp, MessageKey>> = {
+  gt: MESSAGE_KEYS.tableOpGt,
+  ge: MESSAGE_KEYS.tableOpGe,
+  lt: MESSAGE_KEYS.tableOpLt,
+  le: MESSAGE_KEYS.tableOpLe,
+  eq: MESSAGE_KEYS.tableOpEq,
+  ne: MESSAGE_KEYS.tableOpNe,
 };
 
 /** 下拉框里的选项，顺序**照抄** `COMPARE_OPS`（那张表是真源，不另排一遍）。 */
-export const COMPARE_OP_ITEMS: readonly { readonly op: CompareOp; readonly label: string }[] =
-  COMPARE_OPS.map((op) => ({ op, label: COMPARE_OP_LABELS[op] }));
+export const COMPARE_OP_ITEMS: readonly { readonly op: CompareOp; readonly key: MessageKey }[] =
+  COMPARE_OPS.map((op) => ({ op, key: COMPARE_OP_KEYS[op] }));
 
 /**
  * 下拉框的初始值。
@@ -230,59 +245,82 @@ export function filterFromCompare(column: number, op: CompareOp, text: string): 
 }
 
 /**
- * "排的那一列被藏起来了"时的说明 —— 其余情况交回 `null`。
+ * "排的那一列被藏起来了"时交回**列号** —— 其余情况交回 `null`。
  *
  * 为什么单挑这一种：`aria-sort` 写在**表头那一格**上，而那一格被藏掉之后整张表
  * 上再没有一处能说明"现在这行序不是文档顺序"。用户会以为文件本来就长这样。
  * （排序**不会**因为藏列而失效 —— `view.ts` 的列号一律是源码列号，
  * 而这条说明是"它还在生效、只是那一列看不见"。）
+ *
+ * ⚠️ T12d 之前它交回的是**列名**（内部走 `columnLabel` 的兜底）⇒ 那句中文落在
+ * 渲染核心里。现在它只回答"是哪一列"，名字由界面翻好再传进 `noticeFor`。
+ * 只收 `view`：那两件事（排的是哪列、哪些列可见）都在视图里 —— 多收一个
+ * `table` 就多一个用不上的参数（`tsc` 的 `noUnusedParameters` 会当场拦下）。
  */
-export function hiddenSortLabel(table: TableModel, view: TableView): string | null {
+export function hiddenSortColumn(view: TableView): number | null {
   const sort = view.sort;
   if (sort === null || isColumnVisible(view.visibility, sort.column)) {
     return null;
   }
-  return columnLabel(table, sort.column);
+  return sort.column;
 }
 
 /** 摘要那一段话要的输入。 */
 export interface SummaryInput extends ViewSummary {
-  /** 见 `hiddenSortLabel`。 */
-  readonly hiddenSortLabel: string | null;
+  /** 排的那一列被藏了时，那一列**叫什么**（界面翻好的名字）；其余情况 `null`。 */
+  readonly hiddenSortName: string | null;
 }
 
 /**
- * 摘要文案。**什么都没改时交回 `null`**（= 那一行不显示）。
+ * 摘要的**三段**（`{ key, params }`）。**什么都没改时交回空数组**（= 那一行不显示）。
  *
- * 三段各自独立、用 ` · ` 连接；全都不成立时没有任何文字 —— 一个永远显示
- * "已筛选：显示 20 / 20 行"的提示条就是在制造噪音，用户会开始无视它，
- * 于是它在该出现的时候也看不见了。
+ * 三段各自独立，由调用方用 `table.summary.separator` 连起来；全都不成立时一个字
+ * 都没有 —— 一个永远显示"已筛选：显示 20 / 20 行"的提示条就是在制造噪音，
+ * 用户会开始无视它，于是它在该出现的时候也看不见了。
+ *
+ * ⚠️ T12d 之前这个函数返回的是**拼好的中文串**（`'已筛选：显示 2 / 4 行 · …'`）。
+ * 改成"交回三段、由界面连接"是必要的：分隔符本身也是界面文案（不同语言的
+ * 分隔习惯不一样），把它钉死在渲染核心里等于把一处界面文案留在了错误的一层。
+ * 代价是"拼起来长什么样"这条判据搬到了应用层（`locales.test.ts`）。
  */
-export function summaryText(input: SummaryInput): string | null {
-  const parts: string[] = [];
+export function summaryMessages(input: SummaryInput): readonly Message[] {
+  const parts: Message[] = [];
 
   if (input.shown !== input.total) {
-    parts.push(`已筛选：显示 ${String(input.shown)} / ${String(input.total)} 行`);
+    parts.push(
+      message(MESSAGE_KEYS.tableSummaryFiltered, {
+        shown: String(input.shown),
+        total: String(input.total),
+      }),
+    );
   }
   if (input.hiddenColumns > 0) {
-    parts.push(`已隐藏 ${String(input.hiddenColumns)} 列`);
+    parts.push(
+      message(MESSAGE_KEYS.tableSummaryHiddenColumns, { count: String(input.hiddenColumns) }),
+    );
   }
-  if (input.hiddenSortLabel !== null) {
-    parts.push(`已按「${input.hiddenSortLabel}」排序（该列已隐藏）`);
+  if (input.hiddenSortName !== null) {
+    parts.push(
+      message(MESSAGE_KEYS.tableSummarySortedHidden, { label: input.hiddenSortName }),
+    );
   }
 
-  return parts.length === 0 ? null : parts.join(' · ');
+  return parts;
 }
 
 /**
- * 界面要显示的那一行摘要 —— 三个事实**一次算完**。
+ * 界面要显示的那一行摘要 —— 三个事实**一次算完**，交回**待翻译的三段**。
  *
  * `paint.ts` 只调这一个函数，于是不可能出现"摘要说没筛、而表格确实少了两行"
  * （那是两个各自算一遍的调用点迟早会分叉的样子）。
  */
-export function noticeFor(table: TableModel, view: TableView): string | null {
-  return summaryText({
+export function noticeFor(
+  table: TableModel,
+  view: TableView,
+  hiddenSortName: string | null,
+): readonly Message[] {
+  return summaryMessages({
     ...viewSummary(table, view),
-    hiddenSortLabel: hiddenSortLabel(table, view),
+    hiddenSortName,
   });
 }

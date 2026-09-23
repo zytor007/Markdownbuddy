@@ -52,7 +52,6 @@ import {
   type EChartsRender,
   type GraphEngine,
   type GraphFailure,
-  type GraphNoteKey,
   type GraphRenderInput,
   type GraphRenderOptions,
   type GraphRenderOutcome,
@@ -64,6 +63,7 @@ import {
 
 import { mediaQueryMatches, watchMediaQuery } from './media.ts';
 import { CONTENT_LABEL, openGraphViewer } from './graphViewer.ts';
+import { t } from '../locales/zh-CN.ts';
 import { parseSvg } from './svg.ts';
 
 // 转发出去：`graph.test.ts` 与将来的调用方按 `graph.ts` 找它。
@@ -317,21 +317,16 @@ const renderGraph: GraphRenderSource = Object.assign(
 );
 
 /**
- * 一行小字的文案表。
+ * 一行小字的文案表 —— **已经搬走了**（T12d）。
  *
- * `Record<GraphNoteKey, string>` 而不是 `Record<string, string>`：少写一个键会**编译错**，
- * 而"降级了但没有文案"在界面上是一片空白 —— 那正是 §4.5 明令禁止的形态。
+ * 它原来在这里（`Record<GraphNoteKey, string>`），T12d 搬进
+ * `apps/desktop/src/locales/zh-CN.ts` 那张**唯一的**中文表里。理由：
+ * "界面上的中文"此前散在两处（这里 + `code/chrome.ts` 里写死的那些），
+ * 而加英文表时**必然漏掉一处** —— 那种漏翻不会报错，只会让英文用户看见中文。
  *
- * ⚠️ **T12 的 i18n 债就在这里**（`code/chrome.ts` 里那几处写死的中文是另一处）。
+ * 类型上的穷尽性没丢：那张表的类型是 `Record<MessageKey | GraphNoteKey, string>`，
+ * 少一个键照样**编译错**。这里只剩一个转发（`GRAPH.translate` 直接给它）。
  */
-const NOTE_TEXT: Record<GraphNoteKey, string> = {
-  'graph.note.badConfig': '图画不出来（图表配置读不出来），已显示源码',
-  'graph.note.emptyOutput': '图画不出来（引擎交回了空白），已显示源码',
-  'graph.note.engineMissing': '图画不出来（没有可用的渲染引擎），已显示源码',
-  'graph.note.engineThrew': '图画不出来（引擎报错），已显示源码',
-  'graph.note.errorMarker': '图画不出来（源码里有语法错误），已显示源码',
-  'graph.note.notSvg': '图画不出来（引擎交回的不是图形），已显示源码',
-};
 
 /**
  * 图块运行时 —— 结果缓存、当前主题、以及"重画已经挂着的那几块"的登记表。
@@ -531,7 +526,9 @@ export function watchGraphTheme(
 export const GRAPH: GraphRenderOptions = {
   render: renderGraph,
   parseSvg,
-  translate: (note) => NOTE_TEXT[note.key],
+  // 图块降级小字：查 `locales/zh-CN.ts` 那张唯一的表（T12d 之前这里有一份 `NOTE_TEXT`）。
+  // `GraphNote` 与 `Message` 是同一个形状（`{ key, params }`）⇒ 同一只 `t` 通吃。
+  translate: t,
   cache: GRAPH_RUNTIME.cache,
   theme: () => GRAPH_RUNTIME.theme(),
   registerRedraw: (redraw) => GRAPH_RUNTIME.registerRedraw(redraw),

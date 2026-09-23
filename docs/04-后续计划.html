@@ -630,12 +630,13 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t12a-全量基准与回归门禁-已完成2026-09-21" data-target="t12a-全量基准与回归门禁-已完成2026-09-21">T12a · 全量基准与回归门禁 ✅ 已完成（2026-09-21）</a>
 <a class="toc-link lvl-3" href="#t12b-10mb-100-万字符全链路先量再改-已完成2026-09-22" data-target="t12b-10mb-100-万字符全链路先量再改-已完成2026-09-22">T12b · 10MB / 100 万字符全链路：先量再改 ✅ 已完成（2026-09-22）</a>
 <a class="toc-link lvl-3" href="#t12c-无障碍六项64-已完成2026-09-22" data-target="t12c-无障碍六项64-已完成2026-09-22">T12c · 无障碍六项（§6.4）✅ 已完成（2026-09-22）</a>
+<a class="toc-link lvl-3" href="#t12d1-i18n-地基-渲染核心-已完成2026-09-22" data-target="t12d1-i18n-地基-渲染核心-已完成2026-09-22">T12d1 · i18n 地基 + 渲染核心 ✅ 已完成（2026-09-22）</a>
 <a class="toc-link lvl-2" href="#t13-m6-发布收尾" data-target="t13-m6-发布收尾">T13 · M6 发布收尾</a>
 <a class="toc-link lvl-1" href="#4-执行原则沿用已经验证过的做法" data-target="4-执行原则沿用已经验证过的做法">4. 执行原则（沿用已经验证过的做法）</a>
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>135,222</b> 字 · 约 <b>338</b> 分钟<br>
+      <b>137,018</b> 字 · 约 <b>343</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -702,7 +703,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <tr>
 <td><strong>M5</strong> 性能 · 无障碍 · i18n</td>
 <td>🟡 <strong>进行中</strong></td>
-<td><strong>T12a 全量基准与回归门禁已完成</strong>（§3 T12a）：§6.3 九项门槛有了<strong>唯一真源表</strong>（<code>tests/perf/metrics.mjs</code>），每项都写清&quot;在哪能如实量 / 具体缺什么 / 替代指标给的是下界还是必要条件&quot;；<strong>&quot;回归超 15% 即失败&quot;落成&quot;基线存档 + 比值比较&quot;</strong>（<code>baseline.json</code> 进仓库、带机器与 Node 大版本标注；同机同 Node 才有牙，不可比时<strong>一条硬判据都不生效</strong>且把 <code>unguarded=N/M</code> 打在报告第一行）；门禁自身 <strong>102 条判据</strong>（含假仓库测试与符号链接下 <code>invokedDirectly</code> 那条）。⚠️ 本批抓出<strong>三件开工时没预料到的事</strong>：①仓库里那份 <code>baseline.json</code> 曾经是<strong>测试夹具伪造的</strong>（<code>p50: 42</code> 就是夹具默认值）⇒ 第 3 层判据<strong>一次都没生效过</strong>，已补&quot;<code>--write</code> 只许写进它守的仓库&quot;这道闸 + 两条判据；②门禁在干净树上<strong>三次红两次</strong>（假回归 +20.1% / +28.9%）⇒ 量出跑间重现性（安静 4.8% / 7.6%，受扰 <strong>+39%</strong>），红路径从此打印&quot;<strong>先重跑一次</strong>&quot;协议；③本机 <code>fs.rmSync</code> 的<strong>批量删除守卫</strong>抛在<strong>清理阶段</strong> ⇒ 门禁颜色一度取决于&quot;这一轮删了多少个临时目录&quot;（那条符号链接用例时红时绿，失败信息与用例毫无关系）⇒ 抽 <code>tmp.mjs</code> 的 <code>cleanupTemp()</code> 吞掉清理异常。⚠️ 顺带<strong>实测出安装包体积的一处真缺陷</strong>：<code>dist</code> 45.14MB 里 <strong>34.80MB 是 source map</strong>，而 <code>frontendDist</code> 指向整个 <code>dist</code> ⇒ 会原样进安装包（已登记 §2.3，<strong>只报不拦</strong>）。<strong>T12b（10MB / 100 万字符全链路：先量再改）已完成</strong>（§3 T12b —— ⚠️ 本批<strong>没有做任何性能优化</strong>，<code>packages/</code> / <code>apps/</code> / <code>crates/</code> 一个字节都没动）：10MB 档语料（10000 节 / 200000 行 / <strong>60000 块</strong> / 10,101,151 字节）+ <code>ten-mb.bench.mjs</code>（解析建树 / 逐块估算 + 建高度模型 / 滚动 600 帧的纯计算，<strong>两档速度</strong>）+ <code>ten-mb.bench.test.mjs</code>（<strong>12</strong> 条源码文本判据，<strong>其中 2 条是突变验证逼出来的</strong>）。量出来的三件事：①<strong>打开 10MB 的纯计算下界 = 900ms</strong>（866 解析 + 32 估算 + 2 模型），占 §6.3 的 1500ms 预算 <strong>62%</strong>；②<strong>一帧的纯计算 p95 = 37.4µs</strong>，是帧预算 18.2ms 的 <strong>0.21%</strong> ⇒ 虚拟化数学不是瓶颈（差三个数量级）；③**<code>maxLive=320</code> 从不生效** —— 视口 8 块 + 缓冲 120 块 = 窗口 <strong>128 块</strong>，&quot;超预算先削上方&quot;那条规则一次都没触发过。⚠️ 顺带抓出<strong>两个&quot;判据在跑、却没有区分力&quot;<strong>的真问题：①<code>viewport-frame-10mb</code> 的噪声地板写的是 <strong>20µs</strong>，而测量值只有 <strong>10.6µs</strong> ⇒ 它</strong>永远返回 <code>noise</code>、永远不判红</strong>（改成 0.5µs 后判定从 <code>noise</code> 变成 <code>ok</code>，并补了&quot;地板不许吞掉容差&quot;的判据）；②基准的重放<strong>整窗每帧重量一遍</strong>，而生产代码 <code>measureWindow</code> <strong>只量未实测的块</strong>（工作约定 21：判据不许跑在生产不走的路径上）。⚠️ <strong>突变验证 97 处</strong>（95 条会跑 + 2 条自检；<strong>终局 95 条全部捕获、0 逃逸、0 假等价</strong>；首轮 94 条 → 91 抓 / 1 等价 / <strong>2 逃逸</strong>，两条都当场补了判据 ⇒ <code>ten-mb.bench.test.mjs</code> 10 → 12，<code>tests/perf</code> 136 → 138。⚠️ 第二轮有一条&quot;等价声明&quot;翻成&quot;假等价&quot;，查清是<strong>门禁自己受扰红了</strong>而 <code>live</code> 套件只看退出码 ⇒ 加了一条硬规则&quot;<strong><code>live</code> 突变必须写 <code>expectOut</code></strong>&quot;，并把那条歧义的换成两条有确定原因的）—— 两条逃逸都是&quot;<strong>看起来有判据、其实那一支从没被走到过</strong>&quot;：把&quot;稳态滚动&quot;那一档整个删掉、以及把进存档的档从&quot;全程遍历&quot;改成&quot;稳态&quot;，<strong>全套 136 条一条都不红</strong>。⚠️ 同一轮还<strong>查出了 T12a 突变脚本自身的一个 bug</strong>：它的 <code>FILES</code> 快照名单漏了 <code>metrics.test.mjs</code>，于是自检② 那次掏空<strong>没被还原</strong>、半突变态被提交进了仓库（提交 <code>7fa21c1</code>）—— <code>metrics.test.mjs</code> 里&quot;跑间重现性要带一个百分数&quot;那句断言从那时起就不存在了，本批补回并给脚本加了&quot;不在名单里的文件不许突变&quot;这道硬闸。⚠️ 如实缺口：<strong>增量解析（O(变更)）没有落地</strong> —— §4.6 的四支柱实测<strong>只有三条见着</strong>（已补登 §2.3）。<strong>T12c（无障碍六项 §6.4）已完成</strong>（§3 T12c）：六条里<strong>能自动化的五条</strong>全落成机器判据 —— ① 对比度从令牌层接到<strong>CSS 真实用色</strong>（每个 <code>color:</code> 必须是登记过对比度的文字角色，拼错的令牌名也抓）；② 固定 px 宽度<strong>逐条白名单</strong>（全仓只剩 1 处：MathJax SVG 的 <code>min-width: 1px</code>）+ 正文容器不许横滚；③ <strong>收掉了 §T4e 登记的那条缺口</strong>（键盘用户打不开灯箱）—— 图片块多一颗<strong>常驻可见</strong>的放大按钮；④ 图表 SVG 的无障碍名<strong>只补不覆盖</strong>（实测：mermaid 自带一套、ECharts 的 SSR 产物一个都没有）；⑤ <code>outline: none</code> 4 处<strong>显式白名单</strong>（每条带理由）+ 全局焦点环必须真画出来；⑥ reduced-motion 必须用<strong>通用选择器</strong>覆盖 + 逃逸口白名单。⚠️ 判据 <strong>2826 → 2846</strong>（<code>md-render</code> 1434 → 1446 · 外壳 TS 885 → 893）；<strong>突变 36 处 → 捕获 34 / 空操作 1 / 等价 1 / 逃逸 0 / 锚点失效 0</strong>。⚠️ <strong>&quot;零 P0/P1&quot;没写成完成</strong> —— 那是人工审计，连同 400% 缩放的实机确认、键盘全路径的真机走查一起挂在 §2.3（本批新增 4 条，61 → 65）。<strong>T12d / T12e 未开始</strong></td>
+<td><strong>T12a 全量基准与回归门禁已完成</strong>（§3 T12a）：§6.3 九项门槛有了<strong>唯一真源表</strong>（<code>tests/perf/metrics.mjs</code>），每项都写清&quot;在哪能如实量 / 具体缺什么 / 替代指标给的是下界还是必要条件&quot;；<strong>&quot;回归超 15% 即失败&quot;落成&quot;基线存档 + 比值比较&quot;</strong>（<code>baseline.json</code> 进仓库、带机器与 Node 大版本标注；同机同 Node 才有牙，不可比时<strong>一条硬判据都不生效</strong>且把 <code>unguarded=N/M</code> 打在报告第一行）；门禁自身 <strong>102 条判据</strong>（含假仓库测试与符号链接下 <code>invokedDirectly</code> 那条）。⚠️ 本批抓出<strong>三件开工时没预料到的事</strong>：①仓库里那份 <code>baseline.json</code> 曾经是<strong>测试夹具伪造的</strong>（<code>p50: 42</code> 就是夹具默认值）⇒ 第 3 层判据<strong>一次都没生效过</strong>，已补&quot;<code>--write</code> 只许写进它守的仓库&quot;这道闸 + 两条判据；②门禁在干净树上<strong>三次红两次</strong>（假回归 +20.1% / +28.9%）⇒ 量出跑间重现性（安静 4.8% / 7.6%，受扰 <strong>+39%</strong>），红路径从此打印&quot;<strong>先重跑一次</strong>&quot;协议；③本机 <code>fs.rmSync</code> 的<strong>批量删除守卫</strong>抛在<strong>清理阶段</strong> ⇒ 门禁颜色一度取决于&quot;这一轮删了多少个临时目录&quot;（那条符号链接用例时红时绿，失败信息与用例毫无关系）⇒ 抽 <code>tmp.mjs</code> 的 <code>cleanupTemp()</code> 吞掉清理异常。⚠️ 顺带<strong>实测出安装包体积的一处真缺陷</strong>：<code>dist</code> 45.14MB 里 <strong>34.80MB 是 source map</strong>，而 <code>frontendDist</code> 指向整个 <code>dist</code> ⇒ 会原样进安装包（已登记 §2.3，<strong>只报不拦</strong>）。<strong>T12b（10MB / 100 万字符全链路：先量再改）已完成</strong>（§3 T12b —— ⚠️ 本批<strong>没有做任何性能优化</strong>，<code>packages/</code> / <code>apps/</code> / <code>crates/</code> 一个字节都没动）：10MB 档语料（10000 节 / 200000 行 / <strong>60000 块</strong> / 10,101,151 字节）+ <code>ten-mb.bench.mjs</code>（解析建树 / 逐块估算 + 建高度模型 / 滚动 600 帧的纯计算，<strong>两档速度</strong>）+ <code>ten-mb.bench.test.mjs</code>（<strong>12</strong> 条源码文本判据，<strong>其中 2 条是突变验证逼出来的</strong>）。量出来的三件事：①<strong>打开 10MB 的纯计算下界 = 900ms</strong>（866 解析 + 32 估算 + 2 模型），占 §6.3 的 1500ms 预算 <strong>62%</strong>；②<strong>一帧的纯计算 p95 = 37.4µs</strong>，是帧预算 18.2ms 的 <strong>0.21%</strong> ⇒ 虚拟化数学不是瓶颈（差三个数量级）；③**<code>maxLive=320</code> 从不生效** —— 视口 8 块 + 缓冲 120 块 = 窗口 <strong>128 块</strong>，&quot;超预算先削上方&quot;那条规则一次都没触发过。⚠️ 顺带抓出<strong>两个&quot;判据在跑、却没有区分力&quot;<strong>的真问题：①<code>viewport-frame-10mb</code> 的噪声地板写的是 <strong>20µs</strong>，而测量值只有 <strong>10.6µs</strong> ⇒ 它</strong>永远返回 <code>noise</code>、永远不判红</strong>（改成 0.5µs 后判定从 <code>noise</code> 变成 <code>ok</code>，并补了&quot;地板不许吞掉容差&quot;的判据）；②基准的重放<strong>整窗每帧重量一遍</strong>，而生产代码 <code>measureWindow</code> <strong>只量未实测的块</strong>（工作约定 21：判据不许跑在生产不走的路径上）。⚠️ <strong>突变验证 97 处</strong>（95 条会跑 + 2 条自检；<strong>终局 95 条全部捕获、0 逃逸、0 假等价</strong>；首轮 94 条 → 91 抓 / 1 等价 / <strong>2 逃逸</strong>，两条都当场补了判据 ⇒ <code>ten-mb.bench.test.mjs</code> 10 → 12，<code>tests/perf</code> 136 → 138。⚠️ 第二轮有一条&quot;等价声明&quot;翻成&quot;假等价&quot;，查清是<strong>门禁自己受扰红了</strong>而 <code>live</code> 套件只看退出码 ⇒ 加了一条硬规则&quot;<strong><code>live</code> 突变必须写 <code>expectOut</code></strong>&quot;，并把那条歧义的换成两条有确定原因的）—— 两条逃逸都是&quot;<strong>看起来有判据、其实那一支从没被走到过</strong>&quot;：把&quot;稳态滚动&quot;那一档整个删掉、以及把进存档的档从&quot;全程遍历&quot;改成&quot;稳态&quot;，<strong>全套 136 条一条都不红</strong>。⚠️ 同一轮还<strong>查出了 T12a 突变脚本自身的一个 bug</strong>：它的 <code>FILES</code> 快照名单漏了 <code>metrics.test.mjs</code>，于是自检② 那次掏空<strong>没被还原</strong>、半突变态被提交进了仓库（提交 <code>7fa21c1</code>）—— <code>metrics.test.mjs</code> 里&quot;跑间重现性要带一个百分数&quot;那句断言从那时起就不存在了，本批补回并给脚本加了&quot;不在名单里的文件不许突变&quot;这道硬闸。⚠️ 如实缺口：<strong>增量解析（O(变更)）没有落地</strong> —— §4.6 的四支柱实测<strong>只有三条见着</strong>（已补登 §2.3）。<strong>T12c（无障碍六项 §6.4）已完成</strong>（§3 T12c）：六条里<strong>能自动化的五条</strong>全落成机器判据 —— ① 对比度从令牌层接到<strong>CSS 真实用色</strong>（每个 <code>color:</code> 必须是登记过对比度的文字角色，拼错的令牌名也抓）；② 固定 px 宽度<strong>逐条白名单</strong>（全仓只剩 1 处：MathJax SVG 的 <code>min-width: 1px</code>）+ 正文容器不许横滚；③ <strong>收掉了 §T4e 登记的那条缺口</strong>（键盘用户打不开灯箱）—— 图片块多一颗<strong>常驻可见</strong>的放大按钮；④ 图表 SVG 的无障碍名<strong>只补不覆盖</strong>（实测：mermaid 自带一套、ECharts 的 SSR 产物一个都没有）；⑤ <code>outline: none</code> 4 处<strong>显式白名单</strong>（每条带理由）+ 全局焦点环必须真画出来；⑥ reduced-motion 必须用<strong>通用选择器</strong>覆盖 + 逃逸口白名单。⚠️ 判据 <strong>2826 → 2846</strong>（<code>md-render</code> 1434 → 1446 · 外壳 TS 885 → 893）；<strong>突变 36 处 → 捕获 34 / 空操作 1 / 等价 1 / 逃逸 0 / 锚点失效 0</strong>。⚠️ <strong>&quot;零 P0/P1&quot;没写成完成</strong> —— 那是人工审计，连同 400% 缩放的实机确认、键盘全路径的真机走查一起挂在 §2.3（本批新增 4 条，61 → 65）。<strong>T12d1（i18n 地基 + 渲染核心）已完成</strong>（§3 T12d1）：渲染核心<strong>一个中文串都不留</strong> —— 新增 <code>i18n.ts</code>（<code>Message</code>/<code>Translator</code>/<code>requireTranslator</code> <strong>点名报错</strong> + 25 条键的登记表）、<code>copy.ts</code> 的 <code>COPY_TEXT</code> → <code>COPY_KEYS</code>、<code>code/chrome.ts</code> 与 <code>table/menu.ts</code>/<code>paint.ts</code> 的文案全部走注入的 <code>t</code>、<code>blocks.ts</code> 注入通道 + 外壳 <code>locales/zh-CN.ts</code>（<strong>唯一的中文真源</strong>，连 T8 起就在的 6 条图块小字一起搬了进来）；两条<strong>钉字符串</strong>的判据随字符串搬去 <code>locales.test.ts</code>。⚠️ 顺带把两处纯数据函数改成<strong>只交事实</strong>（<code>columnHeaderText</code> 交&quot;表头文字或 <code>null</code>&quot;、<code>hiddenSortColumn</code> 交列号），于是&quot;空表头怎么称呼&quot;归语言表管；删掉零消费者的 <code>MENU_COPY.compare</code>。判据 <strong>2846 → 2864</strong>（<code>md-render</code> 1446 → 1452 · 外壳 TS 893 → 905）；<strong>突变 34 处 → 捕获 34 / 零逃逸 / 零锚点失效</strong>（首轮 3 条锚点失效，改准后重跑）。⚠️ <strong>外壳那 205 行文案、<code>en-US</code>、语言检测与持久化留 T12d2</strong>；本批<strong>没有新增外部受阻项</strong>（§2.3 仍 65 条）。<strong>T12d2 / T12e 未开始</strong></td>
 </tr>
 <tr>
 <td><strong>M6</strong> 开源发布</td>
@@ -738,7 +739,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池 + 图形块</td>
-<td class="num">1446</td>
+<td class="num">1452</td>
 <td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态 —— <strong>T10c 起复制那套词汇（状态值域 / 三个词的文案 / 复位时长 / <code>ClipboardWriter</code>）抽到 <code>copy.ts</code>，两处装具共用一份</strong>）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong>（T10b 起多了那条<strong>交互条</strong>：展开按钮 / 逐列筛选框 / 列显隐复选框 / 摘要条 / <strong>T10c 的三颗复制按钮（TSV / CSV / Markdown）</strong> —— 判断全在 <code>table/menu.ts</code>，DOM 侧那 49 条只管“节点建对没有、监听装上没有、写回对不对”）/ 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）+ Mermaid 适配器（T8b：注入式，<strong>不</strong> import mermaid；抛异常与&quot;不抛但产物是 mermaid 自己的错误图&quot;两类都判成失败，返回值是判别联合而不是抛错）+ <strong>T8d 的四个新模块：严格 JSON 配置解析（<code>graph/config.ts</code>，一组反向用例证明&quot;函数 / 注释 / 尾逗号 / 单引号键一律不收&quot;）、ECharts SSR 适配器（<code>graph/echarts.ts</code> —— 它</strong>能在裸 Node 里真跑</strong>，所以&quot;什么算失败&quot;是实测的而不是读源码猜的：结构写错抛异常归 <code>engine-threw</code>，它</strong>没有** mermaid 那种&quot;合法错误 SVG&quot;路径，那一道闸刻意留空）、导出纯数据层（<code>graph/export.ts</code>：文件名 / MIME / 倍率 / 画布尺寸 —— 导出这条路上唯一可确定断言的东西）、视口兜底（<code>graph/viewport.ts</code>：先取整再判可用）<strong>均为纯数据（DOM 侧</strong>九<strong>条边界 —— T8c 新增第八条 <code>graph/paint.ts</code>，T8c 尾巴新增第九条 <code>graph/viewer.ts</code>（缩放 / 平移 / 全屏遮罩；<code>transform</code> 写在</strong>产物<strong>上而不是舞台上 —— 舞台同时是&quot;量可见区尺寸&quot;与&quot;量手势原点&quot;的对象，而 <code>getBoundingClientRect()</code> 返回的是</strong>变换之后<strong>的矩形，写在它身上会让&quot;适应窗口&quot;变成正反馈），见 §3 T8c；T8b <strong>没有</strong>新增边界，它一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code>：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写六个属性（T9c 第五批把四个加成了六个：多了 <code>data-row</code> / <code>data-column</code> 这对</strong>源码坐标</strong>）+ 按模型重排行序**（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩 + <strong>T8c 的 <code>graph/paint.ts</code></strong>（第八条：<code>DOMParser</code> + <code>importNode</code> 换 SVG 子树，<strong>不是</strong> <code>innerHTML</code> —— 那条规矩仍是全包唯一一处，且 T8c 起有脚本守着）+ <strong>T8c 尾巴的 <code>graph/viewer.ts</code></strong>（第九条），全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<strong>T9d 第三批新增的 <code>onContentChange</code> 通道</strong>（<code>registry.ts</code> 的 <code>BlockMountExtras</code> 第四项，语义是&quot;这一块<strong>自己换了内容</strong>、而<strong>高度不一定变</strong>&quot;：代码块的语法高亮是异步的，结果回来时 <code>paintHighlight</code> 会 <code>code.replaceChildren(...)</code> 把文本节点整批换掉，而叠在块上的<strong>装饰</strong>拿着指向具体文本节点的 <code>Range</code>，节点一换那些 <code>Range</code> 就指着游离节点、高亮<strong>静默</strong>消失 —— 并进 <code>onHeightChange</code> 的代价不是&quot;多量一次&quot;：那一条会 <code>model.forget</code>，于是每画完一块代码就作废一次实测高度、再走一遍滚动补偿，表现成&quot;高亮画完的瞬间视口自己挪一下&quot;），以及 <strong><code>fake-dom.ts</code> 补上的三项真 DOM 语义</strong>（<code>nodeType</code>（元素 1 / 文本 3 / 碎片 11）、<code>data</code>（与 <code>text</code> 同一个串）、<code>childNodes</code>（与 <code>children</code> 同一个数组）—— ⚠️ 后两项是<strong>别名</strong>、不是新状态：替身的 <code>children</code> 建模的正是真 DOM 的 <code>childNodes</code>（<strong>含文本节点</strong>），而真 DOM 的 <code>Element.children</code> <strong>只有元素</strong>，这是替身与真机唯一一处<strong>语义分叉</strong> ⇒ &quot;用 <code>children</code> 遍历子树&quot;在替身上<strong>永远是对的</strong>、在真机上会漏掉全部文本）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层。<strong>T11e 新增第三个&quot;渲染树工序&quot; <code>comment.ts</code>（+64 条）</strong>：把 HTML 注释（批注）从行内节点流里剥掉，让&quot;带批注的文档&quot;与&quot;去掉批注的同一份文档&quot;渲染出<strong>逐字节相同</strong>的树。它与 <code>callout.ts</code> / <code>task.ts</code> 同属一类 —— <strong>不占 markdown-it 的 token 流</strong>（红线 10），只对已建好的树做一次改写；⚠️ 但它比前两道<strong>难得多</strong>，因为<strong>注释内容会被 markdown 解析</strong>（<code>&lt;!-- *强调* --&gt;</code> 的 token 流是 <code>text | em | text</code>）⇒ 必须是<strong>跨节点状态机</strong>而不是&quot;在 <code>text</code> 分支逐个剥&quot;。落在 <code>renderInline</code> 出口 ⇒ <strong>标题锚点 / 大纲条目 / <code>flattenText</code> 一并修好</strong>（批注不再污染 <code>id</code>）</td>
 </tr>
 <tr>
@@ -753,7 +754,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 82 · TS 893</td>
+<td class="num">Rust 82 · TS 905</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>、<strong>T10b 交互条七件事（属性名与 <code>paint.ts</code> 一致 / 钉在表格上方且左对齐 / 面板自带 <code>[hidden]</code> 覆盖 / 摘要条不写死 <code>display</code> / 展开按钮 reset 且与高度估算绑定 / “只剩一列”那颗复选框要说清按不动 / 面板控件随正文字号且不写死宽度、<strong>T10c 复制那一组四件事（三颗排成一行且字号随正文 / 两个反馈态的配色只从状态属性来 / 反馈文字不许出现在 CSS 里 / “按格式分样式”这条口子被钉住）</strong>）<strong>的跨文件门禁，以及 <strong><code>app/store.test.ts</code> 里那条 T10c 不落盘门禁</strong>（排序 + 筛选 + 藏列 + 复制之后正文</strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变、并钉住“只有那一段变”））<strong>，以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），<strong>T8d 起 <code>reading/graph.ts</code> 还多了一层按引擎分发的 <code>renderGraph</code>（<code>Object.assign</code> 把 <code>version</code> 挂在函数自己身上 —— T8c 那个&quot;缓存从来没生效过&quot;的静默故障就是这里漏挂的）与 <code>ENGINE_VERSIONS</code> 表</strong>，以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与</strong>订阅版** —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong>T8d 的 <code>reading/graphExport.ts</code></strong>（Viewer 工具条那三项<strong>要宿主能力</strong>的动作：全屏 / 导出（SVG 直存、PNG 2x 走 canvas + <code>toBlob</code>）/ 复制源码 —— 三项的宿主能力都可注入，于是&quot;没给剪贴板就不出按钮&quot;这条反向断言验得到；<code>rasterizeGraph</code> 是<strong>全批唯一没有自动化判据</strong>的一段，见 §2.3）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>，T8d 又加了 <code>stubDownload</code> —— <code>document</code> + <code>URL</code> 的下载桩；不叫 <code>.test.</code> 所以不进产物）<strong>，以及 T9a 的 <code>editor/</code> 三件（<code>mapping.ts</code>：装饰种类 → 渲染形态与 CSS 类的</strong>两张穷尽表** + 标题档位&quot;按行问语法树&quot; / <code>livePreview.ts</code>：CM6 接线的五个可裸 Node 测的导出 —— <code>decorationsFor</code> 形态映射、<code>MarkdownWidget</code> 的 <code>eq()</code> 与 <code>destroy()</code>、<code>stepLivePreview</code> 门控、<code>livePreviewStateField</code> + <code>setLivePreviewDecorations</code>、<code>createLivePreviewCoordinator</code>（<strong>自己</strong>听 <code>pointerdown</code>/<code>pointerup</code> 的那个鼠标冻结守卫）/ <code>test-doc.ts</code>：本目录共用的夹具工厂，不叫 <code>.test.</code> 所以不进产物），以及 <strong>T9b 的七件</strong>（<code>app/accelerator.ts</code>：<code>Mod</code> 抽象层 —— <code>SHORTCUTS</code> 一张表同时喂判定与提示、平台探测<strong>先判 mac</strong>（<code>/win/i</code> 会匹配 <code>darwin</code>）、穷尽性开关（<code>unwired(shortcut: never)</code> 让漏接线变成编译错）；<code>app/save.ts</code>：保存通路的纯数据三件（派生 <code>isDirty</code> / <code>applySaveReport</code> 的并发令牌刷新 / 按 <code>code</code> 查人话的 <code>KNOWN_SAVE_FAILURE_CODES</code>，<strong>绝不解析 <code>message</code></strong>）；<code>editor/modes.ts</code>：三档循环的 <code>nextViewMode</code> / <code>previousViewMode</code> + <code>shortcutForMode</code>（档位 → 键位名的唯一映射）；<code>editor/session.ts</code>：<code>EditorView</code> 的生命周期决策（<code>createEditorSession</code> / <code>initialStateFor</code> / <code>reconfigureFor</code> / <code>replaceDocumentFor</code> / <code>documentSyncExtension</code> —— 三处<strong>点一下看不出来</strong>的判断全搬出组件）；<code>editor/port.ts</code>：<code>WidgetPort</code> 的<strong>真生产者</strong>（零 DOM 的 <code>widgetPlan</code> + 组装 <code>createEditorPort</code>）；<code>editor/EditorPane.tsx</code>：React 侧只剩&quot;建 view / 派事务 / 清理&quot;；<code>shell/ModeSwitch.tsx</code>：三档切换器，键位提示由 <code>resolveAccelerator</code> 渲染出来而不是写死 <code>⌘E</code><strong>），以及 <strong>T9c 第六批的六件</strong>（坐标通道 ②③）：<code>app/table-selection.ts</code>（②的</strong>纯数据<strong>那一半 —— 三个解析 + <code>cellSelectionFrom</code>，<strong>刻意严格</strong>：<code>^\d+$</code> 是唯一写法，因为 <code>Number('')</code> 是 0、<code>parseInt('1.5')</code> 是 1 ⇒ 不设闸就会把空属性当成&quot;表头第一格&quot;）；<code>reading/table/click.ts</code>（②的 <strong>DOM</strong> 那一半 —— 事件委托 + 一条循环往上走，<strong>刻意只用替身 DOM 真实现的 API</strong>（<code>parentNode</code> / <code>tagName</code> / <code>getAttribute</code> / <code>children</code> / 冒泡），<code>closest</code> / <code>querySelectorAll</code> / <code>matches</code> / <code>dataset</code> 一个都不用 ⇒ 整段判据能在裸 Node 里跑）；<code>editor/tableReveal.ts</code>（③的</strong>决策层** —— <code>resolveReveal</code> 把&quot;一行 + 一格坐标&quot;翻成&quot;源码区间&quot;或四种 <code>miss</code>）；以及 <code>store</code> 的 <code>pendingSelection</code> / <code>selectCell</code> / <code>settleSelection</code>（一次性消费 + 换文档必清，并记下结论）、<code>DocumentBody.tsx</code> 的委托接线、<code>EditorPane.tsx</code> 的消费 effect**）**，以及 <strong>T9c 第八批的两件</strong>（<code>no-cell</code> 那句提示）：<code>editor/tableReveal.ts</code> 加 <code>revealMissCopy</code>（<strong>按 <code>reason</code> 查表</strong>的两段文案 —— 状态栏短标签 + <code>title</code> 长解释，<strong>只有 <code>no-cell</code> 有</strong>，与 <code>app/save.ts</code> 的 <code>saveFailureMessage</code> 同一条纪律：查不到就不渲染、绝不兜底）与 <code>revealOutcome</code>（<code>RevealTarget</code> → `RevealMiss</td>
 </tr>
 <tr>
@@ -778,7 +779,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 213 / 前端 2846 / 工具 190 / 性能 138 / 分发 113 断言</strong>
+<p>合计 <strong>Rust 213 / 前端 2864 / 工具 190 / 性能 138 / 分发 113 断言</strong>
 （Rust 213 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 60</strong> + 外壳 Rust 82 —— T11b 新开第二个 crate，
 所以这一行第一次出现&quot;三个加数&quot;；
 前端 2826 = <code>md-tokens</code> 30 + <code>md-render</code> 1434 + <code>md-editor</code> 242 + <strong><code>md-export</code> 235</strong> + 外壳 TS 885 —— 顺手把口径写在这里，
@@ -1020,6 +1021,20 @@ Rust 从 120 涨到 122 是同一批的 2 条（<code>ipc/session.rs</code> 的&
 四处都逐条查清了：
 ① <code>builtZoom()</code> 的 <code>throw</code> 换成静默返回 ⇒ <strong>空操作</strong>（那一支今天到不了 —— 按钮永远在），
 按工作约定 23 不硬补用例；
+<strong>T12d1（i18n 地基 + 渲染核心）也跨两个包，而且是本仓第一次&quot;把字符串搬出渲染核心&quot;</strong>
+（<code>md-render</code> <code>1446 → 1452</code> + 外壳 TS <code>893 → 905</code>，合计 <code>2846 → 2864</code>）——
+<code>i18n.ts</code>（新，4 条：键登记表 / <code>message()</code> / <code>requireTranslator</code> 两支）+
+<code>code/chrome.ts</code>（+2：缺 <code>t</code> 必抛、不需要文案时不许抛）+ <code>table/paint.test.ts</code>（+1：<strong>两层消息嵌套</strong>的兜底名）+
+外壳 <code>locales/locales.test.ts</code>（8 → 12：两条<strong>从渲染核心搬过来</strong>的判据 + 六个比较符取值 + 空表头兜底文案）。
+<code>md-tokens</code> / <code>md-editor</code> / <code>md-export</code> / Rust / 工具 / 性能 / 分发<strong>一个字没改</strong>。
+⚠️ 本批的计数<strong>先冻结测试再量</strong>（T12c 那次漂移的教训）：<code>pnpm test</code> 连跑两次一致。
+⚠️ 三处是<strong>预判会逃逸、先补的判据</strong>（都是&quot;注释说了、判据没说&quot;的近亲）：
+<code>requireTranslator</code> 只写了实现没有用例（<code>i18n.test.ts</code> 补）、&quot;按需点名&quot;的另一半
+（不需要文案时<strong>不许</strong>抛）没人守（<code>chrome.test.ts</code> 补）、空表头的兜底名在
+paint 那一侧没有判据（<code>paint.test.ts</code> 补）。
+⚠️ <strong>突变首轮 3 条锚点失效</strong>（两条锚点命中 2 次、一条 0 次）——教训与 T9d 那条同源：
+<strong>锚点要在&quot;同一段代码里出现两次&quot;的地方加限定</strong>（<code>copyText(COPY_IDLE)</code> 在初始与复位各一次），
+而&quot;锚点失效&quot;<strong>不是通过</strong>：改准后重跑才报全捕获。
 ② <code>nameGraph()</code> 的 <code>contentLabel === ''</code> 分支 ⇒ <strong>真缺口</strong>，补了一条用例；
 ③ <code>:hover</code> 里删掉 <code>color:</code> ⇒ <strong>等价</strong>（边框色仍是可见反馈），但<strong>顺带抓出判据写歪了</strong> ——
 原来写的是 <code>body.includes('color:')</code>，而 <code>border-color:</code> <strong>含子串</strong> <code>color:</code> ⇒ 改成用
@@ -7181,6 +7196,92 @@ markdown-it 那边根本不存在&quot;⇒ 交回空数组。</p>
 <code>button</code>，且有断言）；真机上的 Tab 顺序 / 焦点回流（面板关掉之后焦点回哪儿）仍要人走一遍。</li>
 <li><strong><code>contentLabel</code> 是可选注入项</strong> —— 省略时 ECharts 产物仍然没有无障碍名（如实降级：
 渲染核心不拿一个中文/英文占位顶上）。应用层已注入，<code>reading/graph.test.ts</code> 钉住。</li>
+</ul>
+<h4 id="t12d1-i18n-地基-渲染核心-已完成2026-09-22" class="h-4"><a class="anchor" href="#t12d1-i18n-地基-渲染核心-已完成2026-09-22" aria-label="本节链接">#</a>T12d1 · i18n 地基 + 渲染核心 ✅ 已完成（2026-09-22）</h4>
+<p><strong>口径</strong>（T12d 开工前与用户确认的四条，全取推荐）：<strong>拆两批</strong> ——
+d1 只做&quot;地基 + 渲染核心&quot;，d2 做外壳文案与语言检测/持久化；语言表放
+<code>apps/desktop/src/locales/</code>（两份 TS 模块 + 类型化的键，<strong>不新开包</strong>）；
+<strong>查不到键就交回键本身</strong>（可见、可 grep，不静默）；语言由
+<code>navigator.language</code> 前缀匹配置 + 设置项 + 三处持久化（<strong>d2</strong>）。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>交付物</th>
+<th>干什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>packages/md-render/src/i18n.ts</code>（新）</td>
+<td><code>Message</code> / <code>Translator</code> / <strong><code>requireTranslator</code>（点名报错）</strong> / <code>MESSAGE_KEYS</code>（<strong>25 条键</strong>：复制那三个词 + 折叠条 + 表格菜单/比较符/复制/摘要）</td>
+</tr>
+<tr>
+<td><code>copy.ts</code></td>
+<td><code>COPY_TEXT</code>（中文串）→ <strong><code>COPY_KEYS</code></strong>（状态 → 键）</td>
+</tr>
+<tr>
+<td><code>code/chrome.ts</code></td>
+<td>复制按钮与折叠条按需 <code>requireTranslator</code>；<code>foldToggleText</code> → <strong><code>foldToggleMessage</code>（返回 <code>Message</code>）</strong></td>
+</tr>
+<tr>
+<td><code>table/menu.ts</code></td>
+<td><code>MENU_COPY</code> → <code>MENU_KEYS</code>；<code>COPY_FORMAT_LABELS</code> → <code>COPY_FORMAT_KEYS</code>；<code>summaryText</code>（拼好的中文串）→ <strong><code>summaryMessages(): readonly Message[]</code></strong>；<code>columnLabel</code> → <strong><code>columnHeaderText</code>（只交&quot;表头文字或 <code>null</code>&quot;）</strong>；<code>hiddenSortLabel</code> → <strong><code>hiddenSortColumn(view)</code>（只交列号）</strong>；<code>COMPARE_OP_LABELS</code> → <code>COMPARE_OP_KEYS</code>；删掉<strong>零消费者</strong>的 <code>compare: '比较 '</code></td>
+</tr>
+<tr>
+<td><code>table/paint.ts</code></td>
+<td>标签 / 占位符 / 复制按钮 / 比较符选项 / 摘要全部走 <code>t</code>；新增 <code>columnName()</code>（<strong>两层消息嵌套</strong>：兜底名先翻好，再作为 <code>{column}</code> 参数进外层键）；<code>MenuHandle</code> 带上 <code>translate</code>（摘要是<strong>每次 <code>apply</code> 现算</strong>的）</td>
+</tr>
+<tr>
+<td><code>blocks.ts</code> + 外壳</td>
+<td>注入通道：<code>BuiltinPluginOptions.translate</code> → 两处 mounter → <code>reading/blocks.ts</code> 的 <code>makeBlocks</code> <strong>无条件</strong>注入 <code>t</code></td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/locales/zh-CN.ts</code>（新）</td>
+<td><strong>唯一的中文真源</strong>：25 条新键 + <strong>T8 起就在的 6 条图块降级小字</strong>（从 <code>reading/graph.ts</code> 的 <code>NOTE_TEXT</code> 搬来 —— 此前&quot;界面上的中文&quot;散在两处，加英文表时必然漏一处）</td>
+</tr>
+<tr>
+<td><code>test-translate.ts</code>（新）</td>
+<td>共用测试夹具（与 <code>test-timers.ts</code> 同款）：把 <code>{key,params}</code> 渲染成 <code>key[a=1,b=2]</code> ⇒ 渲染核心的测试断言&quot;<strong>问的是哪条键、带了什么参数</strong>&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>四条设计口径</strong>（都是&quot;不定就会静默坏&quot;的那类）：</p>
+<ul>
+<li><strong>渲染核心不出字符串</strong>：带一张语言表会把&quot;当前语言&quot;这份<strong>全局状态</strong>拖进
+<code>md-render</code>，于是同一棵渲染树在不同语言下产出不同结果 —— <code>spec</code> 门禁与往返校验的
+口径当场说不清。所以<strong>键在渲染核心、字在应用层</strong>（图块早在 T8 就这么做了）。</li>
+<li><strong><code>requireTranslator</code> 按需点名报错</strong>（红线 14）：调用点在<strong>真正要用文案的那两处</strong>
+（复制按钮、折叠条），而不是函数入口 —— 于是&quot;没有剪贴板、也不可折&quot;的调用不必被迫给
+一只 <code>t</code>（裸 Node 里单测装具属性就是这种用法）。两条<strong>都有判据</strong>（缺 <code>t</code> 必抛；
+不需要文案时不许抛）。</li>
+<li><strong>纯数据层只交事实</strong>：<code>columnHeaderText</code> 交&quot;表头文字或 <code>null</code>&quot;（不交空串 —— 交空串
+界面就没机会兜底），<code>hiddenSortColumn</code> 交<strong>列号</strong>（名字由界面翻）。中文因此从
+<code>menu.ts</code> 里彻底消失，而&quot;没有名字的复选框读屏只能念'复选框'&quot;这条 a11y 要求由
+<code>table.menu.columnFallback</code> 那条键接住。</li>
+<li><strong>判据随字符串搬迁</strong>：两条判据原本钉的是<strong>字符串</strong>的性质（&quot;复制按钮空闲态与反馈态
+同一个词根&quot;、&quot;摘要三段用 <code>·</code> 连接&quot;）⇒ 字符串搬去应用层，判据也搬去
+<code>locales.test.ts</code>；留在原地只会退化成&quot;两个键都是字符串&quot;这种恒真的废话。</li>
+</ul>
+<p><strong>突变验证 34 处 → 捕获 34 / 空操作 0 / 等价 0 / 逃逸 0 / 锚点失效 0，退出码 0。</strong>
+脚本 <code>/private/tmp/mutate-t12d.mjs</code>（启动落盘快照 + <code>--restore</code> + <code>--selfcheck</code>；
+两个套件：<code>render</code> = md-render 六个文件，<code>desktop</code> = <code>locales.test.ts</code> + <strong><code>app/store.test.ts</code></strong>
+—— 后者是<strong>应用层真的装配</strong>那条通路：少了注入的 <code>t</code>，只有它抓得到）。
+⚠️ 首轮 34 条 31 抓 / <strong>3 条锚点失效</strong>（两条锚点命中 2 次、一条 0 次）：
+<code>copyText(COPY_IDLE)</code> 与 <code>t(message(item.key))</code> 各自出现两次（初始/复位、按钮/下拉选项），
+而我那条 M21 的锚点把 <code>table</code> 写成了 <code>model</code>。<strong>锚点失效不是通过</strong> ⇒ 三条都改准后重跑，
+34 条全捕获。
+⚠️ 三处<strong>先补判据再突变</strong>（都是预判会逃逸的）：<code>i18n.test.ts</code>（新，4 条：
+<strong>整张 <code>MESSAGE_KEYS</code> 的取值逐字写死</strong>、<code>message()</code>、<code>requireTranslator</code> 给了原样返回 /
+没给点名报错）；<code>chrome.test.ts</code>（+2：缺 <code>t</code> 必抛且<strong>报错之前不许往 DOM 里插东西</strong>、
+不需要文案时不许抛）；<code>paint.test.ts</code>（+1：空表头的列标签走<strong>兜底键</strong> ——
+那是本批唯一一处<strong>两层消息嵌套</strong>）。</p>
+<p><strong>仍欠</strong>（留 T12d2，已登记在 §2.3）</p>
+<ul>
+<li><strong>外壳的文案</strong>还没接（36 个文件 / 205 行）——本批只做到&quot;渲染核心侧一个中文串都不留&quot;。</li>
+<li><strong><code>en-US.ts</code> 与&quot;两份表键集合相同&quot;那条门禁</strong>（d2）。</li>
+<li><strong>语言检测 + 设置项 + 三处持久化</strong>（Rust 会话结构 / TS bootstrap / localStorage 镜像，
+配一条&quot;重启后语言还在&quot;的判据）。</li>
+<li>⚠️ <strong>本批没有新增外部受阻项</strong>（§2.3 条数不变，仍是 65 条）。</li>
 </ul>
 <h3 id="t13-m6-发布收尾" class="h-3"><a class="anchor" href="#t13-m6-发布收尾" aria-label="本节链接">#</a>T13 · M6 发布收尾</h3>
 <p>scoop <code>hash</code> / winget <code>InstallerSha256</code> 填真值 · 自动更新（Updater + minisign）

@@ -15,7 +15,13 @@ import { test } from 'node:test';
 import katex from 'katex';
 
 import { type Block, splitBlocks } from './block.ts';
-import { BUILTIN_PLUGINS, DEFAULT_BLOCK_METRICS, makeBuiltinPlugins, type BlockMetrics } from './blocks.ts';
+import {
+  BUILTIN_PLUGINS,
+  DEFAULT_BLOCK_METRICS,
+  makeBuiltinPlugins,
+  type BlockMetrics,
+  type BuiltinPluginOptions,
+} from './blocks.ts';
 import { type CodeToken, type HighlightResult } from './code/highlight.ts';
 import {
   findCodeChild,
@@ -25,6 +31,7 @@ import {
   type HighlightSource,
 } from './code/paint.ts';
 import { createFakeDom, fakeElement, type FakeElement, type FakeNode } from './fake-dom.ts';
+import { TEST_TRANSLATE } from './test-translate.ts';
 import { flush, manualClipboard } from './test-clipboard.ts';
 import { createKatexRenderer, KATEX_RENDERER_NAME } from './math/katex.ts';
 import { MATH_STATE_ATTR, MATH_STATE_DEGRADED, MATH_STATE_RENDERED } from './math/paint.ts';
@@ -78,7 +85,7 @@ const METRICS: BlockMetrics = {
   imageHeight: 250,
 };
 
-const registry = createRegistry(makeBuiltinPlugins(METRICS));
+const registry = createRegistry(pluginsWith(METRICS));
 
 function blockOf(
   tag: string,
@@ -263,7 +270,7 @@ test('估算里的两条装具尺寸都会真的用上（删任一项都要红�
     blockOf('pre', { 'data-block': 'code' }, [element('code', {}, [text(body)])]);
   // 只改 `codeHeadHeight`，短块的高度必须跟着变 —— 否则那一项是死的。
   const bigger = createRegistry(
-    makeBuiltinPlugins({ ...METRICS, codeHeadHeight: METRICS.codeHeadHeight + 100 }),
+    pluginsWith({ ...METRICS, codeHeadHeight: METRICS.codeHeadHeight + 100 }),
   );
   assert.equal(
     bigger.estimateHeight(code('a\n')) - registry.estimateHeight(code('a\n')),
@@ -272,7 +279,7 @@ test('估算里的两条装具尺寸都会真的用上（删任一项都要红�
   );
   // 折叠条只在可折叠的块上：改它，短块**不动**、长块 +100。
   const tallerBar = createRegistry(
-    makeBuiltinPlugins({ ...METRICS, codeFoldBarHeight: METRICS.codeFoldBarHeight + 100 }),
+    pluginsWith({ ...METRICS, codeFoldBarHeight: METRICS.codeFoldBarHeight + 100 }),
   );
   assert.equal(
     tallerBar.estimateHeight(code('a\n')) - registry.estimateHeight(code('a\n')),
@@ -444,7 +451,7 @@ test('尺寸可注入，且换一组尺寸会改变估算', () => {
   // 基于 METRICS 改，不是基于 DEFAULT —— 基于 DEFAULT 的话段距会跟着默认值走，
   // 断言算出来的数是 61 而不是 45（这个错我当场踩了一次，留着提醒）。
   const doubled = createRegistry(
-    makeBuiltinPlugins({ ...METRICS, lineHeight: METRICS.lineHeight * 2 }),
+    pluginsWith({ ...METRICS, lineHeight: METRICS.lineHeight * 2 }),
   );
   const paragraph = blockOf('p', {}, [text('中'.repeat(10))]);
 
@@ -457,7 +464,7 @@ test('尺寸里有坏值时抛错，而不是拿它去算', () => {
   // 所以在**入口**抛。
   for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
     assert.throws(
-      () => makeBuiltinPlugins({ ...DEFAULT_BLOCK_METRICS, charsPerLine: bad }),
+      () => pluginsWith({ ...DEFAULT_BLOCK_METRICS, charsPerLine: bad }),
       RangeError,
       `charsPerLine=${String(bad)} 应当抛错`,
     );
@@ -570,7 +577,7 @@ test('内置插件的优先级分组被钉住（解析顺序不是随便排的�
   assert.ok(priorityOf('image') > priorityOf('paragraph'));
   // 4) 兜底不在公开列表里，但它的优先级必须低于所有人。
   assert.equal(nameOf(FALLBACK_BLOCK_NAME), -1, '兜底不该出现在 plugins() 里');
-  const raw = makeBuiltinPlugins(METRICS);
+  const raw = pluginsWith(METRICS);
   const fallbackPriority = raw.find((plugin) => plugin.name === FALLBACK_BLOCK_NAME)?.priority ?? 0;
   for (const plugin of ordered) {
     assert.ok(fallbackPriority < plugin.priority, `兜底优先级必须低于 ${plugin.name}`);
@@ -622,7 +629,7 @@ test('注入渲染器后挂载公式块：源码换成 KaTeX 产物，状态是 
   // 用**真实建树路径**造元素 —— `registry.mount()` 的入参本来就是它，
   // `data-latex` 这些属性是 `createNode` 按渲染树逐条设上去的，不是油漆刷的。
   const el = createNode(block.node, fake.document) as unknown as FakeElement;
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+  const mounter = createRegistry(pluginsWith(METRICS, { math: kaTeXRegistry() }));
 
   const handle = mounter.mount(block, asElement(el));
 
@@ -640,7 +647,7 @@ test('注入渲染器后挂载公式块：源码换成 KaTeX 产物，状态是 
 test('注入空的渲染器链 → 挂载后是降级状态，源码文本原样保留', () => {
   const fake = createFakeDom();
   const el = fakeElement(fake, 'div');
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: createMathRegistry() }));
+  const mounter = createRegistry(pluginsWith(METRICS, { math: createMathRegistry() }));
 
   mounter.mount(firstBlock('$$x^2$$'), asElement(el));
 
@@ -651,8 +658,8 @@ test('注入空的渲染器链 → 挂载后是降级状态，源码文本原样
 
 test('注入渲染器只**增加** mounter，不动判定 / 估算 / 重组件标记', () => {
   // 少了这条，注入要是顺手改了别的（比如把 math 的优先级调了），没人会发现。
-  const bare = createRegistry(makeBuiltinPlugins(METRICS));
-  const withMath = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+  const bare = createRegistry(pluginsWith(METRICS));
+  const withMath = createRegistry(pluginsWith(METRICS, { math: kaTeXRegistry() }));
 
   const samples = ['$$x^2$$', '```math\n\\frac{1}{2}\n```', '当 $a$ 时。\n', '# 标题\n'];
   let checked = 0;
@@ -677,7 +684,7 @@ test('注入渲染器只**增加** mounter，不动判定 / 估算 / 重组件�
 test('handle.update 用新源码重画，且**两个方向**都跟着变', () => {
   const fake = createFakeDom();
   const el = fakeElement(fake, 'div');
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+  const mounter = createRegistry(pluginsWith(METRICS, { math: kaTeXRegistry() }));
 
   const handle = mounter.mount(firstBlock('$$x^2$$'), asElement(el));
   assert.equal(el.attrs[MATH_STATE_ATTR], MATH_STATE_RENDERED);
@@ -713,7 +720,7 @@ test('match 认下的块一定画得出来 —— 两处判据分叉的症状是
   // 两处判据要是分叉了，`mount` 会抛（`blocks.ts` 里的显式检查），
   // 而用户看到的是这一块**什么都没有**。这条把语料里每一种公式形态都走一遍。
   const fake = createFakeDom();
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+  const mounter = createRegistry(pluginsWith(METRICS, { math: kaTeXRegistry() }));
 
   const samples = ['$$x^2$$', '```math\n\\frac{1}{2}\n```', '$$\na\nb\n$$', '$$\\begin{cases}1&2\\end{cases}$$'];
   let mounted = 0;
@@ -730,7 +737,7 @@ test('行内公式**不**被 math 插件认领，也就没有块级挂载可谈'
   // 与 `mount.ts` 的"行内同步渲染"配成一对：行内公式待在 `<p>` 里，
   // 由 paragraph 兜着（它的渲染发生在建树时，不经过块注册表）。
   const fake = createFakeDom();
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+  const mounter = createRegistry(pluginsWith(METRICS, { math: kaTeXRegistry() }));
 
   const blocks = splitBlocks(renderDocument('当 $x^2$ 时。\n').nodes);
   assert.equal(blocks.length, 1, '前置自检：整篇只有一个段落块');
@@ -747,7 +754,7 @@ test('匹配上了却读不出公式的节点会当场抛错 —— 判据分叉
   // inline / display 之一。两处判据分叉时（比如有人给公式块换了属性名），
   // 症状是「一块空白，且没有任何报错」—— 这条把那个形状造出来。
   const fake = createFakeDom();
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { math: kaTeXRegistry() }));
+  const mounter = createRegistry(pluginsWith(METRICS, { math: kaTeXRegistry() }));
 
   const broken: Block = blockOf('div', { 'data-block': 'math' }, [text('x^2')]);
   assert.equal(mounter.resolve(broken).name, 'math', '前置自检：它确实被 math 插件认下了');
@@ -825,7 +832,7 @@ test('注入之后挂载代码块：异步画上 span，状态是 rendered，dat
   // `createNode` 建出来的，不是油漆刷的。
   const el = createNode(block.node, fake.document) as unknown as FakeElement;
   const source = manualSource();
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: source }));
+  const mounter = createRegistry(pluginsWith(METRICS, { highlight: source }));
 
   const handle = mounter.mount(block, asElement(el));
 
@@ -857,7 +864,7 @@ test('destroy 之后回来的结果**不许**画 —— 虚拟化会复用下标
   const block = codeBlock(CODE_MARKDOWN);
   const el = createNode(block.node, fake.document) as unknown as FakeElement;
   const source = manualSource();
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: source }));
+  const mounter = createRegistry(pluginsWith(METRICS, { highlight: source }));
   const code = findCodeChild(el as unknown as Element) as unknown as FakeElement;
   assert.ok(code !== null);
 
@@ -881,7 +888,7 @@ test('注入的来源没守约（reject）→ 画成降级态，内容仍然逐�
   const block = codeBlock(CODE_MARKDOWN);
   const el = createNode(block.node, fake.document) as unknown as FakeElement;
   const source = manualSource();
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: source }));
+  const mounter = createRegistry(pluginsWith(METRICS, { highlight: source }));
   const code = findCodeChild(el as unknown as Element) as unknown as FakeElement;
   assert.ok(code !== null);
 
@@ -919,7 +926,7 @@ function mountWatchingNotifications(): {
   const block = codeBlock(CODE_MARKDOWN);
   const el = createNode(block.node, fake.document) as unknown as FakeElement;
   const source = manualSource();
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: source }));
+  const mounter = createRegistry(pluginsWith(METRICS, { highlight: source }));
   const code = findCodeChild(el as unknown as Element) as unknown as FakeElement;
   assert.ok(code !== null, '前置自检：建树必须产出 pre > code');
 
@@ -983,7 +990,7 @@ test('⚠️ destroy 之后回来的结果不报 —— 那一块可能已经属
 test('元素里没有 <code> 子元素时当场抛 —— 判据分叉不许变成"一块不高亮的代码"', () => {
   const fake = createFakeDom();
   const block = codeBlock(CODE_MARKDOWN);
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: manualSource() }));
+  const mounter = createRegistry(pluginsWith(METRICS, { highlight: manualSource() }));
 
   // 手搓一个 `pre`（绕过 `createNode`）：`match` 认它（`data-block=code` 由块决定，
   // 与元素无关），但里面没有 `code` 可画。
@@ -994,7 +1001,7 @@ test('元素里没有 <code> 子元素时当场抛 —— 判据分叉不许变�
 });
 
 test('注入高亮来源只**增加** mounter，不动判定 / 估算 / 重组件标记', () => {
-  const withHighlight = createRegistry(makeBuiltinPlugins(METRICS, { highlight: manualSource() }));
+  const withHighlight = createRegistry(pluginsWith(METRICS, { highlight: manualSource() }));
   const samples = [CODE_MARKDOWN, '```\n裸围栏\n```\n', '普通段落。\n', '$$x^2$$\n'];
   let checked = 0;
 
@@ -1066,7 +1073,7 @@ test('挂载代码块会连装具一起建，且 extras 一路传到折叠按钮
   const fake = createFakeDom();
   const block = codeBlock(LONG_MARKDOWN);
   const clipboard = manualClipboard();
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: manualSource(), clipboard }));
+  const mounter = createRegistry(pluginsWith(METRICS, { highlight: manualSource(), clipboard }));
   const el = createNode(block.node, fake.document) as unknown as FakeElement;
 
   let changes = 0;
@@ -1108,7 +1115,7 @@ test('没注入剪贴板时挂载照旧成功，只是没有复制按钮', () =>
   // 代码块本身仍是完整正确的形态（看得到、选得中），所以它不该让挂载失败。
   const fake = createFakeDom();
   const block = codeBlock(LONG_MARKDOWN);
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: manualSource() }));
+  const mounter = createRegistry(pluginsWith(METRICS, { highlight: manualSource() }));
   const el = createNode(block.node, fake.document) as unknown as FakeElement;
 
   assert.doesNotThrow(() => {
@@ -1125,7 +1132,7 @@ test('destroy 连装具一起收：在途的复制反馈不再写，在途的高
   const block = codeBlock(CODE_MARKDOWN);
   const clipboard = manualClipboard();
   const source = manualSource();
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { highlight: source, clipboard }));
+  const mounter = createRegistry(pluginsWith(METRICS, { highlight: source, clipboard }));
   const el = createNode(block.node, fake.document) as unknown as FakeElement;
 
   const handle = mounter.mount(block, asElement(el));
@@ -1406,13 +1413,13 @@ test('⚠️ 交互条的两个回调真的接在 `withColumnFilter` / `withTogg
 });
 
 test('⚠️ 注入的剪贴板**真的**透传到表格的复制按钮上，复制的是文件里那张表', async () => {
-  // 这一条走完整条生产路径：`makeBuiltinPlugins(METRICS, { clipboard })` →
+  // 这一条走完整条生产路径：`pluginsWith(METRICS, { clipboard })` →
   // `makeTableMounter(clipboard)` → `buildTableChrome` 的 hooks → 三颗按钮。
   // 中间任何一环忘了传（比如 mounter 收了参数却没进 hooks），`paint.test.ts`
   // 都看不见 —— 它直接调 `buildTableChrome`，绕过了那一环。而症状是
   // "应用层明明给了剪贴板，表格里却没有复制按钮"，界面上只是一处缺失。
   const clipboard = manualClipboard();
-  const mounter = createRegistry(makeBuiltinPlugins(METRICS, { clipboard }));
+  const mounter = createRegistry(pluginsWith(METRICS, { clipboard }));
   const { fake, block, el } = tableFixture(
     ['| 名 | 量 |', '| --- | ---: |', '| 苹果 | 10 |', '| 梨 | 100 |', '| 桃 | 9 |'].join('\n'),
   );
@@ -1489,7 +1496,7 @@ test('把表格块挂到不是表格的元素上会当场抛 —— 树与 DOM �
  * 的事），只关心"**谁**被选出来"。
  */
 const graphRegistry = createRegistry(
-  makeBuiltinPlugins(METRICS, {
+  pluginsWith(METRICS, {
     graph: {
       render: () =>
         Promise.resolve({
@@ -1569,3 +1576,17 @@ test('图块的估算用固定占位、且声明为 isHeavy（视口优先的前
   // 这是"注入了没有"在界面上的又一个可见差别。
   assert.notEqual(registry.estimateHeight(block), METRICS.chartHeight);
 });
+
+/**
+ * 造插件表 + 注入测试查表器（T12d）。
+ *
+ * 与 `makeBuiltinPlugins` 同一个形状（多一层默认 `translate`），于是这个文件里
+ * 二十多处调用点不必各写一遍 —— 而"某处忘了给 `t`"的后果是挂载时**点名报错**
+ * （红线 14），不是画出一颗没字的按钮。
+ */
+function pluginsWith(
+  metrics: BlockMetrics = METRICS,
+  options: BuiltinPluginOptions = {},
+): ReturnType<typeof makeBuiltinPlugins> {
+  return makeBuiltinPlugins(metrics, { translate: TEST_TRANSLATE, ...options });
+}

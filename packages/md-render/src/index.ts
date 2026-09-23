@@ -166,7 +166,7 @@ export {
   CODE_TOGGLE_ATTR,
   FOLD_COLLAPSED,
   FOLD_EXPANDED,
-  foldToggleText,
+  foldToggleMessage,
 } from './code/chrome.ts';
 export type { CodeChromeHandle, CodeChromeHooks } from './code/chrome.ts';
 
@@ -175,8 +175,17 @@ export type { CodeChromeHandle, CodeChromeHooks } from './code/chrome.ts';
 // 代码块的装具与表格的交互条都出复制按钮：**状态值域 / 三个词的文案 / 复位时长
 // 必须是同一套**。两处各写一份的话，分叉时不会有任何报错（只是时长不一样、
 // 或者一处写"已复制"另一处写"复制好了"），而界面上的不一致最难被自动化抓到。
-export { COPY_DONE, COPY_FAILED, COPY_IDLE, COPY_RESET_MS, COPY_TEXT } from './copy.ts';
+export { COPY_DONE, COPY_FAILED, COPY_IDLE, COPY_KEYS, COPY_RESET_MS } from './copy.ts';
 export type { ClipboardWriter, CopyState } from './copy.ts';
+
+// ── T12d · 渲染核心的文案词汇（键 + 参数 + 谁来翻）──────────────────────
+//
+// 渲染核心**不出字符串**：代码块装具与表格交互条的文案都是 `{ key, params }`，
+// 由应用层注入的 `t` 去查表（图块早在 T8 就这么做了，见 `graph/fallback.ts`）。
+// 理由写在 `i18n.ts` 的头注里：带一张语言表会把"当前语言"这份全局状态拖进来，
+// 于是同一棵渲染树在不同语言下产出不同的结果，spec 门禁与往返校验的口径就说不清了。
+export { MESSAGE_KEYS, message, requireTranslator } from './i18n.ts';
+export type { Message, MessageKey, Translator } from './i18n.ts';
 
 // 高亮的**两侧**（T7b 补齐）。协议的三面都在 `worker-protocol.ts` 里：
 // 客户端（id 认领 / 超时 / 降级）、Worker 侧入口、主线程就地算的那条传输。
@@ -296,21 +305,21 @@ export type {
 
 // ── T10b · 表格交互条（筛选 / 列显隐 / 三种格式的复制）的判据层（纯数据） ──
 export {
-  columnLabel,
+  columnHeaderText,
   COMPARE_OP_ITEMS,
-  COMPARE_OP_LABELS,
-  COPY_FORMAT_LABELS,
+  COMPARE_OP_KEYS,
+  COPY_FORMAT_KEYS,
   DEFAULT_COMPARE_OP,
   copyButtons,
   filterFromCompare,
   filterFromQuery,
-  hiddenSortLabel,
+  hiddenSortColumn,
   isCompareOp,
-  MENU_COPY,
+  MENU_KEYS,
   menuColumns,
   noticeFor,
   predicateFor,
-  summaryText,
+  summaryMessages,
 } from './table/menu.ts';
 export type { CopyButton, MenuColumn, Predicate, SummaryInput } from './table/menu.ts';
 export { applyView, EMPTY_VIEW, viewSummary, withColumnFilter, withSort, withToggledColumn } from './table/view.ts';

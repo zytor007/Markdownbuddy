@@ -27,25 +27,26 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { splitBlocks } from '../block.ts';
-import { COPY_DONE, COPY_FAILED, COPY_IDLE, COPY_TEXT } from '../copy.ts';
+import { COPY_DONE, COPY_FAILED, COPY_IDLE, COPY_KEYS } from '../copy.ts';
+import { MESSAGE_KEYS, message } from '../i18n.ts';
 import { renderDocument } from '../render.ts';
 import { columnKinds } from './columns.ts';
 import {
-  columnLabel,
+  columnHeaderText,
   COMPARE_OP_ITEMS,
-  COMPARE_OP_LABELS,
-  COPY_FORMAT_LABELS,
+  COMPARE_OP_KEYS,
+  COPY_FORMAT_KEYS,
   DEFAULT_COMPARE_OP,
   copyButtons,
   filterFromCompare,
   filterFromQuery,
-  hiddenSortLabel,
+  hiddenSortColumn,
   isCompareOp,
-  MENU_COPY,
+  MENU_KEYS,
   menuColumns,
   noticeFor,
   predicateFor,
-  summaryText,
+  summaryMessages,
 } from './menu.ts';
 import { readTable, type TableCell, type TableModel, type TableRow } from './model.ts';
 import { EXPORT_FORMATS } from './serialize.ts';
@@ -174,40 +175,45 @@ test('`filterFromCompare` 原样带上 op 与列号', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 4. columnLabel —— 空表头回退成 `第 N 列`（1 基）
+// ---------------------------------------------------------------------------
+// 4. columnHeaderText —— 只回答"这一列**有没有自己的名字**"
 // ---------------------------------------------------------------------------
 
-test('`columnLabel`：有表头就用表头', () => {
+test('`columnHeaderText`：有表头就交表头文字', () => {
   const table = fourRows();
-  assert.equal(columnLabel(table, 0), '名');
-  assert.equal(columnLabel(table, 1), '量');
-  assert.equal(columnLabel(table, 2), '备注');
+  assert.equal(columnHeaderText(table, 0), '名');
+  assert.equal(columnHeaderText(table, 1), '量');
+  assert.equal(columnHeaderText(table, 2), '备注');
 });
 
-test('`columnLabel`：空表头回退成 `第 N 列`，且 N 是 **1 基**', () => {
+test('`columnHeaderText`：空表头 / 纯空白 ⇒ `null`（名字由界面兜底）', () => {
   const table: TableModel = {
     header: row(0, '', '量', '   '),
     body: [row(1, 'a', '1', 'x')],
     columnCount: 3,
   };
 
-  assert.equal(columnLabel(table, 0), '第 1 列');
-  assert.equal(columnLabel(table, 1), '量');
+  assert.equal(columnHeaderText(table, 0), null);
+  assert.equal(columnHeaderText(table, 1), '量');
   // 只有空白的表头也算空（与 `filterFromQuery` 同样先 trim）。
-  assert.equal(columnLabel(table, 2), '第 3 列');
+  assert.equal(columnHeaderText(table, 2), null);
 });
 
-test('`columnLabel`：连表头行都没有时也回退，不抛', () => {
+test('`columnHeaderText`：连表头行都没有时交 `null`，不抛', () => {
   const table: TableModel = { header: null, body: [row(1, 'a')], columnCount: 1 };
-  assert.equal(columnLabel(table, 0), '第 1 列');
+  assert.equal(columnHeaderText(table, 0), null);
 });
 
-test('`columnLabel` 交回的串永远非空 —— 否则复选框/输入框没有可读名字', () => {
+test('⚠️ 空表头必须交 `null`（不能交空串）—— 兜底那条键的存在理由就是这个', () => {
+  // 交空串的话，界面拿到的就是"有名字、名字是空的"⇒ 复选框与输入框没有可读名字，
+  // 而那是**静默**的（读屏只念"复选框"三个字）。
+  // ⚠️ 兜底那句中文（`第 {index} 列`）现在钉在应用层（`locales.test.ts`）——
+  // 字符串不在这里了，判据也不能留在这里。
   const table: TableModel = { header: row(0, ''), body: [row(1, 'a')], columnCount: 1 };
-  assert.ok(columnLabel(table, 0).length > 0);
+  assert.equal(columnHeaderText(table, 0), null, '空表头必须交 null');
 });
 
-// ---------------------------------------------------------------------------
+
 // 5. menuColumns —— 全部**源码**列（含已隐藏的）
 // ---------------------------------------------------------------------------
 
@@ -220,7 +226,7 @@ test('`menuColumns`：每列带上名字、类型、控件种类', () => {
   const table = fourRows();
   const columns = menuColumns(table);
 
-  assert.deepEqual(columns.map((column) => column.label), ['名', '量', '备注']);
+  assert.deepEqual(columns.map((column) => column.header), ['名', '量', '备注']);
   assert.deepEqual(columns.map((column) => column.kind), ['text', 'number', 'text']);
   assert.deepEqual(columns.map((column) => column.predicate), ['contains', 'compare', 'contains']);
 });
@@ -253,7 +259,7 @@ test('⚠️ 指纹：把**投影后**的模型交给 `menuColumns` 会少一项
   // 这就是"按投影结果列菜单"的样子：只剩两项 ⇒ 用户没有入口把第 0 列放回来；
   // 而且第一项的名字是「量」（源码第 1 列）却挂着列号 0 —— 点它藏错列。
   assert.deepEqual(columns.map((column) => column.column), [0, 1]);
-  assert.deepEqual(columns.map((column) => column.label), ['量', '备注']);
+  assert.deepEqual(columns.map((column) => column.header), ['量', '备注']);
   assert.notDeepEqual(columns.map((column) => column.column), [0, 1, 2]);
 });
 
@@ -295,19 +301,28 @@ test('`COMPARE_OP_ITEMS` 一条不落：六个 op、顺序与 `COMPARE_OPS` 一�
   );
 });
 
-test('`COMPARE_OP_ITEMS` 每一项的文案来自 `COMPARE_OP_LABELS`，且非空、互不相同', () => {
-  const labels = COMPARE_OP_ITEMS.map((item) => item.label);
-  assert.deepEqual(labels, ['大于 >', '不小于 ≥', '小于 <', '不大于 ≤', '等于 =', '不等于 ≠']);
+test('`COMPARE_OP_ITEMS` 每一项的文案**键**来自 `COMPARE_OP_KEYS`，且互不相同', () => {
+  const keys = COMPARE_OP_ITEMS.map((item) => item.key);
+  // ⚠️ 键的**取值**逐字写死（工作约定 18）。那六个中文词（`大于 >` …）钉在应用层
+  // —— 字符串已经不在这里了，判据也不能留在这里（`locales.test.ts`）。
+  assert.deepEqual(keys, [
+    'table.op.gt',
+    'table.op.ge',
+    'table.op.lt',
+    'table.op.le',
+    'table.op.eq',
+    'table.op.ne',
+  ]);
   for (const item of COMPARE_OP_ITEMS) {
-    assert.equal(item.label, COMPARE_OP_LABELS[item.op]);
-    assert.ok(item.label.length > 0, `「${item.op}」的文案不该为空`);
+    assert.equal(item.key, COMPARE_OP_KEYS[item.op]);
+    assert.ok(item.key.length > 0, `「${item.op}」的键不该为空`);
   }
-  assert.equal(new Set(labels).size, labels.length, '六条文案两两不同');
+  assert.equal(new Set(keys).size, keys.length, '六条键两两不同');
 });
 
-test('`COMPARE_OP_LABELS` 的键齐全（加一个 op 忘加文案是类型错误，这里是运行时兜底）', () => {
+test('`COMPARE_OP_KEYS` 的键齐全（加一个 op 忘加文案是类型错误，这里是运行时兜底）', () => {
   assert.deepEqual(
-    Object.keys(COMPARE_OP_LABELS).sort(),
+    Object.keys(COMPARE_OP_KEYS).sort(),
     ['eq', 'ge', 'gt', 'le', 'lt', 'ne'],
   );
 });
@@ -328,94 +343,101 @@ test('`isCompareOp`：六个都认，其余一律不认', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 7. hiddenSortLabel —— 只有"排的那列被藏了"才出话
+// ---------------------------------------------------------------------------
+// 7. hiddenSortColumn —— 只有"排的那列被藏了"才交**列号**
 // ---------------------------------------------------------------------------
 
-test('`hiddenSortLabel`：没排序时交 `null`', () => {
-  assert.equal(hiddenSortLabel(fourRows(), EMPTY_VIEW), null);
+test('`hiddenSortColumn`：没排序时交 `null`', () => {
+  assert.equal(hiddenSortColumn(EMPTY_VIEW), null);
 });
 
-test('`hiddenSortLabel`：排的那列**可见**时交 `null`（`aria-sort` 自己说得清）', () => {
-  const table = fourRows();
+test('`hiddenSortColumn`：排的那列**可见**时交 `null`（`aria-sort` 自己说得清）', () => {
   const view: TableView = { ...EMPTY_VIEW, sort: { column: 1, direction: 'asc' }, visibility: [true, true, true] };
-  assert.equal(hiddenSortLabel(table, view), null);
+  assert.equal(hiddenSortColumn(view), null);
 });
 
-test('⚠️ `hiddenSortLabel`：排的那列**被藏了**时交列名', () => {
-  const table = fourRows();
+test('⚠️ `hiddenSortColumn`：排的那列**被藏了**时交**列号**（名字由界面翻）', () => {
+  // T12d 之前这里交的是**列名**（内部走兜底）⇒ 中文落在渲染核心里。
+  // 现在它只回答"是哪一列"：`noticeFor` 的第三个参数收"翻好的名字"。
   const view: TableView = { ...EMPTY_VIEW, sort: { column: 1, direction: 'asc' }, visibility: [true, false, true] };
-  assert.equal(hiddenSortLabel(table, view), '量');
+  assert.equal(hiddenSortColumn(view), 1);
 });
 
-test('`hiddenSortLabel`：藏的是**别的**列时交 `null`', () => {
-  const table = fourRows();
+test('`hiddenSortColumn`：藏的是**别的**列时交 `null`', () => {
   const view: TableView = { ...EMPTY_VIEW, sort: { column: 1, direction: 'asc' }, visibility: [false, true, true] };
-  assert.equal(hiddenSortLabel(table, view), null);
+  assert.equal(hiddenSortColumn(view), null);
 });
 
-test('`hiddenSortLabel`：把排的那列藏了之后**排序本身仍在生效**', () => {
+test('`hiddenSortColumn`：把排的那列藏了之后**排序本身仍在生效**', () => {
   const table = fourRows();
   const view: TableView = { ...EMPTY_VIEW, sort: { column: 1, direction: 'asc' }, visibility: [true, false, true] };
 
   // 说明文字说的是"它还在生效、只是那一列看不见" —— 所以行序必须真的变了。
   const { model } = applyView(table, view);
   assert.deepEqual(model.body.map((entry) => entry.cells[0]?.text ?? ''), ['桃', '苹果', '橙', '梨']);
-  assert.equal(hiddenSortLabel(table, view), '量');
+  assert.equal(hiddenSortColumn(view), 1);
 });
 
-test('`hiddenSortLabel`：空表头时回退成 `第 N 列`（与 `columnLabel` 同一份）', () => {
-  const table: TableModel = { header: row(0, ''), body: [row(1, '1'), row(2, '2')], columnCount: 1 };
-  const view: TableView = { ...EMPTY_VIEW, sort: { column: 0, direction: 'asc' }, visibility: [false] };
-  assert.equal(hiddenSortLabel(table, view), '第 1 列');
-});
+
+// ⚠️ 这里原先还有一条"空表头时照交列号"的用例，T12d 把它**删了**：
+// `hiddenSortColumn` 现在只收 `view`（表头根本进不来），于是那条用例无论实现怎么改
+// 都会绿 —— 造不出区分输入的判据不该留着（工作惯例：先问"这是缺用例，还是这道守卫
+// 本来就多余"）。兜底名字那一半由应用层钉着（`locales.test.ts`）。
 
 // ---------------------------------------------------------------------------
-// 8. summaryText —— 什么都没改就交 null
+// 8. summaryMessages —— 什么都没改就交空数组
 // ---------------------------------------------------------------------------
 
-test('⚠️ `summaryText`：什么都没改 ⇒ `null`（那一行不显示）', () => {
-  assert.equal(summaryText({ total: 4, shown: 4, hiddenColumns: 0, hiddenSortLabel: null }), null);
+test('⚠️ `summaryMessages`：什么都没改 ⇒ 空数组（那一行不显示）', () => {
+  assert.deepEqual(summaryMessages({ total: 4, shown: 4, hiddenColumns: 0, hiddenSortName: null }), []);
 });
 
-test('`summaryText`：只筛了', () => {
-  assert.equal(summaryText({ total: 4, shown: 2, hiddenColumns: 0, hiddenSortLabel: null }), '已筛选：显示 2 / 4 行');
+test('`summaryMessages`：只筛了', () => {
+  assert.deepEqual(summaryMessages({ total: 4, shown: 2, hiddenColumns: 0, hiddenSortName: null }), [
+    message(MESSAGE_KEYS.tableSummaryFiltered, { shown: '2', total: '4' }),
+  ]);
 });
 
-test('`summaryText`：只藏了列', () => {
-  assert.equal(summaryText({ total: 4, shown: 4, hiddenColumns: 2, hiddenSortLabel: null }), '已隐藏 2 列');
+test('`summaryMessages`：只藏了列', () => {
+  assert.deepEqual(summaryMessages({ total: 4, shown: 4, hiddenColumns: 2, hiddenSortName: null }), [
+    message(MESSAGE_KEYS.tableSummaryHiddenColumns, { count: '2' }),
+  ]);
 });
 
-test('`summaryText`：只藏了排序的那列', () => {
-  assert.equal(
-    summaryText({ total: 4, shown: 4, hiddenColumns: 0, hiddenSortLabel: '量' }),
-    '已按「量」排序（该列已隐藏）',
-  );
+test('`summaryMessages`：只藏了排序的那列', () => {
+  assert.deepEqual(summaryMessages({ total: 4, shown: 4, hiddenColumns: 0, hiddenSortName: '量' }), [
+    message(MESSAGE_KEYS.tableSummarySortedHidden, { label: '量' }),
+  ]);
 });
 
-test('`summaryText`：三段齐全，用 ` · ` 连接、顺序固定为 筛→藏→排', () => {
-  assert.equal(
-    summaryText({ total: 4, shown: 3, hiddenColumns: 1, hiddenSortLabel: '量' }),
-    '已筛选：显示 3 / 4 行 · 已隐藏 1 列 · 已按「量」排序（该列已隐藏）',
-  );
+test('`summaryMessages`：三段齐全、顺序固定为 筛→藏→排（连接在界面层）', () => {
+  // ⚠️ T12d 起这里**交回三段**而不是拼好的中文串：分隔符本身也是界面文案
+  // （不同语言的分隔习惯不一样）⇒「连起来长什么样」那条判据搬到了
+  // `apps/desktop/src/locales/locales.test.ts`。
+  assert.deepEqual(summaryMessages({ total: 4, shown: 3, hiddenColumns: 1, hiddenSortName: '量' }), [
+    message(MESSAGE_KEYS.tableSummaryFiltered, { shown: '3', total: '4' }),
+    message(MESSAGE_KEYS.tableSummaryHiddenColumns, { count: '1' }),
+    message(MESSAGE_KEYS.tableSummarySortedHidden, { label: '量' }),
+  ]);
 });
 
-test('`summaryText`：`hiddenColumns: 0` 与 `> 0` 的边界 —— 0 不出话', () => {
-  const withZero = summaryText({ total: 4, shown: 4, hiddenColumns: 0, hiddenSortLabel: null });
-  const withOne = summaryText({ total: 4, shown: 4, hiddenColumns: 1, hiddenSortLabel: null });
-  assert.equal(withZero, null);
-  assert.notEqual(withOne, null);
+test('`summaryMessages`：`hiddenColumns: 0` 与 `> 0` 的边界 —— 0 不出话', () => {
+  const withZero = summaryMessages({ total: 4, shown: 4, hiddenColumns: 0, hiddenSortName: null });
+  const withOne = summaryMessages({ total: 4, shown: 4, hiddenColumns: 1, hiddenSortName: null });
+  assert.deepEqual(withZero, []);
+  assert.equal(withOne.length, 1);
 });
 
-test('`summaryText`：`shown === total` 时不出"已筛选"（即使总数不是 4）', () => {
-  assert.equal(summaryText({ total: 0, shown: 0, hiddenColumns: 0, hiddenSortLabel: null }), null);
+test('`summaryMessages`：`shown === total` 时不出「已筛选」（即使总数不是 4）', () => {
+  assert.deepEqual(summaryMessages({ total: 0, shown: 0, hiddenColumns: 0, hiddenSortName: null }), []);
 });
 
 // ---------------------------------------------------------------------------
 // 9. noticeFor —— 三个事实一次算完
 // ---------------------------------------------------------------------------
 
-test('`noticeFor`：空视图 ⇒ `null`', () => {
-  assert.equal(noticeFor(fourRows(), EMPTY_VIEW), null);
+test('`noticeFor`：空视图 ⇒ 空数组', () => {
+  assert.deepEqual(noticeFor(fourRows(), EMPTY_VIEW, null), []);
 });
 
 test('`noticeFor`：筛选 + 藏列 + 藏了排序列，三段一次算出来', () => {
@@ -427,7 +449,10 @@ test('`noticeFor`：筛选 + 藏列 + 藏了排序列，三段一次算出来', 
   };
 
   // 筛：量 ≥ 50 ⇒ 梨(100) / 橙(50) 两行；藏：第 0 列；排：第 1 列（可见 ⇒ 不出话）。
-  assert.equal(noticeFor(table, view), '已筛选：显示 2 / 4 行 · 已隐藏 1 列');
+  assert.deepEqual(noticeFor(table, view, null), [
+    message(MESSAGE_KEYS.tableSummaryFiltered, { shown: '2', total: '4' }),
+    message(MESSAGE_KEYS.tableSummaryHiddenColumns, { count: '1' }),
+  ]);
 });
 
 test('`noticeFor`：排序列被藏时把那段也带上', () => {
@@ -438,10 +463,14 @@ test('`noticeFor`：排序列被藏时把那段也带上', () => {
     visibility: [true, true, false],
   };
 
-  assert.equal(noticeFor(table, view), '已隐藏 1 列 · 已按「备注」排序（该列已隐藏）');
+  // ⚠️ 第三个参数就是"那一列叫什么" —— 界面翻好了传进来（T12d）。
+  assert.deepEqual(noticeFor(table, view, '备注'), [
+    message(MESSAGE_KEYS.tableSummaryHiddenColumns, { count: '1' }),
+    message(MESSAGE_KEYS.tableSummarySortedHidden, { label: '备注' }),
+  ]);
 });
 
-test('`noticeFor` 与 `summaryText(viewSummary)` 是同一份口径（不各算一遍）', () => {
+test('`noticeFor` 与 `summaryMessages(viewSummary)` 是同一份口径（不各算一遍）', () => {
   const table = fourRows();
   const view: TableView = {
     sort: { column: 0, direction: 'asc' },
@@ -450,29 +479,31 @@ test('`noticeFor` 与 `summaryText(viewSummary)` 是同一份口径（不各算�
   };
 
   const { model } = applyView(table, view);
-  assert.equal(noticeFor(table, view), `已筛选：显示 ${String(model.body.length)} / 4 行`);
+  assert.deepEqual(noticeFor(table, view, null), [
+    message(MESSAGE_KEYS.tableSummaryFiltered, { shown: String(model.body.length), total: '4' }),
+  ]);
 });
 
 // ---------------------------------------------------------------------------
-// 10. MENU_COPY —— 文案真源非空
+// 10. MENU_KEYS —— 文案**键**的真源非空
 // ---------------------------------------------------------------------------
 
-test('`MENU_COPY` 每一条都是非空串（真源在这里，`paint.ts` 只渲染）', () => {
-  for (const [key, value] of Object.entries(MENU_COPY)) {
-    assert.ok(value.length > 0, `MENU_COPY.${key} 不该为空`);
+test('`MENU_KEYS` 每一条都是非空键（真源在这里，`paint.ts` 只渲染）', () => {
+  for (const [name, key] of Object.entries(MENU_KEYS)) {
+    assert.ok(key.length > 0, `MENU_KEYS.${name} 不该为空`);
   }
 });
 
 // ---------------------------------------------------------------------------
-// 11. 复制按钮的清单与文案 —— 从格式表派生
+// 11. 复制按钮的清单与文案**键** —— 从格式表派生
 // ---------------------------------------------------------------------------
 
-test('三种格式的按钮文案：逐字写死（不是从 `COPY_FORMAT_LABELS` 读回来的）', () => {
-  // 工作约定 18：断言引用的常量，值要**另写死一次**。否则"改文案"这个改动
+test('三种格式的文案键：逐字写死（不是从 `COPY_FORMAT_KEYS` 读回来的）', () => {
+  // 工作约定 18：断言引用的常量，值要**另写死一次**。否则"换一个键"这个改动
   // 会让断言跟着一起动，怎么改都绿。
-  assert.equal(COPY_FORMAT_LABELS.tsv, '复制 TSV');
-  assert.equal(COPY_FORMAT_LABELS.csv, '复制 CSV');
-  assert.equal(COPY_FORMAT_LABELS.markdown, '复制 Markdown');
+  assert.equal(COPY_FORMAT_KEYS.tsv, 'table.copy.tsv');
+  assert.equal(COPY_FORMAT_KEYS.csv, 'table.copy.csv');
+  assert.equal(COPY_FORMAT_KEYS.markdown, 'table.copy.markdown');
 });
 
 test('按钮清单与 `EXPORT_FORMATS` **一一对应**，顺序也一致', () => {
@@ -493,38 +524,37 @@ test('按钮清单与 `EXPORT_FORMATS` **一一对应**，顺序也一致', () =
   );
 });
 
-test('每颗按钮的文案取自它自己那个格式（不许串位）', () => {
+test('每颗按钮的文案键取自它自己那个格式（不许串位）', () => {
   for (const item of copyButtons()) {
-    assert.equal(item.label, COPY_FORMAT_LABELS[item.format], `格式 ${item.format} 的文案`);
+    assert.equal(item.key, COPY_FORMAT_KEYS[item.format], `格式 ${item.format} 的文案键`);
   }
 });
 
-test('三颗按钮的文案两两不同 —— 否则用户分不出哪颗是哪颗', () => {
-  const labels = copyButtons().map((item) => item.label);
-  assert.equal(new Set(labels).size, labels.length, `文案不许重复：${labels.join(' / ')}`);
+test('三颗按钮的文案键两两不同 —— 否则用户分不出哪颗是哪颗', () => {
+  const keys = copyButtons().map((item) => item.key);
+  assert.equal(new Set(keys).size, keys.length, `文案键不许重复：${keys.join(' / ')}`);
 });
 
-test('⚠️ 文案以 `COPY_TEXT[COPY_IDLE]`（"复制"）开头 —— 反馈态会**整颗换字**', () => {
-  // 这条钉的是"两个状态词不许同居"：点一下之后按钮上的字整个换成 `已复制` /
-  // `复制失败`（`copy.ts` 的 `COPY_TEXT`），所以空闲态的文案必须以同一个动词
-  // 开头。写成"导出 TSV"的话，点一下的字会从"导出"跳到"复制" —— 一句话里
-  // 换了主语，而这是界面上才看得出来的事。
+test('复制那三个词住在 `copy.` 域下（两处共用，不是代码块专属）', () => {
+  // T12d 之前这三个词挂在 `code.` 下面（`code.copy` 等），而表格的交互条也用它们
+  // —— 那让"表格的复制按钮为什么用一个 code 的键"变成每次读代码都要重新解释一遍
+  // 的问题。搬进 `copy.` 域之后，域与"谁在用"一致了。
   //
-  // ⚠️ `COPY_TEXT[COPY_IDLE]` 是 `copy.ts` 的真源，这里再写死一次它的值。
-  const idle = COPY_TEXT[COPY_IDLE];
-  assert.equal(idle, '复制', '前置：空闲态的词根');
-
-  for (const item of copyButtons()) {
-    assert.ok(
-      item.label.startsWith(idle),
-      `「${item.label}」应当以「${idle}」开头`,
-    );
-  }
+  // ⚠️ "空闲态与反馈态同一个词根"那条判据**搬到了应用层**
+  // （`locales.test.ts`：`table.copy.tsv` 的值必须以 `copy.idle` 的值为前缀）：
+  // 那是**字符串**的性质，而字符串已经不在这里了。留在这里的话，它只能退化成
+  // "两个键都是字符串"这种恒真的废话。
+  const shared = [COPY_KEYS[COPY_IDLE], COPY_KEYS[COPY_DONE], COPY_KEYS[COPY_FAILED]];
+  assert.ok(shared.every((key) => key.startsWith('copy.')), shared.join(' / '));
+  assert.ok(
+    Object.values(COPY_FORMAT_KEYS).every((key) => key.startsWith('table.copy.')),
+    Object.values(COPY_FORMAT_KEYS).join(' / '),
+  );
 });
 
-test('⚠️ 三个反馈态都有文案，且与空闲态**互不相同**', () => {
+test('⚠️ 三个反馈态各有键，而且三条互不相同', () => {
   // 真源在 `copy.ts`（代码块的头部条也用同一份），这里只确认它没有退化成
-  // "三个状态一句话" —— 那种情况下按钮会亮一下又亮回来，看着像没生效。
-  const texts = [COPY_TEXT[COPY_IDLE], COPY_TEXT[COPY_DONE], COPY_TEXT[COPY_FAILED]];
-  assert.equal(new Set(texts).size, 3, `三个状态应当三句不同的话：${texts.join(' / ')}`);
+  // "三个状态一个键" —— 那种情况下按钮会亮一下又亮回来，看着像没生效。
+  const keys = [COPY_KEYS[COPY_IDLE], COPY_KEYS[COPY_DONE], COPY_KEYS[COPY_FAILED]];
+  assert.equal(new Set(keys).size, 3, `三个状态应当三条不同的键：${keys.join(' / ')}`);
 });

@@ -37,9 +37,12 @@ import {
   installTimerHarness as installTimerHarnessFor,
   type TimerHarness,
 } from '../test-timers.ts';
+import { TEST_TRANSLATE } from '../test-translate.ts';
 import { type Filter } from './filter.ts';
 import { ALIGN_ATTR, readTable, type TableModel } from './model.ts';
-import { DEFAULT_COMPARE_OP, MENU_COPY } from './menu.ts';
+// ⚠️ `MENU_KEYS` 的**取值**在 `menu.test.ts` 里逐字钉着 —— 这一层只按字面量断言
+// 渲染出来的键（渲染与"键叫什么"是两件事，各测各的）。
+import { DEFAULT_COMPARE_OP } from './menu.ts';
 import {
   ARIA_SORT_ATTR,
   buildTableChrome,
@@ -147,7 +150,7 @@ const chromeOf = (
   table: FakeElement,
   model: TableModel,
   hooks?: TableChromeHooks,
-): TableChromeHandle => buildTableChrome(asElement(table), model, hooks);
+): TableChromeHandle => buildTableChrome(asElement(table), model, { translate: TEST_TRANSLATE, ...hooks });
 
 /** 某个替身元素的直接子元素里，标签一致的那些。 */
 function kids(el: FakeElement, tag: string): FakeElement[] {
@@ -937,11 +940,11 @@ test('控件的可见文字里带列名（读屏念得出"这一下改的是哪�
 
   assert.deepEqual(
     owning(groupOf(table, 0), TABLE_VISIBLE_ATTR).map((box) => textOf(box.parentNode as FakeNode)),
-    [`${MENU_COPY.visibility}名`],
+    ['table.menu.visibility[column=名]'],
   );
   assert.equal(
     textOf(one(groupOf(table, 2), TABLE_FILTER_ATTR).parentNode as FakeNode),
-    `${MENU_COPY.filter}备注`,
+    'table.menu.filter[column=备注]',
   );
 });
 
@@ -952,7 +955,7 @@ test('展开按钮带 `aria-expanded` 与指向面板的 `aria-controls`', () =>
   const toggle = toggleOf(table);
   const panel = panelOf(table);
 
-  assert.equal(textOf(toggle), MENU_COPY.toggle);
+  assert.equal(textOf(toggle), 'table.menu.toggle');
   assert.equal(toggle.getAttribute(ARIA_EXPANDED_ATTR), 'false');
   assert.equal(toggle.getAttribute(ARIA_CONTROLS_ATTR), panel.getAttribute('id'));
   assert.ok(
@@ -981,7 +984,7 @@ test('面板是 `role=group` + 有名字 + 初始 `hidden`', () => {
   const panel = panelOf(table);
   assert.equal(panel.getAttribute(ROLE_ATTR), MENU_GROUP_ROLE);
   assert.equal(MENU_GROUP_ROLE, 'group', '契约值另写一遍');
-  assert.equal(panel.getAttribute(ARIA_LABEL_ATTR), MENU_COPY.panelLabel);
+  assert.equal(panel.getAttribute(ARIA_LABEL_ATTR), 'table.menu.toggle');
   assert.equal(panel.getAttribute(HIDDEN_ATTR), '', '初始是收起的');
 });
 
@@ -1171,7 +1174,7 @@ test('摘要：什么都没改 ⇒ `hidden` + 空文字；筛了 ⇒ 摘掉 `hid
 
   handle.apply(model, viewWith({ filters: [{ kind: 'compare', column: 1, op: 'ge', value: 50 }] }));
   assert.equal(summary.getAttribute(HIDDEN_ATTR), null, '有话说时摘掉 hidden');
-  assert.equal(textOf(summary), '已筛选：显示 2 / 4 行');
+  assert.equal(textOf(summary), 'table.summary.filtered[shown=2,total=4]');
 
   handle.apply(model, EMPTY_VIEW);
   assert.equal(summary.getAttribute(HIDDEN_ATTR), '', '退回什么都没有 ⇒ 重新藏起来');
@@ -1187,7 +1190,10 @@ test('摘要把"藏了几列"与"排的那列被藏了"一起说清', () => {
     viewWith({ sort: { column: 2, direction: 'asc' }, visibility: [true, true, false] }),
   );
 
-  assert.equal(textOf(summaryOf(table)), '已隐藏 1 列 · 已按「备注」排序（该列已隐藏）');
+  assert.equal(
+    textOf(summaryOf(table)),
+    'table.summary.hiddenColumns[count=1] · table.summary.sortedHidden[label=备注]',
+  );
 });
 
 test('多次重画**不重建**面板（控件的对象身份不变）', () => {
@@ -1434,7 +1440,11 @@ test('三颗按钮：格式逐位是 tsv / csv / markdown，文案逐字、状�
     '格式的顺序**跟 `EXPORT_FORMATS`**（那是格式表的真源，不另排一遍）',
   );
   // 文案逐字写死：从 `COPY_FORMAT_LABELS` 读回来的话，"改文案"会跟着一起绿。
-  assert.deepEqual(buttons.map(textOf), ['复制 TSV', '复制 CSV', '复制 Markdown']);
+  assert.deepEqual(buttons.map(textOf), [
+    'table.copy.tsv',
+    'table.copy.csv',
+    'table.copy.markdown',
+  ]);
 
   for (const button of buttons) {
     assert.equal(button.tag, 'button', '必须是真的 button（Tab / Enter / 焦点环由浏览器给）');
@@ -1529,7 +1539,7 @@ test('写成功 ⇒ `已复制`；写失败 ⇒ `复制失败`（都写在**这�
   clipboard.settle(true);
   await flush();
   assert.equal(copyStateOf(csv), COPY_DONE);
-  assert.equal(textOf(csv), '已复制');
+  assert.equal(textOf(csv), 'copy.done');
 
   // 失败那一路：`navigator.clipboard` 在 webview 里真的会 reject（权限 / 非安全
   // 上下文）。吞掉它的话用户按了没反应，只会以为自己没点中。
@@ -1538,11 +1548,11 @@ test('写成功 ⇒ `已复制`；写失败 ⇒ `复制失败`（都写在**这�
   clipboard.settle(false);
   await flush();
   assert.equal(copyStateOf(tsv), COPY_FAILED);
-  assert.equal(textOf(tsv), '复制失败');
+  assert.equal(textOf(tsv), 'copy.failed');
 
   // 反向：失败那一下不许把**别人**也改成失败（三颗共用一只剪贴板）。
   assert.equal(copyStateOf(csv), COPY_DONE, '上一颗的状态不受影响');
-  assert.equal(textOf(csv), '已复制');
+  assert.equal(textOf(csv), 'copy.done');
 });
 
 test('反馈会自己复位，而且只排了**一只**定时器', async () => {
@@ -1562,7 +1572,7 @@ test('反馈会自己复位，而且只排了**一只**定时器', async () => {
 
     timers.fire();
     assert.equal(copyStateOf(tsv), COPY_IDLE);
-    assert.equal(textOf(tsv), '复制');
+    assert.equal(textOf(tsv), 'copy.idle');
   } finally {
     timers.restore();
   }
@@ -1638,7 +1648,7 @@ test('⚠️ 拆掉之后回到的复制结果不许再写 —— 那颗元素�
   await flush();
 
   assert.equal(copyStateOf(tsv), COPY_IDLE, '拆掉之后回来的复制结果不许碰元素');
-  assert.equal(textOf(tsv), '复制 TSV', '文案也不许被换掉');
+  assert.equal(textOf(tsv), 'table.copy.tsv', '文案也不许被换掉');
 });
 
 test('⚠️ `destroy` 还要清掉**已经排上**的复位定时器（另一半守卫）', async () => {
@@ -1688,3 +1698,25 @@ test('⚠️ 复制用的是**最近一次 `apply` 带来的**那份模型（不
   );
 });
 
+
+test('⚠️ 表头没字时列标签走**兜底那条键**（两层消息嵌套）', () => {
+  // 表头空格 / 只有空白时，`columnHeaderText` 交 `null`，界面必须用
+  // `table.menu.columnFallback` 兜底 —— 没有名字的复选框与输入框，
+  // 读屏只能念"复选框"三个字，用户不知道自己在改哪一列。
+  //
+  // ⚠️ 这条断言看到的是**两层嵌套**：内层（兜底名）先翻好，再作为 `{ column }`
+  // 参数进外层（`显示 {column}`）。少了内层那一翻，参数就会是 `undefined`
+  // 或空串 —— 界面上是"显示 "，一个没有宾语的句子。
+  const { table, model } = tableOf('|  | 量 |\n| --- | --- |\n| 甲 | 1 |\n');
+  chromeOf(table, model, { onToggleColumn: () => undefined });
+
+  assert.deepEqual(
+    owning(groupOf(table, 0), TABLE_VISIBLE_ATTR).map((box) => textOf(box.parentNode as FakeNode)),
+    ['table.menu.visibility[column=table.menu.columnFallback[index=1]]'],
+  );
+  // 有表头的那一列照旧用表头文字（兜底不该把真名字挤掉）。
+  assert.deepEqual(
+    owning(groupOf(table, 1), TABLE_VISIBLE_ATTR).map((box) => textOf(box.parentNode as FakeNode)),
+    ['table.menu.visibility[column=量]'],
+  );
+});

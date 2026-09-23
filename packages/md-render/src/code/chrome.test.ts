@@ -33,7 +33,10 @@ import {
   CODE_TOGGLE_ATTR,
   FOLD_COLLAPSED,
   FOLD_EXPANDED,
+  type CodeChromeHandle,
+  type CodeChromeHooks,
 } from './chrome.ts';
+import { TEST_TRANSLATE } from '../test-translate.ts';
 import { COPY_DONE, COPY_FAILED, COPY_IDLE, COPY_RESET_MS } from '../copy.ts';
 import { FOLD_THRESHOLD } from './fold.ts';
 import { codeChrome, type CodeChrome } from './plan.ts';
@@ -41,6 +44,19 @@ import { codeChrome, type CodeChrome } from './plan.ts';
 // ---------------------------------------------------------------------------
 // 夹具
 // ---------------------------------------------------------------------------
+
+/**
+ * 建装具 + 注入测试查表器（T12d）。
+ *
+ * 渲染核心不出字符串 ⇒ 没有 `translate` 时会**点名报错**（红线 14 的口径：
+ * "链路没接"与"渲染失败"是两件事）。所以这一层的夹具必须给一只 `t` ——
+ * 这也是"装配漏了一项"那种错在测试里报得出来的原因。
+ */
+const buildChrome = (
+  pre: FakeElement,
+  chrome: CodeChrome,
+  hooks: CodeChromeHooks = {},
+): CodeChromeHandle => buildCodeChrome(asElement(pre), chrome, { translate: TEST_TRANSLATE, ...hooks });
 
 /** 拿一篇样例的第一个块。 */
 function firstBlock(markdown: string): Block {
@@ -173,7 +189,7 @@ test('标签显示**用户写的那个词**，围栏没写语言时压根没有�
   const cpp = firstBlock('```c++\nint x = 0;\n```\n');
   const fake = createFakeDom();
   const pre = buildElement(cpp, fake);
-  buildCodeChrome(asElement(pre), chromeOf(cpp));
+  buildChrome(pre, chromeOf(cpp));
 
   const label = childWith(requireDeep(pre, CODE_HEAD_ATTR), CODE_LABEL_ATTR);
   assert.ok(label !== null, '有语言的块必须有标签');
@@ -183,7 +199,7 @@ test('标签显示**用户写的那个词**，围栏没写语言时压根没有�
   // 未知语言同样原样显示（不许被改写成 `plaintext`）。
   const unknown = firstBlock('```brainfuck\n++++\n```\n');
   const unknownPre = buildElement(unknown, createFakeDom());
-  buildCodeChrome(asElement(unknownPre), chromeOf(unknown));
+  buildChrome(unknownPre, chromeOf(unknown));
   const unknownLabel = childWith(requireDeep(unknownPre, CODE_HEAD_ATTR), CODE_LABEL_ATTR);
   assert.ok(unknownLabel !== null);
   assert.equal(textOf(unknownLabel), 'brainfuck');
@@ -191,7 +207,7 @@ test('标签显示**用户写的那个词**，围栏没写语言时压根没有�
   // 围栏没写语言 → **没有**那个元素（而不是给一个空标签）。
   const bare = firstBlock('```\n没有语言标注\n```\n');
   const barePre = buildElement(bare, createFakeDom());
-  buildCodeChrome(asElement(barePre), chromeOf(bare));
+  buildChrome(barePre, chromeOf(bare));
   assert.equal(
     childWith(requireDeep(barePre, CODE_HEAD_ATTR), CODE_LABEL_ATTR),
     null,
@@ -205,7 +221,7 @@ test('没注入剪贴板就不出复制按钮 —— 缺了它代码块仍然是
   const block = firstBlock('```js\nconst a = 1;\n```\n');
   const fake = createFakeDom();
   const pre = buildElement(block, fake);
-  buildCodeChrome(asElement(pre), chromeOf(block));
+  buildChrome(pre, chromeOf(block));
 
   // 与灯箱同一条立场：剪贴板是"多一样能力"，不是"块该不该存在"。
   assert.equal(childWith(pre, CODE_COPY_ATTR), null);
@@ -228,7 +244,7 @@ test('复制给的是**全文** —— 折叠时也不许只给可见的那 30 �
   const fake = createFakeDom();
   const pre = buildElement(block, fake);
   const clipboard = manualClipboard();
-  buildCodeChrome(asElement(pre), chrome, { clipboard });
+  buildChrome(pre, chrome, { clipboard });
 
   const head = requireDeep(pre, CODE_HEAD_ATTR);
   const copy = copyButton(pre);
@@ -246,7 +262,7 @@ test('复制给的是**全文** —— 折叠时也不许只给可见的那 30 �
   clipboard.settle(true);
   await flush();
   assert.equal(requireDeep(pre, CODE_COPY_ATTR).attrs[CODE_COPY_ATTR], COPY_DONE);
-  assert.equal(textOf(requireDeep(pre, CODE_COPY_ATTR)), '已复制');
+  assert.equal(textOf(requireDeep(pre, CODE_COPY_ATTR)), 'copy.done');
 });
 
 test('复制成功与失败各有一个反馈 —— 失败不许被吞成"什么都没发生"', async () => {
@@ -254,7 +270,7 @@ test('复制成功与失败各有一个反馈 —— 失败不许被吞成"什�
   const fake = createFakeDom();
   const pre = buildElement(block, fake);
   const clipboard = manualClipboard();
-  buildCodeChrome(asElement(pre), chromeOf(block), { clipboard });
+  buildChrome(pre, chromeOf(block), { clipboard });
 
   // 失败那一路：`navigator.clipboard` 在 webview 里真的会 reject（权限 / 非安全
   // 上下文）。吞掉它的话用户按了没反应，只会以为自己没点中。
@@ -262,7 +278,7 @@ test('复制成功与失败各有一个反馈 —— 失败不许被吞成"什�
   clipboard.settle(false);
   await flush();
   assert.equal(requireDeep(pre, CODE_COPY_ATTR).attrs[CODE_COPY_ATTR], COPY_FAILED);
-  assert.equal(textOf(requireDeep(pre, CODE_COPY_ATTR)), '复制失败');
+  assert.equal(textOf(requireDeep(pre, CODE_COPY_ATTR)), 'copy.failed');
 });
 
 test('反馈会自己复位；而且只接管了这一只定时器', async () => {
@@ -272,7 +288,7 @@ test('反馈会自己复位；而且只接管了这一只定时器', async () =>
     const fake = createFakeDom();
     const pre = buildElement(block, fake);
     const clipboard = manualClipboard();
-    buildCodeChrome(asElement(pre), chromeOf(block), { clipboard });
+    buildChrome(pre, chromeOf(block), { clipboard });
 
     // 别的时长原样交给真定时器（否则会连 `node:test` 自己的超时机制一起改）。
     let otherFired = false;
@@ -292,7 +308,7 @@ test('反馈会自己复位；而且只接管了这一只定时器', async () =>
 
     timers.fire();
     assert.equal(requireDeep(pre, CODE_COPY_ATTR).attrs[CODE_COPY_ATTR], COPY_IDLE);
-    assert.equal(textOf(requireDeep(pre, CODE_COPY_ATTR)), '复制');
+    assert.equal(textOf(requireDeep(pre, CODE_COPY_ATTR)), 'copy.idle');
   } finally {
     timers.restore();
   }
@@ -303,18 +319,18 @@ test('destroy 之后在途的复制反馈不许再写 —— 那块元素已经�
   const fake = createFakeDom();
   const pre = buildElement(block, fake);
   const clipboard = manualClipboard();
-  const handle = buildCodeChrome(asElement(pre), chromeOf(block), { clipboard });
+  const handle = buildChrome(pre, chromeOf(block), { clipboard });
 
   fake.click(requireDeep(pre, CODE_COPY_ATTR));
   // 前置自检：还没收尾，文案仍是初始那个 —— 否则下面那条会在"已经写过"的前提下通过。
-  assert.equal(textOf(requireDeep(pre, CODE_COPY_ATTR)), '复制');
+  assert.equal(textOf(requireDeep(pre, CODE_COPY_ATTR)), 'copy.idle');
   handle.destroy();
   clipboard.settle(true);
   await flush();
 
   assert.equal(
     textOf(requireDeep(pre, CODE_COPY_ATTR)),
-    '复制',
+    'copy.idle',
     '拆掉之后回来的复制结果不许碰元素',
   );
 });
@@ -327,8 +343,8 @@ test('两个块的反馈互不干扰：拆掉 B 不许清掉 A 的复位定时�
     const a = buildElement(block, fake);
     const b = buildElement(block, fake);
     const clipboardA = manualClipboard();
-    const handleA = buildCodeChrome(asElement(a), chromeOf(block), { clipboard: clipboardA });
-    const handleB = buildCodeChrome(asElement(b), chromeOf(block), { clipboard: manualClipboard() });
+    const handleA = buildChrome(a, chromeOf(block), { clipboard: clipboardA });
+    const handleB = buildChrome(b, chromeOf(block), { clipboard: manualClipboard() });
 
     fake.click(requireDeep(a, CODE_COPY_ATTR));
     clipboardA.settle(true);
@@ -357,7 +373,7 @@ test('长块一上来就是折叠态；DOM 里一个字符都没少', () => {
   const chrome = chromeOf(block);
   const fake = createFakeDom();
   const pre = buildElement(block, fake);
-  buildCodeChrome(asElement(pre), chrome);
+  buildChrome(pre, chrome);
 
   assert.equal(pre.attrs[CODE_FOLD_ATTR], FOLD_COLLAPSED);
   // 折叠是**视图**：内容一个字符都不许丢（只由 CSS 裁）。
@@ -375,7 +391,7 @@ test('点折叠按钮：状态 / 文案 / aria 一起翻，并**上报一次**�
   const fake = createFakeDom();
   const pre = buildElement(block, fake);
   let changes = 0;
-  buildCodeChrome(asElement(pre), chrome, {
+  buildChrome(pre, chrome, {
     onHeightChange: () => {
       changes += 1;
     },
@@ -383,19 +399,19 @@ test('点折叠按钮：状态 / 文案 / aria 一起翻，并**上报一次**�
 
   const toggle = toggleButton(pre);
   // 100 行的块折叠着 → 藏了 70 行。
-  assert.equal(textOf(toggle), '展开全部（还有 70 行）');
+  assert.equal(textOf(toggle), 'code.fold.more[count=70]');
   assert.equal(toggle.attrs[ARIA_EXPANDED_ATTR], 'false');
 
   fake.click(toggle);
   assert.equal(pre.attrs[CODE_FOLD_ATTR], FOLD_EXPANDED);
-  assert.equal(textOf(toggle), '收起');
+  assert.equal(textOf(toggle), 'code.fold.less');
   assert.equal(toggle.attrs[ARIA_EXPANDED_ATTR], 'true');
   assert.equal(changes, 1, '高度变了必须上报（虚拟化据此重量那一块）');
   assert.equal(textOf(requireDeep(pre, 'data-language')), chrome.source, '展开也不动内容');
 
   fake.click(toggle);
   assert.equal(pre.attrs[CODE_FOLD_ATTR], FOLD_COLLAPSED);
-  assert.equal(textOf(toggle), '展开全部（还有 70 行）');
+  assert.equal(textOf(toggle), 'code.fold.more[count=70]');
   assert.equal(toggle.attrs[ARIA_EXPANDED_ATTR], 'false');
   assert.equal(changes, 2, '收回去同样是一次数变化');
 });
@@ -404,7 +420,7 @@ test('没注入 onHeightChange 也能折 —— 只是"没人需要知道"', () 
   const block = firstBlock(fence(100));
   const fake = createFakeDom();
   const pre = buildElement(block, fake);
-  buildCodeChrome(asElement(pre), chromeOf(block));
+  buildChrome(pre, chromeOf(block));
 
   assert.doesNotThrow(() => {
     fake.click(toggleButton(pre));
@@ -417,13 +433,13 @@ test('阈值两侧：恰好 30 行没有折叠条，31 行才有', () => {
   const overThreshold = firstBlock(fence(FOLD_THRESHOLD + 1));
 
   const short = buildElement(atThreshold, createFakeDom());
-  buildCodeChrome(asElement(short), chromeOf(atThreshold));
+  buildChrome(short, chromeOf(atThreshold));
   assert.equal(short.attrs[CODE_FOLD_ATTR], undefined, '属性缺席 = 没得折');
   assert.equal(childWith(short, CODE_FOLD_BAR_ATTR), null);
   assert.equal(deepWith(short, CODE_TOGGLE_ATTR), null);
 
   const long = buildElement(overThreshold, createFakeDom());
-  buildCodeChrome(asElement(long), chromeOf(overThreshold));
+  buildChrome(long, chromeOf(overThreshold));
   assert.equal(long.attrs[CODE_FOLD_ATTR], FOLD_COLLAPSED);
   assert.notEqual(childWith(long, CODE_FOLD_BAR_ATTR), null);
 });
@@ -435,11 +451,40 @@ test('装具只往 `pre` 上挂，`code` 的属性一个都不碰（那是 paint
   const code = requireDeep(pre, 'data-language');
   const before = { ...code.attrs };
 
-  buildCodeChrome(asElement(pre), chromeOf(block), { clipboard: manualClipboard() });
+  buildChrome(pre, chromeOf(block), { clipboard: manualClipboard() });
 
   // 高亮状态属性（`data-highlight-state`）由 `paint.ts` 在异步回来时打 ——
   // 装具抢着打一个就会让"还没画完"与"画完了"分不出来。
   assert.deepEqual(code.attrs, before);
   // 而 `pre` 上确实多了东西（否则上面那条只是因为整块都没建）。
   assert.notEqual(childWith(pre, CODE_HEAD_ATTR), null);
+});
+
+test('⚠️ 没注入查表器时**点名报错**（不许画一颗没有字的按钮）', () => {
+  // 红线 14："链路没接"与"渲染失败"是两种状态。装配层漏给 `translate` 时，
+  // 悄悄用空串顶上的后果是**一颗没有字的按钮**——看起来像样式没写完，
+  // 而真因在装配层（`makeBuiltinPlugins` 少一项）。
+  const block = firstBlock('```js\nconst a = 1;\n```\n');
+  const fake = createFakeDom();
+  const pre = buildElement(block, fake);
+  const before = pre.children.length;
+
+  // ⚠️ 这里直接调 `buildCodeChrome`（不走 `buildChrome` 那个夹具 —— 它默认注入 `t`）。
+  assert.throws(
+    () => buildCodeChrome(asElement(pre), chromeOf(block), { clipboard: manualClipboard() }),
+    /代码块的复制按钮/,
+    '给了剪贴板却没给 `translate` ⇒ 建按钮那一步必须点名报错',
+  );
+  assert.equal(pre.children.length, before, '报错之前不许往 `pre` 里插东西（别留半块装具）');
+});
+
+test('⚠️ 既没有剪贴板、也不可折时**不需要**查表器（一行文案都用不上）', () => {
+  // "按需点名"的另一半：那种调用不该被迫给一只 `t`（裸 Node 里单测装具属性就是
+  // 这种用法）。少了这一条，`requireTranslator` 的调用点会被挪到函数入口，
+  // 于是所有"只要建个头"的调用都开始抛 —— 那是一次没人发现的收紧。
+  const block = firstBlock('```js\nconst a = 1;\n```\n');
+  const fake = createFakeDom();
+  const pre = buildElement(block, fake);
+  assert.equal(chromeOf(block).fold.foldable, false, '前置：这块短到折不了');
+  assert.doesNotThrow(() => buildCodeChrome(asElement(pre), chromeOf(block)));
 });

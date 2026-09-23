@@ -46,6 +46,7 @@ import {
 } from '@markdownbuddy/md-render';
 
 import { LIGHTBOX } from './lightbox.ts';
+import { t } from '../locales/zh-CN.ts';
 import { CLIPBOARD } from './clipboard.ts';
 import { GRAPH } from './graph.ts';
 import { HIGHLIGHT } from './highlight.ts';
@@ -71,6 +72,10 @@ export function makeBlocks(clipboard: ClipboardWriter | undefined): BlockRegistr
       lightbox: LIGHTBOX,
       highlight: HIGHLIGHT,
       graph: GRAPH,
+      // 文案查表器（T12d）：渲染核心只出 `{ key, params }`，字在 `locales/zh-CN.ts`。
+      // ⚠️ **无条件注入**（不像 `clipboard` 那样条件展开）：它没有"宿主给不给"这一说，
+      // 缺席只可能是装配漏了 —— 那种情况下装具会点名报错，而不是画一颗没字的按钮。
+      translate: t,
       ...(clipboard === undefined ? {} : { clipboard }),
     }),
   );
