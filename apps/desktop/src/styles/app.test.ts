@@ -995,6 +995,40 @@ function paletteNames(source: string): Set<string> {
  * 按**行首**判（`//` / `*` / `/*`）而不是逐行剥：本仓的块注释每行都以 ` * ` 起头，
  * 而这个做法不会碰到字符串里的 `//`（URL 那种）。
  */
+/**
+ * 从源码里取出**所有** `className="..."` 里的类名。
+ *
+ * ⚠️ 为什么不是一个 `className="name"` 正则：那个写法有两处会误判 ——
+ *
+ * 1. `className="a b"`（多个类名并列）会被当成"没写"
+ * 2. `\bname\b` 在 `app-textarea-x` 上**也匹配** `app-textarea`，
+ *    因为 `-` 是词边界 ⇒ 改错一个字母照样绿（这条是突变验证逼出来的）
+ *
+ * 拆成集合之后两处都没了：类名要么整体在集合里，要么不在。
+ */
+function classNamesInSource(source: string): Set<string> {
+  const names = new Set<string>();
+  for (const match of source.matchAll(/className="([^"]*)"/g)) {
+    for (const name of (match[1] ?? '').split(/\s+/)) {
+      if (name !== '') {
+        names.add(name);
+      }
+    }
+  }
+  return names;
+}
+
+/** 从 CSS 里取出所有类选择器的名字（同样按"整体"比，不用 `\b`）。 */
+function classNamesInCss(css: string): Set<string> {
+  const names = new Set<string>();
+  for (const match of css.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) {
+    if (match[1] !== undefined) {
+      names.add(match[1]);
+    }
+  }
+  return names;
+}
+
 function codeOnly(source: string): string {
   return source
     .split('\n')
@@ -2007,4 +2041,158 @@ test('⚠️ 减少动态效果那条 `@media` 覆盖得住**所有**过渡与�
     ESCAPES_WHITELIST.map((entry) => entry.selector).sort(),
     '`!important` 的过渡/动画是绕过 `@media` 的逃逸口，只许留在白名单那一处',
   );
+});
+
+// ---------------------------------------------------------------------------
+// T12e：环境探测的接线（Linux 中文字体 + 网盘目录轮询降级）
+//
+// §6.4 那几条之外，本批新增的三处界面：缺字体的横幅、状态栏的轮询项、
+// 设置项里的字体状态与同步目录清单。
+//
+// 本仓没有 `.test.tsx`（见 §1 的说明），所以这一组和上面那几组同款：
+// **纯函数那一半在 `shell/environment.test.ts` 里逐条钉死**，这里钉的是
+// "组件真的接上了那个纯函数"与"类名两侧一致"——这是能给的最强判据。
+// ---------------------------------------------------------------------------
+
+test('⚠️ 字体横幅：显不显示由 `fontNotice` 决定，组件不许自己判 verdict', () => {
+  const banners = codeOnly(readSource('../shell/Banners.tsx'));
+
+  // 决策必须在 `shell/environment.ts` 里。组件自己去看 `verdict` 的话，
+  // "unknown 不弹横幅"那条反例就只在纯函数那一侧成立 ——
+  // 而真正决定用户看见什么的，是这个组件。
+  assert.match(banners, /fontNotice\(font\)/, 'Banners.tsx 必须走 fontNotice 决策');
+  assert.match(banners, /fontNoticeDismissed/, 'Banners.tsx 必须尊重"关掉"');
+  assert.match(banners, /dismissFontNotice/, 'Banners.tsx 必须接上关闭动作');
+
+  assert.equal(
+    /\.verdict/.test(banners),
+    false,
+    'Banners.tsx 不许自己读 verdict —— 那是 fontNotice 的事',
+  );
+  assert.equal(
+    /remedies\.length\s*===\s*0\s*\?\s*null\s*:\s*fontNotice/.test(banners),
+    false,
+    'Banners.tsx 不许自己编"有没有命令"的另一套判断',
+  );
+
+  // ⚠️ **决策算出来了，还得真的画出去**。少了这一条，一个把 `fontNotice`
+  // 的结果算出来又永远不渲染的实现也全绿 —— 而用户什么都看不到，
+  // 那正是"静默降级"最彻底的长相。（突变验证 M34 逃逸逼出来的。）
+  assert.match(
+    banners,
+    /\{fontBanner === null \? null : \(/,
+    '横幅必须挂在 fontBanner 上：改成恒真/恒假都会让它永远显示或永远不显示',
+  );
+  assert.match(
+    banners,
+    /data-testid="font-banner"/,
+    '横幅要有一个真的画出来的位置',
+  );
+});
+
+test('⚠️ 字体横幅的安装命令必须真的画出来（不是只把数据传进组件）', () => {
+  const banners = codeOnly(readSource('../shell/Banners.tsx'));
+
+  // 少了这一条，一个把 `remedies` 读进来又丢掉的实现也全绿 ——
+  // 而用户看到的会是一条"你缺中文字体"却不说怎么装的横幅。
+  assert.match(banners, /fontBanner\.remedies\.map\(/, '命令清单要逐条渲染');
+  assert.match(banners, /remedy\.manager/, '要画出包管理器名');
+  assert.match(banners, /remedy\.command/, '要画出命令行');
+  assert.match(banners, /MESSAGE_KEYS\.bannerFontInstallHint/, '要有"照着抄"的那句引导');
+  assert.match(banners, /className="app-banner-command"/, '命令要用 .app-banner-command 渲染');
+});
+
+test('⚠️ 轮询状态项：类名两侧一致 + 决策函数三处都接上', () => {
+  const statusbar = codeOnly(readSource('../shell/StatusBar.tsx'));
+
+  // 三个决策函数各司其职：标签、说明、以及"内置识别被关掉了"那一句。
+  assert.match(statusbar, /pollingLabel\(plan\)/, 'StatusBar 要走 pollingLabel');
+  assert.match(statusbar, /pollingHint\(plan\)/, 'StatusBar 要走 pollingHint');
+  assert.match(statusbar, /builtinOffNote\(plan\)/, 'StatusBar 要走 builtinOffNote');
+
+  // ⚠️ 两处 `return`（有文档 / 没文档）都要画它。抽成组件之后这件事是
+  // **结构上**成立的；内联两份的话，改了一处忘了另一处不会有任何症状。
+  const mounts = [...statusbar.matchAll(/<PollingItem plan=\{watchPlan\} \/>/g)].length;
+  assert.equal(mounts, 2, `PollingItem 该在两处 return 里各挂一次，实际 ${mounts} 次`);
+
+  // 没有降级路径时那一项不出现 —— 判的是 `label`，不是 `plan !== null`。
+  // `watchSet` 每次标签变化都会被调用，一个"只要调过就亮"的实现会让状态栏
+  // 永远挂着一句"轮询 0"。
+  assert.match(statusbar, /if \(label === null \|\| hint === null\)/, '没有降级时该整项不出现');
+});
+
+test('⚠️ 设置项：新增的三个类名两侧一致', () => {
+  const css = readAppCss();
+  const settings = codeOnly(readSource('../shell/Settings.tsx'));
+
+  const inCss = classNamesInCss(css);
+  const inTsx = classNamesInSource(settings);
+
+  for (const name of ['app-settings-status', 'app-textarea', 'app-field-hint']) {
+    assert.ok(inCss.has(name), `app.css 缺 .${name}`);
+    // ⚠️ 按**整体**比，不用 `\b`：`\bapp-textarea\b` 在 `app-textarea-x`
+    // 上也成立 ⇒ 改错一个字母照样绿。这一条是突变验证（M38/M39）逼出来的。
+    assert.ok(inTsx.has(name), `Settings.tsx 缺 ${name}`);
+  }
+
+  // 反方向：设置项里用到的、属于本批新增的那几个类名，CSS 里都得有规则。
+  // 少了这一半，一个只在组件里拼个类名、样式压根没写的实现也全绿。
+  assert.equal(
+    /className="app-textarea-v2"/.test(settings),
+    false,
+    'Settings.tsx 里不许出现没有样式归宿的新类名',
+  );
+});
+
+test('⚠️ 字体状态那一行真的渲染出来了（不是只把 state 读进来）', () => {
+  const settings = codeOnly(readSource('../shell/Settings.tsx'));
+
+  // 与 §1 里那条"状态要**可见**"对应：判据不能只盯 store 里那个布尔。
+  assert.match(settings, /fontStatusMessage\(font\)/, '设置项要走 fontStatusMessage');
+  assert.match(settings, /data-testid="font-status"/, '要有一个真的画出来的位置');
+  assert.match(settings, /probeFonts/, '要有"重新检测"的入口');
+  assert.match(settings, /setSyncDirs\(/, '同步目录输入框要接上 setSyncDirs');
+  assert.match(settings, /MAX_SYNC_DIRS/, '输入框要带上限（与 Rust 侧同一个数）');
+});
+
+test('⚠️ 环境探测的接线：设置项 → store → watchSet → 会话', () => {
+  const store = codeOnly(readSource('../app/store.ts'));
+
+  // 1. 自定义同步目录**每一次**都要跟着 `watch_set` 下去。少了它，
+  //    用户在设置里加的目录对 Rust 侧完全不可见 —— 那个目录会走回
+  //    会漏事件的 watcher，而界面上看不出任何异样。
+  assert.match(store, /watchSet\(paths, syncDirs\)/, 'watchSet 必须带上 syncDirs');
+  assert.match(store, /get\(\)\.preferences\.syncDirs/g, '每个调用点都要传当前清单');
+
+  // 2. 它也要落盘：重启之后还得算同一件事。
+  assert.match(store, /syncDirs: state\.preferences\.syncDirs/, 'viewUpdateOf 要带上它');
+  assert.match(store, /normalizeSyncDirs\(session\.view\.syncDirs\)/, '会话里读回来要过一遍规范化');
+
+  // 3. 字体探测的结论进 store，且**不**写成 error（那是一条"出事了"的横幅，
+  //    而"没探成"不是出事）。
+  assert.match(store, /probeFonts as probeFontsIpc/, 'store 要调 probe_fonts');
+  assert.match(store, /void get\(\)\.probeFonts\(\)/, 'bootstrap 要探一次');
+});
+
+test('⚠️ 环境探测的三个类名：CSS 里有的组件里必须有，反之亦然', () => {
+  const css = readAppCss();
+  const banners = codeOnly(readSource('../shell/Banners.tsx'));
+  const settings = codeOnly(readSource('../shell/Settings.tsx'));
+
+  const pairs: readonly (readonly [string, string])[] = [
+    ['app-banner-commands', banners],
+    ['app-banner-manager', banners],
+    ['app-banner-command', banners],
+    ['app-settings-status', settings],
+    ['app-textarea', settings],
+    ['app-field-hint', settings],
+  ];
+
+  const cssNames = classNamesInCss(css);
+
+  for (const [name, source] of pairs) {
+    const inCss = cssNames.has(name);
+    const inTsx = classNamesInSource(source).has(name);
+    assert.equal(inCss, inTsx, `.${name}：CSS=${String(inCss)} 组件=${String(inTsx)}（两侧必须同时有）`);
+  }
 });

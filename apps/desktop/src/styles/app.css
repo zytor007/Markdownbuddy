@@ -1746,6 +1746,36 @@ body {
   user-select: text;
 }
 
+/* 缺中文字体横幅里的安装命令清单（T12e）。
+   命令是**只读**文本：应用永不代跑、更不提权。`user-select: text` 让用户
+   能直接选中复制 —— 这就是"可复制"的落点，不必再接一套剪贴板 API。 */
+.app-banner-commands {
+  margin: 0.35em 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+}
+
+.app-banner-commands > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  align-items: baseline;
+}
+
+.app-banner-manager {
+  color: var(--mb-color-fg-muted);
+  font-size: var(--mb-text-2xs);
+}
+
+.app-banner-command {
+  font-family: var(--mb-font-mono);
+  font-size: var(--mb-text-2xs);
+  user-select: text;
+}
+
 .app-banner-path {
   margin: 0.15em 0 0;
   font-family: var(--mb-font-mono);
@@ -1898,6 +1928,37 @@ body {
   color: var(--mb-color-fg-muted);
   font-variant-numeric: var(--mb-font-features-tabular);
   text-align: end;
+}
+
+/* 设置项里"中文字体"那一行的状态值（T12e）。
+   与 `.app-settings-value` 的区别：它装的是**一句话**而不是一个百分数，
+   所以不能右对齐、也不该用等宽数字。 */
+.app-settings-status {
+  text-align: start;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 自定义同步目录的输入框（T12e）。
+   `resize: vertical` 而不是默认的 `both`：横向拉伸会让设置面板撑破，
+   而这个框的内容是路径（一行一条），纵向才有意义。 */
+.app-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: var(--mb-space-2);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-color-bg);
+  color: var(--mb-color-fg);
+  font-family: var(--mb-font-mono);
+  font-size: var(--mb-text-2xs);
+}
+
+.app-field-hint {
+  margin: 0.35em 0 0;
+  color: var(--mb-color-fg-muted);
+  font-size: var(--mb-text-2xs);
 }
 
 .app-range {

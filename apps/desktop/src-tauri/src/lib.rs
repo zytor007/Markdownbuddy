@@ -24,8 +24,10 @@
 #![warn(missing_docs)]
 
 mod error;
+mod fonts;
 mod ipc;
 mod session;
+mod sync;
 mod watch;
 
 pub use error::IpcError;
@@ -63,6 +65,7 @@ pub fn run() -> Result<(), tauri::Error> {
             ipc::session::session_set_tabs,
             ipc::session::session_save_view,
             ipc::watch::watch_set,
+            ipc::environment::probe_fonts,
         ])
         .build(tauri::generate_context!())?;
 

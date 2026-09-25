@@ -38,6 +38,13 @@ pub const MAX_RECENT: usize = 12;
 /// 把上限交给调用方传，只会让"读会话"这条路多出一个能传错的参数。
 pub const MAX_TABS: usize = 12;
 
+/// 用户自定义网盘同步目录的条数上限（T12e）。
+///
+/// 32 是"正常用户永远碰不到、而手改过的 `session.json` 也撑不爆"的一个数。
+/// 它真的有牙：`crate::sync` 每判一条路径都要把这份清单过一遍，而判定发生在
+/// 每次标签集合变化时 —— 一个没有上限的清单就是一条没有上限的循环。
+pub const MAX_SYNC_DIRS: usize = 32;
+
 /// 会话文件的完整内容。
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -117,6 +124,17 @@ pub struct ViewState {
     /// 存在性检查统一在 [`prune_missing`] 里做（`session_load` 会调它）。
     /// 在这一层读磁盘的话，`load` 就再也不是"宽容、不失败"的那一个了。
     pub tabs: Vec<String>,
+    /// 用户自己加的网盘同步目录（T12e）。
+    ///
+    /// 默认表在 `crate::sync` 里（OneDrive / Dropbox / 坚果云 …），这一份是
+    /// **用户设置**那一层。环境变量是第三个来源，它只在运行时读、不落盘 ——
+    /// 环境变量跟着进程走，把它写进会话文件反而会让"这次为什么这么判"
+    /// 变成一个隔了几天就说不清的问题。
+    ///
+    /// ⚠️ 容器上那条 `#[serde(default)]` 是**必须**的：老会话文件里没有这个键，
+    /// 少了它整份 `session.json` 会反序列化失败、退化成默认值 ——
+    /// 用户的主题 / 语言 / 标签会一起消失，而症状看起来像"设置全丢了"。
+    pub sync_dirs: Vec<String>,
 }
 
 /// 会话文件在配置目录下的文件名。
@@ -248,6 +266,32 @@ pub fn set_tabs(data: &mut SessionData, tabs: &[String]) {
     }
 
     data.view.tabs = cleaned;
+}
+
+/// 让自定义同步目录与 `dirs` 完全一致（全量语义，与 [`set_tabs`] 同款）。
+///
+/// 清理三件事，与 `set_tabs` 逐条对应：空串丢掉、重复丢掉（保首个）、
+/// 超出 [`MAX_SYNC_DIRS`] 丢掉。除了 trim，**不做**别的规范化 ——
+/// "`~` 要不要展开"、"大小写要不要统一"都是 `crate::sync` 判定时的事
+/// （那边按路径段比较，天然不敏感），在这一层动它只会多出第二份口径。
+pub fn set_sync_dirs(data: &mut SessionData, dirs: &[String]) {
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut cleaned: Vec<String> = Vec::new();
+
+    for dir in dirs {
+        let trimmed = dir.trim();
+        if trimmed.is_empty() || !seen.insert(trimmed) {
+            continue;
+        }
+
+        cleaned.push(trimmed.to_owned());
+
+        if cleaned.len() == MAX_SYNC_DIRS {
+            break;
+        }
+    }
+
+    data.view.sync_dirs = cleaned;
 }
 
 /// 丢掉已经不存在的条目。
@@ -666,5 +710,84 @@ mod tests {
         assert_eq!(data.view.theme.as_deref(), Some("dark"));
         assert_eq!(data.view.last_path.as_deref(), Some("/a.md"));
         assert!(data.view.tabs.is_empty(), "缺字段 = 空列表");
+    }
+
+    // ── 自定义同步目录（T12e） ──────────────────────────────────────────
+
+    #[test]
+    fn save_then_load_round_trips_the_sync_dirs() {
+        // 规则 28 要的第一条：**新加的持久化字段要自带 roundtrip**。
+        // 少了它，一个给它加了 `#[serde(skip)]` 的实现也全绿。
+        let dir = TempDir::new("session-sync-dirs-roundtrip");
+        let file = dir.path().join("session.json");
+
+        let mut data = SessionData::default();
+        set_sync_dirs(&mut data, &paths(&["/data/cloud", "D:\\Team Cloud"]));
+        save(&file, &data).unwrap();
+
+        let loaded = load(&file);
+        assert_eq!(loaded.view.sync_dirs, paths(&["/data/cloud", "D:\\Team Cloud"]));
+    }
+
+    #[test]
+    fn an_old_session_file_without_the_key_still_loads() {
+        // 老会话文件里没有 `syncDirs`。少了容器上那条 `serde(default)`，
+        // 整份文件会反序列化失败 ⇒ **主题、语言、标签一起消失**。
+        // 这条用例钉的就是"升级不会让用户的设置全丢"。
+        let dir = TempDir::new("session-sync-dirs-legacy");
+        let file = dir.path().join("session.json");
+        std::fs::write(
+            &file,
+            br#"{"recent":[],"view":{"theme":"dark","language":"en-US"}}"#,
+        )
+        .unwrap();
+
+        let loaded = load(&file);
+
+        assert_eq!(loaded.view.theme.as_deref(), Some("dark"));
+        assert_eq!(loaded.view.language.as_deref(), Some("en-US"));
+        assert!(loaded.view.sync_dirs.is_empty());
+    }
+
+    #[test]
+    fn set_sync_dirs_drops_empty_and_duplicate_entries() {
+        let mut data = SessionData::default();
+
+        set_sync_dirs(&mut data, &paths(&["", "  ", "/a", "/a", " /b "]));
+        assert_eq!(data.view.sync_dirs, paths(&["/a", "/b"]));
+
+        set_sync_dirs(&mut data, &paths(&["/c"]));
+        assert_eq!(data.view.sync_dirs, paths(&["/c"]));
+    }
+
+    #[test]
+    fn set_sync_dirs_with_an_empty_list_really_clears_them() {
+        let mut data = SessionData::default();
+        set_sync_dirs(&mut data, &paths(&["/a", "/b"]));
+
+        set_sync_dirs(&mut data, &[]);
+
+        assert!(data.view.sync_dirs.is_empty());
+    }
+
+    #[test]
+    fn set_sync_dirs_is_capped_and_keeps_the_leading_ones() {
+        let many: Vec<String> = (0..(MAX_SYNC_DIRS + 5)).map(|i| format!("/d{i}")).collect();
+
+        let mut data = SessionData::default();
+        set_sync_dirs(&mut data, &many);
+
+        assert_eq!(data.view.sync_dirs.len(), MAX_SYNC_DIRS);
+        assert_eq!(data.view.sync_dirs.first().map(String::as_str), Some("/d0"));
+    }
+
+    #[test]
+    fn set_sync_dirs_replaces_rather_than_merges() {
+        let mut data = SessionData::default();
+        set_sync_dirs(&mut data, &paths(&["/a", "/b"]));
+
+        set_sync_dirs(&mut data, &paths(&["/c"]));
+
+        assert_eq!(data.view.sync_dirs, paths(&["/c"]));
     }
 }

@@ -459,17 +459,22 @@ test('watchSet 传的是 paths，空数组也是合法调用', async () => {
   const tauri = installTauri();
   tauri.reply = () => null;
 
-  await watchSet(['/tmp/a.md', '/tmp/b.md']);
-  await watchSet([]);
+  await watchSet(['/tmp/a.md', '/tmp/b.md'], []);
+  await watchSet([], ['/data/cloud', '/srv/team']);
 
   assert.deepEqual(
     tauri.invocations.map((call) => call.command),
     ['watch_set', 'watch_set'],
   );
-  assert.deepEqual(tauri.invocations[0]?.args, { paths: ['/tmp/a.md', '/tmp/b.md'] });
+  assert.deepEqual(tauri.invocations[0]?.args, {
+    paths: ['/tmp/a.md', '/tmp/b.md'],
+    syncDirs: [],
+  });
   assert.deepEqual(
     tauri.invocations[1]?.args,
-    { paths: [] },
+    // ⚠️ `syncDirs` 必须**每一次**都传：少了它 Rust 侧会按"用户没有自定义目录"
+    // 处理，于是用户在设置里加的那个网盘目录会被当成普通目录、走回会漏事件的 watcher。
+    { paths: [], syncDirs: ['/data/cloud', '/srv/team'] },
     '空数组表示"现在没有打开的文件"—— 不是错误',
   );
 

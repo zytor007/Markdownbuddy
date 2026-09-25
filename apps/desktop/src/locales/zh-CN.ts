@@ -242,6 +242,26 @@ export const ZH_CN: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.viewerCopySource]: '复制源码',
   [MESSAGE_KEYS.revealNoCellLabel]: '这一格在源码里没有位置',
   [MESSAGE_KEYS.revealNoCellDetail]: '阅读时会把比表头窄的行补齐到表头列数，补出来的格在源码里没有对应位置 —— 你点的正是这样一格，所以光标落不过去。这不是故障：在这一行的源码里补上竖线，它就能编辑了。',
+  // 环境探测（T12e）
+  [MESSAGE_KEYS.bannerFontMissing]: '系统里没有可用的中文字体',
+  [MESSAGE_KEYS.bannerFontMissingBody]:
+    '中文字体缺失，正文里的中文可能显示成方块。装一款中文字体（例如思源黑体 / Noto Sans CJK）之后重新打开本文档即可。',
+  [MESSAGE_KEYS.bannerFontInstallHint]: '按你自己的发行版任选一条（应用不会替你执行，也不会提权）：',
+  [MESSAGE_KEYS.statusPolling]: '轮询 {count}',
+  [MESSAGE_KEYS.statusPollingHint]:
+    '这些文件所在的目录是网盘同步目录，文件监听在那里会漏事件，所以降级成了定时轮询：\n{paths}',
+  [MESSAGE_KEYS.statusPollingBuiltinOff]:
+    '（内置识别已被环境变量 MARKDOWNBUDDY_SYNC_DIRS 关闭）',
+  [MESSAGE_KEYS.settingsFontStatus]: '中文字体',
+  [MESSAGE_KEYS.settingsFontAvailable]: '有可用中文字体',
+  [MESSAGE_KEYS.settingsFontMissing]: '没有可用中文字体，中文可能显示成方块',
+  [MESSAGE_KEYS.settingsFontUnknown]: '说不清 —— 字体检测没跑成（{reason}）',
+  [MESSAGE_KEYS.settingsFontUnsupported]: '当前平台不做这项检测',
+  [MESSAGE_KEYS.settingsSyncDirs]: '额外的网盘同步目录',
+  [MESSAGE_KEYS.settingsSyncDirsHint]:
+    '一行一个。这些目录（及其子目录）按网盘同步目录处理，文件监听降级为轮询。内置识别已覆盖 OneDrive、Dropbox、Google Drive、iCloud、坚果云等常见服务，这里只补它没认出来的。',
+  [MESSAGE_KEYS.settingsSyncDirsPlaceholder]: '一行一个目录，例如 /home/me/我的云盘',
+
 };
 
 /**

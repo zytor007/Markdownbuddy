@@ -64,10 +64,12 @@ import {
 import { MarkdownBuddyError } from '../ipc/index.ts';
 import type {
   DocumentSnapshot,
+  FontReport,
   RecentFile,
   SaveReport,
   SessionData,
   ViewState,
+  WatchPlan,
 } from '../ipc/types.ts';
 import {
   applyPreferences,
@@ -196,6 +198,9 @@ function sessionOf(view: Partial<ViewState> = {}, recent: readonly RecentFile[] 
       // 空列表 = "没有多标签"（旧会话、或用户把标签全关掉了）——
       // 与 Rust 侧 `serde(default)` 的口径一致。
       tabs: [],
+      // 同上：T12e 的 `syncDirs` 也是 `serde(default)`，
+      // 所以"没有这一格"必须写成空数组而不是 `undefined`。
+      syncDirs: [],
       ...view,
     },
   };
@@ -236,6 +241,10 @@ function saveReportOf(args: Record<string, unknown>): SaveReport {
 
 interface Backend {
   session: SessionData;
+  /** `watch_set` 的桩返回值；`null` = 按传入路径原样回一份"全走 watcher"。 */
+  watchPlanReply: WatchPlan | null;
+  /** `probe_fonts` 的桩返回值。 */
+  fontReply: FontReport;
   argv: DocumentSnapshot | null;
   /** `open_document` 返回的正文。`null` 表示用默认的那份。 */
   text: string | null;
@@ -270,6 +279,9 @@ interface Backend {
 const wire: Backend = {
   session: sessionOf(),
   argv: null,
+  // T12e：`watch_set` / `probe_fonts` 这两条命令的桩返回值。
+  watchPlanReply: null,
+  fontReply: { verdict: 'available', reason: null, dirsScanned: 2, matches: 9, remedies: [] },
   text: null,
   disk: new Map(),
   dialogOpen: null,
@@ -283,6 +295,8 @@ const wire: Backend = {
 function resetWire(): void {
   wire.session = sessionOf();
   wire.argv = null;
+  wire.watchPlanReply = null;
+  wire.fontReply = { verdict: 'available', reason: null, dirsScanned: 2, matches: 9, remedies: [] };
   wire.text = null;
   wire.disk.clear();
   wire.dialogOpen = null;
@@ -340,10 +354,24 @@ async function dispatch(cmd: string, args: Record<string, unknown>): Promise<unk
     }
 
     case 'watch_set':
-      // 监听是"装上就好"的一条：它的**内容**（哪些路径）由 `watchSetCalls()`
-      // 断言，而它的**行为**在 Rust 侧（`src-tauri/src/watch.rs` 有 12 条用例，
-      // 用真实临时目录跑）。替身在这里返回 `undefined` 就够了。
-      return undefined;
+      // T12e：这一条现在**有返回值**（`WatchPlan`），前端拿它把"这个目录是
+      // 轮询模式"写进状态栏。桩必须给一个真形状 —— 返回 `undefined` 会让
+      // `watchPlan` 变成 `undefined`，而那是"没同步过"（`null`）之外的第三种
+      // 状态，状态栏那一项会当场炸。
+      //
+      // 分类本身是 Rust `sync.rs` 的事，桩**不重实现**它：要哪一份计划由一个
+      // 可设置的格子给（见 `Backend.watchPlanReply`）。
+      return (
+        wire.watchPlanReply ?? {
+          watched: (args.paths as string[] | undefined)?.slice() ?? [],
+          polled: [],
+          builtin: true,
+        }
+      );
+
+    case 'probe_fonts':
+      // T12e：字体探测的桩结论。默认"有字体"—— 一条能测的基线。
+      return wire.fontReply;
 
     case 'save_document':
       return saveReportOf(args);
@@ -560,6 +588,7 @@ const CACHED_AT_BOOT: Preferences = {
   fontScale: 1.25,
   layout: 'paper',
   mode: 'edit',
+  syncDirs: [],
   // ⚠️ T12d2：语言这一格**必须**与默认值不同，否则"老会话缺字段走检测/缓存"
   // 那条判据会和"被重置成默认值"长得一模一样（与上面 `mode` 选 'edit' 同一条理由）。
   language: 'en-US',
@@ -670,7 +699,10 @@ test('落盘时五样字段一律在场 —— 缺一项在 Rust 那边就是"�
   const update = viewSaves().at(-1)?.update;
   assert.deepEqual(
     Object.keys(update ?? {}).sort(),
-    ['fontScale', 'language', 'mode', 'scrollRatio', 'theme'],
+    // T12e 起是**六样**：多了 `syncDirs`（用户自定义的网盘同步目录）。
+    // 这条用例是刻意逐字枚举的 —— 新加一个持久化字段却忘了带上去，
+    // 症状是"重启之后那一项回到默认"，而它在这里会立刻变红。
+    ['fontScale', 'language', 'mode', 'scrollRatio', 'syncDirs', 'theme'],
   );
   assert.equal(update?.fontScale, 1.3);
   // T12d2：语言每一档都有值（没有"清空"），所以它必须**原样带着**。
@@ -3296,4 +3328,120 @@ test('dismissNotice 顺手收掉横幅（同一屏上两条相关的提示）', 
 
   assert.equal(useAppStore.getState().notice, null);
   assert.equal(useAppStore.getState().external, null, '清一条留一条的症状是"点了关闭，还挂着一个相关的框"');
+});
+
+// ---------------------------------------------------------------------------
+// 环境探测的接线（T12e）
+// ---------------------------------------------------------------------------
+
+test('T12e：字体探测的结论进 store，重新检测会把"我知道了"撤回', async () => {
+  reset();
+  wire.fontReply = {
+    verdict: 'missing',
+    reason: null,
+    dirsScanned: 3,
+    matches: 0,
+    remedies: [{ manager: 'Debian / Ubuntu', command: 'sudo apt install fonts-noto-cjk' }],
+  };
+
+  await useAppStore.getState().probeFonts();
+
+  assert.equal(useAppStore.getState().font?.verdict, 'missing');
+  assert.equal(useAppStore.getState().fontNoticeDismissed, false, '刚探出来的结论不该是"已关掉"');
+
+  useAppStore.getState().dismissFontNotice();
+  assert.equal(useAppStore.getState().fontNoticeDismissed, true);
+
+  // ⚠️ 重新检测要把"我知道了"撤回：用户关掉横幅说的是"这一次我懂了"，
+  // 不是"以后别再说了"。少了这一行，装完字体再检测、仍是 missing 时
+  // 会一声不吭 —— 而那正是"静默降级"。
+  await useAppStore.getState().probeFonts();
+  assert.equal(useAppStore.getState().fontNoticeDismissed, false);
+});
+
+test('T12e：探测命令失败不写 error 横幅，也不编一个 unknown 出来', async () => {
+  reset();
+  wire.failures.probe_fonts = new Error('boom');
+
+  await useAppStore.getState().probeFonts();
+
+  // `error` 那一栏是"出事了"，而这里出的事是"探测没跑成"——
+  // 给它一条红色横幅会让用户以为文档坏了。
+  assert.equal(useAppStore.getState().error, null);
+  // 连 `unknown` 都不写：`null`（没探过）与 `unknown`（探过、没测成）
+  // 是两件事，编一个 `unknown` 出来只是假装测过。
+  assert.equal(useAppStore.getState().font, null);
+});
+
+test('T12e：watch_set 返回的通道分配被写进 store —— 状态栏那一项读它', async () => {
+  reset();
+  wire.watchPlanReply = {
+    watched: ['/tmp/plain.md'],
+    polled: ['/tmp/OneDrive/x.md'],
+    builtin: false,
+  };
+  await useAppStore.getState().openPath('/tmp/plain.md');
+
+  // ⚠️ `watch_set` 是 **fire-and-forget**（打开一篇文档不该等监听同步完），
+  // 所以计划是**异步**落进 store 的。断言前必须把微任务队列走完 ——
+  // 少了这一句，读到的是"还没同步过"的 `null`，而那与"同步失败"分不开。
+  await flushMicrotasks();
+
+  assert.deepEqual(useAppStore.getState().watchPlan, wire.watchPlanReply);
+});
+
+test('T12e：监听同步失败时把计划清成 null，而不是留着上一份', async () => {
+  reset();
+  wire.watchPlanReply = { watched: [], polled: ['/tmp/OneDrive/x.md'], builtin: true };
+
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await flushMicrotasks();
+  assert.deepEqual(useAppStore.getState().watchPlan?.polled, ['/tmp/OneDrive/x.md']);
+
+  // 下一次同步失败 ⇒ 上一份计划对应的路径集合已经过期，留在状态栏上
+  // 就是一句假话：它还在说"这个目录是轮询模式"，而其实什么都没在看着。
+  wire.failures.watch_set = new Error('nope');
+  await useAppStore.getState().openPath('/tmp/b.md');
+  await flushMicrotasks();
+
+  assert.equal(useAppStore.getState().watchPlan, null);
+});
+
+test('T12e：自定义同步目录跟着每一次 watch_set 传下去', async () => {
+  reset();
+
+  await useAppStore.getState().openPath('/tmp/a.md');
+  useAppStore.getState().setSyncDirs(['/data/cloud', '  /data/cloud  ', '/srv/team']);
+
+  // ⚠️ 少了这一条，用户在设置里加的目录对 Rust 侧**完全不可见** ——
+  // 那个目录会走回会漏事件的 watcher，而界面上看不出任何异样。
+  const last = wire.calls.filter((call) => call.cmd === 'watch_set').at(-1);
+  assert.deepEqual(last?.args.syncDirs, ['/data/cloud', '/srv/team']);
+});
+
+test('T12e：setSyncDirs 立刻落盘，不等 600ms 去抖', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+
+  const before = viewSaves().length;
+  useAppStore.getState().setSyncDirs(['/data/cloud']);
+
+  // 用户敲完一行就切走标签、甚至直接关窗口的话，去抖里的那一次就丢了 ——
+  // 而这条偏好的丢失方式是"目录悄悄回到 watcher"，一个只在网盘目录上、
+  // 隔一段时间才显形的故障。
+  const saves = viewSaves().slice(before);
+  assert.equal(saves.length >= 1, true, 'setSyncDirs 该立刻发一次 session_save_view');
+  assert.deepEqual(saves.at(-1)?.update.syncDirs, ['/data/cloud']);
+});
+
+test('T12e：自定义同步目录从会话里读回来，并过一遍 normalizeSyncDirs', async () => {
+  reset();
+  // 手改过的会话文件：混了空串、重复项与一个数字。
+  wire.session = sessionOf({ syncDirs: ['/data/cloud', '', '/data/cloud', '/srv/team'] });
+
+  await useAppStore.getState().bootstrap();
+
+  // 会话里那一份是权威，但要**过一遍规范化** —— 直接信它的话，
+  // 一个 5000 条的清单会原样进到每次标签变化都要跑的那个判定循环里。
+  assert.deepEqual(useAppStore.getState().preferences.syncDirs, ['/data/cloud', '/srv/team']);
 });

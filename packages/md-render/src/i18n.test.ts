@@ -185,6 +185,24 @@ test('⚠️ `MESSAGE_KEYS` 的**每一个取值**都逐字写死', () => {
     viewerCopySource: 'viewer.copySource',
     revealNoCellLabel: 'reveal.noCell.label',
     revealNoCellDetail: 'reveal.noCell.detail',
+
+    // T12e：环境探测（中文字体缺失横幅 + 网盘目录轮询降级的状态）。
+    // 这一组与上面每一组都不同：它们的**触发条件**来自 Rust 侧的环境探测
+    // （`fonts.rs` / `sync.rs`），而不是文档内容或用户操作。
+    bannerFontMissing: 'banner.fontMissing',
+    bannerFontMissingBody: 'banner.fontMissing.body',
+    bannerFontInstallHint: 'banner.fontMissing.installHint',
+    statusPolling: 'status.polling',
+    statusPollingHint: 'status.polling.hint',
+    statusPollingBuiltinOff: 'status.polling.builtinOff',
+    settingsFontStatus: 'settings.fontStatus',
+    settingsFontAvailable: 'settings.font.available',
+    settingsFontMissing: 'settings.font.missing',
+    settingsFontUnknown: 'settings.font.unknown',
+    settingsFontUnsupported: 'settings.font.unsupported',
+    settingsSyncDirs: 'settings.syncDirs',
+    settingsSyncDirsHint: 'settings.syncDirs.hint',
+    settingsSyncDirsPlaceholder: 'settings.syncDirs.placeholder',
   });
   // 域前缀不是洁癖：`copy.` 那三个词是**两处共用**的（代码块 + 表格），
   // 挂在 `code.` 下面会让域与用途对不上（T12d 特意搬过一次）。

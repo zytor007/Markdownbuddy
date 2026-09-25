@@ -19,10 +19,12 @@ import {
   FONT_SCALE_MAX,
   FONT_SCALE_MIN,
   LAYOUT_CHOICES,
+  MAX_SYNC_DIRS,
   THEME_CHOICES,
   layoutLabel,
   themeLabel,
 } from '../app/preferences.ts';
+import { fontStatusMessage } from './environment.ts';
 import { IconClose } from './icons.tsx';
 
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
@@ -44,6 +46,12 @@ export function Settings({ open, onClose }: SettingsProps) {
   const resetFontScale = useAppStore((state) => state.resetFontScale);
   const language = useAppStore((state) => state.preferences.language);
   const setLanguage = useAppStore((state) => state.setLanguage);
+  // 环境探测（T12e）：字体状态那一行 + 自定义同步目录那个输入框。
+  const font = useAppStore((state) => state.font);
+  const probeFonts = useAppStore((state) => state.probeFonts);
+  const syncDirs = useAppStore((state) => state.preferences.syncDirs);
+  const setSyncDirs = useAppStore((state) => state.setSyncDirs);
+  const status = fontStatusMessage(font);
 
   if (!open) {
     return null;
@@ -137,6 +145,49 @@ export function Settings({ open, onClose }: SettingsProps) {
             {t(MESSAGE_KEYS.settingsReset)}
           </button>
         </div>
+      </fieldset>
+
+      {/* 中文字体状态（T12e）。这一行是**四档都说**的那一处 ——
+          横幅只说 `missing`，而这里连"说不清"和"这个平台不检测"都写出来。
+          用户主动打开设置时问的是"现在到底什么情况"，那时候含糊是错的。 */}
+      <fieldset className="app-field">
+        <legend className="app-field-label">{t(MESSAGE_KEYS.settingsFontStatus)}</legend>
+        <div className="app-settings-row">
+          <span className="app-settings-value app-settings-status" data-testid="font-status">
+            {/* 还没探过（`null`）时画一个破折号，而不是"说不清" ——
+                那两件事不一样（见 `store.ts` 的 `AppState.font`）。 */}
+            {status === null ? '\u2014' : t(status)}
+          </span>
+          <button
+            type="button"
+            className="app-button"
+            // 重新检测：用户装完字体**不必重启应用**。
+            onClick={() => void probeFonts()}
+          >
+            {t(MESSAGE_KEYS.settingsReset)}
+          </button>
+        </div>
+      </fieldset>
+
+      {/* 额外的网盘同步目录（T12e）。做成 textarea 而不是"逐个添加"的列表：
+          用户通常是从别处复制一串路径过来，一次粘贴比点十次加号更接近实际动作。 */}
+      <fieldset className="app-field">
+        <legend className="app-field-label">{t(MESSAGE_KEYS.settingsSyncDirs)}</legend>
+        <textarea
+          className="app-textarea"
+          rows={3}
+          spellCheck={false}
+          aria-label={t(MESSAGE_KEYS.settingsSyncDirs)}
+          placeholder={t(MESSAGE_KEYS.settingsSyncDirsPlaceholder)}
+          value={syncDirs.join('\n')}
+          // 上限与 Rust 侧 `session::MAX_SYNC_DIRS` 是同一个数（见 `MAX_SYNC_DIRS`）：
+          // 在这里挡一道，用户就不会敲进第 33 行之后才发现它没生效。
+          maxLength={MAX_SYNC_DIRS * 260}
+          onChange={(event) => {
+            setSyncDirs(event.currentTarget.value.split('\n'));
+          }}
+        />
+        <p className="app-field-hint">{t(MESSAGE_KEYS.settingsSyncDirsHint)}</p>
       </fieldset>
     </div>
   );

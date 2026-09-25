@@ -219,6 +219,27 @@ export const EN_US: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.viewerCopySource]: 'Copy source',
   [MESSAGE_KEYS.revealNoCellLabel]: 'This cell has no position in the source',
   [MESSAGE_KEYS.revealNoCellDetail]: 'When reading, rows narrower than the header are padded out to the header\'s column count, and the padded cells have no counterpart in the source — you clicked exactly such a cell, so the cursor cannot land there. This is not a fault: add the missing pipe to this row in the source and it becomes editable.',
+  // Environment probing (T12e)
+  [MESSAGE_KEYS.bannerFontMissing]: 'No usable Chinese font on this system',
+  [MESSAGE_KEYS.bannerFontMissingBody]:
+    'Chinese text may render as boxes. Install a CJK font (Noto Sans CJK, Source Han Sans, ...) and reopen this document.',
+  [MESSAGE_KEYS.bannerFontInstallHint]:
+    'Pick the line for your distribution - the app never runs it for you and never asks for elevation:',
+  [MESSAGE_KEYS.statusPolling]: 'Polling {count}',
+  [MESSAGE_KEYS.statusPollingHint]:
+    'These files live in a cloud-sync directory, where file watching misses events, so they fall back to polling on a timer:\n{paths}',
+  [MESSAGE_KEYS.statusPollingBuiltinOff]:
+    '(built-in detection is switched off by the MARKDOWNBUDDY_SYNC_DIRS environment variable)',
+  [MESSAGE_KEYS.settingsFontStatus]: 'Chinese fonts',
+  [MESSAGE_KEYS.settingsFontAvailable]: 'A usable Chinese font is available',
+  [MESSAGE_KEYS.settingsFontMissing]: 'No usable Chinese font - Chinese may render as boxes',
+  [MESSAGE_KEYS.settingsFontUnknown]: 'Cannot tell - the font probe did not complete ({reason})',
+  [MESSAGE_KEYS.settingsFontUnsupported]: 'Not checked on this platform',
+  [MESSAGE_KEYS.settingsSyncDirs]: 'Extra cloud-sync directories',
+  [MESSAGE_KEYS.settingsSyncDirsHint]:
+    'One per line. These directories (and everything under them) are treated as cloud-sync directories and fall back to polling. Built-in detection already covers OneDrive, Dropbox, Google Drive, iCloud, Nutstore and other common services - this list only adds what it does not recognise.',
+  [MESSAGE_KEYS.settingsSyncDirsPlaceholder]: 'One directory per line, e.g. /home/me/MyCloud',
+
 };
 
 /**

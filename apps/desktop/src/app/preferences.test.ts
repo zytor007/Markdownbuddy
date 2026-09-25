@@ -36,7 +36,9 @@ import {
   FONT_SCALE_MAX,
   FONT_SCALE_MIN,
   LAYOUT_CHOICES,
+  MAX_SYNC_DIRS,
   normalizePreferences,
+  normalizeSyncDirs,
   normalizeViewMode,
   readCachedLanguage,
   readCachedPreferences,
@@ -152,7 +154,14 @@ test('显式主题落成属性值，且只有 light / dark 两种取值', () => 
 test('版式与字号各自落到自己的挂载点，且不互相串台', () => {
   const root = installDocument();
 
-  applyPreferences({ theme: 'light', fontScale: 1.25, layout: 'paper', mode: 'source', language: 'en-US' });
+  applyPreferences({
+    theme: 'light',
+    fontScale: 1.25,
+    layout: 'paper',
+    mode: 'source',
+    language: 'en-US',
+    syncDirs: [],
+  });
 
   assert.equal(root.attrs.get('data-mb-layout'), 'paper');
   assert.equal(
@@ -347,6 +356,9 @@ test('缓存能读回来，且读回来的内容同样过一遍夹取', () => {
     // 值写死而不引用 `DEFAULT_LANGUAGE`：工作约定 18 —— 引用常量的话，
     // "改了默认语言"与"这条断言该跟着改"会一起动。
     language: 'zh-CN',
+    // T12e：`syncDirs` 同样是"缺了就回到默认"，而它的默认是空清单 ——
+    // 这与上面 `fontScale: 99` 被夹到上限是**同一条**纪律。
+    syncDirs: [],
   });
 });
 
@@ -370,4 +382,56 @@ test('缓存写不进去时静默吞掉，不打扰阅读', () => {
   });
 
   assert.doesNotThrow(() => cachePreferences(DEFAULT_PREFERENCES));
+});
+
+// ---------------------------------------------------------------------------
+// normalizeSyncDirs（T12e）
+// ---------------------------------------------------------------------------
+
+test('同步目录清单：非数组一律当空清单，不猜也不抛', () => {
+  // 这个函数吃的是 `session.json` 与 localStorage 里读出来的**任意**东西，
+  // 所以"是不是数组"必须先判，而不是先 `Array.isArray` 之后再用。
+  for (const input of [undefined, null, 'a/b', 42, {}, true]) {
+    assert.deepEqual(normalizeSyncDirs(input), [], `${String(input)} 该被当成空清单`);
+  }
+});
+
+test('同步目录清单：trim、丢空、去重（保首个）', () => {
+  assert.deepEqual(
+    normalizeSyncDirs(['  /data/cloud  ', '', '   ', '/data/cloud', '/srv/team']),
+    ['/data/cloud', '/srv/team'],
+  );
+});
+
+test('同步目录清单：非字符串的项丢掉，而不是整个清单作废', () => {
+  // 手改过的 `session.json` 里混进一个数字是完全可能的。
+  // 整份作废会让用户前面加的九条一起消失 —— 那是更糟的失败方式。
+  assert.deepEqual(normalizeSyncDirs(['/a', 42, null, '/b']), ['/a', '/b']);
+});
+
+test('同步目录清单：超过上限就截断，且保前 N 个', () => {
+  const many = Array.from({ length: MAX_SYNC_DIRS + 5 }, (_, i) => `/d${i}`);
+
+  const cleaned = normalizeSyncDirs(many);
+
+  assert.equal(cleaned.length, MAX_SYNC_DIRS);
+  assert.equal(cleaned[0], '/d0');
+  assert.equal(cleaned.at(-1), `/d${MAX_SYNC_DIRS - 1}`);
+});
+
+test('同步目录清单：除了 trim 不做别的规范化', () => {
+  // `~` 展不展开、反斜杠换不换、大小写统不统一，都是 Rust 判定时的事
+  // （那边按**路径段**比较，天然不敏感）。在这一层再动一次 = 第二份口径。
+  assert.deepEqual(normalizeSyncDirs(['~/Cloud', 'D:\\Team Cloud', '/A/B']), [
+    '~/Cloud',
+    'D:\\Team Cloud',
+    '/A/B',
+  ]);
+});
+
+test('同步目录清单：上限与 Rust 侧是同一个数', () => {
+  // 两边都做上限是有意的：Rust 挡的是手改过的会话文件，TS 挡的是输入框里
+  // 粘进来的几千行。任何一边单独把关，另一边都会成为入口 ——
+  // 所以这个数必须**一起**改，而这条断言就是那个"一起"。
+  assert.equal(MAX_SYNC_DIRS, 32);
 });

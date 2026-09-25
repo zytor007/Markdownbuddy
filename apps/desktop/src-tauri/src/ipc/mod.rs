@@ -21,5 +21,6 @@
 #![allow(clippy::needless_pass_by_value)]
 
 pub mod document;
+pub mod environment;
 pub mod session;
 pub mod watch;

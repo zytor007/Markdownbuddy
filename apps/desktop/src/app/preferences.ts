@@ -70,6 +70,17 @@ export interface Preferences {
    * 不管"用户选了哪门" —— 那两件事分成两个文件，是因为前者是常量、后者是状态。
    */
   readonly language: LanguageChoice;
+  /**
+   * 用户自己加的网盘同步目录（T12e）。
+   *
+   * 与别的偏好不同，它**不是**"界面长什么样"，而是喂给 Rust 判定规则的一条
+   * 输入：命中这些目录（或它们的子目录）的路径会被降级为轮询。
+   * 所以它既要落盘（换台机器/重启之后还得算同一件事），也要能被
+   * `watch_set` 每一次都带上。
+   *
+   * 内置识别表在 `crates` 那一侧（`sync.rs`），这里只装**用户加的那些**。
+   */
+  readonly syncDirs: readonly string[];
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -81,7 +92,11 @@ export const DEFAULT_PREFERENCES: Preferences = {
   // ⚠️ 这一格**几乎不会被用到**：它只在"谁都没说"时兜底，而"会话没说"那一路走的是
   // `detectLanguage(navigator.language)`（见 `store.ts` 的 `bootstrap`）。
   // 留着它是因为 `Preferences` 的每一格都必须有值 —— 不是因为它是一份产品默认。
+  // ~ `Preferences` ~ ~ ~
   language: DEFAULT_LANGUAGE,
+  // 空数组，不是 `undefined`：这个字段会一路传到 Rust 的 `Vec<String>`，
+  // 而"没设"与"空清单"在那边是同一件事 —— 在前端分两种写法只会多一种状态。
+  syncDirs: [],
 };
 
 /** 主题档位，用于在工具栏里循环切换。 */
@@ -182,7 +197,70 @@ export function normalizePreferences(input: unknown): Preferences {
     ? clampFontScale(raw.fontScale)
     : DEFAULT_PREFERENCES.fontScale;
 
-  return { theme, fontScale: scale, layout, mode, language };
+  return {
+    theme,
+    fontScale: scale,
+    layout,
+    mode,
+    language,
+    syncDirs: normalizeSyncDirs(raw.syncDirs),
+  };
+}
+
+/**
+ * 同步目录清单的条数上限。
+ *
+ * 与 Rust 侧 `session::MAX_SYNC_DIRS` **是同一个数，且必须一起改** ——
+ * 两边都做上限是有意的：Rust 那一份挡的是手改过的 `session.json`
+ * （判定循环在那边），TS 这一份挡的是输入框里粘进来的几千行
+ * （每次按键都要重新规范化）。任何一边单独把关，另一边都会成为入口。
+ */
+export const MAX_SYNC_DIRS = 32;
+
+/**
+ * 把任意输入规范成一份干净的同步目录清单。
+ *
+ * 纯函数，与 `normalizeViewMode` / `normalizeLanguage` 同款 ——
+ * 用例可以拿 `undefined`、字符串、`null`、超长数组直接喂它。
+ *
+ * 规则（与 Rust 的 `session::set_sync_dirs` 逐条对应）：
+ *
+ * * 非数组 ⇒ 空清单（**不**猜、**不**抛）
+ * * 每项 trim；非字符串或 trim 后为空 ⇒ 丢掉
+ * * 去重（保首个）
+ * * 超过 [`MAX_SYNC_DIRS`] 截断（保前 N 个）
+ *
+ * ⚠️ 除了 trim，**不做**别的规范化：`~` 要不要展开、大小写要不要统一、
+ * 反斜杠要不要换成正斜杠，都是 Rust 判定时的事（那边按**路径段**比较，
+ * 天然对分隔符与大小写不敏感）。在这一层再动一次，只会多出第二份口径。
+ */
+export function normalizeSyncDirs(input: unknown): readonly string[] {
+  if (!Array.isArray(input)) {
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+
+  for (const item of input) {
+    if (typeof item !== 'string') {
+      continue;
+    }
+
+    const trimmed = item.trim();
+    if (trimmed === '' || seen.has(trimmed)) {
+      continue;
+    }
+
+    seen.add(trimmed);
+    cleaned.push(trimmed);
+
+    if (cleaned.length === MAX_SYNC_DIRS) {
+      break;
+    }
+  }
+
+  return cleaned;
 }
 
 /** 夹到允许区间。 */

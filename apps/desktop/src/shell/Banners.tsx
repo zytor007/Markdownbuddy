@@ -39,6 +39,7 @@
  */
 
 import { externalPromptOf, useAppStore } from '../app/store.ts';
+import { fontNotice } from './environment.ts';
 import { saveFailureMessage } from '../app/save.ts';
 import { IconCheck, IconClose, IconInfo, IconWarning } from './icons.tsx';
 
@@ -56,6 +57,11 @@ export function Banners() {
   const toggleDiff = useAppStore((state) => state.toggleDiff);
   const acceptExternal = useAppStore((state) => state.acceptExternal);
   const dismissExternal = useAppStore((state) => state.dismissExternal);
+  // 中文字体缺失（T12e）。`fontNotice` 只在 `verdict === 'missing'` 时
+  // 给出东西 —— "说不清"不弹横幅，理由见 `shell/environment.ts` 头注。
+  const font = useAppStore((state) => state.font);
+  const fontNoticeDismissed = useAppStore((state) => state.fontNoticeDismissed);
+  const dismissFontNotice = useAppStore((state) => state.dismissFontNotice);
 
   const blocked = document?.saveBlocked ?? null;
   // 按码查人话。`error` 为空时不必查 —— 也不该查（查了就等于给"没有错误"
@@ -63,8 +69,9 @@ export function Banners() {
   const explained = error === null ? null : saveFailureMessage(error);
   // 判定 → 界面动作走纯数据那一份（见头注）。
   const change = externalPromptOf(external);
+  const fontBanner = fontNoticeDismissed ? null : fontNotice(font);
 
-  if (!blocked && !error && !notice && change === null) {
+  if (!blocked && !error && !notice && change === null && fontBanner === null) {
     return null;
   }
 
@@ -121,6 +128,47 @@ export function Banners() {
           </button>
         </div>
       ) : null}
+
+      {/* 中文字体缺失（T12e）。放在 `error` **之前**：它是一条环境提示，
+          不是"刚才那件事失败了"，而用户对一条红色横幅的反应是"我是不是弄坏了什么"。
+          用 `notice` 色调（信息性的蓝）而不是 `warning`：这不是文档问题。 */}
+      {fontBanner === null ? null : (
+        <div className="app-banner" data-tone="notice" role="status" data-testid="font-banner">
+          <IconInfo />
+          <div className="app-banner-body">
+            <strong className="app-banner-title">{t(fontBanner.title)}</strong>
+            <p className="app-banner-text">{t(fontBanner.body)}</p>
+            {/* 安装命令只**展示**，应用永不代跑、更不提权（T12e 与用户确认过的档位）。
+                `<code>` 里的文本可选可复制 —— 这就是"可复制"的落点，
+                不必再接一套剪贴板 API（多一条只在真机上才走得到的路）。 */}
+            {fontBanner.remedies.length === 0 ? null : (
+              <>
+                <p className="app-banner-text">
+                  {t(MESSAGE_KEYS.bannerFontInstallHint, {
+                    count: String(fontBanner.remedies.length),
+                  })}
+                </p>
+                <ul className="app-banner-commands">
+                  {fontBanner.remedies.map((remedy) => (
+                    <li key={remedy.command}>
+                      <span className="app-banner-manager">{remedy.manager}</span>
+                      <code className="app-banner-command">{remedy.command}</code>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            className="app-button app-button--icon"
+            onClick={dismissFontNotice}
+            aria-label={t(MESSAGE_KEYS.bannerClose)}
+          >
+            <IconClose />
+          </button>
+        </div>
+      )}
 
       {error ? (
         <div className="app-banner" data-tone="danger" role="alert">

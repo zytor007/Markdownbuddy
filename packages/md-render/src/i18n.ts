@@ -311,6 +311,40 @@ export const MESSAGE_KEYS = {
   revealNoCellLabel: 'reveal.noCell.label',
   revealNoCellDetail: 'reveal.noCell.detail',
 
+  // 环境探测（T12e）：中文字体缺失的横幅 + 轮询降级的可见状态。
+  //
+  // 这一组与上面任何一组都不同：它们的**触发条件**来自 Rust 侧的环境探测
+  // （`crates` 那一侧的 `fonts.rs` / `sync.rs`），而不是文档内容或用户操作。
+  // 但归宿不变 —— 用户可见文案一律在这里登记，外壳里一个中文字面量都不留。
+  /** 缺中文字体横幅的标题 */
+  bannerFontMissing: 'banner.fontMissing',
+  /** 缺中文字体横幅的正文 */
+  bannerFontMissingBody: 'banner.fontMissing.body',
+  /** 安装命令那一段的小标题（`{count}` 条发行版命令） */
+  bannerFontInstallHint: 'banner.fontMissing.installHint',
+  /** 状态栏：这个目录是轮询模式（`{count}` 条） */
+  statusPolling: 'status.polling',
+  /** 状态栏轮询项的 `title`（`{paths}` 是被轮询的路径清单） */
+  statusPollingHint: 'status.polling.hint',
+  /** 状态栏轮询项的 `title` 追加句：内置识别已被环境变量关掉 */
+  statusPollingBuiltinOff: 'status.polling.builtinOff',
+  /** 设置项：中文字体状态那一行的标签 */
+  settingsFontStatus: 'settings.fontStatus',
+  /** 设置项：中文字体状态 —— 有 */
+  settingsFontAvailable: 'settings.font.available',
+  /** 设置项：中文字体状态 —— 没有 */
+  settingsFontMissing: 'settings.font.missing',
+  /** 设置项：中文字体状态 —— 说不清（`{reason}` 是原因码） */
+  settingsFontUnknown: 'settings.font.unknown',
+  /** 设置项：中文字体状态 —— 本平台不做这项检测 */
+  settingsFontUnsupported: 'settings.font.unsupported',
+  /** 设置项：自定义网盘同步目录的标签 */
+  settingsSyncDirs: 'settings.syncDirs',
+  /** 设置项：自定义网盘同步目录的说明 */
+  settingsSyncDirsHint: 'settings.syncDirs.hint',
+  /** 设置项：自定义网盘同步目录输入框的占位符 */
+  settingsSyncDirsPlaceholder: 'settings.syncDirs.placeholder',
+
 } as const;
 
 /** 本模块登记的键的取值类型。 */

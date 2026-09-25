@@ -72,6 +72,7 @@ import {
   openDocument,
   pickDocument,
   pickSaveTarget,
+  probeFonts as probeFontsIpc,
   readDocument,
   saveAsUtf8,
   saveDocument as saveDocumentIpc,
@@ -83,7 +84,7 @@ import {
   toError,
   watchSet,
 } from '../ipc/index.ts';
-import type { DocumentSnapshot, SessionData, ViewUpdate } from '../ipc/types.ts';
+import type { DocumentSnapshot, FontReport, SessionData, ViewUpdate, WatchPlan } from '../ipc/types.ts';
 import {
   classifyChange,
   promptFor,
@@ -100,6 +101,7 @@ import {
   FONT_SCALE_STEP,
   type LayoutChoice,
   normalizePreferences,
+  normalizeSyncDirs,
   normalizeViewMode,
   type Preferences,
   readCachedLanguage,
@@ -386,6 +388,28 @@ interface AppState {
    */
   external: ExternalChange | null;
 
+  /**
+   * 中文字体探测的最近一次结论（T12e）。
+   *
+   * `null` = **还没探过**，与 `verdict: 'unknown'`（探过、但没测成）
+   * 是两件不同的事。合成一件会让"启动那一帧还没探完"显示成"说不清"。
+   */
+  font: FontReport | null;
+  /**
+   * 「缺中文字体」横幅被用户关掉了吗（T12e）。
+   *
+   * 只有 `missing` 会弹横幅，所以一个布尔就够了；不必做成
+   * `Record<FontVerdict, boolean>` —— 那是"为将来可能的第二档预留"，
+   * 而第二档（`unknown`）已经决定**不弹横幅**了。
+   */
+  fontNoticeDismissed: boolean;
+  /**
+   * 最近一次监听同步算出来的通道分配（T12e）。
+   *
+   * 状态栏那一项读它。`null` = 还没同步过（或同步失败了）。
+   */
+  watchPlan: WatchPlan | null;
+
   bootstrap: () => Promise<void>;
   openPath: (path: string) => Promise<void>;
   /** 在当前标签里打开另一个文件（`Mod+O`）—— 老行为，替换掉当前这一份。 */
@@ -569,6 +593,23 @@ interface AppState {
 
   dismissError: () => void;
   dismissNotice: () => void;
+
+  /**
+   * 重新探一次中文字体（T12e）。
+   *
+   * 用户装完字体不必重启应用：设置项上有一个"重新检测"就调它。
+   * **不抛错**：探测失败是一种结论（`unknown`），不是异常。
+   */
+  probeFonts: () => Promise<void>;
+  /** 关掉「缺中文字体」横幅（不改变结论，只表示"我知道了"）。 */
+  dismissFontNotice: () => void;
+  /**
+   * 覆盖"额外的网盘同步目录"清单（T12e）。
+   *
+   * 全量语义：传什么就是什么。落盘**立刻**走 `saveViewNow`（不去抖），
+   * 并立刻重算一次通道分配 —— 用户加完目录就该看见状态栏变了。
+   */
+  setSyncDirs: (dirs: readonly string[]) => void;
 }
 
 // ── 标签的正文缓存（T9d 第三批）──────────────────────────────────────────
@@ -670,9 +711,28 @@ function persistTabs(tabs: readonly TabRef[], active: string | null): void {
  * 而这条通路**几乎到不了** —— Rust 侧的 `set_paths` 对单个路径的失败只记日志、
  * 不整体失败（见那里的注）。
  */
-function syncWatch(tabs: readonly TabRef[]): void {
-  void watchSet(tabs.map((tab) => tab.path)).catch(() => undefined);
+function syncWatch(
+  set: (partial: Partial<AppState>) => void,
+  tabs: readonly TabRef[],
+  syncDirs: readonly string[],
+): void {
+  const paths = tabs.map((tab) => tab.path);
+
+  // ⚠️ `syncDirs` **每一次**都要传。少了它 Rust 侧会按"用户没有自定义目录"
+  // 处理 —— 于是用户在设置里加的那个网盘目录会被当成普通目录，
+  // 走回那个会漏事件的 watcher，而界面上什么都不会变。
+  void watchSet(paths, syncDirs)
+    .then((plan) => {
+      set({ watchPlan: plan });
+    })
+    .catch(() => {
+      // 监听同步失败不该让用户看到一条错误横幅：它没有用户能做的动作。
+      // 但**也不能留着上一次的计划** —— 那份计划对应的路径集合已经过期了，
+      // 留在状态栏上就是一句假话。
+      set({ watchPlan: null });
+    });
 }
+
 
 // ── 外部变更（T9e）──────────────────────────────────────────────────────
 
@@ -823,7 +883,7 @@ async function loadDocument(
     // 这个路径刚刚**从磁盘读出来**，所以"它在后台被改过"那条标记过时了。
     staleTabs.delete(path);
     persistTabs(tabs, snapshot.path);
-    syncWatch(tabs);
+    syncWatch(set, tabs, get().preferences.syncDirs);
   } catch (reason) {
     set({ status: 'error', error: toError(reason) });
   }
@@ -858,6 +918,9 @@ function viewUpdateOf(state: AppState): ViewUpdate {
     // ⚠️ 与 `mode` 同一档：**每一档都有值**，没有"清空"这种状态。
     language: state.preferences.language,
     scrollRatio: state.progress,
+    // 用户自定义的同步目录也落盘（T12e）。它是**偏好**、与滚动位置不同，
+    // 所以不跟着 `scheduleViewSave` 那 600ms 去抖 —— 见 `setSyncDirs`。
+    syncDirs: state.preferences.syncDirs,
   };
 }
 
@@ -1033,6 +1096,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
   // 还没有任何外部变更。它只在活动文档上成立，所以"打开一份新文档"必然清掉它。
   external: null,
 
+  // 环境探测（T12e）：启动时还没探过；状态栏也不该先亮一句"轮询 0"。
+  font: null,
+  fontNoticeDismissed: false,
+  watchPlan: null,
+
   async bootstrap() {
     set({ status: 'loading' });
 
@@ -1080,6 +1148,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
           normalizeLanguage(session.view.language) ??
           readCachedLanguage() ??
           detectLanguage(navigator.language),
+        // 会话里那一份是权威（与 `tabs` / `mode` 同款），localStorage 只是
+        // 首屏镜像。`normalizeSyncDirs` 顺手做清理与上限 —— 手改过的
+        // `session.json` 不该让后面的判定循环失去上界。
+        syncDirs: normalizeSyncDirs(session.view.syncDirs),
       });
 
       // 会话是权威，覆盖缓存。
@@ -1104,10 +1176,17 @@ export const useAppStore = create<AppState>()((set, get) => ({
         // 不能只依赖后面那次 `openPath`：标签列表在它之前就已经是最终形状了，
         // 而"恢复了 3 个标签、目标那个文件不见了"那条路上 `openPath` 会失败，
         // 于是**一个监听都没装上** —— 屏幕上有 3 个标签，外部变更一个都收不到。
-        syncWatch(get().tabs);
+        syncWatch(set, get().tabs, get().preferences.syncDirs);
       }
 
       // 命令行带的文件（Windows / Linux 双击 .md 走这里）。
+      // 环境探测（T12e）。**刻意**放在这里而不是与 `sessionLoad` 并行：
+      // 探测要 spawn `fc-list` 并扫字体目录，让首屏先出来、横幅晚一拍出现，
+      // 比让首屏等它更划算。
+      //
+      // 失败也**不**写 `error`：探测失败是一种结论（`unknown`），不是异常。
+      void get().probeFonts();
+
       const fromArgv = await initialDocument();
       if (fromArgv) {
         await get().openPath(fromArgv.path);
@@ -1366,7 +1445,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
         external: null,
       });
       persistTabs([], null);
-      syncWatch([]);
+      syncWatch(set, [], get().preferences.syncDirs);
       return;
     }
 
@@ -1378,7 +1457,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 被改了"这件事从此收不到。`external` 不用动 —— 横幅说的是活动文档。
       set({ tabs: result.tabs });
       persistTabs(result.tabs, result.activePath);
-      syncWatch(result.tabs);
+      syncWatch(set, result.tabs, get().preferences.syncDirs);
       return;
     }
 
@@ -1389,7 +1468,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 之间隔着一次异步读盘 —— 不清的话，那段时间里屏幕上挂着一条说别的
     // 文件的横幅。
     set({ external: null });
-    syncWatch(result.tabs);
+    syncWatch(set, result.tabs, get().preferences.syncDirs);
     void get().activateTab(result.activePath);
   },
 
@@ -1621,6 +1700,41 @@ export const useAppStore = create<AppState>()((set, get) => ({
   resetFontScale() {
     commitPreferences(set, { ...get().preferences, fontScale: 1 });
     scheduleViewSave(get);
+  },
+
+  async probeFonts() {
+    try {
+      const report = await probeFontsIpc();
+      // 结论换了就把"我知道了"那条撤回：用户关掉横幅说的是"这一次我懂了"，
+      // 不是"以后别再说了"。少了这一行，重新检测出 `missing` 也会一声不吭。
+      set({ font: report, fontNoticeDismissed: false });
+    } catch (reason) {
+      // ⚠️ 探测失败**不是** `error` 横幅。`error` 那一栏是"出事了"，
+      // 而这里出的事是"探测没跑成" —— 它已经有一个诚实的归宿：
+      // `verdict: 'unknown'` + 原因码，显示在设置项那一行。
+      //
+      // 连 `unknown` 都不写：`null` 与 `unknown` 是两件事（见 `AppState.font`），
+      // 而这条分支连探测结果都没拿到，编一个 `unknown` 出来只是假装测过。
+      set({ font: null });
+      void reason;
+    }
+  },
+
+  dismissFontNotice() {
+    set({ fontNoticeDismissed: true });
+  },
+
+  setSyncDirs(dirs) {
+    const syncDirs = normalizeSyncDirs(dirs);
+    commitPreferences(set, { ...get().preferences, syncDirs });
+
+    // 落盘**不走 600ms 去抖**：用户敲完一行就切走标签、甚至直接关窗口的话，
+    // 去抖里的那一次就丢了 —— 而这条偏好的丢失方式是"目录悄悄回到 watcher"，
+    // 一个只在网盘目录上、隔一段时间才显形的故障。
+    saveViewNow(get);
+
+    // 立刻重算通道分配：用户加完目录就该**当场**看见状态栏那一项出现。
+    syncWatch(set, get().tabs, syncDirs);
   },
 
   toggleOutline() {

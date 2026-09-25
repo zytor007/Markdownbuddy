@@ -50,6 +50,13 @@ pub struct ViewUpdate {
     /// 滚动位置，0–1。
     #[serde(default)]
     pub scroll_ratio: Option<f64>,
+    /// 用户自己加的网盘同步目录（T12e）。
+    ///
+    /// 三态与 `theme` / `mode` 同款：`None` = "这次不动它"。
+    /// 传**空数组**是合法值，含义是"清空"—— 两者必须分得开，
+    /// 否则用户清空之后一改主题又会把旧清单带回来。
+    #[serde(default)]
+    pub sync_dirs: Option<Vec<String>>,
 }
 
 /// 区分"没传这个字段"与"传了 null"。
@@ -197,6 +204,13 @@ fn apply_view_update(data: &mut SessionData, path: &str, update: &ViewUpdate) {
     }
 
     // 空路径 = 没有打开的文档。只更新与文档无关的设置，到此为止。
+    if let Some(dirs) = &update.sync_dirs {
+        // 与 `theme` / `mode` / `language` 的区别：这里**不做** `Option<Option<_>>`。
+        // 理由是没有"把这一格恢复成未设置"这个用户动作 —— 清空就是空数组，
+        // 它本身是一个明确的值。多包一层只会让前端多写一种情形。
+        crate::session::set_sync_dirs(data, dirs);
+    }
+
     if path.is_empty() {
         return;
     }
@@ -483,6 +497,7 @@ mod tests {
                     mode: None,
                     language: None,
                     scroll_ratio: Some(ratio),
+                    sync_dirs: None,
                 },
             );
             data
@@ -525,6 +540,59 @@ mod tests {
     // ── 标签列表（T9d 第三批）────────────────────────────────────────────
 
     /// 把一次"标签列表变了"并到 `previous()` 那份会话上。
+    /// 造一份"已经有自定义同步目录"的会话，再跑一次别的更新。
+    ///
+    /// 规则 28 要的第二条判据：**新加的持久化字段要自带 merge 用例**。
+    /// 少了它，一个"每次都把 `sync_dirs` 写成空"的实现也全绿 ——
+    /// 而那个缺陷的症状是"用户加的同步目录一改主题就没了"。
+    fn sync_dirs_merge(update: ViewUpdate) -> SessionData {
+        let mut data = previous();
+        crate::session::set_sync_dirs(&mut data, &["/data/cloud".to_owned()]);
+        apply_view_update(&mut data, "/prev.md", &update);
+
+        data
+    }
+
+    fn update_without_sync_dirs() -> ViewUpdate {
+        ViewUpdate {
+            theme: None,
+            font_scale: None,
+            mode: None,
+            language: None,
+            scroll_ratio: None,
+            sync_dirs: None,
+        }
+    }
+
+    #[test]
+    fn an_update_without_sync_dirs_leaves_them_alone() {
+        let data = sync_dirs_merge(update_without_sync_dirs());
+
+        assert_eq!(data.view.sync_dirs, vec!["/data/cloud"]);
+    }
+
+    #[test]
+    fn an_update_with_an_empty_list_really_clears_the_sync_dirs() {
+        // 另一半：`Some(vec![])` 是"清空"这个**明确的动作**，
+        // 不能与"这次不动它"（`None`）混成一种。
+        let mut update = update_without_sync_dirs();
+        update.sync_dirs = Some(Vec::new());
+
+        let data = sync_dirs_merge(update);
+
+        assert!(data.view.sync_dirs.is_empty());
+    }
+
+    #[test]
+    fn an_update_that_does_change_them_replaces_rather_than_merges() {
+        let mut update = update_without_sync_dirs();
+        update.sync_dirs = Some(vec!["/new".to_owned()]);
+
+        let data = sync_dirs_merge(update);
+
+        assert_eq!(data.view.sync_dirs, vec!["/new"]);
+    }
+
     fn set_tabs_merge(tabs: &[&str], active: Option<&str>) -> SessionData {
         let mut data = previous();
         let owned: Vec<String> = tabs.iter().map(|item| (*item).to_owned()).collect();

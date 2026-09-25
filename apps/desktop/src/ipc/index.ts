@@ -15,11 +15,13 @@ import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialo
 import type {
   ChangeEvent,
   DocumentSnapshot,
+  FontReport,
   IpcError,
   SaveReport,
   SaveRequest,
   SessionData,
   ViewUpdate,
+  WatchPlan,
 } from './types.ts';
 
 export type * from './types.ts';
@@ -171,9 +173,26 @@ export const CHANGE_EVENT = 'document:changed';
  *
  * 传空数组表示"现在没有打开的文件"，是合法调用。
  */
-export async function watchSet(paths: readonly string[]): Promise<void> {
+export async function watchSet(
+  paths: readonly string[],
+  syncDirs: readonly string[],
+): Promise<WatchPlan> {
   requireTauri('watch_set');
-  return invoke<void>('watch_set', { paths });
+  return invoke<WatchPlan>('watch_set', { paths, syncDirs });
+}
+
+/**
+ * 探一次"这台机器上有没有可用的中文字体"（T12e）。
+ *
+ * 不抛错：探测**失败**本身就是一种结论（`verdict: 'unknown'` + 原因码），
+ * 它不是"命令出错"。把它当异常处理会让前端把"说不清"渲染成一条红色错误横幅
+ * —— 而"说不清"既不是错误，也不该吓用户。
+ *
+ * 做成命令而不是启动时算一次，是为了让用户装完字体**不必重启**。
+ */
+export async function probeFonts(): Promise<FontReport> {
+  requireTauri('probe_fonts');
+  return invoke<FontReport>('probe_fonts');
 }
 
 /**

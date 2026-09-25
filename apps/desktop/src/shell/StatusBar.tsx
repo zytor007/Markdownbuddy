@@ -59,8 +59,10 @@
 import { useSyncExternalStore } from 'react';
 
 import { useAppStore } from '../app/store.ts';
+import type { WatchPlan } from '../ipc/types.ts';
 import { formatBytes, formatPercent } from '../app/format.ts';
 import { isDirty } from '../app/save.ts';
+import { builtinOffNote, pollingHint, pollingLabel } from './environment.ts';
 import { isEditorMode } from '../editor/modes.ts';
 import { revealMissCopy } from '../editor/tableReveal.ts';
 import { HIGHLIGHT } from '../reading/highlight.ts';
@@ -75,6 +77,9 @@ export function StatusBar() {
   const savedText = useAppStore((state) => state.savedText);
   const saving = useAppStore((state) => state.saving);
   const revealMiss = useAppStore((state) => state.revealMiss);
+  // 轮询降级（T12e）。它**不依赖有没有文档**：没有打开任何文件时也可能
+  // 已经同步过一轮监听，而那时 `document` 是 `null`（下面会提前 return）。
+  const watchPlan = useAppStore((state) => state.watchPlan);
   // ⚠️ `getSnapshot` 必须是**引用稳定**的：`HIGHLIGHT.status()` 返回的是缓存过的
   // 快照对象，没变化时两次调用给同一个引用 —— 否则 React 会认为它一直在变，
   // 于是**无限重渲染**（而这是不会报错的那种挂法，只是风扇会响）。
@@ -84,6 +89,7 @@ export function StatusBar() {
     return (
       <footer className="app-statusbar">
         <span className="app-status-muted">{t(MESSAGE_KEYS.statusNoDocument)}</span>
+        <PollingItem plan={watchPlan} />
       </footer>
     );
   }
@@ -173,6 +179,44 @@ export function StatusBar() {
       <span className="app-status-item" title={t(MESSAGE_KEYS.statusProgress)}>
         {formatPercent(progress)}
       </span>
+
+      <PollingItem plan={watchPlan} />
     </footer>
+  );
+}
+
+/**
+ * 「这些目录是轮询模式」那一项（T12e）。
+ *
+ * ## 为什么它是一条独立的小组件而不是内联
+ *
+ * 两处 `return`（有文档 / 没文档）都要画它。抽出来之后"两处都在画"这件事
+ * 是**结构上**成立的 —— 内联两份的话，改了一处忘了另一处不会有任何症状。
+ *
+ * ## 为什么不是一条横幅
+ *
+ * 轮询是**持续状态**，不是事件。横幅关掉之后就没有任何地方能查了，
+ * 而那正是"静默降级"的另一种长相。状态栏那一项只要还有路径在轮询就一直亮着，
+ * 鼠标悬停能看到是哪些路径。
+ */
+function PollingItem({ plan }: { readonly plan: WatchPlan | null }) {
+  const t = useT();
+  const label = pollingLabel(plan);
+  const hint = pollingHint(plan);
+  const builtinOff = builtinOffNote(plan);
+
+  // 两档都为空 ⇒ 没有路径降级 ⇒ 这一项不出现。
+  // ⚠️ 这里判的是 `label`，不是 `plan !== null`：`watchSet` 每次标签变化都会
+  // 被调用，一个"只要调过就亮"的实现会让状态栏永远挂着一句"轮询 0"。
+  if (label === null || hint === null) {
+    return null;
+  }
+
+  const title = builtinOff === null ? t(hint) : `${t(hint)}\n${t(builtinOff)}`;
+
+  return (
+    <span className="app-status-item" data-testid="polling-status" title={title}>
+      {t(label)}
+    </span>
   );
 }

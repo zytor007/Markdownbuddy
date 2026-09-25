@@ -148,6 +148,16 @@ export interface ViewState {
    * 用户每次启动看到的标签顺序都不一样。
    */
   readonly tabs: readonly string[];
+  /**
+   * 用户自己加的网盘同步目录（T12e）。
+   *
+   * Rust 侧是 `Vec<String>` + `serde(default)`。**必须是数组、不是 `null`** ——
+   * 与 `tabs` 同一条理由：少了 `default` 会让老会话文件整份反序列化失败，
+   * 用户的主题 / 语言 / 标签会一起消失。
+   *
+   * 判定规则（哪些目录算同步目录）在 Rust 的 `sync.rs`，这里是**存储**那一份。
+   */
+  readonly syncDirs: readonly string[];
 }
 
 /** 会话文件的完整内容。 */
@@ -177,4 +187,74 @@ export interface ViewUpdate {
    */
   readonly language?: string;
   readonly scrollRatio?: number;
+  /**
+   * 用户自己加的网盘同步目录（T12e）。
+   *
+   * 三态与 `theme` / `mode` 同款：`undefined` = "这次不动它"。
+   * 传**空数组**是合法值，含义是"清空"—— 两者分不开的话，用户清空之后
+   * 一改主题又会把旧清单带回来。
+   */
+  readonly syncDirs?: readonly string[];
+}
+
+/**
+ * 一次监听同步之后，每条路径各自走了哪条通道（T12e）。
+ *
+ * Rust 侧 `sync::WatchPlanWire` 逐字对齐这三个键。
+ *
+ * ⚠️ 它是**决策**的结果，不是**执行**的结果：`watched` 里的路径也可能
+ * 因为刚被删掉而注册不上（那种后果在下次读盘时显形）。前端拿它只做一件事
+ * —— 把"这些目录是轮询模式"写进状态栏。
+ */
+export interface WatchPlan {
+  /** 走文件监听的路径。 */
+  readonly watched: readonly string[];
+  /** 降级为定时轮询的路径。 */
+  readonly polled: readonly string[];
+  /**
+   * 内置识别表当时生效吗。
+   *
+   * 环境变量 `MARKDOWNBUDDY_SYNC_DIRS=off` 能把它关掉。带上它是为了
+   * **状态可见**：否则"为什么 OneDrive 目录没被判成同步目录"只能靠翻环境变量回答。
+   */
+  readonly builtin: boolean;
+}
+
+/**
+ * 中文字体检测的三档结论（T12e）。
+ *
+ * ⚠️ `'unknown'` 既不是"有"也不是"没有" —— 它是"**没测成**"。
+ * 界面只在 `'missing'` 时才提示，因为对着一个装了字体的用户喊"你缺字体"
+ * 比不提示更糟。
+ */
+export type FontVerdict = 'available' | 'missing' | 'unknown';
+
+/**
+ * 「说不清」的原因码。
+ *
+ * * `fcListMissing` —— 这台机器上没有 `fc-list`（fontconfig 没装）
+ * * `fcListFailed` —— `fc-list` 在，但跑失败了
+ * * `notApplicable` —— 这个平台根本不做这项检测（本检测只对 Linux 有意义）
+ */
+export type FontUnknownReason = 'fcListMissing' | 'fcListFailed' | 'notApplicable';
+
+/** 一条可复制的安装命令（应用不会替你执行）。 */
+export interface Remedy {
+  /** 发行版 / 包管理器的名字（专有名词，不做 i18n）。 */
+  readonly manager: string;
+  /** 完整命令行。 */
+  readonly command: string;
+}
+
+/** 一次中文字体探测的结论（T12e）。 */
+export interface FontReport {
+  readonly verdict: FontVerdict;
+  /** 只在 `verdict === 'unknown'` 时有值。 */
+  readonly reason: FontUnknownReason | null;
+  /** 真的被读到了的字体目录数。 */
+  readonly dirsScanned: number;
+  /** `fc-list :lang=zh` 报出来的匹配条数（只在它跑通时有意义）。 */
+  readonly matches: number;
+  /** 只在 `verdict === 'missing'` 时非空。 */
+  readonly remedies: readonly Remedy[];
 }
