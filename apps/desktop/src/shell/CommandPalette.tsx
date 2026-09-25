@@ -45,6 +45,8 @@ import { commandHint, filterCommands } from './commands.ts';
 import { highlightSegments } from './fuzzy.ts';
 import { clampSelection, moveSelection } from './selection.ts';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { useT } from '../locales/useT.ts';
 interface CommandPaletteProps {
   readonly open: boolean;
   readonly onClose: () => void;
@@ -57,6 +59,7 @@ const LIST_ID = 'app-palette-list';
 const ITEM_ID_PREFIX = 'app-palette-item-';
 
 export function CommandPalette({ open, onClose, onRun }: CommandPaletteProps) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -105,7 +108,7 @@ export function CommandPalette({ open, onClose, onRun }: CommandPaletteProps) {
         className="app-palette"
         role="dialog"
         aria-modal="true"
-        aria-label="命令面板"
+        aria-label={t(MESSAGE_KEYS.paletteTitle)}
         onMouseDown={(event) => {
           event.stopPropagation();
         }}
@@ -118,8 +121,8 @@ export function CommandPalette({ open, onClose, onRun }: CommandPaletteProps) {
           aria-expanded="true"
           aria-controls={LIST_ID}
           aria-activedescendant={activeId}
-          aria-label="搜索命令"
-          placeholder="搜索命令…"
+          aria-label={t(MESSAGE_KEYS.paletteSearch)}
+          placeholder={t(MESSAGE_KEYS.paletteSearchPlaceholder)}
           autoComplete="off"
           spellCheck={false}
           value={query}
@@ -152,9 +155,9 @@ export function CommandPalette({ open, onClose, onRun }: CommandPaletteProps) {
         {hits.length === 0 ? (
           /* 在 `listbox` 里放一个非 `option` 的 `<li>` 是无障碍上的错 —— 所以
              这一行在列表**外面**。 */
-          <p className="app-palette-empty">没有匹配的命令</p>
+          <p className="app-palette-empty">{t(MESSAGE_KEYS.paletteEmpty)}</p>
         ) : (
-          <ul className="app-palette-list" id={LIST_ID} role="listbox" aria-label="命令">
+          <ul className="app-palette-list" id={LIST_ID} role="listbox" aria-label={t(MESSAGE_KEYS.paletteList)}>
             {hits.map((hit, index) => (
               <li
                 key={hit.command.id}
@@ -172,7 +175,7 @@ export function CommandPalette({ open, onClose, onRun }: CommandPaletteProps) {
                 }}
               >
                 <span className="app-palette-title">
-                  {highlightSegments(hit.command.title, hit.match.positions).map(
+                  {highlightSegments(t(hit.command.titleKey), hit.match.positions).map(
                     (segment, at) => (
                       /* 段是"命中 / 未命中"交替的静态列表，用下标当 key 是安全的。 */
                       <span

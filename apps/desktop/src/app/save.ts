@@ -33,6 +33,8 @@
 
 import type { DocumentSnapshot, SaveReport } from '../ipc/types.ts';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { t } from '../locales/i18n.ts';
 /**
  * 当前正文有没有还没写进磁盘的改动。
  *
@@ -136,16 +138,16 @@ export const CHANGED_ON_DISK_CODE = 'file_changed_on_disk';
  */
 const SAVE_FAILURES: Readonly<Record<string, (detected: string | null) => string>> = {
   [CHANGED_ON_DISK_CODE]: () =>
-    '这个文件在别处被改过了。为了避免覆盖别人的修改，这次保存没有执行 —— 请重新打开它。',
-  read_failed: () => '文件已经不在原来的位置了（可能被移动或删除）。',
-  write_failed: () => '写不进磁盘：可能是磁盘已满，或者文件正被别的程序占用。',
+    t(MESSAGE_KEYS.saveChangedOnDisk),
+  read_failed: () => t(MESSAGE_KEYS.saveReadFailed),
+  write_failed: () => t(MESSAGE_KEYS.saveWriteFailed),
   verify_mismatch: () =>
-    '写进去的字节与预期不一致，已中止这次保存。文件可能停在中间状态，请打开它确认一下。',
+    t(MESSAGE_KEYS.saveShortWrite),
   non_utf8: (detected) =>
-    `这个文件不是 UTF-8（探测到 ${detected ?? '未知编码'}），属于统计猜测的结果，` +
-    '写回需要你先确认编码。',
+    t(MESSAGE_KEYS.saveLossyPrefix, { encoding: detected ?? t(MESSAGE_KEYS.saveUnknownEncoding) }) +
+    t(MESSAGE_KEYS.saveLossySuffix),
   lossy_decode: () =>
-    '这个文件无法被无损还原，直接写回会永久丢掉原始字节 —— 需要你先确认。',
+    t(MESSAGE_KEYS.saveNotRoundTrippable),
 };
 
 /**

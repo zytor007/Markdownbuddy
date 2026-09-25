@@ -121,6 +121,18 @@ export interface ViewState {
    * 收窄是 `preferences.ts` 的 `normalizeViewMode` 的事（认不出来就退回首屏缓存）。
    */
   readonly mode: string | null;
+  /**
+   * 界面语言：`zh-CN` / `en-US`。
+   *
+   * ⚠️ 与 `mode` 同一档：这里刻意是 `string | null` 而**不是** `LanguageChoice`。
+   * 这是**协议**类型，而会话文件是用户可以手改的（也可能是旧版本
+   * 写下的），所以收窄是 `languages.ts` 的 `normalizeLanguage` 的事。
+   *
+   * ⚠️ `null` 的含义是"**会话里没有这一项**"（T12d2 之前写下的会话），
+   * 而不是"用户选了一个叫 null 的语言"。它必须能说出"我没说"
+   * —— 否则用户的英文界面会悄悄变回中文（与 T9b 的 `mode` 同一条坑）。
+   */
+  readonly language: string | null;
   readonly lastPath: string | null;
   readonly scrollRatio: number | null;
   /**
@@ -157,5 +169,12 @@ export interface ViewUpdate {
    * 多一层 `Option<Option<...>>` 只会造出一个没人用的状态。
    */
   readonly mode?: string;
+  /**
+   * 界面语言。
+   *
+   * ⚠️ 与 `mode` 同一档：**没有**"传 `null` 表示清空"这一档（每一门语言
+   * 都是有值的），所以 `undefined`（不传）就是"这次不动"。
+   */
+  readonly language?: string;
   readonly scrollRatio?: number;
 }

@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { classifyChange, FORCE_ACCEPT_LABEL, promptFor, type ChangeInput } from './external.ts';
+import { classifyChange, forceAcceptLabel, promptFor, type ChangeInput } from './external.ts';
 
 function input(overrides: Partial<ChangeInput>): ChangeInput {
   return { diskText: '', savedText: null, localText: '', ...overrides };
@@ -123,8 +123,8 @@ test('有未保存改动时，横幅上**没有**接受按钮', () => {
 });
 
 test('"丢弃本地改动"那句文案必须说清会丢东西', () => {
-  assert.match(FORCE_ACCEPT_LABEL, /丢弃/);
-  assert.match(FORCE_ACCEPT_LABEL, /本地/);
+  assert.match(forceAcceptLabel(), /丢弃/);
+  assert.match(forceAcceptLabel(), /本地/);
 });
 
 test('四个判定都有归宿 —— 少一档会让某类变化静默消失', () => {

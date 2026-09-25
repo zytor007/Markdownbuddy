@@ -65,7 +65,10 @@ import { isEditorMode } from '../editor/modes.ts';
 import { revealMissCopy } from '../editor/tableReveal.ts';
 import { HIGHLIGHT } from '../reading/highlight.ts';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { useT } from '../locales/useT.ts';
 export function StatusBar() {
+  const t = useT();
   const document = useAppStore((state) => state.document);
   const progress = useAppStore((state) => state.progress);
   const mode = useAppStore((state) => state.preferences.mode);
@@ -80,7 +83,7 @@ export function StatusBar() {
   if (!document) {
     return (
       <footer className="app-statusbar">
-        <span className="app-status-muted">没有打开的文档</span>
+        <span className="app-status-muted">{t(MESSAGE_KEYS.statusNoDocument)}</span>
       </footer>
     );
   }
@@ -104,13 +107,13 @@ export function StatusBar() {
           data-tone={dirty ? 'warning' : undefined}
           title={
             saving
-              ? '正在把正文写回磁盘。'
+              ? t(MESSAGE_KEYS.statusSavingHint)
               : dirty
-                ? '正文有改动还没写进磁盘。按保存快捷键写回（没有自动保存）。'
-                : '磁盘上的内容与这里看到的一致。'
+                ? t(MESSAGE_KEYS.statusDirtyHint)
+                : t(MESSAGE_KEYS.statusCleanHint)
           }
         >
-          {saving ? '保存中…' : dirty ? '未保存' : '已保存'}
+          {saving ? t(MESSAGE_KEYS.statusSaving) : dirty ? t(MESSAGE_KEYS.statusDirty) : t(MESSAGE_KEYS.statusSaved)}
         </span>
       ) : null}
 
@@ -134,21 +137,21 @@ export function StatusBar() {
             HIGHLIGHT.revive();
           }}
           title={
-            `代码高亮暂时走主线程（原因：${highlight.degradedReason ?? '未知'}）。` +
-            `内容完全正常，只是大段代码会稍慢。点一下可以再试一次 Worker。`
+            t(MESSAGE_KEYS.statusHighlightDegraded, { reason: highlight.degradedReason ?? t(MESSAGE_KEYS.statusUnknownReason) }) +
+            t(MESSAGE_KEYS.statusHighlightRetryHint)
           }
         >
-          已降级为主线程高亮 · 重试
+          {t(MESSAGE_KEYS.statusHighlightRetry)}
         </button>
       ) : null}
 
       {document.lineEndings.mixed ? (
-        <span className="app-status-item" title="文件里混用了多种行尾。保存时会逐行原样写回，不会被统一。">
-          混合行尾
+        <span className="app-status-item" title={t(MESSAGE_KEYS.statusMixedEolHint)}>
+          {t(MESSAGE_KEYS.statusMixedEol)}
         </span>
       ) : null}
 
-      <span className="app-status-item" title="行尾符">
+      <span className="app-status-item" title={t(MESSAGE_KEYS.statusEol)}>
         {document.lineEndings.label}
       </span>
 
@@ -157,8 +160,8 @@ export function StatusBar() {
         data-tone={legacy ? 'warning' : undefined}
         title={
           legacy
-            ? `探测到的编码是 ${document.encoding.label}。这是统计猜测的结果，因此自动保存已关闭。`
-            : '文件编码'
+            ? t(MESSAGE_KEYS.statusEncodingGuessed, { encoding: document.encoding.label })
+            : t(MESSAGE_KEYS.statusEncoding)
         }
       >
         {document.encoding.label}
@@ -167,7 +170,7 @@ export function StatusBar() {
 
       <span className="app-status-item">{formatBytes(document.byteLen)}</span>
 
-      <span className="app-status-item" title="阅读进度">
+      <span className="app-status-item" title={t(MESSAGE_KEYS.statusProgress)}>
         {formatPercent(progress)}
       </span>
     </footer>

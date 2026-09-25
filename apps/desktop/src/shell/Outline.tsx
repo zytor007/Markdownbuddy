@@ -15,22 +15,25 @@ import type { Heading } from '@markdownbuddy/md-render';
 
 import { scrollToHeading } from '../reading/scroll.ts';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { useT } from '../locales/useT.ts';
 interface OutlineProps {
   readonly headings: readonly Heading[];
   readonly activeId: string | null;
 }
 
 export function Outline({ headings, activeId }: OutlineProps) {
+  const t = useT();
   if (headings.length === 0) {
     return (
-      <aside className="app-outline" aria-label="大纲">
-        <p className="app-outline-empty">这篇文档没有标题。</p>
+      <aside className="app-outline" aria-label={t(MESSAGE_KEYS.outlineTitle)}>
+        <p className="app-outline-empty">{t(MESSAGE_KEYS.outlineEmpty)}</p>
       </aside>
     );
   }
 
   return (
-    <aside className="app-outline" aria-label="大纲">
+    <aside className="app-outline" aria-label={t(MESSAGE_KEYS.outlineTitle)}>
       <nav className="app-outline-list">
         {headings.map((heading) => (
           <button

@@ -10,7 +10,10 @@
 import { useAppStore } from '../app/store.ts';
 import { IconOpen } from './icons.tsx';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { useT } from '../locales/useT.ts';
 export function EmptyState() {
+  const t = useT();
   const openViaDialog = useAppStore((state) => state.openViaDialog);
   const session = useAppStore((state) => state.session);
   const openPath = useAppStore((state) => state.openPath);
@@ -23,21 +26,21 @@ export function EmptyState() {
       <div className="app-empty-inner">
         <h1 className="app-empty-title">MarkdownBuddy</h1>
         <p className="app-empty-tagline">
-          把 Markdown 补上它们缺失的排版层。
+          {t(MESSAGE_KEYS.emptyTagline)}
           <br />
-          表格与图表是一等公民，原始文件永远一个字节都不会被改写。
+          {t(MESSAGE_KEYS.emptyPitch)}
         </p>
 
         <button type="button" className="app-button app-button--primary" onClick={() => void openViaDialog()}>
           <IconOpen size={18} />
-          打开 Markdown 文件
+          {t(MESSAGE_KEYS.emptyOpen)}
         </button>
 
-        <p className="app-empty-hint">也可以把文件直接拖进窗口</p>
+        <p className="app-empty-hint">{t(MESSAGE_KEYS.emptyDropHint)}</p>
 
         {recent.length > 0 ? (
-          <section className="app-recent" aria-label="最近打开">
-            <h2 className="app-recent-title">最近打开</h2>
+          <section className="app-recent" aria-label={t(MESSAGE_KEYS.recentTitle)}>
+            <h2 className="app-recent-title">{t(MESSAGE_KEYS.recentTitle)}</h2>
             <ul className="app-recent-list">
               {recent.map((entry) => (
                 <li className="app-recent-item" key={entry.path}>
@@ -53,8 +56,8 @@ export function EmptyState() {
                   <button
                     type="button"
                     className="app-recent-forget"
-                    aria-label={`从最近打开中移除 ${entry.fileName}`}
-                    title="从列表中移除（不会删除文件）"
+                    aria-label={t(MESSAGE_KEYS.recentRemove, { name: entry.fileName })}
+                    title={t(MESSAGE_KEYS.recentRemoveTitle)}
                     onClick={() => void forgetRecent(entry.path)}
                   >
                     ×

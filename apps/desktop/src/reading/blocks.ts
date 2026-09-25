@@ -46,7 +46,7 @@ import {
 } from '@markdownbuddy/md-render';
 
 import { LIGHTBOX } from './lightbox.ts';
-import { t } from '../locales/zh-CN.ts';
+import { t } from '../locales/i18n.ts';
 import { CLIPBOARD } from './clipboard.ts';
 import { GRAPH } from './graph.ts';
 import { HIGHLIGHT } from './highlight.ts';

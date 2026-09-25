@@ -44,26 +44,11 @@
  * **不抛异常、不静默**：`GraphRenderSource` 的契约就是"永不 reject"。
  */
 
-import {
-  createEChartsAdapter,
-  createGraphResultCache,
-  createMermaidAdapter,
-  type EChartsAdapter,
-  type EChartsRender,
-  type GraphEngine,
-  type GraphFailure,
-  type GraphRenderInput,
-  type GraphRenderOptions,
-  type GraphRenderOutcome,
-  type GraphRenderSource,
-  type GraphResultCache,
-  type GraphTheme,
-  type MermaidAdapter,
-} from '@markdownbuddy/md-render';
+import { MESSAGE_KEYS, createEChartsAdapter, createGraphResultCache, createMermaidAdapter, type EChartsAdapter, type EChartsRender, type GraphEngine, type GraphFailure, type GraphRenderInput, type GraphRenderOptions, type GraphRenderOutcome, type GraphRenderSource, type GraphResultCache, type GraphTheme, type MermaidAdapter } from '@markdownbuddy/md-render';
 
 import { mediaQueryMatches, watchMediaQuery } from './media.ts';
-import { CONTENT_LABEL, openGraphViewer } from './graphViewer.ts';
-import { t } from '../locales/zh-CN.ts';
+import { contentLabel, openGraphViewer } from './graphViewer.ts';
+import { t } from '../locales/i18n.ts';
 import { parseSvg } from './svg.ts';
 
 // 转发出去：`graph.test.ts` 与将来的调用方按 `graph.ts` 找它。
@@ -535,9 +520,9 @@ export const GRAPH: GraphRenderOptions = {
   // 正文那块图的**无障碍名**（T12c）：ECharts 的 SSR 产物一个名字都没有，
   // 由 `md-render` 的 `nameGraph()` 补上；mermaid 自带 `aria-labelledby`，它不覆盖。
   // 与 Viewer 里那份共用同一个串 —— 真源在 `graphViewer.ts`。
-  contentLabel: CONTENT_LABEL,
+  contentLabel: contentLabel(),
   openViewer: {
-    label: '放大查看',
+    label: t(MESSAGE_KEYS.viewerOpen),
     open: openGraphViewer,
   },
 };

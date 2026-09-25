@@ -18,7 +18,7 @@
  * |---|---|
  * | 这一行是加 / 减 / 上下文 | `shell/diff.ts` 的 `diffLines` |
  * | 屏幕上画哪几行（裁上下文 + 总数上限） | 同文件的 `collapseUnchanged` |
- * | 加减号是哪个方向 | 同文件的 `DIRECTION_NOTE`（方向由 `diffLines` 的调用方定） |
+ * | 加减号是哪个方向 | 同文件的 `directionNote()`（方向由 `diffLines` 的调用方定） |
  * | 该不该给「丢弃本地改动」那个按钮 | `shell/external.ts` 的 `promptFor` |
  *
  * ⚠️ **组件不许自己判"要不要给接受按钮"** —— 那是本批最要紧的一条决策
@@ -33,17 +33,20 @@
 
 import { externalPromptOf, useAppStore } from '../app/store.ts';
 import {
-  COARSE_NOTE,
+  coarseNote,
   collapseUnchanged,
   diffLines,
-  DIRECTION_NOTE,
+  directionNote,
   SKIP_KIND,
   skipLabel,
 } from './diff.ts';
-import { FORCE_ACCEPT_LABEL } from './external.ts';
+import { forceAcceptLabel } from './external.ts';
 import { IconClose } from './icons.tsx';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { useT } from '../locales/useT.ts';
 export function DiffView() {
+  const t = useT();
   const external = useAppStore((state) => state.external);
   const document = useAppStore((state) => state.document);
   const acceptExternal = useAppStore((state) => state.acceptExternal);
@@ -69,10 +72,10 @@ export function DiffView() {
   const rows = collapseUnchanged(diff);
 
   return (
-    <div className="app-diff-backdrop" role="dialog" aria-label="磁盘上的改动">
+    <div className="app-diff-backdrop" role="dialog" aria-label={t(MESSAGE_KEYS.diffTitle)}>
       <div className="app-diff">
         <div className="app-diff-head">
-          <h2 className="app-diff-title">磁盘上的改动</h2>
+          <h2 className="app-diff-title">{t(MESSAGE_KEYS.diffTitle)}</h2>
           <span className="app-diff-stat">
             +{diff.stat.added} −{diff.stat.removed}
           </span>
@@ -80,16 +83,16 @@ export function DiffView() {
             type="button"
             className="app-button app-button--icon"
             onClick={toggleDiff}
-            aria-label="关闭差异"
+            aria-label={t(MESSAGE_KEYS.diffClose)}
           >
             <IconClose />
           </button>
         </div>
 
-        <p className="app-diff-note">{DIRECTION_NOTE}</p>
+        <p className="app-diff-note">{directionNote()}</p>
         {/* 降级那一句必须出现：屏幕上那份"整块替换"不是真实的改动形状，
             不说一句的话，用户会以为 AI 把整篇重写了一遍。 */}
-        {diff.coarse ? <p className="app-diff-note">{COARSE_NOTE}</p> : null}
+        {diff.coarse ? <p className="app-diff-note">{coarseNote()}</p> : null}
 
         <div className="app-diff-body">
           {rows.map((row, index) => (
@@ -103,21 +106,21 @@ export function DiffView() {
 
         <div className="app-diff-actions">
           {/* ⚠️ 这个按钮**只在 `forceAccept` 时出现**，也就是只在"本地有未保存
-              改动"那一档。它的文案是 `FORCE_ACCEPT_LABEL` —— 那句以"丢弃"开头、
+              改动"那一档。它的文案是 `forceAcceptLabel()` —— 那句以"丢弃"开头、
               带"本地"二字的长句。横幅上刻意没有这个入口，差异视图里才有，
               而且必须把代价写在按钮上。 */}
           {prompt?.forceAccept ? (
             <button type="button" className="app-button" onClick={acceptExternal}>
-              {FORCE_ACCEPT_LABEL}
+              {forceAcceptLabel()}
             </button>
           ) : null}
           {/* 收起差异视图，**不**处理这次变更 —— 横幅还在，用户随时能回来。
               它与「拒绝」是两件事：那是丢掉这次变更，这是先不看了。 */}
           <button type="button" className="app-button" onClick={toggleDiff}>
-            收起
+            {t(MESSAGE_KEYS.diffCollapse)}
           </button>
           <button type="button" className="app-button" onClick={dismissExternal}>
-            拒绝这次变更
+            {t(MESSAGE_KEYS.diffReject)}
           </button>
         </div>
       </div>

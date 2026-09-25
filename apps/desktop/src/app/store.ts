@@ -44,9 +44,10 @@
  * 某一档判定 —— 而它的症状是"那条横幅该出现的时候不出现"。
  */
 
-import { blockText, renderDocument, splitBlocks, type Heading, type RenderNode } from '@markdownbuddy/md-render';
+import { MESSAGE_KEYS, blockText, renderDocument, splitBlocks, type Heading, type RenderNode } from '@markdownbuddy/md-render';
 import { create } from 'zustand';
 
+import { detectLanguage, normalizeLanguage, t, type LanguageChoice } from '../locales/i18n.ts';
 import { type RevealMiss } from '../editor/tableReveal.ts';
 import { findInBlocks, type FindHit, type FindResults } from '../shell/find.ts';
 import { clampSelection, moveSelection } from '../shell/selection.ts';
@@ -101,7 +102,8 @@ import {
   normalizePreferences,
   normalizeViewMode,
   type Preferences,
-  readCachedPreferences,
+  readCachedLanguage,
+  readFirstPaintPreferences,
   type ThemeChoice,
   type ViewMode,
 } from './preferences.ts';
@@ -194,6 +196,19 @@ interface AppState {
   savedText: string | null;
   /** 保存请求正在飞。它只用于**防重入**与状态栏显示，不参与任何判断。 */
   saving: boolean;
+  /**
+   * 正文的**重挂代数**。只有切语言会加它。
+   *
+   * ⚠️ 它是 `DocumentBody` 的 React `key`：数字一变，React 就把整棵正文
+   * 卸载重建 —— 而只有重建才会重跑 mounter，把装具上的字
+   * 按**新**语言重新翻一遍（`translate: t` 每次调用现查当前语言）。
+   *
+   * 为什么不用 `rendered` 的引用做 key：每次编辑重解析都会产出新对象，
+   * 那样每次录入都会把整篇正文重挂一次（丢滚动位置、丢选区、
+   * 每次都重跑一遍 mounter）。只有语言变了才值得付这个代价。
+   */
+  languageEpoch: number;
+
   /**
    * 进入编辑面板时要不要**把焦点交给编辑器**。
    *
@@ -424,6 +439,20 @@ interface AppState {
    * 另开一份 = 第二处真源。
    */
   setMode: (mode: ViewMode) => void;
+  /**
+   * 切界面语言。
+   *
+   * 它落在 `preferences.language` 上，与 `mode` 同一条理由：语言也是一份
+   * 会落盘的偏好（会话 + localStorage 镜像），另开一份就是第二处真源。
+   *
+   * ⚠️ 它比其他偏好多一件事：**正文必须重挂**。
+   * 渲染核心只出 `{ key, params }`，字是**建节点那一刻**翻好的
+   * （代码块装具 / 表格交互条 / 图块小字都是 mounter 建的）。
+   * 所以只切查表器的话，已经建好的那些节点会停在旧语言上
+   * —— 而它看起来完全正常（本批最典型的静默故障）。
+   * 重挂靠 `languageEpoch`：它是 `DocumentBody` 的 React `key`（见 `App.tsx`）。
+   */
+  setLanguage: (language: LanguageChoice) => void;
   adjustFontScale: (delta: number) => void;
   setFontScale: (scale: number) => void;
   resetFontScale: () => void;
@@ -826,6 +855,8 @@ function viewUpdateOf(state: AppState): ViewUpdate {
     theme: state.preferences.theme === 'system' ? null : state.preferences.theme,
     fontScale: state.preferences.fontScale,
     mode: state.preferences.mode,
+    // ⚠️ 与 `mode` 同一档：**每一档都有值**，没有"清空"这种状态。
+    language: state.preferences.language,
     scrollRatio: state.progress,
   };
 }
@@ -972,14 +1003,15 @@ export const useAppStore = create<AppState>()((set, get) => ({
   savedText: null,
   saving: false,
   focusEditor: false,
+  languageEpoch: 0,
 
   // 首屏先用缓存里的偏好，异步读到会话之后再覆盖。
   //
-  // 这里必须是 `readCachedPreferences()` 而不是 `DEFAULT_PREFERENCES`：
+  // 这里必须是 `readFirstPaintPreferences()` 而不是 `DEFAULT_PREFERENCES`：
   // `main.tsx` 在渲染之前已经按缓存把主题/版式贴到 `<html>` 上了，store 要是
   // 从默认值起步，工具栏就会显示"跟随系统"和 100% 字号，而页面已经是深色 125%
   // —— 一直错到 bootstrap 读完会话为止；会话读失败时它会一直错着。
-  preferences: readCachedPreferences(),
+  preferences: readFirstPaintPreferences(),
   outlineOpen: true,
 
   progress: 0,
@@ -1033,6 +1065,21 @@ export const useAppStore = create<AppState>()((set, get) => ({
         // `normalizeViewMode` 认不出来时交回 `null`（不是默认档），正是为了这里能区分
         // "会话说阅读"与"会话没说"。
         mode: normalizeViewMode(session.view.mode) ?? get().preferences.mode,
+        // ⚠️ 语言这一格是**三步**，与 `mode` 那两步不同：
+        //
+        // 1. **会话说了就听会话**（工作约定 11：会话是权威）；
+        // 2. 会话没说 ⇒ **看缓存**。这一步不能省：用户选过英文、
+        //    而会话写失败了的话，没有这一步就会把他的英文界面
+        //    悄悄变回中文（T9b 那条坑的镜像版）；
+        // 3. 两边都没说 ⇒ **检测**。这就是"老会话缺字段"那一档：
+        //    T12d2 之前写下的会话**与**缓存里都没有这一项，
+        //    那时唯一说得通的来源就是 `navigator.language`。
+        //
+        // 三步都认不出来时才落到 `detectLanguage(…)` 自己的默认（中文）。
+        language:
+          normalizeLanguage(session.view.language) ??
+          readCachedLanguage() ??
+          detectLanguage(navigator.language),
       });
 
       // 会话是权威，覆盖缓存。
@@ -1114,7 +1161,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // （"先保存，再打开别的文件"）—— 无条件覆盖会把"为什么什么都没发生"
       // 的解释盖掉。
       if (get().document?.path === path) {
-        set({ notice: `标签已达上限（${String(MAX_TABS)} 个）—— 已在当前标签里打开` });
+        set({ notice: t(MESSAGE_KEYS.noticeTabLimit, { count: String(MAX_TABS) }) });
       }
       return;
     }
@@ -1133,7 +1180,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 这两处都是"要丢掉一份文档"的时刻，而它们丢掉的东西一模一样。
     if (isDirty(state.document, state.savedText)) {
       set({
-        notice: `「${state.document?.fileName ?? ''}」还有未保存的改动 —— 先保存，再打开别的文件`,
+        notice: t(MESSAGE_KEYS.noticeUnsavedOpen, { name: state.document?.fileName ?? '' }),
       });
       return;
     }
@@ -1170,7 +1217,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 点不动 + 说明为什么"，这一层兜的是键盘入口（以及将来别的调用方）。
     // 只留一层的话，另一条入口会漏。
     if (get().tabs.length >= MAX_TABS) {
-      set({ notice: `最多同时打开 ${String(MAX_TABS)} 个标签 —— 先关掉几个再开新的` });
+      set({ notice: t(MESSAGE_KEYS.noticeTooManyTabs, { count: String(MAX_TABS) }) });
       return;
     }
 
@@ -1284,7 +1331,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 活动标签现算、后台标签看它离开时记下的标记 —— 那条规则住在
     // `shell/tabs.ts` 的 `tabDirtyOf` 里，这里只负责问。
     if (tabDirtyOf(tab, state.document?.path ?? null, isDirty(state.document, state.savedText))) {
-      set({ notice: `「${tab.fileName}」还有未保存的改动 —— 先保存，再关掉它` });
+      set({ notice: t(MESSAGE_KEYS.noticeUnsavedClose, { name: tab.fileName }) });
       return;
     }
 
@@ -1369,7 +1416,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 转换后原文件一个字节都没动，所以这里不做"已保存"的暗示，只说事实：
       // 新文件在哪、用的是哪个编码。
       set({
-        notice: `已另存为 UTF-8：${report.path}（原始文件未改动）`,
+        notice: t(MESSAGE_KEYS.noticeSavedAsUtf8, { path: report.path }),
       });
     } catch (reason) {
       set({ error: toError(reason) });
@@ -1426,6 +1473,28 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
     commitPreferences(set, { ...get().preferences, mode });
     // 立刻落盘，不走 600ms 去抖：见 `saveViewNow` 的注释。
+    saveViewNow(get);
+  },
+
+  setLanguage(language) {
+    if (get().preferences.language === language) {
+      // 已经是这一门了。**照样**要落一次盘 —— 与 `setMode` 那
+      // "已经在那一档了"同一条理由：首次升级后的第一次点击就是
+      // 把这一档写进会话的机会。
+      saveViewNow(get);
+      return;
+    }
+
+    commitPreferences(set, { ...get().preferences, language });
+
+    // ① 重算渲染树：它本身与语言无关（只有 `{ key, params }`），
+    // 但 `blockTexts`、`headings` 这些派生物跟着一起重算总是对的。
+    runRender(get, set);
+    // ② 把正文整棵重挂：只有这一步会重跑 mounter，把装具上已经
+    // 翻好的字换成新语言（理由见 `languageEpoch` 的注释）。
+    set({ languageEpoch: get().languageEpoch + 1 });
+
+    // 立刻落盘，不走 600ms 去抖：与 `setMode` 同一条理由。
     saveViewNow(get);
   },
 

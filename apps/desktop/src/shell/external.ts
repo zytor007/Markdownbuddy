@@ -53,6 +53,9 @@
  * 而不是排版的一部分。
  */
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+
+import { t } from '../locales/i18n.ts';
 /** 一次"磁盘变了"通知该被当成什么。 */
 export type ChangeVerdict = 'same' | 'converged' | 'clean' | 'dirty';
 
@@ -145,8 +148,8 @@ export function promptFor(verdict: ChangeVerdict): ChangePrompt {
       return {
         show: true,
         verdict,
-        note: '磁盘上的版本和你手上这份不一样。接受会用磁盘上的内容替换当前正文。',
-        acceptLabel: '接受磁盘上的版本',
+        note: t(MESSAGE_KEYS.externalChangedNote),
+        acceptLabel: t(MESSAGE_KEYS.externalAcceptLabel),
         conflict: false,
         forceAccept: false,
       };
@@ -155,7 +158,7 @@ export function promptFor(verdict: ChangeVerdict): ChangePrompt {
         show: true,
         verdict,
         // 这一段解释了**为什么这个横幅上没有接受按钮**。
-        note: '你手上有未保存的改动 —— 直接接受会丢掉它们，所以这里不提供接受。先看看差异，再决定。',
+        note: t(MESSAGE_KEYS.externalDirtyNote),
         // 刻意是 `null`：横幅上**没有**这个按钮。用户要么去看差异，
         // 要么拒绝这次变更、先处理自己的改动。
         acceptLabel: null,
@@ -171,4 +174,7 @@ export function promptFor(verdict: ChangeVerdict): ChangePrompt {
  * 单独一个函数，因为它只在**一个**地方出现，而它的措辞承担着全部风险提示 ——
  * 三个字必须让用户明白"我这里的改动会没"。
  */
-export const FORCE_ACCEPT_LABEL = '丢弃本地改动，接受磁盘版本';
+export function forceAcceptLabel(): string {
+  // 同 `diff.ts` 的 `coarseNote`：常量会在 import 那一刻冻住语言，所以写成函数。
+  return t(MESSAGE_KEYS.externalForceAcceptLabel);
+}

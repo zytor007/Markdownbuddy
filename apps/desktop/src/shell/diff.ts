@@ -39,6 +39,9 @@
  * 真的"，后者错了是"改动淹没在一万九千行无关正文里 / 界面卡死"。
  */
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+
+import { t } from '../locales/i18n.ts';
 /** 一行的种类。 */
 export type DiffLineKind = 'equal' | 'add' | 'del';
 
@@ -360,7 +363,7 @@ export function collapseUnchanged(
  * 拼在组件里的话，它唯一的判据是"打开一个真实的大文件看一眼"。
  */
 export function skipLabel(hidden: number): string {
-  return `⋯ 略过 ${String(hidden)} 行`;
+  return t(MESSAGE_KEYS.diffSkipLabel, { count: String(hidden) });
 }
 
 /**
@@ -370,7 +373,11 @@ export function skipLabel(hidden: number): string {
  * 不说一句的话，用户会以为 AI 把整篇重写了一遍 —— 而那两件事的含义完全不同
  * （一个是要不要重读，一个是这份文档还认不认得）。
  */
-export const COARSE_NOTE = '改动太大，这里只显示整体替换（不是逐行对照）。';
+export function coarseNote(): string {
+  // ⚠️ **写成函数而不是常量**：常量会在 import 那一刻就把字翻好，
+  // 切语言时它永远不会变 —— 而且看起来完全正常。
+  return t(MESSAGE_KEYS.diffCoarseNote);
+}
 
 /**
  * 差异视图里解释加减号方向的那一句。
@@ -380,7 +387,10 @@ export const COARSE_NOTE = '改动太大，这里只显示整体替换（不是�
  * 用户按错了按钮。方向由 `diffLines(before, after)` 的调用方定，全应用只用
  * 一个方向（见那个函数的注），所以这一句也只有一个版本。
  */
-export const DIRECTION_NOTE = '− 是你手上这份，+ 是磁盘上那份。';
+export function directionNote(): string {
+  // 同 `coarseNote`：函数，不是常量。
+  return t(MESSAGE_KEYS.diffDirectionNote);
+}
 
 /**
  * 把操作序列折成若干段。

@@ -99,6 +99,13 @@ pub struct ViewState {
     /// 而"认不出来的取值怎么办"只该有一处口径 —— 在 TS 侧的 `normalizeViewMode`
     /// （认不出来就退回首屏缓存里的那一档）。Rust 侧存字符串，不做第二份判断。
     pub mode: Option<String>,
+    /// 界面语言：`zh-CN` / `en-US`。
+    ///
+    /// ⚠️ 与 `mode` 同一档：**不校验取值**，而 `None` 的含义是"会话里没有
+    /// 这一项"（T12d2 之前写下的会话）。它**不能**被编一个默认值
+    /// —— 那样用户的英文界面会悄悄变回中文（与 T9b 那条坑同形状）。
+    /// 收窄与检测在前端（`locales/languages.ts` 的 `normalizeLanguage` / `detectLanguage`）。
+    pub language: Option<String>,
     /// 上次打开的文档路径。
     pub last_path: Option<String>,
     /// 上次的滚动位置，取值 0–1。
@@ -399,6 +406,34 @@ mod tests {
 
         save(&path, &data).unwrap();
         assert_eq!(load(&path), data);
+    }
+
+    #[test]
+    fn save_then_load_round_trips_the_language() {
+        // T12d2：语言与主题 / 版式 / 三态同一档 —— 它是一份**全局**偏好，
+        // 所以必须能原样过一遍磁盘。少了它，用户的英文界面会在下次启动时变回中文。
+        let dir = TempDir::new("session-roundtrip-language");
+        let path = dir.path().join("session.json");
+
+        let mut data = SessionData::default();
+        data.view.language = Some("en-US".to_owned());
+
+        save(&path, &data).unwrap();
+        assert_eq!(
+            load(&path).view.language.as_deref(),
+            Some("en-US"),
+            "语言要能原样存下来、原样读回来"
+        );
+
+        // ⚠️ 反面：**没有**这一项的老会话读进来必须是 `None`，
+        // 而不是被 serde 编一个默认值 —— 那正是"用户的英文悄悄变回中文"的同一形状。
+        let old = dir.path().join("old.json");
+        std::fs::write(&old, br#"{"recent":[],"view":{"theme":"dark"}}"#).unwrap();
+        assert_eq!(
+            load(&old).view.language,
+            None,
+            "老会话没有这一项 = 会话说不出它说了什么"
+        );
     }
 
     #[test]

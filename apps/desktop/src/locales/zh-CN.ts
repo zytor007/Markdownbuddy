@@ -1,5 +1,5 @@
 /**
- * `zh-CN` 语言表 —— **应用层唯一的中文文案真源**（T12d 起的口径）。
+ * `zh-CN` 语言表 —— **应用层的中文文案真源**（T12d 起的口径）。
  *
  * ## 为什么语言表在外壳，不在渲染核心
  *
@@ -7,24 +7,32 @@
  * "当前语言"这份全局状态拖进那个包，于是同一棵渲染树在不同语言下产出不同的结果，
  * `spec` 门禁与往返校验的口径当场说不清。所以**键在渲染核心、字在这里**。
  *
+ * ## 三份文件的分工（T12d2 起）
+ *
+ * * `message.ts` —— 与语言无关的零件：占位符语法、替换、"按表查词"；
+ * * 本文件与 `en-US.ts` —— 两张表。**键集合必须完全一样**，三道在守：类型
+ *   （`Record<MessageKey | GraphNoteKey, string>`）· `locales.test.ts` ·
+ *   `tools/check-locale-keys.mjs`（两表对拍，缺与多都红）；
+ * * `i18n.ts` —— "当前是哪门语言"、检测、查表器 `t`；`useT.ts` 是它给 React 组件的那一层。
+ *
  * ## 三条口径
  *
- * 1. **类型就是穷尽性**：表声明为 `Record<MessageKey | GraphNoteKey, string>` ——
+ * 1. **类型就是穷尽性**：表声明成 `Record<MessageKey | GraphNoteKey, string>` ——
  *    少一个键**编译错**。这一条比运行时门禁更早、也更硬（`pnpm check` 就会红）。
- *    运行时那条门禁（`locales.test.ts`）守的是另一件事：**两份语言表的键集合相同**
- *    （T12d2 加 `en-US` 时才有第二份可比）。
  * 2. **查不到键就交回键本身**（不是空串、也不抛错）：屏幕上出现 `code.fold.more`
  *    这样的串，一眼看得出漏翻、还能直接 grep；空串在界面上是"这里本来就没字"，
- *    抛错会把一次漏翻升级成一次崩溃。这条有判据钉着。
- * 3. **占位符查不到参数时原样留着**（`{count}` 就显示成 `{count}`）—— 同上，
- *    宁可露出一个没替换的占位符，也不要静默变成一个空字符串。
+ *    抛错会把一次漏翻升级成一次崩溃。实现见 `message.ts`。
+ * 3. **占位符查不到参数时原样留着**（`{count}` 就显示成 `{count}`），同上。
  *
  * ## 与渲染核心那两张登记表的关系
  *
- * 渲染核心有两张键登记表：`MESSAGE_KEYS`（代码块装具 + 表格交互条，T12d 新增）与
- * `GRAPH_NOTE_KEYS`（图块降级小字，T8 就有）。**两张都在这张表里** —— 图块那六个键
- * 原先写在 `reading/graph.ts` 的 `NOTE_TEXT` 里，T12d 搬到这里，于是"界面上的中文"
+ * 渲染核心有两张键登记表：`MESSAGE_KEYS`（T12d 新增；**T12d2 起把外壳的键也收进去**，
+ * 于是"界面上有几处字"仍旧是一张可以穷举的表）与 `GRAPH_NOTE_KEYS`（图块降级小字，
+ * 按失败原因穷举，T8 就有）。**两张都在这张表里** —— 图块那六个键原先写在
+ * `reading/graph.ts` 的 `NOTE_TEXT` 里，T12d 搬到这里，于是"界面上的中文"
  * 只有这一处可查（此前散在两处，加英文表时必然漏掉一处）。
+ *
+ * ⚠️ 改这里的**值**就是改用户看到的字，所以每一条都有判据钉着它（`locales.test.ts`）。
  */
 
 import {
@@ -33,29 +41,18 @@ import {
   type GraphNoteKey,
   type Message,
   type MessageKey,
-  type Translator,
 } from '@markdownbuddy/md-render';
 
-/**
- * 占位符的写法：`{名字}`。
- *
- * ⚠️ 参数名只允许 `[a-zA-Z0-9_]`，与键的命名同源。**不允许嵌套**、也没有默认值语法 ——
- * 这两样都会把"翻译"变成"写一个小模板引擎"，而这里要的只是替换。
- */
-const PLACEHOLDER = /\{([a-zA-Z0-9_]+)\}/g;
+import { formatMessage, translateWith } from './message.ts';
 
 /**
- * 把模板里的 `{名字}` 换成参数值。
+ * 再导出一次 `formatMessage`。
  *
- * 查不到的参数**原样留着**（见文件头第 3 条）：`{count}` 挂在界面上是可 grep 的缺口，
- * 而空串不是。
+ * T12d 时它长在本文件里，用例与调用方都从这儿取。留着这条出口，是为了不让
+ * "搬了个文件"变成"改一圈调用方"；但**实现只有 `message.ts` 那一份**
+ * （工作约定：只能一份真源）。
  */
-export function formatMessage(
-  template: string,
-  params: Readonly<Record<string, string>>,
-): string {
-  return template.replace(PLACEHOLDER, (whole, name: string) => params[name] ?? whole);
-}
+export { formatMessage };
 
 /**
  * 中文文案表。**键集合 = 渲染核心两张登记表的并集**（类型保证）。
@@ -106,24 +103,154 @@ export const ZH_CN: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [GRAPH_NOTE_KEYS['engine-threw']]: '图画不出来（引擎报错），已显示源码',
   [GRAPH_NOTE_KEYS['error-marker']]: '图画不出来（源码里有语法错误），已显示源码',
   [GRAPH_NOTE_KEYS['not-svg']]: '图画不出来（引擎交回的不是图形），已显示源码',
+  [MESSAGE_KEYS.prefsLanguage]: '语言',
+  [MESSAGE_KEYS.prefsThemeSystem]: '跟随系统',
+  [MESSAGE_KEYS.prefsThemeLight]: '浅色',
+  [MESSAGE_KEYS.prefsThemeDark]: '深色',
+  [MESSAGE_KEYS.prefsLayoutTechnical]: '技术文档',
+  [MESSAGE_KEYS.prefsLayoutPaper]: '信纸',
+  [MESSAGE_KEYS.prefsModeRead]: '阅读',
+  [MESSAGE_KEYS.prefsModeEdit]: '编辑',
+  [MESSAGE_KEYS.prefsModeSource]: '源码',
+  [MESSAGE_KEYS.settingsTitle]: '阅读设置',
+  [MESSAGE_KEYS.settingsClose]: '关闭设置',
+  [MESSAGE_KEYS.settingsTheme]: '主题',
+  [MESSAGE_KEYS.settingsLayout]: '版式',
+  [MESSAGE_KEYS.settingsFontScale]: '正文字号',
+  [MESSAGE_KEYS.settingsReset]: '复位',
+  [MESSAGE_KEYS.modeSwitchGroup]: '阅读模式',
+  [MESSAGE_KEYS.modeTitleWithHint]: '{label}（{hint}）',
+  [MESSAGE_KEYS.toolbarOpen]: '打开',
+  [MESSAGE_KEYS.toolbarOpenInNewTab]: '在新标签中打开文件',
+  [MESSAGE_KEYS.toolbarOpenInNewTabHint]: '在新标签中打开文件（{hint}）',
+  [MESSAGE_KEYS.toolbarTabLimit]: '最多同时打开 {count} 个标签 —— 先关掉几个再开',
+  [MESSAGE_KEYS.toolbarPalette]: '命令面板',
+  [MESSAGE_KEYS.toolbarPaletteHint]: '命令面板（{hint}）',
+  [MESSAGE_KEYS.toolbarOutlineHide]: '隐藏大纲',
+  [MESSAGE_KEYS.toolbarOutlineShow]: '显示大纲',
+  [MESSAGE_KEYS.toolbarOutlineUnavailable]: '编辑态下大纲不可用：正文里没有标题锚点，点它不会有任何反应',
+  [MESSAGE_KEYS.toolbarFontSize]: '正文字号',
+  [MESSAGE_KEYS.toolbarFontSmaller]: '减小字号',
+  [MESSAGE_KEYS.toolbarFontReset]: '点击复位为 100%',
+  [MESSAGE_KEYS.toolbarFontLarger]: '增大字号',
+  [MESSAGE_KEYS.toolbarSettings]: '阅读设置',
+  [MESSAGE_KEYS.commandOpen]: '打开文件…',
+  [MESSAGE_KEYS.commandSave]: '保存到磁盘',
+  [MESSAGE_KEYS.commandNewTab]: '在新标签中打开文件…',
+  [MESSAGE_KEYS.commandCloseTab]: '关闭当前标签页',
+  [MESSAGE_KEYS.commandFind]: '在文档内查找…',
+  [MESSAGE_KEYS.commandToggleOutline]: '切换大纲侧栏',
+  [MESSAGE_KEYS.commandZoomIn]: '增大正文字号',
+  [MESSAGE_KEYS.commandZoomOut]: '减小正文字号',
+  [MESSAGE_KEYS.commandResetZoom]: '字号复位为 100%',
+  [MESSAGE_KEYS.commandNextMode]: '切到下一档（阅读 → 编辑 → 源码）',
+  [MESSAGE_KEYS.commandPrevMode]: '切到上一档（阅读 → 源码 → 编辑）',
+  [MESSAGE_KEYS.diffSkipLabel]: '⋯ 略过 {count} 行',
+  [MESSAGE_KEYS.diffCoarseNote]: '改动太大，这里只显示整体替换（不是逐行对照）。',
+  [MESSAGE_KEYS.diffDirectionNote]: '− 是你手上这份，+ 是磁盘上那份。',
+  [MESSAGE_KEYS.diffTitle]: '磁盘上的改动',
+  [MESSAGE_KEYS.diffClose]: '关闭差异',
+  [MESSAGE_KEYS.diffCollapse]: '收起',
+  [MESSAGE_KEYS.diffReject]: '拒绝这次变更',
+  [MESSAGE_KEYS.findNoResults]: '没有找到',
+  [MESSAGE_KEYS.findCount]: '第 {index} / 共 {total} 处',
+  [MESSAGE_KEYS.findLabel]: '在文档内查找',
+  [MESSAGE_KEYS.findPlaceholder]: '在文档内查找…',
+  [MESSAGE_KEYS.findPrev]: '上一处',
+  [MESSAGE_KEYS.findPrevHint]: '上一处（Shift+Enter）',
+  [MESSAGE_KEYS.findNext]: '下一处',
+  [MESSAGE_KEYS.findNextHint]: '下一处（Enter）',
+  [MESSAGE_KEYS.findClose]: '关闭查找',
+  [MESSAGE_KEYS.findCloseHint]: '关闭查找（Esc）',
+  [MESSAGE_KEYS.findEmptyHint]: '输入以查找',
+  [MESSAGE_KEYS.findLimitNote]: '只列出前 {limit} 处',
+  [MESSAGE_KEYS.findResults]: '查找结果',
+  [MESSAGE_KEYS.externalChangedNote]: '磁盘上的版本和你手上这份不一样。接受会用磁盘上的内容替换当前正文。',
+  [MESSAGE_KEYS.externalAcceptLabel]: '接受磁盘上的版本',
+  [MESSAGE_KEYS.externalDirtyNote]: '你手上有未保存的改动 —— 直接接受会丢掉它们，所以这里不提供接受。先看看差异，再决定。',
+  [MESSAGE_KEYS.externalForceAcceptLabel]: '丢弃本地改动，接受磁盘版本',
+  [MESSAGE_KEYS.outlineTitle]: '大纲',
+  [MESSAGE_KEYS.outlineEmpty]: '这篇文档没有标题。',
+  [MESSAGE_KEYS.progressLabel]: '阅读进度',
+  [MESSAGE_KEYS.paletteTitle]: '命令面板',
+  [MESSAGE_KEYS.paletteSearch]: '搜索命令',
+  [MESSAGE_KEYS.paletteSearchPlaceholder]: '搜索命令…',
+  [MESSAGE_KEYS.paletteEmpty]: '没有匹配的命令',
+  [MESSAGE_KEYS.paletteList]: '命令',
+  [MESSAGE_KEYS.emptyTagline]: '把 Markdown 补上它们缺失的排版层。',
+  [MESSAGE_KEYS.emptyPitch]: '表格与图表是一等公民，原始文件永远一个字节都不会被改写。',
+  [MESSAGE_KEYS.emptyOpen]: '打开 Markdown 文件',
+  [MESSAGE_KEYS.emptyDropHint]: '也可以把文件直接拖进窗口',
+  [MESSAGE_KEYS.recentTitle]: '最近打开',
+  [MESSAGE_KEYS.recentRemove]: '从最近打开中移除 {name}',
+  [MESSAGE_KEYS.recentRemoveTitle]: '从列表中移除（不会删除文件）',
+  [MESSAGE_KEYS.statusNoDocument]: '没有打开的文档',
+  [MESSAGE_KEYS.statusSavingHint]: '正在把正文写回磁盘。',
+  [MESSAGE_KEYS.statusDirtyHint]: '正文有改动还没写进磁盘。按保存快捷键写回（没有自动保存）。',
+  [MESSAGE_KEYS.statusCleanHint]: '磁盘上的内容与这里看到的一致。',
+  [MESSAGE_KEYS.statusSaving]: '保存中…',
+  [MESSAGE_KEYS.statusDirty]: '未保存',
+  [MESSAGE_KEYS.statusSaved]: '已保存',
+  [MESSAGE_KEYS.statusHighlightDegraded]: '代码高亮暂时走主线程（原因：{reason}）。',
+  [MESSAGE_KEYS.statusUnknownReason]: '未知',
+  [MESSAGE_KEYS.statusHighlightRetryHint]: '内容完全正常，只是大段代码会稍慢。点一下可以再试一次 Worker。',
+  [MESSAGE_KEYS.statusHighlightRetry]: '已降级为主线程高亮 · 重试',
+  [MESSAGE_KEYS.statusMixedEolHint]: '文件里混用了多种行尾。保存时会逐行原样写回，不会被统一。',
+  [MESSAGE_KEYS.statusMixedEol]: '混合行尾',
+  [MESSAGE_KEYS.statusEol]: '行尾符',
+  [MESSAGE_KEYS.statusEncodingGuessed]: '探测到的编码是 {encoding}。这是统计猜测的结果，因此自动保存已关闭。',
+  [MESSAGE_KEYS.statusEncoding]: '文件编码',
+  [MESSAGE_KEYS.statusProgress]: '阅读进度',
+  [MESSAGE_KEYS.tabStripLabel]: '打开的文件',
+  [MESSAGE_KEYS.tabUnsavedMark]: '（有未保存的改动）',
+  [MESSAGE_KEYS.tabClose]: '关闭 {name}',
+  [MESSAGE_KEYS.tabCloseHint]: '关闭 {name}（{hint}）',
+  [MESSAGE_KEYS.tabNewTab]: '在新标签中打开文件',
+  [MESSAGE_KEYS.tabNewTabHint]: '在新标签中打开文件（{hint}）',
+  [MESSAGE_KEYS.bannerAutosaveOff]: '自动保存已关闭',
+  [MESSAGE_KEYS.bannerEncodingGuessed]: '探测到这个文件的编码是 {encoding}，属于统计猜测的结果。',
+  [MESSAGE_KEYS.bannerLossy]: '这个文件无法被无损还原，直接写回会永久丢掉原始字节。',
+  [MESSAGE_KEYS.bannerLossyHint]: '保存时仍会逐字节原样写回、绝不改写；要换成干净的 UTF-8，请另存为新文件。',
+  [MESSAGE_KEYS.bannerSaveAsUtf8]: '另存为 UTF-8',
+  [MESSAGE_KEYS.bannerChangedOnDisk]: '「{name}」在磁盘上被改过了',
+  [MESSAGE_KEYS.bannerViewDiff]: '查看差异',
+  [MESSAGE_KEYS.bannerReject]: '拒绝这次变更',
+  [MESSAGE_KEYS.bannerClose]: '关闭',
+  [MESSAGE_KEYS.saveChangedOnDisk]: '这个文件在别处被改过了。为了避免覆盖别人的修改，这次保存没有执行 —— 请重新打开它。',
+  [MESSAGE_KEYS.saveReadFailed]: '文件已经不在原来的位置了（可能被移动或删除）。',
+  [MESSAGE_KEYS.saveWriteFailed]: '写不进磁盘：可能是磁盘已满，或者文件正被别的程序占用。',
+  [MESSAGE_KEYS.saveShortWrite]: '写进去的字节与预期不一致，已中止这次保存。文件可能停在中间状态，请打开它确认一下。',
+  [MESSAGE_KEYS.saveLossyPrefix]: '这个文件不是 UTF-8（探测到 {encoding}），属于统计猜测的结果，',
+  [MESSAGE_KEYS.saveUnknownEncoding]: '未知编码',
+  [MESSAGE_KEYS.saveLossySuffix]: '写回需要你先确认编码。',
+  [MESSAGE_KEYS.saveNotRoundTrippable]: '这个文件无法被无损还原，直接写回会永久丢掉原始字节 —— 需要你先确认。',
+  [MESSAGE_KEYS.noticeTabLimit]: '标签已达上限（{count} 个）—— 已在当前标签里打开',
+  [MESSAGE_KEYS.noticeUnsavedOpen]: '「{name}」还有未保存的改动 —— 先保存，再打开别的文件',
+  [MESSAGE_KEYS.noticeTooManyTabs]: '最多同时打开 {count} 个标签 —— 先关掉几个再开新的',
+  [MESSAGE_KEYS.noticeUnsavedClose]: '「{name}」还有未保存的改动 —— 先保存，再关掉它',
+  [MESSAGE_KEYS.noticeSavedAsUtf8]: '已另存为 UTF-8：{path}（原始文件未改动）',
+  [MESSAGE_KEYS.viewerOpen]: '放大查看',
+  [MESSAGE_KEYS.viewerContent]: '图形',
+  [MESSAGE_KEYS.viewerClose]: '关闭',
+  [MESSAGE_KEYS.viewerFit]: '适应窗口',
+  [MESSAGE_KEYS.viewerActual]: '原始大小',
+  [MESSAGE_KEYS.viewerZoomIn]: '放大',
+  [MESSAGE_KEYS.viewerZoomOut]: '缩小',
+  [MESSAGE_KEYS.viewerFullscreen]: '全屏',
+  [MESSAGE_KEYS.viewerExportPng]: '导出 PNG 2x',
+  [MESSAGE_KEYS.viewerExportSvg]: '导出 SVG',
+  [MESSAGE_KEYS.viewerCopySource]: '复制源码',
+  [MESSAGE_KEYS.revealNoCellLabel]: '这一格在源码里没有位置',
+  [MESSAGE_KEYS.revealNoCellDetail]: '阅读时会把比表头窄的行补齐到表头列数，补出来的格在源码里没有对应位置 —— 你点的正是这样一格，所以光标落不过去。这不是故障：在这一行的源码里补上竖线，它就能编辑了。',
 };
 
-/** 按 `{ key, params }` 查表并替换占位符。查不到键 → **交回键本身**。 */
-export function translate(message: Message): string {
-  // 键的类型在渲染核心是联合类型，但 `Translator` 收的是 `string`（第三方键也能进来）
-  // ⇒ 这里按字符串查一次；查不到就走"交回键本身"那条路。
-  const template = (ZH_CN as Readonly<Record<string, string | undefined>>)[message.key];
-  if (template === undefined) {
-    return message.key;
-  }
-  return formatMessage(template, message.params);
-}
-
 /**
- * 给渲染核心用的翻译器。
+ * `zh-CN` 这一张表的查表器。
  *
- * ⚠️ 它与 `graph/fallback.ts` 的 `GraphNote` 是**同一个形状**（`{ key, params }`），
- * 所以同一只 `translate` 既能喂代码块装具 / 表格交互条，也能喂图块的 `translate` ——
- * 这正是当初把图块那套做成 `{ key, params }` 的用意（见那个文件头）。
+ * ⚠️ 注意它**不是**"当前语言的查表器" —— 那个在 `i18n.ts`（`t`）。两者混用的话，
+ * "切了语言但某处没变"会变成一个很难看出来的缺口。本函数只有两条路走：
+ * 用例（直接验这张表），以及 `i18n.ts` 组装 `t` 时。
  */
-export const t: Translator = translate;
+export function translate(message: Message): string {
+  return translateWith(ZH_CN, message);
+}

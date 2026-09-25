@@ -44,11 +44,14 @@ import { highlightSegments } from './fuzzy.ts';
 import { IconChevronDown, IconChevronUp, IconClose } from './icons.tsx';
 import { clampSelection } from './selection.ts';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { useT } from '../locales/useT.ts';
 /** 列表容器与每一项的 id 前缀 —— `aria-activedescendant` 要指着它们。 */
 const LIST_ID = 'app-find-list';
 const ITEM_ID_PREFIX = 'app-find-item-';
 
 export function FindBar() {
+  const t = useT();
   const findOpen = useAppStore((state) => state.findOpen);
   const findQuery = useAppStore((state) => state.findQuery);
   const findIndex = useAppStore((state) => state.findIndex);
@@ -114,10 +117,10 @@ export function FindBar() {
           className="app-find-input"
           type="search"
           role="searchbox"
-          aria-label="在文档内查找"
+          aria-label={t(MESSAGE_KEYS.findLabel)}
           aria-controls={LIST_ID}
           aria-activedescendant={activeId}
-          placeholder="在文档内查找…"
+          placeholder={t(MESSAGE_KEYS.findPlaceholder)}
           autoComplete="off"
           spellCheck={false}
           value={findQuery}
@@ -149,8 +152,8 @@ export function FindBar() {
           className="app-button app-button--icon"
           onClick={() => stepFind(-1)}
           disabled={!hasHits}
-          aria-label="上一处"
-          title="上一处（Shift+Enter）"
+          aria-label={t(MESSAGE_KEYS.findPrev)}
+          title={t(MESSAGE_KEYS.findPrevHint)}
         >
           <IconChevronUp />
         </button>
@@ -159,8 +162,8 @@ export function FindBar() {
           className="app-button app-button--icon"
           onClick={() => stepFind(1)}
           disabled={!hasHits}
-          aria-label="下一处"
-          title="下一处（Enter）"
+          aria-label={t(MESSAGE_KEYS.findNext)}
+          title={t(MESSAGE_KEYS.findNextHint)}
         >
           <IconChevronDown />
         </button>
@@ -168,24 +171,24 @@ export function FindBar() {
           type="button"
           className="app-button app-button--icon"
           onClick={closeFind}
-          aria-label="关闭查找"
-          title="关闭查找（Esc）"
+          aria-label={t(MESSAGE_KEYS.findClose)}
+          title={t(MESSAGE_KEYS.findCloseHint)}
         >
           <IconClose />
         </button>
       </div>
 
       {/* 空输入时给一句提示：否则一块空白看起来像"栏坏了"。 */}
-      {findQuery.length === 0 ? <p className="app-find-note">输入以查找</p> : null}
+      {findQuery.length === 0 ? <p className="app-find-note">{t(MESSAGE_KEYS.findEmptyHint)}</p> : null}
 
       {/* ⚠️ 被截断时必须说出来。列表只有前 200 行而计数写着 `200+`，两句
           一起看才是完整的事实。 */}
       {results.truncated ? (
-        <p className="app-find-note">只列出前 {FIND_LIMIT} 处</p>
+        <p className="app-find-note">{t(MESSAGE_KEYS.findLimitNote, { limit: String(FIND_LIMIT) })}</p>
       ) : null}
 
       {hasHits ? (
-        <ul className="app-find-list" id={LIST_ID} role="listbox" aria-label="查找结果">
+        <ul className="app-find-list" id={LIST_ID} role="listbox" aria-label={t(MESSAGE_KEYS.findResults)}>
           {results.hits.map((hit, index) => {
             const snippet = snippetAround(blockTexts?.[hit.block] ?? '', hit.start, hit.end);
             return (

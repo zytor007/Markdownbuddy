@@ -26,12 +26,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  COARSE_NOTE,
+  coarseNote,
   collapseUnchanged,
   CONTEXT_LINES,
   DIFF_ROW_KINDS,
   diffLines,
-  DIRECTION_NOTE,
+  directionNote,
   MAX_VIEW_ROWS,
   SKIP_KIND,
   skipLabel,
@@ -387,7 +387,7 @@ test('略过那一行的文案走纯数据那一份', () => {
 });
 
 test('⚠️ 降级时的说明非空（整块替换必须说一句，否则看起来像"整篇重写"）', () => {
-  assert.notEqual(COARSE_NOTE.trim(), '');
+  assert.notEqual(coarseNote().trim(), '');
 });
 
 test('⚠️ data-kind 的取值清单就是 CSS 会用到的那四个', () => {
@@ -500,11 +500,11 @@ test('⚠️ 守恒：画出来的 + 略过的，恒等于这份差异的全部�
 });
 
 test('⚠️ 方向那一句必须说清哪边是哪边（读反了会按错按钮）', () => {
-  assert.match(DIRECTION_NOTE, /手上/);
-  assert.match(DIRECTION_NOTE, /磁盘/);
+  assert.match(directionNote(), /手上/);
+  assert.match(directionNote(), /磁盘/);
   // ⚠️ 光有这两个词**不够** —— 它们各自绑在**哪个记号**上才是判据。
   // 把两个记号对调，那两个词照样都在，而屏幕上每个加减号的含义都翻过来
   //（突变验证实测：只断言"两个词都在"时，这一条改动是不红的）。
-  assert.match(DIRECTION_NOTE, /−[^+]*手上/, '`−` 必须绑在"你手上这份"上');
-  assert.match(DIRECTION_NOTE, /\+[^−]*磁盘/, '`+` 必须绑在"磁盘上那份"上');
+  assert.match(directionNote(), /−[^+]*手上/, '`−` 必须绑在"你手上这份"上');
+  assert.match(directionNote(), /\+[^−]*磁盘/, '`+` 必须绑在"磁盘上那份"上');
 });

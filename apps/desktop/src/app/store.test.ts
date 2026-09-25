@@ -41,6 +41,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  MESSAGE_KEYS,
   createNode,
   findAll,
   flattenText,
@@ -77,6 +78,7 @@ import {
   type Preferences,
   readCachedPreferences,
 } from './preferences.ts';
+import { detectLanguage, setLanguage, t, translate } from '../locales/i18n.ts';
 import { isDirty } from './save.ts';
 
 // ---------------------------------------------------------------------------
@@ -185,6 +187,10 @@ function sessionOf(view: Partial<ViewState> = {}, recent: readonly RecentFile[] 
       theme: null,
       fontScale: null,
       mode: null,
+      // ⚠️ `null` = "这份会话里没有这一项"（T12d2 之前写下的会话），
+      // 而不是"用户选了一个叫 null 的语言"。默认的序号就是
+      // "老会话" —— 那一条走检测的判据全靠它。
+      language: null,
       lastPath: null,
       scrollRatio: null,
       // 空列表 = "没有多标签"（旧会话、或用户把标签全关掉了）——
@@ -549,7 +555,15 @@ async function flushDebounced(): Promise<void> {
  * 时退回缓存"那条用例全靠这个差别才验得出来 —— 缓存与默认值一样的话，
  * "退回了缓存"与"被重置成默认值"在断言里长得一模一样。
  */
-const CACHED_AT_BOOT: Preferences = { theme: 'dark', fontScale: 1.25, layout: 'paper', mode: 'edit' };
+const CACHED_AT_BOOT: Preferences = {
+  theme: 'dark',
+  fontScale: 1.25,
+  layout: 'paper',
+  mode: 'edit',
+  // ⚠️ T12d2：语言这一格**必须**与默认值不同，否则"老会话缺字段走检测/缓存"
+  // 那条判据会和"被重置成默认值"长得一模一样（与上面 `mode` 选 'edit' 同一条理由）。
+  language: 'en-US',
+};
 
 // ⚠️ 这两个走**动态** import，而且必须排在 `installDom()` **前面**。
 //
@@ -647,7 +661,7 @@ test('显式主题按原样写下去', async () => {
   assert.equal(viewSaves().at(-1)?.update.theme, 'light');
 });
 
-test('落盘时四样字段一律在场 —— 缺一项在 Rust 那边就是"别动这一项"', async () => {
+test('落盘时五样字段一律在场 —— 缺一项在 Rust 那边就是"别动这一项"', async () => {
   reset();
 
   useAppStore.getState().setFontScale(1.3);
@@ -656,9 +670,17 @@ test('落盘时四样字段一律在场 —— 缺一项在 Rust 那边就是"�
   const update = viewSaves().at(-1)?.update;
   assert.deepEqual(
     Object.keys(update ?? {}).sort(),
-    ['fontScale', 'mode', 'scrollRatio', 'theme'],
+    ['fontScale', 'language', 'mode', 'scrollRatio', 'theme'],
   );
   assert.equal(update?.fontScale, 1.3);
+  // T12d2：语言每一档都有值（没有"清空"），所以它必须**原样带着**。
+  // 漏带它的症状是"切了英文、重启又变回中文"，而没有任何报错。
+  //
+  // 值写死而不引 `DEFAULT_PREFERENCES.language`：工作约定 18。这里当然是默认值
+  // —— `reset()` 把偏好强制回到了 `DEFAULT_PREFERENCES`（见那个函数），
+  // 而本条要钉的是"**字段在不在、带不带**"，不是它等于哪一门。
+  // "切到某一门之后带的是那一门"由下面那条 `setLanguage` 的用例钉。
+  assert.equal(update?.language, 'zh-CN', '语言必须原样落盘');
   assert.equal(update?.theme, null, '这一份改的是字号，主题仍是"跟随系统"—— 也必须写下去');
 });
 
@@ -787,6 +809,131 @@ test('没有打开的文档时切三态照样落盘（path 是空串）', async 
   assert.equal(viewSaves().length, 1);
   assert.equal(viewSaves()[0]?.path, '');
   assert.equal(viewSaves()[0]?.update.mode, 'edit');
+});
+
+test('⚠️ setLanguage 立刻落盘，不等 600ms 去抖', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+
+  useAppStore.getState().setLanguage('en-US');
+
+  // ⚠️ **不**调 `flushDebounced()`：这条用例要证明的正是"不用等"。
+  await Promise.resolve();
+  await Promise.resolve();
+
+  assert.equal(viewSaves().length, 1, 'setLanguage 没立刻落盘 —— 选完语言就关窗口会丢');
+  assert.equal(viewSaves()[0]?.update.language, 'en-US');
+  assert.equal(viewSaves()[0]?.path, '/doc/a.md');
+});
+
+test('⚠️ 切语言**真的把查表器换了**（不只是改了偏好里那一格）', async () => {
+  // 为什么这条要紧：`preferences.language` 变了**不等于**界面上的字会变。
+  // 中间还隔着 `applyPreferences` 里那一句 `setLanguage(...)` ——
+  // 它漏了的话，偏好、会话、镜像**三处全部正确**，
+  // 而界面上的字永远停在启动那一门语言上。
+  reset();
+  // ⚠️ 起始语言要**直接钉在运行时上**，不能借 store 的动作。
+  //
+  // 两个理由，第二个是真的坑：
+  // 1. 查表器的当前语言是 `locales/i18n.ts` 里的**模块级**状态，`reset()` 重置不到它；
+  // 2. 而 store 的 `setLanguage` 在"偏好里已经是这一门"时**提前返回**
+  //    （那是对的：没变就不用落盘）—— 于是它根本走不到 `applyPreferences`，
+  //    也就**修不了**那份不一致。用 store 动作钉的话，这条会随用例顺序时红时绿。
+  setLanguage('zh-CN');
+  const before = t(MESSAGE_KEYS.copyIdle);
+
+  useAppStore.getState().setLanguage('en-US');
+
+  const after = t(MESSAGE_KEYS.copyIdle);
+  assert.notEqual(after, before, '切了语言，查表器还在用旧表');
+  assert.equal(after, 'Copy', '英文那一条另写死一次（工作约定 18）');
+  assert.equal(useAppStore.getState().preferences.language, 'en-US');
+
+  // 反面：切回中文，查表器也要跟着回去。
+  useAppStore.getState().setLanguage('zh-CN');
+  assert.equal(t(MESSAGE_KEYS.copyIdle), before);
+});
+
+test('⚠️ setLanguage 到**同一门**也落一次盘，但**不**重挂正文', async () => {
+  reset();
+  // 场景：用户从旧版本升级上来 —— 缓存里是中文、会话里还没有 `language` 这一项。
+  // 他点了一下"简体中文"，而当前**已经**是简体中文。这一下必须落盘，
+  // 否则下次启动它仍然"会话里没有"，只能一直靠检测。
+  const before = useAppStore.getState().languageEpoch;
+
+  useAppStore.getState().setLanguage('zh-CN');
+  await Promise.resolve();
+  await Promise.resolve();
+
+  assert.equal(viewSaves().length, 1);
+  assert.equal(viewSaves()[0]?.update.language, 'zh-CN');
+  assert.equal(
+    useAppStore.getState().languageEpoch,
+    before,
+    '语言没变却重挂了正文 —— 白丢一次滚动位置与选区',
+  );
+});
+
+test('⚠️ 切语言会让正文**重挂**（只有重挂才会重跑 mounter，把装具上的字换掉）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+
+  const before = useAppStore.getState().languageEpoch;
+  useAppStore.getState().setLanguage('en-US');
+
+  // 渲染树本身与语言无关（只有 `{ key, params }`），所以"重算一次"是顺手的；
+  // 真正让界面换语言的是下面这个代数 —— 它是 `DocumentBody` 的 React `key`。
+  // 只切查表器（`setLanguage` 那一句）而不重挂的症状是：
+  // **代码块装具 / 表格交互条 / 图块小字停在旧语言上，且没有任何报错**。
+  assert.equal(
+    useAppStore.getState().languageEpoch,
+    before + 1,
+    '切语言没有让正文重挂 —— 装具上那些字会停在旧语言',
+  );
+});
+
+test('⚠️ 重启后语言还在：写出去的那一份就是下次启动读的那一份', async () => {
+  reset();
+  useAppStore.getState().setLanguage('en-US');
+  await Promise.resolve();
+  await Promise.resolve();
+
+  const sent = viewSaves().at(-1)?.update;
+  assert.ok(sent !== undefined, '应当写了一次视图设置');
+  wire.calls.length = 0;
+  // 把"线上真正发出去的那一份"原样当成下次启动读到的会话：它把
+  // "发出去的字段名/取值"与"读回来的收窄逻辑"对上（两边各写一份就会在这里红）。
+  wire.session = sessionOf({ language: String(sent.language), mode: 'read' });
+  // 缓存先归零，否则"读回来的是缓存"这条也能让它绿 —— 那就白测了。
+  useAppStore.setState({ preferences: DEFAULT_PREFERENCES });
+
+  await useAppStore.getState().bootstrap();
+
+  assert.equal(useAppStore.getState().preferences.language, 'en-US');
+});
+
+test('⚠️ 老会话缺 `language` 时走**检测**，不是被编一个默认值', async () => {
+  reset();
+  // 场景：T12d2 之前的会话文件（`view` 里根本没有 `language` 这一项）。
+  // `sessionOf()` 的默认值就是 `null`（= 会话没说），与 Rust 侧 `Option::None` 对齐。
+  wire.calls.length = 0;
+  wire.session = sessionOf({ mode: 'edit' });
+  useAppStore.setState({ preferences: DEFAULT_PREFERENCES });
+
+  await useAppStore.getState().bootstrap();
+
+  // 这台机器（Node / 测试环境）的 `navigator.language` 是 `en-US`。
+  // ⚠️ 关键不是"等于 en-US"，而是**它没有停在默认的 zh-CN 上** ——
+  // 被编一个默认值的症状正是"用户的英文界面悄悄变回中文"（与 T9b 的 `mode` 同一条坑）。
+  assert.equal(
+    useAppStore.getState().preferences.language,
+    detectLanguage(navigator.language),
+    '老会话缺字段时应当在检测，而不是退回默认语言',
+  );
+  // 顺手把"检测到底认哪一门"钉死：`zh*` 一律简体，其余一律英文。
+  assert.equal(detectLanguage('zh-TW'), 'zh-CN');
+  assert.equal(detectLanguage('fr-FR'), 'en-US');
+  assert.equal(detectLanguage(undefined), 'zh-CN');
 });
 
 // ---------------------------------------------------------------------------
@@ -1305,7 +1452,18 @@ test('另存为 UTF-8 时给出带 -utf8 的默认文件名，且不动原文件
   assert.deepEqual(saveTargetsAsked(), ['/tmp/报告-utf8.md']);
   // 原文件一个字节都不能动 —— 这条通道是"另存一份"，不是"强行覆盖"。
   assert.deepEqual(savedAs(), [{ path: '/tmp/报告.md', target: '/tmp/报告-utf8.md' }]);
-  assert.match(useAppStore.getState().notice ?? '', /原始文件未改动/);
+  // T12d2：提示现在走语言表了，所以判据**不能再按中文子串**
+  // —— 改成拿**同一条消息 + 同一个参数**去对账（字面文案由 `locales.test.ts` 钉）。
+  assert.equal(
+    useAppStore.getState().notice,
+    translate({
+      key: MESSAGE_KEYS.noticeSavedAsUtf8,
+      // ⚠️ 路径取自那份**夹具里的** `SaveReport`（mock 就回它），
+      // 不是用例请求的那个目标路径 —— 写死一个字面量的话，
+      // 改夹具时这条会变成一句没人看得懂的红。
+      params: { path: SAVE_REPORT.path },
+    }),
+  );
   // 当前文档仍然指向原文件（另存为不改"我在读哪一份"）。
   assert.equal(useAppStore.getState().document?.path, '/tmp/报告.md');
 });
@@ -2412,7 +2570,10 @@ test('⚠️ 当前文档有未保存改动时 `Mod+O` **拦住**，连盘都不
 
   assert.equal(useAppStore.getState().document?.path, '/notes/a.md', '还是 A');
   assert.equal(openedPaths().includes('/notes/b.md'), false, 'B 根本没被打开');
-  assert.match(useAppStore.getState().notice ?? '', /未保存/);
+  assert.equal(
+    useAppStore.getState().notice,
+    translate({ key: MESSAGE_KEYS.noticeUnsavedOpen, params: { name: 'a.md' } }),
+  );
 });
 
 test('`Mod+O` 选了一个**已经打开**的文件 → 切过去，不再开一份', async () => {
@@ -2518,7 +2679,10 @@ test('⚠️ 标签有未保存改动时**拒绝关闭**并给一句提示', asy
 
   assert.equal(useAppStore.getState().tabs.length, 1, '标签还在');
   assert.equal(useAppStore.getState().document?.path, '/notes/a.md', '正文也还在');
-  assert.match(useAppStore.getState().notice ?? '', /未保存/);
+  assert.equal(
+    useAppStore.getState().notice,
+    translate({ key: MESSAGE_KEYS.noticeUnsavedClose, params: { name: 'a.md' } }),
+  );
 });
 
 test('⚠️ **后台**标签的未保存改动同样拦住关闭', async () => {
@@ -2536,7 +2700,10 @@ test('⚠️ **后台**标签的未保存改动同样拦住关闭', async () => 
     ['/notes/a.md', '/notes/b.md'],
     'A 没被关掉',
   );
-  assert.match(useAppStore.getState().notice ?? '', /未保存/);
+  assert.equal(
+    useAppStore.getState().notice,
+    translate({ key: MESSAGE_KEYS.noticeUnsavedClose, params: { name: 'a.md' } }),
+  );
 });
 
 test('`Mod+2` 跳到第 2 个标签（N 是**人按的那个数**）', async () => {
@@ -2634,7 +2801,10 @@ test('⚠️ 标签满时打开新文件 → 在当前标签里打开，并**说
   assert.equal(useAppStore.getState().tabs.length, 12, '不新开，也不挤掉最旧的');
   assert.equal(useAppStore.getState().document?.path, '/notes/extra.md', '在当前标签里打开了');
   assert.equal(useAppStore.getState().tabs.at(-1)?.path, '/notes/extra.md');
-  assert.match(useAppStore.getState().notice ?? '', /上限/);
+  assert.equal(
+    useAppStore.getState().notice,
+    translate({ key: MESSAGE_KEYS.noticeTabLimit, params: { count: '12' } }),
+  );
 });
 
 test('⚠️ 标签满时 `Mod+T` **不弹对话框**，直接说一句（不许退化成换掉当前标签）', async () => {
@@ -2663,7 +2833,10 @@ test('⚠️ 标签满时 `Mod+T` **不弹对话框**，直接说一句（不许
     '当前标签的正文不许被换掉',
   );
   assert.equal(useAppStore.getState().tabs.at(-1)?.path, '/notes/11.md', '标签列表也不许变');
-  assert.match(useAppStore.getState().notice ?? '', /最多同时打开 12 个标签/);
+  assert.equal(
+    useAppStore.getState().notice,
+    translate({ key: MESSAGE_KEYS.noticeTooManyTabs, params: { count: '12' } }),
+  );
 
   // 反面：有空位时照样弹、照样真的新开一个 —— 否则"实现里恒拒绝"也能让上面全绿。
   useAppStore.getState().closeTab('/notes/11.md');
@@ -2697,7 +2870,11 @@ test('磁盘被外部改了 → 横幅出现，判定是 clean（本地没有未
   assert.equal(state.external?.verdict, 'clean');
   assert.equal(state.external?.diffOpen, false, '横幅先出来，差异视图要用户按一下才展开');
   // 判定 → 界面动作走**纯数据那一份**（组件不许自己判"要不要给接受按钮"）。
-  assert.equal(externalPromptOf(state.external)?.acceptLabel, '接受磁盘上的版本');
+  // T12d2：文案走语言表了，判据跟着搬（§二十四）。
+  assert.equal(
+    externalPromptOf(state.external)?.acceptLabel,
+    translate({ key: MESSAGE_KEYS.externalAcceptLabel, params: {} }),
+  );
   // ⚠️ 横幅出现**不许**动正文：用户还没决定。
   assert.equal(state.document?.text, OPENED_TEXT);
   assert.equal(state.savedText, OPENED_TEXT);

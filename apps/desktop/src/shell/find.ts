@@ -45,6 +45,8 @@
 
 import { codePoints, sameCodePoint } from './text.ts';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { t } from '../locales/i18n.ts';
 /** 结果上限。见文件头注。 */
 export const FIND_LIMIT = 200;
 
@@ -215,9 +217,9 @@ export function findCountLabel(query: string, index: number, results: FindResult
     return '';
   }
   if (results.hits.length === 0) {
-    return '没有找到';
+    return t(MESSAGE_KEYS.findNoResults);
   }
 
   const total = results.truncated ? `${String(results.hits.length)}+` : String(results.hits.length);
-  return `第 ${String(index + 1)} / 共 ${total} 处`;
+  return t(MESSAGE_KEYS.findCount, { index: String(index + 1), total: String(total) });
 }

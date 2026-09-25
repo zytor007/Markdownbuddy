@@ -53,8 +53,10 @@
  *
  * 所以：**横幅仍然不要**（一次点击配不上，这条立场不变），但那句话要给，
  * 位置在状态栏 —— 它跟着"上一次定位的结论"这个状态走，而不是弹一下就没。
- * 文案在下面的 `revealMissCopy` 里（按 `reason` 查表，纯数据、裸 Node 可测）。
+ * 文案键在下面的 `REVEAL_MISS_KEYS` 里（按 `reason` 查键，字在语言表）。
  */
+
+import { MESSAGE_KEYS, type MessageKey } from '@markdownbuddy/md-render';
 
 import {
   cellAt,
@@ -64,6 +66,8 @@ import {
   type SourceRange,
   type SyntaxNode,
 } from '@markdownbuddy/md-editor';
+
+import { t } from '../locales/i18n.ts';
 
 /** 定位失败的四种原因。见文件头那张表。 */
 export type RevealMiss = 'no-table' | 'no-cells' | 'no-cell' | 'out-of-range';
@@ -168,13 +172,20 @@ export interface RevealMissCopy {
  * 所以还要导出 `KNOWN_SAVE_FAILURE_CODES` 去跟 Rust 对账），这边查的是本模块
  * 自己的判别联合 —— 不需要对账，也就不导出键列表（用例直接逐个问）。
  */
-const REVEAL_MISSES: Partial<Record<RevealMiss, RevealMissCopy>> = {
+/**
+ * 定位失败时要给用户看的两段字的**键**（T12d2）。
+ *
+ * ⚠️ 这里存的是**键**而不是字：模块级取值（`t(...)` 写在常量里）会在 import 那一刻
+ * 就把字翻好，切语言时它永远不会变 —— 而 `revealMissCopy` 是**渲染时**被
+ * `StatusBar` 调的（`const missCopy = revealMissCopy(revealMiss)`），所以字必须在
+ * 那一刻才取。键放这里，"哪一条对应哪一句"仍旧只有一处。
+ */
+const REVEAL_MISS_KEYS: Partial<
+  Record<RevealMiss, { readonly label: MessageKey; readonly detail: MessageKey }>
+> = {
   'no-cell': {
-    label: '这一格在源码里没有位置',
-    detail:
-      '阅读时会把比表头窄的行补齐到表头列数，补出来的格在源码里没有对应位置 —— ' +
-      '你点的正是这样一格，所以光标落不过去。这不是故障：在这一行的源码里补上竖线，' +
-      '它就能编辑了。',
+    label: MESSAGE_KEYS.revealNoCellLabel,
+    detail: MESSAGE_KEYS.revealNoCellDetail,
   },
 };
 
@@ -186,5 +197,11 @@ const REVEAL_MISSES: Partial<Record<RevealMiss, RevealMissCopy>> = {
  * `saveFailureMessage` 的 `null` 说的是同一件事）。
  */
 export function revealMissCopy(reason: RevealMiss): RevealMissCopy | null {
-  return REVEAL_MISSES[reason] ?? null;
+  const keys = REVEAL_MISS_KEYS[reason];
+  if (keys === undefined) {
+    return null;
+  }
+  // ⚠️ **在这里取字**（而不是在表里存好）：调用方是
+  // `StatusBar` 的渲染路径，所以每次渲染都会重取一次 —— 切语言就跟着变。
+  return { label: t(keys.label), detail: t(keys.detail) };
 }

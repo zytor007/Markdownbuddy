@@ -38,10 +38,12 @@ import {
   LAYOUT_CHOICES,
   normalizePreferences,
   normalizeViewMode,
+  readCachedLanguage,
   readCachedPreferences,
   THEME_CHOICES,
   VIEW_MODE_CHOICES,
-  VIEW_MODE_LABELS,
+  VIEW_MODE_LABEL_KEYS,
+  viewModeLabel,
 } from './preferences.ts';
 
 // ---------------------------------------------------------------------------
@@ -85,6 +87,29 @@ function installLocalStorage(impl: {
   Reflect.set(globalThis, 'window', { localStorage: impl });
 }
 
+test('⚠️ 缓存**存在**但没有 `language` 这一格时，`readCachedLanguage()` 交 `null`', () => {
+  // 为什么要紧：首屏那一条链是
+  // `session ?? cache ?? 检测`。这里若代替成交回默认语言，
+  // "缓存没说"就变成了"缓存说了中文" —— 升级上来的英文用户被悄悄打回中文。
+  //
+  // ⚠️ 别只测"没有缓存"那一档：那一档走的是函数开头的早返回，
+  // 下面那一句 `?? DEFAULT_LANGUAGE` 根本执行不到。
+  installLocalStorage({
+    getItem: () => JSON.stringify({ theme: 'dark', fontScale: 1.25, layout: 'paper', mode: 'edit' }),
+  });
+  assert.equal(readCachedLanguage(), null, '缓存里没有语言时应当交 null');
+
+  // 垃圾值同样交 `null`（不能被当成一门语言）。
+  for (const garbage of ['zh', 'zh-TW', 'fr-FR', 42, null, {}]) {
+    installLocalStorage({ getItem: () => JSON.stringify({ language: garbage }) });
+    assert.equal(readCachedLanguage(), null, `language: ${JSON.stringify(garbage)} 不该被认下`);
+  }
+
+  // 反面：写着一门登记过的语言时照样交回它。
+  installLocalStorage({ getItem: () => JSON.stringify({ language: 'en-US' }) });
+  assert.equal(readCachedLanguage(), 'en-US');
+});
+
 // ---------------------------------------------------------------------------
 // applyPreferences —— 本文件最重要的部分
 // ---------------------------------------------------------------------------
@@ -127,7 +152,7 @@ test('显式主题落成属性值，且只有 light / dark 两种取值', () => 
 test('版式与字号各自落到自己的挂载点，且不互相串台', () => {
   const root = installDocument();
 
-  applyPreferences({ theme: 'light', fontScale: 1.25, layout: 'paper', mode: 'source' });
+  applyPreferences({ theme: 'light', fontScale: 1.25, layout: 'paper', mode: 'source', language: 'en-US' });
 
   assert.equal(root.attrs.get('data-mb-layout'), 'paper');
   assert.equal(
@@ -254,9 +279,20 @@ test('默认三态是阅读 —— 这个产品首先是一个阅读器', () => 
 });
 
 test('三档的文案齐全（少一档就是工具栏上少一个按钮）', () => {
-  assert.deepEqual([...VIEW_MODE_CHOICES].sort(), Object.keys(VIEW_MODE_LABELS).sort());
+  // ⚠️ T12d2：这里原先断言的是 `VIEW_MODE_LABELS`（一张"直接存字"的常量表）。
+  // 那一档已经改成"存键 + 取值走函数"（理由见 `preferences.ts` 的头注），
+  // **判据必须跟着搬**（工作约定 §二十四）—— 否则这条断言会对着常量表恒真。
+  assert.deepEqual([...VIEW_MODE_CHOICES].sort(), Object.keys(VIEW_MODE_LABEL_KEYS).sort());
   for (const mode of VIEW_MODE_CHOICES) {
-    assert.ok(VIEW_MODE_LABELS[mode].length > 0, `${mode} 没有文案`);
+    const label = viewModeLabel(mode);
+    assert.ok(label.length > 0, `${mode} 没有文案`);
+    // ⚠️ 这一条才是"键真的查到了表"：`t` 查不到键时**交回键本身**，
+    // 于是文案会变成 `prefs.mode.read` 这种串 —— 非空、不报错，但界面上是错的。
+    assert.notEqual(
+      label,
+      VIEW_MODE_LABEL_KEYS[mode],
+      `${mode} 的文案没有被查表（拿到的是键名）`,
+    );
   }
 });
 
@@ -302,6 +338,15 @@ test('缓存能读回来，且读回来的内容同样过一遍夹取', () => {
     fontScale: FONT_SCALE_MAX,
     layout: 'paper',
     mode: 'source',
+    // T12d2 新增的一格：缓存 JSON 里没有它 ⇒ 与 `mode` 同档退回默认。
+    //
+    // ⚠️ 这一格**不是**"检测"那一档：检测只发生在 `bootstrap` 读**会话**时
+    // —— 只有那里分得清"会话没说"与"缓存没说"。首屏缓存拿到的
+    // 永远是一份**每一格都有值**的偏好。
+    //
+    // 值写死而不引用 `DEFAULT_LANGUAGE`：工作约定 18 —— 引用常量的话，
+    // "改了默认语言"与"这条断言该跟着改"会一起动。
+    language: 'zh-CN',
   });
 });
 

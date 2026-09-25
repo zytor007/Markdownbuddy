@@ -25,21 +25,24 @@
  */
 
 import { currentPlatform, resolveAccelerator, SHORTCUTS } from '../app/accelerator.ts';
-import { VIEW_MODE_CHOICES, VIEW_MODE_LABELS } from '../app/preferences.ts';
+import { VIEW_MODE_CHOICES, viewModeLabel } from '../app/preferences.ts';
 import { useAppStore } from '../app/store.ts';
 import { shortcutForMode } from '../editor/modes.ts';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { useT } from '../locales/useT.ts';
 export function ModeSwitch() {
+  const t = useT();
   const mode = useAppStore((state) => state.preferences.mode);
   const setMode = useAppStore((state) => state.setMode);
   const platform = currentPlatform();
 
   return (
-    <div className="app-segmented app-mode-switch" role="group" aria-label="阅读模式">
+    <div className="app-segmented app-mode-switch" role="group" aria-label={t(MESSAGE_KEYS.modeSwitchGroup)}>
       {VIEW_MODE_CHOICES.map((choice) => {
         const shortcut = shortcutForMode(choice);
         const hint = shortcut === null ? null : resolveAccelerator(platform, SHORTCUTS[shortcut]);
-        const label = VIEW_MODE_LABELS[choice];
+        const label = viewModeLabel(choice);
 
         return (
           <button
@@ -52,7 +55,7 @@ export function ModeSwitch() {
             onClick={() => {
               setMode(choice);
             }}
-            title={hint === null ? label : `${label}（${hint}）`}
+            title={hint === null ? label : t(MESSAGE_KEYS.modeTitleWithHint, { label: label, hint: hint })}
           >
             {label}
           </button>

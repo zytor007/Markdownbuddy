@@ -41,6 +41,12 @@ pub struct ViewUpdate {
     /// （不像主题的"跟随系统"要靠"没有值"来表达），所以普通 `Option` 就够。
     #[serde(default)]
     pub mode: Option<String>,
+    /// 界面语言：`zh-CN` / `en-US`。
+    ///
+    /// ⚠️ 与 `mode` 同一档：每一门语言都是有值的，所以没有"清空"
+    /// 这一档（不像主题的"跟随系统"要靠"没有值"来表达）。
+    #[serde(default)]
+    pub language: Option<String>,
     /// 滚动位置，0–1。
     #[serde(default)]
     pub scroll_ratio: Option<f64>,
@@ -179,6 +185,15 @@ fn apply_view_update(data: &mut SessionData, path: &str, update: &ViewUpdate) {
         // 形状与 `font_scale` 同一档（`Option<String>` 而不是 `Option<Option<String>>`）：
         // 三态每一档都是有值的，没有"清空"这一档需要表达，所以 `None` 就是"这次不动"。
         data.view.mode = Some(mode.clone());
+    }
+    if let Some(language) = &update.language {
+        // ⚠️ 语言与三态同一档：**全局**的，所以它必须写在下面那
+        // "空路径就返回"**之前** —— 写在后面的话，"在空窗口里
+        // 把界面切成英文再关掉"不会被记下，而症状是
+        // "下次启动又变回中文"，没有任何报错。
+        //
+        // 与 `font_scale` / `mode` 同一形状（`Option<String>`）：没有"清空"这一档。
+        data.view.language = Some(language.clone());
     }
 
     // 空路径 = 没有打开的文档。只更新与文档无关的设置，到此为止。
@@ -375,6 +390,23 @@ mod tests {
     }
 
     #[test]
+    fn without_a_document_the_language_is_still_remembered() {
+        // 语言与三态同一档：**全局**的，所以它必须落在下面那个空路径早返回**之前**。
+        //
+        // ⚠️ 这一条与该分支存在的全部理由一致：用户在空窗口里把界面切成英文、
+        // 关掉、重新打开 —— 必须还是英文。写在早返回之后的话，症状是
+        // "没打开文档时切语言不生效"，而真机上很少有人会那样操作。
+        let data = merge("", r#"{"language":"en-US"}"#);
+
+        assert_eq!(data.view.language, Some("en-US".to_owned()));
+        assert_eq!(
+            data.view.last_path,
+            Some("/prev.md".to_owned()),
+            "空路径不该动 last_path"
+        );
+    }
+
+    #[test]
     fn without_a_document_a_scroll_ratio_is_ignored() {
         // 没有文档时前端仍然会报一个进度（空窗口短于一屏时它报 1）。那个数字
         // 不属于任何文件，收下来只会污染"上次看到哪儿"。
@@ -449,6 +481,7 @@ mod tests {
                     theme: None,
                     font_scale: None,
                     mode: None,
+                    language: None,
                     scroll_ratio: Some(ratio),
                 },
             );

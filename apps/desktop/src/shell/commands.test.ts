@@ -23,6 +23,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { MESSAGE_KEYS, type MessageKey } from '@markdownbuddy/md-render';
+
 import { type Platform, resolveAccelerator, SHORTCUTS, type ShortcutName } from '../app/accelerator.ts';
 import {
   COMMANDS,
@@ -33,6 +35,7 @@ import {
   NOT_IN_PALETTE,
   shortcutWhilePaletteOpen,
 } from './commands.ts';
+import { t } from '../locales/i18n.ts';
 import { highlightSegments } from './fuzzy.ts';
 
 const PLATFORMS: readonly Platform[] = ['macos', 'windows', 'linux'];
@@ -129,14 +132,16 @@ test('⚠️ 表级：面板开着时，**恰好一条**快捷键还能走（其
 test('清单的标题：非空、不换行、两两不同、不太长', () => {
   const seen = new Set<string>();
   for (const command of COMMANDS) {
-    assert.ok(command.title.trim().length > 0, `${command.id} 的标题是空的`);
-    assert.equal(/[\n\r]/.test(command.title), false, `${command.id} 的标题里有换行`);
+    // T12d2：标题现在从语言表来（`titleKey`），所以判据先**现取一次字**。
+    const title = t(command.titleKey);
+    assert.ok(title.trim().length > 0, `${command.id} 的标题是空的`);
+    assert.equal(/[\n\r]/.test(title), false, `${command.id} 的标题里有换行`);
     assert.ok(
-      Array.from(command.title).length <= 24,
-      `${command.id} 的标题太长了（${String(Array.from(command.title).length)} 个码点），面板那一行放不下`,
+      Array.from(title).length <= 24,
+      `${command.id} 的标题太长了（${String(Array.from(title).length)} 个码点），面板那一行放不下`,
     );
-    assert.equal(seen.has(command.title), false, `标题重复：${command.title}`);
-    seen.add(command.title);
+    assert.equal(seen.has(title), false, `标题重复：${title}`);
+    seen.add(title);
   }
   assert.equal(seen.size, COMMANDS.length);
 });
@@ -187,7 +192,10 @@ test('按分数排：命中位置更靠前的排前面（长度判据只是次�
   // 后两条的「字」都在第 3 位、标题长度也相同 ⇒ 又是一次同分同长，
   // 靠的仍是 `sort` 的稳定性（不是本用例的载荷，但顺手把它记下来）。
   assert.equal(hits[1]?.match.score, hits[2]?.match.score);
-  assert.equal(hits[1]?.command.title.length, hits[2]?.command.title.length);
+  assert.equal(
+    hits[1] === undefined ? -1 : t(hits[1].command.titleKey).length,
+    hits[2] === undefined ? -1 : t(hits[2].command.titleKey).length,
+  );
 });
 
 test('⚠️ 同分同长时保持声明顺序（`sort` 的稳定性是规范保证，不是实现细节）', () => {
@@ -202,8 +210,8 @@ test('⚠️ 同分同长时保持声明顺序（`sort` 的稳定性是规范保
   assert.equal(outline?.match.score, edit?.match.score);
   assert.equal(edit?.match.score, source?.match.score, '前置：三条同分，否则这条用例测的不是稳定性');
   assert.equal(
-    edit?.command.title.length,
-    source?.command.title.length,
+    edit === undefined ? -1 : t(edit.command.titleKey).length,
+    source === undefined ? -1 : t(source.command.titleKey).length,
     '前置：两条三态命令长度必须相同 —— 不然长度判据会替稳定性做决定',
   );
 });
@@ -214,7 +222,7 @@ test('⚠️ 交回的命中位必须能被 fuzzy 自己的校验器吃下去（
   for (const query of ['', '切', '档', '字', 'open', 'Ctrl', '100']) {
     for (const hit of filterCommands(query)) {
       assert.doesNotThrow(
-        () => highlightSegments(hit.command.title, hit.match.positions),
+        () => highlightSegments(t(hit.command.titleKey), hit.match.positions),
         `${query} / ${hit.command.id}：命中位在标题上不合法`,
       );
     }
@@ -232,20 +240,53 @@ test('每次调用交回**新**数组（调用方排序 / 切片不该动到清�
 // compareCommandHits
 // ---------------------------------------------------------------------------
 
-/** 造一条命中，只填排序用得上的字段。 */
-function hit(id: ShortcutName, title: string, score: number): CommandHit {
-  return { command: { id, title }, match: { score, positions: [0] } };
+/**
+ * 造一条命中，只填排序用得上的字段。
+ *
+ * ⚠️ T12d2：`CommandEntry` 现在存的是 **`titleKey`**，而 `compareCommandHits`
+ * 比的是**翻好之后的符号串长度**。所以这个夹具只能喂**真键** ——
+ * 喂一个不存在的串的话，`t` 会把它原样交回，那一比就变成"比键名的长度"了
+ * （看起来还在测长度，其实测的东西已经换了）。
+ *
+ * 也正因为长度现在取决于语言，**具体谁长谁短要在用例里现算**
+ * （见下面那条"前置"断言），不能写死 `'aa'` / `'aaaa'`。
+ */
+function hit(id: ShortcutName, titleKey: MessageKey, score: number): CommandHit {
+  return { command: { id, titleKey }, match: { score, positions: [0] } };
 }
 
-test('比较器：先比分数（降序），再比标题长度（升序），全同则相等', () => {
-  assert.ok(compareCommandHits(hit('zoomIn', 'aaa', 5), hit('zoomOut', 'aaa', 3)) < 0);
-  assert.ok(compareCommandHits(hit('zoomIn', 'aaa', 3), hit('zoomOut', 'aaa', 5)) > 0);
+test('比较器：先比分数（降序），再比标题长度（升序）', () => {
+  const any = MESSAGE_KEYS.commandZoomIn;
+
+  assert.ok(compareCommandHits(hit('zoomIn', any, 5), hit('zoomOut', any, 3)) < 0);
+  assert.ok(compareCommandHits(hit('zoomIn', any, 3), hit('zoomOut', any, 5)) > 0);
 
   // 同分：短的在前。
-  assert.ok(compareCommandHits(hit('zoomIn', 'aa', 4), hit('zoomOut', 'aaaa', 4)) < 0);
+  //
+  // ⚠️ 这一对键是**挑出来的**（`command.open` 比 `command.nextMode` 短），
+  // 所以要有一条前置断言钉住"它俩真的一短一长" —— 否则哪天英文文案改短了，
+  // 这条会退化成"同长 ⇒ 0"，而它照样绿（工作约定 4：夹具先自检）。
+  const short = t(MESSAGE_KEYS.commandOpen);
+  const long = t(MESSAGE_KEYS.commandNextMode);
+  assert.ok(
+    short.length < long.length,
+    `前置：这一对键要一短一长（${String(short.length)} vs ${String(long.length)}）`,
+  );
+  assert.ok(
+    compareCommandHits(
+      hit('zoomIn', MESSAGE_KEYS.commandOpen, 4),
+      hit('zoomOut', MESSAGE_KEYS.commandNextMode, 4),
+    ) < 0,
+  );
 
   // 全同 ⇒ 0（交给 `sort` 的稳定性决定先后）。
-  assert.equal(compareCommandHits(hit('zoomIn', 'aa', 4), hit('zoomOut', 'aa', 4)), 0);
+  assert.equal(
+    compareCommandHits(
+      hit('zoomIn', MESSAGE_KEYS.commandOpen, 4),
+      hit('zoomOut', MESSAGE_KEYS.commandOpen, 4),
+    ),
+    0,
+  );
 });
 
 // ---------------------------------------------------------------------------

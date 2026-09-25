@@ -31,6 +31,8 @@ import { IconMinus, IconNewTab, IconOpen, IconOutline, IconPlus, IconSearch, Ico
 import { ModeSwitch } from './ModeSwitch.tsx';
 import { MAX_TABS } from './tabs.ts';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { useT } from '../locales/useT.ts';
 interface ToolbarProps {
   readonly settingsOpen: boolean;
   readonly onToggleSettings: () => void;
@@ -39,6 +41,7 @@ interface ToolbarProps {
 }
 
 export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: ToolbarProps) {
+  const t = useT();
   const openViaDialog = useAppStore((state) => state.openViaDialog);
   const openInNewTab = useAppStore((state) => state.openInNewTab);
   const tabs = useAppStore((state) => state.tabs);
@@ -74,7 +77,7 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
       <div className="app-toolbar-group">
         <button type="button" className="app-button" onClick={() => void openViaDialog()}>
           <IconOpen />
-          打开
+          {t(MESSAGE_KEYS.toolbarOpen)}
         </button>
 
         {/* 在新标签里打开（T9d 第三批）。⚠️ 与"打开"并排放两个几乎同形的按钮
@@ -85,11 +88,11 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
           className="app-button app-button--icon"
           onClick={() => void openInNewTab()}
           disabled={!canOpenNewTab}
-          aria-label="在新标签中打开文件"
+          aria-label={t(MESSAGE_KEYS.toolbarOpenInNewTab)}
           title={
             canOpenNewTab
-              ? `在新标签中打开文件（${newTabHint}）`
-              : `最多同时打开 ${String(MAX_TABS)} 个标签 —— 先关掉几个再开`
+              ? t(MESSAGE_KEYS.toolbarOpenInNewTabHint, { hint: newTabHint })
+              : t(MESSAGE_KEYS.toolbarTabLimit, { count: String(MAX_TABS) })
           }
         >
           <IconNewTab />
@@ -99,8 +102,8 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
           type="button"
           className="app-button app-button--icon"
           onClick={onOpenPalette}
-          aria-label="命令面板"
-          title={`命令面板（${paletteHint}）`}
+          aria-label={t(MESSAGE_KEYS.toolbarPalette)}
+          title={t(MESSAGE_KEYS.toolbarPaletteHint, { hint: paletteHint })}
         >
           <IconSearch />
         </button>
@@ -111,13 +114,13 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
           onClick={toggleOutline}
           disabled={!outlineAvailable}
           aria-pressed={outlineOpen}
-          aria-label={outlineOpen ? '隐藏大纲' : '显示大纲'}
+          aria-label={outlineOpen ? t(MESSAGE_KEYS.toolbarOutlineHide) : t(MESSAGE_KEYS.toolbarOutlineShow)}
           title={
             outlineAvailable
               ? outlineOpen
-                ? '隐藏大纲'
-                : '显示大纲'
-              : '编辑态下大纲不可用：正文里没有标题锚点，点它不会有任何反应'
+                ? t(MESSAGE_KEYS.toolbarOutlineHide)
+                : t(MESSAGE_KEYS.toolbarOutlineShow)
+              : t(MESSAGE_KEYS.toolbarOutlineUnavailable)
           }
         >
           <IconOutline />
@@ -128,14 +131,14 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
 
       <div className="app-toolbar-spacer" />
 
-      <div className="app-toolbar-group app-fontsize" role="group" aria-label="正文字号">
+      <div className="app-toolbar-group app-fontsize" role="group" aria-label={t(MESSAGE_KEYS.toolbarFontSize)}>
         <button
           type="button"
           className="app-button app-button--icon"
           onClick={() => adjustFontScale(-1)}
           disabled={fontScale <= FONT_SCALE_MIN}
-          aria-label="减小字号"
-          title="减小字号"
+          aria-label={t(MESSAGE_KEYS.toolbarFontSmaller)}
+          title={t(MESSAGE_KEYS.toolbarFontSmaller)}
         >
           <IconMinus />
         </button>
@@ -147,7 +150,7 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
           // 所以不依赖双击这一个手势。
           onDoubleClick={resetFontScale}
           onClick={resetFontScale}
-          title="点击复位为 100%"
+          title={t(MESSAGE_KEYS.toolbarFontReset)}
         >
           {Math.round(fontScale * 100)}%
         </button>
@@ -157,8 +160,8 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
           className="app-button app-button--icon"
           onClick={() => adjustFontScale(1)}
           disabled={fontScale >= FONT_SCALE_MAX}
-          aria-label="增大字号"
-          title="增大字号"
+          aria-label={t(MESSAGE_KEYS.toolbarFontLarger)}
+          title={t(MESSAGE_KEYS.toolbarFontLarger)}
         >
           <IconPlus />
         </button>
@@ -170,8 +173,8 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
           className="app-button app-button--icon"
           onClick={onToggleSettings}
           aria-expanded={settingsOpen}
-          aria-label="阅读设置"
-          title="阅读设置"
+          aria-label={t(MESSAGE_KEYS.toolbarSettings)}
+          title={t(MESSAGE_KEYS.toolbarSettings)}
         >
           <IconSliders />
         </button>

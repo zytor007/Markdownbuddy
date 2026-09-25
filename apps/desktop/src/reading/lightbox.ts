@@ -22,7 +22,9 @@
  *   没有它，`mountDocument` 就没法在换文档时把上一份的遮罩收掉。
  */
 
-import { createLightbox, type ImageLightbox, type Lightbox } from '@markdownbuddy/md-render';
+import { MESSAGE_KEYS, createLightbox, type ImageLightbox, type Lightbox } from '@markdownbuddy/md-render';
+
+import { t } from '../locales/i18n.ts';
 
 /** 每个文档一个灯箱。用 `WeakMap` 而不是普通 `Map`：文档换掉了就该被回收。 */
 const lightboxes = new WeakMap<Document, Lightbox>();
@@ -37,8 +39,6 @@ const lightboxes = new WeakMap<Document, Lightbox>();
  * 文字同时当 `aria-label` 用（见 `figureNode`）：可见文字与无障碍名同一个串，
  * 读屏念出来的就是屏幕上写的那句。
  */
-const IMAGE_ZOOM_LABEL = '放大查看';
-
 /**
  * 灯箱的注入项（`BuiltinPluginOptions.lightbox` 要的就是这个形状）。
  *
@@ -48,7 +48,19 @@ const IMAGE_ZOOM_LABEL = '放大查看';
  */
 export const LIGHTBOX: ImageLightbox = {
   make: appLightbox,
-  zoomLabel: IMAGE_ZOOM_LABEL,
+  /**
+   * ⚠️ **写成 getter 而不是常量**：渲染核心在**建图节点那一刻**
+   * 读它（`image/figure.ts` 的 `lightbox?.zoomLabel`）。常量会在 import 那一刻就翻好，
+   * 于是切语言时正文里那颗放大按钮永远停在旧语言上
+   * —— 而且没有任何报错（本批最典型的静默故障）。
+   *
+   * 为什么是 getter 而不是一个函数：`ImageLightbox.zoomLabel` 的类型就是
+   * `readonly zoomLabel: string`，而注入点只认这个形状 —— getter 正好合上，
+   * 不得不改渲染核心的接口。
+   */
+  get zoomLabel(): string {
+    return t(MESSAGE_KEYS.viewerOpen);
+  },
 };
 
 /**

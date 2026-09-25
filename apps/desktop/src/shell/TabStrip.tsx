@@ -60,7 +60,10 @@ import { useAppStore } from '../app/store.ts';
 import { IconClose, IconPlus } from './icons.tsx';
 import { tabDirtyOf, tabStripVisible } from './tabs.ts';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { useT } from '../locales/useT.ts';
 export function TabStrip() {
+  const t = useT();
   const tabs = useAppStore((state) => state.tabs);
   const document = useAppStore((state) => state.document);
   const savedText = useAppStore((state) => state.savedText);
@@ -84,7 +87,7 @@ export function TabStrip() {
   const activeDirty = document === null ? false : isDirty(document, savedText);
 
   return (
-    <div className="app-tabstrip" role="tablist" aria-label="打开的文件">
+    <div className="app-tabstrip" role="tablist" aria-label={t(MESSAGE_KEYS.tabStripLabel)}>
       {tabs.map((tab) => {
         const active = tab.path === activePath;
         const dirty = tabDirtyOf(tab, activePath, activeDirty);
@@ -98,7 +101,7 @@ export function TabStrip() {
               aria-selected={active}
               // `title` 给的是**完整路径**：标签栏上放不下它，而两个目录下的
               // 同名文件正是标签栏最容易让人搞混的一处。
-              title={`${tab.path}${dirty ? '（有未保存的改动）' : ''}`}
+              title={`${tab.path}${dirty ? t(MESSAGE_KEYS.tabUnsavedMark) : ''}`}
               onClick={() => {
                 void activateTab(tab.path);
               }}
@@ -115,8 +118,8 @@ export function TabStrip() {
               className="app-tab-close"
               // 名字里带上文件名：一排 × 按钮在无障碍树里长得一模一样，
               // 不写名字的话用户听到的是九个"关闭"。
-              aria-label={`关闭 ${tab.fileName}`}
-              title={`关闭 ${tab.fileName}（${closeHint}）`}
+              aria-label={t(MESSAGE_KEYS.tabClose, { name: tab.fileName })}
+              title={t(MESSAGE_KEYS.tabCloseHint, { name: tab.fileName, hint: closeHint })}
               onClick={() => {
                 closeTab(tab.path);
               }}
@@ -134,8 +137,8 @@ export function TabStrip() {
       <button
         type="button"
         className="app-tab-new"
-        aria-label="在新标签中打开文件"
-        title={`在新标签中打开文件（${newTabHint}）`}
+        aria-label={t(MESSAGE_KEYS.tabNewTab)}
+        title={t(MESSAGE_KEYS.tabNewTabHint, { hint: newTabHint })}
         // ⚠️ 与工具栏那个按钮走**同一个** store 动作（`openInNewTab`）——
         // 两处各写一遍 `openViaDialog` 的话，行为分叉时没有任何症状。
         onClick={() => {

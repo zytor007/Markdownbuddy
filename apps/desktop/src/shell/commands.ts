@@ -44,12 +44,15 @@
  * "清单是什么、怎么过滤排序、面板开着时谁让路"。
  */
 
+import { MESSAGE_KEYS, type MessageKey } from '@markdownbuddy/md-render';
+
 import {
   type Platform,
   resolveAccelerator,
   SHORTCUTS,
   type ShortcutName,
 } from '../app/accelerator.ts';
+import { t } from '../locales/i18n.ts';
 import { fuzzyMatch, type FuzzyMatch } from './fuzzy.ts';
 import { TAB_SHORTCUT_NAMES } from './tabs.ts';
 
@@ -58,7 +61,14 @@ export interface CommandEntry {
   /** 与 `SHORTCUTS` 的键同一个标识符 —— 见文件头注。 */
   readonly id: ShortcutName;
   /** 面板上那一行字。用户搜的就是它，所以**标题要写得能被搜到**。 */
-  readonly title: string;
+  /**
+   * 面板上那一行字的**键**。
+   *
+   * ⚠️ T12d2：这里存**键**而不是字 —— 它是一张模块级的常量表，
+   * 写死一个字符串的话会在 import 那一刻就把字翻好，切语言时永远不会变。
+   * 用户搜的就是它，所以搜索那一步必须**现取现查**（见 `filterCommands`）。
+   */
+  readonly titleKey: MessageKey;
 }
 
 /**
@@ -74,33 +84,33 @@ export interface CommandEntry {
  * 源码态上撒谎。标题里带箭头就是把循环写出来 —— 面板比工具栏宽，写得起。
  */
 export const COMMANDS: readonly CommandEntry[] = [
-  { id: 'openDocument', title: '打开文件…' },
-  { id: 'saveDocument', title: '保存到磁盘' },
+  { id: 'openDocument', titleKey: MESSAGE_KEYS.commandOpen },
+  { id: 'saveDocument', titleKey: MESSAGE_KEYS.commandSave },
   /**
    * ⚠️ 标题里写"**在新标签中**"而不是"新建标签"：本批的标签**必然**对应一个
    * 真实文件（`shell/tabs.ts` 头注讲了为什么不做空白草稿），所以这一条点下去
    * 弹的是文件对话框，不是造一个空标签。写成"新建标签"会让用户期待一个空白页。
    */
-  { id: 'newTab', title: '在新标签中打开文件…' },
+  { id: 'newTab', titleKey: MESSAGE_KEYS.commandNewTab },
   /**
    * ⚠️ 标题写"当前标签页"而不是"当前文件"：这条命令在**标签栏只有一个**时
    * 也照样能按（那就是关掉这份文档、退回空状态），而"关闭当前文件"读起来
    * 像是"把文件删了"。同理它不叫"关闭窗口" —— 那是另一件事，本批没做。
    */
-  { id: 'closeTab', title: '关闭当前标签页' },
+  { id: 'closeTab', titleKey: MESSAGE_KEYS.commandCloseTab },
   /**
    * ⚠️ 这一条在**编辑态**按下去没有可见效果：查找栏只在阅读态挂载
    *（`App.tsx` 里那道 `mode === 'read'` 的门）。与 `toggleOutline` 在编辑态
    * 没有可见效果是同一个形状 —— 那条也被 CSS 藏掉了。编辑态的查找该由
    * `@codemirror/search` 提供，见 `editor/editorExtensions.ts` 的头注。
    */
-  { id: 'findInDocument', title: '在文档内查找…' },
-  { id: 'toggleOutline', title: '切换大纲侧栏' },
-  { id: 'zoomIn', title: '增大正文字号' },
-  { id: 'zoomOut', title: '减小正文字号' },
-  { id: 'resetZoom', title: '字号复位为 100%' },
-  { id: 'toggleEdit', title: '切到下一档（阅读 → 编辑 → 源码）' },
-  { id: 'toggleSource', title: '切到上一档（阅读 → 源码 → 编辑）' },
+  { id: 'findInDocument', titleKey: MESSAGE_KEYS.commandFind },
+  { id: 'toggleOutline', titleKey: MESSAGE_KEYS.commandToggleOutline },
+  { id: 'zoomIn', titleKey: MESSAGE_KEYS.commandZoomIn },
+  { id: 'zoomOut', titleKey: MESSAGE_KEYS.commandZoomOut },
+  { id: 'resetZoom', titleKey: MESSAGE_KEYS.commandResetZoom },
+  { id: 'toggleEdit', titleKey: MESSAGE_KEYS.commandNextMode },
+  { id: 'toggleSource', titleKey: MESSAGE_KEYS.commandPrevMode },
 ];
 
 /**
@@ -159,7 +169,7 @@ export function compareCommandHits(a: CommandHit, b: CommandHit): number {
   if (a.match.score !== b.match.score) {
     return b.match.score - a.match.score;
   }
-  return a.command.title.length - b.command.title.length;
+  return t(a.command.titleKey).length - t(b.command.titleKey).length;
 }
 
 /**
@@ -180,7 +190,7 @@ export function filterCommands(query: string): readonly CommandHit[] {
 
   const hits: CommandHit[] = [];
   for (const command of COMMANDS) {
-    const match = fuzzyMatch(wanted, command.title);
+    const match = fuzzyMatch(wanted, t(command.titleKey));
     if (match !== null) {
       hits.push({ command, match });
     }

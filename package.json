@@ -12,7 +12,7 @@
     "tokens": "pnpm --filter @markdownbuddy/md-tokens run build",
     "check": "pnpm -r --if-present run check",
     "test": "pnpm -r --if-present run test",
-    "test:tools": "node tools/check-dom-boundaries.mjs && node tools/check-mod-keys.mjs && node tools/check-notice-obligations.mjs && node --test tools/*.test.mjs && python3 tools/run-tests.py && python3 tools/subset-fonts.py --check",
+    "test:tools": "node tools/check-dom-boundaries.mjs && node tools/check-mod-keys.mjs && node tools/check-notice-obligations.mjs && node tools/check-locale-keys.mjs && node --test tools/*.test.mjs && python3 tools/run-tests.py && python3 tools/subset-fonts.py --check",
     "test:tools:js": "node --test tools/*.test.mjs",
     "test:tools:py": "python3 tools/run-tests.py",
     "test:perf": "node --test tests/perf/*.test.mjs",

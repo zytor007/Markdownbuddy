@@ -15,7 +15,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { applyPreferences, readCachedPreferences } from './app/preferences.ts';
+import { applyPreferences, readFirstPaintPreferences } from './app/preferences.ts';
 
 // 设计令牌是唯一的颜色/字号/间距来源。这里不做任何覆盖，
 // 应用自己的样式全部写在 app.css 里，并且只用 var(--mb-*) 取值。
@@ -31,7 +31,9 @@ import './styles/app.css';
 
 import { App } from './app/App.tsx';
 
-applyPreferences(readCachedPreferences());
+// ⚠️ 用 `readFirstPaintPreferences()` 而不是 `readCachedPreferences()`：后者在缓存没说时
+// 会把语言填成产品默认（中文），而英文用户会先看到一帧中文。
+applyPreferences(readFirstPaintPreferences());
 
 const container = document.getElementById('root');
 

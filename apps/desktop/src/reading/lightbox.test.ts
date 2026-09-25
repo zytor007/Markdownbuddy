@@ -31,8 +31,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { LIGHTBOX_ATTR, LIGHTBOX_OPEN, renderDocument, type RenderNode } from '@markdownbuddy/md-render';
+import {
+  LIGHTBOX_ATTR,
+  LIGHTBOX_OPEN,
+  MESSAGE_KEYS,
+  renderDocument,
+  type RenderNode,
+} from '@markdownbuddy/md-render';
 import { type FakeElement, createFakeDom, fakeElement } from '@markdownbuddy/md-render/fake-dom';
+
+import { translate } from '../locales/i18n.ts';
 
 import {
   mountVirtualDocument,
@@ -162,9 +170,20 @@ test('应用层给放大按钮的文案真的到达 DOM —— 键盘入口不�
   // ⚠️ 读**文本子节点**而不是 `textContent`：替身的 `textContent` 只在显式赋值时才有
   // 值，而 `createNode` 走的是 `append(text)` 那条路（真 DOM 里两者等价，替身里不等价）。
   const label = button.children[0];
-  assert.equal(label?.kind === 'text' ? label.text : null, '放大查看', '按钮上要有可见文字');
-  // 文案**另写死一次**（工作约定 18）：只比 `IMAGE_ZOOM_LABEL` 的话，改常量一条都不红。
-  assert.equal(button.attrs['aria-label'], '放大查看', '无障碍名与可见文字同一个串');
+  // T12d2：文案走语言表了（而且**随当前语言变**），所以判据拿**同一条消息**去对账：
+  // 字面值由 `locales.test.ts` 钉住，这里钉的是"按钮上真的有这个字、且两处同源"。
+  const zoomLabel = translate({ key: MESSAGE_KEYS.viewerOpen, params: {} });
+  assert.equal(
+    label?.kind === 'text' ? label.text : null,
+    zoomLabel,
+    '按钮上要有可见文字',
+  );
+  // 与可见文字**同一个串** —— 两处各算一次的话，它们迟早会分叉。
+  assert.equal(
+    button.attrs['aria-label'],
+    zoomLabel,
+    '无障碍名与可见文字同一个串',
+  );
 });
 
 test('点图弹出灯箱，遮罩挂在 `document.body` 上 —— 灯箱工厂真的注进去了', () => {

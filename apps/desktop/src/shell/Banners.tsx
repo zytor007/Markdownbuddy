@@ -42,7 +42,10 @@ import { externalPromptOf, useAppStore } from '../app/store.ts';
 import { saveFailureMessage } from '../app/save.ts';
 import { IconCheck, IconClose, IconInfo, IconWarning } from './icons.tsx';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { useT } from '../locales/useT.ts';
 export function Banners() {
+  const t = useT();
   const document = useAppStore((state) => state.document);
   const error = useAppStore((state) => state.error);
   const notice = useAppStore((state) => state.notice);
@@ -71,16 +74,16 @@ export function Banners() {
         <div className="app-banner" data-tone="warning" role="status">
           <IconWarning />
           <div className="app-banner-body">
-            <strong className="app-banner-title">自动保存已关闭</strong>
+            <strong className="app-banner-title">{t(MESSAGE_KEYS.bannerAutosaveOff)}</strong>
             <p className="app-banner-text">
               {blocked.detected
-                ? `探测到这个文件的编码是 ${blocked.detected}，属于统计猜测的结果。`
-                : '这个文件无法被无损还原，直接写回会永久丢掉原始字节。'}
-              保存时仍会逐字节原样写回、绝不改写；要换成干净的 UTF-8，请另存为新文件。
+                ? t(MESSAGE_KEYS.bannerEncodingGuessed, { encoding: blocked.detected })
+                : t(MESSAGE_KEYS.bannerLossy)}
+              {t(MESSAGE_KEYS.bannerLossyHint)}
             </p>
           </div>
           <button type="button" className="app-button" onClick={() => void convertToUtf8()}>
-            另存为 UTF-8
+            {t(MESSAGE_KEYS.bannerSaveAsUtf8)}
           </button>
         </div>
       ) : null}
@@ -93,12 +96,12 @@ export function Banners() {
           <IconInfo />
           <div className="app-banner-body">
             <strong className="app-banner-title">
-              「{document.fileName}」在磁盘上被改过了
+              {t(MESSAGE_KEYS.bannerChangedOnDisk, { name: document.fileName })}
             </strong>
             <p className="app-banner-text">{change.note}</p>
           </div>
           <button type="button" className="app-button" onClick={toggleDiff}>
-            查看差异
+            {t(MESSAGE_KEYS.bannerViewDiff)}
           </button>
           {/* ⚠️ `acceptLabel` 为 `null` 时**什么都不渲染**（而不是渲染一个
               禁用的按钮）：禁用按钮会让人去猜"为什么点不动"，而这一档的理由
@@ -112,7 +115,7 @@ export function Banners() {
             type="button"
             className="app-button app-button--icon"
             onClick={dismissExternal}
-            aria-label="拒绝这次变更"
+            aria-label={t(MESSAGE_KEYS.bannerReject)}
           >
             <IconClose />
           </button>
@@ -134,7 +137,7 @@ export function Banners() {
             type="button"
             className="app-button app-button--icon"
             onClick={dismissError}
-            aria-label="关闭"
+            aria-label={t(MESSAGE_KEYS.bannerClose)}
           >
             <IconClose />
           </button>
@@ -151,7 +154,7 @@ export function Banners() {
             type="button"
             className="app-button app-button--icon"
             onClick={dismissNotice}
-            aria-label="关闭"
+            aria-label={t(MESSAGE_KEYS.bannerClose)}
           >
             <IconClose />
           </button>

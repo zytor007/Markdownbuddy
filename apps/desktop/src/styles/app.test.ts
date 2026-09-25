@@ -1638,11 +1638,14 @@ test('⚠️ 差异视图的接线（本仓没有 `.test.tsx`，这是能给的�
   // ④ 「丢弃本地改动」那个按钮**只**由纯数据那一份决定。
   //    组件自己判的话，那条决策就多了一处没有守卫的落点。
   assert.match(tsx, /prompt\?\.forceAccept/, 'DiffView 没有走 promptFor 交回的那一位');
-  assert.match(tsx, /FORCE_ACCEPT_LABEL/, 'DiffView 里的按钮文案没有走那一份常量');
+  // T12d2：那一份文案从 `FORCE_ACCEPT_LABEL` 常量改成了 `forceAcceptLabel()` 函数
+  //（模块级常量会在 import 那一刻冻住语言，切语言时它永远不会变）。
+  // 判据跟着搬（§二十四），盯的还是同一件事：**组件里不许写死那句文案**。
+  assert.match(tsx, /forceAcceptLabel\(\)/, 'DiffView 里的按钮文案没有走那一份共享文案');
   assert.equal(
     /丢弃本地改动/.test(tsx),
     false,
-    'DiffView.tsx 里写死了那句文案 —— 它必须来自 FORCE_ACCEPT_LABEL（两处措辞迟早分叉）',
+    'DiffView.tsx 里写死了那句文案 —— 它必须来自 forceAcceptLabel()（两处措辞迟早分叉）',
   );
 
   // ⑤ ⚠️ 方向**只有一个**：`before` 是手上这份、`after` 是磁盘那份。

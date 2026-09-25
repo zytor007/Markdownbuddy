@@ -81,6 +81,10 @@ export function App() {
   const pendingFindTarget = useAppStore((state) => state.pendingFindTarget);
   const findSpot = useAppStore((state) => state.findSpot);
   const mode = useAppStore((state) => state.preferences.mode);
+  // 切语言时正文必须**重挂**（它是下面那个 `key`）。
+  // 理由见 `store.ts` 的 `languageEpoch`：装具上的字是 mounter 建节点那一刻
+  // 翻好的，不重挂就停在旧语言上。
+  const languageEpoch = useAppStore((state) => state.languageEpoch);
 
   const bootstrap = useAppStore((state) => state.bootstrap);
   const openPath = useAppStore((state) => state.openPath);
@@ -437,6 +441,10 @@ export function App() {
               />
             ) : (
               <DocumentBody
+                // ⚠️ 这个 `key` 只有一个作用：切语言时把整棵正文重建一次。
+                // 它不是 `rendered` 的引用 —— 那样每次编辑重解析都会重挂，
+                // 滚动位置与选区都会丢。理由见 `store.ts` 的 `languageEpoch`。
+                key={languageEpoch}
                 nodes={rendered.nodes}
                 headings={rendered.headings}
                 tableStarts={rendered.tableStarts}

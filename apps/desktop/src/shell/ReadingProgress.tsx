@@ -9,17 +9,21 @@
  * 10MB 文档下滚动 ≥ 55fps）。
  */
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+
+import { useT } from '../locales/useT.ts';
 interface ReadingProgressProps {
   /** 0–1。 */
   readonly ratio: number;
 }
 
 export function ReadingProgress({ ratio }: ReadingProgressProps) {
+  const t = useT();
   return (
     <div
       className="app-progress"
       role="progressbar"
-      aria-label="阅读进度"
+      aria-label={t(MESSAGE_KEYS.progressLabel)}
       // 无障碍工具读的是百分比整数，不是三位小数。
       aria-valuenow={Math.round(ratio * 100)}
       aria-valuemin={0}

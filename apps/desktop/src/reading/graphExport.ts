@@ -27,17 +27,11 @@
  *   它列在 `docs/04` §2.3 的"真机验收项"里，**不算完成**。
  */
 
-import {
-  GRAPH_EXPORT_FORMATS,
-  GRAPH_EXPORT_MIME,
-  type ClipboardWriter,
-  type GraphExportRequest,
-  type GraphSize,
-  type GraphViewerActions,
-} from '@markdownbuddy/md-render';
+import { MESSAGE_KEYS, GRAPH_EXPORT_FORMATS, GRAPH_EXPORT_MIME, type ClipboardWriter, type GraphExportRequest, type GraphSize, type GraphViewerActions } from '@markdownbuddy/md-render';
 
 import { CLIPBOARD } from './clipboard.ts';
 
+import { t } from '../locales/i18n.ts';
 /**
  * 把一份产物存成文件。
  *
@@ -171,7 +165,7 @@ export function graphViewerActions(host: GraphExportHost): GraphViewerActions {
 
   return {
     fullscreen: {
-      label: '全屏',
+      label: t(MESSAGE_KEYS.viewerFullscreen),
       run: (overlay) => {
         // 用可选调用而不是直接调：`requestFullscreen` 在部分 WebView 里不存在，
         // 而"这个平台不支持"不该表现成一次 TypeError。
@@ -188,7 +182,7 @@ export function graphViewerActions(host: GraphExportHost): GraphViewerActions {
     export: {
       // 顺序就是 §4.5 那张工具条上的顺序：SVG 在前、PNG 2x 在后。
       formats: GRAPH_EXPORT_FORMATS,
-      labels: { png: '导出 PNG 2x', svg: '导出 SVG' },
+      labels: { png: t(MESSAGE_KEYS.viewerExportPng), svg: t(MESSAGE_KEYS.viewerExportSvg) },
       run: (request) => {
         if (request.format === 'svg') {
           // SVG 是**直接把产物字符串存下来**，不过 canvas —— 矢量图走位图那条路
@@ -207,7 +201,7 @@ export function graphViewerActions(host: GraphExportHost): GraphViewerActions {
       ? {}
       : {
           copySource: {
-            label: '复制源码',
+            label: t(MESSAGE_KEYS.viewerCopySource),
             run: (svg: string) => {
               // 写剪贴板可能 reject（用户没授权、文档不在前台）。吞掉，
               // 理由与 `exportPng` 相同 —— 这条路上没有能显示失败的地方。

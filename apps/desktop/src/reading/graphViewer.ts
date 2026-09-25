@@ -29,6 +29,9 @@ import {
   type GraphViewerRequest,
 } from '@markdownbuddy/md-render';
 
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+
+import { t } from '../locales/i18n.ts';
 import { mediaQueryMatches } from './media.ts';
 import { graphViewerActions } from './graphExport.ts';
 import { parseSvg } from './svg.ts';
@@ -40,13 +43,18 @@ import { parseSvg } from './svg.ts';
  * 里那几处写死的中文是同一批）。放在应用层而不是 `md-render` 里是有意的：
  * 渲染核心不产出用户可见的文字，加语言表时不必改它。
  */
-const VIEWER_LABELS: GraphViewerLabels = {
-  close: '关闭',
-  fit: '适应窗口',
-  actual: '原始大小',
-  zoomIn: '放大',
-  zoomOut: '缩小',
-};
+function viewerLabels(): GraphViewerLabels {
+  // ⚠️ **写成函数而不是常量**：常量会在 import 那一刻就把字翻好，
+  // 切语言时它永远不会变（与 `preferences.ts` 那几张 `*_LABEL_KEYS` 同一条）。
+  // 它在 `appGraphViewer` 里被调用 —— 也就是“每个文档造 Viewer”那一刻。
+  return {
+    close: t(MESSAGE_KEYS.viewerClose),
+    fit: t(MESSAGE_KEYS.viewerFit),
+    actual: t(MESSAGE_KEYS.viewerActual),
+    zoomIn: t(MESSAGE_KEYS.viewerZoomIn),
+    zoomOut: t(MESSAGE_KEYS.viewerZoomOut),
+  };
+}
 
 /**
  * 内容的无障碍名（落在 `<svg>` 的 `aria-label` 上）—— Viewer 里那份与正文里那份
@@ -61,7 +69,11 @@ const VIEWER_LABELS: GraphViewerLabels = {
  * （mermaid 有 `aria-labelledby`）就一个字都不动，只有 ECharts 那种纯 `<svg>`
  * 才落到这个串上。
  */
-export const CONTENT_LABEL = '图形';
+export function contentLabel(): string {
+  // 同 `viewerLabels`：函数，不是常量。两个调用点各取一次：
+  // 正文那颗“放大查看”按钮（`graph.ts`）与遮罩的 `aria-label`。
+  return t(MESSAGE_KEYS.viewerContent);
+}
 
 /** 每个文档一个 Viewer。用 `WeakMap` 而不是普通 `Map`：文档换掉了就该被回收。 */
 const viewers = new WeakMap<Document, GraphViewer>();
@@ -81,7 +93,7 @@ export function appGraphViewer(doc: Document): GraphViewer {
 
   const created = createGraphViewer(doc.body, {
     parseSvg,
-    labels: VIEWER_LABELS,
+    labels: viewerLabels(),
     // 工具条上那三项要宿主能力的动作（全屏 / 导出 / 复制源码）。传空对象 =
     // 三个都用真实现（`graphExport.ts`）。"这台机器有没有剪贴板"由那份实现
     // 自己判（`CLIPBOARD` 是 `undefined` 时连按钮都不建）。
@@ -103,7 +115,7 @@ export function appGraphViewer(doc: Document): GraphViewer {
  * 需要按文档打开的场景（测试、将来的多窗口）走 `appGraphViewer(doc).open(…)`。
  */
 export function openGraphViewer(request: GraphViewerRequest): void {
-  const payload: GraphViewerPayload = { ...request, label: CONTENT_LABEL };
+  const payload: GraphViewerPayload = { ...request, label: contentLabel() };
   appGraphViewer(document).open(payload);
 }
 
