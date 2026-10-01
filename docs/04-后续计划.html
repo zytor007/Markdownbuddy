@@ -593,7 +593,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#233-t12c-的逐条重判2026-09-2261-65-条" data-target="233-t12c-的逐条重判2026-09-2261-65-条">2.3.3 T12c 的逐条重判（2026-09-22，61 → 65 条）</a>
 <a class="toc-link lvl-3" href="#234-t12e-的逐条重判2026-09-2566-69-条" data-target="234-t12e-的逐条重判2026-09-2566-69-条">2.3.4 T12e 的逐条重判（2026-09-25，66 → 69 条）</a>
 <a class="toc-link lvl-3" href="#235-t13a-逐条重判2026-10-0169-69-条" data-target="235-t13a-逐条重判2026-10-0169-69-条">2.3.5 T13a 逐条重判（2026-10-01，69 → 69 条）</a>
-<a class="toc-link lvl-3" href="#236-t13bt13e-逐条重判2026-10-0169-71-条" data-target="236-t13bt13e-逐条重判2026-10-0169-71-条">2.3.6 T13b–T13e 逐条重判（2026-10-01，69 → 71 条）</a>
+<a class="toc-link lvl-3" href="#236-t13bt13e-逐条重判2026-10-0169-72-条" data-target="236-t13bt13e-逐条重判2026-10-0169-72-条">2.3.6 T13b–T13e 逐条重判（2026-10-01，69 → 72 条）</a>
 <a class="toc-link lvl-1" href="#3-分批计划" data-target="3-分批计划">3. 分批计划</a>
 <a class="toc-link lvl-2" href="#t0-m0-收尾-已完成" data-target="t0-m0-收尾-已完成">T0 · M0 收尾 ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t1-m1-a-渲染架构块组件注册表42-已完成" data-target="t1-m1-a-渲染架构块组件注册表42-已完成">T1 · M1-a 渲染架构：块组件注册表（§4.2） ✅ 已完成</a>
@@ -646,7 +646,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>143,133</b> 字 · 约 <b>358</b> 分钟<br>
+      <b>143,280</b> 字 · 约 <b>358</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -1801,7 +1801,7 @@ Scoop 与 winget 的仓库 manifest 仍是 64 个零占位符。当前工作区�
 把它们作为 review artifact 保存；从这两份确切字节回填并二次校验 manifest。不能用本机构建、
 夹具或猜测的哈希代替。版本校验、哈希生成与验证脚本，以及发布流水线接线已经落地，
 但 CI 运行与人工审核尚未发生。</p>
-<h4 id="236-t13bt13e-逐条重判2026-10-0169-71-条" class="h-4"><a class="anchor" href="#236-t13bt13e-逐条重判2026-10-0169-71-条" aria-label="本节链接">#</a>2.3.6 T13b–T13e 逐条重判（2026-10-01，69 → 71 条）</h4>
+<h4 id="236-t13bt13e-逐条重判2026-10-0169-72-条" class="h-4"><a class="anchor" href="#236-t13bt13e-逐条重判2026-10-0169-72-条" aria-label="本节链接">#</a>2.3.6 T13b–T13e 逐条重判（2026-10-01，69 → 72 条）</h4>
 <p>T13b–T13e 的本地代码、文档和治理材料已经可以审阅；本节只新增本机无法替代的发布证据。</p>
 <div class="table-wrap"><table>
 <thead>
@@ -1824,13 +1824,13 @@ Scoop 与 winget 的仓库 manifest 仍是 64 个零占位符。当前工作区�
 </tr>
 <tr>
 <td>③ <strong>本批新增</strong></td>
-<td style="text-align:right" class="num"><strong>2</strong></td>
+<td style="text-align:right" class="num"><strong>3</strong></td>
 <td>见下表</td>
 </tr>
 <tr>
 <td>当前受阻项</td>
-<td style="text-align:right" class="num"><strong>71</strong></td>
-<td><strong>69 + 2</strong></td>
+<td style="text-align:right" class="num"><strong>72</strong></td>
+<td><strong>69 + 3</strong></td>
 </tr>
 </tbody>
 </table></div>
@@ -1856,10 +1856,16 @@ Scoop 与 winget 的仓库 manifest 仍是 64 个零占位符。当前工作区�
 <td>本机只跑过 packaging 脚本、版本/哈希门禁和构建级检查；没有 Windows / macOS 全新环境的首次安装与打开文件证据</td>
 <td>全新 Windows 与 macOS 各走一次主通道，打开 <code>.md</code> 并记录 SmartScreen / Gatekeeper 结果；Linux 另做一次安装烟测</td>
 </tr>
+<tr>
+<td style="text-align:right" class="num">3</td>
+<td><strong>发布与更新仓库公开可达性</strong></td>
+<td><code>tauri.conf.json</code> 与分发配置指向 <code>markdownbuddy/markdownbuddy</code>；匿名 GitHub 仓库 API 返回 404，匿名 <code>git ls-remote</code> 返回 <code>Repository not found</code>。无法区分仓库尚未创建还是私有，因此公开下载可达性未证实</td>
+<td>确认预期仓库并确保其公开可访问；匿名仓库 API / Git 访问成功，候选发布后再确认 <code>latest.json</code> 与 updater payload 可匿名下载</td>
+</tr>
 </tbody>
 </table></div>
-<p>⚠️ <strong>发布材料可以先审阅，不能把这两条写成完成。</strong> <code>release/0.1.0/RELEASE_NOTES.md</code> 与公告草稿已经把它们列为已知限制；
-只有拿到证据后才允许勾选首发清单并 dispatch 发布。</p>
+<p>⚠️ <strong>发布材料可以先审阅，但表中三项均不能写成完成。</strong> <code>release/0.1.0/RELEASE_NOTES.md</code> 与公告草稿已列出前两项真机验收限制；
+第三项还需先确认公开仓库可达，否则无法证明用户能下载 Release 与 updater payload。只有拿到对应证据后才允许勾选首发清单并 dispatch 发布。</p>
 <hr />
 <h2 id="3-分批计划" class="h-2"><a class="anchor" href="#3-分批计划" aria-label="本节链接">#</a>3. 分批计划</h2>
 <blockquote class="quote"><p>每批<strong>独立可交付、可验收、可提交</strong>。批与批之间尽量无重叠改动，便于回退。
