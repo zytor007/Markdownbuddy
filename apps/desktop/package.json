@@ -25,6 +25,8 @@
     "@tauri-apps/api": "2.11.1",
     "@tauri-apps/plugin-dialog": "2.7.3",
     "@tauri-apps/plugin-opener": "2.5.5",
+    "@tauri-apps/plugin-process": "2.4.0",
+    "@tauri-apps/plugin-updater": "2.13.1",
     "echarts": "6.1.0",
     "katex": "0.18.7",
     "mathjax-full": "3.2.2",

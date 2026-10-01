@@ -74,6 +74,13 @@ tauri = { version = "2", features = ["protocol-asset"] }
 tauri-build = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 
+# 应用内更新（Tauri updater + minisign）。公钥固定在 tauri.conf.json，
+# 私钥只存在 CI secret；更新器在下载后才验签，失败不会进入安装器。
+tauri-plugin-updater = "2"
+
+# 更新成功后重启应用，让新版本替换当前进程。
+tauri-plugin-process = "2"
+
 # 用系统默认程序打开外部链接。没有它，点击正文里的 https 链接会让 WebView
 # **直接导航走** —— 应用整个消失，只剩一个网页，这是阅读器里最容易踩的坑之一。
 tauri-plugin-opener = "2"

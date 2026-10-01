@@ -646,7 +646,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#112-版式令牌md-tokenslayoutts-节选" data-target="112-版式令牌md-tokenslayoutts-节选">11.2 版式令牌（md-tokens/layout.ts 节选）</a>
     </nav>
     <div class="rail-meta">
-      <b>13,775</b> 字 · 约 <b>34</b> 分钟<br>
+      <b>13,885</b> 字 · 约 <b>35</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -1228,7 +1228,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td>自动更新</td>
-<td>Tauri Updater，用 <strong>minisign 独立校验</strong>（<code>TAURI_SIGNING_PUBLIC_KEY</code>）。<strong>这是与代码签名无关的另一套机制，不需要任何证书</strong></td>
+<td>Tauri Updater，用 <strong>minisign 独立校验</strong>（公钥编译进 <code>tauri.conf.json</code>，CI 私钥只进 Secret）。下载后先验签再安装；<code>requireSignedVersion: true</code> 拒绝签名版本与清单版本不一致。<strong>这是与代码签名无关的另一套机制，不需要任何证书</strong></td>
 </tr>
 <tr>
 <td>卸载</td>
@@ -1246,8 +1246,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </ol>
 <p>Tauri 官方支持这条路径，配置写死即可：</p>
 <div class="code-block has-lang"><span class="code-lang">json</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;bundle&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;macOS&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;signingIdentity&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;-&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="nt">"bundle"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"macOS"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"signingIdentity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"-"</span><span class="w"> </span><span class="p">}</span>
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -1971,7 +1971,7 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 <tr>
 <td><code>release.yml</code></td>
 <td>tag <code>v*</code></td>
-<td>三平台构建 → <strong>macOS 显式 ad-hoc 签名 + <code>codesign -dvvv</code> 校验</strong> → 安装包 → 生成 updater 签名 → 发布 GitHub Release</td>
+<td>三平台构建 → <strong>macOS 显式 ad-hoc 签名 + <code>codesign -dvvv</code> 校验</strong> → 安装包与 updater archive → 生成 Minisign 签名 → 上传可审阅候选；人工确认后从同一 run 发布 GitHub Release</td>
 </tr>
 <tr>
 <td><code>docs.yml</code></td>
@@ -1981,15 +1981,18 @@ livePreviewCoordinator  (ViewPlugin)      ← 只做协调者：算差量、派�
 </tbody>
 </table></div>
 <h3 id="73-发布物清单" class="h-3"><a class="anchor" href="#73-发布物清单" aria-label="本节链接">#</a>7.3 发布物清单</h3>
-<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>MarkdownBuddy_{ver}_x64-setup.exe          Windows NSIS（scoop 清单指向同一产物）
-MarkdownBuddy_{ver}_x64_en-US.msi          Windows MSI（企业）
+<div class="code-block plain"><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>MarkdownBuddy_{ver}_x64-setup.exe          Windows NSIS（Scoop 清单指向同一普通安装器）
+MarkdownBuddy_{ver}_x64_en-US.msi          Windows MSI（企业普通安装器）
+MarkdownBuddy_{ver}_x64-setup.exe.zip      Windows NSIS updater archive（latest.json）
+MarkdownBuddy_{ver}_x64_en-US.msi.zip      Windows MSI updater archive（latest.json）
 MarkdownBuddy_{ver}_{arch}.tar.gz          macOS .app（已 ad-hoc 签名）——主通道
 MarkdownBuddy_{ver}_{arch}.dmg             macOS 安装镜像——辅助通道，浏览器直下会触发 Gatekeeper
 install.sh                                 macOS / Linux 一行命令安装脚本（主通道）
 MarkdownBuddy_{ver}_amd64.deb              Linux Debian/Ubuntu
 MarkdownBuddy_{ver}_x86_64.rpm             Linux Fedora/RHEL
-MarkdownBuddy_{ver}_amd64.AppImage         Linux 通用
-latest.json                                Tauri Updater 清单（含 minisign 签名）
+MarkdownBuddy_{ver}_amd64.AppImage         Linux 通用安装包
+MarkdownBuddy_{ver}_amd64.AppImage.tar.gz  Linux AppImage updater archive（latest.json）
+latest.json                                Tauri Updater 清单（平台键指向专用 archive，含 Minisign 签名）
 </code></pre></div>
 <hr />
 <h2 id="8-开源运营" class="h-2"><a class="anchor" href="#8-开源运营" aria-label="本节链接">#</a>8. 开源运营</h2>
@@ -2542,22 +2545,22 @@ latest.json                                Tauri Updater 清单（含 minisign �
 <h2 id="11-附关键配置文件示例" class="h-2"><a class="anchor" href="#11-附关键配置文件示例" aria-label="本节链接">#</a>11. 附：关键配置文件示例</h2>
 <h3 id="111-windows-打包与文件关联tauriconfjson-节选" class="h-3"><a class="anchor" href="#111-windows-打包与文件关联tauriconfjson-节选" aria-label="本节链接">#</a>11.1 Windows 打包与文件关联（<code>tauri.conf.json</code> 节选）</h3>
 <div class="code-block has-lang"><span class="code-lang">json</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;productName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;MarkdownBuddy&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;identifier&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.markdownbuddy.app&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;bundle&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">&quot;targets&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;nsis&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;msi&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;dmg&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;deb&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;rpm&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;appimage&quot;</span><span class="p">],</span>
-<span class="w">    </span><span class="nt">&quot;windows&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="nt">&quot;webviewInstallMode&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;downloadBootstrapper&quot;</span><span class="w"> </span><span class="p">},</span>
-<span class="w">      </span><span class="nt">&quot;nsis&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="nt">&quot;installMode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;currentUser&quot;</span><span class="p">,</span>
-<span class="w">        </span><span class="nt">&quot;languages&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;SimpChinese&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;English&quot;</span><span class="p">]</span>
+<span class="w">  </span><span class="nt">"productName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MarkdownBuddy"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"identifier"</span><span class="p">:</span><span class="w"> </span><span class="s2">"com.markdownbuddy.app"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"bundle"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"nsis"</span><span class="p">,</span><span class="w"> </span><span class="s2">"msi"</span><span class="p">,</span><span class="w"> </span><span class="s2">"dmg"</span><span class="p">,</span><span class="w"> </span><span class="s2">"deb"</span><span class="p">,</span><span class="w"> </span><span class="s2">"rpm"</span><span class="p">,</span><span class="w"> </span><span class="s2">"appimage"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"windows"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"webviewInstallMode"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"downloadBootstrapper"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"nsis"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"installMode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"currentUser"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"languages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"SimpChinese"</span><span class="p">,</span><span class="w"> </span><span class="s2">"English"</span><span class="p">]</span>
 <span class="w">      </span><span class="p">},</span>
-<span class="w">      </span><span class="nt">&quot;allowDowngrades&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="nt">"allowDowngrades"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
 <span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="nt">&quot;fileAssociations&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;ext&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;md&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;markdown&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Markdown Document&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;role&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Editor&quot;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nt">"fileAssociations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">"ext"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"md"</span><span class="p">,</span><span class="w"> </span><span class="s2">"markdown"</span><span class="p">],</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Markdown Document"</span><span class="p">,</span><span class="w"> </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Editor"</span><span class="w"> </span><span class="p">}</span>
 <span class="w">    </span><span class="p">],</span>
-<span class="w">    </span><span class="nt">&quot;createUpdaterArtifacts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">    </span><span class="nt">"createUpdaterArtifacts"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -2567,19 +2570,19 @@ latest.json                                Tauri Updater 清单（含 minisign �
 <h3 id="112-版式令牌md-tokenslayoutts-节选" class="h-3"><a class="anchor" href="#112-版式令牌md-tokenslayoutts-节选" aria-label="本节链接">#</a>11.2 版式令牌（<code>md-tokens/layout.ts</code> 节选）</h3>
 <div class="code-block has-lang"><span class="code-lang">ts</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">layoutTokens</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">technical</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="s2">&quot;--font-body&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;var(--font-sans)&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">&quot;--fs-base&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;1rem&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">&quot;--lh-body&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;1.75&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">&quot;--measure&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;46rem&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">&quot;--sp-paragraph&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;0.9em&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--font-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"var(--font-sans)"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--fs-base"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1rem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--lh-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1.75"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--measure"</span><span class="o">:</span><span class="w"> </span><span class="s2">"46rem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--sp-paragraph"</span><span class="o">:</span><span class="w"> </span><span class="s2">"0.9em"</span><span class="p">,</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="nx">paper</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="s2">&quot;--font-body&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;var(--font-serif)&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">&quot;--fs-base&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;1rem&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">&quot;--lh-body&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;1.8&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">&quot;--measure&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;38rem&quot;</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">&quot;--sp-paragraph&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;0em&quot;</span><span class="p">,</span><span class="w">   </span><span class="c1">// 段首缩进代替段距</span>
-<span class="w">    </span><span class="s2">&quot;--text-indent&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;2em&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--font-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"var(--font-serif)"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--fs-base"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1rem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--lh-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1.8"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--measure"</span><span class="o">:</span><span class="w"> </span><span class="s2">"38rem"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"--sp-paragraph"</span><span class="o">:</span><span class="w"> </span><span class="s2">"0em"</span><span class="p">,</span><span class="w">   </span><span class="c1">// 段首缩进代替段距</span>
+<span class="w">    </span><span class="s2">"--text-indent"</span><span class="o">:</span><span class="w"> </span><span class="s2">"2em"</span><span class="p">,</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="p">}</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kd">const</span><span class="p">;</span>
 </code></pre></div>

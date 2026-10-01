@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MarkdownBuddy User Guide</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   设计令牌 · Design Tokens
+   对应方案 4.2 节。所有数值都是可配置的一等公民。
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  /* 字体族：西文必须在中文之前 —— 否则英文会用中文字体渲染 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter,
+               "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei", "Source Han Sans SC", "Noto Sans CJK SC",
+               sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas,
+               "Liberation Mono", monospace;
+  --font-serif: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC",
+                Georgia, serif;
+
+  /* 度量系统 · 1.25 倍等差数列 */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-h4: 1.25rem;
+  --fs-h3: 1.5rem;
+  --fs-h2: 1.8rem;
+  --fs-h1: 2.2rem;
+
+  /* 行高 · 按语种分档 */
+  --lh-tight: 1.3;
+  --lh-snug: 1.5;
+  --lh-base: 1.75;      /* ★ 中文正文核心参数 */
+  --lh-loose: 1.9;
+
+  /* 字距 */
+  --ls-tight: -0.015em;
+  --ls-normal: 0;
+  --ls-wide: 0.05em;
+
+  /* 间距 */
+  --sp-paragraph: 0.9em;
+  --sp-block: 1.6rem;
+
+  /* 排版容器 · 中文单行约 42 字（含内边距后实际文本宽约 672px）*/
+  --measure: 46rem;
+  --rail: 16.5rem;
+
+  --radius: 5px;
+  --dur: 180ms;
+}
+
+html[data-theme="dark"] {
+  --bg: #16171a;
+  --bg-rail: #121316;
+  --bg-elev: #1c1e22;
+  --bg-code: #1a1c20;
+  --fg: #e6e4e0;
+  --fg-soft: #a8a5a0;
+  --fg-faint: #6f6c68;
+  --line: #2a2d33;
+  --line-soft: #22252a;
+  --accent: #a78bfa;
+  --accent-soft: #2a2440;
+  --warn: #fbbf24;
+  --ok: #4ade80;
+  --bad: #f87171;
+  --sel: #3a3358;
+}
+
+html[data-theme="light"] {
+  --bg: #fbfaf7;
+  --bg-rail: #f5f3ef;
+  --bg-elev: #ffffff;
+  --bg-code: #f5f4f0;
+  --fg: #1f2023;
+  --fg-soft: #5c5a56;
+  --fg-faint: #8e8b86;
+  --line: #e5e2db;
+  --line-soft: #eeebe5;
+  --accent: #6d28d9;
+  --accent-soft: #f1ecfd;
+  --warn: #b45309;
+  --ok: #15803d;
+  --bad: #b91c1c;
+  --sel: #ddd4f7;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  /* 中英混排三件套 */
+  font-feature-settings: "palt" 1;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-wrap: break-word;
+  line-break: strict;
+  hanging-punctuation: first allow-end;
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+
+::selection { background: var(--sel); }
+
+/* ── 阅读进度条 ─────────────────────────────────────────────── */
+#progress {
+  position: fixed; inset: 0 auto auto 0;
+  height: 2px; width: 0;
+  background: var(--accent);
+  z-index: 100;
+  transition: width 80ms linear;
+}
+
+/* ── 布局 ───────────────────────────────────────────────────── */
+.shell { display: flex; align-items: flex-start; }
+
+/* ── 侧栏 ───────────────────────────────────────────────────── */
+.rail {
+  position: sticky; top: 0;
+  flex: 0 0 var(--rail);
+  height: 100vh;
+  overflow-y: auto;
+  padding: 1.6rem 1rem 3rem 1.4rem;
+  background: var(--bg-rail);
+  border-right: 1px solid var(--line-soft);
+  scrollbar-width: thin;
+}
+.rail::-webkit-scrollbar { width: 5px; }
+.rail::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+.rail-brand {
+  font-size: var(--fs-xs);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--fg-faint);
+  margin: 0 0 1.1rem 0.35rem;
+  font-weight: 600;
+}
+.rail-nav { display: flex; flex-direction: column; gap: 1px; }
+
+.toc-link {
+  display: block;
+  padding: 0.3rem 0.5rem 0.3rem 0.6rem;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--fg-soft);
+  text-decoration: none;
+  border-bottom: 0;          /* 覆盖全局 a 的下边框，否则目录会带下划线 */
+  border-left: 2px solid transparent;
+  border-radius: 0 3px 3px 0;
+  text-wrap: pretty;
+  transition: color var(--dur), background var(--dur), border-color var(--dur);
+}
+.toc-link:hover { color: var(--fg); background: var(--bg-elev); }
+.toc-link.lvl-0 { font-weight: 600; color: var(--fg); margin-top: 0.55rem; }
+.toc-link.lvl-0:first-child { margin-top: 0; }
+.toc-link.lvl-1 { padding-left: 1.15rem; }
+.toc-link.lvl-2 { padding-left: 1.8rem; font-size: var(--fs-xs); color: var(--fg-faint); }
+.toc-link.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.rail-meta {
+  margin-top: 1.8rem;
+  padding: 0.8rem 0.6rem 0 0.6rem;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  line-height: 1.9;
+}
+.rail-meta b { color: var(--fg-soft); font-weight: 600; }
+
+/* ── 正文区 ─────────────────────────────────────────────────── */
+.main { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; }
+.page {
+  width: 100%;
+  max-width: var(--measure);
+  padding: 4.5rem 2rem 8rem;
+  margin: 0 auto;
+}
+
+/* ── 顶部工具条 ─────────────────────────────────────────────── */
+.tools {
+  position: fixed; top: 1rem; right: 1.2rem;
+  display: flex; gap: 0.4rem; z-index: 90;
+}
+.tools button {
+  font: inherit; font-size: var(--fs-xs);
+  padding: 0.35rem 0.7rem;
+  color: var(--fg-soft);
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: color var(--dur), border-color var(--dur);
+}
+.tools button:hover { color: var(--fg); border-color: var(--fg-faint); }
+
+/* ══════════ 排版核心 ══════════ */
+
+.page > h1:first-of-type,
+h1.h-1 {
+  font-size: var(--fs-h1);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+  margin: 0 0 0.4rem;
+  font-weight: 700;
+  text-wrap: balance;   /* 防止标题末行只剩一两个字 */
+}
+
+h1, h2, h3, h4 {
+  font-weight: 650;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-tight);
+  scroll-margin-top: 2rem;
+  position: relative;
+  text-wrap: balance;
+}
+
+h2.h-2 {
+  font-size: var(--fs-h2);
+  margin: 3.4rem 0 1rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--line-soft);
+}
+h3.h-3 {
+  font-size: var(--fs-h3);
+  margin: 2.4rem 0 0.8rem;
+}
+h4.h-4 {
+  font-size: var(--fs-h4);
+  margin: 1.8rem 0 0.6rem;
+  color: var(--fg-soft);
+}
+
+/* 标题锚点：hover 时浮现，不占视觉重量 */
+h2:hover .anchor, h3:hover .anchor, h4:hover .anchor { opacity: 1; }
+.anchor {
+  position: absolute; left: -1.1rem; top: 0.15em;
+  opacity: 0; color: var(--fg-faint); text-decoration: none;
+  font-weight: 400; font-size: 0.8em;
+  transition: opacity var(--dur);
+}
+
+p { margin: 0 0 var(--sp-paragraph); text-wrap: pretty; }
+
+strong { font-weight: 650; color: var(--fg); }
+em { font-style: italic; color: var(--fg-soft); }
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: border-color var(--dur);
+}
+a:hover { border-bottom-color: var(--accent); }
+a.external::after {
+  content: "↗";
+  font-size: 0.75em;
+  margin-left: 0.12em;
+  opacity: 0.55;
+}
+
+/* ── 列表 ───────────────────────────────────────────────────── */
+ul, ol { margin: 0 0 var(--sp-paragraph); padding-left: 1.5rem; }
+li { margin-bottom: 0.35rem; }
+li > ul, li > ol { margin-top: 0.35rem; margin-bottom: 0; }
+li::marker { color: var(--fg-faint); }
+
+/* 任务列表 */
+.contains-task-list { list-style: none; padding-left: 0.2rem; }
+.task-list-item { display: flex; align-items: flex-start; gap: 0.55rem; }
+.task-list-item input {
+  margin-top: 0.5em; accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+
+/* ── 引用 / Callout ─────────────────────────────────────────── */
+blockquote {
+  margin: var(--sp-block) 0;
+  padding: 0.1rem 0 0.1rem 1.1rem;
+  border-left: 3px solid var(--line);
+  color: var(--fg-soft);
+}
+blockquote p:last-child { margin-bottom: 0; }
+
+.callout {
+  margin: var(--sp-block) 0;
+  padding: 0.9rem 1.1rem 0.9rem 1.1rem;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.callout blockquote {
+  margin: 0; padding: 0; border: 0; color: var(--fg);
+}
+.callout-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+}
+.callout-warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.callout-warn .callout-label { color: var(--warn); }
+.callout-ok { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 7%, transparent); }
+.callout-ok .callout-label { color: var(--ok); }
+.callout-bad { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad) 7%, transparent); }
+.callout-bad .callout-label { color: var(--bad); }
+.callout-tip { border-left-color: var(--accent); }
+
+/* ── 代码 ───────────────────────────────────────────────────── */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--bg-code);
+  padding: 0.12em 0.36em;
+  border-radius: 3px;
+  color: color-mix(in srgb, var(--accent) 78%, var(--fg));
+}
+
+.code-block {
+  position: relative;
+  margin: var(--sp-block) 0;
+  background: var(--bg-code);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.code-block pre {
+  margin: 0;
+  padding: 1.15rem 1.2rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.code-block pre::-webkit-scrollbar { height: 7px; }
+.code-block pre::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+.code-block code {
+  background: none; padding: 0; color: var(--fg);
+  font-size: var(--fs-sm); line-height: 1.65;
+  white-space: pre;
+}
+.code-block.has-lang pre { padding-top: 2.1rem; }
+
+.code-lang {
+  position: absolute; top: 0; left: 0;
+  padding: 0.32rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
+  border-bottom-right-radius: var(--radius);
+  pointer-events: none;
+}
+.code-copy {
+  position: absolute; top: 0.32rem; right: 0.5rem;
+  font: inherit; font-size: var(--fs-xs);
+  color: var(--fg-faint);
+  background: transparent; border: 1px solid transparent;
+  border-radius: 3px; padding: 0.16rem 0.45rem;
+  cursor: pointer; opacity: 0;
+  transition: opacity var(--dur), color var(--dur);
+}
+.code-block:hover .code-copy { opacity: 1; }
+.code-copy:hover { color: var(--fg); border-color: var(--line); }
+
+/* ── 表格（核心差异点）──────────────────────────────────────── */
+.table-wrap {
+  margin: var(--sp-block) 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+.table-wrap::-webkit-scrollbar { height: 8px; }
+.table-wrap::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: color-mix(in srgb, var(--bg-elev) 92%, var(--fg) 0%);
+  backdrop-filter: blur(6px);
+  text-align: left;
+  font-weight: 650;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  color: var(--fg-soft);
+  text-transform: none;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 0.62rem 0.9rem;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+
+/* 数字列：右对齐 + 等宽数字（比较数字时的关键） */
+th.num, td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+thead th.num { text-align: right; }
+
+/* 首列略加重，作为行标识 */
+tbody td:first-child { color: var(--fg); font-weight: 500; }
+
+/* ── 分割线 ─────────────────────────────────────────────────── */
+hr {
+  border: 0;
+  height: 1px;
+  background: var(--line-soft);
+  margin: 3rem 0;
+}
+
+/* ── 图片 ───────────────────────────────────────────────────── */
+img { max-width: 100%; height: auto; border-radius: var(--radius); display: block; margin: 0 auto; }
+
+/* ── 脚注 ───────────────────────────────────────────────────── */
+.footnotes {
+  margin-top: 3rem; padding-top: 1.2rem;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-sm);
+  color: var(--fg-soft);
+}
+.footnotes ol { padding-left: 1.2rem; }
+
+/* ── Pygments 高亮（按主题换色）─────────────────────────────── */
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+html[data-theme="dark"] .hl { color: #d8d4cf; }
+html[data-theme="dark"] .hl .k, html[data-theme="dark"] .hl .kd, html[data-theme="dark"] .hl .kn, html[data-theme="dark"] .hl .kc { color: #c4a7f7; }
+html[data-theme="dark"] .hl .s, html[data-theme="dark"] .hl .s1, html[data-theme="dark"] .hl .s2, html[data-theme="dark"] .hl .sb { color: #9dd6a8; }
+html[data-theme="dark"] .hl .c, html[data-theme="dark"] .hl .c1, html[data-theme="dark"] .hl .cm { color: #6f6c68; font-style: italic; }
+html[data-theme="dark"] .hl .n, html[data-theme="dark"] .hl .nv { color: #e6e4e0; }
+html[data-theme="dark"] .hl .mi, html[data-theme="dark"] .hl .mf { color: #f0b47f; }
+html[data-theme="dark"] .hl .na, html[data-theme="dark"] .hl .nb, html[data-theme="dark"] .hl .nc { color: #7fd3e0; }
+html[data-theme="dark"] .hl .o, html[data-theme="dark"] .hl .p { color: #a8a5a0; }
+html[data-theme="light"] .hl .k, html[data-theme="light"] .hl .kd, html[data-theme="light"] .hl .kn, html[data-theme="light"] .hl .kc { color: #6d28d9; }
+html[data-theme="light"] .hl .s, html[data-theme="light"] .hl .s1, html[data-theme="light"] .hl .s2, html[data-theme="light"] .hl .sb { color: #15803d; }
+html[data-theme="light"] .hl .c, html[data-theme="light"] .hl .c1, html[data-theme="light"] .hl .cm { color: #9a968f; font-style: italic; }
+html[data-theme="light"] .hl .na, html[data-theme="light"] .hl .nb, html[data-theme="light"] .hl .nc { color: #0e7490; }
+html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45309; }
+
+/* ── 响应式 ─────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .rail { display: none; }
+  .page { padding: 3rem 1.15rem 6rem; }
+  :root { --measure: 100%; --lh-base: 1.75; }
+  .tools { top: 0.6rem; right: 0.6rem; }
+}
+
+/* ── 打印 / 导出 PDF ────────────────────────────────────────── */
+@media print {
+  .rail, .tools, #progress, .code-copy { display: none !important; }
+  html { background: #fff; }
+  body { background: #fff; color: #000; font-size: 11pt; --lh-base: 1.7; }
+  .page { padding: 0; max-width: 100%; }
+  .table-wrap, .code-block { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  tr { break-inside: avoid; }
+  a { color: #000; border-bottom: 0; }
+}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+
+<div class="tools">
+  <button id="btn-font-dec" title="减小字号" aria-label="减小字号">A−</button>
+  <button id="btn-font-inc" title="增大字号" aria-label="增大字号">A＋</button>
+  <button id="btn-theme" title="切换主题" aria-label="切换主题">◐</button>
+  <button id="btn-top" title="回到顶部" aria-label="回到顶部">↑</button>
+</div>
+
+<div class="shell">
+  <aside class="rail">
+    <p class="rail-brand">目录</p>
+    <nav class="rail-nav">
+<a class="toc-link lvl-1" href="#quick-start" data-target="quick-start">Quick Start</a>
+<a class="toc-link lvl-2" href="#windows" data-target="windows">Windows</a>
+<a class="toc-link lvl-2" href="#macos-linux" data-target="macos-linux">macOS / Linux</a>
+<a class="toc-link lvl-2" href="#first-document" data-target="first-document">First document</a>
+<a class="toc-link lvl-1" href="#shortcuts" data-target="shortcuts">Shortcuts</a>
+<a class="toc-link lvl-1" href="#faq" data-target="faq">FAQ</a>
+<a class="toc-link lvl-2" href="#will-markdownbuddy-rewrite-my-markdown" data-target="will-markdownbuddy-rewrite-my-markdown">Will MarkdownBuddy rewrite my Markdown?</a>
+<a class="toc-link lvl-2" href="#which-markdown-features-are-supported" data-target="which-markdown-features-are-supported">Which Markdown features are supported?</a>
+<a class="toc-link lvl-2" href="#why-did-a-diagram-or-formula-fall-back-to-text" data-target="why-did-a-diagram-or-formula-fall-back-to-text">Why did a diagram or formula fall back to text?</a>
+<a class="toc-link lvl-2" href="#why-are-updates-signed" data-target="why-are-updates-signed">Why are updates signed?</a>
+<a class="toc-link lvl-2" href="#is-winget-a-warning-free-install-channel" data-target="is-winget-a-warning-free-install-channel">Is winget a warning-free install channel?</a>
+<a class="toc-link lvl-2" href="#what-should-i-do-with-a-browser-downloaded-unsigned-package" data-target="what-should-i-do-with-a-browser-downloaded-unsigned-package">What should I do with a browser-downloaded unsigned package?</a>
+<a class="toc-link lvl-2" href="#does-the-app-provide-cloud-collaboration" data-target="does-the-app-provide-cloud-collaboration">Does the app provide cloud collaboration?</a>
+<a class="toc-link lvl-1" href="#typora-marktext-migration" data-target="typora-marktext-migration">Typora / MarkText migration</a>
+<a class="toc-link lvl-2" href="#shortcut-mapping" data-target="shortcut-mapping">Shortcut mapping</a>
+<a class="toc-link lvl-2" href="#feature-comparison" data-target="feature-comparison">Feature comparison</a>
+<a class="toc-link lvl-2" href="#migration-steps" data-target="migration-steps">Migration steps</a>
+<a class="toc-link lvl-1" href="#release-limitations" data-target="release-limitations">Release limitations</a>
+    </nav>
+    <div class="rail-meta">
+      <b>1,132</b> 字 · 约 <b>3</b> 分钟<br>
+      中文行高 1.75 · 单行约 42 字 · 字号可调
+    </div>
+  </aside>
+
+  <main class="main">
+    <article class="page">
+<h1 id="markdownbuddy-user-guide" class="h-1"><a class="anchor" href="#markdownbuddy-user-guide" aria-label="本节链接">#</a>MarkdownBuddy User Guide</h1>
+<p>MarkdownBuddy is a desktop Markdown reader and editor. The original Markdown file remains the only source of truth while tables, diagrams, formulas, and long documents gain a readable presentation layer.</p>
+<blockquote class="quote"><p>Version: <code>0.1.0</code> release candidate. Signed updates and clean-machine installation are still release gates; see <a href="#release-limitations">Release limitations</a>.</p>
+</blockquote>
+<p><a href="../zh/index.html">中文版</a> · <a href="../../ROADMAP.html">Public roadmap</a></p>
+<h2 id="quick-start" class="h-2"><a class="anchor" href="#quick-start" aria-label="本节链接">#</a>Quick Start</h2>
+<h3 id="windows" class="h-3"><a class="anchor" href="#windows" aria-label="本节链接">#</a>Windows</h3>
+<p>Scoop is the preferred Windows channel once the official release assets are available:</p>
+<div class="code-block has-lang"><span class="code-lang">powershell</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="n">scoop</span> <span class="n">bucket</span> <span class="n">add</span> <span class="n">markdownbuddy</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">markdownbuddy</span><span class="p">/</span><span class="n">homebrew-tap</span>
+<span class="n">scoop</span> <span class="n">install</span> <span class="n">markdownbuddy</span>
+</code></pre></div>
+<p>The Scoop package is portable and does not require administrator rights. A regular NSIS installer is also available from GitHub Releases; a browser-downloaded unsigned installer may trigger SmartScreen. See <a href="#faq">FAQ</a> for the reason and the fallback.</p>
+<h3 id="macos-linux" class="h-3"><a class="anchor" href="#macos-linux" aria-label="本节链接">#</a>macOS / Linux</h3>
+<p>The primary channel downloads with <code>curl</code> and extracts with <code>tar</code>, avoiding a browser quarantine marker:</p>
+<div class="code-block has-lang"><span class="code-lang">bash</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/markdownbuddy/markdownbuddy/main/packaging/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
+</code></pre></div>
+<p>The script installs into the current user's directory. No Apple Developer account or paid certificate is required. Linux users may also choose the <code>.deb</code>, <code>.rpm</code>, or AppImage package.</p>
+<h3 id="first-document" class="h-3"><a class="anchor" href="#first-document" aria-label="本节链接">#</a>First document</h3>
+<ol>
+<li>Open a <code>.md</code>, <code>.markdown</code>, <code>.mdown</code>, or <code>.mkd</code> file.</li>
+<li>Reading mode shows the formatted document. Press <code>Ctrl/Cmd+E</code> to switch between reading and editing.</li>
+<li>Press <code>Ctrl/Cmd+S</code> to write an intentional edit back to the current file.</li>
+<li>Press <code>Ctrl/Cmd+Shift+E</code> when you need the unhidden source view.</li>
+</ol>
+<p>Sorting, filtering, hiding columns, and copying table data are view operations. They do not write back to Markdown.</p>
+<h2 id="shortcuts" class="h-2"><a class="anchor" href="#shortcuts" aria-label="本节链接">#</a>Shortcuts</h2>
+<p><code>Mod</code> means <code>Ctrl</code> on Windows / Linux and <code>⌘</code> on macOS.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Windows / Linux</th>
+<th>macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open file</td>
+<td><code>Ctrl+O</code></td>
+<td><code>⌘O</code></td>
+</tr>
+<tr>
+<td>Save current file</td>
+<td><code>Ctrl+S</code></td>
+<td><code>⌘S</code></td>
+</tr>
+<tr>
+<td>Command palette</td>
+<td><code>Ctrl+K</code></td>
+<td><code>⌘K</code></td>
+</tr>
+<tr>
+<td>Find in document</td>
+<td><code>Ctrl+F</code></td>
+<td><code>⌘F</code></td>
+</tr>
+<tr>
+<td>Reading / editing</td>
+<td><code>Ctrl+E</code></td>
+<td><code>⌘E</code></td>
+</tr>
+<tr>
+<td>Editing / source</td>
+<td><code>Ctrl+Shift+E</code></td>
+<td><code>⇧⌘E</code></td>
+</tr>
+<tr>
+<td>Zoom in / out</td>
+<td><code>Ctrl++</code> / <code>Ctrl+-</code></td>
+<td><code>⌘+</code> / <code>⌘-</code></td>
+</tr>
+<tr>
+<td>Reset zoom</td>
+<td><code>Ctrl+0</code></td>
+<td><code>⌘0</code></td>
+</tr>
+<tr>
+<td>Toggle outline</td>
+<td><code>Ctrl+B</code></td>
+<td><code>⌘B</code></td>
+</tr>
+<tr>
+<td>Open a file in a new tab</td>
+<td><code>Ctrl+T</code></td>
+<td><code>⌘T</code></td>
+</tr>
+<tr>
+<td>Close current tab</td>
+<td><code>Ctrl+W</code></td>
+<td><code>⌘W</code></td>
+</tr>
+<tr>
+<td>Activate tabs 1–9</td>
+<td><code>Ctrl+1</code> … <code>Ctrl+9</code></td>
+<td><code>⌘1</code> … <code>⌘9</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Ctrl/Cmd+Shift+S</code>, <code>Ctrl/Cmd+Shift+F</code>, and <code>Ctrl/Cmd+Shift+T</code> are intentionally unbound in <code>0.1.0</code>; save, find, and new-tab commands do not consume those gestures.</p>
+<h2 id="faq" class="h-2"><a class="anchor" href="#faq" aria-label="本节链接">#</a>FAQ</h2>
+<h3 id="will-markdownbuddy-rewrite-my-markdown" class="h-3"><a class="anchor" href="#will-markdownbuddy-rewrite-my-markdown" aria-label="本节链接">#</a>Will MarkdownBuddy rewrite my Markdown?</h3>
+<p>Reading operations such as table sorting, filtering, column visibility, copying, and chart viewing do not change the file. The editor writes only after an explicit edit and save; it does not reformat the whole document.</p>
+<h3 id="which-markdown-features-are-supported" class="h-3"><a class="anchor" href="#which-markdown-features-are-supported" aria-label="本节链接">#</a>Which Markdown features are supported?</h3>
+<p>Common GFM syntax, tables, task lists, strikethrough, footnotes, fenced code, math, images, Mermaid, and ECharts fences have reading-layer support. Unknown fences remain code text and are never executed silently.</p>
+<h3 id="why-did-a-diagram-or-formula-fall-back-to-text" class="h-3"><a class="anchor" href="#why-did-a-diagram-or-formula-fall-back-to-text" aria-label="本节链接">#</a>Why did a diagram or formula fall back to text?</h3>
+<p>Diagram engines load on demand. A network failure, syntax error, or renderer failure produces source text or a readable error instead of dropping content. Strict JSON is required for ECharts configuration.</p>
+<h3 id="why-are-updates-signed" class="h-3"><a class="anchor" href="#why-are-updates-signed" aria-label="本节链接">#</a>Why are updates signed?</h3>
+<p>The in-app updater uses a Minisign public key compiled into the application. It verifies the downloaded bytes before installation and rejects bad signatures or a signed version that does not match the announced version. There is no bypass control.</p>
+<h3 id="is-winget-a-warning-free-install-channel" class="h-3"><a class="anchor" href="#is-winget-a-warning-free-install-channel" aria-label="本节链接">#</a>Is winget a warning-free install channel?</h3>
+<p>No. winget makes the app discoverable, but it can add Mark of the Web to the downloaded installer. SmartScreen may still warn for an unsigned package. Prefer Scoop or the <code>curl.exe</code> portable path for a lower-friction install.</p>
+<h3 id="what-should-i-do-with-a-browser-downloaded-unsigned-package" class="h-3"><a class="anchor" href="#what-should-i-do-with-a-browser-downloaded-unsigned-package" aria-label="本节链接">#</a>What should I do with a browser-downloaded unsigned package?</h3>
+<p>This is an expected limitation while the project does not buy code-signing certificates. On Windows, inspect the SmartScreen publisher details before choosing to continue. On macOS, use “System Settings → Privacy &amp; Security → Open Anyway”. Download only from the project's GitHub Release and check <code>SHA256SUMS</code> first.</p>
+<h3 id="does-the-app-provide-cloud-collaboration" class="h-3"><a class="anchor" href="#does-the-app-provide-cloud-collaboration" aria-label="本节链接">#</a>Does the app provide cloud collaboration?</h3>
+<p><code>0.1.0</code> is a local-file application. It has no accounts, real-time collaboration, comments, or cloud version history. Sync-client folders can be watched; unstable folders fall back to polling and show the channel in the status bar.</p>
+<h2 id="typora-marktext-migration" class="h-2"><a class="anchor" href="#typora-marktext-migration" aria-label="本节链接">#</a>Typora / MarkText migration</h2>
+<h3 id="shortcut-mapping" class="h-3"><a class="anchor" href="#shortcut-mapping" aria-label="本节链接">#</a>Shortcut mapping</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Common Typora / MarkText key</th>
+<th>MarkdownBuddy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open file</td>
+<td><code>Ctrl/Cmd+O</code></td>
+<td><code>Ctrl/Cmd+O</code></td>
+</tr>
+<tr>
+<td>Save</td>
+<td><code>Ctrl/Cmd+S</code></td>
+<td><code>Ctrl/Cmd+S</code></td>
+</tr>
+<tr>
+<td>Find</td>
+<td><code>Ctrl/Cmd+F</code></td>
+<td><code>Ctrl/Cmd+F</code> in reading mode</td>
+</tr>
+<tr>
+<td>Toggle source / edit</td>
+<td><code>Ctrl/Cmd+/</code> or toolbar</td>
+<td><code>Ctrl/Cmd+E</code> / <code>Ctrl/Cmd+Shift+E</code></td>
+</tr>
+<tr>
+<td>Command search</td>
+<td><code>Ctrl/Cmd+Shift+P</code> in some versions</td>
+<td><code>Ctrl/Cmd+K</code></td>
+</tr>
+<tr>
+<td>Zoom</td>
+<td><code>Ctrl/Cmd++</code> / <code>Ctrl/Cmd+-</code></td>
+<td><code>Ctrl/Cmd++</code> / <code>Ctrl/Cmd+-</code></td>
+</tr>
+<tr>
+<td>New or open tab</td>
+<td>App menu</td>
+<td><code>Ctrl/Cmd+T</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>In editing mode, <code>Ctrl/Cmd+F</code> belongs to CodeMirror's editor search. In reading mode it opens the document find bar.</p>
+<h3 id="feature-comparison" class="h-3"><a class="anchor" href="#feature-comparison" aria-label="本节链接">#</a>Feature comparison</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>MarkdownBuddy</th>
+<th>Migration note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rendered reading view</td>
+<td>Supported</td>
+<td>Use reading mode and <code>Mod+E</code> to edit</td>
+</tr>
+<tr>
+<td>Markdown source editing</td>
+<td>Supported</td>
+<td>CodeMirror 6 with an explicit source mode</td>
+</tr>
+<tr>
+<td>Table sort / filter / column visibility</td>
+<td>Supported</td>
+<td>View state only; Markdown stays unchanged</td>
+</tr>
+<tr>
+<td>Mermaid / ECharts</td>
+<td>Supported</td>
+<td>Fence-based rendering with readable fallback</td>
+</tr>
+<tr>
+<td>Math</td>
+<td>Supported</td>
+<td>KaTeX / MathJax fallback chain</td>
+</tr>
+<tr>
+<td>Themes and font scale</td>
+<td>Supported</td>
+<td>Change them in Settings</td>
+</tr>
+<tr>
+<td>Signed in-app updates</td>
+<td>Supported</td>
+<td>Only signed, version-matching updates install</td>
+</tr>
+<tr>
+<td>Typora custom themes</td>
+<td>Not imported</td>
+<td>Recreate the intent with app settings or project styles</td>
+</tr>
+<tr>
+<td>MarkText plugins / extensions</td>
+<td>Not supported</td>
+<td>Third-party plugin code is not executed</td>
+</tr>
+<tr>
+<td>Accounts, real-time collaboration, comments</td>
+<td>Not supported</td>
+<td>Use Git, a sync service, or a collaboration tool</td>
+</tr>
+<tr>
+<td>App database and document history</td>
+<td>Not supported</td>
+<td>Markdown files and Git history remain the data source</td>
+</tr>
+<tr>
+<td>Raw HTML / JavaScript widgets</td>
+<td>Degraded</td>
+<td>HTML is shown as source or restricted styling; scripts do not run</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="migration-steps" class="h-3"><a class="anchor" href="#migration-steps" aria-label="本节链接">#</a>Migration steps</h3>
+<ol>
+<li>Copy your <code>.md</code> files and image directories into the workspace; no database import is needed.</li>
+<li>Note your Typora theme preferences and choose the closest MarkdownBuddy theme and layout.</li>
+<li>Review custom HTML, scripts, and plugin blocks. They do not execute; convert them to Mermaid, ECharts, or ordinary code fences when needed.</li>
+<li>Use source mode to inspect YAML front matter, table alignment, and link paths, then use reading mode to check images, formulas, and diagrams.</li>
+<li>Before a batch migration, copy the files or create a Git commit so the first save diff is easy to review.</li>
+</ol>
+<h2 id="release-limitations" class="h-2"><a class="anchor" href="#release-limitations" aria-label="本节链接">#</a>Release limitations</h2>
+<ul>
+<li>Formal Scoop and winget SHA-256 values still have to be copied from CI-generated 0.1.0 artifacts; the all-zero values in the repository are not publishable hashes.</li>
+<li>The updater is wired and has a local signature negative test, but a real cross-version update on a clean machine has not been completed.</li>
+<li>Clean Windows / macOS installation acceptance is still open; browser-downloaded unsigned packages may trigger SmartScreen or Gatekeeper.</li>
+<li>winget is a discoverability entry point, not a warning-free channel.</li>
+</ul>
+
+    </article>
+  </main>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var SANS = getComputedStyle(document.body).fontFamily;
+
+  /* 主题：跟随系统 + 手动覆盖 + 本地记忆 */
+  var saved = null;
+  try { saved = localStorage.getItem('mbb-theme'); } catch (e) {}
+  var prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+  root.setAttribute('data-theme', saved || (prefersLight ? 'light' : 'dark'));
+
+  document.getElementById('btn-theme').addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('mbb-theme', next); } catch (e) {}
+  });
+
+  /* 字号调节：写进 CSS 变量，比例全站联动 */
+  var scale = 1;
+  try { scale = parseFloat(localStorage.getItem('mbb-scale')) || 1; } catch (e) {}
+  function applyScale() {
+    root.style.setProperty('--fs-base', (1 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-sm', (0.875 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-xs', (0.75 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h4', (1.25 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h3', (1.5 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h2', (1.8 * scale).toFixed(3) + 'rem');
+    root.style.setProperty('--fs-h1', (2.2 * scale).toFixed(3) + 'rem');
+    try { localStorage.setItem('mbb-scale', scale); } catch (e) {}
+  }
+  applyScale();
+  document.getElementById('btn-font-inc').addEventListener('click', function () {
+    scale = Math.min(1.6, scale + 0.08); applyScale();
+  });
+  document.getElementById('btn-font-dec').addEventListener('click', function () {
+    scale = Math.max(0.8, scale - 0.08); applyScale();
+  });
+  document.getElementById('btn-top').addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* 阅读进度 */
+  var bar = document.getElementById('progress');
+  function onScroll() {
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = (h > 0 ? Math.min(100, (window.scrollY / h) * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* 目录滚动高亮（scroll spy）*/
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc-link'));
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('data-target')] = a; });
+  var heads = Array.prototype.slice.call(
+    document.querySelectorAll('.page h2, .page h3, .page h4')
+  );
+
+  if ('IntersectionObserver' in window && heads.length) {
+    var visible = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { visible[en.target.id] = en.isIntersecting; });
+      for (var i = 0; i < heads.length; i++) {
+        var id = heads[i].id;
+        if (visible[id]) {
+          links.forEach(function (a) { a.classList.remove('active'); });
+          if (byId[id]) {
+            byId[id].classList.add('active');
+            var r = byId[id].getBoundingClientRect();
+            if (r.top < 60 || r.bottom > window.innerHeight - 40) {
+              byId[id].scrollIntoView({ block: 'nearest' });
+            }
+          }
+          break;
+        }
+      }
+    }, { rootMargin: '0px 0px -75% 0px', threshold: 0 });
+    heads.forEach(function (h) { io.observe(h); });
+  }
+
+  /* 复制代码 */
+  document.querySelectorAll('.code-block').forEach(function (box) {
+    var btn = box.querySelector('.code-copy');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var code = box.querySelector('code').innerText;
+      var done = function () {
+        var old = btn.textContent;
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = old; }, 1200);
+      };
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(code).then(done, done);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = code; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta); done();
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

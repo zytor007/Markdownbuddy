@@ -344,6 +344,28 @@ export const MESSAGE_KEYS = {
   settingsSyncDirsHint: 'settings.syncDirs.hint',
   /** 设置项：自定义网盘同步目录输入框的占位符 */
   settingsSyncDirsPlaceholder: 'settings.syncDirs.placeholder',
+  /** 设置项：应用内更新区域标题 */
+  settingsUpdates: 'settings.updates',
+  /** 设置项：检查更新按钮 */
+  settingsCheckUpdates: 'settings.updates.check',
+  /** 设置项：正在检查更新 */
+  settingsCheckingUpdates: 'settings.updates.checking',
+  /** 设置项：当前已经是最新版本 */
+  settingsNoUpdates: 'settings.updates.none',
+  /** 设置项：发现新版本（`{version}` 是签名清单里的版本） */
+  settingsUpdateAvailable: 'settings.updates.available',
+  /** 设置项：安装已发现的更新 */
+  settingsInstallUpdate: 'settings.updates.install',
+  /** 设置项：正在下载并安装更新 */
+  settingsInstallingUpdate: 'settings.updates.installing',
+  /** 设置项：更新已安装，等待重启 */
+  settingsUpdateInstalled: 'settings.updates.installed',
+  /** 设置项：安装后重启应用 */
+  settingsRestartAfterUpdate: 'settings.updates.restart',
+  /** 设置项：更新检查或安装失败（`{reason}` 是错误摘要） */
+  settingsUpdateError: 'settings.updates.error',
+  /** 设置项：浏览器预览没有桌面 updater 能力 */
+  settingsUpdaterUnavailable: 'settings.updates.unavailable',
 
 } as const;
 

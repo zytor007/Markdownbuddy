@@ -239,6 +239,17 @@ export const EN_US: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.settingsSyncDirsHint]:
     'One per line. These directories (and everything under them) are treated as cloud-sync directories and fall back to polling. Built-in detection already covers OneDrive, Dropbox, Google Drive, iCloud, Nutstore and other common services - this list only adds what it does not recognise.',
   [MESSAGE_KEYS.settingsSyncDirsPlaceholder]: 'One directory per line, e.g. /home/me/MyCloud',
+  [MESSAGE_KEYS.settingsUpdates]: 'Application updates',
+  [MESSAGE_KEYS.settingsCheckUpdates]: 'Check for updates',
+  [MESSAGE_KEYS.settingsCheckingUpdates]: 'Checking for updates…',
+  [MESSAGE_KEYS.settingsNoUpdates]: 'You are up to date',
+  [MESSAGE_KEYS.settingsUpdateAvailable]: 'Version {version} is available',
+  [MESSAGE_KEYS.settingsInstallUpdate]: 'Download and install',
+  [MESSAGE_KEYS.settingsInstallingUpdate]: 'Downloading and installing…',
+  [MESSAGE_KEYS.settingsUpdateInstalled]: 'Update installed; restart to finish',
+  [MESSAGE_KEYS.settingsRestartAfterUpdate]: 'Restart application',
+  [MESSAGE_KEYS.settingsUpdateError]: 'Update failed: {reason}',
+  [MESSAGE_KEYS.settingsUpdaterUnavailable]: 'Updates are available in the desktop app',
 
 };
 

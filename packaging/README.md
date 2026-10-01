@@ -60,6 +60,7 @@ sh packaging/tests/install_sh.test.sh
 sh packaging/tests/uninstall_sh.test.sh
 sh packaging/tests/check_adhoc_signature.test.sh
 sh packaging/tests/verify_release_tarball.test.sh
+node tools/check-updater-signature.mjs
 ```
 
 它们不 mock 业务逻辑：sha256 用系统真工具算、tar 真解压、文件系统是真的，只把
@@ -76,6 +77,9 @@ sh packaging/tests/verify_release_tarball.test.sh
 用户真正下载的那个 `.tar.gz` 解出来的 `.app`，而不是构建目录里的那份。它**不**
 重写判据 —— 解包、定位、把 `.app` 交给 `check-adhoc-signature.sh`，并把对方的
 `0/1/2` 原样透传（"产物是坏的"和"没得查"必须还能分辨）。
+
+仓库根的 `tools/check-updater-signature.mjs` 是 updater 的正向/反向测试与私钥扫描，
+不属于 `packaging/tests/` 的 shell 通道断言。
 
 CI 在 ubuntu 和 macos 两个 runner 上各跑一遍，因为安装路径本身分叉
 （macOS 是 `.app` 包，Linux 是 AppImage + `.desktop`）。
@@ -171,8 +175,9 @@ CI 依次完成：
 
 | 阶段 | 动作 |
 |---|---|
-| `build` | 四目标矩阵构建（2× macOS / Linux / Windows），macOS 签名 → 校验 → 打包 → **解包回读校验**，Windows 生成便携 zip |
-| `publish` | 汇总产物 → 生成 `SHA256SUMS` → 生成 `latest.json`（自动更新清单）→ 建 GitHub Release |
+| `build` | 四目标矩阵构建（2× macOS / Linux / Windows），macOS 签名 → 校验 → 打包 → **解包回读校验**，Windows 生成便携 zip 与 updater archive |
+| `prepare` | 汇总产物 → 生成 `SHA256SUMS`、版本化 manifests 与 `latest.json`（自动更新清单）→ 上传 `release-review` 候选 artifact；**不创建 Release** |
+| `publish` | 人工审阅指定 run 后手动 dispatch，下载并重新校验**同一 run / 同一 commit**的候选 artifact，再创建 GitHub Release |
 | `distribute` | 更新 Scoop 桶 manifest → 提 winget PR（两者都是可选的，缺 token 就跳过，不阻塞发布） |
 
 ### 需要的仓库 Secrets
@@ -191,6 +196,22 @@ pnpm tauri signer generate -w ~/.tauri/markdownbuddy.key
 ```
 
 公钥写进 `tauri.conf.json` 的 `plugins.updater.pubkey`，私钥进仓库 Secret。
+
+### Updater 产物与清单键
+
+Tauri v2 的 updater 下载的是**专用归档**，不是 Scoop / winget 使用的普通安装器。`latest.json` 的平台键和文件名必须保持如下对应（`{ver}` 为 `0.1.0` 这类版本号）：
+
+| 平台键 | updater payload | 签名文件 |
+|---|---|---|
+| `darwin-aarch64-app` | `MarkdownBuddy_{ver}_aarch64-apple-darwin.tar.gz` | 同名 `.sig` |
+| `darwin-x86_64-app` | `MarkdownBuddy_{ver}_x86_64-apple-darwin.tar.gz` | 同名 `.sig` |
+| `windows-x86_64-nsis` | `MarkdownBuddy_{ver}_x64-setup.exe.zip` | 同名 `.sig` |
+| `windows-x86_64-msi` | `MarkdownBuddy_{ver}_x64_en-US.msi.zip` | 同名 `.sig` |
+| `linux-x86_64-appimage` | `MarkdownBuddy_{ver}_amd64.AppImage.tar.gz` | 同名 `.sig` |
+
+`MarkdownBuddy_{ver}_x64-setup.exe`、普通 `.msi` 和便携 ZIP 是安装/分发通道产物，**不能**填进 updater 清单。应用下载 payload 后由 Tauri 插件验 Minisign 签名；`requireSignedVersion: true` 还会拒绝签名内版本与清单版本不一致的旧包。验签失败没有安装绕过路径。
+
+根 `NOTICE` 通过 Tauri `bundle.resources` 放进 app resources；macOS updater tarball 会回读该文件并与仓库原文比对。Windows portable ZIP 也会解包回读其中唯一的 `NOTICE` 条目，并比较 SHA-256。NSIS / MSI / AppImage 的最终安装后内容仍需在正式候选制品审阅时检查。
 
 ### 更新机制不需要服务器
 
@@ -246,5 +267,7 @@ Homebrew 5.0.0 公告明确：**从 2026-09-01 起，所有过不了 Gatekeeper 
 - [ ] Windows 干净机器上 `scoop install` 后首次启动无 SmartScreen
 - [ ] `winget install` 能装成功（是否弹警告不作为通过条件）
 - [ ] 应用内"检查更新"能从 `latest.json` 拿到新版本并完成 minisign 校验
+- [x] 本地签名反向测试：正确载荷通过，修改载荷和错误公钥拒绝；工作区扫描不到私钥
+- [ ] 在全新机器上真实安装一次更新（本地反向测试不替代端到端验收）
 - [ ] `SHA256SUMS` 与实际上传产物逐条对得上
 - [ ] 第三方 action **已钉到 commit SHA**（供应链加固，见 release.yml 顶部注释）

@@ -261,6 +261,17 @@ export const ZH_CN: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.settingsSyncDirsHint]:
     '一行一个。这些目录（及其子目录）按网盘同步目录处理，文件监听降级为轮询。内置识别已覆盖 OneDrive、Dropbox、Google Drive、iCloud、坚果云等常见服务，这里只补它没认出来的。',
   [MESSAGE_KEYS.settingsSyncDirsPlaceholder]: '一行一个目录，例如 /home/me/我的云盘',
+  [MESSAGE_KEYS.settingsUpdates]: '应用更新',
+  [MESSAGE_KEYS.settingsCheckUpdates]: '检查更新',
+  [MESSAGE_KEYS.settingsCheckingUpdates]: '正在检查更新……',
+  [MESSAGE_KEYS.settingsNoUpdates]: '当前已是最新版本',
+  [MESSAGE_KEYS.settingsUpdateAvailable]: '发现版本 {version}',
+  [MESSAGE_KEYS.settingsInstallUpdate]: '下载并安装',
+  [MESSAGE_KEYS.settingsInstallingUpdate]: '正在下载并安装……',
+  [MESSAGE_KEYS.settingsUpdateInstalled]: '更新已安装，重启后生效',
+  [MESSAGE_KEYS.settingsRestartAfterUpdate]: '重启应用',
+  [MESSAGE_KEYS.settingsUpdateError]: '更新失败：{reason}',
+  [MESSAGE_KEYS.settingsUpdaterUnavailable]: '请在桌面应用中检查更新',
 
 };
 

@@ -44,6 +44,8 @@ pub fn run() -> Result<(), tauri::Error> {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             // 文件监听器挂在应用上，而不是每次命令现建一个：它背后是平台句柄
             // 与一条后台线程，生命周期本来就该与窗口同长（见 `watch.rs` 的头注）。

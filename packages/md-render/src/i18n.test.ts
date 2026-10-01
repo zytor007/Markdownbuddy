@@ -203,6 +203,17 @@ test('⚠️ `MESSAGE_KEYS` 的**每一个取值**都逐字写死', () => {
     settingsSyncDirs: 'settings.syncDirs',
     settingsSyncDirsHint: 'settings.syncDirs.hint',
     settingsSyncDirsPlaceholder: 'settings.syncDirs.placeholder',
+    settingsUpdates: 'settings.updates',
+    settingsCheckUpdates: 'settings.updates.check',
+    settingsCheckingUpdates: 'settings.updates.checking',
+    settingsNoUpdates: 'settings.updates.none',
+    settingsUpdateAvailable: 'settings.updates.available',
+    settingsInstallUpdate: 'settings.updates.install',
+    settingsInstallingUpdate: 'settings.updates.installing',
+    settingsUpdateInstalled: 'settings.updates.installed',
+    settingsRestartAfterUpdate: 'settings.updates.restart',
+    settingsUpdateError: 'settings.updates.error',
+    settingsUpdaterUnavailable: 'settings.updates.unavailable',
   });
   // 域前缀不是洁癖：`copy.` 那三个词是**两处共用**的（代码块 + 表格），
   // 挂在 `code.` 下面会让域与用途对不上（T12d 特意搬过一次）。

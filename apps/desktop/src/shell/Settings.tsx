@@ -26,6 +26,7 @@ import {
 } from '../app/preferences.ts';
 import { fontStatusMessage } from './environment.ts';
 import { IconClose } from './icons.tsx';
+import { UpdaterControl } from './UpdaterControl.tsx';
 
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import { LANGUAGES, LANGUAGE_ENDONYMS } from '../locales/i18n.ts';
@@ -189,6 +190,8 @@ export function Settings({ open, onClose }: SettingsProps) {
         />
         <p className="app-field-hint">{t(MESSAGE_KEYS.settingsSyncDirsHint)}</p>
       </fieldset>
+
+      <UpdaterControl />
     </div>
   );
 }

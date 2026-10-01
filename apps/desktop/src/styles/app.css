@@ -1961,6 +1961,10 @@ body {
   font-size: var(--mb-text-2xs);
 }
 
+.app-updater-status {
+  overflow-wrap: anywhere;
+}
+
 .app-range {
   flex: 1;
   /* 原生滑动条在两个主题里的默认外观都很难看，且无法用令牌改成一致。

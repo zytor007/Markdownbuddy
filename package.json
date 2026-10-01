@@ -13,6 +13,7 @@
     "check": "pnpm -r --if-present run check",
     "test": "pnpm -r --if-present run test",
     "test:tools": "node tools/check-dom-boundaries.mjs && node tools/check-mod-keys.mjs && node tools/check-notice-obligations.mjs && node tools/check-locale-keys.mjs && node --test tools/*.test.mjs && python3 tools/run-tests.py && python3 tools/subset-fonts.py --check",
+    "test:updater": "node tools/check-updater-signature.mjs",
     "test:tools:js": "node --test tools/*.test.mjs",
     "test:tools:py": "python3 tools/run-tests.py",
     "check:release-version": "node tools/check-release-manifests.mjs --versions-only",

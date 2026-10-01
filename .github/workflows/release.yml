@@ -25,11 +25,10 @@
 #                                        markdownbuddy/homebrew-tap (Scoop bucket)
 #   WINGET_TOKEN                         optional; PAT with public_repo scope
 #
-# Secrets are required *only* for the updater, and the updater is off (see
-# UPDATER_ENABLED below). A tag push therefore produces a complete, verifiable
-# release on a repository with no secrets configured at all. That matters: the
-# signer key is generated once and stored forever, and a release pipeline that
-# cannot run until someone provisions it is a pipeline nobody tests.
+# The updater is enabled for the release candidate. A tag push must therefore
+# fail closed when the repository has not provisioned the signing secret: a
+# release without signed updater artifacts would advertise an update path that
+# cannot verify. The private key itself never enters the repository.
 #
 # Third-party actions are pinned to immutable commit SHAs. Keep the version
 # comment beside each ref and update pins through reviewed dependency updates.
@@ -64,28 +63,10 @@ env:
   APPLE_SIGNING_IDENTITY: '-'
 
   # ---------------------------------------------------------------------------
-  # Updater switch. OFF for now, and deliberately so.
-  #
-  # Turning this on means producing `latest.json` and per-platform `.sig` files
-  # for the in-app updater. Three things must all be true first, and today none
-  # of them are:
-  #
-  #   1. tauri.conf.json must set `bundle.createUpdaterArtifacts: true`.
-  #      While it is `false`, Tauri emits no `.sig` for any platform, so the
-  #      manifest would carry `"signature": ""` for every entry. An updater
-  #      that fetches that manifest fails closed - worse than shipping no
-  #      manifest, because the failure is silent in CI and only shows up as
-  #      "updates never arrive" on users' machines.
-  #   2. The minisign keypair must exist and be stored as
-  #      TAURI_SIGNING_PRIVATE_KEY (+ _PASSWORD). `tauri signer sign` cannot
-  #      run without it, and with the switch off we never call it.
-  #   3. The app must actually link tauri-plugin-updater. It does not yet.
-  #
-  # So: keep this false until the updater is a real feature, then flip all
-  # three together. Leaving a manifest that nobody can consume is pure
-  # liability - the next person to read this file will assume it works.
-  # ---------------------------------------------------------------------------
-  UPDATER_ENABLED: 'false'
+  # The updater is wired into the binary and the public key is compiled into
+  # tauri.conf.json. Keep this true: missing CI secrets must stop the candidate
+  # instead of silently producing an unsigned update path.
+  UPDATER_ENABLED: 'true'
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -94,13 +75,8 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ${{ matrix.os }}
     env:
-      # 更新器用。现在 UPDATER_ENABLED=false，所以这两个值不会被真正用到；
-      # 留着是为了将来把开关一翻就生效，不必再回来改 job 环境。
-      #
       # 必须是**真正的环境变量**（不能写 .env 文件）：Tauri CLI 读的是
-      # std::env，它不解析 .env。而且值一旦为空，`tauri build` 在
-      # createUpdaterArtifacts=true 时会直接报错退出 —— 这也是为什么开关
-      # 默认关着：空的 secret 不该让发版整个红掉。
+      # std::env，它不解析 .env。空 secret 会让签名候选直接失败。
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     strategy:
@@ -243,6 +219,16 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Require updater signing secret
+        if: env.UPDATER_ENABLED == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ] || {
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY is required for signed updater artifacts"
+            exit 1
+          }
+
       - name: Build
         working-directory: apps/desktop
         run: pnpm tauri build ${{ matrix.args }}
@@ -328,17 +314,10 @@ jobs:
           # 用户在深色系统上解包后 Gatekeeper 报"已损坏"，而本地完全复现不了。
           COPYFILE_DISABLE=1 tar -czf "$OUT" -C "$BUNDLE_DIR" "$APP_NAME.app"
 
-          # 最小签名（minisign），给更新器验包用。没有密钥就签不了，所以受
-          # UPDATER_ENABLED 控制 —— 否则第一个 tag 会因为一个可选的 secret
-          # 缺失而整个 job 红掉。install.sh 只校验 SHA256SUMS，不读 .sig，
-          # 所以不发 .sig 不影响自动安装通道。
-          if [ "${UPDATER_ENABLED}" = "true" ]; then
-            ./apps/desktop/node_modules/.bin/tauri signer sign "$(pwd)/$OUT"
-            ls -l "$OUT" "$OUT.sig"
-          else
-            echo "updater disabled - shipping the tarball without a .sig"
-            ls -l "$OUT"
-          fi
+          # 最小签名（minisign），给更新器验包用。install.sh 只校验
+          # SHA256SUMS，不读 .sig；同一份归档同时服务应用内更新。
+          ./apps/desktop/node_modules/.bin/tauri signer sign "$(pwd)/$OUT"
+          ls -l "$OUT" "$OUT.sig"
 
       # -----------------------------------------------------------------------
       # macOS: read the artifact back.
@@ -361,7 +340,10 @@ jobs:
       - name: Verify the published tarball still carries the signature (macOS)
         if: startsWith(matrix.os, 'macos')
         shell: bash
-        run: sh packaging/verify-release-tarball.sh "$TARBALL" "$APP_NAME.app"
+        run: |
+          set -euo pipefail
+          tar -xOf "$TARBALL" "$APP_NAME.app/Contents/Resources/NOTICE" | cmp - NOTICE
+          sh packaging/verify-release-tarball.sh "$TARBALL" "$APP_NAME.app"
 
       # -----------------------------------------------------------------------
       # Windows: build a portable zip for the Scoop manifest. It needs no
@@ -398,12 +380,25 @@ jobs:
           # Tauri 也不靠自己的文件名去找资源。
           Copy-Item $src "$out\markdownbuddy.exe"
 
-          # 许可证文件必须随包分发。仓库根有 LICENSE（双许可声明）和两份全文。
+          # 许可证与第三方声明必须随包分发。
           # THIRD-PARTY.md 目前**并不存在**，所以不要写进列表里假装有 —— 
           # 那样只会被错误处理静默吞掉，看不出来漏了什么。
-          Copy-Item "LICENSE","LICENSE-MIT","LICENSE-APACHE" $out
+          Copy-Item "LICENSE","LICENSE-MIT","LICENSE-APACHE","NOTICE" $out
 
-          Compress-Archive -Path $out -DestinationPath "MarkdownBuddy_${env:VERSION}_x64-portable.zip" -Force
+          $archive = "MarkdownBuddy_${env:VERSION}_x64-portable.zip"
+          Compress-Archive -Path $out -DestinationPath $archive -Force
+
+          # 回读用户实际下载的 ZIP，确认声明原文没有漏拷或被替换。
+          $check = Join-Path $env:RUNNER_TEMP "markdownbuddy-portable-check"
+          Expand-Archive -LiteralPath $archive -DestinationPath $check -Force
+          $packedNotices = @(Get-ChildItem -LiteralPath $check -Recurse -File -Filter "NOTICE")
+          if ($packedNotices.Count -ne 1) {
+            throw "portable archive must contain exactly one NOTICE (found $($packedNotices.Count))"
+          }
+          if ((Get-FileHash $packedNotices[0].FullName -Algorithm SHA256).Hash -ne (Get-FileHash "NOTICE" -Algorithm SHA256).Hash) {
+            throw "portable archive NOTICE differs from repository NOTICE"
+          }
+          Remove-Item -LiteralPath $check -Recurse -Force
 
       - name: Collect artifacts
         shell: bash
@@ -413,11 +408,7 @@ jobs:
           case "${{ matrix.os }}" in
             macos-*)
               mv "${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz" dist/
-              # .sig 只有开着更新器才有。没有不算错误，所以不能无条件 mv ——
-              # `set -e` 下那条 mv 会把整个发版卡死在一个可选的产物上。
-              if [ -f "${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz.sig" ]; then
-                mv "${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz.sig" dist/
-              fi
+              mv "${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz.sig" dist/
               ;;
             ubuntu-*|windows-*)
               # BUNDLE_ROOT 由 "Resolve output layout" 精确算出，不做通配猜测。
@@ -427,6 +418,7 @@ jobs:
               find "$BUNDLE_ROOT" -maxdepth 3 -type f \
                 \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \
                    -o -name '*.AppImage.tar.gz' -o -name '*-setup.exe' \
+                   -o -name '*.exe.zip' -o -name '*.msi.zip' \
                    -o -name '*.msi' -o -name '*.sig' \) \
                 -exec cp {} dist/ \;
               if [ "${{ matrix.os }}" = "windows-latest" ]; then
@@ -504,11 +496,10 @@ jobs:
       # polls this file straight from the GitHub release and verifies the
       # payload with a minisign key pair that costs nothing.
       #
-      # Gated on UPDATER_ENABLED. See the note at the top of this file: with
-      # `createUpdaterArtifacts: false` there are no `.sig` files to read, and
-      # the manifest would be structurally valid but useless.
+      # Tauri's updater selects installer-specific target keys when the running
+      # bundle type is known. Windows therefore points at the generated NSIS/MSI
+      # updater archives, never at the ordinary setup EXE used by Scoop/winget.
       - name: Generate latest.json
-        if: env.UPDATER_ENABLED == 'true'
         working-directory: dist
         env:
           REPO: ${{ github.repository }}
@@ -523,15 +514,16 @@ jobs:
 
           mac_arm="MarkdownBuddy_${VERSION}_aarch64-apple-darwin.tar.gz"
           mac_x64="MarkdownBuddy_${VERSION}_x86_64-apple-darwin.tar.gz"
-          win_exe="MarkdownBuddy_${VERSION}_x64-setup.exe"
+          win_nsis="MarkdownBuddy_${VERSION}_x64-setup.exe.zip"
+          win_msi="MarkdownBuddy_${VERSION}_x64_en-US.msi.zip"
           lin_img="MarkdownBuddy_${VERSION}_amd64.AppImage.tar.gz"
 
-          # 先把四对文件全查一遍，**再**开始写清单。
+          # 先把五对文件全查一遍，**再**开始写清单。
           #
           # 不能靠 `$(sig "...")` 的返回值兜底：命令替换跑在子 shell 里，
           # 函数里 `return 1` 只会让那个子 shell 退出，外层 printf 照样成功，
           # 于是清单里留下一串空签名然后退出码 0 —— 这正是最难查的那类失败。
-          for f in "$mac_arm" "$mac_x64" "$win_exe" "$lin_img"; do
+          for f in "$mac_arm" "$mac_x64" "$win_nsis" "$win_msi" "$lin_img"; do
             [ -f "$f" ]     || { echo "::error::missing artifact: $f"; exit 1; }
             [ -f "$f.sig" ] || { echo "::error::missing signature: $f.sig"; exit 1; }
           done
@@ -541,16 +533,28 @@ jobs:
             printf '  "version": "v%s",\n' "$VERSION"
             printf '  "pub_date": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
             printf '  "platforms": {\n'
-            printf '    "darwin-aarch64": { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$mac_arm" "$(sig "$mac_arm")"
-            printf '    "darwin-x86_64":  { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$mac_x64" "$(sig "$mac_x64")"
-            printf '    "windows-x86_64": { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$win_exe" "$(sig "$win_exe")"
-            printf '    "linux-x86_64":   { "url": "%s/%s", "signature": "%s" }\n' "$BASE" "$lin_img" "$(sig "$lin_img")"
+            printf '    "darwin-aarch64-app": { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$mac_arm" "$(sig "$mac_arm")"
+            printf '    "darwin-x86_64-app":  { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$mac_x64" "$(sig "$mac_x64")"
+            printf '    "windows-x86_64-nsis": { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$win_nsis" "$(sig "$win_nsis")"
+            printf '    "windows-x86_64-msi": { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$win_msi" "$(sig "$win_msi")"
+            printf '    "linux-x86_64-appimage":   { "url": "%s/%s", "signature": "%s" }\n' "$BASE" "$lin_img" "$(sig "$lin_img")"
             printf '  }\n}\n'
           } > latest.json
 
           echo "--- latest.json ---"
           cat latest.json
           cp latest.json ../release-meta/latest.json
+
+      # latest.json is itself a release asset, so it must be included in the
+      # checksum file. Rebuild after the updater manifest exists; the earlier
+      # pass only covers the platform bundles collected from the matrix.
+      - name: Finalize SHA256SUMS with updater manifest
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS' ! -name '*.sig' -printf '%f\n' \
+            | sort | xargs -d '\n' sha256sum > SHA256SUMS
+          cp SHA256SUMS ../release-meta/SHA256SUMS
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -584,7 +588,7 @@ jobs:
           gh api "repos/${REPO}/actions/runs/${REVIEW_RUN_ID}" > /tmp/review-run.json
           jq -e \
             --arg sha "$GITHUB_SHA" \
-            '.name == "release" and (.path | startswith(".github/workflows/release.yml@")) and
+            '.name == "release" and .path == ".github/workflows/release.yml" and
              .event == "push" and .status == "completed" and .conclusion == "success" and
              .head_sha == $sha' /tmp/review-run.json > /dev/null || {
             echo "::error::review run is not a successful release build for this exact commit"
@@ -604,6 +608,7 @@ jobs:
           node tools/check-release-manifests.mjs --versions-only --expected-version "$VERSION"
           cp release-meta/scoop/markdownbuddy.json packaging/scoop/markdownbuddy.json
           cp release-meta/winget/*.yaml "packaging/winget/manifests/m/MarkdownBuddy/MarkdownBuddy/$VERSION/"
+          cp release-meta/latest.json dist/latest.json
           (cd dist && sha256sum --check SHA256SUMS)
           node tools/check-release-manifests.mjs --artifacts-dir dist
 
