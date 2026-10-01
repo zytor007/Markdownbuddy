@@ -46,7 +46,7 @@ jobs:
     name: File layer (md-fs)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # 注意：`cargo` 实际使用的版本由仓库根的 `rust-toolchain.toml` 决定，
       # 它会覆盖 runner 上的默认工具链。这里显式跑一次 `rustup show`，
@@ -58,7 +58,7 @@ jobs:
           rustc --version
           cargo --version
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@49a0bdc70d2e1b713ca9e2869b211fcce03d3c1c # v2
         with:
           # 只缓存 md-fs 这一棵树；GUI 那棵巨大的依赖树用另一个 key（见 desktop-shell），
           # 免得它把这里的缓存挤掉。
@@ -126,14 +126,14 @@ jobs:
     name: Frontend (tokens + renderer + shell)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # `pnpm/action-setup` 从 package.json 的 `packageManager` 读版本，
       # 所以这里不需要再写一遍版本号。必须在 setup-node 之前，
       # 因为 setup-node 的 `cache: pnpm` 要去调 pnpm。
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -210,13 +210,13 @@ jobs:
 
       # 生成物是构建产物（走 .gitignore），但样张是给别人看的。
       # 传上去，评审 PR 时可以直接下载打开，不用本地跑一遍。
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tokens-specimen
           path: packages/md-tokens/dist/
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: desktop-dist
           path: apps/desktop/dist/
@@ -236,9 +236,9 @@ jobs:
     name: Licenses (Rust)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: EmbarkStudios/cargo-deny-action@b66acf5e9fe20f8aba065be86778a8a4c846f902 # v2
         with:
           # 必须显式指定。action 镜像里默认是 1.85，而我们声明的是 1.88 ——
           # 依赖解析行为要和我们本机一致，否则"本机过了 CI 挂了"会非常难查。
@@ -290,7 +290,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # 静态检查只跑一处：结果与平台无关，而 macOS runner 上不一定有
       # shellcheck（Linux runner 是预装的）。
@@ -333,7 +333,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # Tauri 2 在 Ubuntu 上的官方前置依赖。没有它 `cargo metadata` 能过、
       # 但 build script 会挂在找不到 webkit2gtk 上。
@@ -358,7 +358,7 @@ jobs:
           rustup show
           rustc --version
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@49a0bdc70d2e1b713ca9e2869b211fcce03d3c1c # v2
         with:
           # 按平台分开缓存：三份依赖树差异很大，混在一起只会互相挤掉。
           key: desktop-shell-${{ matrix.os }}
@@ -368,9 +368,9 @@ jobs:
       # `tauri build` 会自己跑 `beforeBuildCommand`（即 `pnpm build`，它内部
       # 先构建设计令牌再 tsc + vite）把前端产物写进 `dist/`，所以这里不需要
       # 单独再构建一次前端 —— 只需要把 node/pnpm 准备好。
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: pnpm

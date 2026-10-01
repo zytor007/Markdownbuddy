@@ -20,8 +20,8 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     emptyOutDir: true,
-    // 发布时另出 sourcemap 供崩溃定位；体积预算 15MB 放得下。
-    sourcemap: true,
+    // Source maps are not uploaded to a crash service and must not enter frontendDist.
+    sourcemap: false,
 
     // 默认那条 500 KB 的警告线是给**网页首屏**定的，与桌面端的加载模型无关：
     // WebView 从磁盘经 asset 协议读，省下的字节换不到任何等待时间。

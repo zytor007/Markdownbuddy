@@ -31,10 +31,8 @@
 # signer key is generated once and stored forever, and a release pipeline that
 # cannot run until someone provisions it is a pipeline nobody tests.
 #
-# NOTE on action pinning: these steps use movable major tags for readability.
-# Before the first public release, pin every third-party action to a commit SHA
-# and let Dependabot bump them. That is standard supply-chain hygiene for a
-# project that asks users to run its installer.
+# Third-party actions are pinned to immutable commit SHAs. Keep the version
+# comment beside each ref and update pins through reviewed dependency updates.
 
 name: release
 
@@ -43,8 +41,19 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      review_run_id:
+        description: Successful tag-build run whose release-review artifact was reviewed
+        required: true
+        type: string
+      publish_confirmed:
+        description: Confirm that the exact artifact and known limitations were reviewed
+        required: true
+        default: false
+        type: boolean
 
 permissions:
+  actions: read
   contents: write
 
 env:
@@ -82,6 +91,7 @@ jobs:
   # ---------------------------------------------------------------------------
   build:
     name: build ${{ matrix.triple }}
+    if: github.event_name == 'push'
     runs-on: ${{ matrix.os }}
     env:
       # 更新器用。现在 UPDATER_ENABLED=false，所以这两个值不会被真正用到；
@@ -114,7 +124,7 @@ jobs:
             targets: ''
             args: ''
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Resolve version from the tag
         shell: bash
@@ -151,9 +161,9 @@ jobs:
       # 字段读（当前是 pnpm@10.28.2）。
       # 这里原本硬编码 `version: 9`，而 lockfile 是 pnpm 10 生成的 ——
       # `--frozen-lockfile` 在版本不匹配的 lockfile 上会直接失败。
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           # 和 CI 一样读 `.nvmrc`（22）。不要写 `lts/*` ——
           # `engines` 要求 >=22，而 `lts/*` 在某个时间点会解析到 20，
@@ -181,7 +191,7 @@ jobs:
 
       # Rust cold builds take ~9 minutes per platform. This cache brings that
       # down to roughly 30-60 seconds.
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@49a0bdc70d2e1b713ca9e2869b211fcce03d3c1c # v2
         with:
           # 工作区根**就是仓库根**（根 Cargo.toml 把 apps/desktop/src-tauri
           # 列为 member），所以 target 目录在仓库根的 `target/`，
@@ -427,27 +437,40 @@ jobs:
           echo "--- collected ---"
           ls -l dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dist-${{ matrix.triple }}
           path: dist/*
           if-no-files-found: error
 
   # ---------------------------------------------------------------------------
-  publish:
-    name: publish release
+  prepare:
+    name: prepare reviewable release candidate
     needs: build
+    if: github.event_name == 'push'
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Resolve version
         run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist
           merge-multiple: true
+
+      - name: Validate release versions and tag
+        run: node tools/check-release-manifests.mjs --versions-only --expected-version "$VERSION"
+
+      - name: Fill and verify package manager hashes from release artifacts
+        run: |
+          set -euo pipefail
+          node tools/check-release-manifests.mjs --artifacts-dir dist --write
+          node tools/check-release-manifests.mjs --artifacts-dir dist
+          mkdir -p release-meta/scoop release-meta/winget
+          cp packaging/scoop/markdownbuddy.json release-meta/scoop/
+          cp packaging/winget/manifests/m/MarkdownBuddy/MarkdownBuddy/"$VERSION"/*.yaml release-meta/winget/
 
       # SHA256SUMS is the trust anchor for an unsigned project: users verify
       # what they downloaded against a file produced by public CI. install.sh
@@ -475,6 +498,7 @@ jobs:
             | sort | xargs -d '\n' sha256sum > SHA256SUMS
           echo "--- SHA256SUMS ---"
           cat SHA256SUMS
+          cp SHA256SUMS ../release-meta/SHA256SUMS
 
       # Static updater manifest. No update server, no paid service: the app
       # polls this file straight from the GitHub release and verifies the
@@ -512,18 +536,76 @@ jobs:
             [ -f "$f.sig" ] || { echo "::error::missing signature: $f.sig"; exit 1; }
           done
 
-          printf '{\n'                                                              > latest.json
-          printf '  "version": "v%s",\n'              "$VERSION"                   >> latest.json
-          printf '  "pub_date": "%s",\n'              "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> latest.json
-          printf '  "platforms": {\n'                                               >> latest.json
-          printf '    "darwin-aarch64": { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$mac_arm" "$(sig "$mac_arm")" >> latest.json
-          printf '    "darwin-x86_64":  { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$mac_x64" "$(sig "$mac_x64")" >> latest.json
-          printf '    "windows-x86_64": { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$win_exe" "$(sig "$win_exe")" >> latest.json
-          printf '    "linux-x86_64":   { "url": "%s/%s", "signature": "%s" }\n'  "$BASE" "$lin_img" "$(sig "$lin_img")" >> latest.json
-          printf '  }\n}\n'                                                         >> latest.json
+          {
+            printf '{\n'
+            printf '  "version": "v%s",\n' "$VERSION"
+            printf '  "pub_date": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            printf '  "platforms": {\n'
+            printf '    "darwin-aarch64": { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$mac_arm" "$(sig "$mac_arm")"
+            printf '    "darwin-x86_64":  { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$mac_x64" "$(sig "$mac_x64")"
+            printf '    "windows-x86_64": { "url": "%s/%s", "signature": "%s" },\n' "$BASE" "$win_exe" "$(sig "$win_exe")"
+            printf '    "linux-x86_64":   { "url": "%s/%s", "signature": "%s" }\n' "$BASE" "$lin_img" "$(sig "$lin_img")"
+            printf '  }\n}\n'
+          } > latest.json
 
           echo "--- latest.json ---"
           cat latest.json
+          cp latest.json ../release-meta/latest.json
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-review
+          path: |
+            dist/*
+            release-meta/
+          if-no-files-found: error
+
+  publish:
+    name: publish reviewed release
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_confirmed && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Resolve version
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Verify the reviewed build run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          REVIEW_RUN_ID: ${{ inputs.review_run_id }}
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ] || {
+            echo "::error::checked out commit does not match the requested tag"
+            exit 1
+          }
+          gh api "repos/${REPO}/actions/runs/${REVIEW_RUN_ID}" > /tmp/review-run.json
+          jq -e \
+            --arg sha "$GITHUB_SHA" \
+            '.name == "release" and (.path | startswith(".github/workflows/release.yml@")) and
+             .event == "push" and .status == "completed" and .conclusion == "success" and
+             .head_sha == $sha' /tmp/review-run.json > /dev/null || {
+            echo "::error::review run is not a successful release build for this exact commit"
+            exit 1
+          }
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-review
+          path: .
+          run-id: ${{ inputs.review_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify the reviewed artifact and manifests
+        run: |
+          set -euo pipefail
+          node tools/check-release-manifests.mjs --versions-only --expected-version "$VERSION"
+          cp release-meta/scoop/markdownbuddy.json packaging/scoop/markdownbuddy.json
+          cp release-meta/winget/*.yaml "packaging/winget/manifests/m/MarkdownBuddy/MarkdownBuddy/$VERSION/"
+          (cd dist && sha256sum --check SHA256SUMS)
+          node tools/check-release-manifests.mjs --artifacts-dir dist
 
       - name: Create the GitHub release
         working-directory: dist
@@ -536,15 +618,11 @@ jobs:
             --generate-notes \
             ./*
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-meta
-          path: |
-            dist/SHA256SUMS
-            dist/latest.json
-          # latest.json 只在 UPDATER_ENABLED 时存在，缺了不该算失败。
-          # SHA256SUMS 是必产的 —— 它才是这个未签名项目真正的信任锚点。
-          if-no-files-found: warn
+          path: release-meta/
+          if-no-files-found: error
 
   # ---------------------------------------------------------------------------
   # Distribution channel bumps. Both are optional: without the tokens the
@@ -552,23 +630,27 @@ jobs:
   distribute:
     name: update distribution channels
     needs: publish
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_confirmed
     runs-on: ubuntu-22.04
+    env:
+      TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-meta
           path: meta
 
       - name: Check out the Scoop bucket
-        if: ${{ secrets.TAP_TOKEN != '' }}
-        uses: actions/checkout@v4
+        if: env.TAP_TOKEN != ''
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: markdownbuddy/homebrew-tap
           token: ${{ secrets.TAP_TOKEN }}
           path: tap
 
       - name: Bump the Scoop manifest
-        if: ${{ secrets.TAP_TOKEN != '' }}
+        if: env.TAP_TOKEN != ''
         env:
           TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
         run: |
@@ -580,13 +662,14 @@ jobs:
           HASH="$(awk -v f="$ASSET" '{ n=$2; sub(/^\*/, "", n); if (n==f) { print $1; exit } }' meta/SHA256SUMS)"
           [ -n "$HASH" ] || { echo "::error::no checksum entry for $ASSET"; exit 1; }
 
+          MANIFEST_HASH="$(jq -r '.architecture["64bit"].hash' meta/scoop/markdownbuddy.json)"
+          [ "$HASH" = "$MANIFEST_HASH" ] || {
+            echo "::error::Scoop manifest hash does not match SHA256SUMS"
+            exit 1
+          }
+
           cd tap
-          jq --arg v "$VERSION" --arg h "$HASH" \
-            ".version = \$v
-             | .architecture[\"64bit\"].url = \"https://github.com/markdownbuddy/markdownbuddy/releases/download/v\(\$v)/MarkdownBuddy_\(\$v)_x64-portable.zip\"
-             | .architecture[\"64bit\"].hash = \$h" \
-            bucket/markdownbuddy.json > /tmp/manifest.json
-          mv /tmp/manifest.json bucket/markdownbuddy.json
+          cp ../meta/scoop/markdownbuddy.json bucket/markdownbuddy.json
 
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -602,8 +685,8 @@ jobs:
       # bucket: winget sets the Mark-of-the-Web on what it downloads, so an
       # unsigned installer can still be blocked by SmartScreen.
       - name: Bump the winget manifest
-        if: ${{ secrets.WINGET_TOKEN != '' }}
-        uses: vedantmgoyal9/winget-releaser@main
+        if: env.WINGET_TOKEN != ''
+        uses: vedantmgoyal9/winget-releaser@a8fff44b123f115ce4c21543edf8b677376fc7e0 # main
         with:
           identifier: MarkdownBuddy.MarkdownBuddy
           installers-regex: '_x64-setup\.exe$'

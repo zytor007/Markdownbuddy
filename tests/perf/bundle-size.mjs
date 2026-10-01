@@ -25,16 +25,10 @@
  * 有人把 `frontendDist` 改到 `../build`，本脚本就会继续量一个**不发货**的 `dist`，
  * 一路绿下去。所以目录不是写死的，是**从配置里解出来的**，并对不上就红。
  *
- * ## ⚠️ 本批实测出来的一条真缺陷（只报，不判）
+ * ## Release map gate
  *
- * `vite.config.ts` 的 `build.sourcemap: true` 让 `dist` 里躺着 **65 个 `.map`**，
- * 而 `frontendDist` 指向 `dist` ⇒ 这 34.8MB 会**原样进安装包**。
- * 那行配置的注释写的是"体积预算 15MB 放得下"—— 而光 map 就是 34.8MB，
- * 那句话是**错的**（工作约定 6：注释在撒谎就必须改准）。
- *
- * 本脚本**不修**这件事（那是打包决策：要不要把 map 归档到崩溃服务、
- * 还是干脆不产），但会把它打成一个**机器 grep 得到的 FINDING**，
- * 并登记进 `docs/04` §2.3。**不许让它只活在日志里。**
+ * Production source maps are disabled because no crash service consumes them.
+ * A map under `frontendDist` is now a release-blocking structural failure.
  *
  * ## `dist` 不存在时只报不判
  *
@@ -220,12 +214,10 @@ export function formatReport(result, { distDir, declared, distExists }) {
 
   if (result.debugInDist) {
     lines.push('');
-    lines.push(`FINDING maps_in_dist=${result.debugCount} maps_bytes=${result.debug} ` +
+    lines.push(`release_map_gate=FAIL maps_in_dist=${result.debugCount} maps_bytes=${result.debug} ` +
       `maps_mb=${(result.debug / MB).toFixed(2)}`);
     lines.push(`  ${result.debugCount} 个调试产物躺在会发货的目录里（${mb(result.debug)}）。`);
-    lines.push('  `frontendDist` 指向整个 dist ⇒ 它们会原样进安装包：既撑体积，');
-    lines.push('  又把完整源码交给用户。这条**本批只报不判**（修不修是打包决策），');
-    lines.push('  已登记进 `docs/04` §2.3。');
+    lines.push('  `frontendDist` 指向 dist，因此 release build 不得包含 source map。');
   }
 
   return lines.join('\n');
@@ -290,6 +282,7 @@ export function main(argv = process.argv.slice(2), io = {}) {
           shippable: result.shippable,
           debug: result.debug,
           debugCount: result.debugCount,
+          debugInDist: result.debugInDist,
           budget: result.budgetBytes,
           overBudget: result.overBudget,
         }
@@ -301,6 +294,12 @@ export function main(argv = process.argv.slice(2), io = {}) {
     log('');
     log('✓ 没有 dist，本项跳过（只报不判）。');
     return 0;
+  }
+
+  if (result.debugInDist) {
+    log('');
+    log('✗ release build contains debug artifacts under frontendDist');
+    return 1;
   }
 
   if (result.overBudget) {

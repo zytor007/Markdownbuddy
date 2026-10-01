@@ -646,7 +646,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#112-版式令牌md-tokenslayoutts-节选" data-target="112-版式令牌md-tokenslayoutts-节选">11.2 版式令牌（md-tokens/layout.ts 节选）</a>
     </nav>
     <div class="rail-meta">
-      <b>13,764</b> 字 · 约 <b>34</b> 分钟<br>
+      <b>13,775</b> 字 · 约 <b>34</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -1246,12 +1246,12 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </ol>
 <p>Tauri 官方支持这条路径，配置写死即可：</p>
 <div class="code-block has-lang"><span class="code-lang">json</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"bundle"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">"macOS"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"signingIdentity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"-"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="nt">&quot;bundle&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;macOS&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;signingIdentity&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;-&quot;</span><span class="w"> </span><span class="p">}</span>
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>但&quot;linker-signed only&quot;不够。</strong> 只靠链接器自动附加的签名（<code>flags=adhoc,linker-signed</code>）在 macOS 15+ 会被 Apple System Policy 拒绝，日志报 <code>ASP: Security policy would not allow process</code>，进程直接被 SIGKILL。<strong>打包后必须显式执行一次 <code>codesign --force --deep --sign - MarkdownBuddy.app</code>。</strong> 这是真实项目踩过的坑，务必写进 CI，并加一道校验：<code>codesign -dvvv</code> 的输出必须同时含 <code>adhoc</code> 与 <code>satisfies its Designated Requirement</code>。</p>
+<div class="callout callout-warn"><div class="callout-label">注意</div><blockquote><p>⚠️ <strong>但&quot;linker-signed only&quot;不够。</strong> 只靠链接器自动附加的签名（<code>flags=adhoc,linker-signed</code>）在 macOS 15+ 会被 Apple System Policy 拒绝，日志报 <code>ASP: Security policy would not allow process</code>，进程直接被 SIGKILL。<strong>打包后必须显式执行一次 <code>codesign --force --deep --sign - MarkdownBuddy.app</code>。</strong> CI 的唯一签名判据是 <code>codesign -dvvv</code> 的 <code>flags=</code> 行<strong>不含 <code>linker-signed</code></strong>；<code>Signature=adhoc</code> 与 <code>codesign --verify</code> 对两类签名都成立，单独使用都不够。判据由 <code>packaging/check-adhoc-signature.sh</code> 实现。</p>
 </blockquote>
 <p><strong>额外收益</strong>：不带隔离标记还顺带避开了 <strong>App Translocation（Gatekeeper 路径随机化）</strong>。带标记的未公证应用会被系统挂载到随机只读路径下运行，导致相对路径错乱、自动更新无法替换自身。主通道天然没有这个问题。</p>
 <h3 id="34-代码签名策略关键决策" class="h-3"><a class="anchor" href="#34-代码签名策略关键决策" aria-label="本节链接">#</a>3.4 代码签名策略（关键决策）</h3>
@@ -2542,22 +2542,22 @@ latest.json                                Tauri Updater 清单（含 minisign �
 <h2 id="11-附关键配置文件示例" class="h-2"><a class="anchor" href="#11-附关键配置文件示例" aria-label="本节链接">#</a>11. 附：关键配置文件示例</h2>
 <h3 id="111-windows-打包与文件关联tauriconfjson-节选" class="h-3"><a class="anchor" href="#111-windows-打包与文件关联tauriconfjson-节选" aria-label="本节链接">#</a>11.1 Windows 打包与文件关联（<code>tauri.conf.json</code> 节选）</h3>
 <div class="code-block has-lang"><span class="code-lang">json</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"productName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MarkdownBuddy"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"identifier"</span><span class="p">:</span><span class="w"> </span><span class="s2">"com.markdownbuddy.app"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"bundle"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"nsis"</span><span class="p">,</span><span class="w"> </span><span class="s2">"msi"</span><span class="p">,</span><span class="w"> </span><span class="s2">"dmg"</span><span class="p">,</span><span class="w"> </span><span class="s2">"deb"</span><span class="p">,</span><span class="w"> </span><span class="s2">"rpm"</span><span class="p">,</span><span class="w"> </span><span class="s2">"appimage"</span><span class="p">],</span>
-<span class="w">    </span><span class="nt">"windows"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">      </span><span class="nt">"webviewInstallMode"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"downloadBootstrapper"</span><span class="w"> </span><span class="p">},</span>
-<span class="w">      </span><span class="nt">"nsis"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="nt">"installMode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"currentUser"</span><span class="p">,</span>
-<span class="w">        </span><span class="nt">"languages"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"SimpChinese"</span><span class="p">,</span><span class="w"> </span><span class="s2">"English"</span><span class="p">]</span>
+<span class="w">  </span><span class="nt">&quot;productName&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;MarkdownBuddy&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;identifier&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;com.markdownbuddy.app&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;bundle&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;targets&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;nsis&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;msi&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;dmg&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;deb&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;rpm&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;appimage&quot;</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">&quot;windows&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;webviewInstallMode&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;downloadBootstrapper&quot;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">&quot;nsis&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">&quot;installMode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;currentUser&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">&quot;languages&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;SimpChinese&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;English&quot;</span><span class="p">]</span>
 <span class="w">      </span><span class="p">},</span>
-<span class="w">      </span><span class="nt">"allowDowngrades"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">      </span><span class="nt">&quot;allowDowngrades&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
 <span class="w">    </span><span class="p">},</span>
-<span class="w">    </span><span class="nt">"fileAssociations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">"ext"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"md"</span><span class="p">,</span><span class="w"> </span><span class="s2">"markdown"</span><span class="p">],</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Markdown Document"</span><span class="p">,</span><span class="w"> </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Editor"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nt">&quot;fileAssociations&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;ext&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;md&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;markdown&quot;</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Markdown Document&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;role&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Editor&quot;</span><span class="w"> </span><span class="p">}</span>
 <span class="w">    </span><span class="p">],</span>
-<span class="w">    </span><span class="nt">"createUpdaterArtifacts"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="w">    </span><span class="nt">&quot;createUpdaterArtifacts&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -2567,19 +2567,19 @@ latest.json                                Tauri Updater 清单（含 minisign �
 <h3 id="112-版式令牌md-tokenslayoutts-节选" class="h-3"><a class="anchor" href="#112-版式令牌md-tokenslayoutts-节选" aria-label="本节链接">#</a>11.2 版式令牌（<code>md-tokens/layout.ts</code> 节选）</h3>
 <div class="code-block has-lang"><span class="code-lang">ts</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">layoutTokens</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">technical</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="s2">"--font-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"var(--font-sans)"</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">"--fs-base"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1rem"</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">"--lh-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1.75"</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">"--measure"</span><span class="o">:</span><span class="w"> </span><span class="s2">"46rem"</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">"--sp-paragraph"</span><span class="o">:</span><span class="w"> </span><span class="s2">"0.9em"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">&quot;--font-body&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;var(--font-sans)&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">&quot;--fs-base&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;1rem&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">&quot;--lh-body&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;1.75&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">&quot;--measure&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;46rem&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">&quot;--sp-paragraph&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;0.9em&quot;</span><span class="p">,</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="nx">paper</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="s2">"--font-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"var(--font-serif)"</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">"--fs-base"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1rem"</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">"--lh-body"</span><span class="o">:</span><span class="w"> </span><span class="s2">"1.8"</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">"--measure"</span><span class="o">:</span><span class="w"> </span><span class="s2">"38rem"</span><span class="p">,</span>
-<span class="w">    </span><span class="s2">"--sp-paragraph"</span><span class="o">:</span><span class="w"> </span><span class="s2">"0em"</span><span class="p">,</span><span class="w">   </span><span class="c1">// 段首缩进代替段距</span>
-<span class="w">    </span><span class="s2">"--text-indent"</span><span class="o">:</span><span class="w"> </span><span class="s2">"2em"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">&quot;--font-body&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;var(--font-serif)&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">&quot;--fs-base&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;1rem&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">&quot;--lh-body&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;1.8&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">&quot;--measure&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;38rem&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">&quot;--sp-paragraph&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;0em&quot;</span><span class="p">,</span><span class="w">   </span><span class="c1">// 段首缩进代替段距</span>
+<span class="w">    </span><span class="s2">&quot;--text-indent&quot;</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;2em&quot;</span><span class="p">,</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="p">}</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kd">const</span><span class="p">;</span>
 </code></pre></div>

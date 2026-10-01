@@ -16,7 +16,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -228,16 +228,15 @@ test('dist 不存在 ⇒ 只报不判，退出码 0', () => {
   cleanupTemp(root);
 });
 
-test('dist 在、没超预算 ⇒ 绿，且把 map 打成 FINDING', () => {
+test('dist 在、没超预算且没有 map ⇒ 绿', () => {
   const root = makeRepo({
-    dist: { 'assets/index.js': 100, 'assets/index.js.map': 200 },
+    dist: { 'assets/index.js': 100 },
   });
   const { code, text } = runMain([], { repoRoot: root });
   assert.equal(code, 0);
-  assert.match(text, /dist_status=PRESENT files=2/);
+  assert.match(text, /dist_status=PRESENT files=1/);
   assert.match(text, /budget_status=PASS/);
-  assert.match(text, /maps_in_dist=1/);
-  assert.match(text, /FINDING maps_in_dist=1 maps_bytes=200/);
+  assert.match(text, /budget_status=PASS maps_in_dist=0/);
   cleanupTemp(root);
 });
 
@@ -297,6 +296,19 @@ test('预算取自 §6.3 那一条，不在本文件里另写一个 15', () => {
   cleanupTemp(root);
 });
 
+test('release build 中的 source map 会让体积门禁失败', () => {
+  const root = makeRepo({ dist: { 'assets/index.js': 100, 'assets/index.js.map': 200 } });
+  const { code, text } = runMain([], { repoRoot: root });
+  assert.equal(code, 1);
+  assert.match(text, /release_map_gate=FAIL maps_in_dist=1/);
+  cleanupTemp(root);
+});
+
+test('Vite production build 显式关闭 source map', () => {
+  const config = readFileSync(join(REPO_ROOT, 'apps/desktop/vite.config.ts'), 'utf8');
+  assert.match(config, /sourcemap:\s*false/);
+});
+
 // ---------------------------------------------------------------------------
 // formatReport 的边角
 // ---------------------------------------------------------------------------
@@ -307,4 +319,5 @@ test('formatReport 的"按扩展名"会把调试产物标出来', () => {
     { distDir: '/x/dist', declared: '../dist', distExists: true },
   );
   assert.match(text, /\.map.*← 调试产物，不该发货/);
+  assert.match(text, /release_map_gate=FAIL/);
 });
