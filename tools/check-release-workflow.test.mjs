@@ -11,23 +11,38 @@ const tauriConfig = JSON.parse(readFileSync(
   'utf8',
 ));
 
-test('tag builds prepare a review artifact without publishing a GitHub release', () => {
+test('tag builds and manual candidate dispatches prepare review artifacts without publishing', () => {
   const prepare = workflow.slice(workflow.indexOf('  prepare:'), workflow.indexOf('  publish:'));
-  assert.match(prepare, /if: github\.event_name == 'push'/);
+  assert.match(workflow, /options:\s*\n\s+- candidate\s*\n\s+- publish/);
+  assert.match(workflow, /default: candidate/);
+  assert.match(prepare, /github\.event_name == 'push' \|\| \(github\.event_name == 'workflow_dispatch' && inputs\.mode == 'candidate'\)/);
+  assert.match(workflow.slice(workflow.indexOf('  build:'), workflow.indexOf('  # ---', workflow.indexOf('  build:'))), /inputs\.mode == 'candidate'/);
   assert.match(prepare, /name: release-review/);
   assert.doesNotMatch(prepare, /gh release create/);
 });
 
-test('publishing requires explicit confirmation on a version tag', () => {
+test('publishing requires explicit confirmation and the exact reviewed candidate commit', () => {
+  const topPermissions = workflow.slice(workflow.indexOf('\npermissions:'), workflow.indexOf('\nenv:'));
   const publish = workflow.slice(workflow.indexOf('  publish:'), workflow.indexOf('  # ---', workflow.indexOf('  publish:')));
+  assert.match(publish, /inputs\.mode == 'publish'/);
   assert.match(publish, /inputs\.publish_confirmed/);
-  assert.match(publish, /startsWith\(github\.ref, 'refs\/tags\/v'\)/);
+  assert.match(topPermissions, /contents: read/);
+  assert.match(publish, /contents: write/);
   assert.match(publish, /inputs\.review_run_id/);
   assert.match(publish, /\.path == "\.github\/workflows\/release\.yml"/);
+  assert.match(publish, /\.event == "push" or \.event == "workflow_dispatch"/);
   assert.ok(publish.indexOf('Verify the reviewed build run') < publish.indexOf('download-artifact'));
   assert.ok(publish.indexOf('Verify the reviewed artifact and manifests') < publish.indexOf('gh release create'));
   assert.match(publish, /sha256sum --check SHA256SUMS/);
   assert.match(publish, /--artifacts-dir dist/);
+  assert.match(publish, /--target "\$GITHUB_SHA"/);
+});
+
+test('distribution uses the reviewed manifest version, not the dispatch branch name', () => {
+  const distribute = workflow.slice(workflow.indexOf('  distribute:'), workflow.indexOf('  # ---', workflow.indexOf('  distribute:')));
+  assert.match(distribute, /inputs\.mode == 'publish'/);
+  assert.match(distribute, /meta\/scoop\/markdownbuddy\.json/);
+  assert.doesNotMatch(distribute, /GITHUB_REF_NAME/);
 });
 
 test('SHA256SUMS is finalized after latest.json exists', () => {

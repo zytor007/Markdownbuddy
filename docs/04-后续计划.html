@@ -642,11 +642,12 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t13c-双语文档站已完成" data-target="t13c-双语文档站已完成">T13c · 双语文档站（已完成）</a>
 <a class="toc-link lvl-3" href="#t13d-治理与公开路线图已完成" data-target="t13d-治理与公开路线图已完成">T13d · 治理与公开路线图（已完成）</a>
 <a class="toc-link lvl-3" href="#t13e-首发材料审阅草稿未发布" data-target="t13e-首发材料审阅草稿未发布">T13e · 首发材料（审阅草稿，未发布）</a>
+<a class="toc-link lvl-3" href="#t13-后续-分支候选构建入口2026-10-02" data-target="t13-后续-分支候选构建入口2026-10-02">T13 后续 · 分支候选构建入口（2026-10-02）</a>
 <a class="toc-link lvl-1" href="#4-执行原则沿用已经验证过的做法" data-target="4-执行原则沿用已经验证过的做法">4. 执行原则（沿用已经验证过的做法）</a>
 <a class="toc-link lvl-1" href="#5-每批的完成定义dod" data-target="5-每批的完成定义dod">5. 每批的完成定义（DoD）</a>
     </nav>
     <div class="rail-meta">
-      <b>143,428</b> 字 · 约 <b>359</b> 分钟<br>
+      <b>143,711</b> 字 · 约 <b>359</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -1858,14 +1859,14 @@ Scoop 与 winget 的仓库 manifest 仍是 64 个零占位符。当前工作区�
 </tr>
 <tr>
 <td style="text-align:right" class="num">3</td>
-<td><strong>发布与更新仓库公开可达性及候选构建入口</strong></td>
-<td>用户确认项目目前只有本地 Git 仓库，没有托管远端；配置的 <code>markdownbuddy/markdownbuddy</code> 匿名 GitHub API 返回 404，匿名 <code>git ls-remote</code> 返回 <code>Repository not found</code>。<code>.github/workflows/release.yml</code> 只在 <code>v*</code> tag push 时运行 <code>build</code> / <code>prepare</code> 并生成 <code>release-review</code>；现有 <code>workflow_dispatch</code> 只运行审核后的发布作业且要求 <code>publish_confirmed</code>。因此当前没有可运行本项目 CI 或承载公开 Release 的远端，也没有符合“验收前不推 tag”约束的候选构建入口</td>
-<td>由项目所有者建立并指定正式托管上游，确保匿名仓库 API / Git 访问成功；增加或指定一个不创建 Release、也不要求预先推正式 tag 的候选构建入口，生成并审阅真实 CI 制品；候选发布后再确认 <code>latest.json</code> 与 updater payload 可匿名下载</td>
+<td><strong>发布与更新仓库公开可达性及候选 CI 证据</strong></td>
+<td>用户确认项目目前只有本地 Git 仓库，没有托管远端；配置的 <code>markdownbuddy/markdownbuddy</code> 匿名 GitHub API 返回 404，匿名 <code>git ls-remote</code> 返回 <code>Repository not found</code>。<code>.github/workflows/release.yml</code> 已增加从选定 ref 以 <code>mode=candidate</code> 手动构建并上传 <code>release-review</code> 的入口，不创建 tag 或 Release；<code>mode=publish</code> 仍要求显式确认，并校验候选 run、同一 commit 和制品。入口尚未在托管端运行，因此目前仍没有本项目 CI、真实候选制品或公开下载入口</td>
+<td>由项目所有者建立并指定正式托管上游，确保匿名仓库 API / Git 访问成功；在正式托管端从目标 commit 运行候选模式并审阅真实制品；随后验证 <code>latest.json</code> 与 updater payload 可匿名下载。不得用本地构建或夹具替代</td>
 </tr>
 </tbody>
 </table></div>
 <p>⚠️ <strong>发布材料可以先审阅，但表中三项均不能写成完成。</strong> <code>release/0.1.0/RELEASE_NOTES.md</code> 与公告草稿已列出前两项真机验收限制；
-第三项需先建立并指定正式托管上游，并提供符合当前发布限制的非发布候选构建入口；否则没有本项目 CI 候选或公开下载入口。只有仓库可达并取得各项验收证据后，才允许勾选首发清单并 dispatch 发布。</p>
+第三项需先建立并指定正式托管上游，再实际运行新增的非发布候选入口；在此之前没有本项目 CI 候选或公开下载入口。只有仓库可达并取得各项验收证据后，才允许勾选首发清单并 dispatch 发布。</p>
 <hr />
 <h2 id="3-分批计划" class="h-2"><a class="anchor" href="#3-分批计划" aria-label="本节链接">#</a>3. 分批计划</h2>
 <blockquote class="quote"><p>每批<strong>独立可交付、可验收、可提交</strong>。批与批之间尽量无重叠改动，便于回退。
@@ -7762,12 +7763,15 @@ merge 抓。上限 32 在 Rust 与 TS <strong>两侧都做</strong>（各自挡�
 <code>package.json</code>、Tauri 配置、Scoop 与 winget manifests；可核对 release tag；从实际 portable ZIP
 与 setup EXE 流式计算 SHA-256，写回或逐字节复核 manifest。当前仓库仍保留零哈希占位符，
 因为本机没有 Git remote 和 CI 制品；不能以本机构建结果代替将来正式发布的 Windows 字节。</p>
-<p>Release workflow 采用两阶段：tag push 只核对 tag / 仓库版本、从汇总后的 Windows ZIP / EXE
-生成并复核哈希，并上传包含安装包、版本化 Scoop / winget manifests 与 <code>SHA256SUMS</code> 的
-<code>release-review</code> 候选 artifact；该阶段不创建 GitHub Release。人工审阅后，手动 dispatch 才能
-从指定 run 下载<strong>同一份</strong>候选制品，校验 run 的 workflow / 成功状态 / commit SHA、checksum 与
-manifests，再创建 Release。Scoop 同步步骤交叉核对 manifest 哈希与 ZIP checksum。CI 与 release
-workflow 的第三方 Actions 引用均固定到 immutable commit SHA。</p>
+<p>Release workflow 支持两种候选触发方式：版本 tag push，或从目标分支以
+<code>mode=candidate</code> 手动构建。两者都核对仓库版本、从汇总后的 Windows ZIP / EXE 生成并复核哈希，
+上传包含安装包、版本化 Scoop / winget manifests 与 <code>SHA256SUMS</code> 的 <code>release-review</code> artifact；
+候选阶段不创建 tag 或 GitHub Release。候选审核和其余发布闸门完成、并获项目所有者明确授权后，
+才以 <code>mode=publish</code> 手动 dispatch；流水线核对候选 run 的 workflow / 成功状态 / commit SHA，
+下载并复验<strong>同一份</strong>候选制品、checksum 与 manifests，然后在同一 SHA 上创建版本 tag 和 Release。
+Scoop 同步步骤交叉核对 manifest 哈希与 ZIP checksum。CI 与 release workflow 的第三方 Actions
+引用均固定到 immutable commit SHA。此入口已通过本地 workflow 测试和 <code>actionlint</code>，但尚无远端
+CI 可运行；真实 <code>release-review</code> 仍未生成。</p>
 <p>production source map 缺陷已关闭：Vite 显式关闭 source map，bundle-size 将 <code>.map</code> 升级为失败门禁。
 本机 <code>pnpm build:desktop</code> + <code>pnpm perf:size</code> 实测 126 个文件、10.38MB、0 个 map，门禁 PASS。
 版本/哈希、workflow 审核闸与 bundle-size 针对性测试 <strong>37/37</strong>；<code>pnpm check:release-version</code> 通过；
@@ -7794,6 +7798,14 @@ Typora / MarkText 迁移对照、明确的不支持项和发布限制；使用�
 正式哈希尚未从 CI 制品取得；更新器端到端与新机器安装尚未完成；winget 是可发现性入口而非无警告通道；
 未签名 Windows 直下安装包需要先查看 SmartScreen 详情再选择继续。发布 workflow 仍要求人工审阅同一 run
 与同一 commit 的候选制品后才允许 dispatch，当前没有外部资源被创建。</p>
+<h4 id="t13-后续-分支候选构建入口2026-10-02" class="h-4"><a class="anchor" href="#t13-后续-分支候选构建入口2026-10-02" aria-label="本节链接">#</a>T13 后续 · 分支候选构建入口（2026-10-02）</h4>
+<p>在 <code>.github/workflows/release.yml</code> 增加 <code>workflow_dispatch</code> 的 <code>candidate</code> / <code>publish</code> 两种模式。
+候选模式可从选定分支读取仓库版本，构建并上传 <code>release-review</code>，不创建 tag / Release；发布模式仍需
+<code>publish_confirmed</code>，只在独立 job 获得 <code>contents: write</code>，校验候选 run 来自本 workflow、成功且
+<code>head_sha</code> 与当前 commit 一致，复验同一 run 的 checksums 与 manifests，并将新版本 tag 定位到该 SHA。
+<code>distribute</code> 从已审阅的 Scoop manifest 读取版本，避免分支 ref 被误当作版本号。</p>
+<p>针对性测试 <strong>6/6</strong>，<code>actionlint .github/workflows/release.yml</code> 通过。当前仓库仍无 remote，
+因此候选模式没有真实 CI 运行；真实制品、全新机器安装与跨版本 updater 更新仍受阻，哈希占位符保持原样。</p>
 <hr />
 <h2 id="4-执行原则沿用已经验证过的做法" class="h-2"><a class="anchor" href="#4-执行原则沿用已经验证过的做法" aria-label="本节链接">#</a>4. 执行原则（沿用已经验证过的做法）</h2>
 <ol>

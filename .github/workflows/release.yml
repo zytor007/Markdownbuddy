@@ -1,6 +1,7 @@
 # MarkdownBuddy release pipeline
 #
-# Trigger: pushing a tag like v0.1.0
+# Candidate: manually dispatch from the commit to review; no tag or Release is created.
+# Publish: separately dispatch the reviewed commit after all release gates pass.
 #
 # Cost: zero. GitHub Actions on public repositories gets unlimited minutes on
 # standard GitHub-hosted runners, and that includes the macOS runners - which
@@ -25,10 +26,9 @@
 #                                        markdownbuddy/homebrew-tap (Scoop bucket)
 #   WINGET_TOKEN                         optional; PAT with public_repo scope
 #
-# The updater is enabled for the release candidate. A tag push must therefore
-# fail closed when the repository has not provisioned the signing secret: a
-# release without signed updater artifacts would advertise an update path that
-# cannot verify. The private key itself never enters the repository.
+# The updater is enabled for every candidate. A build must fail closed when
+# the repository has not provisioned the signing secret: an unsigned updater
+# path cannot be verified. The private key itself never enters the repository.
 #
 # Third-party actions are pinned to immutable commit SHAs. Keep the version
 # comment beside each ref and update pins through reviewed dependency updates.
@@ -41,9 +41,17 @@ on:
       - 'v*'
   workflow_dispatch:
     inputs:
-      review_run_id:
-        description: Successful tag-build run whose release-review artifact was reviewed
+      mode:
+        description: Build a review candidate, or publish an already reviewed candidate
         required: true
+        type: choice
+        options:
+          - candidate
+          - publish
+        default: candidate
+      review_run_id:
+        description: Successful candidate run whose release-review artifact was reviewed
+        required: false
         type: string
       publish_confirmed:
         description: Confirm that the exact artifact and known limitations were reviewed
@@ -53,7 +61,7 @@ on:
 
 permissions:
   actions: read
-  contents: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -72,7 +80,7 @@ jobs:
   # ---------------------------------------------------------------------------
   build:
     name: build ${{ matrix.triple }}
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'candidate')
     runs-on: ${{ matrix.os }}
     env:
       # 必须是**真正的环境变量**（不能写 .env 文件）：Tauri CLI 读的是
@@ -101,10 +109,6 @@ jobs:
             args: ''
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Resolve version from the tag
-        shell: bash
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
 
       # 产物根目录取决于有没有 `--target`，这一步算一次、写进 GITHUB_ENV，
       # 后面 macOS 签名 / 打包 / 收集三处共用。
@@ -146,6 +150,17 @@ jobs:
           # 于是发布流程用的 Node 和日常 CI 用的不是同一个。
           node-version-file: .nvmrc
           cache: pnpm
+
+      - name: Resolve release version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       # 用 rustup 装，不用 `dtolnay/rust-toolchain@stable`。
       #
@@ -439,20 +454,28 @@ jobs:
   prepare:
     name: prepare reviewable release candidate
     needs: build
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'candidate')
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Resolve version
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Resolve release version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist
           merge-multiple: true
 
-      - name: Validate release versions and tag
+      - name: Validate release versions
         run: node tools/check-release-manifests.mjs --versions-only --expected-version "$VERSION"
 
       - name: Fill and verify package manager hashes from release artifacts
@@ -566,13 +589,24 @@ jobs:
 
   publish:
     name: publish reviewed release
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_confirmed && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish' && inputs.publish_confirmed
     runs-on: ubuntu-22.04
+    permissions:
+      actions: read
+      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Resolve version
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Resolve release version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(node -p "require('./package.json').version")"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Verify the reviewed build run
         env:
@@ -589,9 +623,10 @@ jobs:
           jq -e \
             --arg sha "$GITHUB_SHA" \
             '.name == "release" and .path == ".github/workflows/release.yml" and
-             .event == "push" and .status == "completed" and .conclusion == "success" and
+             (.event == "push" or .event == "workflow_dispatch") and
+             .status == "completed" and .conclusion == "success" and
              .head_sha == $sha' /tmp/review-run.json > /dev/null || {
-            echo "::error::review run is not a successful release build for this exact commit"
+            echo "::error::review run is not a successful candidate build for this exact commit"
             exit 1
           }
 
@@ -620,6 +655,7 @@ jobs:
           set -euo pipefail
           gh release create "v${VERSION}" \
             --title "MarkdownBuddy v${VERSION}" \
+            --target "$GITHUB_SHA" \
             --generate-notes \
             ./*
 
@@ -635,7 +671,7 @@ jobs:
   distribute:
     name: update distribution channels
     needs: publish
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_confirmed
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish' && inputs.publish_confirmed
     runs-on: ubuntu-22.04
     env:
       TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
@@ -660,7 +696,7 @@ jobs:
           TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="$(jq -er '.version | select(type == "string" and length > 0)' meta/scoop/markdownbuddy.json)"
           ASSET="MarkdownBuddy_${VERSION}_x64-portable.zip"
           # sha256sum marks binary-mode entries with a leading '*'. Strip it
           # before comparing, otherwise this silently resolves to an empty hash.

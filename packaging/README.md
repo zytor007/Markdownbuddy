@@ -166,18 +166,24 @@ CodeDirectory v=... flags=0x20002(adhoc,linker-signed)  ← System Policy 会杀
 
 ## 4. 发布流程
 
-```bash
-# 1. 打 tag 即触发整个流水线
-git tag v0.1.0 && git push origin v0.1.0
-```
+候选验收不需要先推版本 tag。将目标 commit 放到正式托管分支后，在 GitHub Actions 的
+`release` workflow 选择该 ref，以 `mode=candidate` 手动运行；流水线只构建并上传
+`release-review`，不会创建 tag 或 Release。候选版本从仓库 manifests 读取，updater 签名密钥
+缺失时构建失败。
+
+所有发布闸门通过且项目所有者明确授权后，再对**同一个 ref / commit**以 `mode=publish`
+运行，填写已审阅的 `review_run_id` 并确认发布。流水线会核对候选 run 的 workflow、成功状态和
+commit SHA，重新校验该 run 的 artifacts、`SHA256SUMS` 与 manifests，然后才在该 SHA 上创建
+版本 tag 和 GitHub Release。不得在验收前推版本 tag；当前仓库只有本地 checkout，尚不能运行此
+GitHub Actions 流程。
 
 CI 依次完成：
 
 | 阶段 | 动作 |
 |---|---|
-| `build` | 四目标矩阵构建（2× macOS / Linux / Windows），macOS 签名 → 校验 → 打包 → **解包回读校验**，Windows 生成便携 zip 与 updater archive |
-| `prepare` | 汇总产物 → 生成 `SHA256SUMS`、版本化 manifests 与 `latest.json`（自动更新清单）→ 上传 `release-review` 候选 artifact；**不创建 Release** |
-| `publish` | 人工审阅指定 run 后手动 dispatch，下载并重新校验**同一 run / 同一 commit**的候选 artifact，再创建 GitHub Release |
+| `build` | tag push 或 `mode=candidate` dispatch 启动四目标矩阵构建（2× macOS / Linux / Windows）；macOS 签名 → 校验 → 打包 → **解包回读校验**；Windows 生成便携 zip 与 updater archive |
+| `prepare` | 汇总产物 → 生成 `SHA256SUMS`、版本化 manifests 与 `latest.json`（自动更新清单）→ 上传 `release-review` 候选 artifact；**不创建 tag 或 Release** |
+| `publish` | 所有闸门通过并获明确授权后，以 `mode=publish` 手动 dispatch；下载并重新校验**同一 run / 同一 commit**的候选 artifact，再在该 SHA 上创建 tag 与 GitHub Release |
 | `distribute` | 更新 Scoop 桶 manifest → 提 winget PR（两者都是可选的，缺 token 就跳过，不阻塞发布） |
 
 ### 需要的仓库 Secrets
