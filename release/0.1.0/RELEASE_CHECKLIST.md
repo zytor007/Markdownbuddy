@@ -11,6 +11,8 @@ Status: review draft. No external release has been created.
       commit instead of rebuilding them.
 - [x] Third-party workflow actions are pinned to immutable commit SHAs.
 - [x] Source maps are disabled and the bundle-size gate sees zero `.map` files.
+- [x] Local `cargo deny check` passes with CDLA exceptions limited to the exact
+      `webpki-root-certs@1.0.9` and `webpki-roots@1.0.9` packages.
 
 ## Integrity and updater
 
@@ -34,8 +36,10 @@ Status: review draft. No external release has been created.
 - [ ] Clean macOS 15+ machine: `install.sh`, first launch, and opening a file.
 - [ ] Clean macOS browser download: expected Gatekeeper behavior is documented.
 - [ ] Clean Linux machine: install script or package and first launch.
-- [ ] CI readback confirms `NOTICE` in the macOS updater tarball and Windows portable ZIP.
-- [ ] Maintainer unpacks the actual NSIS / MSI / AppImage candidate artifacts and confirms `NOTICE` is present.
+- [ ] CI readback confirms `NOTICE` and all three third-party license texts in
+      the macOS updater tarball and Windows portable ZIP.
+- [ ] Maintainer unpacks the actual NSIS / MSI / AppImage candidate artifacts and
+      confirms `NOTICE` and the required license texts are present.
 
 ## Publication decision
 

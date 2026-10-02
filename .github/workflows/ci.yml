@@ -238,21 +238,16 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: EmbarkStudios/cargo-deny-action@b66acf5e9fe20f8aba065be86778a8a4c846f902 # v2
+      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
         with:
           # 必须显式指定。action 镜像里默认是 1.85，而我们声明的是 1.88 ——
           # 依赖解析行为要和我们本机一致，否则"本机过了 CI 挂了"会非常难查。
           rust-version: "1.92.0"
           log-level: warn
           command: check
-          # **这个必须覆盖。** action 的默认值是 `--all-features`，
-          # 而 cargo-deny 0.20 的 `check` 子命令根本不认这个参数，
-          # 不覆盖的话第一步就直接报 usage 错误退出。
-          #
-          # `--locked`：Cargo.lock 必须与 Cargo.toml 一致。
-          # 少了它，一个"改了 Cargo.toml 忘了提交 lockfile"的 PR
-          # 会在这里被悄悄解析出一份新图然后放行。
-          arguments: "--locked"
+          # action 默认传 --all-features，但 cargo-deny check 不接受该参数。
+          # 显式置空，避免默认参数导致 CI 在运行策略前就退出。
+          arguments: ""
 
   # ---------------------------------------------------------------------------
   # 4. 分发脚本

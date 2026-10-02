@@ -22,9 +22,10 @@ documents remain pleasant to read.
   CI-produced 0.1.0 artifact. The all-zero values in the repository remain
   placeholders until the candidate run is reviewed.
 - The release workflow now reads `NOTICE` back from the macOS updater tarball
-  and Windows portable ZIP. The final CI artifacts still need maintainer review,
-  including NSIS / MSI / AppImage package contents, `SHA256SUMS`, and a clean
-  Linux install smoke test.
+  and Windows portable ZIP, together with the EPL-2.0, SIL OFL 1.1, and
+  CDLA-Permissive-2.0 license texts. The final CI artifacts still need
+  maintainer review, including NSIS / MSI / AppImage package contents,
+  `SHA256SUMS`, and a clean Linux install smoke test.
 - The updater has local signature tests, but no clean-machine cross-version
   update has been completed yet.
 - Clean-machine installation acceptance on Windows and macOS is still open.
@@ -41,5 +42,5 @@ documents remain pleasant to read.
 ## Verification in this checkout
 
 The candidate was checked with the focused updater, workflow, locale, package,
-type, and release-manifest gates. Full clean-machine and CI artifact checks
-remain publication gates listed in `RELEASE_CHECKLIST.md`.
+type, release-manifest, and Rust license gates. Full clean-machine and CI
+artifact checks remain publication gates listed in `RELEASE_CHECKLIST.md`.

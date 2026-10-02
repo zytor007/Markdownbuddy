@@ -70,22 +70,36 @@ test('latest.json uses Tauri updater archives instead of ordinary installers', (
   assert.doesNotMatch(manifest, /win_nsis="[^"]*-setup\.exe"/);
 });
 
-test('NOTICE is included and read back from macOS and Windows release archives', () => {
+test('NOTICE and full third-party licenses are included and read back from release archives', () => {
   assert.equal(tauriConfig.bundle.resources['../../../NOTICE'], 'NOTICE');
+  const licenseNames = ['EPL-2.0.txt', 'SIL-OFL-1.1.txt', 'CDLA-Permissive-2.0.txt'];
+  for (const licenseName of licenseNames) {
+    assert.equal(
+      tauriConfig.bundle.resources['../../../LICENSES/' + licenseName],
+      'LICENSES/' + licenseName,
+    );
+  }
 
   const macos = workflow.slice(
-    workflow.indexOf('Verify the published tarball still carries the signature (macOS)'),
+    workflow.indexOf('Verify the published tarball preserves app resources (macOS)'),
     workflow.indexOf('Package portable zip (Windows)'),
   );
   assert.match(macos, /Contents\/Resources\/NOTICE/);
   assert.match(macos, /cmp - NOTICE/);
+  assert.match(macos, /Contents\/Resources\/LICENSES\/\$license/);
+  assert.match(macos, /cmp "LICENSES\/\$license" -/);
 
   const windows = workflow.slice(
     workflow.indexOf('Package portable zip (Windows)'),
     workflow.indexOf('Collect artifacts'),
   );
   assert.match(windows, /Copy-Item .*"NOTICE"/);
+  assert.match(windows, /\$licenseNames/);
+  assert.match(windows, /\$licenseDir/);
   assert.match(windows, /Expand-Archive/);
   assert.match(windows, /Get-ChildItem .*NOTICE/);
   assert.match(windows, /portable archive NOTICE differs from repository NOTICE/);
+  assert.match(windows, /Get-FileHash/);
+  assert.match(windows, /portable archive license differs/);
+  for (const licenseName of licenseNames) assert.ok(windows.includes(licenseName));
 });

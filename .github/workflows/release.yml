@@ -352,12 +352,16 @@ jobs:
       # packaging/tests/ and run in the `packaging` job of ci.yml. Assert on the
       # thing you produced, not on the thing you meant to produce.
       # -----------------------------------------------------------------------
-      - name: Verify the published tarball still carries the signature (macOS)
+      - name: Verify the published tarball preserves app resources (macOS)
         if: startsWith(matrix.os, 'macos')
         shell: bash
         run: |
           set -euo pipefail
           tar -xOf "$TARBALL" "$APP_NAME.app/Contents/Resources/NOTICE" | cmp - NOTICE
+          for license in EPL-2.0.txt SIL-OFL-1.1.txt CDLA-Permissive-2.0.txt; do
+            tar -xOf "$TARBALL" "$APP_NAME.app/Contents/Resources/LICENSES/$license" |
+              cmp "LICENSES/$license" -
+          done
           sh packaging/verify-release-tarball.sh "$TARBALL" "$APP_NAME.app"
 
       # -----------------------------------------------------------------------
@@ -399,6 +403,12 @@ jobs:
           # THIRD-PARTY.md 目前**并不存在**，所以不要写进列表里假装有 —— 
           # 那样只会被错误处理静默吞掉，看不出来漏了什么。
           Copy-Item "LICENSE","LICENSE-MIT","LICENSE-APACHE","NOTICE" $out
+          $licenseNames = @("EPL-2.0.txt","SIL-OFL-1.1.txt","CDLA-Permissive-2.0.txt")
+          $licenseDir = Join-Path $out "LICENSES"
+          New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
+          foreach ($licenseName in $licenseNames) {
+            Copy-Item (Join-Path "LICENSES" $licenseName) $licenseDir
+          }
 
           $archive = "MarkdownBuddy_${env:VERSION}_x64-portable.zip"
           Compress-Archive -Path $out -DestinationPath $archive -Force
@@ -412,6 +422,13 @@ jobs:
           }
           if ((Get-FileHash $packedNotices[0].FullName -Algorithm SHA256).Hash -ne (Get-FileHash "NOTICE" -Algorithm SHA256).Hash) {
             throw "portable archive NOTICE differs from repository NOTICE"
+          }
+          foreach ($licenseName in $licenseNames) {
+            $sourceLicense = Join-Path "LICENSES" $licenseName
+            $packedLicense = Join-Path $check "MarkdownBuddy\LICENSES\$licenseName"
+            if ((Get-FileHash $packedLicense -Algorithm SHA256).Hash -ne (Get-FileHash $sourceLicense -Algorithm SHA256).Hash) {
+              throw "portable archive license differs: $licenseName"
+            }
           }
           Remove-Item -LiteralPath $check -Recurse -Force
 

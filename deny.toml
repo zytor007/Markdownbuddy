@@ -149,7 +149,12 @@ allow = [
 # 置信度会掉到阈值以下并报警。默认 0.8 就够了，不改。
 confidence-threshold = 0.8
 
-exceptions = []
+# Mozilla 根证书数据的 CDLA-Permissive-2.0 只对当前锁定版本逐 crate 放行。
+# 版本变化时精确约束不再匹配，必须重新审阅上游数据与随包许可文本。
+exceptions = [
+  { name = "webpki-root-certs", version = "=1.0.9", allow = ["CDLA-Permissive-2.0"] },
+  { name = "webpki-roots", version = "=1.0.9", allow = ["CDLA-Permissive-2.0"] },
+]
 
 [bans]
 # 同一 crate 出现多个版本只警告，不拦。
