@@ -4,7 +4,7 @@ MarkdownBuddy 是一个桌面 Markdown 阅读器兼编辑器。它保留原始 M
 
 > 版本：`0.1.0` 发布候选。更新签名和全新机器安装仍在发布前验收清单中的“发布限制”一节。
 
-[English version](../en/index.html) · [公开路线图](../../ROADMAP.html)
+[English version](../en/index.html) · [公开路线图](../../ROADMAP.html) · [隐私](../../PRIVACY.md) · [支持](../../SUPPORT.md)
 
 ## Quick Start
 

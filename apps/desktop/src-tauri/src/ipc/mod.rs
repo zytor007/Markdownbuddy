@@ -22,5 +22,7 @@
 
 pub mod document;
 pub mod environment;
+pub mod export;
+pub mod pdf;
 pub mod session;
 pub mod watch;

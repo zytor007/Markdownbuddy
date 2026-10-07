@@ -1,0 +1,6 @@
+Typst network reachability probe
+timestamp=2026-10-05T14:39:30+0800
+URL=https://github.com/typst/typst/releases/download/v0.15.1/typst-aarch64-apple-darwin.tar.xz
+curl: (28) Failed to connect to github.com port 443 after 15006 ms: Timeout was reached
+curl_exit_code=28
+pipeline_exit_code=28

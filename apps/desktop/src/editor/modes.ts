@@ -11,8 +11,9 @@
  *
  * ## `EditorMode` 与 `ViewMode` 的关系
  *
- * `ViewMode` 有三档，其中**阅读态不挂编辑器**（`DocumentBody` 直接渲染解析结果）。
- * `EditorMode` 就是另外两档。这个划分由 `isEditorMode` 的收窄守卫表达，
+ * `ViewMode` 有三档，其中阅读态显示 `DocumentBody`；编辑器实例在文档就绪后常驻，
+ * 阅读态只隐藏它，以保留撤销历史和编辑滚动位置。`EditorMode` 就是另外两档。
+ * 这个划分由 `isEditorMode` 的收窄守卫表达，
  * 而"划分对不对"由 `modes.test.ts` 的**分划断言**守着 —— 将来 `ViewMode`
  * 多一档而这里没跟上时，那条断言会红。
  *
@@ -39,6 +40,17 @@ export type EditorMode = 'edit' | 'source';
  */
 export function isEditorMode(mode: ViewMode): mode is EditorMode {
   return mode === 'edit' || mode === 'source';
+}
+
+/**
+ * 给常驻的 `EditorPane` 一个可用的内部档位。
+ *
+ * 阅读态没有自己的 CodeMirror 档位；它只显示阅读面板、隐藏编辑器。
+ * 隐藏期间使用源码态，避免后台继续运行实时预览协调者；底座仍然保留，
+ * 所以撤销历史和编辑滚动位置不会因为阅读态切换而销毁。
+ */
+export function mountedEditorMode(mode: ViewMode): EditorMode {
+  return mode === 'edit' ? 'edit' : 'source';
 }
 
 /**

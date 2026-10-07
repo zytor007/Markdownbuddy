@@ -1,0 +1,110 @@
+   Compiling rustls v0.23.45
+   Compiling ureq v3.4.2
+   Compiling md-typst v0.1.0 (/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/crates/md-typst)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.24s
+     Running unittests src/lib.rs (target/debug/deps/md_typst-7302b4b6c29a919a)
+
+running 4 tests
+test compile::tests::compile_terminates_a_running_process_when_the_timeout_expires ... ok
+test compile::tests::compile_terminates_a_running_process_when_cancelled ... ok
+test compile::tests::compile_reports_nonzero_status_and_stderr ... ok
+test compile::tests::compile_accepts_a_verified_engine_and_checks_the_pdf_signature ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+     Running unittests src/bin/typst-fetch.rs (target/debug/deps/typst_fetch-b94a6269cc721cd8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/archive.rs (target/debug/deps/archive-e584e89f36d1d3e1)
+
+running 11 tests
+test sha256_is_lowercase_hex_of_the_right_shape ... ok
+test sha256_matches_the_system_tool_on_both_fixtures ... ok
+test tar_xz_bytes_declared_as_zip_are_rejected ... ok
+test a_missing_member_in_a_zip_reports_what_the_archive_actually_has ... ok
+test extracts_a_member_from_zip ... ok
+test zip_bytes_declared_as_tar_xz_are_rejected ... ok
+test a_truncated_archive_is_rejected_not_silently_empty ... ok
+test extracts_the_binary_and_the_attribution_files_in_one_pass ... ok
+test extracts_a_member_from_tar_xz ... ok
+test a_traversal_shaped_member_name_is_just_a_name ... ok
+test a_missing_member_reports_what_the_archive_actually_has ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/engine.rs (target/debug/deps/engine-a2c0183415468aac)
+
+running 18 tests
+test a_failing_fetcher_reports_the_url_it_tried ... ok
+test a_hand_made_engine_that_matches_the_manifest_is_accepted ... ok
+test an_unknown_triple_is_a_manifest_problem ... ok
+test an_http_error_is_reported_as_a_network_problem ... ok
+test a_wrong_archive_hash_is_reported_as_integrity ... ok
+test a_truncated_download_is_reported_as_integrity ... ok
+test a_wrong_binary_hash_is_reported_as_integrity_not_as_a_download_problem ... ok
+test nothing_is_written_when_the_fetch_fails ... ok
+test a_second_call_never_touches_the_network ... ok
+test the_zip_path_installs_too ... ok
+test the_installed_binary_is_executable ... ok
+test the_default_options_use_the_host_platform ... ok
+test installs_the_engine_from_a_local_http_server ... ok
+test a_corrupted_engine_on_disk_is_reinstalled ... ok
+test a_missing_attribution_file_triggers_a_reinstall ... ok
+test force_refetches_even_when_the_disk_copy_matches ... ok
+test two_versions_land_in_two_directories ... ok
+test a_body_bigger_than_ureqs_default_limit_comes_back_whole ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/error.rs (target/debug/deps/error-fcdfac6f60231a6d)
+
+running 5 tests
+test every_reason_has_its_own_stable_code ... ok
+test display_is_the_code ... ok
+test only_network_is_worth_retrying ... ok
+test every_error_variant_lands_in_the_class_its_doc_claims ... ok
+test the_two_hash_failures_stay_two_distinct_variants ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/manifest.rs (target/debug/deps/manifest-0ebd88e29f94c5cd)
+
+running 26 tests
+test archive_root_is_the_first_segment_and_survives_a_flat_name ... ok
+test attribution_file_name_keeps_the_upstream_basename ... ok
+test binary_file_name_carries_the_triple_and_only_windows_gets_dot_exe ... ok
+test host_triple_is_exactly_what_the_table_says_for_this_machine ... ok
+test every_triple_the_table_returns_is_in_the_manifest ... ok
+test every_target_keeps_the_upstream_license_and_notice ... ok
+test embedded_manifest_is_valid ... ok
+test embedded_manifest_covers_exactly_the_six_platforms ... ok
+test maps_every_supported_platform_to_its_triple ... ok
+test refuses_platforms_it_has_no_artifact_for ... ok
+test rejects_a_format_we_do_not_implement ... ok
+test rejects_a_release_base_without_a_trailing_slash ... ok
+test attribution_files_sit_next_to_the_binary_inside_the_archive ... ok
+test every_target_builds_a_url_that_carries_the_version ... ok
+test rejects_an_attribution_member_from_a_different_archive_root ... ok
+test rejects_an_asset_whose_suffix_contradicts_its_format ... ok
+test rejects_an_empty_target_table ... ok
+test rejects_a_version_that_is_not_x_dot_y_dot_z ... ok
+test rejects_attribution_members_that_would_overwrite_each_other ... ok
+test rejects_an_empty_asset_binary_or_attribution ... ok
+test rejects_malformed_json ... ok
+test rejects_unknown_fields_inside_a_target_as_well ... ok
+test rejects_hashes_that_are_not_sixty_four_lowercase_hex ... ok
+test rejects_unknown_fields_instead_of_ignoring_them ... ok
+test the_embedded_text_is_the_file_on_disk ... ok
+test the_version_we_fetch_is_the_version_the_facts_table_was_measured_on ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests md_typst
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

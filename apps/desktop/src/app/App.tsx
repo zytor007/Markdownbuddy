@@ -35,7 +35,12 @@ import { isTauri, onDocumentChanged } from '../ipc/index.ts';
 import { currentPlatform, matchShortcut, type ShortcutName } from './accelerator.ts';
 import { useAppStore } from './store.ts';
 import { EditorPane } from '../editor/EditorPane.tsx';
-import { isEditorMode, nextViewMode, previousViewMode } from '../editor/modes.ts';
+import {
+  isEditorMode,
+  mountedEditorMode,
+  nextViewMode,
+  previousViewMode,
+} from '../editor/modes.ts';
 import { DocumentBody } from '../reading/DocumentBody.tsx';
 import { Banners } from '../shell/Banners.tsx';
 import { CommandPalette } from '../shell/CommandPalette.tsx';
@@ -50,6 +55,7 @@ import { StatusBar } from '../shell/StatusBar.tsx';
 import { TabStrip } from '../shell/TabStrip.tsx';
 import { tabNumberOf } from '../shell/tabs.ts';
 import { Toolbar } from '../shell/Toolbar.tsx';
+import { ExportDialog } from '../shell/ExportDialog.tsx';
 
 /**
  * 穷尽检查：`SHORTCUTS` 里加了新键而这里没接上时，**`pnpm check` 会在这里报错**。
@@ -69,6 +75,7 @@ function unwired(shortcut: never): never {
 export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const status = useAppStore((state) => state.status);
   const document = useAppStore((state) => state.document);
@@ -367,6 +374,7 @@ export function App() {
       <Toolbar
         settingsOpen={settingsOpen}
         onToggleSettings={() => setSettingsOpen((open) => !open)}
+        onExport={() => setExportOpen(true)}
         onOpenPalette={() => setPaletteOpen((open) => !open)}
       />
 
@@ -380,6 +388,7 @@ export function App() {
       <TabStrip />
 
       <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <ExportDialog open={exportOpen} document={document} onClose={() => setExportOpen(false)} />
 
       {/* 命令面板。放在 `Banners` **之前**：它的遮罩是 `position: fixed`、
           层级比横幅高，所以顺序只影响读代码时的先后，不影响画面。
@@ -422,43 +431,48 @@ export function App() {
           {ready && mode === 'read' ? <FindBar /> : null}
 
           {ready ? (
-            isEditorMode(mode) ? (
-              /* 编辑 / 源码两档共用**同一个** `EditorPane`：切档走
+            <>
+              {/* 编辑 / 源码两档共用**同一个** `EditorPane`：切档走
                  `Compartment` 重配，不重建 view —— 重建会丢掉撤销历史、
                  滚动位置与输入法组合态（见 `EditorPane.tsx` 头注第 3 条）。
-                 所以这里**不能**给它加 `key={mode}`。 */
-              /* `autoFocus` 只来自 `store.focusEditor`，而它只被 `setMode`
+                 所以这里**不能**给它加 `key={mode}`。
+
+                 阅读态也保留这个实例，只把容器隐藏；`mountedEditorMode` 会让
+                 隐藏时使用源码档，避免实时预览在不可见 DOM 上运行。 */}
+              {/* `autoFocus` 只来自 `store.focusEditor`，而它只被 `setMode`
                  写 —— 也就是**用户主动切档**。⚠️ 别在这里写死 `true`：
                  启动时会话说"上次在编辑态"那一路也走这个挂载点，写死就会
-                 让一个刚打开的应用去抢键盘焦点（`store.ts` 那条注释）。 */
+                 让一个刚打开的应用去抢键盘焦点（`store.ts` 那条注释）。 */}
               <EditorPane
                 text={document.text}
-                mode={mode}
+                mode={mountedEditorMode(mode)}
+                visible={isEditorMode(mode)}
                 onChange={setDocumentText}
                 autoFocus={focusEditor}
                 revealTo={pendingSelection}
                 onRevealSettled={settleSelection}
               />
-            ) : (
-              <DocumentBody
-                // ⚠️ 这个 `key` 只有一个作用：切语言时把整棵正文重建一次。
-                // 它不是 `rendered` 的引用 —— 那样每次编辑重解析都会重挂，
-                // 滚动位置与选区都会丢。理由见 `store.ts` 的 `languageEpoch`。
-                key={languageEpoch}
-                nodes={rendered.nodes}
-                headings={rendered.headings}
-                tableStarts={rendered.tableStarts}
-                blockTexts={rendered.blockTexts}
-                restoreTo={pendingScrollRestore}
-                onRestoreConsumed={consumeScrollRestore}
-                onProgress={setProgress}
-                onActive={setActiveHeading}
-                onCellSelect={selectCell}
-                findTarget={pendingFindTarget}
-                findSpot={findSpot}
-                onFindConsumed={consumeFindTarget}
-              />
-            )
+              {mode === 'read' ? (
+                <DocumentBody
+                  // ⚠️ 这个 `key` 只有一个作用：切语言时把整棵正文重建一次。
+                  // 它不是 `rendered` 的引用 —— 那样每次编辑重解析都会重挂，
+                  // 滚动位置与选区都会丢。理由见 `store.ts` 的 `languageEpoch`。
+                  key={languageEpoch}
+                  nodes={rendered.nodes}
+                  headings={rendered.headings}
+                  tableStarts={rendered.tableStarts}
+                  blockTexts={rendered.blockTexts}
+                  restoreTo={pendingScrollRestore}
+                  onRestoreConsumed={consumeScrollRestore}
+                  onProgress={setProgress}
+                  onActive={setActiveHeading}
+                  onCellSelect={selectCell}
+                  findTarget={pendingFindTarget}
+                  findSpot={findSpot}
+                  onFindConsumed={consumeFindTarget}
+                />
+              ) : null}
+            </>
           ) : (
             <EmptyState />
           )}

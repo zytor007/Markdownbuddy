@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120">
+  <rect width="320" height="120" fill="#e7f0ff"/>
+  <circle cx="54" cy="60" r="28" fill="#2f6feb"/>
+  <text x="100" y="68" font-family="sans-serif" font-size="24" fill="#14213d">真实相对图片</text>
+</svg>

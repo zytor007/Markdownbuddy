@@ -141,6 +141,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Production dependency audit
+        env:
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org
+        run: pnpm audit --prod --audit-level=high
+
+      - name: Privacy and security baseline
+        run: pnpm check:privacy
+
       # spec 语料是**另一类输入**：它不被任何脚本改写，但会被"有人顺手格式化了一下
       # JSON"毁掉 —— 而重排过的 JSON 测试**照样能跑**，只是比较的基准换了。
       # 和往返语料被改行尾是同一类问题：不报错，门禁却废了。所以先锁哈希。
@@ -200,6 +208,8 @@ jobs:
       # 归 file-layer job —— 它们是纯 Python、不需要 node，而且它们守的东西
       # （往返语料）就是 file-layer 的主题。在那边跑，出错的提示离原因更近，
       # 也不会两个 job 各跑一遍。本地跑 `pnpm test:tools` 仍然是两半都跑。
+      # `test:tools:js` 还包含 updater 的真实签名、篡改、错误公钥反向检查，
+      # 让公钥解析与私钥扫描不只在发布前才出现。
       - name: Tool script tests (JS)
         run: pnpm test:tools:js
 

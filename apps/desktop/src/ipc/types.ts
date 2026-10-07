@@ -93,6 +93,52 @@ export interface SaveReport {
   readonly modifiedMs: number;
 }
 
+/** 桌面端支持的导出格式。Typst 是源码，PDF 由受校验的 Typst 引擎编译。 */
+export type ExportFormat = 'html' | 'typst' | 'pdf';
+
+/** PDF 编译时复制到私有 Typst 工程根的图片。 */
+export interface PdfAsset {
+  readonly sourcePath: string;
+  readonly relativePath: string;
+}
+
+/** 启动 PDF 编译 job 的 IPC 请求。 */
+export interface StartPdfRequest {
+  readonly sourcePath: string;
+  readonly outputPath: string;
+  readonly typstSource: string;
+  readonly assets: readonly PdfAsset[];
+  readonly timeoutMs?: number;
+}
+
+/** PDF 编译阶段。 */
+export type PdfPhase = 'preparing' | 'staging' | 'compiling' | 'finalizing' | 'complete' | 'cancelled' | 'failed';
+
+/** PDF 编译 job 的轮询状态。 */
+export interface PdfExportStatus {
+  readonly jobId: string;
+  readonly phase: PdfPhase;
+  readonly percent: number;
+  readonly done: boolean;
+  readonly cancelling: boolean;
+  readonly outputPath: string | null;
+  readonly bytesWritten: number | null;
+  readonly engineFromCache: boolean | null;
+  readonly errorCode: string | null;
+  readonly errorMessage: string | null;
+}
+
+/** PDF job 被接受后的标识。 */
+export interface PdfStartReport {
+  readonly jobId: string;
+}
+
+/** 原子写入导出文件的结果。 */
+export interface ExportWriteReport {
+  readonly path: string;
+  readonly bytesWritten: number;
+}
+
 /** 面向前端的错误。界面必须按 `code` 查文案，**不要解析 `message`**。 */
 export interface IpcError {
   readonly code: string;

@@ -1302,6 +1302,85 @@ test('再次打开新文档时进度同样归零', async () => {
   assert.equal(useAppStore.getState().progress, 0);
 });
 
+test('⚠️ 迟到的打开请求不能覆盖用户随后切换到的标签', async () => {
+  reset();
+
+  // 先造出两个已经读过的标签：切换它们只读缓存，不会再发 IPC。
+  await useAppStore.getState().openPath('/doc/b.md');
+  await useAppStore.getState().openPath('/doc/c.md');
+  await useAppStore.getState().activateTab('/doc/b.md');
+  assert.equal(useAppStore.getState().document?.path, '/doc/b.md', '前置自检：b 是活动标签');
+
+  // A 的读盘已经完成，但 session_remember 仍在飞。用户这时切到缓存里的 C，
+  // 旧请求如果没有导航序号，就会在放行后把 A 整份写回 store。
+  hold('session_remember');
+  const pending = useAppStore.getState().openPath('/doc/a.md');
+  await flushMicrotasks();
+  assert.equal(callsOf('session_remember').at(-1)?.args.path, '/doc/a.md', '前提：A 已挂在会话读取上');
+
+  await useAppStore.getState().activateTab('/doc/c.md');
+  assert.equal(useAppStore.getState().document?.path, '/doc/c.md', '切换后正文应立即是 C');
+
+  release('session_remember');
+  await pending;
+
+  const state = useAppStore.getState();
+  assert.equal(state.document?.path, '/doc/c.md', '迟到的 A 不得覆盖当前标签');
+  assert.deepEqual(
+    state.tabs.map((tab) => tab.path),
+    ['/doc/b.md', '/doc/c.md'],
+    '被放弃的打开请求不得把 A 偷塞进标签列表',
+  );
+  assert.equal(state.status, 'ready');
+  assert.equal(state.error, null);
+});
+
+test('⚠️ 关闭最后一个标签后，迟到的打开请求不能把文档复活', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/b.md');
+
+  hold('session_remember');
+  const pending = useAppStore.getState().openPath('/doc/a.md');
+  await flushMicrotasks();
+  assert.equal(callsOf('session_remember').at(-1)?.args.path, '/doc/a.md', '前提：A 已挂在会话读取上');
+
+  // A 尚未提交，所以 B 仍是活动标签；关闭它应当落进真正的空态。
+  useAppStore.getState().closeTab('/doc/b.md');
+  const empty = useAppStore.getState();
+  assert.equal(empty.document, null);
+  assert.deepEqual(empty.tabs, []);
+  assert.equal(empty.status, 'idle');
+
+  release('session_remember');
+  await pending;
+
+  const state = useAppStore.getState();
+  assert.equal(state.document, null, '迟到的 A 不得在用户关闭后复活');
+  assert.deepEqual(state.tabs, []);
+  assert.equal(state.status, 'idle');
+});
+
+test('⚠️ 等待会话读取期间编辑当前标签，切回时必须保留这次编辑', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/b.md');
+
+  hold('session_remember');
+  const pending = useAppStore.getState().openPath('/doc/a.md');
+  await flushMicrotasks();
+  assert.equal(useAppStore.getState().document?.path, '/doc/b.md', '前提：A 尚未提交，B 仍在前台');
+
+  useAppStore.getState().setDocumentText('B 在等待期间的编辑\n');
+  release('session_remember');
+  await pending;
+  assert.equal(useAppStore.getState().document?.path, '/doc/a.md');
+
+  await useAppStore.getState().activateTab('/doc/b.md');
+  const state = useAppStore.getState();
+  assert.equal(state.document?.path, '/doc/b.md');
+  assert.equal(state.document?.text, 'B 在等待期间的编辑\n', 'B 的编辑不能被旧缓存覆盖');
+  assert.equal(isDirty(state.document, state.savedText), true);
+});
+
 test('相对图片路径在渲染时就换成了 asset 地址，且用的是文档所在目录', async () => {
   reset();
   wire.text = '![封面](img/cover.png)\n';
@@ -3134,6 +3213,31 @@ test('⚠️ 读盘期间用户切走了：这次变更记在那个标签头上�
   await useAppStore.getState().activateTab('/tmp/a.md');
   assert.equal(useAppStore.getState().external?.path, '/tmp/a.md', '切回去必须告诉他');
   assert.equal(useAppStore.getState().external?.verdict, 'clean');
+});
+
+test('⚠️ 外部变更读盘失败迟到时，不得把错误写到后来激活的标签', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/a.md');
+  await useAppStore.getState().openPath('/tmp/b.md');
+  await useAppStore.getState().activateTab('/tmp/a.md');
+  assert.equal(useAppStore.getState().document?.path, '/tmp/a.md', '前置自检：a 是活动标签');
+
+  wire.failures.read_document = new MarkdownBuddyError({
+    code: 'read_failed',
+    message: 'a 暂时读不到',
+    path: '/tmp/a.md',
+    detected: null,
+  });
+  const pending = useAppStore.getState().refreshExternal('/tmp/a.md');
+
+  // `read_document` 已经返回拒绝的 Promise，但 catch 还没运行；这时切到 B。
+  await useAppStore.getState().activateTab('/tmp/b.md');
+  await pending;
+
+  const state = useAppStore.getState();
+  assert.equal(state.document?.path, '/tmp/b.md');
+  assert.equal(state.error, null, 'A 的迟到读盘错误不得污染 B');
+  assert.equal(state.external, null);
 });
 
 test('⚠️ 兜底：横幅只认标签列表里的路径（文档还在、标签已经没了）', async () => {

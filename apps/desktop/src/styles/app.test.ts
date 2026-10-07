@@ -960,6 +960,19 @@ test('⚠️ 编辑面板的 autoFocus 必须来自 store.focusEditor（写死 t
   );
 });
 
+test('⚠️ 编辑器在阅读态常驻但隐藏，避免切档销毁撤销历史与编辑滚动位置', () => {
+  const app = codeOnly(readSource('../app/App.tsx'));
+  const editor = readSource('../editor/EditorPane.tsx');
+  const css = readAppCss();
+
+  assert.match(app, /<EditorPane[\s\S]*mode=\{mountedEditorMode\(mode\)\}/);
+  assert.match(app, /visible=\{isEditorMode\(mode\)\}/);
+  assert.match(app, /mode === 'read' \? \([\s\S]*<DocumentBody/);
+  assert.match(editor, /data-visible=\{visible \? 'true' : 'false'\}/);
+  assert.match(editor, /revealTo === null \|\| !visible/);
+  assert.match(css, /\.app-editor\[data-visible='false'\] \{[\s\S]*display: none;/);
+});
+
 // ---------------------------------------------------------------------------
 // 命令面板（T9d 第一批）
 // ---------------------------------------------------------------------------
@@ -2195,4 +2208,30 @@ test('⚠️ 环境探测的三个类名：CSS 里有的组件里必须有，反
     const inTsx = classNamesInSource(source).has(name);
     assert.equal(inCss, inTsx, `.${name}：CSS=${String(inCss)} 组件=${String(inTsx)}（两侧必须同时有）`);
   }
+});
+
+test('⚠️ 导出面板的交互类名与接线两侧一致', () => {
+  const css = readAppCss();
+  const dialog = codeOnly(readSource('../shell/ExportDialog.tsx'));
+  const toolbar = codeOnly(readSource('../shell/Toolbar.tsx'));
+  const app = codeOnly(readSource('../app/App.tsx'));
+  const cssNames = classNamesInCss(css);
+
+  for (const name of [
+    'app-export-backdrop',
+    'app-export-dialog',
+    'app-export-head',
+    'app-export-options',
+    'app-export-progress',
+    'app-export-result',
+    'app-export-details',
+    'app-export-footer',
+  ]) {
+    assert.ok(cssNames.has(name), `app.css 缺 .${name}`);
+    assert.ok(classNamesInSource(dialog).has(name), `ExportDialog.tsx 缺 ${name}`);
+  }
+
+  assert.match(toolbar, /onExport/, '工具栏必须提供导出入口');
+  assert.match(toolbar, /MESSAGE_KEYS\.toolbarExport/, '导出入口必须走本地化文案');
+  assert.match(app, /<ExportDialog/, 'App 必须挂载导出面板');
 });

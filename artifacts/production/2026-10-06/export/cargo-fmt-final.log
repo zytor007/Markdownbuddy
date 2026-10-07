@@ -1,0 +1,12 @@
+Diff in /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src-tauri/src/session.rs:726:
+         save(&file, &data).unwrap();
+ 
+         let loaded = load(&file);
+-        assert_eq!(loaded.view.sync_dirs, paths(&["/data/cloud", "D:\\Team Cloud"]));
++        assert_eq!(
++            loaded.view.sync_dirs,
++            paths(&["/data/cloud", "D:\\Team Cloud"])
++        );
+     }
+ 
+     #[test]

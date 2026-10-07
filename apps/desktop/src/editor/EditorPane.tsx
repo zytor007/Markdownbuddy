@@ -33,10 +33,15 @@
  *    装饰状态、输入法组合态 —— 而"换了一份文档"一条事务就能表达。
  *    判据（含"内容没变就不许派"）在 `replaceDocumentFor` 里。
  *
- * ## ⚠️ 本批**刻意不做**的两件事
+ * ## 编辑器的可见性
  *
- * * **滚动位置**。阅读态的阅读位置由会话持久化，编辑态没有。切档时两边各自
- *   从头开始 —— 这是可见的，不是静默的，所以不着急。
+ * `App.tsx` 在文档就绪后只创建一个 `EditorPane`。阅读态显示 `DocumentBody`，
+ * 编辑器容器用 `data-visible="false"` 隐藏但不卸载，因此 CodeMirror 的撤销历史、
+ * 选区和滚动容器都跨越阅读 ⇄ 编辑切换保留下来。隐藏期间切到源码态扩展，避免
+ * 实时预览协调者在不可见 DOM 上继续工作。
+ *
+ * ## 仍然不由本组件负责的事
+ *
  * * **字号 / 主题的编辑器侧接线**。`EditorView` 的行高与字号走 CSS（`app.css`），
  *   用户调字号靠 `--app-doc-scale` 那个自定义属性，不需要 React 参与。
  *
@@ -45,10 +50,6 @@
  * 本组件只保证"正文变了就如实上报"；落点在 `store.ts` 的 `setDocumentText`
  * —— 它立刻写进 `document.text`、去抖重解析渲染树，而**不写盘**。
  * 写盘是 `Mod+S` 那一条独立的路（`store.ts` 的 `saveDocument`）。
- *
- * ⚠️ 这个组件**进出编辑态会被卸载重建**（`App.tsx` 按 `mode` 切面板），
- * 所以撤销历史在"编辑 → 阅读 → 编辑"之后是空的。正文本身不会丢
- *（它是 store 里的 `document.text`），丢的只是撤销栈。见 `docs/04` §2.3。
  *
  * ## 焦点（`autoFocus`）
  *
@@ -63,10 +64,10 @@
  * ## 定位（`revealTo`，T9c 第六批）
  *
  * 用户在**阅读态**点了表格里的一格，`store.pendingSelection` 记下它的源码坐标；
- * 切到编辑态时这个组件挂载，第 5 个 effect 把光标选中到那一格的内容上。
+ * 切到编辑态时可见性变为 true，第 5 个 effect 把光标选中到那一格的内容上。
  *
- * 它只在**挂载那一轮**真的干活（阅读态才写 `pendingSelection`），所以依赖数组
- * 里只有 `revealTo`。决策在 `tableReveal.ts`，这里只有五行。
+ * 隐藏时不消费 `pendingSelection`，所以依赖数组还要带 `visible`。决策在
+ * `tableReveal.ts`，这里只有五行。
  *
  * 失败时**要说一句**（T9c 第八批）：结论交给 `onRevealSettled`，由状态栏显示。
  * 四种 `miss` 里只有 `no-cell` 查得到文案 —— 理由是它**点得出来**（见 props
@@ -94,10 +95,12 @@ export interface EditorPaneProps {
   /** 当前正文。外部换文档时从这里来（走 `replaceDocumentFor` 的判据）。 */
   readonly text: string;
   /**
-   * 哪一档。**只收两档** —— 阅读态不挂编辑器，所以它到不了这里
-   * （`App.tsx` 用 `isEditorMode` 收窄）。
+   * 哪一档。**只收两档** —— `App.tsx` 通过 `mountedEditorMode` 把隐藏的阅读态
+   * 映射到源码态。
    */
   readonly mode: EditorMode;
+  /** 是否把编辑器容器交给用户。隐藏时仍保留同一个 `EditorView`。 */
+  readonly visible: boolean;
   /**
    * 正文变了。**只在 `docChanged` 时被调用**（判据在
    * `session.ts` 的 `documentSyncExtension`）—— 光标移动、选区变化都不报。
@@ -136,6 +139,7 @@ export interface EditorPaneProps {
 export function EditorPane({
   text,
   mode,
+  visible,
   onChange,
   autoFocus,
   revealTo,
@@ -251,12 +255,21 @@ export function EditorPane({
   // `text` 刻意**不在**依赖里：正文变化不该把焦点从别处抢回来
   //（用户可能正在工具栏上调字号）。
   useEffect(() => {
-    if (!autoFocus) {
+    if (!autoFocus || !visible) {
       return;
     }
 
     viewRef.current?.focus();
-  }, [autoFocus, mode]);
+  }, [autoFocus, mode, visible]);
+
+  // `display: none` 期间 CodeMirror 没有可测量的视口。切回编辑态后主动排一次
+  // measure，保证 `.cm-scroller` 立刻按真实窗口高度恢复虚拟行与滚动条；ResizeObserver
+  // 通常也会触发这件事，但这里把可见性切换本身作为明确的生命周期边界。
+  useEffect(() => {
+    if (visible) {
+      viewRef.current?.requestMeasure();
+    }
+  }, [visible]);
 
   // ── 5. 阅读态点出来的那一格（T9c 第六批） ────────────────────────────
   //
@@ -264,9 +277,8 @@ export function EditorPane({
   // 把偏移换成**行范围**（`md-editor` 零正文，行切分只能在这一侧做）、
   // 问一次、把结论派发出去、消费掉。
   //
-  // ⚠️ 依赖里**没有** `mode`：阅读 → 编辑是**挂载**（`App.tsx` 按档切面板），
-  // 这一条在挂载那一轮就会跑到；而编辑 ⇄ 源码不重建组件，那种切换下
-  // `revealTo` 也不会变（阅读态才写它）。加了 `mode` 只会多跑一次空转。
+  // ⚠️ 依赖里**没有** `mode`：阅读 → 编辑只改变 `visible`，编辑 ⇄ 源码走
+  // `Compartment` 重配；`revealTo` 只由阅读态写入，所以这里监听它与可见性即可。
   //
   // ⚠️ 偏移要**夹取**。`tableStart` 来自同一份正文的行首，构造上不会越界；
   // 但 `doc.lineAt` 越界是**抛**（不是交回 `null`），而这里抛出去会一路穿到
@@ -275,7 +287,7 @@ export function EditorPane({
   // "只有写操作才配得上不夹取"）。
   useEffect(() => {
     const view = viewRef.current;
-    if (view === null || revealTo === null) {
+    if (view === null || revealTo === null || !visible) {
       return;
     }
 
@@ -302,7 +314,14 @@ export function EditorPane({
     // 在 `revealMissCopy` 那张表里（状态栏查）。这里只负责把结论**如实**交出去，
     // 包括那三种查不到文案的：状态里记的应该是真的发生了什么。
     settledRef.current(revealOutcome(target));
-  }, [revealTo]);
+  }, [revealTo, visible]);
 
-  return <div className="app-editor" ref={hostRef} />;
+  return (
+    <div
+      className="app-editor"
+      data-visible={visible ? 'true' : 'false'}
+      aria-hidden={visible ? undefined : true}
+      ref={hostRef}
+    />
+  );
 }

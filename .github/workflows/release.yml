@@ -77,10 +77,38 @@ env:
   UPDATER_ENABLED: 'true'
 
 jobs:
+  # A release candidate is built only from a commit that passed the ordinary
+  # code, byte-safety, dependency, and license gates. Matching the exact SHA
+  # prevents a green run on a nearby branch tip from being treated as evidence.
+  ci-preflight:
+    name: require successful CI for reviewed commit
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'candidate')
+    runs-on: ubuntu-22.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Require a successful CI run for this commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          CANDIDATE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${CANDIDATE_SHA}&per_page=100" > /tmp/ci-runs.json
+          jq -e \
+            --arg sha "$CANDIDATE_SHA" \
+            '.workflow_runs | any(.[]; .head_sha == $sha and .status == "completed" and .conclusion == "success")' \
+            /tmp/ci-runs.json > /dev/null || {
+            echo "::error::ci.yml must have a successful completed run for $CANDIDATE_SHA before release candidate builds"
+            exit 1
+          }
+
   # ---------------------------------------------------------------------------
   build:
     name: build ${{ matrix.triple }}
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'candidate')
+    needs: ci-preflight
     runs-on: ${{ matrix.os }}
     env:
       # 必须是**真正的环境变量**（不能写 .env 文件）：Tauri CLI 读的是
@@ -233,6 +261,14 @@ jobs:
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Production dependency audit
+        env:
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org
+        run: pnpm audit --prod --audit-level=high
+
+      - name: Privacy and security baseline
+        run: pnpm check:privacy
 
       - name: Require updater signing secret
         if: env.UPDATER_ENABLED == 'true'
@@ -596,6 +632,18 @@ jobs:
             | sort | xargs -d '\n' sha256sum > SHA256SUMS
           cp SHA256SUMS ../release-meta/SHA256SUMS
 
+      # This is the candidate's evidence gate. It reads the files that will be
+      # uploaded, not the build directories that produced them. A green build
+      # without this check could still upload a stale manifest, an orphaned
+      # signature, or a checksum list that omits one release asset.
+      - name: Verify complete release evidence
+        run: |
+          node tools/check-release-evidence.mjs \
+            --artifacts-dir dist \
+            --release-meta-dir release-meta \
+            --expected-version "$VERSION" \
+            --repository "${{ github.repository }}"
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-review
@@ -661,6 +709,11 @@ jobs:
           cp release-meta/scoop/markdownbuddy.json packaging/scoop/markdownbuddy.json
           cp release-meta/winget/*.yaml "packaging/winget/manifests/m/MarkdownBuddy/MarkdownBuddy/$VERSION/"
           cp release-meta/latest.json dist/latest.json
+          node tools/check-release-evidence.mjs \
+            --artifacts-dir dist \
+            --release-meta-dir release-meta \
+            --expected-version "$VERSION" \
+            --repository "${{ github.repository }}"
           (cd dist && sha256sum --check SHA256SUMS)
           node tools/check-release-manifests.mjs --artifacts-dir dist
 

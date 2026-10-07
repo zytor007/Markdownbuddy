@@ -4,7 +4,7 @@ MarkdownBuddy is a desktop Markdown reader and editor. The original Markdown fil
 
 > Version: `0.1.0` release candidate. Signed updates and clean-machine installation are still release gates; see [Release limitations](#release-limitations).
 
-[中文版](../zh/index.html) · [Public roadmap](../../ROADMAP.html)
+[中文版](../zh/index.html) · [Public roadmap](../../ROADMAP.html) · [Privacy](../../PRIVACY.md) · [Support](../../SUPPORT.md)
 
 ## Quick Start
 

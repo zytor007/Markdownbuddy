@@ -645,6 +645,23 @@ interface TabStash {
 const tabStash = new Map<string, TabStash>();
 
 /**
+ * 当前文档导航请求的单调序号。
+ *
+ * 读盘与会话读取都跨越异步边界。用户在这两个边界之间切换标签时，旧请求
+ * 仍可能回来；没有这个序号，它会把较新的正文、标签列表和滚动位置整个盖掉。
+ */
+let navigationRequest = 0;
+
+function beginNavigation(): number {
+  navigationRequest += 1;
+  return navigationRequest;
+}
+
+function isCurrentNavigation(request: number): boolean {
+  return request === navigationRequest;
+}
+
+/**
  * 离开当前活动标签：把它的正文存进缓存，并把它**此刻**的脏标记写进列表。
  *
  * ⚠️ 脏标记只能在这里算。非活动标签的正文不在 store 里（只有一份 `document`，
@@ -798,17 +815,15 @@ const staleTabs = new Set<string>();
  * * `'append'` —— 追加（打开一个新文件、启动恢复、切到一个还没读过的标签）。
  * * `'replace'` —— 换掉当前活动标签（`Mod+O`）。当前没有文档时退化成追加。
  *
- * ⚠️ 已知竞态：`sessionRemember` 是异步的，它飞出去的那段时间里用户可能
- * 又切了标签，而这里的 `set` 会盖掉那次切换。**这一条在 T9d 之前就存在**
- * （原来那个 `openPath` 是同一个形状），本批没有把它变坏，也没有修它 ——
- * 修法是给每次读入配一个序号，在 `set` 之前比一次。记在这里，免得下一个人
- * 以为这是多标签引入的。
+ * 每次读入都带一个单调序号。读盘、会话读取和错误处理前后都检查它；用户在
+ * 等待期间切到另一份文档时，旧请求只能安静结束，不能覆盖较新的状态。
  */
 async function loadDocument(
   get: () => AppState,
   set: (partial: Partial<AppState>) => void,
   path: string,
   mode: 'append' | 'replace',
+  request = beginNavigation(),
 ): Promise<void> {
   set({ status: 'loading', error: null, notice: null });
 
@@ -818,15 +833,36 @@ async function loadDocument(
   cancelRender();
 
   try {
+    if (!isCurrentNavigation(request)) {
+      return;
+    }
+
     const snapshot = await openDocument(path);
+
+    if (!isCurrentNavigation(request)) {
+      return;
+    }
 
     // 解析一次，正文与大纲共用 —— 两处分别解析会得到两份锚点编号。
     // 图片路径在这里就转成 asset 协议地址，渲染树里存的已经是可加载的 URL。
     const rendered = renderOf(snapshot);
 
-    // ⚠️ 读盘期间状态可能已经变了（用户又点了别的标签）。列表与脏标记一律按
-    // **此刻**的 `get()` 算，不用上面那份快照 —— 用旧的那份会把这一段时间里
-    // 用户做的切换整个抹掉。
+    const session = await sessionRemember(path);
+
+    if (!isCurrentNavigation(request)) {
+      return;
+    }
+
+    const lastPath = session.view.lastPath;
+    const restored = lastPath === snapshot.path ? session.view.scrollRatio : null;
+
+    if (!isCurrentNavigation(request)) {
+      return;
+    }
+
+    // ⚠️ 读盘或会话读取期间状态可能已经变了（用户编辑、切换或关闭了标签）。
+    // 列表、缓存和脏标记一律按**最终提交前**的 `get()` 算；过早调用
+    // `leaveActiveTab` 会把旧正文放进缓存，迟到提交后切回来就会丢掉等待期间的编辑。
     const state = get();
     const leaving = leaveActiveTab(state);
     const tab = tabOf(snapshot);
@@ -836,9 +872,9 @@ async function loadDocument(
         ? replaceTab(leaving, currentPath, tab)
         : openTab(leaving, tab);
 
-    const session = await sessionRemember(path);
-    const lastPath = session.view.lastPath;
-    const restored = lastPath === snapshot.path ? session.view.scrollRatio : null;
+    if (!isCurrentNavigation(request)) {
+      return;
+    }
 
     set({
       status: 'ready',
@@ -885,6 +921,10 @@ async function loadDocument(
     persistTabs(tabs, snapshot.path);
     syncWatch(set, tabs, get().preferences.syncDirs);
   } catch (reason) {
+    if (!isCurrentNavigation(request)) {
+      return;
+    }
+
     set({ status: 'error', error: toError(reason) });
   }
 }
@@ -1324,6 +1364,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   async activateTab(path) {
+    const request = beginNavigation();
     const state = get();
 
     if (state.document?.path === path) {
@@ -1340,7 +1381,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 那个标记由它自己清掉（见那里）。
     if (stashed === undefined) {
       set({ tabs });
-      await loadDocument(get, set, path, 'append');
+      await loadDocument(get, set, path, 'append', request);
       return;
     }
 
@@ -1426,6 +1467,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
     staleTabs.delete(path);
 
     if (result.activePath === null) {
+      // 没有下一个标签可激活时也要结束当前导航世代。否则一个仍在等待会话
+      // 读取的旧 `loadDocument` 会在空态之后迟到，把已经关闭的文档重新写回来。
+      beginNavigation();
+
       // 一个都不剩：退回空状态（正文面板据此显示 `EmptyState`）。
       set({
         tabs: [],
@@ -1876,7 +1921,13 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 读不回来（文件被删了 / 挪走了 / 权限变了）。这**不是**"外部变更"，
       // 是一次失败 —— 用错误横幅说清楚，而不是弹一条"文件被改过了"
       //（那会让人以为内容还在，只是变了）。
-      set({ error: toError(reason) });
+      // 读盘期间用户可能已经切走；旧文档的异常不能污染新文档的状态。
+      const now = get();
+      if (now.document?.path === path) {
+        set({ error: toError(reason) });
+      } else if (hasTab(now.tabs, path)) {
+        staleTabs.add(path);
+      }
       return;
     }
 

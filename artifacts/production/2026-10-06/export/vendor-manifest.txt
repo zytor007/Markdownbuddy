@@ -1,0 +1,60 @@
+{
+  "_note": "Typst 引擎的取件清单 —— 「我们要取哪个版本、它的字节长什么样」的**唯一真源**。这份文件在编译期被 crates/md-typst 用 include_str! 嵌进二进制（运行期照它下载与校验），开发期的取件与离线复核走**同一个 crate 的** bin（cargo run -p md-typst --bin typst-fetch）。⚠️ 这里刻意**没有**第二份 Node 实现：两份实现不会同时错，但会分别错，而症状是「脚本说装好了、应用说没有」这种最难查的分叉。⚠️ version 必须与 packages/md-export/src/export/typst-facts.json 的 typstVersion 一致 —— 那张事实表记的是「转义集与符号名是在哪个版本上实测的」，两边一分叉就意味着我们可能正在取一个**没验过**的编译器，而全套测试照旧全绿。",
+  "_digestSource": "sha256 是 GitHub release API 的 asset.digest（官方给的，不是我们自己算的）。实测复核过全部六项：本机 shasum -a 256 与官方 digest 逐字相同。",
+  "_binarySha256Source": "binarySha256 是**解出来的可执行文件**的哈希，由一次性的取件实测产出（下载六个归档 → 按 binary 成员取出 → sha256）。它不是从上游抄的，也不是从归档哈希推的 —— 它挡的是「归档哈希对、但解出来的东西变了」这一类（换了归档布局 / member 指到了别的文件）。⚠️ 没有自动重算的开关，刻意如此：重算意味着要写这份**唯一真源**，而一个能改写自己的源头的工具，误用一次就是全网用户取到一个没量过的编译器。上游真的重发了同一个版本号时，症状是**所有人的安装都报归档哈希不符**（响亮地失败，而不是静默取错），修法是照上面那个流程手工重量一遍。",
+  "_attributionNote": "上游的归档里除了可执行文件，还带 LICENSE / NOTICE / README.md（实测六个平台布局完全一致）。我们取件时**保留 LICENSE 与 NOTICE**（README.md 不取，它没有任何归属义务），落在引擎目录里与可执行文件同处 —— 这样应用里「开源许可」那一处显示的就是**上游原文**，而不是我们自己转述的一句话。⚠️ 这不是 Apache-2.0 §4(d) 的兑现方式：Typst 是**按需下载**的，我们没有分发它的字节，义务压根不成立；这是「别把上游已经给的东西扔掉」。真正有义务的是随包的中文字体（OFL），那一条在 NOTICE 里。",
+  "version": "0.15.1",
+  "releaseBase": "https://github.com/typst/typst/releases/download/",
+  "targets": {
+    "x86_64-pc-windows-msvc": {
+      "asset": "typst-x86_64-pc-windows-msvc.zip",
+      "sha256": "19ce3551153c2fe7ee9fa2f95208310c8f4d3209fedb699e0333faf8913f6736",
+      "format": "zip",
+      "binary": "typst-x86_64-pc-windows-msvc/typst.exe",
+      "binarySha256": "081217a463adb006f8894b44227fe4b9c9e91fc85f5463d5948e8370db9bb31e",
+      "attribution": ["typst-x86_64-pc-windows-msvc/LICENSE", "typst-x86_64-pc-windows-msvc/NOTICE"]
+    },
+    "aarch64-pc-windows-msvc": {
+      "asset": "typst-aarch64-pc-windows-msvc.zip",
+      "sha256": "4ab28e1b71ec3184d38d580ab797f499b6770d952b6b19167be5cea5c2662e14",
+      "format": "zip",
+      "binary": "typst-aarch64-pc-windows-msvc/typst.exe",
+      "binarySha256": "597aa7d38d47aba6c031939ad2b00cd83f3544029e7bbc2bb2270d560b6b4b6c",
+      "attribution": ["typst-aarch64-pc-windows-msvc/LICENSE", "typst-aarch64-pc-windows-msvc/NOTICE"]
+    },
+    "aarch64-apple-darwin": {
+      "asset": "typst-aarch64-apple-darwin.tar.xz",
+      "sha256": "48f62ed034aa3a7978309579ac6ca00045e2ef0da73114e8af27cfd8e74dc05a",
+      "format": "tar.xz",
+      "binary": "typst-aarch64-apple-darwin/typst",
+      "binarySha256": "7c4a136b377f3689400afe37b4f0fe3528d50faaa55cbb1106ac8a128f86ba1a",
+      "attribution": ["typst-aarch64-apple-darwin/LICENSE", "typst-aarch64-apple-darwin/NOTICE"]
+    },
+    "x86_64-apple-darwin": {
+      "asset": "typst-x86_64-apple-darwin.tar.xz",
+      "sha256": "7f9fdd9584866245de9a79e0add8f9236fae6f40a8a45e2c4771ccc14db4e0fa",
+      "format": "tar.xz",
+      "binary": "typst-x86_64-apple-darwin/typst",
+      "binarySha256": "a6fb5786e71f6f95d8323b326353770734c1e4624e7c108783ea578723916b46",
+      "attribution": ["typst-x86_64-apple-darwin/LICENSE", "typst-x86_64-apple-darwin/NOTICE"]
+    },
+    "x86_64-unknown-linux-gnu": {
+      "asset": "typst-x86_64-unknown-linux-musl.tar.xz",
+      "sha256": "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c",
+      "format": "tar.xz",
+      "binary": "typst-x86_64-unknown-linux-musl/typst",
+      "binarySha256": "29273eaa04f6d00edd0c2bec578f565fc9c65be856bfbffc894567c68ed0b237",
+      "attribution": ["typst-x86_64-unknown-linux-musl/LICENSE", "typst-x86_64-unknown-linux-musl/NOTICE"],
+      "_note": "上游**没有**给 x86_64-unknown-linux-gnu 的产物，只有 musl 的静态链接版。这是刻意的映射，不是笔误 —— 静态版在 gnu 系统上直接能跑，反过来不行。所以这一条的 triple 是 gnu（我们的平台身份），而 asset 与成员路径是 musl（上游的产物名）。"
+    },
+    "aarch64-unknown-linux-gnu": {
+      "asset": "typst-aarch64-unknown-linux-musl.tar.xz",
+      "sha256": "5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee",
+      "format": "tar.xz",
+      "binary": "typst-aarch64-unknown-linux-musl/typst",
+      "binarySha256": "3088dd985a891d804a98c69db24dfca77a35878e45d40e38c79cf36d72bcd4c1",
+      "attribution": ["typst-aarch64-unknown-linux-musl/LICENSE", "typst-aarch64-unknown-linux-musl/NOTICE"],
+      "_note": "同 x86_64 那条：gnu 的身份，musl 的产物。"
+    }
+  }
+}

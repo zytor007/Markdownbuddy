@@ -53,6 +53,7 @@ pub fn run() -> Result<(), tauri::Error> {
             // 放在 `setup` 里而不是 builder 链上的 `.manage()`：构造它需要一个
             // `AppHandle`（广播用），而那个只有在 `setup` 里才拿得到。
             app.manage(watch::WatchState::new(watch::broadcaster(app.handle())));
+            app.manage(ipc::pdf::PdfJobs::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -61,6 +62,12 @@ pub fn run() -> Result<(), tauri::Error> {
             ipc::document::read_document,
             ipc::document::save_document,
             ipc::document::save_as_utf8,
+            ipc::export::write_export,
+            ipc::export::read_export_asset,
+            ipc::pdf::start_pdf_export,
+            ipc::pdf::pdf_export_status,
+            ipc::pdf::cancel_pdf_export,
+            ipc::pdf::forget_pdf_export,
             ipc::session::session_load,
             ipc::session::session_remember,
             ipc::session::session_forget,

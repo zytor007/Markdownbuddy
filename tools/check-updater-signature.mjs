@@ -19,7 +19,6 @@ import { createHash, createPublicKey, verify as verifyEd25519 } from 'node:crypt
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const tauriCli = join(repoRoot, 'apps/desktop/node_modules/@tauri-apps/cli/tauri.js');
-const tempRoot = mkdtempSync(join(tmpdir(), 'markdownbuddy-updater-'));
 
 function runTauriSigner(args) {
   execFileSync(process.execPath, [tauriCli, 'signer', ...args], {
@@ -35,7 +34,7 @@ function decodeBase64(value, label) {
   return decoded;
 }
 
-function parsePublicKey(publicKeyText) {
+export function parsePublicKey(publicKeyText) {
   const outer = publicKeyText.trim();
   const decodedOuter = decodeBase64(outer, 'public key');
   const decodedText = decodedOuter.toString('utf8');
@@ -45,7 +44,7 @@ function parsePublicKey(publicKeyText) {
   return { keyId: raw.subarray(2, 10), rawKey: raw.subarray(10) };
 }
 
-function parseSignature(signatureText) {
+export function parseSignature(signatureText) {
   const decoded = decodeBase64(signatureText, 'signature envelope').toString('utf8');
   const lines = decoded.trim().split(/\r?\n/);
   assert.equal(lines.length, 4, 'Minisign signature must have four lines');
@@ -63,7 +62,7 @@ function parseSignature(signatureText) {
   };
 }
 
-function verifyMinisign(payload, signatureText, publicKeyText) {
+export function verifyMinisign(payload, signatureText, publicKeyText) {
   const publicKey = parsePublicKey(publicKeyText);
   const signature = parseSignature(signatureText);
   assert.deepEqual(signature.keyId, publicKey.keyId, 'signature key id must match public key');
@@ -149,6 +148,8 @@ function findPrivateKeyMaterial() {
 function main() {
   assert.equal(statSync(tauriCli).isFile(), true, `missing Tauri CLI: ${tauriCli}`);
 
+  const tempRoot = mkdtempSync(join(tmpdir(), 'markdownbuddy-updater-'));
+
   const keyA = join(tempRoot, 'key-a');
   const keyB = join(tempRoot, 'key-b');
   const payload = join(tempRoot, 'MarkdownBuddy_0.1.0_x64-updater.zip');
@@ -188,4 +189,16 @@ function main() {
   console.log(`private-key scan: ${workspaceFiles().length} workspace files, no private material`);
 }
 
-main();
+export function invokedDirectly() {
+  const entry = process.argv[1];
+  if (entry === undefined) return false;
+  try {
+    return resolve(entry) === resolve(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (invokedDirectly()) {
+  main();
+}

@@ -170,8 +170,7 @@ download_and_verify() {
     fi
 
     if ! http_download "$BASE_URL/SHA256SUMS" "$TMP_DIR/SHA256SUMS" 2>/dev/null; then
-        warn "this release has no SHA256SUMS file - cannot verify the download"
-        return 0
+        die "this release has no SHA256SUMS file; refusing to install an unverifiable download"
     fi
 
     WANT=$(awk -v f="$ASSET" '{ n=$2; sub(/^\*/, "", n); if (n==f) { print $1; exit } }' \
@@ -183,8 +182,7 @@ download_and_verify() {
     elif command -v shasum >/dev/null 2>&1; then
         GOT=$(shasum -a 256 "$TMP_DIR/$ASSET" | awk '{print $1}')
     else
-        warn "no sha256sum or shasum on this system - cannot verify the download"
-        return 0
+        die "no sha256sum or shasum is available; refusing to install an unverifiable download"
     fi
 
     [ "$GOT" = "$WANT" ] || die "checksum mismatch, refusing to install

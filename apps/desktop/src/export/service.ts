@@ -1,0 +1,361 @@
+import { dataUri, type DegradedItem, type HtmlExport, type LayoutId, type MissingAsset, type TemplateTier } from '@markdownbuddy/md-export';
+import type { ExportFormat, ExportWriteReport, PdfAsset, PdfExportStatus } from '../ipc/types.ts';
+import {
+  MarkdownBuddyError,
+  assetUrl,
+  cancelPdfExport,
+  forgetPdfExport,
+  isTauri,
+  pdfExportStatus,
+  readExportAsset,
+  startPdfExport,
+  writeExport,
+} from '../ipc/index.ts';
+
+import { inlineHtmlAssets, renderHtmlBody } from './html.ts';
+import { exportNodes, htmlSourceDegradations, localImageReferences, typstSource } from './prepare.ts';
+import { nativePathToFileUrl, resolveLocalPath } from './paths.ts';
+import { yieldToUi } from './yield.ts';
+
+const MAX_RESOURCE_BYTES = 32 * 1024 * 1024;
+
+export type ExportPhase = 'prepare' | 'render' | 'assets' | 'write';
+
+export interface ExportProgress {
+  readonly phase: ExportPhase;
+  readonly percent: number;
+  readonly completed?: number;
+  readonly total?: number;
+}
+
+export interface DesktopExportOptions {
+  readonly format: ExportFormat;
+  readonly sourcePath: string;
+  readonly sourceDirectory: string;
+  readonly sourceName: string;
+  readonly markdown: string;
+  readonly outputPath: string;
+  readonly layout: LayoutId;
+  readonly tier: TemplateTier;
+  readonly signal: AbortSignal;
+  readonly onProgress: (progress: ExportProgress) => void;
+}
+
+export interface DesktopExportResult {
+  readonly format: ExportFormat;
+  readonly outputPath: string;
+  readonly bytesWritten: number;
+  readonly degraded: readonly DegradedItem[];
+  readonly missingAssets: readonly MissingAsset[];
+  readonly htmlSize: HtmlExport['size'] | null;
+  readonly pdfEngineFromCache: boolean | null;
+}
+
+function titleFromName(name: string): string {
+  return name.replace(/\.(?:md|markdown|mdown|mkd)$/i, '') || name;
+}
+
+function mimeFor(reference: string, contentType: string | null): string {
+  const declared = contentType?.split(';', 1)[0]?.trim();
+  if (declared && declared !== 'application/octet-stream') {
+    return declared;
+  }
+  const extension = reference.split(/[?#]/, 1)[0]?.split('.').at(-1)?.toLowerCase();
+  switch (extension) {
+    case 'png': return 'image/png';
+    case 'jpg':
+    case 'jpeg': return 'image/jpeg';
+    case 'gif': return 'image/gif';
+    case 'webp': return 'image/webp';
+    case 'avif': return 'image/avif';
+    case 'svg': return 'image/svg+xml';
+    case 'woff': return 'font/woff';
+    case 'woff2': return 'font/woff2';
+    case 'ttf': return 'font/ttf';
+    case 'otf': return 'font/otf';
+    default: return 'application/octet-stream';
+  }
+}
+
+interface ResourceBytes {
+  readonly bytes: Uint8Array;
+  readonly mimeType: string;
+}
+
+async function fetchBytes(url: string, reference: string, signal: AbortSignal): Promise<ResourceBytes | null> {
+  try {
+    const response = await fetch(url, { signal });
+    if (!response.ok) {
+      return null;
+    }
+    const blob = await response.blob();
+    if (blob.size === 0 || blob.size > MAX_RESOURCE_BYTES) {
+      return null;
+    }
+    return {
+      bytes: new Uint8Array(await blob.arrayBuffer()),
+      mimeType: mimeFor(reference, response.headers.get('content-type')),
+    };
+  } catch (error) {
+    if (signal.aborted) {
+      throw error;
+    }
+    return null;
+  }
+}
+
+async function readLocalResource(
+  reference: string,
+  directory: string,
+  sourcePath: string,
+  signal: AbortSignal,
+): Promise<ResourceBytes | null> {
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(reference)) {
+    return null;
+  }
+  const localPath = resolveLocalPath(reference, sourcePath);
+  if (localPath === null) {
+    return null;
+  }
+  if (isTauri()) {
+    try {
+      const bytes = await readExportAsset(localPath, sourcePath);
+      if (signal.aborted) {
+        throw abortError();
+      }
+      if (bytes.length === 0 || bytes.length > MAX_RESOURCE_BYTES) {
+        return null;
+      }
+      return { bytes, mimeType: mimeFor(reference, null) };
+    } catch (error) {
+      if (signal.aborted) {
+        throw error;
+      }
+      return null;
+    }
+  }
+  const url = assetUrl(reference, directory);
+  return fetchBytes(url, reference, signal);
+}
+
+async function readApplicationResource(reference: string, signal: AbortSignal): Promise<ResourceBytes | null> {
+  try {
+    const url = new URL(reference, import.meta.url);
+    if (url.origin !== window.location.origin) {
+      return null;
+    }
+    return await fetchBytes(url.href, reference, signal);
+  } catch {
+    return null;
+  }
+}
+
+function assertNotCancelled(signal: AbortSignal): void {
+  if (signal.aborted) {
+    const error = new Error('Export was cancelled');
+    error.name = 'AbortError';
+    throw error;
+  }
+}
+
+function stagedAssetPath(reference: string, index: number): string {
+  const leaf = reference.replaceAll('\\', '/').split('/').at(-1) ?? `asset-${index}`;
+  const safe = leaf.replace(/[^a-zA-Z0-9._-]/g, '_') || `asset-${index}`;
+  return `assets/${index}-${safe}`;
+}
+
+function pdfPhase(phase: PdfExportStatus['phase']): ExportPhase {
+  switch (phase) {
+    case 'preparing': return 'prepare';
+    case 'staging': return 'assets';
+    case 'compiling': return 'render';
+    case 'finalizing':
+    case 'complete':
+    case 'cancelled':
+    case 'failed':
+      return 'write';
+  }
+}
+
+function abortError(): Error {
+  const error = new Error('Export was cancelled');
+  error.name = 'AbortError';
+  return error;
+}
+
+async function sleep(ms: number): Promise<void> {
+  await new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+async function compilePdfExport(
+  options: DesktopExportOptions,
+  source: string,
+  assets: readonly PdfAsset[],
+  degraded: readonly DegradedItem[],
+): Promise<DesktopExportResult> {
+  const started = await startPdfExport({
+    sourcePath: options.sourcePath,
+    outputPath: options.outputPath,
+    typstSource: source,
+    assets,
+  });
+  let terminal = false;
+  let cancelRequested = false;
+  try {
+    while (true) {
+      if (options.signal.aborted && !cancelRequested) {
+        cancelRequested = true;
+        await cancelPdfExport(started.jobId);
+      }
+      const status = await pdfExportStatus(started.jobId);
+      options.onProgress({ phase: pdfPhase(status.phase), percent: status.percent });
+      if (status.done) {
+        terminal = true;
+        if (status.phase === 'cancelled' || cancelRequested) {
+          throw abortError();
+        }
+        if (status.phase !== 'complete' || status.outputPath === null || status.bytesWritten === null) {
+          throw new MarkdownBuddyError({
+            code: status.errorCode ?? 'pdf_compile_failed',
+            message: status.errorMessage ?? 'PDF compilation failed without a diagnostic',
+            path: options.outputPath,
+            detected: null,
+          });
+        }
+        return {
+          format: 'pdf',
+          outputPath: status.outputPath,
+          bytesWritten: status.bytesWritten,
+          degraded,
+          missingAssets: [],
+          htmlSize: null,
+          pdfEngineFromCache: status.engineFromCache,
+        };
+      }
+      if (!cancelRequested && options.signal.aborted) {
+        cancelRequested = true;
+        await cancelPdfExport(started.jobId);
+      }
+      await sleep(100);
+    }
+  } finally {
+    if (terminal) {
+      await forgetPdfExport(started.jobId).catch(() => undefined);
+    }
+  }
+}
+
+export async function exportDocument(options: DesktopExportOptions): Promise<DesktopExportResult> {
+  const report = (phase: ExportPhase, percent: number, completed?: number, total?: number): void => {
+    options.onProgress({ phase, percent, ...(completed === undefined ? {} : { completed }), ...(total === undefined ? {} : { total }) });
+  };
+
+  report('prepare', 3);
+  await yieldToUi();
+  assertNotCancelled(options.signal);
+  const nodes = exportNodes(options.markdown);
+  const title = titleFromName(options.sourceName);
+  let contents: string;
+  let degraded: readonly DegradedItem[];
+  let missingAssets: readonly MissingAsset[] = [];
+  let htmlSize: HtmlExport['size'] | null = null;
+  let pdfEngineFromCache: boolean | null = null;
+
+  if (options.format === 'typst' || options.format === 'pdf') {
+    const images = localImageReferences(nodes);
+    const available = new Map<string, string>();
+    const pdfAssets: PdfAsset[] = [];
+    report('assets', 12, 0, images.length);
+    for (let index = 0; index < images.length; index += 1) {
+      assertNotCancelled(options.signal);
+      const reference = images[index];
+      if (reference !== undefined) {
+        const localPath = resolveLocalPath(reference, options.sourcePath);
+        if (localPath !== null) {
+          const bytes = await readLocalResource(reference, options.sourceDirectory, options.sourcePath, options.signal);
+          if (bytes !== null) {
+            const relativePath = options.format === 'pdf' ? stagedAssetPath(reference, index) : localPath;
+            available.set(reference, relativePath);
+            if (options.format === 'pdf') {
+              pdfAssets.push({ sourcePath: localPath, relativePath });
+            }
+          }
+        }
+      }
+      report('assets', 12 + (images.length === 0 ? 45 : 45 * (index + 1) / images.length), index + 1, images.length);
+    }
+    assertNotCancelled(options.signal);
+    const prepared = typstSource(nodes, { layout: options.layout, tier: options.tier, title }, available);
+    contents = prepared.source;
+    degraded = prepared.degraded;
+    if (options.format === 'pdf') {
+      const result = await compilePdfExport(options, contents, pdfAssets, degraded);
+      pdfEngineFromCache = result.pdfEngineFromCache;
+      return result;
+    }
+  } else {
+    report('render', 10, 0, nodes.length);
+    const rendered = await renderHtmlBody(nodes, {
+      document,
+      sourcePath: options.sourcePath,
+      signal: options.signal,
+      onProgress: (completed, total) => report('render', 10 + (total === 0 ? 34 : 34 * completed / total), completed, total),
+    });
+    degraded = [...htmlSourceDegradations(nodes), ...rendered.degraded];
+    assertNotCancelled(options.signal);
+    const packaged = await inlineHtmlAssets({
+      body: rendered.body,
+      title,
+      signal: options.signal,
+      readLocalAsset: async (reference, signal) => {
+        const bytes = await readLocalResource(reference, options.sourceDirectory, options.sourcePath, signal);
+        return bytes === null ? null : dataUri(bytes.mimeType, bytes.bytes);
+      },
+      readApplicationAsset: async (reference, signal) => {
+        const bytes = await readApplicationResource(reference, signal);
+        return bytes === null ? null : dataUri(bytes.mimeType, bytes.bytes);
+      },
+      onProgress: (completed, total) => report('assets', 45 + (total === 0 ? 32 : 32 * completed / total), completed, total),
+    });
+    contents = packaged.html;
+    missingAssets = packaged.assets.missing;
+    htmlSize = packaged.size;
+  }
+
+  assertNotCancelled(options.signal);
+  report('write', 90);
+  await yieldToUi();
+  assertNotCancelled(options.signal);
+  const written: ExportWriteReport = await writeExport(options.outputPath, options.sourcePath, options.format, contents);
+  report('write', 100);
+  return {
+    format: options.format,
+    outputPath: written.path,
+    bytesWritten: written.bytesWritten,
+    degraded,
+    missingAssets,
+    htmlSize,
+    pdfEngineFromCache,
+  };
+}
+
+export async function openExportResult(path: string): Promise<void> {
+  const { openExportFile } = await import('../ipc/index.ts');
+  await openExportFile(path);
+}
+
+export async function revealExportResult(path: string): Promise<void> {
+  const { revealExportFile } = await import('../ipc/index.ts');
+  await revealExportFile(path);
+}
+
+export function defaultExportPath(directory: string, sourceName: string, format: ExportFormat): string {
+  const extension = format === 'html' ? 'html' : format === 'pdf' ? 'pdf' : 'typ';
+  const baseName = titleFromName(sourceName);
+  const separator = directory.endsWith('/') || directory.endsWith('\\') ? '' : '/';
+  return `${directory}${separator}${baseName}.${extension}`;
+}
+
+export function exportFileUrl(path: string): string | null {
+  return nativePathToFileUrl(path)?.href ?? null;
+}

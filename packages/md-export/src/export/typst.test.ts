@@ -581,6 +581,15 @@ test('`resolveImage` 能把 `data:` 换成落地后的路径', () => {
   assert.equal(result.body.includes('caption: [图注]'), true);
 });
 
+test('`resolveImage` 明确拒绝不可读取的相对路径并产出可见占位', () => {
+  const result = resultOf('![a](../private.png)\n', { resolveImage: () => null });
+
+  assert.equal(result.degraded[0]?.kind, 'image');
+  assert.match(result.degraded[0]?.detail ?? '', /不在可读取的文档目录内/);
+  assert.match(result.body, /图片无法读取/);
+  assert.doesNotMatch(result.body, /\.\.\/private\.png/);
+});
+
 test('图片没有 `src` 也不静默（出一句"缺少 src"）', () => {
   const result = exportTypst([element('p', {}, [element('img', { alt: 'x' }, [])])]);
   assert.equal(result.degraded[0]?.kind, 'image');

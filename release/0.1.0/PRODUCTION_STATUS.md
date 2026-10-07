@@ -1,0 +1,144 @@
+# MarkdownBuddy 0.1.0 生产收口状态
+
+更新时间：2026-10-07（上海时区）
+
+这张表只记录本 checkout 能被证实的事实。`已实现` 不等于 `已真实设备验证`，本机构建也不等于正式 CI 制品。
+
+| 领域 | 已实现 | 已自动化验证 | 已真实设备验证 | 已有正式制品证据 | 外部阻塞 | 尚未开始 | 当前结论 |
+|---|---|---|---|---|---|---|---|
+| 原始 Markdown 字节安全、编码探测、保存闸门 | 是 | 是（Rust / store / 字节级用例） | 否 | 否 | 是：需三平台真实保存走查 | 否 | 生产代码就绪，真机证据缺失 |
+| 异步导航、标签切换、迟到读盘回包 | 是（单调导航序号与路径守卫） | 是（desktop 997/997，含切换、关闭、编辑和外部变更错误交错） | 否 | 否 | 是：需真实 WebView 连续操作走查 | 否 | 旧请求、旧错误和旧缓存不会覆盖新标签，真机连续性仍待验收 |
+| 编辑器跨阅读/编辑连续性 | 是（EditorPane 常驻；阅读态隐藏；源码档后台停用预览） | 是（modes / styles 门禁，desktop 997/997） | 否 | 否 | 是：需真实 WebView 验证撤销、滚动、焦点、输入法 | 否 | 代码与结构门禁完成，真实编辑手感仍待验收 |
+| 桌面导出闭环（HTML / Typst / PDF） | 是（工具栏入口、原生保存框、阶段进度、取消、资源边界、降级报告、原子替换、打开/定位；PDF 走已校验 Typst 引擎 IPC） | 是（desktop 997/997、TypeScript check 退出码 0、Rust 导出 IPC 5/5、md-export 236/236、md-typst 64/64、workspace clippy 通过） | **部分**：真实 macOS Tauri WebView 已验证 HTML 写盘 1,471,274 字节、相对 SVG 内联、Typst 写盘 3,833 字节、覆盖旧文件；PDF job 已进入准备 1% 并真实取消，但未编译出 PDF | 否 | 是：Typst 引擎取件网络超时；真实 PDF、三平台设备与正式候选制品仍缺 | 否 | HTML 与 Typst 源码真实 WebView 证据成立；PDF 编译与成品仍不能宣称生产就绪 |
+| 外部文件变更、冲突提示、接受/拒绝、标签生命周期 | 是 | 是（状态与 IPC 契约用例） | 否 | 否 | 是：需真实编辑器并发修改 | 否 | 不允许写成已验证 |
+| Tauri updater、内置公钥、签名失败关闭 | 是 | 是（CI 固定执行有效、篡改、错误公钥；候选门禁逐包验签） | 否 | 否 | 是：无真实跨版本安装 | 否 | 更新链路待验收 |
+| release candidate CI（四目标、回读、publish 二次复核） | 是 | 是（workflow / manifest / packaging 门禁） | 否 | 否 | 是：当前没有 Git remote，未产生 CI run | 否 | 候选流程可审阅，不能宣称已发布 |
+| `SHA256SUMS`、`latest.json`、五个 updater `.sig` | 是（CI 生成；门禁用内嵌公钥逐个验签） | 是（签名 fixture + workflow 检查） | 否 | 否 | 是：没有真实候选制品 | 否 | 仓库哈希仍是占位值 |
+| Scoop portable 通道 | 是 | 是（manifest 同步器与包装测试） | 否 | 否 | 是：需 CI portable ZIP 与 Windows 安装 | 否 | 版本已对齐，哈希未回填 |
+| winget installer 通道 | 是 | 是（manifest 版本与哈希门禁） | 否 | 否 | 是：需 CI setup EXE 与 Windows 安装 | 否 | 仅可作为发现入口 |
+| macOS / Linux `curl` 安装与卸载 | 是（缺少 `SHA256SUMS` 或哈希工具时默认失败关闭） | 是（脚本 fixture、签名与许可证回读） | 否 | 否 | 是：需全新机器 | 否 | 主通道已定，未完成验收 |
+| NOTICE 与第三方许可证 | 是（bundle resources + portable 回读） | 是（workflow 静态门禁） | 否 | 否 | 是：需实际 release-review 解包 | 否 | 不能把源码检查当作制品证据 |
+| 发布回滚、卸载与用户数据保留 | 是（不可变制品规则、固定版本重装手册、卸载默认保留数据） | 是（发布 commit / checksum 门禁、安装与卸载 fixture） | 否 | 否 | 是：需上一版本真实制品和三平台恢复走查 | 否 | 回滚路径已定义，真实恢复证据缺失 |
+| 依赖漏洞、隐私与支持基线 | 是（传递依赖已升级；KaTeX 嵌套依赖已统一到 0.18.7；隐私、支持和安全边界已文档化） | 是（`pnpm audit`、许可证门禁、`check:privacy`） | 否 | 否 | 是：需候选 CI 运行和真实制品复核 | 否 | 2026-10-07 registry 复核无已知漏洞；正式 CI 证据仍缺 |
+| 正式 remote、tag、GitHub Release | 部分：本地 `origin` 已配置为 `https://github.com/zytor007/Markdownbuddy.git` | 否 | 否 | 否 | 是：当前环境连接 GitHub `:443` 超时，尚未验证远端内容、CI、tag 或权限 | 是 | URL 已配置，但不能宣称远端可达或已有发布 |
+
+## P0-01 · 候选制品证据链
+
+- **优先级**：P0
+- **用户问题**：用户下载到的包、更新器清单和包管理器哈希可能不是同一份字节；没有公开 CI 证据时，无法安全安装、更新或回滚。
+- **当前状态**：工作流已经构建四目标并上传 `release-review`，且现在要求普通 `ci.yml` 对候选精确 SHA 成功后才启动平台构建；但本 checkout 没有 remote、tag 或 CI run，Scoop 和 winget 哈希仍为全零占位值。
+- **目标**：candidate 在上传前、publish 下载后都必须验证真实文件集合、`SHA256SUMS`、`latest.json`、五个 updater 签名和两个渠道 manifest；任何缺失、占位、错配或多余文件都失败关闭。
+- **涉及文件**：`tools/check-release-evidence.mjs`、`tools/check-release-evidence.test.mjs`、`tools/check-release-workflow.test.mjs`、`.github/workflows/release.yml`、`package.json`、本状态表。
+- **实现方案**：新增零网络、零写盘的证据检查器；对 `dist/` 逐文件计算 SHA-256，强制 exact file set；校验五个平台 URL / `.sig` 内容与 `latest.json` 一致，并用 `tauri.conf.json` 的公钥逐个验签；拒绝未登记签名、嵌套目录和多余 release metadata；校验 Scoop / winget 哈希来自同一 `SHA256SUMS`；增加 CI preflight，按候选 SHA 查找普通 CI 的成功 run 后才启动构建；prepare 和 publish 各调用一次证据检查器。
+- **自动化判据**：`node --test tools/check-release-evidence.test.mjs`；workflow 静态测试必须确认精确 SHA 的普通 CI 成功 run 是平台构建前置条件，且 prepare / publish 都调用证据检查器；fixture 覆盖真实临时 Minisign 签名、清单漏项、制品变更、签名篡改、未登记文件和重复 checksum。
+- **真实设备或真实制品判据**：一个成功的 GitHub Actions `release-review` run；维护者下载该 artifact 后在干净 Windows / macOS / Linux 机器完成安装与 updater 跨版本更新，并保存 run URL、SHA256SUMS、latest.json、`.sig` 和安装记录。
+- **解除条件**：配置正式 Git remote；可运行 GitHub Actions；设置 `TAURI_SIGNING_PRIVATE_KEY`；完成候选 run 和维护者审阅；取得真实设备。
+- **风险和取舍**：不会把本机构建写成正式制品；严格 exact file set 可能暴露 CI 收集了未登记的附加文件，需要先修工作流而不是放宽门禁。
+- **完成证据**：本次新增检查器与 fixture `9/9` 全绿，包含五个真实临时签名的 Ed25519/Minisign 验签、“已写入 checksum 的未登记文件”负例和 Linux 包名正例；workflow 门禁覆盖精确 SHA CI preflight；真实 CI / 制品 / 设备证据仍未产生。
+- **是否仍受外部条件阻塞**：是，阻塞点是 remote、CI secret、真实制品和设备，不是代码门禁。
+
+### P0-01 本地安全收口补充
+
+- **用户问题**：发布流程要求每版提供 `SHA256SUMS`，但安装脚本若下载不到清单或找不到哈希工具仍继续安装，用户可能拿到无法核验的包。
+- **当前状态**：已修复。默认安装现在对缺失 `SHA256SUMS`、缺少哈希工具和哈希不匹配全部失败关闭；只有用户显式设置 `MB_SKIP_VERIFY=1` 才跳过校验，并保留警告。
+- **目标**：安装通道与候选制品证据链使用同一条失败关闭规则。
+- **涉及文件**：`packaging/install.sh`、`packaging/tests/install_sh.test.sh`、`packaging/README.md`。
+- **实现方案**：将两个原先的 warning-and-continue 分支改为 `die`；夹具改为断言无清单时不安装。
+- **自动化判据**：`sh packaging/tests/install_sh.test.sh`（`46/46`）；缺少清单、错误哈希和缺少哈希工具的路径均不得落盘。
+- **真实设备或真实制品判据**：从候选 Release 下载真实 `SHA256SUMS` 并在干净 macOS / Linux 机器完成安装；移除或篡改清单时安装应拒绝。
+- **解除条件**：本地脚本门禁通过；候选制品、三平台安装和远端证据仍需外部验收。
+- **风险和取舍**：历史上没有 `SHA256SUMS` 的 Release 不再静默安装；用户若明确接受风险仍可使用 `MB_SKIP_VERIFY=1`。
+- **完成证据**：安装夹具 `46/46` 通过，覆盖无清单和无哈希工具时拒绝安装；文档已将 `SHA256SUMS` 定义为强制要求。
+- **是否仍受外部条件阻塞**：代码与自动化验证不阻塞；真实制品和全新机器仍阻塞。
+
+## P0-02 · 异步导航与标签连续性
+
+- **优先级**：P0
+- **用户问题**：用户在文件读盘或会话读取尚未返回时切换标签，旧请求可能迟到并覆盖当前正文、标签列表、滚动位置或错误状态，造成静默错文档甚至误操作保存。
+- **当前状态**：已修复。所有文档读入请求使用模块级单调序号；读盘返回、会话读取返回、最终状态提交和异常提交前均检查序号。离开标签的缓存快照延迟到最终提交前计算，保留等待期间编辑；切换已缓存标签、切换到未读标签和关闭后切换都会递增同一序号；外部变更读盘异常按路径守卫，使旧请求只能安静结束。
+- **目标**：任意异步导航交错下，最后一次用户选择保持为唯一活动文档；迟到请求不得写入正文、标签列表、会话、滚动恢复、错误或监听集合。
+- **涉及文件**：`apps/desktop/src/app/store.ts`、`apps/desktop/src/app/store.test.ts`、本状态表、`docs/04-后续计划.md`。
+- **实现方案**：新增 `beginNavigation()` / `isCurrentNavigation()`；`loadDocument` 接收请求序号并在每个异步边界前后拒绝过期请求；`activateTab` 在每次用户切换时开始新请求世代；保留现有路径级保存回包守卫。
+- **自动化判据**：`pnpm --filter @markdownbuddy/desktop test`；新增“挂住 A 的 `session_remember`、切换到缓存 C、放行 A 后仍为 C”、“关闭最后一个标签后 A 不得复活”、“外部变更 A 的迟到读盘错误不得写到 B”以及“等待期间编辑 B，切回仍保留 B 编辑”的交错用例；`pnpm --filter @markdownbuddy/desktop check`。
+- **真实设备或真实制品判据**：在真实 Tauri WebView 中连续执行“打开 A → 打开 B → 切回 B → 快速打开 C / 切回 B”，并在慢盘或调试延迟下确认正文、标签、滚动位置和错误提示始终对应最后一次选择；保存与外部变更流程不得出现跨标签串台。
+- **解除条件**：代码与自动化交错用例通过；再取得真实 WebView/Tauri E2E 录屏或测试日志，覆盖慢读盘、会话读取失败、读盘失败和标签关闭交错。
+- **风险和取舍**：过期请求会被静默丢弃，不为用户弹出旧请求错误；序号只保护状态提交，不取消底层 IPC，因此慢读盘仍消耗 IO，但不会覆盖新状态。模块级序号在测试重置时不回零是刻意的，单调性比数值大小更重要。
+- **完成证据**：当前桌面测试 `997/997` 通过；`tsc -p apps/desktop/tsconfig.json` 通过；新增交错用例覆盖迟到 A 不得覆盖 C、关闭空态后不得复活、旧错误不得污染 B、等待期间编辑不丢失。真实 WebView、三平台安装和正式制品证据尚未产生。
+- **是否仍受外部条件阻塞**：代码实现与自动化验证不阻塞；真实 WebView/Tauri E2E、真实设备和正式制品仍受外部条件阻塞。
+
+## P0-03 · 编辑器连续性
+
+- **优先级**：P0
+- **用户问题**：阅读态与编辑态切换会销毁 CodeMirror，用户失去撤销历史和编辑滚动位置；阅读态点表格后，隐藏实例可能提前消费定位请求。
+- **当前状态**：已修复代码侧。`EditorPane` 在文档就绪后常驻；阅读态以 `data-visible="false"` 隐藏；隐藏期间映射到源码档，停止实时预览协调；定位 effect 仅在可见时消费。
+- **目标**：切换阅读 ⇄ 编辑不丢撤销历史、选区和编辑滚动位置；阅读态仍由 `DocumentBody` 独占可见布局；Markdown 原始正文和保存基准不变。
+- **涉及文件**：`apps/desktop/src/app/App.tsx`、`apps/desktop/src/editor/EditorPane.tsx`、`apps/desktop/src/editor/modes.ts`、`apps/desktop/src/editor/modes.test.ts`、`apps/desktop/src/styles/app.css`、`apps/desktop/src/styles/app.test.ts`。
+- **实现方案**：常驻单一 `EditorView`；`mountedEditorMode(read) = source`；可见性由 `visible` 与 CSS `display:none` 控制；源码结构门禁固定 `mountedEditorMode`、`visible`、隐藏选择器和定位消费条件。
+- **自动化判据**：`pnpm --filter @markdownbuddy/desktop test`（997/997）；`pnpm --filter @markdownbuddy/desktop check`；源码门禁确认编辑器未按 mode 条件卸载，且隐藏态不消费定位。
+- **真实设备或真实制品判据**：真实 Tauri WebView 中编辑文档后切到阅读再切回，确认 `Mod+Z` 可撤销、编辑滚动位置与选区保留；确认阅读态无隐藏编辑器抢焦点；确认中文输入法组合态、实时预览和表格定位正常。
+- **解除条件**：取得真实 WebView/Tauri E2E 录屏或日志，覆盖撤销、编辑滚动、焦点、中文输入法和表格定位。
+- **风险和取舍**：阅读态仍保留一个编辑器实例，会占用少量内存；隐藏态停用实时预览以控制主线程开销；切换文档仍通过同一事务替换正文，跨文件不会复用历史。
+- **完成证据**：`modes.test.ts` 新增内部档位判据；`styles/app.test.ts` 新增长驻/隐藏接线门禁；当前桌面测试 997/997；TypeScript 检查通过。
+- **是否仍受外部条件阻塞**：是，仅阻塞真实 WebView / 真实设备验收；代码与自动化验证不阻塞。
+
+## P0-04 · 回滚、卸载与数据保留
+
+- **优先级**：P0
+- **用户问题**：坏版本发布或更新失败时，用户需要回到上一份可验证版本；卸载不能顺手删除 Markdown、会话和设置数据。
+- **当前状态**：回滚路径已定义，真实恢复尚未验证。发布工作流不覆盖同名资产；安装脚本支持固定版本，卸载默认保留用户数据；`release/0.1.0/ROLLBACK_RUNBOOK.md` 记录发布侧和用户侧步骤。
+- **目标**：问题版本可暂停分发，上一份已验签制品可复核并重新安装；用户文件字节和应用设置在卸载 / 重装后保持可用。
+- **涉及文件**：`release/0.1.0/ROLLBACK_RUNBOOK.md`、`.github/workflows/release.yml`、`packaging/install.sh`、`packaging/uninstall.sh`、`packaging/tests/install_sh.test.sh`、`packaging/tests/uninstall_sh.test.sh`。
+- **实现方案**：候选与发布只从同一 reviewed run 下载并校验，不重写既有资产；回滚采用固定版本重装和更高版本 hotfix，不把低版本伪装成 updater 前向更新；卸载默认只移除应用与集成，`MB_PURGE=1` 才清理数据。
+- **自动化判据**：`node --test tools/check-release-evidence.test.mjs`（9/9）；`pnpm test:packaging`（安装 / 卸载 / tarball / ad-hoc 四套脚本全绿）；workflow 静态测试确认发布固定到审阅 commit。
+- **真实设备或真实制品判据**：从正式 Release 取问题版本与上一版本，在干净三平台设备记录哈希；执行旧版本重装、首次启动、打开原 Markdown、卸载再安装，确认 Markdown 字节、会话与设置仍在，并保存日志。
+- **解除条件**：正式 remote、至少两版真实 Release 制品、签名 secret、三平台设备和维护者恢复演练记录。
+- **风险和取舍**：应用内更新不做降级，避免把旧版本误当作前向更新；回滚需要人工选择已验证旧资产；`MB_PURGE=1` 是明确的破坏性操作。
+- **完成证据**：回滚手册已入候选材料；本地安装 / 卸载 fixture 通过；没有真实 Release、跨版本恢复或三平台数据保留证据。
+- **是否仍受外部条件阻塞**：是，阻塞在真实版本资产、remote 和设备，不在本地脚本门禁。
+
+## P0-05 · 依赖漏洞、隐私与支持基线
+
+- **优先级**：P0
+- **用户问题**：高危传递依赖可能随发布包进入用户环境；用户也需要知道文件、网络请求、更新器和支持材料如何处理，才能在下载、反馈和数据丢失恢复时做出安全决定。
+- **当前状态**：已修复本地发现的高危项。`lodash-es` 统一到 `4.18.1`，`@xmldom/xmldom` 统一到 `0.9.12`，`prismjs` 升到 `1.30.0`，Mermaid 使用的 DOMPurify 统一到 `3.4.16`；新增 `PRIVACY.md`、`SUPPORT.md` 和静态基线检查。当前 npm registry `pnpm audit --prod --audit-level=high` 无已知漏洞。
+- **目标**：候选和普通 CI 都拒绝 high / critical 生产依赖漏洞；隐私文档与当前 Tauri 更新端点、CSP、raw HTML 禁用和无遥测依赖保持一致；支持流程指导用户在反馈和回滚时去除敏感数据。
+- **涉及文件**：`package.json`、`apps/desktop/package.json`、`pnpm-lock.yaml`、`.github/workflows/ci.yml`、`.github/workflows/release.yml`、`PRIVACY.md`、`SUPPORT.md`、`tools/check-privacy-baseline.mjs`、`tools/check-privacy-baseline.test.mjs`。
+- **实现方案**：用 pnpm overrides 固定已修复的传递依赖，直接依赖锁到 Prism 修复版；CI 与候选构建使用 npm registry 执行生产审计；基线检查器解析 Tauri 配置和渲染器源码，核对更新端点、同源 CSP、禁止 `unsafe-eval`、raw HTML 关闭和遥测依赖清单；发布文档明确本地数据边界、远程图片行为、更新器请求和支持脱敏规则。
+- **自动化判据**：`NPM_CONFIG_REGISTRY=https://registry.npmjs.org pnpm audit --prod --audit-level=high`；`pnpm check:privacy`；`node --test tools/check-privacy-baseline.test.mjs`；`pnpm licenses:js`。
+- **真实设备或真实制品判据**：候选 CI 日志显示生产审计和隐私基线通过；维护者解包 NSIS / MSI / AppImage / portable / macOS tarball 后确认没有额外遥测组件，真实 WebView 仅在用户加载远程图片、打开外链或检查更新时产生文档中列出的网络请求。
+- **解除条件**：候选 CI 成功运行并保存审计日志；真实制品解包复核；若 registry 后续重新报告漏洞，必须升级、隔离或形成带期限的书面风险接受，不得降低审计级别。
+- **风险和取舍**：pnpm override 需要随上游版本复查；审计依赖 registry 可用性，网络失败应视为发布证据缺失而不是自动放行；隐私文档只描述当前实现，不替代未来新增网络功能前的重新评估。
+- **完成证据**：本机审计从 17 个漏洞（12 high）收敛为 `No known vulnerabilities found`；许可证检查通过；`check:privacy` 与测试通过。隐私基线现在还会逐项核对 `img-src`：允许 `https:` 远程图片和 Tauri `http://asset.localhost`，拒绝任意外部 `http:`，并要求 `PRIVACY.md` 明确这一边界；CI 和 release workflow 已接入同样的门禁。正式 CI、制品和设备证据仍未产生。
+- **是否仍受外部条件阻塞**：是，代码和本机验证不阻塞；正式 remote、CI 日志、真实制品和 WebView 复核仍阻塞。
+
+**本地复核补充（2026-10-07）**：npm registry 新增报告了 `katex@0.16.47` 的 `GHSA-238p-pmpm-9mq7` / `CVE-2026-103923` low 漏洞，路径为 `mermaid@12.0.0` 的嵌套依赖。根 `package.json` 已增加 pnpm override，将依赖树统一到已修复的 `katex@0.18.7`；锁文件和本地解析结果已同步。复核后 `pnpm audit --prod --json` 的四个严重等级均为 0，`md-render` `1452/1452`、桌面 TypeScript、隐私基线和许可证门禁通过。完整命令、环境和未验证边界见 [`local-baseline.md`](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-07/audit/local-baseline.md)。这仍不构成正式 CI、候选制品或真实设备证据。
+
+**远端配置补充（2026-10-07）**：已按项目所有者提供的地址配置 `origin` 的 fetch / push URL。`GIT_TERMINAL_PROMPT=0 git ls-remote --symref origin HEAD refs/heads/main refs/heads/master refs/tags/0.1.0` 经过 75 秒后因当前环境无法连接 `github.com:443` 失败；未执行 push、tag 或 workflow dispatch。因此远端仓库是否可访问、默认分支、现有 tag、Actions 权限和候选 artifact 仍未验证，记录见 [`local-baseline.md`](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-07/audit/local-baseline.md)。
+
+## 下一阶段入口
+
+P0-05 的代码与本地门禁完成后，下一条可执行命令是：
+
+```sh
+pnpm --filter @markdownbuddy/desktop test
+pnpm --filter @markdownbuddy/desktop check
+pnpm check:privacy
+NPM_CONFIG_REGISTRY=https://registry.npmjs.org pnpm audit --prod --audit-level=high
+git remote -v
+```
+
+最后一条为空时，不得宣称已有正式候选制品；应先由项目所有者提供正式 remote 并授权候选 dispatch。随后必须在真实 Tauri WebView 完成 P0-02 的慢读盘交错走查。
+
+## P0-06 · 桌面导出闭环
+
+- **优先级**：P0
+- **用户问题**：此前 HTML / Typst 只有纯函数，桌面用户没有从当前文档选择格式、保存、查看进度或处理降级结果的完整路径。
+- **当前状态**：HTML 单文件、Typst 源码和 PDF 的桌面接线均已完成。PDF 由异步 Tauri job 调用已校验的 Typst 引擎，支持准备 / 资源 / 编译 / 收尾进度、轮询取消、编译超时、诊断、图片暂存和完成后的打开 / 定位。
+- **支持范围**：HTML 是自包含单文件；Typst 是四种版式 × 好 / 精两档源码；PDF 复用同一 Typst 源码与字体资源。公式使用现有映射，代码、表格、中文正文进入 Typst；Mermaid / ECharts 和未支持公式命令按既有降级清单报告；PDF 图片只接受源 Markdown 目录内的本地文件并复制到私有 `--root`，越界、网络和 data URI 不静默读取。
+- **文件安全**：PDF 在最终目标所在目录生成临时文件，旧目标先移入同目录备份，安装失败会回滚；编译失败、取消和异常都会清理临时输出；源 Markdown、非 `.pdf` 目标、越界资源和目录目标均拒绝。
+- **取消边界**：Typst 编译进程由 `compile_pdf` 轮询 atomic flag，在取消或超时时终止；首次下载 Typst 引擎使用现有阻塞式取件器，下载阶段只能在返回后观察取消，不能中断正在进行的网络请求。这是明确限制，不写成全链路即时取消。
+- **自动化判据**：`pnpm --filter @markdownbuddy/desktop check` 退出码 0；`pnpm --filter @markdownbuddy/desktop test`（当前 997/997）；`pnpm --filter @markdownbuddy/md-export test`（236/236）；Rust 导出 IPC `cargo test -p markdownbuddy-desktop ipc::export::tests`（5/5）；`cargo test -p md-typst`（64/64）；`cargo clippy --workspace --all-targets -- -D warnings`；`pnpm build:desktop`。上述检查通过；`cargo fmt --all -- --check` 仍被未修改的 `apps/desktop/src-tauri/src/session.rs:726` 格式差异阻断。本窗口新增编译器取消 / 超时、路径边界、原子替换和 IPC 契约测试。
+- **本机流程证据**：`cargo run -p md-typst --bin typst-fetch -- --into <临时目录>` 已真实尝试 GitHub 取件，日志记录 `timeout: connect`，归类为 `network` / 可重试；本机没有预装 Typst，所以没有真实 PDF 字节、中文字体嵌入或 PDF 图片产物证据。Tauri dev 的 Vite / Rust 构建可启动，并已在真实 macOS Tauri WebView 完成 HTML 与 Typst 源码原生保存、覆盖旧 Typst 文件和完成面板确认；HTML 相对 SVG 已内联；PDF job 已真实显示准备 1% 并取消。证据索引为 `artifacts/production/2026-10-06/export/evidence-index.md`。
+- **真实设备或真实制品判据**：在可联网环境取得真实 Typst 引擎后，于真实 Tauri WebView 打开含公式、代码、表格、Mermaid、ECharts、图片、中文、相对链接和异常 Markdown 的样本，分别导出 HTML / Typst / PDF，保存按钮、取消、超时、覆盖旧 PDF、打开 / 定位和降级报告日志；再在正式候选制品和三平台设备重复。
+- **外部阻塞**：当前没有正式 remote、CI run、签名 secret、候选制品或三平台设备；本机 GitHub 网络超时也阻断了真实 Typst PDF 产物验证。上述阻塞不影响代码与本地 fixture 测试，但阻止生产准入。
+- **下一窗口唯一建议主题**：**可联网真实 Typst + Tauri WebView 的 PDF 样本验收**：先保存成功的引擎版本与取件哈希，再完成中文 / 公式 / 表格 / 图片 / 降级、取消 / 超时、覆盖旧文件、失败回滚和打开 / 定位的桌面流程证据。

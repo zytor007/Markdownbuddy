@@ -99,7 +99,7 @@ export interface ExportOptions {
    * 典型用途是把相对路径改成绝对路径，或把 `data:` URI 先落地成临时文件。
    * 不提供时按"原值就是文件路径"处理（`data:` / `http(s):` 除外，见文件头）。
    */
-  readonly resolveImage?: (src: string) => string;
+  readonly resolveImage?: (src: string) => string | null;
 
   /**
    * 模板档位。默认 `'good'`（`docs/02` §4.7 说"好"是"默认推荐"）。
@@ -767,7 +767,15 @@ function renderFootnoteRef(node: ElementNode, ctx: Ctx): string {
 /** 图 → `#image("…")`，或一个可见的占位。`mode` 决定要不要 `#`（见 `ExprMode`）。 */
 function renderImage(node: ElementNode, ctx: Ctx, mode: ExprMode): string {
   const src = node.attrs.src ?? '';
-  const resolved = ctx.options.resolveImage?.(src) ?? src;
+  const resolved = ctx.options.resolveImage === undefined ? src : ctx.options.resolveImage(src);
+
+  if (resolved === null) {
+    ctx.degraded.push({
+      kind: 'image',
+      detail: '图片不在可读取的文档目录内，已保留为占位',
+    });
+    return degradedInline('图片无法读取', '', mode);
+  }
 
   if (resolved === '') {
     ctx.degraded.push({ kind: 'image', detail: '图片没有 src' });

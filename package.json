@@ -8,17 +8,27 @@
     "node": ">=22.0.0",
     "pnpm": ">=10.0.0"
   },
+  "pnpm": {
+    "overrides": {
+      "@xmldom/xmldom": "0.9.12",
+      "dompurify": "3.4.16",
+      "katex": "0.18.7",
+      "lodash-es": "4.18.1"
+    }
+  },
   "scripts": {
     "tokens": "pnpm --filter @markdownbuddy/md-tokens run build",
     "check": "pnpm -r --if-present run check",
     "test": "pnpm -r --if-present run test",
-    "test:tools": "node tools/check-dom-boundaries.mjs && node tools/check-mod-keys.mjs && node tools/check-notice-obligations.mjs && node tools/check-locale-keys.mjs && node --test tools/*.test.mjs && python3 tools/run-tests.py && python3 tools/subset-fonts.py --check",
+    "test:tools": "node tools/check-dom-boundaries.mjs && node tools/check-mod-keys.mjs && node tools/check-notice-obligations.mjs && node tools/check-locale-keys.mjs && pnpm test:tools:js && python3 tools/run-tests.py && python3 tools/subset-fonts.py --check",
     "test:updater": "node tools/check-updater-signature.mjs",
-    "test:tools:js": "node --test tools/*.test.mjs",
+    "test:tools:js": "node --test tools/*.test.mjs && pnpm test:updater",
     "test:tools:py": "python3 tools/run-tests.py",
     "check:release-version": "node tools/check-release-manifests.mjs --versions-only",
     "sync:release-hashes": "node tools/check-release-manifests.mjs --artifacts-dir dist --write",
     "check:release-hashes": "node tools/check-release-manifests.mjs --artifacts-dir dist",
+    "check:release-evidence": "node tools/check-release-evidence.mjs --artifacts-dir dist --release-meta-dir release-meta",
+    "check:privacy": "node tools/check-privacy-baseline.mjs",
     "test:perf": "node --test tests/perf/*.test.mjs",
     "test:packaging": "sh -c 'set -e; n=0; for f in packaging/tests/*.test.sh; do n=$((n+1)); echo \"== $f\"; sh \"$f\"; done; echo \"$n 个分发通道测试脚本全绿\"'",
     "perf": "node tests/perf/parse.bench.mjs && node tests/perf/sort.bench.mjs && node tests/perf/ten-mb.bench.mjs && node tests/perf/regression.mjs && node tests/perf/bundle-size.mjs",

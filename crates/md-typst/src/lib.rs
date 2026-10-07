@@ -46,6 +46,7 @@
 #![warn(missing_docs)]
 
 pub mod archive;
+pub mod compile;
 pub mod engine;
 pub mod error;
 pub mod fetch;
@@ -53,6 +54,7 @@ pub mod manifest;
 pub mod target;
 pub mod verify;
 
+pub use compile::{CompileError, CompileOptions, CompileReport, DEFAULT_TIMEOUT, compile_pdf};
 pub use engine::{Engine, EnsureOptions, ensure, ensure_with};
 pub use error::{Error, Reason, Result};
 pub use fetch::{Fetcher, HttpFetcher};

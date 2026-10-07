@@ -185,6 +185,19 @@ FAKE_CODESIGN
 
 chmod +x "$FAKEBIN/curl" "$FAKEBIN/codesign"
 
+# A PATH fixture with the installer dependencies but no SHA-256 utility. This
+# proves the missing-tool branch refuses before either platform's install path.
+NOHASHBIN="$TMPROOT/nohash-bin"
+mkdir -p "$NOHASHBIN"
+for tool in sh curl codesign awk cat chmod cp grep id mkdir mktemp mv rm tar uname; do
+    source=$(command -v "$tool") || { printf 'missing test dependency: %s\n' "$tool" >&2; exit 1; }
+    case "$tool" in
+        curl) source="$FAKEBIN/curl" ;;
+        codesign) source="$FAKEBIN/codesign" ;;
+    esac
+    ln -s "$source" "$NOHASHBIN/$tool"
+done
+
 # --------------------------------------------------------------- fixtures ---
 
 sha256_of() {
@@ -275,6 +288,23 @@ run_install() { # <fake_root> <sig_mode> <install_dir> <version> [extra env...]
     RC=$?
 }
 
+run_install_without_hash_tool() { # <fake_root> <install_dir> <version>
+    _root=$1; _idir=$2; _ver=$3
+    OUT=$(env \
+        "PATH=$NOHASHBIN" \
+        "HOME=$SANDBOX_HOME" \
+        "TMPDIR=$TMPROOT" \
+        "MB_REPO=$REPO" \
+        "MB_VERSION=$_ver" \
+        "MB_INSTALL_DIR=$_idir" \
+        "MB_FAKE_ROOT=$_root" \
+        "MB_FAKE_REPO=$REPO" \
+        "MB_FAKE_LATEST=$VER" \
+        "MB_FAKE_SIG_MODE=adhoc" \
+        /usr/bin/env sh "$INSTALL_SH" 2>&1)
+    RC=$?
+}
+
 new_dir() { # a fresh, empty install target
     _d="$TMPROOT/dest-$1"
     mkdir -p "$_d"
@@ -324,9 +354,15 @@ assert_absent_path "nothing was installed" "$(installed_path "$_d")"
 
 _d=$(new_dir nosums)
 run_install "$NOSUMS" adhoc "$_d" "$VER"
-assert_status "a release with no SHA256SUMS still installs" 0 $RC
-assert_contains "but warns about it" "cannot verify the download" "$OUT"
-assert_exists "the app landed anyway" "$(installed_path "$_d")"
+assert_status "a release with no SHA256SUMS is refused" 1 $RC
+assert_contains "and explains that verification is required" "refusing to install an unverifiable download" "$OUT"
+assert_absent_path "nothing was installed" "$(installed_path "$_d")"
+
+_d=$(new_dir no-hash-tool)
+run_install_without_hash_tool "$GOOD" "$_d" "$VER"
+assert_status "missing SHA-256 tools are refused" 1 $RC
+assert_contains "and explains that verification is required" "no sha256sum or shasum is available" "$OUT"
+assert_absent_path "nothing was installed" "$(installed_path "$_d")"
 
 _d=$(new_dir skipverify)
 run_install "$BADCSUM" adhoc "$_d" "$VER" MB_SKIP_VERIFY=1

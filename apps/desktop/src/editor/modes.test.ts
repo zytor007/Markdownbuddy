@@ -21,6 +21,7 @@ import { DEFAULT_PREFERENCES, VIEW_MODE_CHOICES, type ViewMode } from '../app/pr
 import {
   isEditorMode,
   livePreviewEnabled,
+  mountedEditorMode,
   nextViewMode,
   previousViewMode,
   shortcutForMode,
@@ -34,6 +35,12 @@ test('isEditorMode：阅读态不是，编辑态与源码态是', () => {
   assert.equal(isEditorMode('read'), false);
   assert.equal(isEditorMode('edit'), true);
   assert.equal(isEditorMode('source'), true);
+});
+
+test('常驻编辑器的内部档位：阅读态隐藏时使用源码态', () => {
+  assert.equal(mountedEditorMode('read'), 'source');
+  assert.equal(mountedEditorMode('edit'), 'edit');
+  assert.equal(mountedEditorMode('source'), 'source');
 });
 
 test('⚠️ 分划：三档被 isEditorMode 切成 `[read]` 与 `[edit, source]` 两块，一块不漏', () => {

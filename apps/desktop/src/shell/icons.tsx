@@ -145,6 +145,16 @@ export function IconNewTab({ size = 16 }: IconProps) {
   );
 }
 
+/** 导出到文件。 */
+export function IconExport({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M12 3v11M8 10l4 4 4-4" />
+      <path d="M5 15v4h14v-4" />
+    </svg>
+  );
+}
+
 /** 上一处 / 向上（查找栏）。 */
 export function IconChevronUp({ size = 16 }: IconProps) {
   return (

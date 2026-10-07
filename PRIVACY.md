@@ -1,0 +1,54 @@
+# MarkdownBuddy Privacy
+
+Last updated: 2026-10-02
+
+MarkdownBuddy is a local-file desktop application. It does not require an
+account and does not send Markdown files, file contents, paths, recent-file
+lists, session data, settings, or editing history to MarkdownBuddy services.
+
+## What stays local
+
+- Opened Markdown files are read from the path the user selects or passes to
+  the application. Saving writes back only after an explicit user save.
+- Recent files, open tabs, view preferences, and scroll positions are stored
+  in the operating system application configuration directory as a local
+  `session.json` file.
+- Font discovery examines local system and configured font directories. Font
+  files are not uploaded.
+- MarkdownBuddy has no built-in analytics, advertising, crash reporter,
+  telemetry, account system, or cloud document store.
+
+## Network requests
+
+- The in-app updater checks the configured GitHub release endpoint,
+  `https://github.com/markdownbuddy/markdownbuddy/releases/latest/download/latest.json`,
+  and downloads an update only after its embedded Minisign public key verifies
+  the payload and signed version. Invalid or mismatched updates are rejected.
+- Mermaid, ECharts, KaTeX, and MathJax are bundled application dependencies;
+  rendering them does not upload document text.
+- Images whose Markdown source uses an `https` URL can request that URL in the
+  WebView. The remote server can therefore observe a normal image request, as
+  with any browser. Plain external `http` images are blocked by the current
+  content security policy; `http://asset.localhost` is reserved for Tauri's
+  local asset protocol. Local images are loaded through that asset protocol.
+- External links are opened only when the user activates them. MarkdownBuddy
+  does not crawl links in the background.
+
+The application does not silently contact an endpoint to submit document
+content. Network access can still be visible when a user opens an external
+link, loads a remote image, or explicitly checks for an update.
+
+## Support data
+
+When reporting a problem, users may choose to provide a version, platform,
+reproduction steps, sanitized logs, and a small redacted sample. Do not send
+passwords, signing keys, private documents, or unredacted file paths. Support
+does not need the document contents to investigate an installation or updater
+failure.
+
+## Changes
+
+If a future release adds a network service, telemetry, crash reporting, or
+account feature, this document will be updated before that feature is enabled.
+Questions and privacy requests can be filed through the project support
+process described in [`SUPPORT.md`](SUPPORT.md).

@@ -21,6 +21,14 @@ test('tag builds and manual candidate dispatches prepare review artifacts withou
   assert.doesNotMatch(prepare, /gh release create/);
 });
 
+test('candidate platform builds wait for successful CI on the exact commit', () => {
+  const preflight = workflow.slice(workflow.indexOf('  ci-preflight:'), workflow.indexOf('  # ---', workflow.indexOf('  ci-preflight:')));
+  const build = workflow.slice(workflow.indexOf('  build:'), workflow.indexOf('  # ---', workflow.indexOf('  build:')));
+  assert.match(preflight, /actions\/workflows\/ci\.yml\/runs\?head_sha=\$\{CANDIDATE_SHA\}/);
+  assert.match(preflight, /\.head_sha == \$sha and \.status == "completed" and \.conclusion == "success"/);
+  assert.match(build, /needs: ci-preflight/);
+});
+
 test('publishing requires explicit confirmation and the exact reviewed candidate commit', () => {
   const topPermissions = workflow.slice(workflow.indexOf('\npermissions:'), workflow.indexOf('\nenv:'));
   const publish = workflow.slice(workflow.indexOf('  publish:'), workflow.indexOf('  # ---', workflow.indexOf('  publish:')));
@@ -55,6 +63,23 @@ test('SHA256SUMS is finalized after latest.json exists', () => {
   assert.ok(upload > finalize);
   assert.match(prepare.slice(finalize, upload), /find .*latest\.json|find \./s);
   assert.match(prepare.slice(finalize, upload), /cp SHA256SUMS \.\.\/release-meta\/SHA256SUMS/);
+});
+
+test('candidate and publish jobs verify the uploaded release evidence', () => {
+  const prepare = workflow.slice(workflow.indexOf('  prepare:'), workflow.indexOf('  publish:'));
+  const publish = workflow.slice(workflow.indexOf('  publish:'), workflow.indexOf('  # ---', workflow.indexOf('  publish:')));
+  assert.match(prepare, /name: Verify complete release evidence/);
+  assert.match(prepare, /check-release-evidence\.mjs/);
+  assert.match(publish, /check-release-evidence\.mjs/);
+  assert.match(prepare, /--release-meta-dir release-meta/);
+  assert.match(publish, /--release-meta-dir release-meta/);
+});
+
+test('evidence checks use the repository selected by GitHub, not a local default', () => {
+  const prepare = workflow.slice(workflow.indexOf('  prepare:'), workflow.indexOf('  publish:'));
+  const publish = workflow.slice(workflow.indexOf('  publish:'), workflow.indexOf('  # ---', workflow.indexOf('  publish:')));
+  assert.match(prepare, /--repository "\$\{\{ github\.repository \}\}"/);
+  assert.match(publish, /--repository "\$\{\{ github\.repository \}\}"/);
 });
 
 test('latest.json uses Tauri updater archives instead of ordinary installers', () => {

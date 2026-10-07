@@ -2113,6 +2113,7 @@ version = "0.1.0"
 dependencies = [
  "encoding_rs",
  "md-fs",
+ "md-typst",
  "notify",
  "notify-debouncer-mini",
  "serde",

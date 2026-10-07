@@ -1,0 +1,67 @@
+MarkdownBuddy production export evidence — environment
+captured_at=2026-10-06 09:27:01 CST
+pwd=/Users/zytor/2026无限玩家/20260911——MarkdownBuddy
+os=Darwin MacBook-Air.local 25.5.0 Darwin Kernel Version 25.5.0: Mon Apr 27 20:41:26 PDT 2026; root:xnu-12377.121.6~2/RELEASE_ARM64_T8132 arm64
+arch=arm64
+node=v22.20.0
+cargo=cargo 1.92.0 (344c4567c 2025-10-21)
+rustc=rustc 1.92.0 (ded5c06cf 2025-12-08)
+git_head=4cc0dab3054175f98d52a7b3ece3c3c1ee6b5685
+git_status=## main
+ M .github/workflows/ci.yml
+ M .github/workflows/release.yml
+ M Cargo.lock
+ M apps/desktop/package.json
+ M apps/desktop/src-tauri/Cargo.toml
+ M apps/desktop/src-tauri/src/ipc/mod.rs
+ M apps/desktop/src-tauri/src/lib.rs
+ M apps/desktop/src-tauri/tauri.conf.json
+ M apps/desktop/src/app/App.tsx
+ M apps/desktop/src/app/store.test.ts
+ M apps/desktop/src/app/store.ts
+ M apps/desktop/src/editor/EditorPane.tsx
+ M apps/desktop/src/editor/modes.test.ts
+ M apps/desktop/src/editor/modes.ts
+ M apps/desktop/src/ipc/index.test.ts
+ M apps/desktop/src/ipc/index.ts
+ M apps/desktop/src/ipc/types.ts
+ M apps/desktop/src/locales/en-US.ts
+ M apps/desktop/src/locales/zh-CN.ts
+ M apps/desktop/src/shell/Toolbar.tsx
+ M apps/desktop/src/shell/icons.tsx
+ M apps/desktop/src/styles/app.css
+ M apps/desktop/src/styles/app.test.ts
+ M crates/md-typst/src/lib.rs
+ M "docs/04-\345\220\216\347\273\255\350\256\241\345\210\222.md"
+ M docs/site/en/index.md
+ M docs/site/zh/index.md
+ M package.json
+ M packages/md-export/src/export/typst.test.ts
+ M packages/md-export/src/export/typst.ts
+ M packages/md-render/src/i18n.test.ts
+ M packages/md-render/src/i18n.ts
+ M packaging/README.md
+ M packaging/install.sh
+ M packaging/tests/install_sh.test.sh
+ M pnpm-lock.yaml
+ M release/0.1.0/RELEASE_CHECKLIST.md
+ M tools/check-release-workflow.test.mjs
+ M tools/check-updater-signature.mjs
+?? PRIVACY.md
+?? SUPPORT.md
+?? apps/desktop/src-tauri/src/ipc/export.rs
+?? apps/desktop/src-tauri/src/ipc/pdf.rs
+?? apps/desktop/src/export/
+?? apps/desktop/src/shell/ExportDialog.tsx
+?? artifacts/
+?? crates/md-typst/src/compile.rs
+?? release/0.1.0/PRODUCTION_STATUS.md
+?? release/0.1.0/ROLLBACK_RUNBOOK.md
+?? tools/__pycache__/
+?? tools/check-privacy-baseline.mjs
+?? tools/check-privacy-baseline.test.mjs
+?? tools/check-release-evidence.mjs
+?? tools/check-release-evidence.test.mjs
+typst_path=typst_version=zsh:14: command not found: typst
+tauri_cli=tauri-cli 2.11.4
+webkit=macOS-26.5.1-arm64-arm-64bit-Mach-O

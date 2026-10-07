@@ -27,7 +27,7 @@ import { currentPlatform, resolveAccelerator, SHORTCUTS } from '../app/accelerat
 import { useAppStore } from '../app/store.ts';
 import { FONT_SCALE_MAX, FONT_SCALE_MIN } from '../app/preferences.ts';
 import { isEditorMode } from '../editor/modes.ts';
-import { IconMinus, IconNewTab, IconOpen, IconOutline, IconPlus, IconSearch, IconSliders } from './icons.tsx';
+import { IconExport, IconMinus, IconNewTab, IconOpen, IconOutline, IconPlus, IconSearch, IconSliders } from './icons.tsx';
 import { ModeSwitch } from './ModeSwitch.tsx';
 import { MAX_TABS } from './tabs.ts';
 
@@ -36,11 +36,12 @@ import { useT } from '../locales/useT.ts';
 interface ToolbarProps {
   readonly settingsOpen: boolean;
   readonly onToggleSettings: () => void;
+  readonly onExport: () => void;
   /** 打开命令面板。**面板的鼠标入口** —— 没有它，那个功能只能靠 `Mod+K` 撞见。 */
   readonly onOpenPalette: () => void;
 }
 
-export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: ToolbarProps) {
+export function Toolbar({ settingsOpen, onToggleSettings, onExport, onOpenPalette }: ToolbarProps) {
   const t = useT();
   const openViaDialog = useAppStore((state) => state.openViaDialog);
   const openInNewTab = useAppStore((state) => state.openInNewTab);
@@ -51,6 +52,8 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
   const adjustFontScale = useAppStore((state) => state.adjustFontScale);
   const resetFontScale = useAppStore((state) => state.resetFontScale);
   const mode = useAppStore((state) => state.preferences.mode);
+  const document = useAppStore((state) => state.document);
+  const exportAvailable = document !== null;
 
   const outlineAvailable = !isEditorMode(mode);
   // 键位提示从 `SHORTCUTS` 派生，不写死 —— 与 `ModeSwitch` 同一条纪律：
@@ -78,6 +81,17 @@ export function Toolbar({ settingsOpen, onToggleSettings, onOpenPalette }: Toolb
         <button type="button" className="app-button" onClick={() => void openViaDialog()}>
           <IconOpen />
           {t(MESSAGE_KEYS.toolbarOpen)}
+        </button>
+
+        <button
+          type="button"
+          className="app-button app-button--icon"
+          onClick={onExport}
+          disabled={!exportAvailable}
+          aria-label={t(MESSAGE_KEYS.toolbarExport)}
+          title={t(MESSAGE_KEYS.toolbarExport)}
+        >
+          <IconExport />
         </button>
 
         {/* 在新标签里打开（T9d 第三批）。⚠️ 与"打开"并排放两个几乎同形的按钮

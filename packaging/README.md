@@ -40,7 +40,7 @@ packaging/
 ├── check-adhoc-signature.sh      签名判据（release.yml 调用，见 §3 规则 2）
 ├── verify-release-tarball.sh     解包发布产物、把里面的 .app 交给上面那份判据
 ├── tests/
-│   ├── install_sh.test.sh                 install.sh 的替身式测试（43 条断言）
+│   ├── install_sh.test.sh                 install.sh 的替身式测试（46 条断言）
 │   ├── uninstall_sh.test.sh               uninstall.sh 的测试（19 条断言）
 │   ├── check_adhoc_signature.test.sh      签名判据的测试（15 条断言）
 │   └── verify_release_tarball.test.sh     回读侧的测试（36 条断言）
@@ -147,7 +147,7 @@ CodeDirectory v=... flags=0x20002(adhoc,linker-signed)  ← System Policy 会杀
 没有代码签名时，`SHA256SUMS` 就是信任锚点：
 
 - 用户可以对着**公开 CI 的日志**核对哈希
-- `install.sh` 在有这个文件时会强制校验，不匹配就拒绝安装
+- `install.sh` 强制要求这个文件并校验，不存在或不匹配都会拒绝安装
 - Scoop 的 `autoupdate` 直接从这个文件取哈希
 
 这是所有未签名开源项目的共同做法。
@@ -166,8 +166,9 @@ CodeDirectory v=... flags=0x20002(adhoc,linker-signed)  ← System Policy 会杀
 
 ## 4. 发布流程
 
-候选验收不需要先推版本 tag。将目标 commit 放到正式托管分支后，在 GitHub Actions 的
-`release` workflow 选择该 ref，以 `mode=candidate` 手动运行；流水线只构建并上传
+候选验收不需要先推版本 tag。将目标 commit 放到正式托管分支后，先确认普通 `ci.yml`
+已经对该精确 commit SHA 成功，再在 GitHub Actions 的 `release` workflow 选择该 ref，
+以 `mode=candidate` 手动运行；流水线只构建并上传
 `release-review`，不会创建 tag 或 Release。候选版本从仓库 manifests 读取，updater 签名密钥
 缺失时构建失败。
 

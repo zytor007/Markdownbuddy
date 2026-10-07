@@ -11,12 +11,18 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
+import { openPath, revealItemInDir } from '@tauri-apps/plugin-opener';
 
 import type {
   ChangeEvent,
   DocumentSnapshot,
+  ExportFormat,
+  ExportWriteReport,
   FontReport,
   IpcError,
+  PdfExportStatus,
+  PdfStartReport,
+  StartPdfRequest,
   SaveReport,
   SaveRequest,
   SessionData,
@@ -151,6 +157,50 @@ export async function saveDocument(path: string, request: SaveRequest): Promise<
 export async function saveAsUtf8(path: string, target: string): Promise<SaveReport> {
   requireTauri('save_as_utf8');
   return invoke<SaveReport>('save_as_utf8', { path, target });
+}
+
+/** 原子写入生成的 HTML 或 Typst 源码。Rust 侧会拒绝覆盖源 Markdown。 */
+export async function writeExport(
+  targetPath: string,
+  sourcePath: string,
+  format: ExportFormat,
+  contents: string,
+): Promise<ExportWriteReport> {
+  requireTauri('write_export');
+  return invoke<ExportWriteReport>('write_export', { targetPath, sourcePath, format, contents });
+}
+
+/** 读取文档目录内的导出资源；避免 WebKit 对 `fetch(asset:)` 的限制。 */
+export async function readExportAsset(targetPath: string, sourcePath: string): Promise<Uint8Array> {
+  requireTauri('read_export_asset');
+  const bytes = await invoke<readonly number[]>('read_export_asset', { targetPath, sourcePath });
+  return bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
+}
+
+/** 启动受校验 Typst 引擎的异步 PDF 编译。 */
+export async function startPdfExport(request: StartPdfRequest): Promise<PdfStartReport> {
+  requireTauri('start_pdf_export');
+  // Rust 的 command 签名接收一个名为 `request` 的结构体参数；不能把字段
+  // 平铺到命令参数根上，否则 Tauri 会在真实 WebView 中报 missing required key。
+  return invoke<PdfStartReport>('start_pdf_export', { request });
+}
+
+/** 读取 PDF 编译进度。 */
+export async function pdfExportStatus(jobId: string): Promise<PdfExportStatus> {
+  requireTauri('pdf_export_status');
+  return invoke<PdfExportStatus>('pdf_export_status', { jobId });
+}
+
+/** 请求终止 PDF 编译进程。 */
+export async function cancelPdfExport(jobId: string): Promise<void> {
+  requireTauri('cancel_pdf_export');
+  await invoke('cancel_pdf_export', { jobId });
+}
+
+/** 释放已经结束的 PDF job 状态。 */
+export async function forgetPdfExport(jobId: string): Promise<void> {
+  requireTauri('forget_pdf_export');
+  await invoke('forget_pdf_export', { jobId });
 }
 
 // ── 文件监听 ────────────────────────────────────────────────────────────
@@ -368,4 +418,30 @@ export async function pickSaveTarget(defaultPath: string): Promise<string | null
   });
 
   return picked ?? null;
+}
+
+/** 弹原生导出保存框，只列出已支持的文件格式。 */
+export async function pickExportTarget(
+  defaultPath: string,
+  format: ExportFormat,
+): Promise<string | null> {
+  requireTauri('dialog.save');
+  const extension = format === 'html' ? 'html' : format === 'pdf' ? 'pdf' : 'typ';
+  const picked = await saveDialog({
+    defaultPath,
+    filters: [{ name: format === 'html' ? 'HTML' : format === 'pdf' ? 'PDF' : 'Typst', extensions: [extension] }],
+  });
+  return picked ?? null;
+}
+
+/** 用系统默认应用打开刚生成的文件。 */
+export async function openExportFile(path: string): Promise<void> {
+  requireTauri('opener.open_path');
+  await openPath(path);
+}
+
+/** 在文件管理器中定位刚生成的文件。 */
+export async function revealExportFile(path: string): Promise<void> {
+  requireTauri('opener.reveal_item_in_dir');
+  await revealItemInDir(path);
 }

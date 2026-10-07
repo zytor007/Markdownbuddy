@@ -1,0 +1,262 @@
+MarkdownBuddy local macOS app bundle build
+timestamp=2026-10-05T14:47:07+0800
+command=pnpm --filter @markdownbuddy/desktop exec tauri build --debug --bundles app
+        Info `tauri-build` dependency has workspace inheritance enabled. The features array won't be automatically rewritten. Expected features: []
+        Info `tauri` dependency has workspace inheritance enabled. The features array won't be automatically rewritten. Expected features: [protocol-asset]
+        Info Looking up installed tauri packages to check mismatched versions...
+        Warn The bundle identifier "com.markdownbuddy.app" set in `"tauri.conf.json" identifier` ends with `.app`. This is not recommended because it conflicts with the application bundle extension on macOS.
+     Running beforeBuildCommand `pnpm build`
+
+> @markdownbuddy/desktop@0.1.0 build /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop
+> pnpm --filter @markdownbuddy/md-tokens run build && tsc -p tsconfig.json && vite build
+
+
+> @markdownbuddy/md-tokens@0.1.0 build /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/packages/md-tokens
+> node src/build.ts
+
+ ok   contrast/light/fg-on-bg              17.17:1 ≥ 4.5:1（正文（WCAG AA））
+ ok   contrast/light/fg-on-bgSubtle        16.04:1 ≥ 4.5:1（侧边栏里的正文）
+ ok   contrast/light/fgMuted-on-bg         6.42:1 ≥ 4.5:1（次要文字仍是正文，不能放宽）
+ ok   contrast/light/fgSubtle-on-bg        3.25:1 ≥ 3:1（占位符：非文字主体，可降到 3:1）
+ ok   contrast/light/link-on-bg            5.75:1 ≥ 4.5:1（链接是正文的一部分）
+ ok   contrast/light/accent-on-bg          5.17:1 ≥ 4.5:1（强调色会当文字用）
+ ok   contrast/light/onAccent-on-accent    5.17:1 ≥ 4.5:1（实心按钮上的文字）
+ ok   contrast/light/danger-on-dangerBg    5.91:1 ≥ 4.5:1（「已阻止自动保存」提示条）
+ ok   contrast/light/warning-on-warningBg  6.84:1 ≥ 4.5:1（「保存会改变编码」提示条）
+ ok   contrast/light/success-on-successBg  6.81:1 ≥ 4.5:1（「已保存并校验」提示条）
+ ok   contrast/dark/fg-on-bg               14.27:1 ≥ 4.5:1（正文（WCAG AA））
+ ok   contrast/dark/fg-on-bgSubtle         13.1:1 ≥ 4.5:1（侧边栏里的正文）
+ ok   contrast/dark/fgMuted-on-bg          7.36:1 ≥ 4.5:1（次要文字仍是正文，不能放宽）
+ ok   contrast/dark/fgSubtle-on-bg         4.47:1 ≥ 3:1（占位符：非文字主体，可降到 3:1）
+ ok   contrast/dark/link-on-bg             8.51:1 ≥ 4.5:1（链接是正文的一部分）
+ ok   contrast/dark/accent-on-bg           7.51:1 ≥ 4.5:1（强调色会当文字用）
+ ok   contrast/dark/onAccent-on-accent     7.98:1 ≥ 4.5:1（实心按钮上的文字）
+ ok   contrast/dark/danger-on-dangerBg     6.27:1 ≥ 4.5:1（「已阻止自动保存」提示条）
+ ok   contrast/dark/warning-on-warningBg   9.49:1 ≥ 4.5:1（「保存会改变编码」提示条）
+ ok   contrast/dark/success-on-successBg   9.32:1 ≥ 4.5:1（「已保存并校验」提示条）
+ ok   size/prose-floor                     正文下限 16px ≥ 16px
+ ok   size/prose-default                   长文正文 17px
+ ok   size/heading-monotonic               h1–h6 依次为 36 / 28 / 24 / 20 / 16 / 14px
+ ok   leading/latin-in-range               1.5，落在 1.45–1.5 内
+ ok   leading/cjk-in-range                 1.75，落在 1.6–1.9 内
+ ok   leading/cjk-looser-than-latin        中文 1.75 > 西文 1.5
+ ok   measure/latin-chars                  66 字符，落在 45–75 字符 内
+ ok   measure/cjk-chars                    43.29 汉字/行（46rem ÷ 1.0625rem）
+ ok   rhythm/para-gap                      段距 1.25em ÷ 行高 1.75 = 0.71×，落在 0.5–1 倍内
+ ok   weight/prose-floor                   正文字重 400 ≥ 400
+ ok   stack/sans/generic-last              兜底族 "sans-serif" 位于末尾
+ ok   stack/sans/latin-before-cjk          8 个西文字体全部排在 6 个中文字体之前
+ ok   stack/serif/generic-last             兜底族 "serif" 位于末尾
+ ok   stack/serif/latin-before-cjk         4 个西文字体全部排在 4 个中文字体之前
+ ok   stack/mono/generic-last              兜底族 "monospace" 位于末尾
+ ok   stack/mono/latin-before-cjk          6 个西文字体全部排在 3 个中文字体之前
+ ok   space/4px-grid                       11 个间距值全部落在 4px 网格上
+ ok   color/light/hex                      19 个颜色都是 6 位十六进制
+ ok   color/dark/hex                       19 个颜色都是 6 位十六进制
+ ok   color/theme-parity                   明暗两套各 19 个角色，一一对应
+ ok   color/light/text-roles-registered    9 个文字角色全部有对比度要求，10 个装饰角色已显式豁免
+ ok   color/dark/text-roles-registered     9 个文字角色全部有对比度要求，10 个装饰角色已显式豁免
+ ok   rules/line-break-strict              line-break: strict
+ ok   rules/break-word-not-break-all       overflow-wrap: break-word / word-break: normal
+
+44/44 项排版规范检查通过
+已生成 dist/tokens.css、dist/tokens.json、dist/specimen.html
+vite v7.3.6 building client environment for production...
+transforming...
+✓ 3593 modules transformed.
+rendering chunks...
+[plugin vite:reporter] 
+(!) /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src/ipc/index.ts is dynamically imported by /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src/export/service.ts, /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src/export/service.ts but also statically imported by /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src/app/App.tsx, /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src/app/store.ts, /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src/export/service.ts, /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src/shell/ExportDialog.tsx, /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src/shell/UpdaterControl.tsx, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                                           1.21 kB │ gzip:     0.88 kB
+dist/assets/KaTeX_Size3-Regular-CTq5MqoE.woff             4.42 kB
+dist/assets/KaTeX_Size4-Regular-Dl5lxZxV.woff2            4.93 kB
+dist/assets/KaTeX_Size2-Regular-Dy4dx90m.woff2            5.21 kB
+dist/assets/KaTeX_Size1-Regular-mCD8mA8B.woff2            5.47 kB
+dist/assets/KaTeX_Size4-Regular-BF-4gkZK.woff             5.98 kB
+dist/assets/KaTeX_Size2-Regular-oD1tc_U0.woff             6.19 kB
+dist/assets/KaTeX_Size1-Regular-C195tn64.woff             6.50 kB
+dist/assets/KaTeX_Caligraphic-Regular-Di6jR-x-.woff2      6.91 kB
+dist/assets/KaTeX_Caligraphic-Bold-Dq_IR9rO.woff2         6.91 kB
+dist/assets/KaTeX_Size3-Regular-DgpXs0kz.ttf              7.59 kB
+dist/assets/KaTeX_Caligraphic-Regular-CTRA-rTL.woff       7.66 kB
+dist/assets/KaTeX_Caligraphic-Bold-BEiXGLvX.woff          7.72 kB
+dist/assets/KaTeX_Script-Regular-D3wIWfF6.woff2           9.64 kB
+dist/assets/KaTeX_SansSerif-Regular-DDBCnlJ7.woff2       10.34 kB
+dist/assets/KaTeX_Size4-Regular-DWFBv043.ttf             10.36 kB
+dist/assets/KaTeX_Script-Regular-D5yQViql.woff           10.59 kB
+dist/assets/KaTeX_Fraktur-Regular-CTYiF6lA.woff2         11.32 kB
+dist/assets/KaTeX_Fraktur-Bold-CL6g_b3V.woff2            11.35 kB
+dist/assets/KaTeX_Size2-Regular-B7gKUWhC.ttf             11.51 kB
+dist/assets/KaTeX_SansSerif-Italic-C3H0VqGB.woff2        12.03 kB
+dist/assets/KaTeX_SansSerif-Bold-D1sUS0GD.woff2          12.22 kB
+dist/assets/KaTeX_Size1-Regular-Dbsnue_I.ttf             12.23 kB
+dist/assets/KaTeX_SansSerif-Regular-CS6fqUqJ.woff        12.32 kB
+dist/assets/KaTeX_Caligraphic-Regular-wX97UBjC.ttf       12.34 kB
+dist/assets/KaTeX_Caligraphic-Bold-ATXxdsX0.ttf          12.37 kB
+dist/assets/KaTeX_Fraktur-Regular-Dxdc4cR9.woff          13.21 kB
+dist/assets/KaTeX_Fraktur-Bold-BsDP51OF.woff             13.30 kB
+dist/assets/KaTeX_Typewriter-Regular-CO6r4hn1.woff2      13.57 kB
+dist/assets/KaTeX_SansSerif-Italic-DN2j7dab.woff         14.11 kB
+dist/assets/KaTeX_SansSerif-Bold-DbIhKOiC.woff           14.41 kB
+dist/assets/KaTeX_Typewriter-Regular-C0xS9mPB.woff       16.03 kB
+dist/assets/KaTeX_Math-BoldItalic-CZnvNsCZ.woff2         16.40 kB
+dist/assets/KaTeX_Math-Italic-t53AETM-.woff2             16.44 kB
+dist/assets/KaTeX_Script-Regular-C5JkGWo-.ttf            16.65 kB
+dist/assets/KaTeX_Main-BoldItalic-DxDJ3AOS.woff2         16.78 kB
+dist/assets/KaTeX_Main-Italic-NWA7e6Wa.woff2             16.99 kB
+dist/assets/KaTeX_Math-BoldItalic-iY-2wyZ7.woff          18.67 kB
+dist/assets/KaTeX_Math-Italic-DA0__PXp.woff              18.75 kB
+dist/assets/KaTeX_Main-BoldItalic-SpSLRI95.woff          19.41 kB
+dist/assets/KaTeX_SansSerif-Regular-BNo7hRIc.ttf         19.44 kB
+dist/assets/KaTeX_Fraktur-Regular-CB_wures.ttf           19.57 kB
+dist/assets/KaTeX_Fraktur-Bold-BdnERNNW.ttf              19.58 kB
+dist/assets/KaTeX_Main-Italic-BMLOBm91.woff              19.68 kB
+dist/assets/KaTeX_SansSerif-Italic-YYjJ1zSn.ttf          22.36 kB
+dist/assets/KaTeX_SansSerif-Bold-CFMepnvq.ttf            24.50 kB
+dist/assets/KaTeX_Main-Bold-Cx986IdX.woff2               25.32 kB
+dist/assets/KaTeX_Main-Regular-B22Nviop.woff2            26.27 kB
+dist/assets/KaTeX_Typewriter-Regular-D3Ib7_Hf.ttf        27.56 kB
+dist/assets/KaTeX_AMS-Regular-BQhdFMY1.woff2             28.08 kB
+dist/assets/KaTeX_Main-Bold-Jm3AIy58.woff                29.91 kB
+dist/assets/KaTeX_Main-Regular-Dr94JaBh.woff             30.77 kB
+dist/assets/KaTeX_Math-BoldItalic-B3XSjfu4.ttf           31.20 kB
+dist/assets/KaTeX_Math-Italic-flOr_0UB.ttf               31.31 kB
+dist/assets/KaTeX_Main-BoldItalic-DzxPMmG6.ttf           32.97 kB
+dist/assets/KaTeX_AMS-Regular-DMm9YOAa.woff              33.52 kB
+dist/assets/KaTeX_Main-Italic-3WenGoN9.ttf               33.58 kB
+dist/assets/KaTeX_Main-Bold-waoOVXN0.ttf                 51.34 kB
+dist/assets/KaTeX_Main-Regular-ypZvNtVU.ttf              53.58 kB
+dist/assets/KaTeX_AMS-Regular-DRggAlZN.ttf               63.63 kB
+dist/assets/highlight.worker-DDjRuggF.js                221.46 kB
+dist/assets/index-BaXXegBK.css                           73.38 kB │ gzip:    15.88 kB
+dist/assets/channel-jNtts04h.js                           0.12 kB │ gzip:     0.13 kB
+dist/assets/init-Gi6I4Gst.js                              0.15 kB │ gzip:     0.13 kB
+dist/assets/chunk-2Q5K7J3B-DfRzbJY-.js                    0.20 kB │ gzip:     0.16 kB
+dist/assets/chunk-JWPE2WC7-CgqQW2ON.js                    0.23 kB │ gzip:     0.17 kB
+dist/assets/chunk-XXDRQBXY-CsHZMcjB.js                    0.23 kB │ gzip:     0.20 kB
+dist/assets/chunk-5VM5RSS4-kH_8DC8E.js                    0.37 kB │ gzip:     0.27 kB
+dist/assets/chunk-WEXAMYUT-tDu2pPo8.js                    0.51 kB │ gzip:     0.36 kB
+dist/assets/swimlanesDiagram-TC7HE7FX-RfO37ZOP.js         0.54 kB │ gzip:     0.37 kB
+dist/assets/infoDiagram-VRGFBTTK-DYOIyIWK.js              0.59 kB │ gzip:     0.40 kB
+dist/assets/sizeCapture-INFHLROL-DE-Rmhk3.js              0.94 kB │ gzip:     0.53 kB
+dist/assets/ordinal-Cboi1Yqb.js                           1.19 kB │ gzip:     0.57 kB
+dist/assets/railroadDiagram-XR7U4H2S-B7NS8XRx.js          1.61 kB │ gzip:     0.76 kB
+dist/assets/abnfDiagram-O67JEVCF-DZu1ngHX.js              1.81 kB │ gzip:     0.89 kB
+dist/assets/chunk-GWA4HPMP-p_jytL-T.js                    1.88 kB │ gzip:     0.83 kB
+dist/assets/pegDiagram-GJSIUBJH-DG2yQStE.js               1.96 kB │ gzip:     0.92 kB
+dist/assets/ebnfDiagram-ZINNZB2B-C-vVGANG.js              2.01 kB │ gzip:     0.88 kB
+dist/assets/arc-t0MqNcku.js                               3.44 kB │ gzip:     1.48 kB
+dist/assets/diagram-MLGK6HIB-CZKbQExQ.js                  4.21 kB │ gzip:     1.84 kB
+dist/assets/package-g5UdsJ1e.js                           4.27 kB │ gzip:     1.79 kB
+dist/assets/defaultLocale-DX6XiGOO.js                     4.69 kB │ gzip:     2.18 kB
+dist/assets/chunk-NETBCI7D-BTEPlqn0.js                    5.60 kB │ gzip:     2.59 kB
+dist/assets/linear-Ctdug7_Z.js                            5.66 kB │ gzip:     2.31 kB
+dist/assets/graph-C2De1HlQ.js                             5.88 kB │ gzip:     1.85 kB
+dist/assets/diagram-MPIPVDR6-wakIFIWI.js                  6.08 kB │ gzip:     2.63 kB
+dist/assets/pieDiagram-5QR66LMP-XO0uh2yx.js               6.29 kB │ gzip:     2.63 kB
+dist/assets/_basePickBy-vr4256UX.js                       7.54 kB │ gzip:     3.11 kB
+dist/assets/diagram-CDSNMT55-pHfhf1Pc.js                  8.22 kB │ gzip:     3.68 kB
+dist/assets/cynefinDiagram-VND7K2PF-cvlcgKYG.js          10.10 kB │ gzip:     3.63 kB
+dist/assets/diagram-ATOU4E4O-CFHde3pV.js                 10.72 kB │ gzip:     4.14 kB
+dist/assets/chunk-3FUC2YCW-DqiKjW87.js                   10.76 kB │ gzip:     4.26 kB
+dist/assets/chunk-GTNCS2PH-O4Mh65XO.js                   15.73 kB │ gzip:     4.40 kB
+dist/assets/diagram-3UASUU5V-B1Nt4JGS.js                 15.96 kB │ gzip:     5.69 kB
+dist/assets/ishikawaDiagram-OU5B5YK6-Dyc3DLLg.js         17.47 kB │ gzip:     6.65 kB
+dist/assets/_baseUniq-CHc60b6y.js                        18.21 kB │ gzip:     6.73 kB
+dist/assets/kanban-definition-PNTS6WVX-Dq3pyXin.js       20.30 kB │ gzip:     7.21 kB
+dist/assets/mindmap-definition-NLK3R4M7-xxRFxpZm.js      23.18 kB │ gzip:     7.82 kB
+dist/assets/sankeyDiagram-IPEJSGJF-lntBjRmn.js           23.21 kB │ gzip:     8.55 kB
+dist/assets/journeyDiagram-ZHPQQLJL-CU2UsPE3.js          23.57 kB │ gzip:     8.35 kB
+dist/assets/wardleyDiagram-VNRHLVJA-BVbPPIb1.js          25.50 kB │ gzip:     6.80 kB
+dist/assets/gitGraphDiagram-X574FWY7-xJ5jvThD.js         29.42 kB │ gzip:     8.70 kB
+dist/assets/erDiagram-OPXOYQCR-Dkm4tAIm.js               30.71 kB │ gzip:    10.57 kB
+dist/assets/timeline-definition-EJHVYXUP-BiWokWrK.js     30.89 kB │ gzip:    10.19 kB
+dist/assets/requirementDiagram-PLB6GJNP-DDGu20Sq.js      31.04 kB │ gzip:     9.77 kB
+dist/assets/quadrantDiagram-O4NWA36T-BUifkT6E.js         34.01 kB │ gzip:     9.97 kB
+dist/assets/dagre-6A5THRUB-Bcfzu5pv.js                   39.49 kB │ gzip:    14.08 kB
+dist/assets/stateDiagram-v2-GCMORJYK-DFN-kSGw.js         41.75 kB │ gzip:    13.98 kB
+dist/assets/vennDiagram-UO4OBE2U-CWlzk9u1.js             41.99 kB │ gzip:    15.70 kB
+dist/assets/blockDiagram-BEXU5L5S-QvNNa6RJ.js            42.77 kB │ gzip:    14.09 kB
+dist/assets/xychartDiagram-PMCCYNJV-B00snMoB.js          44.48 kB │ gzip:    12.50 kB
+dist/assets/classDiagram-v2-NBCMYWYE-jx2U1EtD.js         49.87 kB │ gzip:    16.03 kB
+dist/assets/flowDiagram-KWPJA3E3-CMzHsOxr.js             63.35 kB │ gzip:    20.38 kB
+dist/assets/c4Diagram-YGBWAQC7-DTTN1XMR.js               65.81 kB │ gzip:    18.88 kB
+dist/assets/ganttDiagram-FUAMR5RP-C7353Rqk.js            69.70 kB │ gzip:    23.55 kB
+dist/assets/diagram-22UHCM2B-jtpbssgn.js                 81.11 kB │ gzip:    25.17 kB
+dist/assets/cose-bilkent-JH36ORCC-Bc81qFvl.js            81.70 kB │ gzip:    22.47 kB
+dist/assets/swimlanes-2SLR337P-2qFj4c2Y.js              110.87 kB │ gzip:    40.53 kB
+dist/assets/sequenceDiagram-PO4LG4MO-sRWMtpST.js        118.55 kB │ gzip:    31.87 kB
+dist/assets/architectureDiagram-NJMV4G6O-Dr9pfCor.js    151.83 kB │ gzip:    43.13 kB
+dist/assets/usecaseDiagram-POWQR4AR-WEnf-XSi.js         188.38 kB │ gzip:    51.28 kB
+dist/assets/katex-HP8lGamR.js                           261.31 kB │ gzip:    77.57 kB
+dist/assets/cytoscape.esm-BB4DxJjf.js                   443.04 kB │ gzip:   141.98 kB
+dist/assets/mermaid.core-DFfxdyn-.js                    669.32 kB │ gzip:   163.87 kB
+dist/assets/cynefin-OW5HDTMX-T8XIjKJO.js                687.49 kB │ gzip:   151.77 kB
+dist/assets/index-DD2oQYP0.js                         1,134.53 kB │ gzip:   381.47 kB
+dist/assets/elk-276RUBZZ-H6fUtZqU.js                  1,469.39 kB │ gzip:   450.65 kB
+dist/assets/index-jg5oAQ2A.js                         3,273.92 kB │ gzip: 1,121.40 kB
+
+(!) Some chunks are larger than 3072 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 33.62s
+   Compiling objc2-exception-helper v0.1.1
+   Compiling tauri v2.11.5
+   Compiling ring v0.17.14
+   Compiling tauri-macros v2.6.3
+   Compiling objc2 v0.6.4
+   Compiling block2 v0.6.2
+   Compiling objc2-core-foundation v0.3.2
+   Compiling rustls v0.23.45
+   Compiling dispatch2 v0.3.1
+   Compiling tauri-plugin-fs v2.5.2
+   Compiling tauri-plugin-opener v2.5.5
+   Compiling tauri-plugin-updater v2.12.0
+   Compiling tauri-plugin-process v2.3.1
+   Compiling tauri-plugin-dialog v2.7.3
+   Compiling objc2-foundation v0.3.2
+   Compiling rustls-webpki v0.103.15
+   Compiling markdownbuddy-desktop v0.1.0 (/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src-tauri)
+   Compiling tokio-rustls v0.26.6
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling ureq v3.4.2
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.13.5
+   Compiling md-typst v0.1.0 (/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/crates/md-typst)
+   Compiling objc2-app-kit v0.3.2
+   Compiling objc2-web-kit v0.3.2
+   Compiling tao v0.35.3
+   Compiling window-vibrancy v0.6.0
+   Compiling muda v0.19.3
+   Compiling objc2-osa-kit v0.3.2
+   Compiling rfd v0.16.0
+   Compiling osakit v0.3.1
+   Compiling tauri-runtime v2.11.3
+   Compiling wry v0.55.1
+   Compiling tauri-runtime-wry v2.11.4
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 33s
+       Built application at: /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/target/debug/markdownbuddy-desktop
+    Bundling MarkdownBuddy.app (/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/target/debug/bundle/macos/MarkdownBuddy.app)
+    Bundling /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/target/debug/bundle/macos/MarkdownBuddy.app.tar.gz (/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/target/debug/bundle/macos/MarkdownBuddy.app.tar.gz)
+    Finished 1 bundle at:
+        /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/target/debug/bundle/macos/MarkdownBuddy.app
+        /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/target/debug/bundle/macos/MarkdownBuddy.app.tar.gz (updater)
+
+A public key has been found, but no private key. Make sure to set `TAURI_SIGNING_PRIVATE_KEY` environment variable.
+       Error A public key has been found, but no private key. Make sure to set `TAURI_SIGNING_PRIVATE_KEY` environment variable.
+undefined
+/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop:
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: tauri build --debug --bundles app
+build_exit_code=1
+target/debug/bundle
+target/debug/bundle/macos
+target/debug/bundle/macos/MarkdownBuddy.app
+target/debug/bundle/macos/MarkdownBuddy.app.tar.gz
+target/debug/bundle/macos/MarkdownBuddy.app/Contents
+target/debug/bundle/macos/MarkdownBuddy.app/Contents/Info.plist
+target/debug/bundle/macos/MarkdownBuddy.app/Contents/MacOS
+target/debug/bundle/macos/MarkdownBuddy.app/Contents/Resources
+pipeline_exit_code=1

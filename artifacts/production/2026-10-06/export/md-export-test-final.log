@@ -1,0 +1,1430 @@
+
+> @markdownbuddy/md-export@0.1.0 test /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/packages/md-export
+> node --test src/export/*.test.ts
+
+TAP version 13
+# Subtest: 属性名与形态取值逐条等于真源导出的常量
+ok 1 - 属性名与形态取值逐条等于真源导出的常量
+  ---
+  duration_ms: 0.746916
+  type: 'test'
+  ...
+# Subtest: `data-block` 与公式块的取值等于真源里那两个常量
+ok 2 - `data-block` 与公式块的取值等于真源里那两个常量
+  ---
+  duration_ms: 0.1375
+  type: 'test'
+  ...
+# Subtest: 提示框的五个类型名与真源一致（标签是导出自己的，键不是）
+ok 3 - 提示框的五个类型名与真源一致（标签是导出自己的，键不是）
+  ---
+  duration_ms: 0.36075
+  type: 'test'
+  ...
+# Subtest: 行为对账：代码块的属性与取值就是渲染器**真的**写在树上的那些
+ok 4 - 行为对账：代码块的属性与取值就是渲染器**真的**写在树上的那些
+  ---
+  duration_ms: 1.153375
+  type: 'test'
+  ...
+# Subtest: 行为对账：公式的属性与形态取值也是真的树上的事实
+ok 5 - 行为对账：公式的属性与形态取值也是真的树上的事实
+  ---
+  duration_ms: 4.454291
+  type: 'test'
+  ...
+# Subtest: 行为对账：提示框、脚注、对齐也是真的树上的事实
+ok 6 - 行为对账：提示框、脚注、对齐也是真的树上的事实
+  ---
+  duration_ms: 3.458333
+  type: 'test'
+  ...
+# Subtest: 已知偏离：`data-raw-html` 与 `data-block="chart"` 在今天的渲染器里**没有生产者**
+ok 7 - 已知偏离：`data-raw-html` 与 `data-block="chart"` 在今天的渲染器里**没有生产者**
+  ---
+  duration_ms: 0.371125
+  type: 'test'
+  ...
+# Subtest: `isElement` 收 `undefined`（`find` 的结果）并且不把它当元素
+ok 8 - `isElement` 收 `undefined`（`find` 的结果）并且不把它当元素
+  ---
+  duration_ms: 0.051333
+  type: 'test'
+  ...
+# Subtest: `flattenText` 与真源同语义：把子树压成纯文本
+ok 9 - `flattenText` 与真源同语义：把子树压成纯文本
+  ---
+  duration_ms: 1.082792
+  type: 'test'
+  ...
+# Subtest: 实测必须转义的 16 个字符，逐个都带上转义前缀
+ok 10 - 实测必须转义的 16 个字符，逐个都带上转义前缀
+  ---
+  duration_ms: 1.351458
+  type: 'test'
+  ...
+# Subtest: 【反向】实测裸用无害的字符，逐个都**不**转义
+ok 11 - 【反向】实测裸用无害的字符，逐个都**不**转义
+  ---
+  duration_ms: 0.193917
+  type: 'test'
+  ...
+# Subtest: `[` 是**唯一**一个"实测无害却仍然转义"的例外，且理由是与 `]` 成对
+ok 12 - `[` 是**唯一**一个"实测无害却仍然转义"的例外，且理由是与 `]` 成对
+  ---
+  duration_ms: 0.779666
+  type: 'test'
+  ...
+# Subtest: 转义集合 = 必须转义的 16 个 + `[`，一个不多一个不少
+ok 13 - 转义集合 = 必须转义的 16 个 + `[`，一个不多一个不少
+  ---
+  duration_ms: 0.322666
+  type: 'test'
+  ...
+# Subtest: 两份名单互不相交，合起来正好是探针跑过的 31 个候选
+ok 14 - 两份名单互不相交，合起来正好是探针跑过的 31 个候选
+  ---
+  duration_ms: 0.500167
+  type: 'test'
+  ...
+# Subtest: 【反向】转义之后把反斜杠去掉，原文逐字还在
+ok 15 - 【反向】转义之后把反斜杠去掉，原文逐字还在
+  ---
+  duration_ms: 0.280875
+  type: 'test'
+  ...
+# Subtest: 一段把所有特殊字符塞进去的正文，每个都会被转义
+ok 16 - 一段把所有特殊字符塞进去的正文，每个都会被转义
+  ---
+  duration_ms: 0.350792
+  type: 'test'
+  ...
+# Subtest: 换行与制表符原样保留（它们不是 Typst 的语法字符）
+ok 17 - 换行与制表符原样保留（它们不是 Typst 的语法字符）
+  ---
+  duration_ms: 0.067667
+  type: 'test'
+  ...
+# Subtest: 逐码点走，不劈开代理对（emoji 与增补平面字符）
+ok 18 - 逐码点走，不劈开代理对（emoji 与增补平面字符）
+  ---
+  duration_ms: 0.321375
+  type: 'test'
+  ...
+# Subtest: 空串进空串出
+ok 19 - 空串进空串出
+  ---
+  duration_ms: 0.672625
+  type: 'test'
+  ...
+# Subtest: escapeTypstString 只管字符串字面量里的两个字符
+ok 20 - escapeTypstString 只管字符串字面量里的两个字符
+  ---
+  duration_ms: 0.261333
+  type: 'test'
+  ...
+# Subtest: 两个函数不会互相污染：标记转义不碰引号以外的字符串语义
+ok 21 - 两个函数不会互相污染：标记转义不碰引号以外的字符串语义
+  ---
+  duration_ms: 0.086709
+  type: 'test'
+  ...
+# Subtest: facts 里记着产生它的 Typst 版本
+ok 22 - facts 里记着产生它的 Typst 版本
+  ---
+  duration_ms: 0.866917
+  type: 'test'
+  ...
+# Subtest: 三份清单里没有 `undefined` 字样（那是"算错了"的痕迹，不是内容）
+ok 23 - 三份清单里没有 `undefined` 字样（那是"算错了"的痕迹，不是内容）
+  ---
+  duration_ms: 4.351083
+  type: 'test'
+  ...
+# Subtest: 转义名单与探针结果**逐字逐序**一致（两份名单都是）
+ok 24 - 转义名单与探针结果**逐字逐序**一致（两份名单都是）
+  ---
+  duration_ms: 0.927667
+  type: 'test'
+  ...
+# Subtest: `MATH_SYMBOLS` 的每个值都在探针跑通的清单里
+ok 25 - `MATH_SYMBOLS` 的每个值都在探针跑通的清单里
+  ---
+  duration_ms: 0.18625
+  type: 'test'
+  ...
+# Subtest: 间距 / 一元 / 二元 / 注记 / 折叠 / 空心 六张表的值都在清单里
+ok 26 - 间距 / 一元 / 二元 / 注记 / 折叠 / 空心 六张表的值都在清单里
+  ---
+  duration_ms: 0.130458
+  type: 'test'
+  ...
+# Subtest: 空心字母的**兜底路径**也被跑过（`bb(A)` 与 `bb("AB")`）
+ok 27 - 空心字母的**兜底路径**也被跑过（`bb(A)` 与 `bb("AB")`）
+  ---
+  duration_ms: 0.049833
+  type: 'test'
+  ...
+# Subtest: 两处字符串字面量实参也在清单里（`\\text{}` 与 `\\operatorname{}`）
+ok 28 - 两处字符串字面量实参也在清单里（`\\text{}` 与 `\\operatorname{}`）
+  ---
+  duration_ms: 0.038958
+  type: 'test'
+  ...
+# Subtest: 数学清单没有漏网的失败项
+ok 29 - 数学清单没有漏网的失败项
+  ---
+  duration_ms: 0.034167
+  type: 'test'
+  ...
+# Subtest: 产物形态：31 格全部编译通过、且渲染出预期的字
+ok 30 - 产物形态：31 格全部编译通过、且渲染出预期的字
+  ---
+  duration_ms: 0.210458
+  type: 'test'
+  ...
+# Subtest: 几格**关键的**形态必须在清单里（删掉它们等于这条判据没了）
+ok 31 - 几格**关键的**形态必须在清单里（删掉它们等于这条判据没了）
+  ---
+  duration_ms: 0.288209
+  type: 'test'
+  ...
+# Subtest: 每一条语料都真的走完了管线、产物都编译通过
+ok 32 - 每一条语料都真的走完了管线、产物都编译通过
+  ---
+  duration_ms: 0.074875
+  type: 'test'
+  ...
+# Subtest: `fixtures.json` 与 facts 的语料名单**互相**对齐
+ok 33 - `fixtures.json` 与 facts 的语料名单**互相**对齐
+  ---
+  duration_ms: 0.047542
+  type: 'test'
+  ...
+# Subtest: 语料里有几篇**必须在**的难例子
+ok 34 - 语料里有几篇**必须在**的难例子
+  ---
+  duration_ms: 0.04275
+  type: 'test'
+  ...
+# Subtest: 图块那两篇语料指向同一张真实存在的图（探针目录里有 `dot.png`）
+ok 35 - 图块那两篇语料指向同一张真实存在的图（探针目录里有 `dot.png`）
+  ---
+  duration_ms: 0.027333
+  type: 'test'
+  ...
+# Subtest: `FIGURE_CAPTION_ATTR` 是图片块判据读的那个属性
+ok 36 - `FIGURE_CAPTION_ATTR` 是图片块判据读的那个属性
+  ---
+  duration_ms: 0.024791
+  type: 'test'
+  ...
+# Subtest: 模板那一层：全部格通过、且数量没被悄悄改小
+ok 37 - 模板那一层：全部格通过、且数量没被悄悄改小
+  ---
+  duration_ms: 0.286708
+  type: 'test'
+  ...
+# Subtest: 几格**关键的**模板事实必须在清单里（删掉它们等于那几条判据没了）
+ok 38 - 几格**关键的**模板事实必须在清单里（删掉它们等于那几条判据没了）
+  ---
+  duration_ms: 0.277292
+  type: 'test'
+  ...
+# Subtest: 真产物的八格与「档位 × 版式」**双向**对齐
+ok 39 - 真产物的八格与「档位 × 版式」**双向**对齐
+  ---
+  duration_ms: 0.187958
+  type: 'test'
+  ...
+# Subtest: 版式令牌那五类开关都有格（加了新令牌忘了补探针 ⇒ 红）
+ok 40 - 版式令牌那五类开关都有格（加了新令牌忘了补探针 ⇒ 红）
+  ---
+  duration_ms: 0.105792
+  type: 'test'
+  ...
+# Subtest: 手造的树：判据逐条对账
+ok 41 - 手造的树：判据逐条对账
+  ---
+  duration_ms: 0.704541
+  type: 'test'
+  ...
+# Subtest: `captionOf`：只在有非空白 `title` 时给图注
+ok 42 - `captionOf`：只在有非空白 `title` 时给图注
+  ---
+  duration_ms: 0.077542
+  type: 'test'
+  ...
+# Subtest: 真实渲染的树：判据逐条对账（这是生产上真会发生的形状）
+ok 43 - 真实渲染的树：判据逐条对账（这是生产上真会发生的形状）
+  ---
+  duration_ms: 10.800583
+  type: 'test'
+  ...
+# Subtest: 真实渲染的树：图注走的是 `title`，不是 `alt`
+ok 44 - 真实渲染的树：图注走的是 `title`，不是 `alt`
+  ---
+  duration_ms: 0.216458
+  type: 'test'
+  ...
+# Subtest: 手写 base64 与 `Buffer` 逐字节一致（长度 0–12 全覆盖，含三种 padding）
+ok 45 - 手写 base64 与 `Buffer` 逐字节一致（长度 0–12 全覆盖，含三种 padding）
+  ---
+  duration_ms: 2.442792
+  type: 'test'
+  ...
+# Subtest: base64 覆盖三种 padding（0 / 1 / 2 个 `=`）
+ok 46 - base64 覆盖三种 padding（0 / 1 / 2 个 `=`）
+  ---
+  duration_ms: 0.184541
+  type: 'test'
+  ...
+# Subtest: `dataUri` 的形状与 `bytes` 都是解析器自己给的
+ok 47 - `dataUri` 的形状与 `bytes` 都是解析器自己给的
+  ---
+  duration_ms: 0.236125
+  type: 'test'
+  ...
+# Subtest: `utf8Bytes` 数的是字节不是码元（中文一个字 3 字节）
+ok 48 - `utf8Bytes` 数的是字节不是码元（中文一个字 3 字节）
+  ---
+  duration_ms: 0.249
+  type: 'test'
+  ...
+# Subtest: 四种 `url()` 写法都认（裸 / 双引号 / 单引号 / 括号内有空白）
+ok 49 - 四种 `url()` 写法都认（裸 / 双引号 / 单引号 / 括号内有空白）
+  ---
+  duration_ms: 1.132958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 裸写法不许把后面的 `format(…)` 吞进 URL 里
+ok 50 - ⚠️ 裸写法不许把后面的 `format(…)` 吞进 URL 里
+  ---
+  duration_ms: 0.244917
+  type: 'test'
+  ...
+# Subtest: `url(\#frag)` 是文档内引用，**不是外链**，解析器不该被叫
+ok 51 - `url(\#frag)` 是文档内引用，**不是外链**，解析器不该被叫
+  ---
+  duration_ms: 0.080333
+  type: 'test'
+  ...
+# Subtest: `url(data:…)` 与 `url(about:blank)` 原样放过，也不问解析器
+ok 52 - `url(data:…)` 与 `url(about:blank)` 原样放过，也不问解析器
+  ---
+  duration_ms: 0.064458
+  type: 'test'
+  ...
+# Subtest: 拿不到 ⇒ **删掉这一项**（含相邻逗号），并记进 missing
+ok 53 - 拿不到 ⇒ **删掉这一项**（含相邻逗号），并记进 missing
+  ---
+  duration_ms: 0.318667
+  type: 'test'
+  ...
+# Subtest: 没有解析器时所有引用都进 missing，理由 `no-resolver`
+ok 54 - 没有解析器时所有引用都进 missing，理由 `no-resolver`
+  ---
+  duration_ms: 0.343042
+  type: 'test'
+  ...
+# Subtest: ⚠️ 解析器返回**非 `data:`** 的值要判成"没拿到"（零外链是结构性的保证）
+ok 55 - ⚠️ 解析器返回**非 `data:`** 的值要判成"没拿到"（零外链是结构性的保证）
+  ---
+  duration_ms: 0.096458
+  type: 'test'
+  ...
+# Subtest: `@import` 整条删掉，且目标名里**不许带分号**
+ok 56 - `@import` 整条删掉，且目标名里**不许带分号**
+  ---
+  duration_ms: 0.101292
+  type: 'test'
+  ...
+# Subtest: `@import url(…)` 两种写法都认
+ok 57 - `@import url(…)` 两种写法都认
+  ---
+  duration_ms: 0.066375
+  type: 'test'
+  ...
+# Subtest: ⚠️ KaTeX 那个形状：60 个 `url()` 处理完只剩 20 个（只留 woff2）
+ok 58 - ⚠️ KaTeX 那个形状：60 个 `url()` 处理完只剩 20 个（只留 woff2）
+  ---
+  duration_ms: 9.312833
+  type: 'test'
+  ...
+# Subtest: ⚠️ 删 `url()` 必须**连 `format(…)` 一起删**（只删函数 = 非法 CSS = 公式静默乱码）
+ok 59 - ⚠️ 删 `url()` 必须**连 `format(…)` 一起删**（只删函数 = 非法 CSS = 公式静默乱码）
+  ---
+  duration_ms: 0.404083
+  type: 'test'
+  ...
+# Subtest: 裁剪后每一条 `src:` 都还是**合法 CSS**（值不为空）
+ok 60 - 裁剪后每一条 `src:` 都还是**合法 CSS**（值不为空）
+  ---
+  duration_ms: 0.39075
+  type: 'test'
+  ...
+# Subtest: 全都拿不到时 `src` 声明被整条清掉，不留 `src:;`
+ok 61 - 全都拿不到时 `src` 声明被整条清掉，不留 `src:;`
+  ---
+  duration_ms: 0.054292
+  type: 'test'
+  ...
+# Subtest: ⚠️ 删项要连**后面**那个逗号一起删（可用项排在被删项之后时才走到这一支）
+ok 62 - ⚠️ 删项要连**后面**那个逗号一起删（可用项排在被删项之后时才走到这一支）
+  ---
+  duration_ms: 0.063958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 裁剪后不许在 `}` 前留下孤儿逗号（`src:a,}` 会被浏览器整条丢掉）
+ok 63 - ⚠️ 裁剪后不许在 `}` 前留下孤儿逗号（`src:a,}` 会被浏览器整条丢掉）
+  ---
+  duration_ms: 0.2605
+  type: 'test'
+  ...
+# Subtest: 中间那条空声明也要清掉（`src:` 后面还有别的声明）
+ok 64 - 中间那条空声明也要清掉（`src:` 后面还有别的声明）
+  ---
+  duration_ms: 0.054334
+  type: 'test'
+  ...
+# Subtest: `<img src>` 被内联
+ok 65 - `<img src>` 被内联
+  ---
+  duration_ms: 0.541583
+  type: 'test'
+  ...
+# Subtest: `srcset` 的每一项都单独内联，描述符原样留着
+ok 66 - `srcset` 的每一项都单独内联，描述符原样留着
+  ---
+  duration_ms: 0.47975
+  type: 'test'
+  ...
+# Subtest: ⚠️ `srcset` 里拿不到的那一项也降级成占位（不许保留原地址）
+ok 67 - ⚠️ `srcset` 里拿不到的那一项也降级成占位（不许保留原地址）
+  ---
+  duration_ms: 0.095208
+  type: 'test'
+  ...
+# Subtest: `video[poster]` / `link[href]` / `object[data]` 都算资源位置
+ok 68 - `video[poster]` / `link[href]` / `object[data]` 都算资源位置
+  ---
+  duration_ms: 0.056
+  type: 'test'
+  ...
+# Subtest: 行内 `style` 里的 `url()` 也要内联
+ok 69 - 行内 `style` 里的 `url()` 也要内联
+  ---
+  duration_ms: 0.049875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 反向断言：`<a href>` 是**用户自己写的链接**，必须逐字还在
+ok 70 - ⚠️ 反向断言：`<a href>` 是**用户自己写的链接**，必须逐字还在
+  ---
+  duration_ms: 0.041583
+  type: 'test'
+  ...
+# Subtest: `<area href>` 同样放行（它也是导航链接）
+ok 71 - `<area href>` 同样放行（它也是导航链接）
+  ---
+  duration_ms: 0.030583
+  type: 'test'
+  ...
+# Subtest: 拿不到的图片 ⇒ 占位 + 原地址留在属性里 + 记 missing
+ok 72 - 拿不到的图片 ⇒ 占位 + 原地址留在属性里 + 记 missing
+  ---
+  duration_ms: 0.049833
+  type: 'test'
+  ...
+# Subtest: 降级时原地址写回属性要**转义**，不会破坏属性、也不会多出实体
+ok 73 - 降级时原地址写回属性要**转义**，不会破坏属性、也不会多出实体
+  ---
+  duration_ms: 0.258416
+  type: 'test'
+  ...
+# Subtest: `data:` 与 `\#` 开头的属性值原样放过，不解析
+ok 74 - `data:` 与 `\#` 开头的属性值原样放过，不解析
+  ---
+  duration_ms: 0.051208
+  type: 'test'
+  ...
+# Subtest: ⚠️ 阳性对照：没处理过的 HTML 必须**扫得出来**（否则恒返回空也能全绿）
+ok 75 - ⚠️ 阳性对照：没处理过的 HTML 必须**扫得出来**（否则恒返回空也能全绿）
+  ---
+  duration_ms: 4.957833
+  type: 'test'
+  ...
+# Subtest: ⚠️ 相对路径也算外链（单文件导出之后那个位置根本不存在）
+ok 76 - ⚠️ 相对路径也算外链（单文件导出之后那个位置根本不存在）
+  ---
+  duration_ms: 0.055625
+  type: 'test'
+  ...
+# Subtest: ⚠️ 用户链接不算外链（`<a href>` / `<area href>`）
+ok 77 - ⚠️ 用户链接不算外链（`<a href>` / `<area href>`）
+  ---
+  duration_ms: 0.036583
+  type: 'test'
+  ...
+# Subtest: `data:` / `\#` / `about:` 不算外链
+ok 78 - `data:` / `\#` / `about:` 不算外链
+  ---
+  duration_ms: 0.038875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 正文**文本**里的 `url(` 不许被误报（那不是资源位置）
+ok 79 - ⚠️ 正文**文本**里的 `url(` 不许被误报（那不是资源位置）
+  ---
+  duration_ms: 0.152083
+  type: 'test'
+  ...
+# Subtest: 产物里**一条外链都没有**（含 CSS 与正文两处）
+ok 80 - 产物里**一条外链都没有**（含 CSS 与正文两处）
+  ---
+  duration_ms: 0.507417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 反向断言：用户链接**还在**（"零外链"不等于"清掉所有 URL"）
+ok 81 - ⚠️ 反向断言：用户链接**还在**（"零外链"不等于"清掉所有 URL"）
+  ---
+  duration_ms: 0.712541
+  type: 'test'
+  ...
+# Subtest: 降级是**申报**过的：missing 里的每一条都能在产物里找到痕迹
+ok 82 - 降级是**申报**过的：missing 里的每一条都能在产物里找到痕迹
+  ---
+  duration_ms: 0.936458
+  type: 'test'
+  ...
+# Subtest: 文档骨架：DOCTYPE / charset / lang / title / viewport
+ok 83 - 文档骨架：DOCTYPE / charset / lang / title / viewport
+  ---
+  duration_ms: 0.16525
+  type: 'test'
+  ...
+# Subtest: 缺省标题与语言有兜底，且 title 里的尖括号被转义
+ok 84 - 缺省标题与语言有兜底，且 title 里的尖括号被转义
+  ---
+  duration_ms: 0.108083
+  type: 'test'
+  ...
+# Subtest: ⚠️ 属性值里的 `"` 必须被转义（否则属性能被提前闭合 ⇒ 注入面）
+ok 85 - ⚠️ 属性值里的 `"` 必须被转义（否则属性能被提前闭合 ⇒ 注入面）
+  ---
+  duration_ms: 0.076833
+  type: 'test'
+  ...
+# Subtest: ⚠️ CSS 里的 `</style` 被中和（否则能提前闭合、把后面当 HTML 解析）
+ok 86 - ⚠️ CSS 里的 `</style` 被中和（否则能提前闭合、把后面当 HTML 解析）
+  ---
+  duration_ms: 0.32675
+  type: 'test'
+  ...
+# Subtest: 没有 CSS 时不出空 `<style>` 标签
+ok 87 - 没有 CSS 时不出空 `<style>` 标签
+  ---
+  duration_ms: 0.099084
+  type: 'test'
+  ...
+# Subtest: 体积报告：total 与 utf8Bytes(html) 一致，且分项加起来对得上
+ok 88 - 体积报告：total 与 utf8Bytes(html) 一致，且分项加起来对得上
+  ---
+  duration_ms: 14.448125
+  type: 'test'
+  ...
+# Subtest: ⚠️ 内联资源确实"膨胀"了：真实尺寸上约 4/3，且 encoded > raw
+ok 89 - ⚠️ 内联资源确实"膨胀"了：真实尺寸上约 4/3，且 encoded > raw
+  ---
+  duration_ms: 3.136458
+  type: 'test'
+  ...
+# Subtest: 没有内联资源时 inflation 是 1（不是 0、也不是 NaN）
+ok 90 - 没有内联资源时 inflation 是 1（不是 0、也不是 NaN）
+  ---
+  duration_ms: 0.321625
+  type: 'test'
+  ...
+# Subtest: `inlined` 逐条记了原始字节与写进产物的字节
+ok 91 - `inlined` 逐条记了原始字节与写进产物的字节
+  ---
+  duration_ms: 0.451458
+  type: 'test'
+  ...
+# Subtest: 纯函数：同一个输入两次得到逐字节相同的产物
+ok 92 - 纯函数：同一个输入两次得到逐字节相同的产物
+  ---
+  duration_ms: 2.28025
+  type: 'test'
+  ...
+# Subtest: 空正文也能组出一份合法的空文档
+ok 93 - 空正文也能组出一份合法的空文档
+  ---
+  duration_ms: 0.307916
+  type: 'test'
+  ...
+# Subtest: `LAYOUT_IDS` 与 `LAYOUTS` 的键**双向**对齐
+ok 94 - `LAYOUT_IDS` 与 `LAYOUTS` 的键**双向**对齐
+  ---
+  duration_ms: 3.041417
+  type: 'test'
+  ...
+# Subtest: 默认档是技术文档
+ok 95 - 默认档是技术文档
+  ---
+  duration_ms: 0.423167
+  type: 'test'
+  ...
+# Subtest: 四档的 `label` 两两不同、且都非空
+ok 96 - 四档的 `label` 两两不同、且都非空
+  ---
+  duration_ms: 0.959834
+  type: 'test'
+  ...
+# Subtest: 每一档的版心都留得下可打印的页边距
+ok 97 - 每一档的版心都留得下可打印的页边距
+  ---
+  duration_ms: 0.637792
+  type: 'test'
+  ...
+# Subtest: 字号与行距都落在可读区间里
+ok 98 - 字号与行距都落在可读区间里
+  ---
+  duration_ms: 1.082458
+  type: 'test'
+  ...
+# Subtest: **段落之间必须有视觉分隔**：段距与段首缩进不能同时为 0
+ok 99 - **段落之间必须有视觉分隔**：段距与段首缩进不能同时为 0
+  ---
+  duration_ms: 0.226
+  type: 'test'
+  ...
+# Subtest: 段距与缩进都不会是负数
+ok 100 - 段距与缩进都不会是负数
+  ---
+  duration_ms: 0.232916
+  type: 'test'
+  ...
+# Subtest: 上下页边距是正数、且上边距不小于下边距
+ok 101 - 上下页边距是正数、且上边距不小于下边距
+  ---
+  duration_ms: 0.177792
+  type: 'test'
+  ...
+# Subtest: 四档的**排版意图**两两不同（改了 label 没改数值 ⇒ 红）
+ok 102 - 四档的**排版意图**两两不同（改了 label 没改数值 ⇒ 红）
+  ---
+  duration_ms: 1.090125
+  type: 'test'
+  ...
+# Subtest: §5.3：论文是**衬线**、段首缩进 2 字符、且段间不加空
+ok 103 - §5.3：论文是**衬线**、段首缩进 2 字符、且段间不加空
+  ---
+  duration_ms: 1.329208
+  type: 'test'
+  ...
+# Subtest: §5.3：信纸是**暖底色** + 衬线 + 窄版心
+ok 104 - §5.3：信纸是**暖底色** + 衬线 + 窄版心
+  ---
+  duration_ms: 0.853583
+  type: 'test'
+  ...
+# Subtest: §5.3：研报**略宽** —— 它是四档里版心最宽的
+ok 105 - §5.3：研报**略宽** —— 它是四档里版心最宽的
+  ---
+  duration_ms: 7.525958
+  type: 'test'
+  ...
+# Subtest: §5.3：研报的**数字强调**落在"等宽数字"上，且只有它开
+ok 106 - §5.3：研报的**数字强调**落在"等宽数字"上，且只有它开
+  ---
+  duration_ms: 0.128
+  type: 'test'
+  ...
+# Subtest: §5.3：只有信纸带底色（底色是唯一会让打印机多耗墨的令牌）
+ok 107 - §5.3：只有信纸带底色（底色是唯一会让打印机多耗墨的令牌）
+  ---
+  duration_ms: 0.0705
+  type: 'test'
+  ...
+# Subtest: §5.3：技术文档是**无衬线** + 不加段首缩进
+ok 108 - §5.3：技术文档是**无衬线** + 不加段首缩进
+  ---
+  duration_ms: 0.05575
+  type: 'test'
+  ...
+# Subtest: 两种字体角色都有档位在用（否则 `fontRole` 这个字段是死的）
+ok 109 - 两种字体角色都有档位在用（否则 `fontRole` 这个字段是死的）
+  ---
+  duration_ms: 0.086417
+  type: 'test'
+  ...
+# Subtest: 四张表的值里不含反斜杠 —— Typst 数学没有 `\\command` 语法
+ok 110 - 四张表的值里不含反斜杠 —— Typst 数学没有 `\\command` 语法
+  ---
+  duration_ms: 11.625667
+  type: 'test'
+  ...
+# Subtest: 键里不含反斜杠、不含空白，且没有空键
+ok 111 - 键里不含反斜杠、不含空白，且没有空键
+  ---
+  duration_ms: 1.588833
+  type: 'test'
+  ...
+# Subtest: `MATH_SYMBOLS` 与更高优先级的表**零重叠**（重叠的键永远走不到）
+ok 112 - `MATH_SYMBOLS` 与更高优先级的表**零重叠**（重叠的键永远走不到）
+  ---
+  duration_ms: 0.11925
+  type: 'test'
+  ...
+# Subtest: 大写希腊字母名单与 `MATH_SYMBOLS` 一致（名单不能只管一半）
+ok 113 - 大写希腊字母名单与 `MATH_SYMBOLS` 一致（名单不能只管一半）
+  ---
+  duration_ms: 0.35475
+  type: 'test'
+  ...
+# Subtest: 符号表：每个键都转成它的值，且不降级
+ok 114 - 符号表：每个键都转成它的值，且不降级
+  ---
+  duration_ms: 2.787584
+  type: 'test'
+  ...
+# Subtest: 常用命令的**配对**逐字钉住（上面那条自证，这条不自证）
+ok 115 - 常用命令的**配对**逐字钉住（上面那条自证，这条不自证）
+  ---
+  duration_ms: 0.232209
+  type: 'test'
+  ...
+# Subtest: 间距表：七个键都转成对应的间距函数
+ok 116 - 间距表：七个键都转成对应的间距函数
+  ---
+  duration_ms: 0.292333
+  type: 'test'
+  ...
+# Subtest: 一元表：吃一个实参，花括号与单字符都可以
+ok 117 - 一元表：吃一个实参，花括号与单字符都可以
+  ---
+  duration_ms: 0.257375
+  type: 'test'
+  ...
+# Subtest: 二元表：两个实参，按顺序
+ok 118 - 二元表：两个实参，按顺序
+  ---
+  duration_ms: 0.363292
+  type: 'test'
+  ...
+# Subtest: `\\sqrt`：可选根次走 `root(…)`，不带时走 `sqrt(…)`
+ok 119 - `\\sqrt`：可选根次走 `root(…)`，不带时走 `sqrt(…)`
+  ---
+  duration_ms: 0.274959
+  type: 'test'
+  ...
+# Subtest: 实参是**字符串字面量**的三种形式：文本族 / 算符 / 空心兜底
+ok 120 - 实参是**字符串字面量**的三种形式：文本族 / 算符 / 空心兜底
+  ---
+  duration_ms: 0.12025
+  type: 'test'
+  ...
+# Subtest: 上下标：花括号走 `^(…)`，单字符保持原样
+ok 121 - 上下标：花括号走 `^(…)`，单字符保持原样
+  ---
+  duration_ms: 0.045292
+  type: 'test'
+  ...
+# Subtest: `\\phantom` 与 `\\hspace` 产出的是**数学模式里的代码表达式**
+ok 122 - `\\phantom` 与 `\\hspace` 产出的是**数学模式里的代码表达式**
+  ---
+  duration_ms: 0.036459
+  type: 'test'
+  ...
+# Subtest: 带注记的花括号：`\\underbrace{X}_{注}` 走两个实参
+ok 123 - 带注记的花括号：`\\underbrace{X}_{注}` 走两个实参
+  ---
+  duration_ms: 0.099667
+  type: 'test'
+  ...
+# Subtest: `MATH_ANNOTATED` 的每个名字都是 `MATH_UNARY` 的键（否则整条分支是死代码）
+ok 124 - `MATH_ANNOTATED` 的每个名字都是 `MATH_UNARY` 的键（否则整条分支是死代码）
+  ---
+  duration_ms: 0.031708
+  type: 'test'
+  ...
+# Subtest: 实参位置上的空白要跳：TeX 数学模式里空白不参与分词
+ok 125 - 实参位置上的空白要跳：TeX 数学模式里空白不参与分词
+  ---
+  duration_ms: 0.037333
+  type: 'test'
+  ...
+# Subtest: 【反向】产物那一侧**不许**跳空白：`\\alpha x` 必须是 `alpha x`
+ok 126 - 【反向】产物那一侧**不许**跳空白：`\\alpha x` 必须是 `alpha x`
+  ---
+  duration_ms: 0.031125
+  type: 'test'
+  ...
+# Subtest: 已知偏离 · 裸分组：`{…}` 只保留内容（分组语义丢掉）
+ok 127 - 已知偏离 · 裸分组：`{…}` 只保留内容（分组语义丢掉）
+  ---
+  duration_ms: 0.024709
+  type: 'test'
+  ...
+# Subtest: 认不出一个命令 ⇒ **整条**公式降级（不是部分转换）
+ok 128 - 认不出一个命令 ⇒ **整条**公式降级（不是部分转换）
+  ---
+  duration_ms: 0.206709
+  type: 'test'
+  ...
+# Subtest: 降级的命令名去重，且保持**首次出现**的顺序
+ok 129 - 降级的命令名去重，且保持**首次出现**的顺序
+  ---
+  duration_ms: 0.205958
+  type: 'test'
+  ...
+# Subtest: 空公式与纯文本公式：不降级
+ok 130 - 空公式与纯文本公式：不降级
+  ---
+  duration_ms: 0.116041
+  type: 'test'
+  ...
+# Subtest: 实参缺失：不静默，点名报错
+ok 131 - 实参缺失：不静默，点名报错
+  ---
+  duration_ms: 0.12875
+  type: 'test'
+  ...
+# Subtest: 已知偏离 · 环境降级：`\\begin{…}…\\end{…}` 整条不转换
+ok 132 - 已知偏离 · 环境降级：`\\begin{…}…\\end{…}` 整条不转换
+  ---
+  duration_ms: 0.155958
+  type: 'test'
+  ...
+# Subtest: 已知偏离 · 样式命令丢弃：`\\displaystyle` 不产出任何东西
+ok 133 - 已知偏离 · 样式命令丢弃：`\\displaystyle` 不产出任何东西
+  ---
+  duration_ms: 0.129625
+  type: 'test'
+  ...
+# Subtest: 已知偏离 · 引用类降级：`\\label` / `\\ref` / `\\eqref` / `\\cite` / `\\tag`
+ok 134 - 已知偏离 · 引用类降级：`\\label` / `\\ref` / `\\eqref` / `\\cite` / `\\tag`
+  ---
+  duration_ms: 1.624875
+  type: 'test'
+  ...
+# Subtest: 已知偏离 · 颜色降级：`\\color{red}` 不做映射
+ok 135 - 已知偏离 · 颜色降级：`\\color{red}` 不做映射
+  ---
+  duration_ms: 0.079
+  type: 'test'
+  ...
+# Subtest: 已知偏离 · 换行降级：TeX 数学的 `\\\\` 不转换
+ok 136 - 已知偏离 · 换行降级：TeX 数学的 `\\\\` 不转换
+  ---
+  duration_ms: 1.706375
+  type: 'test'
+  ...
+# Subtest: 已知偏离 · 对齐点降级：`&` 属于环境语义
+ok 137 - 已知偏离 · 对齐点降级：`&` 属于环境语义
+  ---
+  duration_ms: 0.052333
+  type: 'test'
+  ...
+# Subtest: 已知偏离 · 空心字母：单字母走短名，其余走 `bb("…")`
+ok 138 - 已知偏离 · 空心字母：单字母走短名，其余走 `bb("…")`
+  ---
+  duration_ms: 0.078917
+  type: 'test'
+  ...
+# Subtest: 已知偏离 · 尖括号：`\\langle a, b \\rangle` 只是两个符号
+ok 139 - 已知偏离 · 尖括号：`\\langle a, b \\rangle` 只是两个符号
+  ---
+  duration_ms: 0.081708
+  type: 'test'
+  ...
+# Subtest: `MATH_KNOWN_DEVIATIONS` 每条都带"（用例：X）"，且 X 真的出现在本文件里
+ok 140 - `MATH_KNOWN_DEVIATIONS` 每条都带"（用例：X）"，且 X 真的出现在本文件里
+  ---
+  duration_ms: 0.398459
+  type: 'test'
+  ...
+# Subtest: 默认档是「好」
+ok 141 - 默认档是「好」
+  ---
+  duration_ms: 14.23525
+  type: 'test'
+  ...
+# Subtest: **两档都必须有**表格行封块那一行（这是"表格行不跨页"的唯一保证）
+ok 142 - **两档都必须有**表格行封块那一行（这是"表格行不跨页"的唯一保证）
+  ---
+  duration_ms: 0.458209
+  type: 'test'
+  ...
+# Subtest: 两档都设了纸张、页边距、字体、字号、行距与页码
+ok 143 - 两档都设了纸张、页边距、字体、字号、行距与页码
+  ---
+  duration_ms: 0.191333
+  type: 'test'
+  ...
+# Subtest: **不允许**整表包 `\#block(breakable: false)`（那会让放不下的内容溢出被裁）
+ok 144 - **不允许**整表包 `\#block(breakable: false)`（那会让放不下的内容溢出被裁）
+  ---
+  duration_ms: 0.569625
+  type: 'test'
+  ...
+# Subtest: 产物以空行收尾（拼接正文时不必再补分隔）
+ok 145 - 产物以空行收尾（拼接正文时不必再补分隔）
+  ---
+  duration_ms: 0.376458
+  type: 'test'
+  ...
+# Subtest: 第一行是注释：说明这份产物是哪一档哪一版式
+ok 146 - 第一行是注释：说明这份产物是哪一档哪一版式
+  ---
+  duration_ms: 0.259417
+  type: 'test'
+  ...
+# Subtest: 精档有封面、页眉、目录、标题编号
+ok 147 - 精档有封面、页眉、目录、标题编号
+  ---
+  duration_ms: 0.106667
+  type: 'test'
+  ...
+# Subtest: 好档**没有**封面、页眉、目录、标题编号
+ok 148 - 好档**没有**封面、页眉、目录、标题编号
+  ---
+  duration_ms: 0.062333
+  type: 'test'
+  ...
+# Subtest: `outline: false` 时精档不插目录（其余照旧）
+ok 149 - `outline: false` 时精档不插目录（其余照旧）
+  ---
+  duration_ms: 1.959791
+  type: 'test'
+  ...
+# Subtest: 页眉文字缺省时取标题；给了 `headerText` 就听它的
+ok 150 - 页眉文字缺省时取标题；给了 `headerText` 就听它的
+  ---
+  duration_ms: 0.735708
+  type: 'test'
+  ...
+# Subtest: 页眉的"封面不显示"判据是**物理页号 > 1**（放宽成 > 0 封面就会带上页眉）
+ok 151 - 页眉的"封面不显示"判据是**物理页号 > 1**（放宽成 > 0 封面就会带上页眉）
+  ---
+  duration_ms: 0.443125
+  type: 'test'
+  ...
+# Subtest: 封面缺标题时用兜底文字，而不是留一个空 content block
+ok 152 - 封面缺标题时用兜底文字，而不是留一个空 content block
+  ---
+  duration_ms: 0.086
+  type: 'test'
+  ...
+# Subtest: 没给日期就**不写**日期那一行（不替用户编一个）
+ok 153 - 没给日期就**不写**日期那一行（不替用户编一个）
+  ---
+  duration_ms: 0.066375
+  type: 'test'
+  ...
+# Subtest: 元信息给了空串等同于没给（`.trim()` 之后判空）
+ok 154 - 元信息给了空串等同于没给（`.trim()` 之后判空）
+  ---
+  duration_ms: 0.062709
+  type: 'test'
+  ...
+# Subtest: 四档的字号 / 行距 / 版心各自进产物，且由版心推出左右页边距
+ok 155 - 四档的字号 / 行距 / 版心各自进产物，且由版心推出左右页边距
+  ---
+  duration_ms: 0.074
+  type: 'test'
+  ...
+# Subtest: 字体角色决定字体栈的第一位（随包字体优先）
+ok 156 - 字体角色决定字体栈的第一位（随包字体优先）
+  ---
+  duration_ms: 0.037042
+  type: 'test'
+  ...
+# Subtest: 论文的段首缩进写全了 `all: true`（否则段首那一段不缩进）
+ok 157 - 论文的段首缩进写全了 `all: true`（否则段首那一段不缩进）
+  ---
+  duration_ms: 0.027
+  type: 'test'
+  ...
+# Subtest: 不缩进的档位**不出现** `first-line-indent`
+ok 158 - 不缩进的档位**不出现** `first-line-indent`
+  ---
+  duration_ms: 0.036417
+  type: 'test'
+  ...
+# Subtest: 研报的等宽数字写成 `features: ("tnum",)`，且只有它写
+ok 159 - 研报的等宽数字写成 `features: ("tnum",)`，且只有它写
+  ---
+  duration_ms: 0.038166
+  type: 'test'
+  ...
+# Subtest: 信纸的暖底色进产物，且只有它进
+ok 160 - 信纸的暖底色进产物，且只有它进
+  ---
+  duration_ms: 0.118375
+  type: 'test'
+  ...
+# Subtest: 信纸**不**两端对齐（`justify: false` 要真的写出来）
+ok 161 - 信纸**不**两端对齐（`justify: false` 要真的写出来）
+  ---
+  duration_ms: 0.116125
+  type: 'test'
+  ...
+# Subtest: 8 个组合（2 档 × 4 版式）两两不同
+ok 162 - 8 个组合（2 档 × 4 版式）两两不同
+  ---
+  duration_ms: 0.195459
+  type: 'test'
+  ...
+# Subtest: 标题里的 `]` `[` `\#` 被转义，不会提前结束 content block
+ok 163 - 标题里的 `]` `[` `\#` 被转义，不会提前结束 content block
+  ---
+  duration_ms: 0.853042
+  type: 'test'
+  ...
+# Subtest: 页眉文字同样被转义（它也在 content block 里）
+ok 164 - 页眉文字同样被转义（它也在 content block 里）
+  ---
+  duration_ms: 0.132125
+  type: 'test'
+  ...
+# Subtest: 副标题、作者、日期三处也都走转义
+ok 165 - 副标题、作者、日期三处也都走转义
+  ---
+  duration_ms: 0.2045
+  type: 'test'
+  ...
+# Subtest: 字体名里的双引号被转义（否则字符串会提前闭合）
+ok 166 - 字体名里的双引号被转义（否则字符串会提前闭合）
+  ---
+  duration_ms: 0.147291
+  type: 'test'
+  ...
+# Subtest: 块之间空一行、产物以换行结尾、空文档只有那个换行
+ok 167 - 块之间空一行、产物以换行结尾、空文档只有那个换行
+  ---
+  duration_ms: 1.477334
+  type: 'test'
+  ...
+# Subtest: 顶层出现纯文本也不丢（那是"内容凭空没了"）
+ok 168 - 顶层出现纯文本也不丢（那是"内容凭空没了"）
+  ---
+  duration_ms: 0.122666
+  type: 'test'
+  ...
+# Subtest: 认不出的块标签把子节点摊平（不丢内容，也不假装认识它）
+ok 169 - 认不出的块标签把子节点摊平（不丢内容，也不假装认识它）
+  ---
+  duration_ms: 0.176375
+  type: 'test'
+  ...
+# Subtest: 六级标题 → 1..6 个等号
+ok 170 - 六级标题 → 1..6 个等号
+  ---
+  duration_ms: 0.298375
+  type: 'test'
+  ...
+# Subtest: 标题里的行内标记照常渲染、行尾不留空格
+ok 171 - 标题里的行内标记照常渲染、行尾不留空格
+  ---
+  duration_ms: 6.023125
+  type: 'test'
+  ...
+# Subtest: `h7` 不是标题（判据是 h1..h6），按认不出的块摊平
+ok 172 - `h7` 不是标题（判据是 h1..h6），按认不出的块摊平
+  ---
+  duration_ms: 0.0655
+  type: 'test'
+  ...
+# Subtest: 正文里的特殊字符被转义
+ok 173 - 正文里的特殊字符被转义
+  ---
+  duration_ms: 0.237833
+  type: 'test'
+  ...
+# Subtest: 行首的 `-` `+` `=` 也转义（位置判定换不来这一条）
+ok 174 - 行首的 `-` `+` `=` 也转义（位置判定换不来这一条）
+  ---
+  duration_ms: 0.208208
+  type: 'test'
+  ...
+# Subtest: 代码块内容走**字符串字面量**转义，而不是标记转义
+ok 175 - 代码块内容走**字符串字面量**转义，而不是标记转义
+  ---
+  duration_ms: 0.362416
+  type: 'test'
+  ...
+# Subtest: 行内标记逐个成对
+ok 176 - 行内标记逐个成对
+  ---
+  duration_ms: 11.044292
+  type: 'test'
+  ...
+# Subtest: `sup` / `sub` 走 `\#super` / `\#sub`（真源只用手造的树产出它们）
+ok 177 - `sup` / `sub` 走 `\#super` / `\#sub`（真源只用手造的树产出它们）
+  ---
+  duration_ms: 0.841916
+  type: 'test'
+  ...
+# Subtest: 行内代码的反引号按实测规则加：内容里有反引号就换长的定界符
+ok 178 - 行内代码的反引号按实测规则加：内容里有反引号就换长的定界符
+  ---
+  duration_ms: 0.411959
+  type: 'test'
+  ...
+# Subtest: 没有 href 的 `a` 只出内容，不产出 `\#link("")`
+ok 179 - 没有 href 的 `a` 只出内容，不产出 `\#link("")`
+  ---
+  duration_ms: 0.071334
+  type: 'test'
+  ...
+# Subtest: 脚注引用处的 `sup` **不再包一层** `\#super`
+ok 180 - 脚注引用处的 `sup` **不再包一层** `\#super`
+  ---
+  duration_ms: 3.037042
+  type: 'test'
+  ...
+# Subtest: 任务列表的勾选框出成 ☑ / ☐
+ok 181 - 任务列表的勾选框出成 ☑ / ☐
+  ---
+  duration_ms: 0.952458
+  type: 'test'
+  ...
+# Subtest: 代码块 → `\#raw(…)`；结尾那个换行**正好去掉一个**
+ok 182 - 代码块 → `\#raw(…)`；结尾那个换行**正好去掉一个**
+  ---
+  duration_ms: 0.743375
+  type: 'test'
+  ...
+# Subtest: 没有语言就不写 `lang`（空的语言名会让 Typst 去找一个空语言的语法）
+ok 183 - 没有语言就不写 `lang`（空的语言名会让 Typst 去找一个空语言的语法）
+  ---
+  duration_ms: 0.107667
+  type: 'test'
+  ...
+# Subtest: `pre` 下面没有 `code` 时用 `pre` 自己的子节点（不静默出空块）
+ok 184 - `pre` 下面没有 `code` 时用 `pre` 自己的子节点（不静默出空块）
+  ---
+  duration_ms: 0.055
+  type: 'test'
+  ...
+# Subtest: 多行代码原样保留（只有末尾那一个换行被去掉）
+ok 185 - 多行代码原样保留（只有末尾那一个换行被去掉）
+  ---
+  duration_ms: 0.294583
+  type: 'test'
+  ...
+# Subtest: 无序列表 `-`、有序列表 `+`，嵌套按缩进分级
+ok 186 - 无序列表 `-`、有序列表 `+`，嵌套按缩进分级
+  ---
+  duration_ms: 0.524375
+  type: 'test'
+  ...
+# Subtest: 起始序号不是 1 的有序列表走 `\#enum(start: n)`
+ok 187 - 起始序号不是 1 的有序列表走 `\#enum(start: n)`
+  ---
+  duration_ms: 0.119458
+  type: 'test'
+  ...
+# Subtest: 显式写了 `start: "1"` 的树也**不**走 `\#enum`（手造树才有的形状）
+ok 188 - 显式写了 `start: "1"` 的树也**不**走 `\#enum`（手造树才有的形状）
+  ---
+  duration_ms: 0.051875
+  type: 'test'
+  ...
+# Subtest: 松散列表的首段摊平在标记后面（不然紧凑列表会被排成松散的）
+ok 189 - 松散列表的首段摊平在标记后面（不然紧凑列表会被排成松散的）
+  ---
+  duration_ms: 0.059625
+  type: 'test'
+  ...
+# Subtest: 列表项里后续的块级内容另起行、再缩进一级
+ok 190 - 列表项里后续的块级内容另起行、再缩进一级
+  ---
+  duration_ms: 0.088667
+  type: 'test'
+  ...
+# Subtest: 引用块 → `\#quote(block: true)[…]`
+ok 191 - 引用块 → `\#quote(block: true)[…]`
+  ---
+  duration_ms: 0.118292
+  type: 'test'
+  ...
+# Subtest: 分隔线走 `\#line(length: 100%)`，**不能**写成 `---`
+ok 192 - 分隔线走 `\#line(length: 100%)`，**不能**写成 `---`
+  ---
+  duration_ms: 14.368708
+  type: 'test'
+  ...
+# Subtest: 五种提示框都有自己的中文标签
+ok 193 - 五种提示框都有自己的中文标签
+  ---
+  duration_ms: 0.379625
+  type: 'test'
+  ...
+# Subtest: 认不出的提示框类型**不**产出空标签（空 attribution 等于把类型吞了）
+ok 194 - 认不出的提示框类型**不**产出空标签（空 attribution 等于把类型吞了）
+  ---
+  duration_ms: 0.191958
+  type: 'test'
+  ...
+# Subtest: 表格的基本形状：columns / align / table.header / 行
+ok 195 - 表格的基本形状：columns / align / table.header / 行
+  ---
+  duration_ms: 0.24675
+  type: 'test'
+  ...
+# Subtest: 列数取**最宽那一行**（拿表头长度会让多出来的列凭空消失）
+ok 196 - 列数取**最宽那一行**（拿表头长度会让多出来的列凭空消失）
+  ---
+  duration_ms: 0.19725
+  type: 'test'
+  ...
+# Subtest: 没有表头（`tr` 直接在 `table` 下）时第一行当表头
+ok 197 - 没有表头（`tr` 直接在 `table` 下）时第一行当表头
+  ---
+  duration_ms: 0.057667
+  type: 'test'
+  ...
+# Subtest: 一张格子都没有的表不产出 `\#table()`（空构造会编译不过）
+ok 198 - 一张格子都没有的表不产出 `\#table()`（空构造会编译不过）
+  ---
+  duration_ms: 0.035583
+  type: 'test'
+  ...
+# Subtest: 对齐只认写在表头上的显式 `data-align`，其它一律 `auto`
+ok 199 - 对齐只认写在表头上的显式 `data-align`，其它一律 `auto`
+  ---
+  duration_ms: 0.058833
+  type: 'test'
+  ...
+# Subtest: 单元格里的 `]` 被转义 —— 不然它会把内容块提前切掉
+ok 200 - 单元格里的 `]` 被转义 —— 不然它会把内容块提前切掉
+  ---
+  duration_ms: 0.190125
+  type: 'test'
+  ...
+# Subtest: 【往返】真实表格：列数与每一格的可见文字跟 `readTableNode` 对账
+ok 201 - 【往返】真实表格：列数与每一格的可见文字跟 `readTableNode` 对账
+  ---
+  duration_ms: 0.565916
+  type: 'test'
+  ...
+# Subtest: 段落里只有一张图 → `\#figure(…)`，图注来自 `title`
+ok 202 - 段落里只有一张图 → `\#figure(…)`，图注来自 `title`
+  ---
+  duration_ms: 0.117
+  type: 'test'
+  ...
+# Subtest: 没有 `title` 就不写 `caption`（拿 `alt` 兜底会给装饰图凭空加一行字）
+ok 203 - 没有 `title` 就不写 `caption`（拿 `alt` 兜底会给装饰图凭空加一行字）
+  ---
+  duration_ms: 0.237333
+  type: 'test'
+  ...
+# Subtest: 图被链接包着时链接**留着**，且里面那个 `\#` 不能少
+ok 204 - 图被链接包着时链接**留着**，且里面那个 `\#` 不能少
+  ---
+  duration_ms: 0.39725
+  type: 'test'
+  ...
+# Subtest: 段落里图旁边还有文字时**不**套 figure（那段文字不是图注）
+ok 205 - 段落里图旁边还有文字时**不**套 figure（那段文字不是图注）
+  ---
+  duration_ms: 0.137916
+  type: 'test'
+  ...
+# Subtest: 手造的 `figure` + `figcaption` 也走同一条路（图注取可见文字）
+ok 206 - 手造的 `figure` + `figcaption` 也走同一条路（图注取可见文字）
+  ---
+  duration_ms: 0.085833
+  type: 'test'
+  ...
+# Subtest: `figure` 里没有图时把子节点摊平（不产出空 figure）
+ok 207 - `figure` 里没有图时把子节点摊平（不产出空 figure）
+  ---
+  duration_ms: 0.053292
+  type: 'test'
+  ...
+# Subtest: 行内公式紧贴、显示公式两侧留空（Typst 靠空格分形态）
+ok 208 - 行内公式紧贴、显示公式两侧留空（Typst 靠空格分形态）
+  ---
+  duration_ms: 0.099583
+  type: 'test'
+  ...
+# Subtest: 公式源码取 `data-latex`（兜底才是子节点文字）
+ok 209 - 公式源码取 `data-latex`（兜底才是子节点文字）
+  ---
+  duration_ms: 0.04425
+  type: 'test'
+  ...
+# Subtest: 认不出的公式**可见地**降级，并记一条 `math`
+ok 210 - 认不出的公式**可见地**降级，并记一条 `math`
+  ---
+  duration_ms: 0.064125
+  type: 'test'
+  ...
+# Subtest: 行内公式降级走 `\#box`（不打断段落）
+ok 211 - 行内公式降级走 `\#box`（不打断段落）
+  ---
+  duration_ms: 0.074459
+  type: 'test'
+  ...
+# Subtest: 图表块降级成可见的源码块（图要画出来得有引擎产出的字节）
+ok 212 - 图表块降级成可见的源码块（图要画出来得有引擎产出的字节）
+  ---
+  duration_ms: 0.042708
+  type: 'test'
+  ...
+# Subtest: 原始 HTML 降级：源码留着、记一条 `html`
+ok 213 - 原始 HTML 降级：源码留着、记一条 `html`
+  ---
+  duration_ms: 0.051584
+  type: 'test'
+  ...
+# Subtest: 图片：路径直接进 `\#image`，`data:` 与网络地址可见降级
+ok 214 - 图片：路径直接进 `\#image`，`data:` 与网络地址可见降级
+  ---
+  duration_ms: 1.249667
+  type: 'test'
+  ...
+# Subtest: `resolveImage` 能把 `data:` 换成落地后的路径
+ok 215 - `resolveImage` 能把 `data:` 换成落地后的路径
+  ---
+  duration_ms: 0.109792
+  type: 'test'
+  ...
+# Subtest: `resolveImage` 明确拒绝不可读取的相对路径并产出可见占位
+ok 216 - `resolveImage` 明确拒绝不可读取的相对路径并产出可见占位
+  ---
+  duration_ms: 0.115833
+  type: 'test'
+  ...
+# Subtest: 图片没有 `src` 也不静默（出一句"缺少 src"）
+ok 217 - 图片没有 `src` 也不静默（出一句"缺少 src"）
+  ---
+  duration_ms: 0.040667
+  type: 'test'
+  ...
+# Subtest: 脚注定义在**引用处**展开，文末那一节不再重复输出
+ok 218 - 脚注定义在**引用处**展开，文末那一节不再重复输出
+  ---
+  duration_ms: 0.20075
+  type: 'test'
+  ...
+# Subtest: 返回链接（`↩︎`）被丢掉 —— 它指向的编号在分页排版里不存在
+ok 219 - 返回链接（`↩︎`）被丢掉 —— 它指向的编号在分页排版里不存在
+  ---
+  duration_ms: 0.081125
+  type: 'test'
+  ...
+# Subtest: 返回链接节点在手造树里也同样被丢掉（那条分支的唯一可达路径）
+ok 220 - 返回链接节点在手造树里也同样被丢掉（那条分支的唯一可达路径）
+  ---
+  duration_ms: 0.052083
+  type: 'test'
+  ...
+# Subtest: 引用找不到定义时**不静默**：退化成上标编号 + 记一条 `footnote`
+ok 221 - 引用找不到定义时**不静默**：退化成上标编号 + 记一条 `footnote`
+  ---
+  duration_ms: 0.040208
+  type: 'test'
+  ...
+# Subtest: 没人引用的定义：手造树时补到文末并记账（真实渲染树里这条走不到）
+ok 222 - 没人引用的定义：手造树时补到文末并记账（真实渲染树里这条走不到）
+  ---
+  duration_ms: 0.044
+  type: 'test'
+  ...
+# Subtest: 【上游已知限制】真实渲染器里未引用的定义**根本进不了树**
+ok 223 - 【上游已知限制】真实渲染器里未引用的定义**根本进不了树**
+  ---
+  duration_ms: 0.14825
+  type: 'test'
+  ...
+# Subtest: 全部语料：`degraded` 里每一条都在产物里**留了痕**
+ok 224 - 全部语料：`degraded` 里每一条都在产物里**留了痕**
+  ---
+  duration_ms: 5.243416
+  type: 'test'
+  ...
+# Subtest: 全部语料：产物里的痕迹都有对应的账（反过来也要成立）
+ok 225 - 全部语料：产物里的痕迹都有对应的账（反过来也要成立）
+  ---
+  duration_ms: 1.323083
+  type: 'test'
+  ...
+# Subtest: 全部语料：产物都以换行结尾，且块之间没有连着三个换行
+ok 226 - 全部语料：产物都以换行结尾，且块之间没有连着三个换行
+  ---
+  duration_ms: 1.817
+  type: 'test'
+  ...
+# Subtest: 全部语料：降级的 kind 都在允许的集合里
+ok 227 - 全部语料：降级的 kind 都在允许的集合里
+  ---
+  duration_ms: 1.221791
+  type: 'test'
+  ...
+# Subtest: `source` 恰好是 `preamble` 与 `body` 拼起来的
+ok 228 - `source` 恰好是 `preamble` 与 `body` 拼起来的
+  ---
+  duration_ms: 0.093833
+  type: 'test'
+  ...
+# Subtest: 默认是「好」档 + 技术文档版式
+ok 229 - 默认是「好」档 + 技术文档版式
+  ---
+  duration_ms: 0.060958
+  type: 'test'
+  ...
+# Subtest: preamble 在前、正文在后，中间隔着空行
+ok 230 - preamble 在前、正文在后，中间隔着空行
+  ---
+  duration_ms: 0.046958
+  type: 'test'
+  ...
+# Subtest: 换版式只动 preamble，正文一字不变
+ok 231 - 换版式只动 preamble，正文一字不变
+  ---
+  duration_ms: 0.08675
+  type: 'test'
+  ...
+# Subtest: 换档位只动 preamble，正文一字不变
+ok 232 - 换档位只动 preamble，正文一字不变
+  ---
+  duration_ms: 0.1015
+  type: 'test'
+  ...
+# Subtest: 模板元信息只对精档生效 —— 好档给了也进不去产物
+ok 233 - 模板元信息只对精档生效 —— 好档给了也进不去产物
+  ---
+  duration_ms: 0.058542
+  type: 'test'
+  ...
+# Subtest: `degraded` 与模板无关：同一棵树上两档记一样的账
+ok 234 - `degraded` 与模板无关：同一棵树上两档记一样的账
+  ---
+  duration_ms: 0.10725
+  type: 'test'
+  ...
+# Subtest: `degraded` 里的每一处痕迹都能在**正文**里找到（与模板无关）
+ok 235 - `degraded` 里的每一处痕迹都能在**正文**里找到（与模板无关）
+  ---
+  duration_ms: 0.054459
+  type: 'test'
+  ...
+# Subtest: 空文档也产出完整的、能编译的骨架（不是空字符串）
+ok 236 - 空文档也产出完整的、能编译的骨架（不是空字符串）
+  ---
+  duration_ms: 0.031417
+  type: 'test'
+  ...
+1..236
+# tests 236
+# suites 0
+# pass 236
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 447.090625

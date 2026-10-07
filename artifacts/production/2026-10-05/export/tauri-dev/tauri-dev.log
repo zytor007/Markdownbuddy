@@ -1,0 +1,19 @@
+        Info `tauri-build` dependency has workspace inheritance enabled. The features array won't be automatically rewritten. Expected features: []
+        Info `tauri` dependency has workspace inheritance enabled. The features array won't be automatically rewritten. Expected features: [protocol-asset]
+     Running BeforeDevCommand (`pnpm dev`)
+
+> @markdownbuddy/desktop@0.1.0 dev /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop
+> vite
+
+
+  VITE v7.3.6  ready in 190 ms
+
+  ➜  Local:   http://localhost:1420/
+  ➜  Network: use --host to expose
+     Running DevCommand (`cargo  run --no-default-features --color always --`)
+        Info Watching /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src-tauri for changes...
+        Info Watching /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/crates/md-fs for changes...
+        Info Watching /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/crates/md-typst for changes...
+[1m[92m   Compiling[0m markdownbuddy-desktop v0.1.0 (/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop/src-tauri)
+[1m[96m    Building[0m [=======================> ] 446/448: markdownbuddy-desktop       [1m[96m    Building[0m [=======================> ] 447/448: markdownbuddy-desktop(bin)  [K[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 13.20s
+[1m[92m     Running[0m `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/target/debug/markdownbuddy-desktop`

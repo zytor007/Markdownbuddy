@@ -27,16 +27,22 @@ import { test } from 'node:test';
 
 import {
   assetUrl,
+  cancelPdfExport,
   CHANGE_EVENT,
+  forgetPdfExport,
   isTauri,
   MARKDOWN_EXTENSIONS,
   MarkdownBuddyError,
   onDocumentChanged,
   openDocument,
   pickDocument,
+  pickExportTarget,
   pickSaveTarget,
+  pdfExportStatus,
+  readExportAsset,
   readDocument,
   sessionSaveView,
+  startPdfExport,
   toError,
   watchSet,
 } from './index.ts';
@@ -372,6 +378,86 @@ test('命令名与参数名逐字固定，改了只会有这一处报错', async
   uninstallTauri();
 });
 
+test('PDF job 的启动、轮询、取消和释放使用同一组命令与驼峰参数', async () => {
+  const tauri = installTauri();
+  tauri.reply = (command) => {
+    if (command === 'start_pdf_export') {
+      return { jobId: 'pdf-1' };
+    }
+    if (command === 'pdf_export_status') {
+      return {
+        jobId: 'pdf-1',
+        phase: 'complete',
+        percent: 100,
+        done: true,
+        cancelling: false,
+        outputPath: '/tmp/note.pdf',
+        bytesWritten: 123,
+        engineFromCache: true,
+        errorCode: null,
+        errorMessage: null,
+      };
+    }
+    return null;
+  };
+
+  const request = {
+    sourcePath: '/tmp/note.md',
+    outputPath: '/tmp/note.pdf',
+    typstSource: '= 中文\n',
+    assets: [{ sourcePath: '/tmp/image.png', relativePath: 'assets/0-image.png' }],
+  };
+  assert.deepEqual(await startPdfExport(request), { jobId: 'pdf-1' });
+  assert.equal((await pdfExportStatus('pdf-1')).phase, 'complete');
+  await cancelPdfExport('pdf-1');
+  await forgetPdfExport('pdf-1');
+
+  assert.deepEqual(
+    tauri.invocations.map((call) => call.command),
+    ['start_pdf_export', 'pdf_export_status', 'cancel_pdf_export', 'forget_pdf_export'],
+  );
+  assert.deepEqual(tauri.invocations[0]?.args, { request });
+  assert.deepEqual(tauri.invocations[1]?.args, { jobId: 'pdf-1' });
+  assert.deepEqual(tauri.invocations[2]?.args, { jobId: 'pdf-1' });
+  assert.deepEqual(tauri.invocations[3]?.args, { jobId: 'pdf-1' });
+  uninstallTauri();
+});
+
+test('导出资源读取使用源文档路径和目标路径，并还原为 Uint8Array', async () => {
+  const tauri = installTauri();
+  tauri.reply = (command) => command === 'read_export_asset' ? [60, 115, 118, 103, 62] : null;
+
+  const bytes = await readExportAsset('/tmp/docs/image.svg', '/tmp/docs/note.md');
+
+  assert.ok(bytes instanceof Uint8Array);
+  assert.deepEqual([...bytes], [60, 115, 118, 103, 62]);
+  assert.deepEqual(tauri.invocations, [
+    {
+      command: 'read_export_asset',
+      args: { targetPath: '/tmp/docs/image.svg', sourcePath: '/tmp/docs/note.md' },
+    },
+  ]);
+  uninstallTauri();
+});
+
+test('PDF 保存框只允许 .pdf，并把取消原样交回 null', async () => {
+  const tauri = installTauri();
+  tauri.reply = () => '/tmp/note.pdf';
+
+  assert.equal(await pickExportTarget('/tmp/note.pdf', 'pdf'), '/tmp/note.pdf');
+  const save = tauri.invocations.find((call) => call.command === 'plugin:dialog|save');
+  assert.deepEqual(save?.args, {
+    options: {
+      defaultPath: '/tmp/note.pdf',
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    },
+  });
+
+  tauri.reply = () => null;
+  assert.equal(await pickExportTarget('/tmp/note.pdf', 'pdf'), null);
+  uninstallTauri();
+});
+
 test('返回值原样透传，不吞掉也不二次包装', async () => {
   const tauri = installTauri();
   const snapshot = { path: '/tmp/a.md', directory: '/tmp', text: '# hi' };
@@ -434,6 +520,19 @@ test('对话框的扩展名列表与 tauri.conf.json 的 fileAssociations 一致
   assert.deepEqual([...MARKDOWN_EXTENSIONS].sort(), [...declared].sort());
 });
 
+test('Tauri CSP 允许导出读取 asset:// 本地资源', () => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8'),
+  ) as { app?: { security?: { csp?: string } } };
+  const csp = config.app?.security?.csp ?? '';
+
+  assert.match(
+    csp,
+    /connect-src[^;]*\basset:/,
+    'connect-src 必须放行 asset:，导出资源读取才不会被 WebView CSP 拦截',
+  );
+});
+
 // ---------------------------------------------------------------------------
 // 文件监听（T9e）
 // ---------------------------------------------------------------------------
@@ -494,7 +593,15 @@ test('新命令都在 lib.rs 的 invoke_handler 里注册过', () => {
   // 忘了注册的症状是运行时"命令不存在"，而编译与类型检查全绿。
   const lib = readFileSync(new URL('../../src-tauri/src/lib.rs', import.meta.url), 'utf8');
 
-  for (const command of ['read_document', 'watch_set']) {
+  for (const command of [
+    'read_document',
+    'watch_set',
+    'read_export_asset',
+    'start_pdf_export',
+    'pdf_export_status',
+    'cancel_pdf_export',
+    'forget_pdf_export',
+  ]) {
     assert.match(lib, new RegExp(`ipc::\\w+::${command}\\b`), `${command} 没在 invoke_handler 里`);
   }
 });

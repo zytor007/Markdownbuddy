@@ -1,0 +1,6008 @@
+
+> @markdownbuddy/desktop@0.1.0 test /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/apps/desktop
+> node --test "src/**/*.test.ts"
+
+TAP version 13
+# Subtest: macOS 的三种写法都认
+ok 1 - macOS 的三种写法都认
+  ---
+  duration_ms: 14.694083
+  type: 'test'
+  ...
+# Subtest: Windows 的三种写法都认
+ok 2 - Windows 的三种写法都认
+  ---
+  duration_ms: 18.260625
+  type: 'test'
+  ...
+# Subtest: Linux 的几种写法都认
+ok 3 - Linux 的几种写法都认
+  ---
+  duration_ms: 1.882917
+  type: 'test'
+  ...
+# Subtest: ⚠️ `darwin` 必须判成 macOS —— `/win/i` 会把它吃成 Windows
+ok 4 - ⚠️ `darwin` 必须判成 macOS —— `/win/i` 会把它吃成 Windows
+  ---
+  duration_ms: 0.428166
+  type: 'test'
+  ...
+# Subtest: 认不出来时按 Windows 算（与 Linux 同键位，猜错只可能在 macOS 上）
+ok 5 - 认不出来时按 Windows 算（与 Linux 同键位，猜错只可能在 macOS 上）
+  ---
+  duration_ms: 1.9895
+  type: 'test'
+  ...
+# Subtest: currentPlatform：取不到 `navigator` 时退回默认档，不抛
+ok 6 - currentPlatform：取不到 `navigator` 时退回默认档，不抛
+  ---
+  duration_ms: 5.182042
+  type: 'test'
+  ...
+# Subtest: currentPlatform：读得到 `navigator` 时按它判
+ok 7 - currentPlatform：读得到 `navigator` 时按它判
+  ---
+  duration_ms: 3.272041
+  type: 'test'
+  ...
+# Subtest: macOS：符号连写、无分隔，Shift 排在 ⌘ 之前
+ok 8 - macOS：符号连写、无分隔，Shift 排在 ⌘ 之前
+  ---
+  duration_ms: 34.944209
+  type: 'test'
+  ...
+# Subtest: Windows：Ctrl+ 前缀、大写字母
+ok 9 - Windows：Ctrl+ 前缀、大写字母
+  ---
+  duration_ms: 2.336291
+  type: 'test'
+  ...
+# Subtest: Linux 与 Windows 的显示完全相同 —— 这是刻意的，不是漏了一档
+ok 10 - Linux 与 Windows 的显示完全相同 —— 这是刻意的，不是漏了一档
+  ---
+  duration_ms: 2.835834
+  type: 'test'
+  ...
+# Subtest: 修饰键的顺序是约定，三档都钉死（有人换顺序时这里先红）
+ok 11 - 修饰键的顺序是约定，三档都钉死（有人换顺序时这里先红）
+  ---
+  duration_ms: 1.86075
+  type: 'test'
+  ...
+# Subtest: ⚠️ 多字符键名当场抛 —— 渲染出 `ARROWUP` 这种事不报错、只会一直留着
+ok 12 - ⚠️ 多字符键名当场抛 —— 渲染出 `ARROWUP` 这种事不报错、只会一直留着
+  ---
+  duration_ms: 101.147125
+  type: 'test'
+  ...
+# Subtest: macOS：⌘ 命中、Ctrl 不命中（反面必须断言，否则 `||` 写法也能全绿）
+ok 13 - macOS：⌘ 命中、Ctrl 不命中（反面必须断言，否则 `||` 写法也能全绿）
+  ---
+  duration_ms: 0.859958
+  type: 'test'
+  ...
+# Subtest: Windows / Linux：Ctrl 命中、⌘ 不命中
+ok 14 - Windows / Linux：Ctrl 命中、⌘ 不命中
+  ---
+  duration_ms: 0.407375
+  type: 'test'
+  ...
+# Subtest: ⚠️ `Mod+E` 与 `Mod+Shift+E` 互不吃掉对方
+ok 15 - ⚠️ `Mod+E` 与 `Mod+Shift+E` 互不吃掉对方
+  ---
+  duration_ms: 0.168958
+  type: 'test'
+  ...
+# Subtest: ⚠️ `Mod+Shift+S` 不许触发保存 —— 那是各平台通用的"另存为"
+ok 16 - ⚠️ `Mod+Shift+S` 不许触发保存 —— 那是各平台通用的"另存为"
+  ---
+  duration_ms: 0.24025
+  type: 'test'
+  ...
+# Subtest: ⚠️ `Mod+Shift+K` 不许打开命令面板 —— 那是 CodeMirror 的"删除行"
+ok 17 - ⚠️ `Mod+Shift+K` 不许打开命令面板 —— 那是 CodeMirror 的"删除行"
+  ---
+  duration_ms: 0.137
+  type: 'test'
+  ...
+# Subtest: ⚠️ `Mod+Shift+F` 不许打开查找栏 —— 这条 `shift: false` 差点没有判据
+ok 18 - ⚠️ `Mod+Shift+F` 不许打开查找栏 —— 这条 `shift: false` 差点没有判据
+  ---
+  duration_ms: 0.440041
+  type: 'test'
+  ...
+# Subtest: ⚠️ Caps Lock 开着时 `event.key` 是大写而 shiftKey 是 false —— 照样要命中
+ok 19 - ⚠️ Caps Lock 开着时 `event.key` 是大写而 shiftKey 是 false —— 照样要命中
+  ---
+  duration_ms: 0.25475
+  type: 'test'
+  ...
+# Subtest: ⚠️ `Mod+Shift+T` / `Mod+Shift+W` / `Mod+Shift+1` 都不许命中（T9d 第三批）
+ok 20 - ⚠️ `Mod+Shift+T` / `Mod+Shift+W` / `Mod+Shift+1` 都不许命中（T9d 第三批）
+  ---
+  duration_ms: 1.499417
+  type: 'test'
+  ...
+# Subtest: ⚠️ `event.key` 是字符不是物理键：`Ctrl+Shift+=` 给的是 `+`，仍然要命中放大
+ok 21 - ⚠️ `event.key` 是字符不是物理键：`Ctrl+Shift+=` 给的是 `+`，仍然要命中放大
+  ---
+  duration_ms: 0.292125
+  type: 'test'
+  ...
+# Subtest: `shift` / `alt` 省略 = **不关心** —— 这是刻意的，代价由表级不变量兜住
+ok 22 - `shift` / `alt` 省略 = **不关心** —— 这是刻意的，代价由表级不变量兜住
+  ---
+  duration_ms: 0.273208
+  type: 'test'
+  ...
+# Subtest: ⚠️ 表级：同一个键上有多条绑定时，每条的 `shift` 都必须写清楚
+ok 23 - ⚠️ 表级：同一个键上有多条绑定时，每条的 `shift` 都必须写清楚
+  ---
+  duration_ms: 0.564542
+  type: 'test'
+  ...
+# Subtest: ⚠️ 表级：每一条都能被它自己生成的事件命中，且命中的是它自己
+ok 24 - ⚠️ 表级：每一条都能被它自己生成的事件命中，且命中的是它自己
+  ---
+  duration_ms: 38.758917
+  type: 'test'
+  ...
+# Subtest: ⚠️ 表级：每一条都能在三平台上渲染出显示串（抓"有人绑了多字符键"）
+ok 25 - ⚠️ 表级：每一条都能在三平台上渲染出显示串（抓"有人绑了多字符键"）
+  ---
+  duration_ms: 56.824333
+  type: 'test'
+  ...
+# Subtest: ⚠️ 表级：三平台的显示串两两不同 —— 除 Linux 与 Windows（它们本该相同）
+ok 26 - ⚠️ 表级：三平台的显示串两两不同 —— 除 Linux 与 Windows（它们本该相同）
+  ---
+  duration_ms: 1.811042
+  type: 'test'
+  ...
+# Subtest: matchShortcut：没命中任何一条时交回 null
+ok 27 - matchShortcut：没命中任何一条时交回 null
+  ---
+  duration_ms: 0.423
+  type: 'test'
+  ...
+# Subtest: matchShortcut：命中的是表里声明的那一条
+ok 28 - matchShortcut：命中的是表里声明的那一条
+  ---
+  duration_ms: 0.223541
+  type: 'test'
+  ...
+# Subtest: 不到 1 KiB 时按字节显示，并且不留小数
+ok 29 - 不到 1 KiB 时按字节显示，并且不留小数
+  ---
+  duration_ms: 391.088042
+  type: 'test'
+  ...
+# Subtest: 正好 1 KiB 时换成千字节
+ok 30 - 正好 1 KiB 时换成千字节
+  ---
+  duration_ms: 11.58225
+  type: 'test'
+  ...
+# Subtest: 单位切换正好发生在 1024 上，不多不少
+ok 31 - 单位切换正好发生在 1024 上，不多不少
+  ---
+  duration_ms: 0.842875
+  type: 'test'
+  ...
+# Subtest: 1 MiB 之前一直是千字节
+ok 32 - 1 MiB 之前一直是千字节
+  ---
+  duration_ms: 0.346791
+  type: 'test'
+  ...
+# Subtest: 正好 1 MiB 时换成兆字节
+ok 33 - 正好 1 MiB 时换成兆字节
+  ---
+  duration_ms: 0.531541
+  type: 'test'
+  ...
+# Subtest: 千字节与兆字节都保留一位小数
+ok 34 - 千字节与兆字节都保留一位小数
+  ---
+  duration_ms: 3.729917
+  type: 'test'
+  ...
+# Subtest: 没有 GB 一档 —— 再大也按兆字节显示
+ok 35 - 没有 GB 一档 —— 再大也按兆字节显示
+  ---
+  duration_ms: 10.39525
+  type: 'test'
+  ...
+# Subtest: 百分比取整，不带小数位
+ok 36 - 百分比取整，不带小数位
+  ---
+  duration_ms: 152.946
+  type: 'test'
+  ...
+# Subtest: 百分比真的四舍五入，而不是截断
+ok 37 - 百分比真的四舍五入，而不是截断
+  ---
+  duration_ms: 20.008666
+  type: 'test'
+  ...
+# Subtest: 0 与 1 的写法是干净的整数
+ok 38 - 0 与 1 的写法是干净的整数
+  ---
+  duration_ms: 76.566042
+  type: 'test'
+  ...
+# Subtest: ⚠️ 缓存**存在**但没有 `language` 这一格时，`readCachedLanguage()` 交 `null`
+ok 39 - ⚠️ 缓存**存在**但没有 `language` 这一格时，`readCachedLanguage()` 交 `null`
+  ---
+  duration_ms: 8.368125
+  type: 'test'
+  ...
+# Subtest: 跟随系统时 data-mb-theme 必须被删掉，绝不是写成 "system"
+ok 40 - 跟随系统时 data-mb-theme 必须被删掉，绝不是写成 "system"
+  ---
+  duration_ms: 0.743959
+  type: 'test'
+  ...
+# Subtest: 显式主题落成属性值，且只有 light / dark 两种取值
+ok 41 - 显式主题落成属性值，且只有 light / dark 两种取值
+  ---
+  duration_ms: 2.938625
+  type: 'test'
+  ...
+# Subtest: 版式与字号各自落到自己的挂载点，且不互相串台
+ok 42 - 版式与字号各自落到自己的挂载点，且不互相串台
+  ---
+  duration_ms: 0.362833
+  type: 'test'
+  ...
+# Subtest: ⚠️ 三态**不**落到 DOM 上 —— 它只决定挂哪个组件，没有第二份真源
+ok 43 - ⚠️ 三态**不**落到 DOM 上 —— 它只决定挂哪个组件，没有第二份真源
+  ---
+  duration_ms: 0.750542
+  type: 'test'
+  ...
+# Subtest: 任何来路不明的输入都被夹回默认值
+ok 44 - 任何来路不明的输入都被夹回默认值
+  ---
+  duration_ms: 0.910375
+  type: 'test'
+  ...
+# Subtest: 合法的单字段被接受，越界的字号被夹住而不是被丢弃
+ok 45 - 合法的单字段被接受，越界的字号被夹住而不是被丢弃
+  ---
+  duration_ms: 0.448834
+  type: 'test'
+  ...
+# Subtest: normalizePreferences 是幂等的
+ok 46 - normalizePreferences 是幂等的
+  ---
+  duration_ms: 0.244125
+  type: 'test'
+  ...
+# Subtest: ⚠️ normalizeViewMode 认不出来时交回 `null`，**不是**默认档
+ok 47 - ⚠️ normalizeViewMode 认不出来时交回 `null`，**不是**默认档
+  ---
+  duration_ms: 0.927542
+  type: 'test'
+  ...
+# Subtest: normalizeViewMode 认得出三档，且只认这三档
+ok 48 - normalizeViewMode 认得出三档，且只认这三档
+  ---
+  duration_ms: 1.500667
+  type: 'test'
+  ...
+# Subtest: 三档各自被 normalizePreferences 原样接受
+ok 49 - 三档各自被 normalizePreferences 原样接受
+  ---
+  duration_ms: 1.386333
+  type: 'test'
+  ...
+# Subtest: 默认三态是阅读 —— 这个产品首先是一个阅读器
+ok 50 - 默认三态是阅读 —— 这个产品首先是一个阅读器
+  ---
+  duration_ms: 0.272625
+  type: 'test'
+  ...
+# Subtest: 三档的文案齐全（少一档就是工具栏上少一个按钮）
+ok 51 - 三档的文案齐全（少一档就是工具栏上少一个按钮）
+  ---
+  duration_ms: 6.652375
+  type: 'test'
+  ...
+# Subtest: clampFontScale 恰好卡在上下限上
+ok 52 - clampFontScale 恰好卡在上下限上
+  ---
+  duration_ms: 0.561625
+  type: 'test'
+  ...
+# Subtest: 缓存读坏掉/读不到时都退回默认值，不抛
+ok 53 - 缓存读坏掉/读不到时都退回默认值，不抛
+  ---
+  duration_ms: 3.079041
+  type: 'test'
+  ...
+# Subtest: 缓存能读回来，且读回来的内容同样过一遍夹取
+ok 54 - 缓存能读回来，且读回来的内容同样过一遍夹取
+  ---
+  duration_ms: 52.3005
+  type: 'test'
+  ...
+# Subtest: ⚠️ 缓存里没有三态时退回默认档（这里才是默认档该出现的地方）
+ok 55 - ⚠️ 缓存里没有三态时退回默认档（这里才是默认档该出现的地方）
+  ---
+  duration_ms: 1.133125
+  type: 'test'
+  ...
+# Subtest: 缓存写不进去时静默吞掉，不打扰阅读
+ok 56 - 缓存写不进去时静默吞掉，不打扰阅读
+  ---
+  duration_ms: 136.606084
+  type: 'test'
+  ...
+# Subtest: 同步目录清单：非数组一律当空清单，不猜也不抛
+ok 57 - 同步目录清单：非数组一律当空清单，不猜也不抛
+  ---
+  duration_ms: 0.8635
+  type: 'test'
+  ...
+# Subtest: 同步目录清单：trim、丢空、去重（保首个）
+ok 58 - 同步目录清单：trim、丢空、去重（保首个）
+  ---
+  duration_ms: 0.1915
+  type: 'test'
+  ...
+# Subtest: 同步目录清单：非字符串的项丢掉，而不是整个清单作废
+ok 59 - 同步目录清单：非字符串的项丢掉，而不是整个清单作废
+  ---
+  duration_ms: 0.141542
+  type: 'test'
+  ...
+# Subtest: 同步目录清单：超过上限就截断，且保前 N 个
+ok 60 - 同步目录清单：超过上限就截断，且保前 N 个
+  ---
+  duration_ms: 0.190459
+  type: 'test'
+  ...
+# Subtest: 同步目录清单：除了 trim 不做别的规范化
+ok 61 - 同步目录清单：除了 trim 不做别的规范化
+  ---
+  duration_ms: 0.096584
+  type: 'test'
+  ...
+# Subtest: 同步目录清单：上限与 Rust 侧是同一个数
+ok 62 - 同步目录清单：上限与 Rust 侧是同一个数
+  ---
+  duration_ms: 0.0765
+  type: 'test'
+  ...
+# Subtest: 正文与"上次写进磁盘的那一份"不同才算脏
+ok 63 - 正文与"上次写进磁盘的那一份"不同才算脏
+  ---
+  duration_ms: 4.800541
+  type: 'test'
+  ...
+# Subtest: 没有文档、或还没有保存基准时一律不脏
+ok 64 - 没有文档、或还没有保存基准时一律不脏
+  ---
+  duration_ms: 0.317667
+  type: 'test'
+  ...
+# Subtest: ⚠️ 保存成功后 byteLen 与 modifiedMs 必须跟着换 —— 否则第二次保存永远被拦下
+ok 65 - ⚠️ 保存成功后 byteLen 与 modifiedMs 必须跟着换 —— 否则第二次保存永远被拦下
+  ---
+  duration_ms: 5.273792
+  type: 'test'
+  ...
+# Subtest: 保存后的编码照抄报告
+ok 66 - 保存后的编码照抄报告
+  ---
+  duration_ms: 0.899041
+  type: 'test'
+  ...
+# Subtest: 行尾的换行数按**发出去的那一份**重数，不是按当前正文
+ok 67 - 行尾的换行数按**发出去的那一份**重数，不是按当前正文
+  ---
+  duration_ms: 0.8545
+  type: 'test'
+  ...
+# Subtest: ⚠️ 保存成功后不许动 text —— 保存期间用户可能又打了字
+ok 68 - ⚠️ 保存成功后不许动 text —— 保存期间用户可能又打了字
+  ---
+  duration_ms: 0.561333
+  type: 'test'
+  ...
+# Subtest: 保存不改路径、目录、文件名与"能不能自动保存"
+ok 69 - 保存不改路径、目录、文件名与"能不能自动保存"
+  ---
+  duration_ms: 0.77125
+  type: 'test'
+  ...
+# Subtest: 行尾数为零的边界：空正文与没有换行的正文
+ok 70 - 行尾数为零的边界：空正文与没有换行的正文
+  ---
+  duration_ms: 0.475459
+  type: 'test'
+  ...
+# Subtest: ⚠️ 文案只看 code —— message 换成完全不同的措辞，交回的是同一句
+ok 71 - ⚠️ 文案只看 code —— message 换成完全不同的措辞，交回的是同一句
+  ---
+  duration_ms: 3.583291
+  type: 'test'
+  ...
+# Subtest: Rust 那边每一个保存失败码都有文案
+ok 72 - Rust 那边每一个保存失败码都有文案
+  ---
+  duration_ms: 3.294958
+  type: 'test'
+  ...
+# Subtest: 认不出来的码交回 null —— 让"缺一条文案"看得见
+ok 73 - 认不出来的码交回 null —— 让"缺一条文案"看得见
+  ---
+  duration_ms: 0.353209
+  type: 'test'
+  ...
+# Subtest: non_utf8 的文案带上探测到的编码名，取不到时不留空洞
+ok 74 - non_utf8 的文案带上探测到的编码名，取不到时不留空洞
+  ---
+  duration_ms: 0.330042
+  type: 'test'
+  ...
+# Subtest: 需要用户确认的两类失败，文案要说明"怎么才能继续"
+ok 75 - 需要用户确认的两类失败，文案要说明"怎么才能继续"
+  ---
+  duration_ms: 0.29425
+  type: 'test'
+  ...
+# Subtest: 并发闸门与磁盘故障的文案要说清"文件没被改"或"该做什么"
+ok 76 - 并发闸门与磁盘故障的文案要说清"文件没被改"或"该做什么"
+  ---
+  duration_ms: 0.172583
+  type: 'test'
+  ...
+# Subtest: 初始偏好来自首屏缓存镜像，和已经贴到 DOM 上的主题说的是同一件事
+ok 77 - 初始偏好来自首屏缓存镜像，和已经贴到 DOM 上的主题说的是同一件事
+  ---
+  duration_ms: 122.995083
+  type: 'test'
+  ...
+# Subtest: setTheme("system") 写到线上的是 null，而不是字符串 "system"
+ok 78 - setTheme("system") 写到线上的是 null，而不是字符串 "system"
+  ---
+  duration_ms: 2.072125
+  type: 'test'
+  ...
+# Subtest: 显式主题按原样写下去
+ok 79 - 显式主题按原样写下去
+  ---
+  duration_ms: 0.553916
+  type: 'test'
+  ...
+# Subtest: 落盘时五样字段一律在场 —— 缺一项在 Rust 那边就是"别动这一项"
+ok 80 - 落盘时五样字段一律在场 —— 缺一项在 Rust 那边就是"别动这一项"
+  ---
+  duration_ms: 0.609334
+  type: 'test'
+  ...
+# Subtest: 连着改好几次只落盘一次（滚动时进度每秒会变几十次）
+ok 81 - 连着改好几次只落盘一次（滚动时进度每秒会变几十次）
+  ---
+  duration_ms: 2.074208
+  type: 'test'
+  ...
+# Subtest: 落盘带上当前文档的路径
+ok 82 - 落盘带上当前文档的路径
+  ---
+  duration_ms: 64.751541
+  type: 'test'
+  ...
+# Subtest: 没有打开的文档时 path 写成空串，而不是省略这次调用
+ok 83 - 没有打开的文档时 path 写成空串，而不是省略这次调用
+  ---
+  duration_ms: 4.129584
+  type: 'test'
+  ...
+# Subtest: 落盘失败不打扰用户
+ok 84 - 落盘失败不打扰用户
+  ---
+  duration_ms: 2.844333
+  type: 'test'
+  ...
+# Subtest: ⚠️ setMode 立刻落盘，不等 600ms 去抖
+ok 85 - ⚠️ setMode 立刻落盘，不等 600ms 去抖
+  ---
+  duration_ms: 4.751666
+  type: 'test'
+  ...
+# Subtest: ⚠️ setMode 到**同一档**也落一次盘（会话里可能还没有这一项）
+ok 86 - ⚠️ setMode 到**同一档**也落一次盘（会话里可能还没有这一项）
+  ---
+  duration_ms: 2.25375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 重启后三态还在：写出去的那一份就是下次 bootstrap 读回来的那个
+ok 87 - ⚠️ 重启后三态还在：写出去的那一份就是下次 bootstrap 读回来的那个
+  ---
+  duration_ms: 2.925667
+  type: 'test'
+  ...
+# Subtest: 没有打开的文档时切三态照样落盘（path 是空串）
+ok 88 - 没有打开的文档时切三态照样落盘（path 是空串）
+  ---
+  duration_ms: 1.399625
+  type: 'test'
+  ...
+# Subtest: ⚠️ setLanguage 立刻落盘，不等 600ms 去抖
+ok 89 - ⚠️ setLanguage 立刻落盘，不等 600ms 去抖
+  ---
+  duration_ms: 281.029209
+  type: 'test'
+  ...
+# Subtest: ⚠️ 切语言**真的把查表器换了**（不只是改了偏好里那一格）
+ok 90 - ⚠️ 切语言**真的把查表器换了**（不只是改了偏好里那一格）
+  ---
+  duration_ms: 276.441584
+  type: 'test'
+  ...
+# Subtest: ⚠️ setLanguage 到**同一门**也落一次盘，但**不**重挂正文
+ok 91 - ⚠️ setLanguage 到**同一门**也落一次盘，但**不**重挂正文
+  ---
+  duration_ms: 16.535042
+  type: 'test'
+  ...
+# Subtest: ⚠️ 切语言会让正文**重挂**（只有重挂才会重跑 mounter，把装具上的字换掉）
+ok 92 - ⚠️ 切语言会让正文**重挂**（只有重挂才会重跑 mounter，把装具上的字换掉）
+  ---
+  duration_ms: 25.619083
+  type: 'test'
+  ...
+# Subtest: ⚠️ 重启后语言还在：写出去的那一份就是下次启动读的那一份
+ok 93 - ⚠️ 重启后语言还在：写出去的那一份就是下次启动读的那一份
+  ---
+  duration_ms: 1.270542
+  type: 'test'
+  ...
+# Subtest: ⚠️ 老会话缺 `language` 时走**检测**，不是被编一个默认值
+ok 94 - ⚠️ 老会话缺 `language` 时走**检测**，不是被编一个默认值
+  ---
+  duration_ms: 1.552208
+  type: 'test'
+  ...
+# Subtest: ⚠️ focusEditor 只认"用户主动切档"：启动时会话恢复的编辑态不许抢焦点
+ok 95 - ⚠️ focusEditor 只认"用户主动切档"：启动时会话恢复的编辑态不许抢焦点
+  ---
+  duration_ms: 40.152
+  type: 'test'
+  ...
+# Subtest: 进度的小抖动不触发写盘（阈值 0.002）
+ok 96 - 进度的小抖动不触发写盘（阈值 0.002）
+  ---
+  duration_ms: 152.835458
+  type: 'test'
+  ...
+# Subtest: 进度被夹在 0–1
+ok 97 - 进度被夹在 0–1
+  ---
+  duration_ms: 17.052792
+  type: 'test'
+  ...
+# Subtest: 非有限的进度被忽略，而不是变成 NaN%
+ok 98 - 非有限的进度被忽略，而不是变成 NaN%
+  ---
+  duration_ms: 0.542708
+  type: 'test'
+  ...
+# Subtest: 重复设置同一个章节不产生新的状态对象
+ok 99 - 重复设置同一个章节不产生新的状态对象
+  ---
+  duration_ms: 66.471042
+  type: 'test'
+  ...
+# Subtest: cycleTheme 走 system → light → dark → system，且每一档都同步落到 DOM
+ok 100 - cycleTheme 走 system → light → dark → system，且每一档都同步落到 DOM
+  ---
+  duration_ms: 16.850875
+  type: 'test'
+  ...
+# Subtest: 字号夹在上下限内，reset 回 1
+ok 101 - 字号夹在上下限内，reset 回 1
+  ---
+  duration_ms: 0.707334
+  type: 'test'
+  ...
+# Subtest: 步进式调整按 FONT_SCALE_STEP 走，并夹在区间内
+ok 102 - 步进式调整按 FONT_SCALE_STEP 走，并夹在区间内
+  ---
+  duration_ms: 0.190584
+  type: 'test'
+  ...
+# Subtest: 偏好改动会落到 DOM 与首屏缓存两处
+ok 103 - 偏好改动会落到 DOM 与首屏缓存两处
+  ---
+  duration_ms: 15.832583
+  type: 'test'
+  ...
+# Subtest: bootstrap 用会话里的主题与字号覆盖缓存
+ok 104 - bootstrap 用会话里的主题与字号覆盖缓存
+  ---
+  duration_ms: 87.93075
+  type: 'test'
+  ...
+# Subtest: 会话里没有 layout —— bootstrap 不能把用户选的版式重置掉
+ok 105 - 会话里没有 layout —— bootstrap 不能把用户选的版式重置掉
+  ---
+  duration_ms: 67.580083
+  type: 'test'
+  ...
+# Subtest: ⚠️ 会话里没有 mode（旧版本写下的会话）时退回**缓存**那一档，而不是默认档
+ok 106 - ⚠️ 会话里没有 mode（旧版本写下的会话）时退回**缓存**那一档，而不是默认档
+  ---
+  duration_ms: 56.204166
+  type: 'test'
+  ...
+# Subtest: bootstrap 用会话里的三态覆盖缓存（会话是权威）
+ok 107 - bootstrap 用会话里的三态覆盖缓存（会话是权威）
+  ---
+  duration_ms: 1.239458
+  type: 'test'
+  ...
+# Subtest: ⚠️ 会话里的三态是认不出来的值时，退回缓存那一档
+ok 108 - ⚠️ 会话里的三态是认不出来的值时，退回缓存那一档
+  ---
+  duration_ms: 129.432125
+  type: 'test'
+  ...
+# Subtest: 会话里 theme 为 null 就是"跟随系统"，要把 DOM 上的属性摘掉
+ok 109 - 会话里 theme 为 null 就是"跟随系统"，要把 DOM 上的属性摘掉
+  ---
+  duration_ms: 19.533959
+  type: 'test'
+  ...
+# Subtest: bootstrap 优先打开命令行带来的文件
+ok 110 - bootstrap 优先打开命令行带来的文件
+  ---
+  duration_ms: 45.116041
+  type: 'test'
+  ...
+# Subtest: 没有命令行参数时续上上次打开的文件
+ok 111 - 没有命令行参数时续上上次打开的文件
+  ---
+  duration_ms: 58.798167
+  type: 'test'
+  ...
+# Subtest: 两样都没有时停在空态，而不是报错
+ok 112 - 两样都没有时停在空态，而不是报错
+  ---
+  duration_ms: 156.392542
+  type: 'test'
+  ...
+# Subtest: bootstrap 失败时进错误态，并保住原来的错误码
+ok 113 - bootstrap 失败时进错误态，并保住原来的错误码
+  ---
+  duration_ms: 4.293291
+  type: 'test'
+  ...
+# Subtest: bootstrap 里命令行文件打不开时，错误照样进状态
+ok 114 - bootstrap 里命令行文件打不开时，错误照样进状态
+  ---
+  duration_ms: 1.551
+  type: 'test'
+  ...
+# Subtest: 打开文档：就绪、解析一次、进度归零、定位到第一个标题、更新最近文件
+ok 115 - 打开文档：就绪、解析一次、进度归零、定位到第一个标题、更新最近文件
+  ---
+  duration_ms: 6.558458
+  type: 'test'
+  ...
+# Subtest: 再次打开新文档时进度同样归零
+ok 116 - 再次打开新文档时进度同样归零
+  ---
+  duration_ms: 99.897958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 迟到的打开请求不能覆盖用户随后切换到的标签
+ok 117 - ⚠️ 迟到的打开请求不能覆盖用户随后切换到的标签
+  ---
+  duration_ms: 1118.18125
+  type: 'test'
+  ...
+# Subtest: ⚠️ 关闭最后一个标签后，迟到的打开请求不能把文档复活
+ok 118 - ⚠️ 关闭最后一个标签后，迟到的打开请求不能把文档复活
+  ---
+  duration_ms: 139.415333
+  type: 'test'
+  ...
+# Subtest: ⚠️ 等待会话读取期间编辑当前标签，切回时必须保留这次编辑
+ok 119 - ⚠️ 等待会话读取期间编辑当前标签，切回时必须保留这次编辑
+  ---
+  duration_ms: 9.511333
+  type: 'test'
+  ...
+# Subtest: 相对图片路径在渲染时就换成了 asset 地址，且用的是文档所在目录
+ok 120 - 相对图片路径在渲染时就换成了 asset 地址，且用的是文档所在目录
+  ---
+  duration_ms: 14.777583
+  type: 'test'
+  ...
+# Subtest: 首次打开的文档没有任何标题时不会崩，activeHeading 是 null
+ok 121 - 首次打开的文档没有任何标题时不会崩，activeHeading 是 null
+  ---
+  duration_ms: 6.797917
+  type: 'test'
+  ...
+# Subtest: 滚动位置只在"上次打开的正是这一份"时恢复
+ok 122 - 滚动位置只在"上次打开的正是这一份"时恢复
+  ---
+  duration_ms: 11.892417
+  type: 'test'
+  ...
+# Subtest: 待恢复的滚动位置被消费一次后清空
+ok 123 - 待恢复的滚动位置被消费一次后清空
+  ---
+  duration_ms: 5.803291
+  type: 'test'
+  ...
+# Subtest: 没有记录过滚动位置时不去"恢复"到 0
+ok 124 - 没有记录过滚动位置时不去"恢复"到 0
+  ---
+  duration_ms: 1.330833
+  type: 'test'
+  ...
+# Subtest: 渲染树里带着顶层表的源码起点（少带这一项的症状是"点表格什么都不发生"）
+ok 125 - 渲染树里带着顶层表的源码起点（少带这一项的症状是"点表格什么都不发生"）
+  ---
+  duration_ms: 26.190167
+  type: 'test'
+  ...
+# Subtest: 点一格会写进 `pendingSelection`，了结一次后清空
+ok 126 - 点一格会写进 `pendingSelection`，了结一次后清空
+  ---
+  duration_ms: 482.509916
+  type: 'test'
+  ...
+# Subtest: ⚠️ 定位失败要把结论记下来（只有 `no-cell` 查得到文案，但结论照记）
+ok 127 - ⚠️ 定位失败要把结论记下来（只有 `no-cell` 查得到文案，但结论照记）
+  ---
+  duration_ms: 0.310167
+  type: 'test'
+  ...
+# Subtest: ⚠️ 换文档必须丢掉上一份的待定位坐标（它是源码偏移，两份文档的偏移空间不同）
+ok 128 - ⚠️ 换文档必须丢掉上一份的待定位坐标（它是源码偏移，两份文档的偏移空间不同）
+  ---
+  duration_ms: 0.955417
+  type: 'test'
+  ...
+# Subtest: 打开失败时进错误态，并保留错误码与探测到的编码
+ok 129 - 打开失败时进错误态，并保留错误码与探测到的编码
+  ---
+  duration_ms: 4.921042
+  type: 'test'
+  ...
+# Subtest: 另存为 UTF-8 时给出带 -utf8 的默认文件名，且不动原文件
+ok 130 - 另存为 UTF-8 时给出带 -utf8 的默认文件名，且不动原文件
+  ---
+  duration_ms: 2.840917
+  type: 'test'
+  ...
+# Subtest: 默认文件名的 -utf8 插在扩展名之前
+ok 131 - 默认文件名的 -utf8 插在扩展名之前
+  ---
+  duration_ms: 3.814458
+  type: 'test'
+  ...
+# Subtest: 没有扩展名时 -utf8 直接接在末尾
+ok 132 - 没有扩展名时 -utf8 直接接在末尾
+  ---
+  duration_ms: 3.167375
+  type: 'test'
+  ...
+# Subtest: 用户取消另存为时什么都不做
+ok 133 - 用户取消另存为时什么都不做
+  ---
+  duration_ms: 0.751292
+  type: 'test'
+  ...
+# Subtest: 没有打开的文档时另存为直接返回，连对话框都不弹
+ok 134 - 没有打开的文档时另存为直接返回，连对话框都不弹
+  ---
+  duration_ms: 0.147375
+  type: 'test'
+  ...
+# Subtest: 另存为失败时进错误态
+ok 135 - 另存为失败时进错误态
+  ---
+  duration_ms: 9.934458
+  type: 'test'
+  ...
+# Subtest: openViaDialog 只在真的选中时打开
+ok 136 - openViaDialog 只在真的选中时打开
+  ---
+  duration_ms: 9.382083
+  type: 'test'
+  ...
+# Subtest: 对话框返回的不是字符串时按"取消"处理
+ok 137 - 对话框返回的不是字符串时按"取消"处理
+  ---
+  duration_ms: 5.119625
+  type: 'test'
+  ...
+# Subtest: 对话框自己抛错时进错误态，而不是把异常漏到 React 里
+ok 138 - 对话框自己抛错时进错误态，而不是把异常漏到 React 里
+  ---
+  duration_ms: 83.099041
+  type: 'test'
+  ...
+# Subtest: forgetRecent 用返回的会话替换当前会话
+ok 139 - forgetRecent 用返回的会话替换当前会话
+  ---
+  duration_ms: 64.594917
+  type: 'test'
+  ...
+# Subtest: forgetRecent 失败时进错误态
+ok 140 - forgetRecent 失败时进错误态
+  ---
+  duration_ms: 0.468167
+  type: 'test'
+  ...
+# Subtest: 错误与提示各自可单独清掉
+ok 141 - 错误与提示各自可单独清掉
+  ---
+  duration_ms: 47.88325
+  type: 'test'
+  ...
+# Subtest: 打开新文档会清掉上一次的错误与提示
+ok 142 - 打开新文档会清掉上一次的错误与提示
+  ---
+  duration_ms: 19.915041
+  type: 'test'
+  ...
+# Subtest: 大纲侧栏默认展开，可切换
+ok 143 - 大纲侧栏默认展开，可切换
+  ---
+  duration_ms: 0.664417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 打字立刻进 document.text，但渲染树要等去抖到点
+ok 144 - ⚠️ 打字立刻进 document.text，但渲染树要等去抖到点
+  ---
+  duration_ms: 3.089209
+  type: 'test'
+  ...
+# Subtest: 连着打字只排一次重解析（否则等于没去抖）
+ok 145 - 连着打字只排一次重解析（否则等于没去抖）
+  ---
+  duration_ms: 1.125125
+  type: 'test'
+  ...
+# Subtest: ⚠️ 打字**不动** byteLen / modifiedMs —— 它们是保存闸门的令牌
+ok 146 - ⚠️ 打字**不动** byteLen / modifiedMs —— 它们是保存闸门的令牌
+  ---
+  duration_ms: 0.646459
+  type: 'test'
+  ...
+# Subtest: 重复上报同一份正文不产生新的状态对象
+ok 147 - 重复上报同一份正文不产生新的状态对象
+  ---
+  duration_ms: 0.506959
+  type: 'test'
+  ...
+# Subtest: ⚠️ 刚打开是"已保存"，改了就是"未保存"，存完又回"已保存"
+ok 148 - ⚠️ 刚打开是"已保存"，改了就是"未保存"，存完又回"已保存"
+  ---
+  duration_ms: 3.682542
+  type: 'test'
+  ...
+# Subtest: 保存写的是当前正文，并带上打开时的字节数与修改时间
+ok 149 - 保存写的是当前正文，并带上打开时的字节数与修改时间
+  ---
+  duration_ms: 1.467417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 保存成功后 byteLen / modifiedMs 跟着刷新 —— 否则第二次保存必被闸门拦下
+ok 150 - ⚠️ 保存成功后 byteLen / modifiedMs 跟着刷新 —— 否则第二次保存必被闸门拦下
+  ---
+  duration_ms: 10.861667
+  type: 'test'
+  ...
+# Subtest: ⚠️ 没有改动时按保存不写盘
+ok 151 - ⚠️ 没有改动时按保存不写盘
+  ---
+  duration_ms: 4.898042
+  type: 'test'
+  ...
+# Subtest: ⚠️ 保存期间又打了一个字：保存成功后仍然是"未保存"
+ok 152 - ⚠️ 保存期间又打了一个字：保存成功后仍然是"未保存"
+  ---
+  duration_ms: 3.159
+  type: 'test'
+  ...
+# Subtest: ⚠️ 保存还在飞的时候再按一次：不会发出第二个请求
+ok 153 - ⚠️ 保存还在飞的时候再按一次：不会发出第二个请求
+  ---
+  duration_ms: 0.78825
+  type: 'test'
+  ...
+# Subtest: ⚠️ 保存期间换了一份文档：报告不许套到新文档上
+ok 154 - ⚠️ 保存期间换了一份文档：报告不许套到新文档上
+  ---
+  duration_ms: 4.997
+  type: 'test'
+  ...
+# Subtest: ⚠️ 保存失败：错误进状态，而且正文照旧是脏的
+ok 155 - ⚠️ 保存失败：错误进状态，而且正文照旧是脏的
+  ---
+  duration_ms: 3.692
+  type: 'test'
+  ...
+# Subtest: ⚠️【T10c】排序 + 筛选 + 藏列 + 复制走完之后，一个字节都不落盘
+ok 156 - ⚠️【T10c】排序 + 筛选 + 藏列 + 复制走完之后，一个字节都不落盘
+  ---
+  duration_ms: 1072.443333
+  type: 'test'
+  ...
+# Subtest: ⚠️【T10c·反】只改一格之后：字节**必须**变，而且只有那一段变
+ok 157 - ⚠️【T10c·反】只改一格之后：字节**必须**变，而且只有那一段变
+  ---
+  duration_ms: 2.233042
+  type: 'test'
+  ...
+# Subtest: ⚠️ 切回阅读态之前把还没到点的重解析补上
+ok 158 - ⚠️ 切回阅读态之前把还没到点的重解析补上
+  ---
+  duration_ms: 2.681167
+  type: 'test'
+  ...
+# Subtest: ⚠️ 换文档会掐掉上一份没到点的重解析
+ok 159 - ⚠️ 换文档会掐掉上一份没到点的重解析
+  ---
+  duration_ms: 29.741042
+  type: 'test'
+  ...
+# Subtest: ⚠️ `blockTexts` 与 `nodes` 同源：一格一块，且等于那一块摊平后的文字
+ok 160 - ⚠️ `blockTexts` 与 `nodes` 同源：一格一块，且等于那一块摊平后的文字
+  ---
+  duration_ms: 0.977667
+  type: 'test'
+  ...
+# Subtest: ⚠️ 命中结果**不进状态**：正文改过之后现算出来的就是新的
+ok 161 - ⚠️ 命中结果**不进状态**：正文改过之后现算出来的就是新的
+  ---
+  duration_ms: 12.10375
+  type: 'test'
+  ...
+# Subtest: 没打开文档时查找交回零处（`rendered` 是 null）
+ok 162 - 没打开文档时查找交回零处（`rendered` 是 null）
+  ---
+  duration_ms: 0.433583
+  type: 'test'
+  ...
+# Subtest: 查找：`openFind` 只开栏（查询词与当前处都留着），每次按都请一次焦点
+ok 163 - 查找：`openFind` 只开栏（查询词与当前处都留着），每次按都请一次焦点
+  ---
+  duration_ms: 0.58925
+  type: 'test'
+  ...
+# Subtest: ⚠️ 改查询词：每次都回到**第一处**，并把跳转目标排上
+ok 164 - ⚠️ 改查询词：每次都回到**第一处**，并把跳转目标排上
+  ---
+  duration_ms: 1.148291
+  type: 'test'
+  ...
+# Subtest: 查找：`stepFind` 环绕，且跳转目标跟着当前处走
+ok 165 - 查找：`stepFind` 环绕，且跳转目标跟着当前处走
+  ---
+  duration_ms: 0.519292
+  type: 'test'
+  ...
+# Subtest: ⚠️ `selectFind` 夹取越界下标（列表可能是上一份更长的结果表留下的）
+ok 166 - ⚠️ `selectFind` 夹取越界下标（列表可能是上一份更长的结果表留下的）
+  ---
+  duration_ms: 0.576875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 跳转目标**一次性消费**，`closeFind` 顺手清掉它
+ok 167 - ⚠️ 跳转目标**一次性消费**，`closeFind` 顺手清掉它
+  ---
+  duration_ms: 10.435959
+  type: 'test'
+  ...
+# Subtest: ⚠️ 换文档必须丢掉上一份的跳转目标（它是块号，两份文档的块号空间不同）
+ok 168 - ⚠️ 换文档必须丢掉上一份的跳转目标（它是块号，两份文档的块号空间不同）
+  ---
+  duration_ms: 6.925458
+  type: 'test'
+  ...
+# Subtest: 初始没有当前命中（还没查过任何东西）
+ok 169 - 初始没有当前命中（还没查过任何东西）
+  ---
+  duration_ms: 0.769958
+  type: 'test'
+  ...
+# Subtest: 改查询词 / 走下一处 / 点列表：三个动作都设 `findSpot`，与跳转目标同一处
+ok 170 - 改查询词 / 走下一处 / 点列表：三个动作都设 `findSpot`，与跳转目标同一处
+  ---
+  duration_ms: 1.134333
+  type: 'test'
+  ...
+# Subtest: ⚠️ `consumeFindTarget` **只清待办**，不碰 `findSpot`（这条最要紧）
+ok 171 - ⚠️ `consumeFindTarget` **只清待办**，不碰 `findSpot`（这条最要紧）
+  ---
+  duration_ms: 1.395375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 一处都没找到时 `findSpot` 是 `null`（不许留着上一处的亮）
+ok 172 - ⚠️ 一处都没找到时 `findSpot` 是 `null`（不许留着上一处的亮）
+  ---
+  duration_ms: 1.938542
+  type: 'test'
+  ...
+# Subtest: ⚠️ `closeFind` 清掉它 —— 留着就永远亮着，而且没有路能去掉
+ok 173 - ⚠️ `closeFind` 清掉它 —— 留着就永远亮着，而且没有路能去掉
+  ---
+  duration_ms: 0.866167
+  type: 'test'
+  ...
+# Subtest: ⚠️ `openFind` 按当前查询把 `findSpot` **算回来**（关掉再开，高亮还在）
+ok 174 - ⚠️ `openFind` 按当前查询把 `findSpot` **算回来**（关掉再开，高亮还在）
+  ---
+  duration_ms: 7.899542
+  type: 'test'
+  ...
+# Subtest: ⚠️ 换文档必须丢掉当前命中（它是块号，两份文档的块号空间不同）
+ok 175 - ⚠️ 换文档必须丢掉当前命中（它是块号，两份文档的块号空间不同）
+  ---
+  duration_ms: 83.181375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 切标签回来同样必须丢掉当前命中（`activateTab` 与 `openPath` 不是同一条路）
+ok 176 - ⚠️ 切标签回来同样必须丢掉当前命中（`activateTab` 与 `openPath` 不是同一条路）
+  ---
+  duration_ms: 1.947333
+  type: 'test'
+  ...
+# Subtest: ⚠️ 关掉最后一个标签时也要清（退回空状态之后不该还留着一处高亮）
+ok 177 - ⚠️ 关掉最后一个标签时也要清（退回空状态之后不该还留着一处高亮）
+  ---
+  duration_ms: 2.685916
+  type: 'test'
+  ...
+# Subtest: 打开两个文件 = 两个标签，顺序就是打开顺序
+ok 178 - 打开两个文件 = 两个标签，顺序就是打开顺序
+  ---
+  duration_ms: 2.665083
+  type: 'test'
+  ...
+# Subtest: ⚠️ 打开同一个文件两次 → 只有一个标签，而且第二次**不重新读盘**
+ok 179 - ⚠️ 打开同一个文件两次 → 只有一个标签，而且第二次**不重新读盘**
+  ---
+  duration_ms: 1.750667
+  type: 'test'
+  ...
+# Subtest: `Mod+O`（在当前标签打开）**替换**当前标签，位置不变
+ok 180 - `Mod+O`（在当前标签打开）**替换**当前标签，位置不变
+  ---
+  duration_ms: 164.43325
+  type: 'test'
+  ...
+# Subtest: ⚠️ 当前文档有未保存改动时 `Mod+O` **拦住**，连盘都不读
+ok 181 - ⚠️ 当前文档有未保存改动时 `Mod+O` **拦住**，连盘都不读
+  ---
+  duration_ms: 91.801833
+  type: 'test'
+  ...
+# Subtest: `Mod+O` 选了一个**已经打开**的文件 → 切过去，不再开一份
+ok 182 - `Mod+O` 选了一个**已经打开**的文件 → 切过去，不再开一份
+  ---
+  duration_ms: 24.877167
+  type: 'test'
+  ...
+# Subtest: ⚠️ 切走再切回来，**未保存的改动还在**，而且不重新读盘
+ok 183 - ⚠️ 切走再切回来，**未保存的改动还在**，而且不重新读盘
+  ---
+  duration_ms: 57.707791
+  type: 'test'
+  ...
+# Subtest: ⚠️ 切走时把"这个标签脏了"记进列表 —— 标签栏上那个点靠它
+ok 184 - ⚠️ 切走时把"这个标签脏了"记进列表 —— 标签栏上那个点靠它
+  ---
+  duration_ms: 0.550917
+  type: 'test'
+  ...
+# Subtest: ⚠️ 关掉**后台**标签时正文一动不动
+ok 185 - ⚠️ 关掉**后台**标签时正文一动不动
+  ---
+  duration_ms: 105.010958
+  type: 'test'
+  ...
+# Subtest: 关掉**活动**标签 → 切到右边那个
+ok 186 - 关掉**活动**标签 → 切到右边那个
+  ---
+  duration_ms: 86.689
+  type: 'test'
+  ...
+# Subtest: 关掉最后一个标签 → 退回空状态，并落一个空列表
+ok 187 - 关掉最后一个标签 → 退回空状态，并落一个空列表
+  ---
+  duration_ms: 21.178042
+  type: 'test'
+  ...
+# Subtest: ⚠️ 标签有未保存改动时**拒绝关闭**并给一句提示
+ok 188 - ⚠️ 标签有未保存改动时**拒绝关闭**并给一句提示
+  ---
+  duration_ms: 176.421625
+  type: 'test'
+  ...
+# Subtest: ⚠️ **后台**标签的未保存改动同样拦住关闭
+ok 189 - ⚠️ **后台**标签的未保存改动同样拦住关闭
+  ---
+  duration_ms: 92.470958
+  type: 'test'
+  ...
+# Subtest: `Mod+2` 跳到第 2 个标签（N 是**人按的那个数**）
+ok 190 - `Mod+2` 跳到第 2 个标签（N 是**人按的那个数**）
+  ---
+  duration_ms: 1.922875
+  type: 'test'
+  ...
+# Subtest: `Mod+5` 而只有 2 个标签 → 什么都不做（不夹到最后一个）
+ok 191 - `Mod+5` 而只有 2 个标签 → 什么都不做（不夹到最后一个）
+  ---
+  duration_ms: 0.885959
+  type: 'test'
+  ...
+# Subtest: ⚠️ 启动时恢复标签列表，但**只读活动的那一个**
+ok 192 - ⚠️ 启动时恢复标签列表，但**只读活动的那一个**
+  ---
+  duration_ms: 6.782583
+  type: 'test'
+  ...
+# Subtest: ⚠️ `lastPath` 不在标签列表里时激活**第一个**
+ok 193 - ⚠️ `lastPath` 不在标签列表里时激活**第一个**
+  ---
+  duration_ms: 2.070042
+  type: 'test'
+  ...
+# Subtest: 旧会话（没有 `tabs` 这一项）照旧打开 `lastPath` 那一个
+ok 194 - 旧会话（没有 `tabs` 这一项）照旧打开 `lastPath` 那一个
+  ---
+  duration_ms: 1.444417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 关掉一个标签会**丢掉它的缓存** —— 重新打开必须重新读盘
+ok 195 - ⚠️ 关掉一个标签会**丢掉它的缓存** —— 重新打开必须重新读盘
+  ---
+  duration_ms: 1.706333
+  type: 'test'
+  ...
+# Subtest: ⚠️ 标签满时打开新文件 → 在当前标签里打开，并**说一句**
+ok 196 - ⚠️ 标签满时打开新文件 → 在当前标签里打开，并**说一句**
+  ---
+  duration_ms: 87.639083
+  type: 'test'
+  ...
+# Subtest: ⚠️ 标签满时 `Mod+T` **不弹对话框**，直接说一句（不许退化成换掉当前标签）
+ok 197 - ⚠️ 标签满时 `Mod+T` **不弹对话框**，直接说一句（不许退化成换掉当前标签）
+  ---
+  duration_ms: 11.595083
+  type: 'test'
+  ...
+# Subtest: 磁盘被外部改了 → 横幅出现，判定是 clean（本地没有未保存改动）
+ok 198 - 磁盘被外部改了 → 横幅出现，判定是 clean（本地没有未保存改动）
+  ---
+  duration_ms: 1.332875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 本地有未保存改动时判定是 dirty，且横幅上**没有**接受按钮
+ok 199 - ⚠️ 本地有未保存改动时判定是 dirty，且横幅上**没有**接受按钮
+  ---
+  duration_ms: 0.667834
+  type: 'test'
+  ...
+# Subtest: ⚠️ 自己保存绕回来的那次通知不弹横幅（比的是内容，不是时间）
+ok 200 - ⚠️ 自己保存绕回来的那次通知不弹横幅（比的是内容，不是时间）
+  ---
+  duration_ms: 1.624959
+  type: 'test'
+  ...
+# Subtest: ⚠️ 文件被"碰过但内容没变"时刷新并发令牌 —— 否则之后每次保存都被闸门拦下
+ok 201 - ⚠️ 文件被"碰过但内容没变"时刷新并发令牌 —— 否则之后每次保存都被闸门拦下
+  ---
+  duration_ms: 1.481292
+  type: 'test'
+  ...
+# Subtest: 磁盘变得和内存里一模一样 → 静默认账，脏标记自己消失
+ok 202 - 磁盘变得和内存里一模一样 → 静默认账，脏标记自己消失
+  ---
+  duration_ms: 75.274041
+  type: 'test'
+  ...
+# Subtest: 接受磁盘上的版本：正文换成磁盘那份，脏标记消失
+ok 203 - 接受磁盘上的版本：正文换成磁盘那份，脏标记消失
+  ---
+  duration_ms: 10.612792
+  type: 'test'
+  ...
+# Subtest: ⚠️ 接受时并发令牌一起换 —— 否则下一次保存会被闸门无端拦下
+ok 204 - ⚠️ 接受时并发令牌一起换 —— 否则下一次保存会被闸门无端拦下
+  ---
+  duration_ms: 87.156167
+  type: 'test'
+  ...
+# Subtest: ⚠️ 接受会重算渲染树（阅读态看到的必须是新正文）
+ok 205 - ⚠️ 接受会重算渲染树（阅读态看到的必须是新正文）
+  ---
+  duration_ms: 21.542875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 拒绝：横幅收起来，磁盘上一个字节都不碰，令牌也不刷新
+ok 206 - ⚠️ 拒绝：横幅收起来，磁盘上一个字节都不碰，令牌也不刷新
+  ---
+  duration_ms: 40.865333
+  type: 'test'
+  ...
+# Subtest: toggleDiff 翻转展开状态；没有待处理变更时什么都不做
+ok 207 - toggleDiff 翻转展开状态；没有待处理变更时什么都不做
+  ---
+  duration_ms: 2.831333
+  type: 'test'
+  ...
+# Subtest: ⚠️ 同一个路径连着变两次时，差异视图的展开状态保留
+ok 208 - ⚠️ 同一个路径连着变两次时，差异视图的展开状态保留
+  ---
+  duration_ms: 1.469292
+  type: 'test'
+  ...
+# Subtest: 不是我们开着的路径：既不弹横幅，也不去读盘
+ok 209 - 不是我们开着的路径：既不弹横幅，也不去读盘
+  ---
+  duration_ms: 0.685459
+  type: 'test'
+  ...
+# Subtest: ⚠️ 后台标签的变更先记下来，切过去的那一刻才判定
+ok 210 - ⚠️ 后台标签的变更先记下来，切过去的那一刻才判定
+  ---
+  duration_ms: 1.112833
+  type: 'test'
+  ...
+# Subtest: ⚠️ 读盘期间用户切走了：这次变更记在那个标签头上，不按别人的正文判定
+ok 211 - ⚠️ 读盘期间用户切走了：这次变更记在那个标签头上，不按别人的正文判定
+  ---
+  duration_ms: 4.127375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 外部变更读盘失败迟到时，不得把错误写到后来激活的标签
+ok 212 - ⚠️ 外部变更读盘失败迟到时，不得把错误写到后来激活的标签
+  ---
+  duration_ms: 4.002
+  type: 'test'
+  ...
+# Subtest: ⚠️ 兜底：横幅只认标签列表里的路径（文档还在、标签已经没了）
+ok 213 - ⚠️ 兜底：横幅只认标签列表里的路径（文档还在、标签已经没了）
+  ---
+  duration_ms: 1.0865
+  type: 'test'
+  ...
+# Subtest: 后台标签的标记会被"重新读盘"清掉（读的就是磁盘，不陈旧了）
+ok 214 - 后台标签的标记会被"重新读盘"清掉（读的就是磁盘，不陈旧了）
+  ---
+  duration_ms: 3.439667
+  type: 'test'
+  ...
+# Subtest: ⚠️ 打开别的文档会清掉上一条横幅（它说的是另一份文件）
+ok 215 - ⚠️ 打开别的文档会清掉上一条横幅（它说的是另一份文件）
+  ---
+  duration_ms: 1.790583
+  type: 'test'
+  ...
+# Subtest: ⚠️ 接受时按路径核对：横幅说的不是当前文档就丢掉它，绝不替换正文
+ok 216 - ⚠️ 接受时按路径核对：横幅说的不是当前文档就丢掉它，绝不替换正文
+  ---
+  duration_ms: 3.022709
+  type: 'test'
+  ...
+# Subtest: ⚠️ 保存被并发闸门拦下 → 也去读一遍磁盘（第二条"知道磁盘变了"的通路）
+ok 217 - ⚠️ 保存被并发闸门拦下 → 也去读一遍磁盘（第二条"知道磁盘变了"的通路）
+  ---
+  duration_ms: 3.071
+  type: 'test'
+  ...
+# Subtest: 保存失败但**内容其实没变**时，令牌被刷新（下一次保存就能成功）
+ok 218 - 保存失败但**内容其实没变**时，令牌被刷新（下一次保存就能成功）
+  ---
+  duration_ms: 1.769292
+  type: 'test'
+  ...
+# Subtest: 读盘失败时说"读不到"，而不是"文件被改过了"
+ok 219 - 读盘失败时说"读不到"，而不是"文件被改过了"
+  ---
+  duration_ms: 1.297584
+  type: 'test'
+  ...
+# Subtest: ⚠️ 监听集合与标签列表一致（全量语义，最后一次为准）
+ok 220 - ⚠️ 监听集合与标签列表一致（全量语义，最后一次为准）
+  ---
+  duration_ms: 4.5135
+  type: 'test'
+  ...
+# Subtest: ⚠️ 关掉最后一个标签时监听集合清空
+ok 221 - ⚠️ 关掉最后一个标签时监听集合清空
+  ---
+  duration_ms: 5.438292
+  type: 'test'
+  ...
+# Subtest: ⚠️ 会话恢复出来的标签也要被看着（那条路上可能一个 `openPath` 都没成功）
+ok 222 - ⚠️ 会话恢复出来的标签也要被看着（那条路上可能一个 `openPath` 都没成功）
+  ---
+  duration_ms: 5.428917
+  type: 'test'
+  ...
+# Subtest: dismissNotice 顺手收掉横幅（同一屏上两条相关的提示）
+ok 223 - dismissNotice 顺手收掉横幅（同一屏上两条相关的提示）
+  ---
+  duration_ms: 4.266542
+  type: 'test'
+  ...
+# Subtest: T12e：字体探测的结论进 store，重新检测会把"我知道了"撤回
+ok 224 - T12e：字体探测的结论进 store，重新检测会把"我知道了"撤回
+  ---
+  duration_ms: 0.900625
+  type: 'test'
+  ...
+# Subtest: T12e：探测命令失败不写 error 横幅，也不编一个 unknown 出来
+ok 225 - T12e：探测命令失败不写 error 横幅，也不编一个 unknown 出来
+  ---
+  duration_ms: 0.452584
+  type: 'test'
+  ...
+# Subtest: T12e：watch_set 返回的通道分配被写进 store —— 状态栏那一项读它
+ok 226 - T12e：watch_set 返回的通道分配被写进 store —— 状态栏那一项读它
+  ---
+  duration_ms: 646.257042
+  type: 'test'
+  ...
+# Subtest: T12e：监听同步失败时把计划清成 null，而不是留着上一份
+ok 227 - T12e：监听同步失败时把计划清成 null，而不是留着上一份
+  ---
+  duration_ms: 27.084
+  type: 'test'
+  ...
+# Subtest: T12e：自定义同步目录跟着每一次 watch_set 传下去
+ok 228 - T12e：自定义同步目录跟着每一次 watch_set 传下去
+  ---
+  duration_ms: 1.161209
+  type: 'test'
+  ...
+# Subtest: T12e：setSyncDirs 立刻落盘，不等 600ms 去抖
+ok 229 - T12e：setSyncDirs 立刻落盘，不等 600ms 去抖
+  ---
+  duration_ms: 81.248917
+  type: 'test'
+  ...
+# Subtest: T12e：自定义同步目录从会话里读回来，并过一遍 normalizeSyncDirs
+ok 230 - T12e：自定义同步目录从会话里读回来，并过一遍 normalizeSyncDirs
+  ---
+  duration_ms: 164.575333
+  type: 'test'
+  ...
+# Subtest: 十进制非负整数按原样解析（前导零也认，`String(row + 1)` 之外的手写值不该被拒）
+ok 231 - 十进制非负整数按原样解析（前导零也认，`String(row + 1)` 之外的手写值不该被拒）
+  ---
+  duration_ms: 265.413
+  type: 'test'
+  ...
+# Subtest: ⚠️ 空串 / 纯空白一律 `null` —— `Number("")` 是 0，那会变成"点中了表头第一格"
+ok 232 - ⚠️ 空串 / 纯空白一律 `null` —— `Number("")` 是 0，那会变成"点中了表头第一格"
+  ---
+  duration_ms: 0.30725
+  type: 'test'
+  ...
+# Subtest: ⚠️ 半个数 / 夹带字母一律 `null` —— `parseInt("1.5")` 是 1、`parseInt("2abc")` 是 2
+ok 233 - ⚠️ 半个数 / 夹带字母一律 `null` —— `parseInt("1.5")` 是 1、`parseInt("2abc")` 是 2
+  ---
+  duration_ms: 0.210417
+  type: 'test'
+  ...
+# Subtest: 负号 / 正号 / 科学计数 / 十六进制一律 `null`（坐标只有一个写法）
+ok 234 - 负号 / 正号 / 科学计数 / 十六进制一律 `null`（坐标只有一个写法）
+  ---
+  duration_ms: 1.256959
+  type: 'test'
+  ...
+# Subtest: `null`（属性根本不存在）交回 `null`
+ok 235 - `null`（属性根本不存在）交回 `null`
+  ---
+  duration_ms: 4.454625
+  type: 'test'
+  ...
+# Subtest: 两个坐标都在 ⇒ 一格，且**不许把行与列接反**
+ok 236 - 两个坐标都在 ⇒ 一格，且**不许把行与列接反**
+  ---
+  duration_ms: 59.37025
+  type: 'test'
+  ...
+# Subtest: 任一个认不出来就**整格放弃**（不许拿 0 顶替缺的那一个）
+ok 237 - 任一个认不出来就**整格放弃**（不许拿 0 顶替缺的那一个）
+  ---
+  duration_ms: 1.006708
+  type: 'test'
+  ...
+# Subtest: 第 i 张顶层表的起点按原样取（两张表取出来的值必须不同）
+ok 238 - 第 i 张顶层表的起点按原样取（两张表取出来的值必须不同）
+  ---
+  duration_ms: 8.793833
+  type: 'test'
+  ...
+# Subtest: ⚠️ 越界交回 `null`（不是 `undefined`、也不是 0）
+ok 239 - ⚠️ 越界交回 `null`（不是 `undefined`、也不是 0）
+  ---
+  duration_ms: 1.328584
+  type: 'test'
+  ...
+# Subtest: 三个条件都成立 ⇒ 一次点击的结论
+ok 240 - 三个条件都成立 ⇒ 一次点击的结论
+  ---
+  duration_ms: 2.48475
+  type: 'test'
+  ...
+# Subtest: ⚠️ 三个条件缺一不可，每一种都单独验一遍
+ok 241 - ⚠️ 三个条件缺一不可，每一种都单独验一遍
+  ---
+  duration_ms: 0.754542
+  type: 'test'
+  ...
+# Subtest: ⚠️ 两个包的定界符常量逐字一致 —— 拷了一份就要有判据
+ok 242 - ⚠️ 两个包的定界符常量逐字一致 —— 拷了一份就要有判据
+  ---
+  duration_ms: 1.411833
+  type: 'test'
+  ...
+# Subtest: `parseAnnotations` 与 `commentSpans` 在同一份语料上给出同一批区间
+ok 243 - `parseAnnotations` 与 `commentSpans` 在同一份语料上给出同一批区间
+  ---
+  duration_ms: 8.302208
+  type: 'test'
+  ...
+# Subtest: 端到端：插进去一条批注之后，渲染树与原文**逐字节相同**
+ok 244 - 端到端：插进去一条批注之后，渲染树与原文**逐字节相同**
+  ---
+  duration_ms: 1394.438625
+  type: 'test'
+  ...
+# Subtest: ⚠️ 判据表本身要能红 —— 把批注内容换成一个可见字符就必须不一致
+ok 245 - ⚠️ 判据表本身要能红 —— 把批注内容换成一个可见字符就必须不一致
+  ---
+  duration_ms: 6.064833
+  type: 'test'
+  ...
+# Subtest: ⚠️ 已知缺口：批注落在**代码围栏里**，渲染结果会变 —— 调用方必须拦
+ok 246 - ⚠️ 已知缺口：批注落在**代码围栏里**，渲染结果会变 —— 调用方必须拦
+  ---
+  duration_ms: 1.205917
+  type: 'test'
+  ...
+# Subtest: ⚠️ 已知缺口：选区右端**紧贴强调的闭合定界符**时，强调会掉
+ok 247 - ⚠️ 已知缺口：选区右端**紧贴强调的闭合定界符**时，强调会掉
+  ---
+  duration_ms: 0.499667
+  type: 'test'
+  ...
+# Subtest: ⚠️ 差分：源码态那一段是**空**的，编辑态那一段就是实时预览那三条
+ok 248 - ⚠️ 差分：源码态那一段是**空**的，编辑态那一段就是实时预览那三条
+  ---
+  duration_ms: 157.990208
+  type: 'test'
+  ...
+# Subtest: 底座每次调用交回**新数组**（调用方可以自己拼，不会互相污染）
+ok 249 - 底座每次调用交回**新数组**（调用方可以自己拼，不会互相污染）
+  ---
+  duration_ms: 20.86925
+  type: 'test'
+  ...
+# Subtest: ⚠️ 底座带的是 GFM，不是 CommonMark（表格解析得出来）
+ok 250 - ⚠️ 底座带的是 GFM，不是 CommonMark（表格解析得出来）
+  ---
+  duration_ms: 216.287375
+  type: 'test'
+  ...
+# Subtest: ⚠️ markdown 的 `Enter` 排在 `defaultKeymap` 的 `Enter` 之前（否则列表里回车不再续行）
+ok 251 - ⚠️ markdown 的 `Enter` 排在 `defaultKeymap` 的 `Enter` 之前（否则列表里回车不再续行）
+  ---
+  duration_ms: 2.563167
+  type: 'test'
+  ...
+# Subtest: ⚠️ 扫描器自己是准的：三条已知绑定必须扫得到（不然"没冲突"是假的）
+ok 252 - ⚠️ 扫描器自己是准的：三条已知绑定必须扫得到（不然"没冲突"是假的）
+  ---
+  duration_ms: 4.223042
+  type: 'test'
+  ...
+# Subtest: ⚠️ 全局键位与编辑器键位**一条都不撞**（撞了就是光标在编辑器里时那条快捷键失效）
+ok 253 - ⚠️ 全局键位与编辑器键位**一条都不撞**（撞了就是光标在编辑器里时那条快捷键失效）
+  ---
+  duration_ms: 330.774417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 我们的七条键位都要求 `Mod`，且键名都是单字符小写
+ok 254 - ⚠️ 我们的七条键位都要求 `Mod`，且键名都是单字符小写
+  ---
+  duration_ms: 1.615166
+  type: 'test'
+  ...
+# Subtest: line 形态：一条跨两行的块级装饰拆成每行一条零长 line 装饰
+ok 255 - line 形态：一条跨两行的块级装饰拆成每行一条零长 line 装饰
+  ---
+  duration_ms: 190.569875
+  type: 'test'
+  ...
+# Subtest: line 形态：三行引用拆成三条（不是两条）
+ok 256 - line 形态：三行引用拆成三条（不是两条）
+  ---
+  duration_ms: 2.838791
+  type: 'test'
+  ...
+# Subtest: line 形态：标题带上 data-md-level（作为 attributes 字段，不是顶层键）
+ok 257 - line 形态：标题带上 data-md-level（作为 attributes 字段，不是顶层键）
+  ---
+  duration_ms: 1.26175
+  type: 'test'
+  ...
+# Subtest: line 形态：非标题的种类不带 attributes 字段
+ok 258 - line 形态：非标题的种类不带 attributes 字段
+  ---
+  duration_ms: 3.88275
+  type: 'test'
+  ...
+# Subtest: mark 形态：只加类，区间与计划一致
+ok 259 - mark 形态：只加类，区间与计划一致
+  ---
+  duration_ms: 5.225875
+  type: 'test'
+  ...
+# Subtest: hide 形态：无 widget 的 replace（只藏，不换）
+ok 260 - hide 形态：无 widget 的 replace（只藏，不换）
+  ---
+  duration_ms: 194.60475
+  type: 'test'
+  ...
+# Subtest: widget 形态（block-replace）：replace 带 widget 且 block: true
+ok 261 - widget 形态（block-replace）：replace 带 widget 且 block: true
+  ---
+  duration_ms: 387.150334
+  type: 'test'
+  ...
+# Subtest: widget 形态（行内 task）：不带 block
+ok 262 - widget 形态（行内 task）：不带 block
+  ---
+  duration_ms: 6.311
+  type: 'test'
+  ...
+# Subtest: block 由**作用域**决定，不由种类决定
+ok 263 - block 由**作用域**决定，不由种类决定
+  ---
+  duration_ms: 200.300209
+  type: 'test'
+  ...
+# Subtest: 空计划给空集（不抛）
+ok 264 - 空计划给空集（不抛）
+  ---
+  duration_ms: 7.514667
+  type: 'test'
+  ...
+# Subtest: widget 的 text 是区间里的原文（等长替换时靠它区分）
+ok 265 - widget 的 text 是区间里的原文（等长替换时靠它区分）
+  ---
+  duration_ms: 1.170667
+  type: 'test'
+  ...
+# Subtest: 真计划喂进来不抛（归一化 + 拆行 + 排序都对得上）
+ok 266 - 真计划喂进来不抛（归一化 + 拆行 + 排序都对得上）
+  ---
+  duration_ms: 17.018833
+  type: 'test'
+  ...
+# Subtest: ⚠️ widget 的 DOM 是懒造的：`decorationsFor` 不碰端口，`toDOM` 才碰
+ok 267 - ⚠️ widget 的 DOM 是懒造的：`decorationsFor` 不碰端口，`toDOM` 才碰
+  ---
+  duration_ms: 3.7555
+  type: 'test'
+  ...
+# Subtest: ⚠️ CM 的排序口径是 from + startSide：同 from 时 line 在前、mark 在后
+ok 268 - ⚠️ CM 的排序口径是 from + startSide：同 from 时 line 在前、mark 在后
+  ---
+  duration_ms: 2.780375
+  type: 'test'
+  ...
+# Subtest: eq：键相同且端口相同 → true
+ok 269 - eq：键相同且端口相同 → true
+  ---
+  duration_ms: 7.421625
+  type: 'test'
+  ...
+# Subtest: eq：原文不同 → false（等长替换只有它分得开）
+ok 270 - eq：原文不同 → false（等长替换只有它分得开）
+  ---
+  duration_ms: 1.079208
+  type: 'test'
+  ...
+# Subtest: eq：⚠️ showsSource 不同 → false（漏了这一维就是"界面静默不更新"）
+ok 271 - eq：⚠️ showsSource 不同 → false（漏了这一维就是"界面静默不更新"）
+  ---
+  duration_ms: 0.266084
+  type: 'test'
+  ...
+# Subtest: eq：kind 不同 → false
+ok 272 - eq：kind 不同 → false
+  ---
+  duration_ms: 0.121625
+  type: 'test'
+  ...
+# Subtest: eq：端口不同 → false（换了渲染引擎必须重画）
+ok 273 - eq：端口不同 → false（换了渲染引擎必须重画）
+  ---
+  duration_ms: 0.151375
+  type: 'test'
+  ...
+# Subtest: ⚠️ WidgetType.eq 的默认实现返回 false（连同一个对象都不是 true）
+ok 274 - ⚠️ WidgetType.eq 的默认实现返回 false（连同一个对象都不是 true）
+  ---
+  duration_ms: 0.164625
+  type: 'test'
+  ...
+# Subtest: toDOM 把活交给端口，destroy 取消它
+ok 275 - toDOM 把活交给端口，destroy 取消它
+  ---
+  duration_ms: 0.189792
+  type: 'test'
+  ...
+# Subtest: destroy 调两次只取消一次（幂等）
+ok 276 - destroy 调两次只取消一次（幂等）
+  ---
+  duration_ms: 0.104583
+  type: 'test'
+  ...
+# Subtest: 端口没挂取消函数时 destroy 不抛
+ok 277 - 端口没挂取消函数时 destroy 不抛
+  ---
+  duration_ms: 0.219208
+  type: 'test'
+  ...
+# Subtest: 没调 toDOM 就 destroy 也不抛（widget 可能从未被画过）
+ok 278 - 没调 toDOM 就 destroy 也不抛（widget 可能从未被画过）
+  ---
+  duration_ms: 0.099
+  type: 'test'
+  ...
+# Subtest: 第一次：计划变了 → 派发
+ok 279 - 第一次：计划变了 → 派发
+  ---
+  duration_ms: 3.063041
+  type: 'test'
+  ...
+# Subtest: 第二次同样的输入 → 不派发（窄失效在接线层的落点）
+ok 280 - 第二次同样的输入 → 不派发（窄失效在接线层的落点）
+  ---
+  duration_ms: 6.902625
+  type: 'test'
+  ...
+# Subtest: 光标移进标题 → 计划变了 → 派发
+ok 281 - 光标移进标题 → 计划变了 → 派发
+  ---
+  duration_ms: 7.61775
+  type: 'test'
+  ...
+# Subtest: ⚠️ 鼠标按着时计划变了也不派发，挂起
+ok 282 - ⚠️ 鼠标按着时计划变了也不派发，挂起
+  ---
+  duration_ms: 6.926583
+  type: 'test'
+  ...
+# Subtest: 松手 → 应用挂起的那份并派发
+ok 283 - 松手 → 应用挂起的那份并派发
+  ---
+  duration_ms: 2.639375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 按着鼠标期间计划又变回已应用的那份 → 挂起的被丢掉
+ok 284 - ⚠️ 按着鼠标期间计划又变回已应用的那份 → 挂起的被丢掉
+  ---
+  duration_ms: 1.625416
+  type: 'test'
+  ...
+# Subtest: 返回的 plan 恒为这一帧算出来的那份（即使没派发）
+ok 285 - 返回的 plan 恒为这一帧算出来的那份（即使没派发）
+  ---
+  duration_ms: 2.348042
+  type: 'test'
+  ...
+# Subtest: 不修改传进来的门控状态（纯函数）
+ok 286 - 不修改传进来的门控状态（纯函数）
+  ---
+  duration_ms: 1.51725
+  type: 'test'
+  ...
+# Subtest: 视口为空 → 计划为空 → 第一次也不派发
+ok 287 - 视口为空 → 计划为空 → 第一次也不派发
+  ---
+  duration_ms: 1.395833
+  type: 'test'
+  ...
+# Subtest: 视口为空 → 视口恢复：会派发（空集不会把已有装饰"卡住"）
+ok 288 - 视口为空 → 视口恢复：会派发（空集不会把已有装饰"卡住"）
+  ---
+  duration_ms: 5.565166
+  type: 'test'
+  ...
+# Subtest: field 的初值是空集
+ok 289 - field 的初值是空集
+  ---
+  duration_ms: 1.557459
+  type: 'test'
+  ...
+# Subtest: state 里没有这个 field 时读装饰得到空集（不是抛）
+ok 290 - state 里没有这个 field 时读装饰得到空集（不是抛）
+  ---
+  duration_ms: 0.39925
+  type: 'test'
+  ...
+# Subtest: 派发 effect → field 的值就是那份 set
+ok 291 - 派发 effect → field 的值就是那份 set
+  ---
+  duration_ms: 3.880833
+  type: 'test'
+  ...
+# Subtest: effect 覆盖旧值（不是叠加）
+ok 292 - effect 覆盖旧值（不是叠加）
+  ---
+  duration_ms: 2.204667
+  type: 'test'
+  ...
+# Subtest: ⚠️ 没有 effect 的改动会让装饰跟着 map（不会停在旧偏移上）
+ok 293 - ⚠️ 没有 effect 的改动会让装饰跟着 map（不会停在旧偏移上）
+  ---
+  duration_ms: 104.124792
+  type: 'test'
+  ...
+# Subtest: 在装饰**之后**改动，装饰一个都不动
+ok 294 - 在装饰**之后**改动，装饰一个都不动
+  ---
+  duration_ms: 529.113167
+  type: 'test'
+  ...
+# Subtest: 装饰覆盖的区间被删掉时那条装饰消失，别的还在
+ok 295 - 装饰覆盖的区间被删掉时那条装饰消失，别的还在
+  ---
+  duration_ms: 3.675958
+  type: 'test'
+  ...
+# Subtest: field 可以作为扩展直接给出去（`provide` 已接上）
+ok 296 - field 可以作为扩展直接给出去（`provide` 已接上）
+  ---
+  duration_ms: 0.172291
+  type: 'test'
+  ...
+# Subtest: 夹具自检：`of(view => …)` 的值是函数，`from` / `compute` 的不是
+ok 297 - 夹具自检：`of(view => …)` 的值是函数，`from` / `compute` 的不是
+  ---
+  duration_ms: 10.582833
+  type: 'test'
+  ...
+# Subtest: ⚠️ 红线 1：承载装饰的 field 给出来的是 DecorationSet，不是函数
+ok 298 - ⚠️ 红线 1：承载装饰的 field 给出来的是 DecorationSet，不是函数
+  ---
+  duration_ms: 5.189959
+  type: 'test'
+  ...
+# Subtest: ⚠️ 红线 1：协调者一个装饰来源都不贡献（它只派发 StateEffect）
+ok 299 - ⚠️ 红线 1：协调者一个装饰来源都不贡献（它只派发 StateEffect）
+  ---
+  duration_ms: 0.772
+  type: 'test'
+  ...
+# Subtest: 视口外的构造不产出装饰（剪枝在接线层仍然生效）
+ok 300 - 视口外的构造不产出装饰（剪枝在接线层仍然生效）
+  ---
+  duration_ms: 26.817
+  type: 'test'
+  ...
+# Subtest: 两个形态表都覆盖全部种类，一个不漏
+ok 301 - 两个形态表都覆盖全部种类，一个不漏
+  ---
+  duration_ms: 4.012375
+  type: 'test'
+  ...
+# Subtest: 种类数是 16（加一个种类时这条会红，提醒你顺手补两个表）
+ok 302 - 种类数是 16（加一个种类时这条会红，提醒你顺手补两个表）
+  ---
+  duration_ms: 0.255417
+  type: 'test'
+  ...
+# Subtest: line 与 mark 必须有类；hide 与 widget 必须没有类
+ok 303 - line 与 mark 必须有类；hide 与 widget 必须没有类
+  ---
+  duration_ms: 0.256083
+  type: 'test'
+  ...
+# Subtest: 类名都以 cm-md- 开头且互不相同
+ok 304 - 类名都以 cm-md- 开头且互不相同
+  ---
+  duration_ms: 0.723875
+  type: 'test'
+  ...
+# Subtest: renderModeOf 与 classOf 就是查表（没有第二套逻辑）
+ok 305 - renderModeOf 与 classOf 就是查表（没有第二套逻辑）
+  ---
+  duration_ms: 0.42225
+  type: 'test'
+  ...
+# Subtest: 版式类块级（line）与整块替换类（widget）都不替换行内文字之外的形态
+ok 306 - 版式类块级（line）与整块替换类（widget）都不替换行内文字之外的形态
+  ---
+  duration_ms: 31.231333
+  type: 'test'
+  ...
+# Subtest: 六档 ATX 标题都认
+ok 307 - 六档 ATX 标题都认
+  ---
+  duration_ms: 323.702875
+  type: 'test'
+  ...
+# Subtest: 两档 setext 标题都认
+ok 308 - 两档 setext 标题都认
+  ---
+  duration_ms: 46.597875
+  type: 'test'
+  ...
+# Subtest: setext 标题的**两行**都拿到同一个档位
+ok 309 - setext 标题的**两行**都拿到同一个档位
+  ---
+  duration_ms: 51.202917
+  type: 'test'
+  ...
+# Subtest: ⚠️ 引用里的标题也认（判据是"同一行"，不是"节点包含 pos"）
+ok 310 - ⚠️ 引用里的标题也认（判据是"同一行"，不是"节点包含 pos"）
+  ---
+  duration_ms: 271.183375
+  type: 'test'
+  ...
+# Subtest: 列表项里的标题也认
+ok 311 - 列表项里的标题也认
+  ---
+  duration_ms: 2.61
+  type: 'test'
+  ...
+# Subtest: 相邻两行不串档
+ok 312 - 相邻两行不串档
+  ---
+  duration_ms: 9.365166
+  type: 'test'
+  ...
+# Subtest: 不是标题的行返回 null
+ok 313 - 不是标题的行返回 null
+  ---
+  duration_ms: 4.537667
+  type: 'test'
+  ...
+# Subtest: 空行之后没有标题时也返回 null（不越界乱认）
+ok 314 - 空行之后没有标题时也返回 null（不越界乱认）
+  ---
+  duration_ms: 1.996833
+  type: 'test'
+  ...
+# Subtest: 标题带 data-md-level，且值是**字符串**
+ok 315 - 标题带 data-md-level，且值是**字符串**
+  ---
+  duration_ms: 1.001291
+  type: 'test'
+  ...
+# Subtest: 非标题的版式类种类不带额外属性
+ok 316 - 非标题的版式类种类不带额外属性
+  ---
+  duration_ms: 7.908792
+  type: 'test'
+  ...
+# Subtest: ⚠️ 同一行上有标题、但种类不是 heading 时，**不带**档位
+ok 317 - ⚠️ 同一行上有标题、但种类不是 heading 时，**不带**档位
+  ---
+  duration_ms: 0.63175
+  type: 'test'
+  ...
+# Subtest: ⚠️ 档位按 `pos` **所在的那一行**算，不是恒按文件开头
+ok 318 - ⚠️ 档位按 `pos` **所在的那一行**算，不是恒按文件开头
+  ---
+  duration_ms: 1.092875
+  type: 'test'
+  ...
+# Subtest: 找不到对应标题时**照常挂类**，不抛（降级成统一字号）
+ok 319 - 找不到对应标题时**照常挂类**，不抛（降级成统一字号）
+  ---
+  duration_ms: 0.844084
+  type: 'test'
+  ...
+# Subtest: 每个 line 形态的种类都能真的产出属性（两张表没有分叉）
+ok 320 - 每个 line 形态的种类都能真的产出属性（两张表没有分叉）
+  ---
+  duration_ms: 320.217375
+  type: 'test'
+  ...
+# Subtest: 没有类的种类调 lineAttributesFor 会抛（不是悄悄挂空类）
+ok 321 - 没有类的种类调 lineAttributesFor 会抛（不是悄悄挂空类）
+  ---
+  duration_ms: 6.818916
+  type: 'test'
+  ...
+# Subtest: 有类的种类调 lineAttributesFor 都不抛
+ok 322 - 有类的种类调 lineAttributesFor 都不抛
+  ---
+  duration_ms: 144.687708
+  type: 'test'
+  ...
+# Subtest: isEditorMode：阅读态不是，编辑态与源码态是
+ok 323 - isEditorMode：阅读态不是，编辑态与源码态是
+  ---
+  duration_ms: 3.002
+  type: 'test'
+  ...
+# Subtest: 常驻编辑器的内部档位：阅读态隐藏时使用源码态
+ok 324 - 常驻编辑器的内部档位：阅读态隐藏时使用源码态
+  ---
+  duration_ms: 0.250417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 分划：三档被 isEditorMode 切成 `[read]` 与 `[edit, source]` 两块，一块不漏
+ok 325 - ⚠️ 分划：三档被 isEditorMode 切成 `[read]` 与 `[edit, source]` 两块，一块不漏
+  ---
+  duration_ms: 259.215875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 两种编辑态里**恰好一种**开实时预览，且必须是编辑态
+ok 326 - ⚠️ 两种编辑态里**恰好一种**开实时预览，且必须是编辑态
+  ---
+  duration_ms: 0.353708
+  type: 'test'
+  ...
+# Subtest: 循环顺序与界面顺序一致：`next` 就是往后挪一格
+ok 327 - 循环顺序与界面顺序一致：`next` 就是往后挪一格
+  ---
+  duration_ms: 0.600833
+  type: 'test'
+  ...
+# Subtest: `previous` 是 `next` 的逆（三档时按回原位）
+ok 328 - `previous` 是 `next` 的逆（三档时按回原位）
+  ---
+  duration_ms: 0.312875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 从默认档出发，两条键各有一条**直达编辑器**的路
+ok 329 - ⚠️ 从默认档出发，两条键各有一条**直达编辑器**的路
+  ---
+  duration_ms: 14.578833
+  type: 'test'
+  ...
+# Subtest: ⚠️ 三档里没有死路：每一档上按两下都**真的换档**
+ok 330 - ⚠️ 三档里没有死路：每一档上按两下都**真的换档**
+  ---
+  duration_ms: 106.459625
+  type: 'test'
+  ...
+# Subtest: ⚠️ 垃圾值退回默认档（会话文件是用户可以手改的）
+ok 331 - ⚠️ 垃圾值退回默认档（会话文件是用户可以手改的）
+  ---
+  duration_ms: 4.675834
+  type: 'test'
+  ...
+# Subtest: 三档的取值与偏好层是同一套（没有第二份定义）
+ok 332 - 三档的取值与偏好层是同一套（没有第二份定义）
+  ---
+  duration_ms: 4.1155
+  type: 'test'
+  ...
+# Subtest: ⚠️ 工具栏给每一档标的键位，按下去到的就是那一档
+ok 333 - ⚠️ 工具栏给每一档标的键位，按下去到的就是那一档
+  ---
+  duration_ms: 1.15875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 键位提示的键名必须是 `SHORTCUTS` 里真有的那两条
+ok 334 - ⚠️ 键位提示的键名必须是 `SHORTCUTS` 里真有的那两条
+  ---
+  duration_ms: 0.697334
+  type: 'test'
+  ...
+# Subtest: 阅读态不标键位 —— 它是默认档，没有"到它的键"
+ok 335 - 阅读态不标键位 —— 它是默认档，没有"到它的键"
+  ---
+  duration_ms: 0.281958
+  type: 'test'
+  ...
+# Subtest: ⚠️ `taskChecked`：`[x]` / `[X]` / `[ ]` 三态，认不出来交回 `null`
+ok 336 - ⚠️ `taskChecked`：`[x]` / `[X]` / `[ ]` 三态，认不出来交回 `null`
+  ---
+  duration_ms: 5.757708
+  type: 'test'
+  ...
+# Subtest: ⚠️ 裸标记喂进 `matchTaskMarker` 恒得 `null` —— 这就是要补那个空格的原因
+ok 337 - ⚠️ 裸标记喂进 `matchTaskMarker` 恒得 `null` —— 这就是要补那个空格的原因
+  ---
+  duration_ms: 0.551833
+  type: 'test'
+  ...
+# Subtest: `task` → 复选框，勾选状态跟着源码走
+ok 338 - `task` → 复选框，勾选状态跟着源码走
+  ---
+  duration_ms: 1.559208
+  type: 'test'
+  ...
+# Subtest: ⚠️ `task` 认不出来时降级成源码，**不是**当成未勾选
+ok 339 - ⚠️ `task` 认不出来时降级成源码，**不是**当成未勾选
+  ---
+  duration_ms: 0.892958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 围栏源码被解析成**恰好一个**渲染块，且落到对的插件上
+ok 340 - ⚠️ 围栏源码被解析成**恰好一个**渲染块，且落到对的插件上
+  ---
+  duration_ms: 6.859
+  type: 'test'
+  ...
+# Subtest: ⚠️ `text` 解析出多于一块时降级成源码（一个 widget 只有一个 DOM 根）
+ok 341 - ⚠️ `text` 解析出多于一块时降级成源码（一个 widget 只有一个 DOM 根）
+  ---
+  duration_ms: 56.72625
+  type: 'test'
+  ...
+# Subtest: ⚠️ `showsSource` 一律走源码档（今天没有生产者）
+ok 342 - ⚠️ `showsSource` 一律走源码档（今天没有生产者）
+  ---
+  duration_ms: 4.266625
+  type: 'test'
+  ...
+# Subtest: ⚠️ 穷尽性：非源码档只可能出现在 `RENDER_MODES` 说是 `widget` 的那几种上
+ok 343 - ⚠️ 穷尽性：非源码档只可能出现在 `RENDER_MODES` 说是 `widget` 的那几种上
+  ---
+  duration_ms: 1.538625
+  type: 'test'
+  ...
+# Subtest: ⚠️ `widgetPlan` **不**检查 `kind` 与 `text` 配不配 —— 那是调用方的责任
+ok 344 - ⚠️ `widgetPlan` **不**检查 `kind` 与 `text` 配不配 —— 那是调用方的责任
+  ---
+  duration_ms: 1.153667
+  type: 'test'
+  ...
+# Subtest: ⚠️ `task` 造的复选框与阅读态是**同一个** `checkbox()` 节点（属性表只有一份）
+ok 345 - ⚠️ `task` 造的复选框与阅读态是**同一个** `checkbox()` 节点（属性表只有一份）
+  ---
+  duration_ms: 9.194625
+  type: 'test'
+  ...
+# Subtest: ⚠️ 围栏走 `createNode` + `registry.mount`，并把句柄接到 `__cancel` 上
+ok 346 - ⚠️ 围栏走 `createNode` + `registry.mount`，并把句柄接到 `__cancel` 上
+  ---
+  duration_ms: 3.498
+  type: 'test'
+  ...
+# Subtest: ⚠️ 没有 mounter 的块**不调** `mount`，也不留 `__cancel`
+ok 347 - ⚠️ 没有 mounter 的块**不调** `mount`，也不留 `__cancel`
+  ---
+  duration_ms: 374.208625
+  type: 'test'
+  ...
+# Subtest: 降级档造出来的是 `pre`（块）/ `span`（行内），内容就是源码原文
+ok 348 - 降级档造出来的是 `pre`（块）/ `span`（行内），内容就是源码原文
+  ---
+  duration_ms: 0.633125
+  type: 'test'
+  ...
+# Subtest: `widgetPlan` 交回的对象是**可辨识**的：三档互斥、没有"兼有"
+ok 349 - `widgetPlan` 交回的对象是**可辨识**的：三档互斥、没有"兼有"
+  ---
+  duration_ms: 0.936458
+  type: 'test'
+  ...
+# Subtest: ⚠️ 源码态的初始 state 里**没有**实时预览那个 field —— "一个字都不藏"的机制
+ok 350 - ⚠️ 源码态的初始 state 里**没有**实时预览那个 field —— "一个字都不藏"的机制
+  ---
+  duration_ms: 65.576584
+  type: 'test'
+  ...
+# Subtest: 编辑态的初始 state 里有那个 field，初始是空的（装饰由协调者异步填）
+ok 351 - 编辑态的初始 state 里有那个 field，初始是空的（装饰由协调者异步填）
+  ---
+  duration_ms: 2.810667
+  type: 'test'
+  ...
+# Subtest: ⚠️ 正文原样进编辑器，**只有行尾被归成 `\\n`**（归它的两处规则逐字一致）
+ok 352 - ⚠️ 正文原样进编辑器，**只有行尾被归成 `\\n`**（归它的两处规则逐字一致）
+  ---
+  duration_ms: 98.690708
+  type: 'test'
+  ...
+# Subtest: `extra` 追加在**最后**，而且**在 Compartment 之外**（两档都在）
+ok 353 - `extra` 追加在**最后**，而且**在 Compartment 之外**（两档都在）
+  ---
+  duration_ms: 96.234292
+  type: 'test'
+  ...
+# Subtest: ⚠️ 切档之后 `extra` 还在 —— "在 Compartment 之外"**真正的**判据
+ok 354 - ⚠️ 切档之后 `extra` 还在 —— "在 Compartment 之外"**真正的**判据
+  ---
+  duration_ms: 393.24025
+  type: 'test'
+  ...
+# Subtest: `modeOf` 反推出来的档与装进去的一致（两档都试）
+ok 355 - `modeOf` 反推出来的档与装进去的一致（两档都试）
+  ---
+  duration_ms: 288.013458
+  type: 'test'
+  ...
+# Subtest: ⚠️ 切档真的换了扩展：编辑 → 源码之后那个 field 就没了
+ok 356 - ⚠️ 切档真的换了扩展：编辑 → 源码之后那个 field 就没了
+  ---
+  duration_ms: 36.025209
+  type: 'test'
+  ...
+# Subtest: ⚠️ 切档**不掉撤销历史**（这一条守的是"底座不进 Compartment"）
+ok 357 - ⚠️ 切档**不掉撤销历史**（这一条守的是"底座不进 Compartment"）
+  ---
+  duration_ms: 52.079709
+  type: 'test'
+  ...
+# Subtest: ⚠️ 切到**同一档**时交回 `null`（重复重配会把已算好的装饰全丢掉）
+ok 358 - ⚠️ 切到**同一档**时交回 `null`（重复重配会把已算好的装饰全丢掉）
+  ---
+  duration_ms: 120.763958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 重配**确实**会把装饰丢掉 —— 这是"同档不派"那条判据的**反向**断言
+ok 359 - ⚠️ 重配**确实**会把装饰丢掉 —— 这是"同档不派"那条判据的**反向**断言
+  ---
+  duration_ms: 128.31825
+  type: 'test'
+  ...
+# Subtest: ⚠️ 正文没变时 `replaceDocumentFor` 交回 `null`（否则改个字号就把光标弹回文首）
+ok 360 - ⚠️ 正文没变时 `replaceDocumentFor` 交回 `null`（否则改个字号就把光标弹回文首）
+  ---
+  duration_ms: 201.174333
+  type: 'test'
+  ...
+# Subtest: 正文变了就整篇替换，且光标回到文首
+ok 361 - 正文变了就整篇替换，且光标回到文首
+  ---
+  duration_ms: 3.136458
+  type: 'test'
+  ...
+# Subtest: ⚠️ 父组件把"我们上一次上报的正文"绕一圈送回来时，不许替换
+ok 362 - ⚠️ 父组件把"我们上一次上报的正文"绕一圈送回来时，不许替换
+  ---
+  duration_ms: 7.936917
+  type: 'test'
+  ...
+# Subtest: `documentSyncExtension` 交回的是一批扩展（真行为要有 view 才验得了）
+ok 363 - `documentSyncExtension` 交回的是一批扩展（真行为要有 view 才验得了）
+  ---
+  duration_ms: 0.46625
+  type: 'test'
+  ...
+# Subtest: ⚠️ 前提：上游两张键表里**都没有 Tab**（我们的绑定今天是唯一的）
+ok 364 - ⚠️ 前提：上游两张键表里**都没有 Tab**（我们的绑定今天是唯一的）
+  ---
+  duration_ms: 139.8245
+  type: 'test'
+  ...
+# Subtest: ⚠️ 编辑态的 `Tab` 正是我们那两条；源码态**一条都没有**
+ok 365 - ⚠️ 编辑态的 `Tab` 正是我们那两条；源码态**一条都没有**
+  ---
+  duration_ms: 520.923125
+  type: 'test'
+  ...
+# Subtest: ⚠️ 表格里的 `Tab` 压过一个**默认优先级**的 Tab 绑定（`Prec.high` 的机器判据）
+ok 366 - ⚠️ 表格里的 `Tab` 压过一个**默认优先级**的 Tab 绑定（`Prec.high` 的机器判据）
+  ---
+  duration_ms: 7.159666
+  type: 'test'
+  ...
+# Subtest: ⚠️ 光标不在表里 ⇒ `pass`（不许顺手替用户决定编辑器外的事）
+ok 367 - ⚠️ 光标不在表里 ⇒ `pass`（不许顺手替用户决定编辑器外的事）
+  ---
+  duration_ms: 21.00725
+  type: 'test'
+  ...
+# Subtest: ⚠️ 光标在**分隔行**上、或在行的 `\\n` 上 ⇒ `pass`（那两处不属于任何格）
+ok 368 - ⚠️ 光标在**分隔行**上、或在行的 `\\n` 上 ⇒ `pass`（那两处不属于任何格）
+  ---
+  duration_ms: 6.480125
+  type: 'test'
+  ...
+# Subtest: ⚠️ 行内往右：选中的是**下一格的内容**（不是光标、不是整行）
+ok 369 - ⚠️ 行内往右：选中的是**下一格的内容**（不是光标、不是整行）
+  ---
+  duration_ms: 13.96975
+  type: 'test'
+  ...
+# Subtest: ⚠️ 行尾跨行：最后一格往右是**下一行第一格**
+ok 370 - ⚠️ 行尾跨行：最后一格往右是**下一行第一格**
+  ---
+  duration_ms: 2.118375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 表尾往右 ⇒ **出表**，且落点是 `range.to + 1`（差一位用户就会把表写坏）
+ok 371 - ⚠️ 表尾往右 ⇒ **出表**，且落点是 `range.to + 1`（差一位用户就会把表写坏）
+  ---
+  duration_ms: 17.570375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 表头第一格往左 ⇒ **出表**，落点是 `range.from - 1`（上一行的行尾）
+ok 372 - ⚠️ 表头第一格往左 ⇒ **出表**，落点是 `range.from - 1`（上一行的行尾）
+  ---
+  duration_ms: 2.936417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 出表的落点要**夹取**：表在文首 / 表在文末没有收尾换行 / `docLength` 是 NaN
+ok 373 - ⚠️ 出表的落点要**夹取**：表在文首 / 表在文末没有收尾换行 / `docLength` 是 NaN
+  ---
+  duration_ms: 29.232125
+  type: 'test'
+  ...
+# Subtest: ⚠️ 从第一格一路 Tab 到出表：走过的格**正好**是全部格，不多不少
+ok 374 - ⚠️ 从第一格一路 Tab 到出表：走过的格**正好**是全部格，不多不少
+  ---
+  duration_ms: 532.563625
+  type: 'test'
+  ...
+# Subtest: ⚠️ Shift+Tab 是 Tab 的逆：从最后一格一路往回走到表头第一格
+ok 375 - ⚠️ Shift+Tab 是 Tab 的逆：从最后一格一路往回走到表头第一格
+  ---
+  duration_ms: 83.804875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 空格的格：选中范围是**空格**或**零宽**，绝不把竖线选进来
+ok 376 - ⚠️ 空格的格：选中范围是**空格**或**零宽**，绝不把竖线选进来
+  ---
+  duration_ms: 6.872083
+  type: 'test'
+  ...
+# Subtest: ⚠️ 两张表互不干扰：在第二张表里按 Tab 不会跑到第一张表去
+ok 377 - ⚠️ 两张表互不干扰：在第二张表里按 Tab 不会跑到第一张表去
+  ---
+  duration_ms: 3.843208
+  type: 'test'
+  ...
+# Subtest: 基本：表头 / 表体的每一格都精确对上源码那一段
+ok 378 - 基本：表头 / 表体的每一格都精确对上源码那一段
+  ---
+  duration_ms: 783.017625
+  type: 'test'
+  ...
+# Subtest: ⚠️ 缩进 1–3 空格的顶层表必须命中 —— 这是 `tableAt(行首)` 抓不住的那一类
+ok 379 - ⚠️ 缩进 1–3 空格的顶层表必须命中 —— 这是 `tableAt(行首)` 抓不住的那一类
+  ---
+  duration_ms: 368.245375
+  type: 'test'
+  ...
+# Subtest: 表不在第一行时：行首偏移要按那一行算（拿 0 去问是问不到的）
+ok 380 - 表不在第一行时：行首偏移要按那一行算（拿 0 去问是问不到的）
+  ---
+  duration_ms: 44.733958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 两张顶层表各归各的：拿第 1 张的行 + 第 2 张的坐标，命中的仍是第 1 张
+ok 381 - ⚠️ 两张顶层表各归各的：拿第 1 张的行 + 第 2 张的坐标，命中的仍是第 1 张
+  ---
+  duration_ms: 132.024208
+  type: 'test'
+  ...
+# Subtest: ⚠️ `no-table`：这一行上没有顶层表（坐标过期了 / 点在嵌套表里）
+ok 382 - ⚠️ `no-table`：这一行上没有顶层表（坐标过期了 / 点在嵌套表里）
+  ---
+  duration_ms: 170.019417
+  type: 'test'
+  ...
+# Subtest: ⚠️ `no-cell`：阅读态有这一格、源码里没有它的位置（表体比表头窄，那几列是补空出来的）
+ok 383 - ⚠️ `no-cell`：阅读态有这一格、源码里没有它的位置（表体比表头窄，那几列是补空出来的）
+  ---
+  duration_ms: 75.89625
+  type: 'test'
+  ...
+# Subtest: ⚠️ `out-of-range`：**行**号本身不成立（越界、负数、小数）
+ok 384 - ⚠️ `out-of-range`：**行**号本身不成立（越界、负数、小数）
+  ---
+  duration_ms: 41.642833
+  type: 'test'
+  ...
+# Subtest: ⚠️ 列号太大落的是 `no-cell` 而**不是** `out-of-range`（`cellAt` 只认源码一侧）
+ok 385 - ⚠️ 列号太大落的是 `no-cell` 而**不是** `out-of-range`（`cellAt` 只认源码一侧）
+  ---
+  duration_ms: 60.947875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 越界偏移不许把 `doc.lineAt` 弄抛（夹取那两行是壳的全部职责）
+ok 386 - ⚠️ 越界偏移不许把 `doc.lineAt` 弄抛（夹取那两行是壳的全部职责）
+  ---
+  duration_ms: 17.979167
+  type: 'test'
+  ...
+# Subtest: ⚠️ 结论投影：成功交 `null`、失败交那一种 `reason` —— 接线的全部内容
+ok 387 - ⚠️ 结论投影：成功交 `null`、失败交那一种 `reason` —— 接线的全部内容
+  ---
+  duration_ms: 5.035333
+  type: 'test'
+  ...
+# Subtest: ⚠️ 四种 `miss` 里**只有** `no-cell` 有文案 —— 另外三种在构造上到不了
+ok 388 - ⚠️ 四种 `miss` 里**只有** `no-cell` 有文案 —— 另外三种在构造上到不了
+  ---
+  duration_ms: 0.910958
+  type: 'test'
+  ...
+# Subtest: `label` 短、`detail` 长，两个都是一行 —— 状态栏那一项的宽度是硬约束
+ok 389 - `label` 短、`detail` 长，两个都是一行 —— 状态栏那一项的宽度是硬约束
+  ---
+  duration_ms: 0.323958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 文案要说清"源码里没有位置"和"怎么办"，且**不许说成故障**
+ok 390 - ⚠️ 文案要说清"源码里没有位置"和"怎么办"，且**不许说成故障**
+  ---
+  duration_ms: 0.368209
+  type: 'test'
+  ...
+# Subtest: ⚠️ `revealMissCopy` 查表：表里没有的交回 `null`，**不许**兜底一句通用文案
+ok 391 - ⚠️ `revealMissCopy` 查表：表里没有的交回 `null`，**不许**兜底一句通用文案
+  ---
+  duration_ms: 0.107375
+  type: 'test'
+  ...
+# Subtest: local export references stay inside the document directory
+ok 392 - local export references stay inside the document directory
+  ---
+  duration_ms: 5.415084
+  type: 'test'
+  ...
+# Subtest: relative links may resolve outside the source directory without becoming external URLs
+ok 393 - relative links may resolve outside the source directory without becoming external URLs
+  ---
+  duration_ms: 0.432333
+  type: 'test'
+  ...
+# Subtest: native paths become file URLs with encoded characters
+ok 394 - native paths become file URLs with encoded characters
+  ---
+  duration_ms: 0.657833
+  type: 'test'
+  ...
+# Subtest: export preparation retains formulas, tables, code and chart source in one render tree
+ok 395 - export preparation retains formulas, tables, code and chart source in one render tree
+  ---
+  duration_ms: 555.432625
+  type: 'test'
+  ...
+# Subtest: Typst preparation resolves only explicitly available local images and records missing ones
+ok 396 - Typst preparation resolves only explicitly available local images and records missing ones
+  ---
+  duration_ms: 5.795875
+  type: 'test'
+  ...
+# Subtest: malformed Markdown remains exportable as a readable source tree
+ok 397 - malformed Markdown remains exportable as a readable source tree
+  ---
+  duration_ms: 8.99275
+  type: 'test'
+  ...
+# Subtest: 导出等待在 WebView 不派发 requestAnimationFrame 时仍会让出控制权
+ok 398 - 导出等待在 WebView 不派发 requestAnimationFrame 时仍会让出控制权
+  ---
+  duration_ms: 479.399208
+  type: 'test'
+  ...
+# Subtest: 裸浏览器（pnpm dev 的预览）里 isTauri 为 false
+ok 399 - 裸浏览器（pnpm dev 的预览）里 isTauri 为 false
+  ---
+  duration_ms: 2.842125
+  type: 'test'
+  ...
+# Subtest: 有 __TAURI_INTERNALS__ 就是 true —— 判据不能靠别的推测
+ok 400 - 有 __TAURI_INTERNALS__ 就是 true —— 判据不能靠别的推测
+  ---
+  duration_ms: 15.099167
+  type: 'test'
+  ...
+# Subtest: 浏览器预览里 window 在、但没有内部对象 —— 这仍然是"不在 Tauri 里"
+ok 401 - 浏览器预览里 window 在、但没有内部对象 —— 这仍然是"不在 Tauri 里"
+  ---
+  duration_ms: 26.103917
+  type: 'test'
+  ...
+# Subtest: 不在 Tauri 里时给出明确报错，而不是让界面卡在加载态
+ok 402 - 不在 Tauri 里时给出明确报错，而不是让界面卡在加载态
+  ---
+  duration_ms: 0.591917
+  type: 'test'
+  ...
+# Subtest: 已经是 MarkdownBuddyError 的原样返回同一个实例
+ok 403 - 已经是 MarkdownBuddyError 的原样返回同一个实例
+  ---
+  duration_ms: 1.392166
+  type: 'test'
+  ...
+# Subtest: Rust 侧返回的普通对象被收成带 code 的异常
+ok 404 - Rust 侧返回的普通对象被收成带 code 的异常
+  ---
+  duration_ms: 0.529875
+  type: 'test'
+  ...
+# Subtest: 只有 message 的对象不会被丢成 "[object Object]"
+ok 405 - 只有 message 的对象不会被丢成 "[object Object]"
+  ---
+  duration_ms: 0.41475
+  type: 'test'
+  ...
+# Subtest: Error 实例取它的 message
+ok 406 - Error 实例取它的 message
+  ---
+  duration_ms: 0.715375
+  type: 'test'
+  ...
+# Subtest: 字符串 / null / undefined 都不会变成 [object Object]
+ok 407 - 字符串 / null / undefined 都不会变成 [object Object]
+  ---
+  duration_ms: 2.336083
+  type: 'test'
+  ...
+# Subtest: toError 永远返回 MarkdownBuddyError —— 界面只需接一种类型
+ok 408 - toError 永远返回 MarkdownBuddyError —— 界面只需接一种类型
+  ---
+  duration_ms: 14.187208
+  type: 'test'
+  ...
+# Subtest: 已经带协议或指向页内锚点的写法一律不改写
+ok 409 - 已经带协议或指向页内锚点的写法一律不改写
+  ---
+  duration_ms: 47.82325
+  type: 'test'
+  ...
+# Subtest: 相对路径按文档所在目录解析成绝对路径再交给 asset 协议
+ok 410 - 相对路径按文档所在目录解析成绝对路径再交给 asset 协议
+  ---
+  duration_ms: 26.868958
+  type: 'test'
+  ...
+# Subtest: `..` 会被折叠，且不依赖手写的字符串拼接
+ok 411 - `..` 会被折叠，且不依赖手写的字符串拼接
+  ---
+  duration_ms: 92.521333
+  type: 'test'
+  ...
+# Subtest: Windows：反斜杠目录与盘符前那个斜杠
+ok 412 - Windows：反斜杠目录与盘符前那个斜杠
+  ---
+  duration_ms: 78.141208
+  type: 'test'
+  ...
+# Subtest: POSIX 绝对目录的前导斜杠不能被误剥掉
+ok 413 - POSIX 绝对目录的前导斜杠不能被误剥掉
+  ---
+  duration_ms: 10.293334
+  type: 'test'
+  ...
+# Subtest: 中文文件名与空格都要还原成真实路径
+ok 414 - 中文文件名与空格都要还原成真实路径
+  ---
+  duration_ms: 39.525208
+  type: 'test'
+  ...
+# Subtest: 文件名里有字面量 % 时，仍然要拿到 asset 地址
+ok 415 - 文件名里有字面量 % 时，仍然要拿到 asset 地址
+  ---
+  duration_ms: 7.429291
+  type: 'test'
+  ...
+# Subtest: asset 协议不可用时原样返回，不让整篇文档渲染失败
+ok 416 - asset 协议不可用时原样返回，不让整篇文档渲染失败
+  ---
+  duration_ms: 3.907167
+  type: 'test'
+  ...
+# Subtest: 命令名与参数名逐字固定，改了只会有这一处报错
+ok 417 - 命令名与参数名逐字固定，改了只会有这一处报错
+  ---
+  duration_ms: 105.341125
+  type: 'test'
+  ...
+# Subtest: PDF job 的启动、轮询、取消和释放使用同一组命令与驼峰参数
+ok 418 - PDF job 的启动、轮询、取消和释放使用同一组命令与驼峰参数
+  ---
+  duration_ms: 20.500875
+  type: 'test'
+  ...
+# Subtest: 导出资源读取使用源文档路径和目标路径，并还原为 Uint8Array
+ok 419 - 导出资源读取使用源文档路径和目标路径，并还原为 Uint8Array
+  ---
+  duration_ms: 49.112292
+  type: 'test'
+  ...
+# Subtest: PDF 保存框只允许 .pdf，并把取消原样交回 null
+ok 420 - PDF 保存框只允许 .pdf，并把取消原样交回 null
+  ---
+  duration_ms: 15.063084
+  type: 'test'
+  ...
+# Subtest: 返回值原样透传，不吞掉也不二次包装
+ok 421 - 返回值原样透传，不吞掉也不二次包装
+  ---
+  duration_ms: 0.688916
+  type: 'test'
+  ...
+# Subtest: 对话框返回数组时不会被当成路径（multiple:false 的理论保证挡一下）
+ok 422 - 对话框返回数组时不会被当成路径（multiple:false 的理论保证挡一下）
+  ---
+  duration_ms: 0.257834
+  type: 'test'
+  ...
+# Subtest: 用户取消时返回 null —— 这是"取消"而不是"失败"
+ok 423 - 用户取消时返回 null —— 这是"取消"而不是"失败"
+  ---
+  duration_ms: 0.304958
+  type: 'test'
+  ...
+# Subtest: 选中文件时返回那个路径
+ok 424 - 选中文件时返回那个路径
+  ---
+  duration_ms: 0.113833
+  type: 'test'
+  ...
+# Subtest: 对话框的扩展名列表与 tauri.conf.json 的 fileAssociations 一致
+ok 425 - 对话框的扩展名列表与 tauri.conf.json 的 fileAssociations 一致
+  ---
+  duration_ms: 2.616917
+  type: 'test'
+  ...
+# Subtest: Tauri CSP 允许导出读取 asset:// 本地资源
+ok 426 - Tauri CSP 允许导出读取 asset:// 本地资源
+  ---
+  duration_ms: 0.499833
+  type: 'test'
+  ...
+# Subtest: readDocument 与 openDocument 走两条不同的命令
+ok 427 - readDocument 与 openDocument 走两条不同的命令
+  ---
+  duration_ms: 0.63325
+  type: 'test'
+  ...
+# Subtest: watchSet 传的是 paths，空数组也是合法调用
+ok 428 - watchSet 传的是 paths，空数组也是合法调用
+  ---
+  duration_ms: 1.28425
+  type: 'test'
+  ...
+# Subtest: 事件名与 Rust 侧的常量逐字一致
+ok 429 - 事件名与 Rust 侧的常量逐字一致
+  ---
+  duration_ms: 3.63425
+  type: 'test'
+  ...
+# Subtest: 新命令都在 lib.rs 的 invoke_handler 里注册过
+ok 430 - 新命令都在 lib.rs 的 invoke_handler 里注册过
+  ---
+  duration_ms: 2.455459
+  type: 'test'
+  ...
+# Subtest: 裸浏览器里订阅监听不抛错 —— 预览环境没有文件系统，那不是错误
+ok 431 - 裸浏览器里订阅监听不抛错 —— 预览环境没有文件系统，那不是错误
+  ---
+  duration_ms: 0.532792
+  type: 'test'
+  ...
+# Subtest: 订阅的正是那个事件，payload.paths 被原样交出来
+ok 432 - 订阅的正是那个事件，payload.paths 被原样交出来
+  ---
+  duration_ms: 521.73325
+  type: 'test'
+  ...
+# Subtest: 订阅还没建立就退订 —— 退订必须仍然生效
+ok 433 - 订阅还没建立就退订 —— 退订必须仍然生效
+  ---
+  duration_ms: 6.1445
+  type: 'test'
+  ...
+# Subtest: 夹具自检：登记了语言、默认那门在里面、每门都有表与查表器
+ok 434 - 夹具自检：登记了语言、默认那门在里面、每门都有表与查表器
+  ---
+  duration_ms: 5.794708
+  type: 'test'
+  ...
+# Subtest: ⚠️ `zh*` 一律当简体 —— 繁体用户看到简体，而不是英文（用户确认的第 4 条）
+ok 435 - ⚠️ `zh*` 一律当简体 —— 繁体用户看到简体，而不是英文（用户确认的第 4 条）
+  ---
+  duration_ms: 0.184583
+  type: 'test'
+  ...
+# Subtest: 大小写不敏感（`navigator.language` 各家写法不一）
+ok 436 - 大小写不敏感（`navigator.language` 各家写法不一）
+  ---
+  duration_ms: 45.490667
+  type: 'test'
+  ...
+# Subtest: 其余语言一律落英文（不是"落回中文"）
+ok 437 - 其余语言一律落英文（不是"落回中文"）
+  ---
+  duration_ms: 0.549958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 谁都没说时交回 `DEFAULT_LANGUAGE`，不是 `null`（总得有一门）
+ok 438 - ⚠️ 谁都没说时交回 `DEFAULT_LANGUAGE`，不是 `null`（总得有一门）
+  ---
+  duration_ms: 299.801084
+  type: 'test'
+  ...
+# Subtest: ⚠️ 检测只看**前缀**，不看后面那截 —— `zh-` 打头的怪串也算中文
+ok 439 - ⚠️ 检测只看**前缀**，不看后面那截 —— `zh-` 打头的怪串也算中文
+  ---
+  duration_ms: 0.296333
+  type: 'test'
+  ...
+# Subtest: ⚠️ `normalizeLanguage` 只认**登记过的那几个精确取值**
+ok 440 - ⚠️ `normalizeLanguage` 只认**登记过的那几个精确取值**
+  ---
+  duration_ms: 0.367375
+  type: 'test'
+  ...
+# Subtest: ⚠️ `normalizeLanguage` 对别的输入交回 `null`（"认不出来" ≠ "没说"的前半截）
+ok 441 - ⚠️ `normalizeLanguage` 对别的输入交回 `null`（"认不出来" ≠ "没说"的前半截）
+  ---
+  duration_ms: 0.233292
+  type: 'test'
+  ...
+# Subtest: ⚠️ 检测与收窄是**两个函数、两条口径**：同一份输入可以得出不同的结论
+ok 442 - ⚠️ 检测与收窄是**两个函数、两条口径**：同一份输入可以得出不同的结论
+  ---
+  duration_ms: 1.049458
+  type: 'test'
+  ...
+# Subtest: ⚠️ 语言名写它自己的语言，且在两种界面语言下**是同一个串**
+ok 443 - ⚠️ 语言名写它自己的语言，且在两种界面语言下**是同一个串**
+  ---
+  duration_ms: 10.445541
+  type: 'test'
+  ...
+# Subtest: ⚠️ 语言名**不在**语言表里（进了表就会出现"英文界面里中文叫 Chinese"）
+ok 444 - ⚠️ 语言名**不在**语言表里（进了表就会出现"英文界面里中文叫 Chinese"）
+  ---
+  duration_ms: 1.80575
+  type: 'test'
+  ...
+# Subtest: ⚠️ `setLanguage` 真的换表（否则上面所有"不受语言影响"的判据全部恒真）
+ok 445 - ⚠️ `setLanguage` 真的换表（否则上面所有"不受语言影响"的判据全部恒真）
+  ---
+  duration_ms: 2.669792
+  type: 'test'
+  ...
+# Subtest: 切到当前那一门是空操作（幂等）
+ok 446 - 切到当前那一门是空操作（幂等）
+  ---
+  duration_ms: 0.23725
+  type: 'test'
+  ...
+# Subtest: 夹具自检：键登记表不是空的，而且确实来自渲染核心
+ok 447 - 夹具自检：键登记表不是空的，而且确实来自渲染核心
+  ---
+  duration_ms: 65.355834
+  type: 'test'
+  ...
+# Subtest: 渲染核心登记的**每一个**键都能在 zh-CN 表里查到
+ok 448 - 渲染核心登记的**每一个**键都能在 zh-CN 表里查到
+  ---
+  duration_ms: 6.122375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 表里的文案**一个都不许是空串**（空串在界面上就是一片空白）
+ok 449 - ⚠️ 表里的文案**一个都不许是空串**（空串在界面上就是一片空白）
+  ---
+  duration_ms: 1.617667
+  type: 'test'
+  ...
+# Subtest: ⚠️ 查不到的键交回**键本身**（漏翻要看得见、可 grep）
+ok 450 - ⚠️ 查不到的键交回**键本身**（漏翻要看得见、可 grep）
+  ---
+  duration_ms: 9.213208
+  type: 'test'
+  ...
+# Subtest: 占位符按参数替换
+ok 451 - 占位符按参数替换
+  ---
+  duration_ms: 0.568583
+  type: 'test'
+  ...
+# Subtest: ⚠️ 占位符的参数**缺了**就原样留着（不许静默变成空串）
+ok 452 - ⚠️ 占位符的参数**缺了**就原样留着（不许静默变成空串）
+  ---
+  duration_ms: 1.185208
+  type: 'test'
+  ...
+# Subtest: `formatMessage`：同一个占位符出现两次也要全换掉
+ok 453 - `formatMessage`：同一个占位符出现两次也要全换掉
+  ---
+  duration_ms: 104.344459
+  type: 'test'
+  ...
+# Subtest: 两份表**逐键**都能被 `translate` 查到（不是"表里有、查不到"）
+ok 454 - 两份表**逐键**都能被 `translate` 查到（不是"表里有、查不到"）
+  ---
+  duration_ms: 1.052041
+  type: 'test'
+  ...
+# Subtest: ⚠️ 复制按钮的空闲态文案都以同一个词根开头（反馈态会**整颗换字**）
+ok 455 - ⚠️ 复制按钮的空闲态文案都以同一个词根开头（反馈态会**整颗换字**）
+  ---
+  duration_ms: 1.279458
+  type: 'test'
+  ...
+# Subtest: 摘要三段用分隔符连起来（连接这件事在界面层，不在渲染核心）
+ok 456 - 摘要三段用分隔符连起来（连接这件事在界面层，不在渲染核心）
+  ---
+  duration_ms: 1.737291
+  type: 'test'
+  ...
+# Subtest: 六个比较符的文案逐字写死（符号给眼睛、汉字给读屏）
+ok 457 - 六个比较符的文案逐字写死（符号给眼睛、汉字给读屏）
+  ---
+  duration_ms: 1.107791
+  type: 'test'
+  ...
+# Subtest: 空表头的列名兜底文案在表里（"第 N 列"，1 基）
+ok 458 - 空表头的列名兜底文案在表里（"第 N 列"，1 基）
+  ---
+  duration_ms: 0.678125
+  type: 'test'
+  ...
+# Subtest: 夹具自检：语料非空、覆盖三类语义，且两种语言都真的切过去了
+ok 459 - 夹具自检：语料非空、覆盖三类语义，且两种语言都真的切过去了
+  ---
+  duration_ms: 615.198667
+  type: 'test'
+  ...
+# Subtest: ⚠️ 整棵渲染树在两种语言下逐字节相同（渲染核心不认识语言）
+ok 460 - ⚠️ 整棵渲染树在两种语言下逐字节相同（渲染核心不认识语言）
+  ---
+  duration_ms: 448.106291
+  type: 'test'
+  ...
+# Subtest: ⚠️ `classifyCell` / `numericValue` 的答案不随界面语言变（手写正则没被 Intl 污染）
+ok 461 - ⚠️ `classifyCell` / `numericValue` 的答案不随界面语言变（手写正则没被 Intl 污染）
+  ---
+  duration_ms: 244.641625
+  type: 'test'
+  ...
+# Subtest: ⚠️ `compareCellText` 的全序不随界面语言变（含反方向）
+ok 462 - ⚠️ `compareCellText` 的全序不随界面语言变（含反方向）
+  ---
+  duration_ms: 21.886792
+  type: 'test'
+  ...
+# Subtest: ⚠️ 表格的排序结果不随界面语言变（数字列升序/降序、文本列）
+ok 463 - ⚠️ 表格的排序结果不随界面语言变（数字列升序/降序、文本列）
+  ---
+  duration_ms: 355.229209
+  type: 'test'
+  ...
+# Subtest: ⚠️ 反方向：把语言换回来，结果与第一次完全相同（不是"巧合地一样"）
+ok 464 - ⚠️ 反方向：把语言换回来，结果与第一次完全相同（不是"巧合地一样"）
+  ---
+  duration_ms: 11.97925
+  type: 'test'
+  ...
+# Subtest: ⚠️ 界面语言**确实**会影响界面文案（否则上面几条可能只是"语言根本没切"）
+ok 465 - ⚠️ 界面语言**确实**会影响界面文案（否则上面几条可能只是"语言根本没切"）
+  ---
+  duration_ms: 8.246708
+  type: 'test'
+  ...
+# Subtest: 宿主根本没有剪贴板 → 不给写手（界面于是不出复制按钮）
+ok 466 - 宿主根本没有剪贴板 → 不给写手（界面于是不出复制按钮）
+  ---
+  duration_ms: 2.178708
+  type: 'test'
+  ...
+# Subtest: `writeText` 存在但不是函数 → 也不给写手（宿主实现跑偏）
+ok 467 - `writeText` 存在但不是函数 → 也不给写手（宿主实现跑偏）
+  ---
+  duration_ms: 0.3305
+  type: 'test'
+  ...
+# Subtest: 写下去的是**原样**那一串（换行与缩进一个字符都不许改）
+ok 468 - 写下去的是**原样**那一串（换行与缩进一个字符都不许改）
+  ---
+  duration_ms: 2.070958
+  type: 'test'
+  ...
+# Subtest: 宿主 reject → 原样 reject（按钮要能显示"复制失败"）
+ok 469 - 宿主 reject → 原样 reject（按钮要能显示"复制失败"）
+  ---
+  duration_ms: 2.153583
+  type: 'test'
+  ...
+# Subtest: 宿主**同步**抛 → 变成 reject，不许从点击监听里飞出去
+ok 470 - 宿主**同步**抛 → 变成 reject，不许从点击监听里飞出去
+  ---
+  duration_ms: 1.437875
+  type: 'test'
+  ...
+# Subtest: `writeText` 绑在 clipboard 上调用（真机上否则是 Illegal invocation）
+ok 471 - `writeText` 绑在 clipboard 上调用（真机上否则是 Illegal invocation）
+  ---
+  duration_ms: 1.405042
+  type: 'test'
+  ...
+# Subtest: 应用单例在裸 Node 里是 `undefined`（这里没有剪贴板，于是不出按钮）
+ok 472 - 应用单例在裸 Node 里是 `undefined`（这里没有剪贴板，于是不出按钮）
+  ---
+  duration_ms: 1.370833
+  type: 'test'
+  ...
+# Subtest: 前置自检：替身的 `children` **含文本节点**（真 DOM 的只有元素）
+ok 473 - 前置自检：替身的 `children` **含文本节点**（真 DOM 的只有元素）
+  ---
+  duration_ms: 8.6815
+  type: 'test'
+  ...
+# Subtest: ⚠️ 用的是 `childNodes` 而**不是** `children`
+ok 474 - ⚠️ 用的是 `childNodes` 而**不是** `children`
+  ---
+  duration_ms: 24.167792
+  type: 'test'
+  ...
+# Subtest: 一个段落里就一个文本节点
+ok 475 - 一个段落里就一个文本节点
+  ---
+  duration_ms: 105.539584
+  type: 'test'
+  ...
+# Subtest: ⚠️ 按**文档顺序**收：行内标记会把它切成好几个节点
+ok 476 - ⚠️ 按**文档顺序**收：行内标记会把它切成好几个节点
+  ---
+  duration_ms: 0.552792
+  type: 'test'
+  ...
+# Subtest: ⚠️ 深度优先：嵌套里的文字要按位置插进串里，不是排到末尾
+ok 477 - ⚠️ 深度优先：嵌套里的文字要按位置插进串里，不是排到末尾
+  ---
+  duration_ms: 26.601375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 装具的文字**照样收**（不跳任何子树）
+ok 478 - ⚠️ 装具的文字**照样收**（不跳任何子树）
+  ---
+  duration_ms: 0.830916
+  type: 'test'
+  ...
+# Subtest: 空文本节点**照样收**（长度 0 对偏移没有影响）
+ok 479 - 空文本节点**照样收**（长度 0 对偏移没有影响）
+  ---
+  duration_ms: 0.58725
+  type: 'test'
+  ...
+# Subtest: 根节点自己就是文本（顶层**裸文本块**）
+ok 480 - 根节点自己就是文本（顶层**裸文本块**）
+  ---
+  duration_ms: 0.341708
+  type: 'test'
+  ...
+# Subtest: 没有任何文本的块交回空数组
+ok 481 - 没有任何文本的块交回空数组
+  ---
+  duration_ms: 0.95525
+  type: 'test'
+  ...
+# Subtest: ⚠️ `node` 就是**那个**文本节点本身，不是副本
+ok 482 - ⚠️ `node` 就是**那个**文本节点本身，不是副本
+  ---
+  duration_ms: 52.390625
+  type: 'test'
+  ...
+# Subtest: ⚠️ 收的是**此刻的**子树 —— 子树被换掉之后要重新收
+ok 483 - ⚠️ 收的是**此刻的**子树 —— 子树被换掉之后要重新收
+  ---
+  duration_ms: 30.3885
+  type: 'test'
+  ...
+# Subtest: ⚠️ 逐字高亮：`Range` 的 `(节点, 偏移)` 就是 `find-range.ts` 算出来的那一对
+ok 484 - ⚠️ 逐字高亮：`Range` 的 `(节点, 偏移)` 就是 `find-range.ts` 算出来的那一对
+  ---
+  duration_ms: 380.645709
+  type: 'test'
+  ...
+# Subtest: ⚠️ 逐字成功时**不写**整块属性（属性缺席就是"精确画上了"）
+ok 485 - ⚠️ 逐字成功时**不写**整块属性（属性缺席就是"精确画上了"）
+  ---
+  duration_ms: 2.608958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 跨节点：命中跨行内标记边界时建**两条** Range
+ok 486 - ⚠️ 跨节点：命中跨行内标记边界时建**两条** Range
+  ---
+  duration_ms: 4.192084
+  type: 'test'
+  ...
+# Subtest: ⚠️ 找不到块文字时**整块降级**，而属性值就是降级的原因
+ok 487 - ⚠️ 找不到块文字时**整块降级**，而属性值就是降级的原因
+  ---
+  duration_ms: 13.204709
+  type: 'test'
+  ...
+# Subtest: ⚠️ 环境没有 `CSS.highlights` 时也降级 —— 而且理由是 `no-api`
+ok 488 - ⚠️ 环境没有 `CSS.highlights` 时也降级 —— 而且理由是 `no-api`
+  ---
+  duration_ms: 9.695709
+  type: 'test'
+  ...
+# Subtest: ⚠️ 换到下一处时，**上一个块上的标记必须被擦掉**
+ok 489 - ⚠️ 换到下一处时，**上一个块上的标记必须被擦掉**
+  ---
+  duration_ms: 5.981375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 命中块**不在窗口里**：什么都不画，但 `previous` 照样擦
+ok 490 - ⚠️ 命中块**不在窗口里**：什么都不画，但 `previous` 照样擦
+  ---
+  duration_ms: 0.902666
+  type: 'test'
+  ...
+# Subtest: ⚠️ `current` 是 `null`（关栏 / 查不到）：把上一次画的整个擦掉
+ok 491 - ⚠️ `current` 是 `null`（关栏 / 查不到）：把上一次画的整个擦掉
+  ---
+  duration_ms: 0.651833
+  type: 'test'
+  ...
+# Subtest: 从没画过时也能安全地"画一次空"（幂等，可以每帧调）
+ok 492 - 从没画过时也能安全地"画一次空"（幂等，可以每帧调）
+  ---
+  duration_ms: 1.55725
+  type: 'test'
+  ...
+# Subtest: ⚠️ 块号落在 `blockTexts` 之外（上一份文档留下的）：降级成 `empty`，不抛
+ok 493 - ⚠️ 块号落在 `blockTexts` 之外（上一份文档留下的）：降级成 `empty`，不抛
+  ---
+  duration_ms: 12.614208
+  type: 'test'
+  ...
+# Subtest: 区间落在第一个节点里
+ok 494 - 区间落在第一个节点里
+  ---
+  duration_ms: 101.217958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 起点在**第二个**节点里：偏移要减掉这个节点的起点
+ok 495 - ⚠️ 起点在**第二个**节点里：偏移要减掉这个节点的起点
+  ---
+  duration_ms: 0.774375
+  type: 'test'
+  ...
+# Subtest: 区间落在中间的节点里
+ok 496 - 区间落在中间的节点里
+  ---
+  duration_ms: 0.158
+  type: 'test'
+  ...
+# Subtest: 单个节点的整个范围
+ok 497 - 单个节点的整个范围
+  ---
+  duration_ms: 0.133917
+  type: 'test'
+  ...
+# Subtest: ⚠️ 跨两个节点：拆成两段，各段的偏移都相对**自己**那个节点
+ok 498 - ⚠️ 跨两个节点：拆成两段，各段的偏移都相对**自己**那个节点
+  ---
+  duration_ms: 1.334958
+  type: 'test'
+  ...
+# Subtest: 跨三个节点：中间那段是整个节点
+ok 499 - 跨三个节点：中间那段是整个节点
+  ---
+  duration_ms: 0.361583
+  type: 'test'
+  ...
+# Subtest: ⚠️ 区间**正好到节点边界**为止时，不产生下一段的空段
+ok 500 - ⚠️ 区间**正好到节点边界**为止时，不产生下一段的空段
+  ---
+  duration_ms: 0.429333
+  type: 'test'
+  ...
+# Subtest: 区间从边界**之后**一个字符开始
+ok 501 - 区间从边界**之后**一个字符开始
+  ---
+  duration_ms: 0.176167
+  type: 'test'
+  ...
+# Subtest: 零长度的文本节点被跳过，不产生空段
+ok 502 - 零长度的文本节点被跳过，不产生空段
+  ---
+  duration_ms: 0.977084
+  type: 'test'
+  ...
+# Subtest: `end` 等于总长是**合法**的（高亮到末尾）
+ok 503 - `end` 等于总长是**合法**的（高亮到末尾）
+  ---
+  duration_ms: 1.041333
+  type: 'test'
+  ...
+# Subtest: 空区间交回空数组
+ok 504 - 空区间交回空数组
+  ---
+  duration_ms: 2.612334
+  type: 'test'
+  ...
+# Subtest: ⚠️ 越界交回**空数组**，不抛也不夹
+ok 505 - ⚠️ 越界交回**空数组**，不抛也不夹
+  ---
+  duration_ms: 0.566083
+  type: 'test'
+  ...
+# Subtest: 空的段长表交回空数组
+ok 506 - 空的段长表交回空数组
+  ---
+  duration_ms: 0.443792
+  type: 'test'
+  ...
+# Subtest: ⚠️ 段长是负数 / 非整数 → **抛**（那是构造这张表时的错误）
+ok 507 - ⚠️ 段长是负数 / 非整数 → **抛**（那是构造这张表时的错误）
+  ---
+  duration_ms: 3.482833
+  type: 'test'
+  ...
+# Subtest: ⚠️ 段长一律按**码点**数 —— 一个 emoji 算一个字
+ok 508 - ⚠️ 段长一律按**码点**数 —— 一个 emoji 算一个字
+  ---
+  duration_ms: 0.324334
+  type: 'test'
+  ...
+# Subtest: 环境没有 Custom Highlight API → `no-api`（如实降级，不是静默）
+ok 509 - 环境没有 Custom Highlight API → `no-api`（如实降级，不是静默）
+  ---
+  duration_ms: 0.565333
+  type: 'test'
+  ...
+# Subtest: ⚠️ `no-api` 优先于一切 —— 环境不支持时不必再算区间
+ok 510 - ⚠️ `no-api` 优先于一切 —— 环境不支持时不必再算区间
+  ---
+  duration_ms: 0.207208
+  type: 'test'
+  ...
+# Subtest: 块文字是空串 → `empty`
+ok 511 - 块文字是空串 → `empty`
+  ---
+  duration_ms: 0.168667
+  type: 'test'
+  ...
+# Subtest: 空区间 / 反区间 → `empty`
+ok 512 - 空区间 / 反区间 → `empty`
+  ---
+  duration_ms: 0.147333
+  type: 'test'
+  ...
+# Subtest: ⚠️ DOM 串里**找不到**块文字 → `missing`（块级公式就是这种）
+ok 513 - ⚠️ DOM 串里**找不到**块文字 → `missing`（块级公式就是这种）
+  ---
+  duration_ms: 0.157875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 找得到**不止一处** → `ambiguous`，宁可退回整块也不猜
+ok 514 - ⚠️ 找得到**不止一处** → `ambiguous`，宁可退回整块也不猜
+  ---
+  duration_ms: 0.857041
+  type: 'test'
+  ...
+# Subtest: 完全相等：区间直接落上去
+ok 515 - 完全相等：区间直接落上去
+  ---
+  duration_ms: 1.461042
+  type: 'test'
+  ...
+# Subtest: ⚠️ 前缀多了几个字（短代码块的语言标签）—— 跳过前缀，不退回整块
+ok 516 - ⚠️ 前缀多了几个字（短代码块的语言标签）—— 跳过前缀，不退回整块
+  ---
+  duration_ms: 0.201334
+  type: 'test'
+  ...
+# Subtest: ⚠️ 两头都多（长到折叠的代码块：标签 + 代码 + 折叠条）—— 照样精确
+ok 517 - ⚠️ 两头都多（长到折叠的代码块：标签 + 代码 + 折叠条）—— 照样精确
+  ---
+  duration_ms: 0.118958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 命中跨了行内标记的边界：拆成两段
+ok 518 - ⚠️ 命中跨了行内标记的边界：拆成两段
+  ---
+  duration_ms: 0.089916
+  type: 'test'
+  ...
+# Subtest: ⚠️ DOM 串前面有 emoji：`indexOf` 的码元下标要换算成码点
+ok 519 - ⚠️ DOM 串前面有 emoji：`indexOf` 的码元下标要换算成码点
+  ---
+  duration_ms: 0.073375
+  type: 'test'
+  ...
+# Subtest: 块文字找得到，但区间落在它**之外** → `range-miss`
+ok 520 - 块文字找得到，但区间落在它**之外** → `range-miss`
+  ---
+  duration_ms: 0.07925
+  type: 'test'
+  ...
+# Subtest: ⚠️ 区间**正好到块文字末尾**是合法的（不算 range-miss）
+ok 521 - ⚠️ 区间**正好到块文字末尾**是合法的（不算 range-miss）
+  ---
+  duration_ms: 0.070791
+  type: 'test'
+  ...
+# Subtest: 纯 BMP：换算前后恒等
+ok 522 - 纯 BMP：换算前后恒等
+  ---
+  duration_ms: 0.165209
+  type: 'test'
+  ...
+# Subtest: ⚠️ 节点里有 emoji：区间要换算成**码元**下标
+ok 523 - ⚠️ 节点里有 emoji：区间要换算成**码元**下标
+  ---
+  duration_ms: 0.238417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 跨节点的每一段各自按**自己那个节点**换算
+ok 524 - ⚠️ 跨节点的每一段各自按**自己那个节点**换算
+  ---
+  duration_ms: 0.082834
+  type: 'test'
+  ...
+# Subtest: ⚠️ 节点下标越界的那一段**跳过**，不抛
+ok 525 - ⚠️ 节点下标越界的那一段**跳过**，不抛
+  ---
+  duration_ms: 0.074209
+  type: 'test'
+  ...
+# Subtest: 空区间表交回空数组
+ok 526 - 空区间表交回空数组
+  ---
+  duration_ms: 0.053625
+  type: 'test'
+  ...
+# Subtest: 夹具自检：两门语言都在、默认那门是第一门、`t` 真的换表
+ok 527 - 夹具自检：两门语言都在、默认那门是第一门、`t` 真的换表
+  ---
+  duration_ms: 4.034375
+  type: 'test'
+  ...
+# Subtest: ① 表格交互条：真的挂一篇文档，DOM 里的字跟着语言变
+ok 528 - ① 表格交互条：真的挂一篇文档，DOM 里的字跟着语言变
+  ---
+  duration_ms: 739.460333
+  type: 'test'
+  ...
+# Subtest: ① 表格交互条：列名跟着语言变（不是只有那一颗按钮）
+ok 529 - ① 表格交互条：列名跟着语言变（不是只有那一颗按钮）
+  ---
+  duration_ms: 48.149917
+  type: 'test'
+  ...
+# Subtest: ② 代码块装具：折叠条那一句跟着语言变（渲染核心出键、应用查表）
+ok 530 - ② 代码块装具：折叠条那一句跟着语言变（渲染核心出键、应用查表）
+  ---
+  duration_ms: 0.600542
+  type: 'test'
+  ...
+# Subtest: ② 代码块装具：收起态那一句也跟着变
+ok 531 - ② 代码块装具：收起态那一句也跟着变
+  ---
+  duration_ms: 0.448167
+  type: 'test'
+  ...
+# Subtest: ③ 图块小字：降级那句话跟着语言变（渲染核心出键、应用查表）
+ok 532 - ③ 图块小字：降级那句话跟着语言变（渲染核心出键、应用查表）
+  ---
+  duration_ms: 0.873541
+  type: 'test'
+  ...
+# Subtest: ③ 图块小字：没有失败记录那一档（`engine-missing`）也跟着变
+ok 533 - ③ 图块小字：没有失败记录那一档（`engine-missing`）也跟着变
+  ---
+  duration_ms: 3.723542
+  type: 'test'
+  ...
+# Subtest: ④ 外壳：工具栏/设置/状态栏那些字跟着语言变
+ok 534 - ④ 外壳：工具栏/设置/状态栏那些字跟着语言变
+  ---
+  duration_ms: 8.443208
+  type: 'test'
+  ...
+# Subtest: ⚠️ 同一次切换里，四处**全部**换成目标语言（合起来看，不是分开抽样）
+ok 535 - ⚠️ 同一次切换里，四处**全部**换成目标语言（合起来看，不是分开抽样）
+  ---
+  duration_ms: 75.56875
+  type: 'test'
+  ...
+# Subtest: BLOCKS 里图块插件在，且 ```mermaid 被它认领（不是被当代码块）
+ok 536 - BLOCKS 里图块插件在，且 ```mermaid 被它认领（不是被当代码块）
+  ---
+  duration_ms: 13.138458
+  type: 'test'
+  ...
+# Subtest: ```mmd 这个别名也认（归一化只有一份真源）
+ok 537 - ```mmd 这个别名也认（归一化只有一份真源）
+  ---
+  duration_ms: 0.376917
+  type: 'test'
+  ...
+# Subtest: 普通代码块仍然归代码块插件（图块插件不越界）
+ok 538 - 普通代码块仍然归代码块插件（图块插件不越界）
+  ---
+  duration_ms: 0.247584
+  type: 'test'
+  ...
+# Subtest: 图块是 isHeavy —— 这是"延迟挂载"声明（§4.2）
+ok 539 - 图块是 isHeavy —— 这是"延迟挂载"声明（§4.2）
+  ---
+  duration_ms: 0.198208
+  type: 'test'
+  ...
+# Subtest: parseSvg：解析失败（文档里带 parsererror）返回 null
+ok 540 - parseSvg：解析失败（文档里带 parsererror）返回 null
+  ---
+  duration_ms: 1.268583
+  type: 'test'
+  ...
+# Subtest: parseSvg：根节点不是 svg 也返回 null
+ok 541 - parseSvg：根节点不是 svg 也返回 null
+  ---
+  duration_ms: 1.056625
+  type: 'test'
+  ...
+# Subtest: parseSvg：正常时走 importNode（不是直接 append 别的文档的节点）
+ok 542 - parseSvg：正常时走 importNode（不是直接 append 别的文档的节点）
+  ---
+  duration_ms: 27.331583
+  type: 'test'
+  ...
+# Subtest: createGraphRuntime：初值就是给的那个主题
+ok 543 - createGraphRuntime：初值就是给的那个主题
+  ---
+  duration_ms: 0.262792
+  type: 'test'
+  ...
+# Subtest: setTheme：换值时返回 `true` 并落下新值
+ok 544 - setTheme：换值时返回 `true` 并落下新值
+  ---
+  duration_ms: 5.591125
+  type: 'test'
+  ...
+# Subtest: setTheme：同值时返回 `false`，且**不**重画、**不**清缓存
+ok 545 - setTheme：同值时返回 `false`，且**不**重画、**不**清缓存
+  ---
+  duration_ms: 6.419709
+  type: 'test'
+  ...
+# Subtest: setTheme：真换主题时清掉旧缓存（旧条目按旧主题的键存的，再也命中不了）
+ok 546 - setTheme：真换主题时清掉旧缓存（旧条目按旧主题的键存的，再也命中不了）
+  ---
+  duration_ms: 26.525959
+  type: 'test'
+  ...
+# Subtest: setTheme：逐个重画**已经挂着**的图，每块恰好一次
+ok 547 - setTheme：逐个重画**已经挂着**的图，每块恰好一次
+  ---
+  duration_ms: 203.963833
+  type: 'test'
+  ...
+# Subtest: registerRedraw 交回的注销函数把自己摘掉（mounter 的 `destroy` 会调它）
+ok 548 - registerRedraw 交回的注销函数把自己摘掉（mounter 的 `destroy` 会调它）
+  ---
+  duration_ms: 19.787291
+  type: 'test'
+  ...
+# Subtest: 注销两次是安全的（`destroy` 可能被调两遍）
+ok 549 - 注销两次是安全的（`destroy` 可能被调两遍）
+  ---
+  duration_ms: 0.321583
+  type: 'test'
+  ...
+# Subtest: 重画回调里注销**别的**那块，不会让它被漏掉
+ok 550 - 重画回调里注销**别的**那块，不会让它被漏掉
+  ---
+  duration_ms: 0.201875
+  type: 'test'
+  ...
+# Subtest: `GRAPH.cache` 就是运行时那一个缓存（接线接的是**同一个对象**）
+ok 551 - `GRAPH.cache` 就是运行时那一个缓存（接线接的是**同一个对象**）
+  ---
+  duration_ms: 0.073459
+  type: 'test'
+  ...
+# Subtest: `GRAPH` 带齐四项新注入（少一项就是一个静默的坏法）
+ok 552 - `GRAPH` 带齐四项新注入（少一项就是一个静默的坏法）
+  ---
+  duration_ms: 59.659792
+  type: 'test'
+  ...
+# Subtest: `GRAPH.contentLabel` 是真的注进去了（T12c：正文那块图的无障碍名）
+ok 553 - `GRAPH.contentLabel` 是真的注进去了（T12c：正文那块图的无障碍名）
+  ---
+  duration_ms: 0.160667
+  type: 'test'
+  ...
+# Subtest: `GRAPH.registerRedraw` 与 `GRAPH.theme` 读的是运行时那一个（不是各记各的）
+ok 554 - `GRAPH.registerRedraw` 与 `GRAPH.theme` 读的是运行时那一个（不是各记各的）
+  ---
+  duration_ms: 8.837792
+  type: 'test'
+  ...
+# Subtest: `GRAPH.translate` 对每一条降级原因都有非空文案
+ok 555 - `GRAPH.translate` 对每一条降级原因都有非空文案
+  ---
+  duration_ms: 4.778958
+  type: 'test'
+  ...
+# Subtest: 【T8d】没有适配器的引擎 → `engine-missing` 降级，不是抛
+ok 556 - 【T8d】没有适配器的引擎 → `engine-missing` 降级，不是抛
+  ---
+  duration_ms: 1.783209
+  type: 'test'
+  ...
+# Subtest: 【T8d】`GRAPH.render.version` 在引擎加载**之前**交回 `undefined`
+ok 557 - 【T8d】`GRAPH.render.version` 在引擎加载**之前**交回 `undefined`
+  ---
+  duration_ms: 0.228792
+  type: 'test'
+  ...
+# Subtest: 【T8d】真引擎分发：```echarts 交给 ECharts、```mermaid 交给 mermaid
+ok 558 - 【T8d】真引擎分发：```echarts 交给 ECharts、```mermaid 交给 mermaid
+  ---
+  duration_ms: 41662.63825
+  type: 'test'
+  ...
+# Subtest: 显式 `light` 时**不看**媒体查询（属性在的时候媒体查询说了不算）
+ok 559 - 显式 `light` 时**不看**媒体查询（属性在的时候媒体查询说了不算）
+  ---
+  duration_ms: 17.874125
+  type: 'test'
+  ...
+# Subtest: 显式 `dark` 时**不看**媒体查询
+ok 560 - 显式 `dark` 时**不看**媒体查询
+  ---
+  duration_ms: 0.292291
+  type: 'test'
+  ...
+# Subtest: 属性不存在时跟媒体查询走，且问的是 `prefers-color-scheme` 那一条
+ok 561 - 属性不存在时跟媒体查询走，且问的是 `prefers-color-scheme` 那一条
+  ---
+  duration_ms: 0.68425
+  type: 'test'
+  ...
+# Subtest: 属性不存在 + 媒体查询不匹配 → 浅色
+ok 562 - 属性不存在 + 媒体查询不匹配 → 浅色
+  ---
+  duration_ms: 12.360792
+  type: 'test'
+  ...
+# Subtest: 属性是别的值（`system`）也跟媒体查询走
+ok 563 - 属性是别的值（`system`）也跟媒体查询走
+  ---
+  duration_ms: 0.406042
+  type: 'test'
+  ...
+# Subtest: 没有 `matchMedia`（裸 Node / 老 WebView）时不抛，按浅色
+ok 564 - 没有 `matchMedia`（裸 Node / 老 WebView）时不抛，按浅色
+  ---
+  duration_ms: 11.364042
+  type: 'test'
+  ...
+# Subtest: watchGraphTheme：装的时候就推一次真值（运行时的初值是中性的 `light`）
+ok 565 - watchGraphTheme：装的时候就推一次真值（运行时的初值是中性的 `light`）
+  ---
+  duration_ms: 0.803459
+  type: 'test'
+  ...
+# Subtest: `<html data-mb-theme>` 变了会推新值
+ok 566 - `<html data-mb-theme>` 变了会推新值
+  ---
+  duration_ms: 3.58
+  type: 'test'
+  ...
+# Subtest: 系统配色变了也会推（跟随系统时它才是真值来源）
+ok 567 - 系统配色变了也会推（跟随系统时它才是真值来源）
+  ---
+  duration_ms: 2.460917
+  type: 'test'
+  ...
+# Subtest: 显式选了亮色时，系统配色变化**不**改主题（属性优先）
+ok 568 - 显式选了亮色时，系统配色变化**不**改主题（属性优先）
+  ---
+  duration_ms: 0.84375
+  type: 'test'
+  ...
+# Subtest: 退订之后不再推，且属性观察器被断掉
+ok 569 - 退订之后不再推，且属性观察器被断掉
+  ---
+  duration_ms: 0.780167
+  type: 'test'
+  ...
+# Subtest: 夹具自检：宿主替身一开始什么都没收到，且两份请求的格式与倍率不同
+ok 570 - 夹具自检：宿主替身一开始什么都没收到，且两份请求的格式与倍率不同
+  ---
+  duration_ms: 28.165875
+  type: 'test'
+  ...
+# Subtest: 夹具自检：`stubDownload` 造出来的锚能记下 href / 点击 / 挂载
+ok 571 - 夹具自检：`stubDownload` 造出来的锚能记下 href / 点击 / 挂载
+  ---
+  duration_ms: 1.076042
+  type: 'test'
+  ...
+# Subtest: 导出 SVG：**不过光栅化**，直接把产物字符串存下来
+ok 572 - 导出 SVG：**不过光栅化**，直接把产物字符串存下来
+  ---
+  duration_ms: 0.865417
+  type: 'test'
+  ...
+# 导出 PNG 失败：这个环境没有可用的画布（真机上不该发生）
+# Subtest: 导出 PNG：尺寸用的是 `request.raster`（2x），存下来的是光栅化交回的那个 blob
+ok 573 - 导出 PNG：尺寸用的是 `request.raster`（2x），存下来的是光栅化交回的那个 blob
+  ---
+  duration_ms: 27.905625
+  type: 'test'
+  ...
+# 导出 PNG 失败： Error: SVG 解码失败
+#     at rasterize (file:///Users/zytor/2026%E6%97%A0%E9%99%90%E7%8E%A9%E5%AE%B6/20260911%E2%80%94%E2%80%94MarkdownBuddy/apps/desktop/src/reading/graphExport.test.ts:214:57)
+#     at rasterize (file:///Users/zytor/2026%E6%97%A0%E9%99%90%E7%8E%A9%E5%AE%B6/20260911%E2%80%94%E2%80%94MarkdownBuddy/apps/desktop/src/reading/graphExport.test.ts:83:100)
+#     at exportPng (file:///Users/zytor/2026%E6%97%A0%E9%99%90%E7%8E%A9%E5%AE%B6/20260911%E2%80%94%E2%80%94MarkdownBuddy/apps/desktop/src/reading/graphExport.ts:137:24)
+#     at Object.run (file:///Users/zytor/2026%E6%97%A0%E9%99%90%E7%8E%A9%E5%AE%B6/20260911%E2%80%94%E2%80%94MarkdownBuddy/apps/desktop/src/reading/graphExport.ts:193:14)
+#     at file:///Users/zytor/2026%E6%97%A0%E9%99%90%E7%8E%A9%E5%AE%B6/20260911%E2%80%94%E2%80%94MarkdownBuddy/apps/desktop/src/reading/graphExport.test.ts:218:21
+#     at unhandledRejectionsFrom (file:///Users/zytor/2026%E6%97%A0%E9%99%90%E7%8E%A9%E5%AE%B6/20260911%E2%80%94%E2%80%94MarkdownBuddy/apps/desktop/src/reading/graphExport.test.ts:122:5)
+#     at TestContext.<anonymous> (file:///Users/zytor/2026%E6%97%A0%E9%99%90%E7%8E%A9%E5%AE%B6/20260911%E2%80%94%E2%80%94MarkdownBuddy/apps/desktop/src/reading/graphExport.test.ts:217:28)
+#     at Test.runInAsyncScope (node:async_hooks:214:14)
+#     at Test.run (node:internal/test_runner/test:1047:25)
+#     at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+# Subtest: 导出 PNG：光栅化交回 `null`（这个环境没有画布）时**不下载**，也不抛
+ok 574 - 导出 PNG：光栅化交回 `null`（这个环境没有画布）时**不下载**，也不抛
+  ---
+  duration_ms: 5.961375
+  type: 'test'
+  ...
+# Subtest: 导出 PNG：光栅化**抛**（产物解码不了）时同样不下载、不抛
+ok 575 - 导出 PNG：光栅化**抛**（产物解码不了）时同样不下载、不抛
+  ---
+  duration_ms: 120.976875
+  type: 'test'
+  ...
+# Subtest: 导出：格式表与两种文案都注进去了（文案是应用层的 T12 i18n 债）
+ok 576 - 导出：格式表与两种文案都注进去了（文案是应用层的 T12 i18n 债）
+  ---
+  duration_ms: 2.621375
+  type: 'test'
+  ...
+# Subtest: 全屏：遮罩上没有 `requestFullscreen` 时什么都不做（部分 WebView 就是这样）
+ok 577 - 全屏：遮罩上没有 `requestFullscreen` 时什么都不做（部分 WebView 就是这样）
+  ---
+  duration_ms: 0.994875
+  type: 'test'
+  ...
+# Subtest: 全屏：调的是**遮罩自己**的 `requestFullscreen`（不是全局的 `document`）
+ok 578 - 全屏：调的是**遮罩自己**的 `requestFullscreen`（不是全局的 `document`）
+  ---
+  duration_ms: 1.513667
+  type: 'test'
+  ...
+# Subtest: 全屏：平台拒绝（不在用户手势里 / 用户按了 Esc）时不留下没人认领的 rejection
+ok 579 - 全屏：平台拒绝（不在用户手势里 / 用户按了 Esc）时不留下没人认领的 rejection
+  ---
+  duration_ms: 6.758666
+  type: 'test'
+  ...
+# Subtest: 复制源码：给了剪贴板就出按钮，写进去的是**产物字符串**
+ok 580 - 复制源码：给了剪贴板就出按钮，写进去的是**产物字符串**
+  ---
+  duration_ms: 7.643333
+  type: 'test'
+  ...
+# Subtest: 复制源码：剪贴板缺失时**一个键都没有**（不是"给一个总是失败的实现"）
+ok 581 - 复制源码：剪贴板缺失时**一个键都没有**（不是"给一个总是失败的实现"）
+  ---
+  duration_ms: 0.327959
+  type: 'test'
+  ...
+# Subtest: 复制源码：写剪贴板被拒（用户没授权 / 文档不在前台）时不留下没人认领的 rejection
+ok 582 - 复制源码：写剪贴板被拒（用户没授权 / 文档不在前台）时不留下没人认领的 rejection
+  ---
+  duration_ms: 1.607666
+  type: 'test'
+  ...
+# Subtest: 存盘：造一个 `<a download>`，挂进 body、点一次、再摘掉
+ok 583 - 存盘：造一个 `<a download>`，挂进 body、点一次、再摘掉
+  ---
+  duration_ms: 1.382083
+  type: 'test'
+  ...
+# Subtest: 存盘：`revokeObjectURL` **推迟一个任务**（当场收会得到一个 0 字节的文件）
+ok 584 - 存盘：`revokeObjectURL` **推迟一个任务**（当场收会得到一个 0 字节的文件）
+  ---
+  duration_ms: 12.701875
+  type: 'test'
+  ...
+# Subtest: 夹具自检：新文档上造出来的 Viewer 没开着，且一个 DOM 动作都没发生
+ok 585 - 夹具自检：新文档上造出来的 Viewer 没开着，且一个 DOM 动作都没发生
+  ---
+  duration_ms: 123.046625
+  type: 'test'
+  ...
+# Subtest: 夹具自检：桩解析器交回的节点带着标记，且 `importNode` 是**深拷贝**
+ok 586 - 夹具自检：桩解析器交回的节点带着标记，且 `importNode` 是**深拷贝**
+  ---
+  duration_ms: 219.814667
+  type: 'test'
+  ...
+# Subtest: 同一个文档问两次拿到的是**同一个** Viewer
+ok 587 - 同一个文档问两次拿到的是**同一个** Viewer
+  ---
+  duration_ms: 12.970083
+  type: 'test'
+  ...
+# Subtest: 两个文档各有各的 Viewer（将来多窗口 / 一次测试里跑两份）
+ok 588 - 两个文档各有各的 Viewer（将来多窗口 / 一次测试里跑两份）
+  ---
+  duration_ms: 11.789084
+  type: 'test'
+  ...
+# Subtest: 遮罩挂在 `document.body` 上，不是正文容器里
+ok 589 - 遮罩挂在 `document.body` 上，不是正文容器里
+  ---
+  duration_ms: 138.208541
+  type: 'test'
+  ...
+# Subtest: 控制条上五个**核心**动作都在，文案是应用层给的那一套中文
+ok 590 - 控制条上五个**核心**动作都在，文案是应用层给的那一套中文
+  ---
+  duration_ms: 115.851292
+  type: 'test'
+  ...
+# Subtest: 【T8d】工具条上还多出**注入**的那几项（应用层真的把宿主能力接下去了）
+ok 591 - 【T8d】工具条上还多出**注入**的那几项（应用层真的把宿主能力接下去了）
+  ---
+  duration_ms: 3.713292
+  type: 'test'
+  ...
+# Subtest: 舞台的无障碍名称是**内容名**，与"放大查看"（按钮文案）是两句话
+ok 592 - 舞台的无障碍名称是**内容名**，与"放大查看"（按钮文案）是两句话
+  ---
+  duration_ms: 2.452792
+  type: 'test'
+  ...
+# Subtest: 要求"减少动态效果"时遮罩带标记属性，且问的是那一条媒体查询
+ok 593 - 要求"减少动态效果"时遮罩带标记属性，且问的是那一条媒体查询
+  ---
+  duration_ms: 14.167709
+  type: 'test'
+  ...
+# Subtest: `closeGraphViewer` 收得掉开着的遮罩
+ok 594 - `closeGraphViewer` 收得掉开着的遮罩
+  ---
+  duration_ms: 3.876667
+  type: 'test'
+  ...
+# Subtest: 没开过的时候调 `closeGraphViewer` 什么都不做（幂等）
+ok 595 - 没开过的时候调 `closeGraphViewer` 什么都不做（幂等）
+  ---
+  duration_ms: 0.63225
+  type: 'test'
+  ...
+# Subtest: 收一个文档的 Viewer **不**影响另一个文档
+ok 596 - 收一个文档的 Viewer **不**影响另一个文档
+  ---
+  duration_ms: 4.8735
+  type: 'test'
+  ...
+# Subtest: `openGraphViewer` 用**应用唯一**的那个文档
+ok 597 - `openGraphViewer` 用**应用唯一**的那个文档
+  ---
+  duration_ms: 2.31925
+  type: 'test'
+  ...
+# Subtest: `openGraphViewer` 补上内容名，且走的是应用那一份 `parseSvg`
+ok 598 - `openGraphViewer` 补上内容名，且走的是应用那一份 `parseSvg`
+  ---
+  duration_ms: 65.91275
+  type: 'test'
+  ...
+# Subtest: wrapWorker 把 post / terminate 原样转发（不加工、不缓存状态）
+ok 599 - wrapWorker 把 post / terminate 原样转发（不加工、不缓存状态）
+  ---
+  duration_ms: 801.2355
+  type: 'test'
+  ...
+# Subtest: 回包发给全部订阅者，退订之后不再收 —— 而且**只往真 Worker 上挂一只监听**
+ok 600 - 回包发给全部订阅者，退订之后不再收 —— 而且**只往真 Worker 上挂一只监听**
+  ---
+  duration_ms: 77.517375
+  type: 'test'
+  ...
+# Subtest: 派发用**快照**：回调里摘掉别人，也摘不掉这一轮
+ok 601 - 派发用**快照**：回调里摘掉别人，也摘不掉这一轮
+  ---
+  duration_ms: 0.747834
+  type: 'test'
+  ...
+# Subtest: 错误派发也用**快照**：回调里摘掉别人，也摘不掉这一轮
+ok 602 - 错误派发也用**快照**：回调里摘掉别人，也摘不掉这一轮
+  ---
+  duration_ms: 0.769791
+  type: 'test'
+  ...
+# Subtest: Worker 级错误：error 与 messageerror 都当"整只死亡"上报
+ok 603 - Worker 级错误：error 与 messageerror 都当"整只死亡"上报
+  ---
+  duration_ms: 4.116083
+  type: 'test'
+  ...
+# Subtest: Node 里（没有 Worker 全局）spawn 返回 null —— 这是**默认值**的那条分支
+ok 604 - Node 里（没有 Worker 全局）spawn 返回 null —— 这是**默认值**的那条分支
+  ---
+  duration_ms: 0.622584
+  type: 'test'
+  ...
+# Subtest: 有 Worker 时 spawn 造出真通道：URL 指向 worker 入口、type=module、消息真的能通
+ok 605 - 有 Worker 时 spawn 造出真通道：URL 指向 worker 入口、type=module、消息真的能通
+  ---
+  duration_ms: 50.682375
+  type: 'test'
+  ...
+# Subtest: new Worker 抛错（脚本 404 / CSP）也返回 null，不往上冒
+ok 606 - new Worker 抛错（脚本 404 / CSP）也返回 null，不往上冒
+  ---
+  duration_ms: 0.591625
+  type: 'test'
+  ...
+# Subtest: 池空时（没有 Worker）一进来就已降级，而高亮**仍然是真的**
+ok 607 - 池空时（没有 Worker）一进来就已降级，而高亮**仍然是真的**
+  ---
+  duration_ms: 16.736
+  type: 'test'
+  ...
+# Subtest: 状态快照引用稳定；没变化不通知；revive 让池活过来时通知一次
+ok 608 - 状态快照引用稳定；没变化不通知；revive 让池活过来时通知一次
+  ---
+  duration_ms: 4.9255
+  type: 'test'
+  ...
+# Subtest: Worker 可用时：两条路径产出**同一份**结果（同一个 PRISM，不是两份实现）
+ok 609 - Worker 可用时：两条路径产出**同一份**结果（同一个 PRISM，不是两份实现）
+  ---
+  duration_ms: 17.016917
+  type: 'test'
+  ...
+# Subtest: 在途请求碰上 Worker 崩溃：那条高亮照样完成（走主线程），状态变降级并通知一次
+ok 610 - 在途请求碰上 Worker 崩溃：那条高亮照样完成（走主线程），状态变降级并通知一次
+  ---
+  duration_ms: 6.732292
+  type: 'test'
+  ...
+# Subtest: dispose 之后不再通知订阅者，但 status 仍然是诚实的
+ok 611 - dispose 之后不再通知订阅者，但 status 仍然是诚实的
+  ---
+  duration_ms: 0.674125
+  type: 'test'
+  ...
+# Subtest: dispose 在采样**之前**就摘掉订阅者 —— "拆掉"这个动作本身不通知任何人
+ok 612 - dispose 在采样**之前**就摘掉订阅者 —— "拆掉"这个动作本身不通知任何人
+  ---
+  duration_ms: 0.655459
+  type: 'test'
+  ...
+# Subtest: 生产单例 HIGHLIGHT 在 Node 里也建得起来（饿汉式建池不许抛）
+ok 613 - 生产单例 HIGHLIGHT 在 Node 里也建得起来（饿汉式建池不许抛）
+  ---
+  duration_ms: 0.257958
+  type: 'test'
+  ...
+# Subtest: Worker 入口文件把 self 接到了真的 PRISM 上
+ok 614 - Worker 入口文件把 self 接到了真的 PRISM 上
+  ---
+  duration_ms: 72.346458
+  type: 'test'
+  ...
+# Subtest: 图片块在应用层的入口里变成 `<figure>` —— 插件表把 image 接上了
+ok 615 - 图片块在应用层的入口里变成 `<figure>` —— 插件表把 image 接上了
+  ---
+  duration_ms: 764.742334
+  type: 'test'
+  ...
+# Subtest: 应用层给放大按钮的文案真的到达 DOM —— 键盘入口不是"建了但没名字"
+ok 616 - 应用层给放大按钮的文案真的到达 DOM —— 键盘入口不是"建了但没名字"
+  ---
+  duration_ms: 14.909166
+  type: 'test'
+  ...
+# Subtest: 点图弹出灯箱，遮罩挂在 `document.body` 上 —— 灯箱工厂真的注进去了
+ok 617 - 点图弹出灯箱，遮罩挂在 `document.body` 上 —— 灯箱工厂真的注进去了
+  ---
+  duration_ms: 134.245333
+  type: 'test'
+  ...
+# Subtest: Esc 能关掉（端到端：应用层挂的灯箱也接了文档级监听）
+ok 618 - Esc 能关掉（端到端：应用层挂的灯箱也接了文档级监听）
+  ---
+  duration_ms: 109.071542
+  type: 'test'
+  ...
+# Subtest: 换一份文档时上一份开着的灯箱被收掉 —— 组件不会卸载，遮罩会留在屏幕上
+ok 619 - 换一份文档时上一份开着的灯箱被收掉 —— 组件不会卸载，遮罩会留在屏幕上
+  ---
+  duration_ms: 113.756416
+  type: 'test'
+  ...
+# Subtest: 没有开过灯箱时换文档是安全的（`closeLightbox` 幂等，不碰 DOM）
+ok 620 - 没有开过灯箱时换文档是安全的（`closeLightbox` 幂等，不碰 DOM）
+  ---
+  duration_ms: 5.581292
+  type: 'test'
+  ...
+# Subtest: 灯箱是**按文档**记的：两个文档各有各的遮罩，互不干扰
+ok 621 - 灯箱是**按文档**记的：两个文档各有各的遮罩，互不干扰
+  ---
+  duration_ms: 27.175208
+  type: 'test'
+  ...
+# Subtest: 注册表里装了两个渲染器，**顺序**是 KaTeX 在前、MathJax 在后
+ok 622 - 注册表里装了两个渲染器，**顺序**是 KaTeX 在前、MathJax 在后
+  ---
+  duration_ms: 20.866084
+  type: 'test'
+  ...
+# Subtest: MOUNT_OPTIONS 的形状被钉住 —— 接线被改宽 / 改窄都得先改这条
+ok 623 - MOUNT_OPTIONS 的形状被钉住 —— 接线被改宽 / 改窄都得先改这条
+  ---
+  duration_ms: 0.278208
+  type: 'test'
+  ...
+# Subtest: 块注册表认得出公式块，且它真的有 mounter
+ok 624 - 块注册表认得出公式块，且它真的有 mounter
+  ---
+  duration_ms: 25.041584
+  type: 'test'
+  ...
+# Subtest: 行内公式：入口把 `MOUNT_OPTIONS` 传到了建树上，所以它被真的渲染出来了
+ok 625 - 行内公式：入口把 `MOUNT_OPTIONS` 传到了建树上，所以它被真的渲染出来了
+  ---
+  duration_ms: 288.707584
+  type: 'test'
+  ...
+# Subtest: 块级公式是**两段式**：建树之后仍是源码，`registry.mount()` 之后才是产物
+ok 626 - 块级公式是**两段式**：建树之后仍是源码，`registry.mount()` 之后才是产物
+  ---
+  duration_ms: 208.14175
+  type: 'test'
+  ...
+# Subtest: 渲染不了的公式降级成源码，并带上 degraded 标记（两种形态都验）
+ok 627 - 渲染不了的公式降级成源码，并带上 degraded 标记（两种形态都验）
+  ---
+  duration_ms: 1018.468583
+  type: 'test'
+  ...
+# Subtest: 整篇都是普通块（一个 mounter 都没有）时照样挂得上去，且不抛
+ok 628 - 整篇都是普通块（一个 mounter 都没有）时照样挂得上去，且不抛
+  ---
+  duration_ms: 299.792959
+  type: 'test'
+  ...
+# Subtest: 只挂"有 mounter 的块"：是 heavy 但还没有生产者的块要跳过
+ok 629 - 只挂"有 mounter 的块"：是 heavy 但还没有生产者的块要跳过
+  ---
+  duration_ms: 10.799333
+  type: 'test'
+  ...
+# Subtest: 入口把两层都串上了：一篇文档里两种公式同时成为真实产物
+ok 630 - 入口把两层都串上了：一篇文档里两种公式同时成为真实产物
+  ---
+  duration_ms: 12.321417
+  type: 'test'
+  ...
+# Subtest: 包清单与探针表一一对应（加包必须同时加探针）
+ok 631 - 包清单与探针表一一对应（加包必须同时加探针）
+  ---
+  duration_ms: 21.188167
+  type: 'test'
+  ...
+# Subtest: 每个启用的包都真的画得出来（不是错误框、不是空白）
+ok 632 - 每个启用的包都真的画得出来（不是错误框、不是空白）
+  ---
+  duration_ms: 4364.165459
+  type: 'test'
+  ...
+# Subtest: 被排除的包必须表现出"被排除的样子"，而不是悄悄还在
+ok 633 - 被排除的包必须表现出"被排除的样子"，而不是悄悄还在
+  ---
+  duration_ms: 705.013875
+  type: 'test'
+  ...
+# Subtest: KaTeX 不认的公式走 MathJax：行内与块级都变成真产物
+ok 634 - KaTeX 不认的公式走 MathJax：行内与块级都变成真产物
+  ---
+  duration_ms: 374.568875
+  type: 'test'
+  ...
+# Subtest: 两个渲染器都画不出来时，元素里仍然是**可读源码**（这条验收没被推翻）
+ok 635 - 两个渲染器都画不出来时，元素里仍然是**可读源码**（这条验收没被推翻）
+  ---
+  duration_ms: 122.618625
+  type: 'test'
+  ...
+# Subtest: 夹具自检：桩真的装上了，还原之后回到**原状**（不是"设成 undefined"）
+ok 636 - 夹具自检：桩真的装上了，还原之后回到**原状**（不是"设成 undefined"）
+  ---
+  duration_ms: 20.1735
+  type: 'test'
+  ...
+# Subtest: 夹具自检：还原两次是无害的（`finally` 与 `t.after` 都会调它）
+ok 637 - 夹具自检：还原两次是无害的（`finally` 与 `t.after` 都会调它）
+  ---
+  duration_ms: 0.493875
+  type: 'test'
+  ...
+# Subtest: 没有 `matchMedia` 时返回 `false`，**不抛**
+ok 638 - 没有 `matchMedia` 时返回 `false`，**不抛**
+  ---
+  duration_ms: 0.192542
+  type: 'test'
+  ...
+# Subtest: 匹配时 `true`
+ok 639 - 匹配时 `true`
+  ---
+  duration_ms: 0.148917
+  type: 'test'
+  ...
+# Subtest: 不匹配时 `false`
+ok 640 - 不匹配时 `false`
+  ---
+  duration_ms: 0.163125
+  type: 'test'
+  ...
+# Subtest: 查询串**原样**传下去（口径只有一份，不在这一层拼）
+ok 641 - 查询串**原样**传下去（口径只有一份，不在这一层拼）
+  ---
+  duration_ms: 19.604083
+  type: 'test'
+  ...
+# Subtest: `matches` 不是 `true` 时按不匹配算（判的是 `=== true`，不是真值）
+ok 642 - `matches` 不是 `true` 时按不匹配算（判的是 `=== true`，不是真值）
+  ---
+  duration_ms: 4.295625
+  type: 'test'
+  ...
+# Subtest: 没有 `matchMedia` 时订阅交回 `null`，**不抛**
+ok 643 - 没有 `matchMedia` 时订阅交回 `null`，**不抛**
+  ---
+  duration_ms: 0.820417
+  type: 'test'
+  ...
+# Subtest: 订阅之后变化能叫到回调，且收到的是**新值**
+ok 644 - 订阅之后变化能叫到回调，且收到的是**新值**
+  ---
+  duration_ms: 1.783625
+  type: 'test'
+  ...
+# Subtest: 退订之后不再收到（`removeEventListener` 真的摘掉了）
+ok 645 - 退订之后不再收到（`removeEventListener` 真的摘掉了）
+  ---
+  duration_ms: 46.275458
+  type: 'test'
+  ...
+# Subtest: 退订**幂等**：调两次是安全的
+ok 646 - 退订**幂等**：调两次是安全的
+  ---
+  duration_ms: 133.947875
+  type: 'test'
+  ...
+# Subtest: `matchMedia` 在、但它的产物不支持订阅时交回 `null`
+ok 647 - `matchMedia` 在、但它的产物不支持订阅时交回 `null`
+  ---
+  duration_ms: 48.099917
+  type: 'test'
+  ...
+# Subtest: 订阅时查询串**原样**传下去
+ok 648 - 订阅时查询串**原样**传下去
+  ---
+  duration_ms: 2.024
+  type: 'test'
+  ...
+# Subtest: 装载清单与 md-render 算出来的顺序**逐项相等** —— 顺序错了应用起不来，漏了则静默不高亮
+ok 649 - 装载清单与 md-render 算出来的顺序**逐项相等** —— 顺序错了应用起不来，漏了则静默不高亮
+  ---
+  duration_ms: 228.906666
+  type: 'test'
+  ...
+# Subtest: 核心在组件之前 —— 组件脚本引用的是核心挂在全局上的那个 Prism
+ok 650 - 核心在组件之前 —— 组件脚本引用的是核心挂在全局上的那个 Prism
+  ---
+  duration_ms: 3.353458
+  type: 'test'
+  ...
+# Subtest: 别名表里每个语言都真的装上了（`has()` 与真跑一遍都要过）
+ok 651 - 别名表里每个语言都真的装上了（`has()` 与真跑一遍都要过）
+  ---
+  duration_ms: 3.967
+  type: 'test'
+  ...
+# Subtest: html 走的是 markup 组件（唯一一处"组件名 ≠ 语言键"）
+ok 652 - html 走的是 markup 组件（唯一一处"组件名 ≠ 语言键"）
+  ---
+  duration_ms: 16.035292
+  type: 'test'
+  ...
+# Subtest: 没有语法的语言**显式降级**，而不是静默消失
+ok 653 - 没有语法的语言**显式降级**，而不是静默消失
+  ---
+  duration_ms: 0.891084
+  type: 'test'
+  ...
+# Subtest: 装载守卫：没挂上 / 挂了但没有 languages，都要当场带话说出来
+ok 654 - 装载守卫：没挂上 / 挂了但没有 languages，都要当场带话说出来
+  ---
+  duration_ms: 9.189416
+  type: 'test'
+  ...
+# Subtest: 夹具自检：桩真的装上了，构造参数带着滚动容器与 200px 提前量
+ok 655 - 夹具自检：桩真的装上了，构造参数带着滚动容器与 200px 提前量
+  ---
+  duration_ms: 27.582292
+  type: 'test'
+  ...
+# Subtest: 夹具自检：没装桩时交回 `null`（裸 Node 里就是这个状态）
+ok 656 - 夹具自检：没装桩时交回 `null`（裸 Node 里就是这个状态）
+  ---
+  duration_ms: 141.706875
+  type: 'test'
+  ...
+# Subtest: `watch` 之后元素进了观察集合
+ok 657 - `watch` 之后元素进了观察集合
+  ---
+  duration_ms: 140.165458
+  type: 'test'
+  ...
+# Subtest: 命中时叫一次，并**自动退订**
+ok 658 - 命中时叫一次，并**自动退订**
+  ---
+  duration_ms: 0.780916
+  type: 'test'
+  ...
+# Subtest: 命中之后**再报一次**不会重复叫（登记表里已经删掉它了）
+ok 659 - 命中之后**再报一次**不会重复叫（登记表里已经删掉它了）
+  ---
+  duration_ms: 104.816417
+  type: 'test'
+  ...
+# Subtest: `isIntersecting: false` 的条目不叫
+ok 660 - `isIntersecting: false` 的条目不叫
+  ---
+  duration_ms: 15.553167
+  type: 'test'
+  ...
+# Subtest: 没 `watch` 过的元素被报进来：不叫，也不炸
+ok 661 - 没 `watch` 过的元素被报进来：不叫，也不炸
+  ---
+  duration_ms: 203.202792
+  type: 'test'
+  ...
+# Subtest: `unwatch` 之后命中不叫（块被拆掉时走这条）
+ok 662 - `unwatch` 之后命中不叫（块被拆掉时走这条）
+  ---
+  duration_ms: 0.643208
+  type: 'test'
+  ...
+# Subtest: 同一个元素 `watch` 两次：只有最后一次的回调生效，且只叫一次
+ok 663 - 同一个元素 `watch` 两次：只有最后一次的回调生效，且只叫一次
+  ---
+  duration_ms: 16.151792
+  type: 'test'
+  ...
+# Subtest: `disconnect` 清空观察集合，并把观察器也断掉
+ok 664 - `disconnect` 清空观察集合，并把观察器也断掉
+  ---
+  duration_ms: 3.753167
+  type: 'test'
+  ...
+# Subtest: 提前量可以换，且如实写进 `rootMargin`
+ok 665 - 提前量可以换，且如实写进 `rootMargin`
+  ---
+  duration_ms: 16.125459
+  type: 'test'
+  ...
+# Subtest: 提前量是坏值时**抛**，与环境里有没有观察器无关
+ok 666 - 提前量是坏值时**抛**，与环境里有没有观察器无关
+  ---
+  duration_ms: 0.685375
+  type: 'test'
+  ...
+# Subtest: 默认走平滑滚动，且顶端对齐
+ok 667 - 默认走平滑滚动，且顶端对齐
+  ---
+  duration_ms: 9.883458
+  type: 'test'
+  ...
+# Subtest: 系统开了"减少动态效果"时瞬移，不做平滑滚动
+ok 668 - 系统开了"减少动态效果"时瞬移，不做平滑滚动
+  ---
+  duration_ms: 2.954916
+  type: 'test'
+  ...
+# Subtest: 目标不存在时静默返回：不抛、不滚动、也不去问动效偏好
+ok 669 - 目标不存在时静默返回：不抛、不滚动、也不去问动效偏好
+  ---
+  duration_ms: 0.579834
+  type: 'test'
+  ...
+# Subtest: 按字面查 id，不用 querySelector
+ok 670 - 按字面查 id，不用 querySelector
+  ---
+  duration_ms: 0.434458
+  type: 'test'
+  ...
+# Subtest: 查不到 id 时交给注册的定位器（窗口外的标题不在 DOM 里）
+ok 671 - 查不到 id 时交给注册的定位器（窗口外的标题不在 DOM 里）
+  ---
+  duration_ms: 1.633584
+  type: 'test'
+  ...
+# Subtest: 查得到 id 时**不**惊动定位器（原生路径最准，也最便宜）
+ok 672 - 查得到 id 时**不**惊动定位器（原生路径最准，也最便宜）
+  ---
+  duration_ms: 1.159375
+  type: 'test'
+  ...
+# Subtest: 没注册定位器时，窗口外的目标静默返回（不抛）
+ok 673 - 没注册定位器时，窗口外的目标静默返回（不抛）
+  ---
+  duration_ms: 9.546584
+  type: 'test'
+  ...
+# Subtest: 注销之后不再被调用
+ok 674 - 注销之后不再被调用
+  ---
+  duration_ms: 11.49525
+  type: 'test'
+  ...
+# Subtest: `preferredScrollBehavior` 是"减少动效"的唯一判据
+ok 675 - `preferredScrollBehavior` 是"减少动效"的唯一判据
+  ---
+  duration_ms: 0.507125
+  type: 'test'
+  ...
+# Subtest: contentOrigin：正文内容原点在滚动坐标里的位置
+ok 676 - contentOrigin：正文内容原点在滚动坐标里的位置
+  ---
+  duration_ms: 0.63375
+  type: 'test'
+  ...
+# Subtest: 点一格 ⇒ 拿得到结论，行列与偏移都来自该来的地方
+ok 677 - 点一格 ⇒ 拿得到结论，行列与偏移都来自该来的地方
+  ---
+  duration_ms: 76.296375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 点第二张顶层表的格 ⇒ 偏移取的是 `tableStarts[1]`（数错一项的症状是跳到另一张表上）
+ok 678 - ⚠️ 点第二张顶层表的格 ⇒ 偏移取的是 `tableStarts[1]`（数错一项的症状是跳到另一张表上）
+  ---
+  duration_ms: 66.458958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 嵌套在引用块里的表**不算**顶层表：点它交回 `null`（收进来会让后面每张表错位一位）
+ok 679 - ⚠️ 嵌套在引用块里的表**不算**顶层表：点它交回 `null`（收进来会让后面每张表错位一位）
+  ---
+  duration_ms: 221.745167
+  type: 'test'
+  ...
+# Subtest: ⚠️ 嵌套表：内层那一格**不许**借外层那张表冒充顶层表（取最外那张会让它过审）
+ok 680 - ⚠️ 嵌套表：内层那一格**不许**借外层那张表冒充顶层表（取最外那张会让它过审）
+  ---
+  duration_ms: 4.592292
+  type: 'test'
+  ...
+# Subtest: ⚠️ 读的是**属性**，不是 DOM 里的第几行 —— 排序打乱行序之后仍然点得准
+ok 681 - ⚠️ 读的是**属性**，不是 DOM 里的第几行 —— 排序打乱行序之后仍然点得准
+  ---
+  duration_ms: 15.041084
+  type: 'test'
+  ...
+# Subtest: ⚠️ 点一格**里面的链接**：整格放弃（正文里那条链接处理器也在听同一个 click）
+ok 682 - ⚠️ 点一格**里面的链接**：整格放弃（正文里那条链接处理器也在听同一个 click）
+  ---
+  duration_ms: 0.601291
+  type: 'test'
+  ...
+# Subtest: 点格子外面（段落 / 正文容器）⇒ `null`
+ok 683 - 点格子外面（段落 / 正文容器）⇒ `null`
+  ---
+  duration_ms: 0.468459
+  type: 'test'
+  ...
+# Subtest: ⚠️ **正文容器之外**的表不算数 —— 哪怕结构与属性都齐全
+ok 684 - ⚠️ **正文容器之外**的表不算数 —— 哪怕结构与属性都齐全
+  ---
+  duration_ms: 0.311583
+  type: 'test'
+  ...
+# Subtest: ⚠️ 带坐标的格**不在** `<table>` 里 ⇒ `null`（形状异常，不猜一张表出来）
+ok 685 - ⚠️ 带坐标的格**不在** `<table>` 里 ⇒ `null`（形状异常，不猜一张表出来）
+  ---
+  duration_ms: 12.147959
+  type: 'test'
+  ...
+# Subtest: ⚠️ 坐标属性认不出来 ⇒ `null`（**不**退成 0，那会变成"点中了表头第一格"）
+ok 686 - ⚠️ 坐标属性认不出来 ⇒ `null`（**不**退成 0，那会变成"点中了表头第一格"）
+  ---
+  duration_ms: 9.806167
+  type: 'test'
+  ...
+# Subtest: ⚠️ `tableStarts` 里没有这一张 ⇒ `null`（一张表都没有 / 下标越界）
+ok 687 - ⚠️ `tableStarts` 里没有这一张 ⇒ `null`（一张表都没有 / 下标越界）
+  ---
+  duration_ms: 52.913208
+  type: 'test'
+  ...
+# Subtest: 挂上之后点一格会回调一次；卸载之后不再回调
+ok 688 - 挂上之后点一格会回调一次；卸载之后不再回调
+  ---
+  duration_ms: 86.003416
+  type: 'test'
+  ...
+# Subtest: ⚠️ `tableStarts` 是**取值器**：换文档之后读到的是新的那一份
+ok 689 - ⚠️ `tableStarts` 是**取值器**：换文档之后读到的是新的那一份
+  ---
+  duration_ms: 9.570583
+  type: 'test'
+  ...
+# Subtest: 首次 sync：只挂窗口那几块，且顺序与下标一致
+ok 690 - 首次 sync：只挂窗口那几块，且顺序与下标一致
+  ---
+  duration_ms: 1018.022375
+  type: 'test'
+  ...
+# Subtest: 首次 sync：`added` 就是整个窗口，`removed` 为空
+ok 691 - 首次 sync：`added` 就是整个窗口，`removed` 为空
+  ---
+  duration_ms: 22.637875
+  type: 'test'
+  ...
+# Subtest: 占位高是纯数据层算出来的那三个数（如实执行）
+ok 692 - 占位高是纯数据层算出来的那三个数（如实执行）
+  ---
+  duration_ms: 14.472417
+  type: 'test'
+  ...
+# Subtest: 文档第一屏：上占位是 0，下占位吃满
+ok 693 - 文档第一屏：上占位是 0，下占位吃满
+  ---
+  duration_ms: 4.564083
+  type: 'test'
+  ...
+# Subtest: 空文档：什么都不挂，两个占位都是 0
+ok 694 - 空文档：什么都不挂，两个占位都是 0
+  ---
+  duration_ms: 1.643666
+  type: 'test'
+  ...
+# Subtest: 滚动之后：拆的恰好是旧窗口减新窗口，挂的恰好是新窗口减旧窗口
+ok 695 - 滚动之后：拆的恰好是旧窗口减新窗口，挂的恰好是新窗口减旧窗口
+  ---
+  duration_ms: 219.069709
+  type: 'test'
+  ...
+# Subtest: 滚动之后：保留块是**同一个元素对象** —— 不许拆了重建
+ok 696 - 滚动之后：保留块是**同一个元素对象** —— 不许拆了重建
+  ---
+  duration_ms: 14.602875
+  type: 'test'
+  ...
+# Subtest: DOM 顺序始终是连续升序（内容不许错位）
+ok 697 - DOM 顺序始终是连续升序（内容不许错位）
+  ---
+  duration_ms: 16.291333
+  type: 'test'
+  ...
+# Subtest: 同一位置连调两次：第二次一个 DOM 动作都不做
+ok 698 - 同一位置连调两次：第二次一个 DOM 动作都不做
+  ---
+  duration_ms: 10.381458
+  type: 'test'
+  ...
+# Subtest: 矩形量不到（全 0）时不回填，也不要求写滚动位置
+ok 699 - 矩形量不到（全 0）时不回填，也不要求写滚动位置
+  ---
+  duration_ms: 9.02525
+  type: 'test'
+  ...
+# Subtest: 回填取的是**相邻两块 top 之差**，不是元素自己的高
+ok 700 - 回填取的是**相邻两块 top 之差**，不是元素自己的高
+  ---
+  duration_ms: 267.57675
+  type: 'test'
+  ...
+# Subtest: 量到 0 / 负数不回填，保住估算值
+ok 701 - 量到 0 / 负数不回填，保住估算值
+  ---
+  duration_ms: 38.189417
+  type: 'test'
+  ...
+# Subtest: 补偿：块在锚点上方变高 → 返回要写回的滚动位置
+ok 702 - 补偿：块在锚点上方变高 → 返回要写回的滚动位置
+  ---
+  duration_ms: 3.029875
+  type: 'test'
+  ...
+# Subtest: 块级公式：虚拟化的挂载路径上真的有人调了 `registry.mount()`
+ok 703 - 块级公式：虚拟化的挂载路径上真的有人调了 `registry.mount()`
+  ---
+  duration_ms: 131.038875
+  type: 'test'
+  ...
+# Subtest: 非有限的滚动位置 / 视口高不抛，且占位高始终有限非负
+ok 704 - 非有限的滚动位置 / 视口高不抛，且占位高始终有限非负
+  ---
+  duration_ms: 26.13675
+  type: 'test'
+  ...
+# Subtest: 回填让视口对应的块变少时，窗口跟着收窄并补拆
+ok 705 - 回填让视口对应的块变少时，窗口跟着收窄并补拆
+  ---
+  duration_ms: 61.280708
+  type: 'test'
+  ...
+# Subtest: reflow：整篇重排之后滚动位置按锚点摆回去（不跳）
+ok 706 - reflow：整篇重排之后滚动位置按锚点摆回去（不跳）
+  ---
+  duration_ms: 291.310084
+  type: 'test'
+  ...
+# Subtest: refit：丢掉实测值回落到估算，并把窗口重挂一遍
+ok 707 - refit：丢掉实测值回落到估算，并把窗口重挂一遍
+  ---
+  duration_ms: 4.556167
+  type: 'test'
+  ...
+# Subtest: 卸载：destroy 之后正文里一个节点都不剩
+ok 708 - 卸载：destroy 之后正文里一个节点都不剩
+  ---
+  duration_ms: 3.818292
+  type: 'test'
+  ...
+# Subtest: 换文档时先把上一份开着的遮罩收掉
+ok 709 - 换文档时先把上一份开着的遮罩收掉
+  ---
+  duration_ms: 38.299958
+  type: 'test'
+  ...
+# Subtest: anchorTop：窗口外的标题也算得出位置（DOM 里此刻没有它）
+ok 710 - anchorTop：窗口外的标题也算得出位置（DOM 里此刻没有它）
+  ---
+  duration_ms: 14.033958
+  type: 'test'
+  ...
+# Subtest: anchorTop：不存在的锚点返回 null，而不是把索引守卫的异常漏出去
+ok 711 - anchorTop：不存在的锚点返回 null，而不是把索引守卫的异常漏出去
+  ---
+  duration_ms: 1.674792
+  type: 'test'
+  ...
+# Subtest: anchorTop：只有 `h1`–`h6` 且带 id 的块算锚点
+ok 712 - anchorTop：只有 `h1`–`h6` 且带 id 的块算锚点
+  ---
+  duration_ms: 1.211583
+  type: 'test'
+  ...
+# Subtest: anchorTop 读的是**活的**模型：回填之后位置跟着走
+ok 713 - anchorTop 读的是**活的**模型：回填之后位置跟着走
+  ---
+  duration_ms: 6.138667
+  type: 'test'
+  ...
+# Subtest: ⚠️ blockTop：任意块都给得出位置，且与 anchorTop 对同一个标题块给同一个数
+ok 714 - ⚠️ blockTop：任意块都给得出位置，且与 anchorTop 对同一个标题块给同一个数
+  ---
+  duration_ms: 1.99825
+  type: 'test'
+  ...
+# Subtest: blockTop：整篇一个标题都没有时照样给得出位置（那一篇里 anchorTop 恒为 null）
+ok 715 - blockTop：整篇一个标题都没有时照样给得出位置（那一篇里 anchorTop 恒为 null）
+  ---
+  duration_ms: 5.34875
+  type: 'test'
+  ...
+# Subtest: blockTop：越界的块号交回 null，而不是把索引守卫的异常漏出去
+ok 716 - blockTop：越界的块号交回 null，而不是把索引守卫的异常漏出去
+  ---
+  duration_ms: 4.3935
+  type: 'test'
+  ...
+# Subtest: ⚠️ blockElement：块号交回的是**它自己**那个节点，不是随便一个
+ok 717 - ⚠️ blockElement：块号交回的是**它自己**那个节点，不是随便一个
+  ---
+  duration_ms: 11.588458
+  type: 'test'
+  ...
+# Subtest: ⚠️ blockElement：窗口外的块交回 null —— 而 blockTop 对同一块给得出数
+ok 718 - ⚠️ blockElement：窗口外的块交回 null —— 而 blockTop 对同一块给得出数
+  ---
+  duration_ms: 77.363
+  type: 'test'
+  ...
+# Subtest: blockElement：越界 / 非整数块号交回 null，而不是抛
+ok 719 - blockElement：越界 / 非整数块号交回 null，而不是抛
+  ---
+  duration_ms: 178.524208
+  type: 'test'
+  ...
+# Subtest: ⚠️ blockElement：读的是**活的** DOM 表 —— 滚走之后原来那块交回 null
+ok 720 - ⚠️ blockElement：读的是**活的** DOM 表 —— 滚走之后原来那块交回 null
+  ---
+  duration_ms: 45.01575
+  type: 'test'
+  ...
+# Subtest: blockElement：重块的**骨架**也算挂着 —— 它就在 DOM 里，只是还没填内容
+ok 721 - blockElement：重块的**骨架**也算挂着 —— 它就在 DOM 里，只是还没填内容
+  ---
+  duration_ms: 28.720542
+  type: 'test'
+  ...
+# Subtest: blockElement：`destroy()` 之后一律交回 null（表被清干净了）
+ok 722 - blockElement：`destroy()` 之后一律交回 null（表被清干净了）
+  ---
+  duration_ms: 4.026875
+  type: 'test'
+  ...
+# Subtest: 回填改变了布局：同一帧里按**新**模型重算窗口，多出来的块当场拆掉
+ok 723 - 回填改变了布局：同一帧里按**新**模型重算窗口，多出来的块当场拆掉
+  ---
+  duration_ms: 9.759417
+  type: 'test'
+  ...
+# Subtest: 占位高只在**值真的变了**才写（否则会自造一个观察者循环）
+ok 724 - 占位高只在**值真的变了**才写（否则会自造一个观察者循环）
+  ---
+  duration_ms: 1.79825
+  type: 'test'
+  ...
+# Subtest: reflow / refit 的返回值里带**锚点的绝对位置**（不能是 `null`）
+ok 725 - reflow / refit 的返回值里带**锚点的绝对位置**（不能是 `null`）
+  ---
+  duration_ms: 3.233
+  type: 'test'
+  ...
+# Subtest: 拆块时摘掉的是 DOM 里**真实**那个节点（mounter 换过标签）
+ok 726 - 拆块时摘掉的是 DOM 里**真实**那个节点（mounter 换过标签）
+  ---
+  duration_ms: 4.791208
+  type: 'test'
+  ...
+# Subtest: refit 之后不重复：换过标签的块也要被拆干净
+ok 727 - refit 之后不重复：换过标签的块也要被拆干净
+  ---
+  duration_ms: 6.451875
+  type: 'test'
+  ...
+# Subtest: 向上滚动：新挂的块插在最前面，DOM 顺序仍然是升序
+ok 728 - 向上滚动：新挂的块插在最前面，DOM 顺序仍然是升序
+  ---
+  duration_ms: 153.467333
+  type: 'test'
+  ...
+# Subtest: 展开折叠的代码块：那一块的实测值作废，并请调用方再驱动一帧
+ok 729 - 展开折叠的代码块：那一块的实测值作废，并请调用方再驱动一帧
+  ---
+  duration_ms: 359.041542
+  type: 'test'
+  ...
+# Subtest: 退订之后不再被通知
+ok 730 - 退订之后不再被通知
+  ---
+  duration_ms: 157.160791
+  type: 'test'
+  ...
+# Subtest: destroy 之后不再通知（宿主已经不属于我们了）
+ok 731 - destroy 之后不再通知（宿主已经不属于我们了）
+  ---
+  duration_ms: 8.392958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 代码块异步高亮落地：请调用方驱动一帧，但**不作废**实测高度
+ok 732 - ⚠️ 代码块异步高亮落地：请调用方驱动一帧，但**不作废**实测高度
+  ---
+  duration_ms: 1167.488209
+  type: 'test'
+  ...
+# Subtest: 表格：表头按钮在生产挂载路径上真的建了出来，点它会重排 DOM 并请调用方再驱动一帧
+ok 733 - 表格：表头按钮在生产挂载路径上真的建了出来，点它会重排 DOM 并请调用方再驱动一帧
+  ---
+  duration_ms: 519.764833
+  type: 'test'
+  ...
+# Subtest: 夹具自检：图片块与公式块都是"有 mounter 的重块"
+ok 734 - 夹具自检：图片块与公式块都是"有 mounter 的重块"
+  ---
+  duration_ms: 1.952666
+  type: 'test'
+  ...
+# Subtest: 不注入观察器时：重块进窗口就**立刻挂**（降级路径）
+ok 735 - 不注入观察器时：重块进窗口就**立刻挂**（降级路径）
+  ---
+  duration_ms: 5.202333
+  type: 'test'
+  ...
+# Subtest: 注入观察器时：重块进窗口**只建骨架**，并登记进观察器
+ok 736 - 注入观察器时：重块进窗口**只建骨架**，并登记进观察器
+  ---
+  duration_ms: 2.008333
+  type: 'test'
+  ...
+# Subtest: 命中之后才真的挂上（`<p>` → `<figure>`）
+ok 737 - 命中之后才真的挂上（`<p>` → `<figure>`）
+  ---
+  duration_ms: 141.823208
+  type: 'test'
+  ...
+# Subtest: 骨架标记在挂上之后**摘掉**（公式块原地渲染，标记留着会被一直当骨架画）
+ok 738 - 骨架标记在挂上之后**摘掉**（公式块原地渲染，标记留着会被一直当骨架画）
+  ---
+  duration_ms: 89.204917
+  type: 'test'
+  ...
+# Subtest: 骨架**占住估算高度**（不占的话它会按源码的身高被回填进模型）
+ok 739 - 骨架**占住估算高度**（不占的话它会按源码的身高被回填进模型）
+  ---
+  duration_ms: 4.282708
+  type: 'test'
+  ...
+# Subtest: 挂上之后**摘掉**占位高（留着会让矮于估算的图下面多一段白）
+ok 740 - 挂上之后**摘掉**占位高（留着会让矮于估算的图下面多一段白）
+  ---
+  duration_ms: 21.194042
+  type: 'test'
+  ...
+# Subtest: 非重块**立刻**就有内容（推迟只针对重块）
+ok 741 - 非重块**立刻**就有内容（推迟只针对重块）
+  ---
+  duration_ms: 2.483833
+  type: 'test'
+  ...
+# Subtest: 【T8d】不变量：`isHeavy` 的插件**都**有 mounter（否则下一条用例要重写）
+ok 742 - 【T8d】不变量：`isHeavy` 的插件**都**有 mounter（否则下一条用例要重写）
+  ---
+  duration_ms: 7.041041
+  type: 'test'
+  ...
+# Subtest: 【T8d】没有生产者的块型不推迟、不观察（`chart` 摘掉之后走 fallback）
+ok 743 - 【T8d】没有生产者的块型不推迟、不观察（`chart` 摘掉之后走 fallback）
+  ---
+  duration_ms: 18.653041
+  type: 'test'
+  ...
+# Subtest: 块被拆掉时**退订**（观察器不许强引用游离的节点）
+ok 744 - 块被拆掉时**退订**（观察器不许强引用游离的节点）
+  ---
+  duration_ms: 38.824167
+  type: 'test'
+  ...
+# Subtest: `destroy()` 断开观察器
+ok 745 - `destroy()` 断开观察器
+  ---
+  duration_ms: 4.6785
+  type: 'test'
+  ...
+# Subtest: 有 mounter 但**不重**的块不推迟（判据是两个都要）
+ok 746 - 有 mounter 但**不重**的块不推迟（判据是两个都要）
+  ---
+  duration_ms: 61.512042
+  type: 'test'
+  ...
+# Subtest: 迟到的"接近"回调不许把**别的**元素挂上（块挪走又挪回来）
+ok 747 - 迟到的"接近"回调不许把**别的**元素挂上（块挪走又挪回来）
+  ---
+  duration_ms: 16.960959
+  type: 'test'
+  ...
+# Subtest: ⚠️ 穷尽性：清单 ∪ 排除 = 全部快捷键（漏一条 = 面板里搜不到它，且不报错）
+ok 748 - ⚠️ 穷尽性：清单 ∪ 排除 = 全部快捷键（漏一条 = 面板里搜不到它，且不报错）
+  ---
+  duration_ms: 148.005125
+  type: 'test'
+  ...
+# Subtest: ⚠️ 表级：键位提示从 SHORTCUTS 派生，且**三平台都对得上**
+ok 749 - ⚠️ 表级：键位提示从 SHORTCUTS 派生，且**三平台都对得上**
+  ---
+  duration_ms: 43.48925
+  type: 'test'
+  ...
+# Subtest: ⚠️ 表级：面板开着时，**恰好一条**快捷键还能走（其余全让路）
+ok 750 - ⚠️ 表级：面板开着时，**恰好一条**快捷键还能走（其余全让路）
+  ---
+  duration_ms: 0.6605
+  type: 'test'
+  ...
+# Subtest: 清单的标题：非空、不换行、两两不同、不太长
+ok 751 - 清单的标题：非空、不换行、两两不同、不太长
+  ---
+  duration_ms: 19.3885
+  type: 'test'
+  ...
+# Subtest: 空查询交回**全部**，且顺序就是声明顺序（不过打分器、也不排序）
+ok 752 - 空查询交回**全部**，且顺序就是声明顺序（不过打分器、也不排序）
+  ---
+  duration_ms: 7.315667
+  type: 'test'
+  ...
+# Subtest: 只打了空格也算"什么都没输入"（否则手滑按一下空格清单就空了）
+ok 753 - 只打了空格也算"什么都没输入"（否则手滑按一下空格清单就空了）
+  ---
+  duration_ms: 30.765292
+  type: 'test'
+  ...
+# Subtest: 一条都没匹配上时交回**空数组**，不是"全都交回来"
+ok 754 - 一条都没匹配上时交回**空数组**，不是"全都交回来"
+  ---
+  duration_ms: 4.529208
+  type: 'test'
+  ...
+# Subtest: 按分数排：命中位置更靠前的排前面（长度判据只是次要的）
+ok 755 - 按分数排：命中位置更靠前的排前面（长度判据只是次要的）
+  ---
+  duration_ms: 9.607167
+  type: 'test'
+  ...
+# Subtest: ⚠️ 同分同长时保持声明顺序（`sort` 的稳定性是规范保证，不是实现细节）
+ok 756 - ⚠️ 同分同长时保持声明顺序（`sort` 的稳定性是规范保证，不是实现细节）
+  ---
+  duration_ms: 4.315666
+  type: 'test'
+  ...
+# Subtest: ⚠️ 交回的命中位必须能被 fuzzy 自己的校验器吃下去（两条路对同一个事实）
+ok 757 - ⚠️ 交回的命中位必须能被 fuzzy 自己的校验器吃下去（两条路对同一个事实）
+  ---
+  duration_ms: 6.3055
+  type: 'test'
+  ...
+# Subtest: 每次调用交回**新**数组（调用方排序 / 切片不该动到清单）
+ok 758 - 每次调用交回**新**数组（调用方排序 / 切片不该动到清单）
+  ---
+  duration_ms: 0.69775
+  type: 'test'
+  ...
+# Subtest: 比较器：先比分数（降序），再比标题长度（升序）
+ok 759 - 比较器：先比分数（降序），再比标题长度（升序）
+  ---
+  duration_ms: 0.501333
+  type: 'test'
+  ...
+# Subtest: 两份相同的文本 —— identical，且没有任何改动段
+ok 760 - 两份相同的文本 —— identical，且没有任何改动段
+  ---
+  duration_ms: 132.419292
+  type: 'test'
+  ...
+# Subtest: 两份空文本也算相同 —— 空文件是常态，不该被当成"改过"
+ok 761 - 两份空文本也算相同 —— 空文件是常态，不该被当成"改过"
+  ---
+  duration_ms: 1.56025
+  type: 'test'
+  ...
+# Subtest: 从空到有内容 —— 全是新增，一行都不删
+ok 762 - 从空到有内容 —— 全是新增，一行都不删
+  ---
+  duration_ms: 0.779708
+  type: 'test'
+  ...
+# Subtest: 从有内容到空 —— 全是删除
+ok 763 - 从有内容到空 —— 全是删除
+  ---
+  duration_ms: 0.281334
+  type: 'test'
+  ...
+# Subtest: 末尾追加一行 —— 前面那段仍然是上下文
+ok 764 - 末尾追加一行 —— 前面那段仍然是上下文
+  ---
+  duration_ms: 0.765958
+  type: 'test'
+  ...
+# Subtest: 中间改一行 —— 一对减号加号，两侧是上下文
+ok 765 - 中间改一行 —— 一对减号加号，两侧是上下文
+  ---
+  duration_ms: 5.582416
+  type: 'test'
+  ...
+# Subtest: 中间删一行 —— 改动段里只有减号
+ok 766 - 中间删一行 —— 改动段里只有减号
+  ---
+  duration_ms: 1.031208
+  type: 'test'
+  ...
+# Subtest: 改动段里永远是先减后加 —— 不许交错
+ok 767 - 改动段里永远是先减后加 —— 不许交错
+  ---
+  duration_ms: 0.420708
+  type: 'test'
+  ...
+# Subtest: 两行互换 —— LCS 的平局要按"先删后加"解开
+ok 768 - 两行互换 —— LCS 的平局要按"先删后加"解开
+  ---
+  duration_ms: 0.70725
+  type: 'test'
+  ...
+# Subtest: 两处相隔的改动 —— 被中间的上下文切成两个改动段
+ok 769 - 两处相隔的改动 —— 被中间的上下文切成两个改动段
+  ---
+  duration_ms: 118.348541
+  type: 'test'
+  ...
+# Subtest: 整篇重写 —— 一段里全是减号再加号
+ok 770 - 整篇重写 —— 一段里全是减号再加号
+  ---
+  duration_ms: 1.038167
+  type: 'test'
+  ...
+# Subtest: 末尾多一个换行 —— 算新增一个空行，不是"没变"
+ok 771 - 末尾多一个换行 —— 算新增一个空行，不是"没变"
+  ---
+  duration_ms: 0.350167
+  type: 'test'
+  ...
+# Subtest: 末尾少一个换行 —— 反过来算删掉一个空行
+ok 772 - 末尾少一个换行 —— 反过来算删掉一个空行
+  ---
+  duration_ms: 0.826167
+  type: 'test'
+  ...
+# Subtest: 超过阈值就降级，并且如实上报 coarse
+ok 773 - 超过阈值就降级，并且如实上报 coarse
+  ---
+  duration_ms: 236.115333
+  type: 'test'
+  ...
+# Subtest: 降级时仍然保留公共前后缀 —— 不是整篇都算改动
+ok 774 - 降级时仍然保留公共前后缀 —— 不是整篇都算改动
+  ---
+  duration_ms: 147.82225
+  type: 'test'
+  ...
+# Subtest: 刚好达到阈值时不降级 —— 判据是"超过"而不是"达到"
+ok 775 - 刚好达到阈值时不降级 —— 判据是"超过"而不是"达到"
+  ---
+  duration_ms: 1876.084208
+  type: 'test'
+  ...
+# Subtest: 纯追加不会因为文件大而降级 —— 一边为空时乘积是 0
+ok 776 - 纯追加不会因为文件大而降级 —— 一边为空时乘积是 0
+  ---
+  duration_ms: 36.019083
+  type: 'test'
+  ...
+# Subtest: 相邻的上下文行合成一段，不是一行一段
+ok 777 - 相邻的上下文行合成一段，不是一行一段
+  ---
+  duration_ms: 0.444958
+  type: 'test'
+  ...
+# Subtest: stat 是整份差异的合计，不是某一段的
+ok 778 - stat 是整份差异的合计，不是某一段的
+  ---
+  duration_ms: 0.281625
+  type: 'test'
+  ...
+# Subtest: hunks 覆盖了两侧的每一行 —— 没有行会凭空消失
+ok 779 - hunks 覆盖了两侧的每一行 —— 没有行会凭空消失
+  ---
+  duration_ms: 0.385416
+  type: 'test'
+  ...
+# Subtest: 改动上方的公共正文只留末尾 CONTEXT_LINES 行，略过数如实
+ok 780 - 改动上方的公共正文只留末尾 CONTEXT_LINES 行，略过数如实
+  ---
+  duration_ms: 0.417292
+  type: 'test'
+  ...
+# Subtest: 改动下方的公共正文只留开头 CONTEXT_LINES 行，略过数如实
+ok 781 - 改动下方的公共正文只留开头 CONTEXT_LINES 行，略过数如实
+  ---
+  duration_ms: 0.171708
+  type: 'test'
+  ...
+# Subtest: 前后都有公共正文时，两头各裁一次（两条略过行，方向相反）
+ok 782 - 前后都有公共正文时，两头各裁一次（两条略过行，方向相反）
+  ---
+  duration_ms: 0.121
+  type: 'test'
+  ...
+# Subtest: ⚠️ 公共段短于两侧上下文之和时**不产生**略过行（不许虚报"略过 0 行"）
+ok 783 - ⚠️ 公共段短于两侧上下文之和时**不产生**略过行（不许虚报"略过 0 行"）
+  ---
+  duration_ms: 0.92975
+  type: 'test'
+  ...
+# Subtest: ⚠️ 改动行一行不少 —— 裁剪只碰 equal 段
+ok 784 - ⚠️ 改动行一行不少 —— 裁剪只碰 equal 段
+  ---
+  duration_ms: 0.376917
+  type: 'test'
+  ...
+# Subtest: ⚠️ 整份都没有改动时只留一条略过行（"既开头又结尾"不许算两遍）
+ok 785 - ⚠️ 整份都没有改动时只留一条略过行（"既开头又结尾"不许算两遍）
+  ---
+  duration_ms: 1.24175
+  type: 'test'
+  ...
+# Subtest: context 传 0 时一行上下文都不留（"只看改动"是合法意图）
+ok 786 - context 传 0 时一行上下文都不留（"只看改动"是合法意图）
+  ---
+  duration_ms: 0.423291
+  type: 'test'
+  ...
+# Subtest: 略过那一行的文案走纯数据那一份
+ok 787 - 略过那一行的文案走纯数据那一份
+  ---
+  duration_ms: 5.472791
+  type: 'test'
+  ...
+# Subtest: ⚠️ 降级时的说明非空（整块替换必须说一句，否则看起来像"整篇重写"）
+ok 788 - ⚠️ 降级时的说明非空（整块替换必须说一句，否则看起来像"整篇重写"）
+  ---
+  duration_ms: 0.398334
+  type: 'test'
+  ...
+# Subtest: ⚠️ data-kind 的取值清单就是 CSS 会用到的那四个
+ok 789 - ⚠️ data-kind 的取值清单就是 CSS 会用到的那四个
+  ---
+  duration_ms: 1.092083
+  type: 'test'
+  ...
+# Subtest: ⚠️ 画出来的行数有上限，超出的行数折进最后那条"略过"里
+ok 790 - ⚠️ 画出来的行数有上限，超出的行数折进最后那条"略过"里
+  ---
+  duration_ms: 476.615417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 折叠时被丢掉的"⋯"里的行数也要一起折进去（大输入上的守恒）
+ok 791 - ⚠️ 折叠时被丢掉的"⋯"里的行数也要一起折进去（大输入上的守恒）
+  ---
+  duration_ms: 1128.220625
+  type: 'test'
+  ...
+# Subtest: ⚠️ 行数没超上限时一条"略过"都不多出来
+ok 792 - ⚠️ 行数没超上限时一条"略过"都不多出来
+  ---
+  duration_ms: 0.920125
+  type: 'test'
+  ...
+# Subtest: ⚠️ 守恒：画出来的 + 略过的，恒等于这份差异的全部行数
+ok 793 - ⚠️ 守恒：画出来的 + 略过的，恒等于这份差异的全部行数
+  ---
+  duration_ms: 3.128792
+  type: 'test'
+  ...
+# Subtest: ⚠️ 方向那一句必须说清哪边是哪边（读反了会按错按钮）
+ok 794 - ⚠️ 方向那一句必须说清哪边是哪边（读反了会按错按钮）
+  ---
+  duration_ms: 6.534334
+  type: 'test'
+  ...
+# Subtest: 缺中文字体时给出一条横幅，并把安装命令原样带出去
+ok 795 - 缺中文字体时给出一条横幅，并把安装命令原样带出去
+  ---
+  duration_ms: 2.701292
+  type: 'test'
+  ...
+# Subtest: 有字体时不弹横幅
+ok 796 - 有字体时不弹横幅
+  ---
+  duration_ms: 0.846542
+  type: 'test'
+  ...
+# Subtest: 说不清时不弹横幅 —— 那是对着装好字体的用户喊"你缺字体"
+ok 797 - 说不清时不弹横幅 —— 那是对着装好字体的用户喊"你缺字体"
+  ---
+  duration_ms: 0.4415
+  type: 'test'
+  ...
+# Subtest: 还没探过时不弹横幅
+ok 798 - 还没探过时不弹横幅
+  ---
+  duration_ms: 15.210458
+  type: 'test'
+  ...
+# Subtest: 结论是"没有"但命令表为空时仍然弹横幅，只是少一段命令
+ok 799 - 结论是"没有"但命令表为空时仍然弹横幅，只是少一段命令
+  ---
+  duration_ms: 1.200542
+  type: 'test'
+  ...
+# Subtest: 设置项那一行把四档都说清楚
+ok 800 - 设置项那一行把四档都说清楚
+  ---
+  duration_ms: 2.024166
+  type: 'test'
+  ...
+# Subtest: 设置项那一行把「说不清」的原因码原样带出去
+ok 801 - 设置项那一行把「说不清」的原因码原样带出去
+  ---
+  duration_ms: 0.43925
+  type: 'test'
+  ...
+# Subtest: 「本平台不检测」走自己那条键，而不是"说不清"
+ok 802 - 「本平台不检测」走自己那条键，而不是"说不清"
+  ---
+  duration_ms: 0.32025
+  type: 'test'
+  ...
+# Subtest: 还没探过时设置项那一行不渲染
+ok 803 - 还没探过时设置项那一行不渲染
+  ---
+  duration_ms: 0.675375
+  type: 'test'
+  ...
+# Subtest: 有路径降级时状态栏给出条数
+ok 804 - 有路径降级时状态栏给出条数
+  ---
+  duration_ms: 1.458
+  type: 'test'
+  ...
+# Subtest: 没有任何路径降级时状态栏那一项不出现
+ok 805 - 没有任何路径降级时状态栏那一项不出现
+  ---
+  duration_ms: 0.347625
+  type: 'test'
+  ...
+# Subtest: 还没同步过时不出现
+ok 806 - 还没同步过时不出现
+  ---
+  duration_ms: 0.122
+  type: 'test'
+  ...
+# Subtest: 状态栏那一项的 title 把是哪些目录写清楚
+ok 807 - 状态栏那一项的 title 把是哪些目录写清楚
+  ---
+  duration_ms: 0.278292
+  type: 'test'
+  ...
+# Subtest: 没有降级路径时 title 也不出现
+ok 808 - 没有降级路径时 title 也不出现
+  ---
+  duration_ms: 0.105792
+  type: 'test'
+  ...
+# Subtest: 内置识别生效时不追加那句话
+ok 809 - 内置识别生效时不追加那句话
+  ---
+  duration_ms: 0.825792
+  type: 'test'
+  ...
+# Subtest: 内置识别被关掉时追加那句话
+ok 810 - 内置识别被关掉时追加那句话
+  ---
+  duration_ms: 2.1205
+  type: 'test'
+  ...
+# Subtest: 还没同步过时不追加那句话
+ok 811 - 还没同步过时不追加那句话
+  ---
+  duration_ms: 0.158416
+  type: 'test'
+  ...
+# Subtest: 这一层用到的每个键都在 MESSAGE_KEYS 里登记过
+ok 812 - 这一层用到的每个键都在 MESSAGE_KEYS 里登记过
+  ---
+  duration_ms: 0.356584
+  type: 'test'
+  ...
+# Subtest: 磁盘与我们认定的那份逐字相同 —— 这是自己保存绕回来的，不是外部变更
+ok 813 - 磁盘与我们认定的那份逐字相同 —— 这是自己保存绕回来的，不是外部变更
+  ---
+  duration_ms: 9.115875
+  type: 'test'
+  ...
+# Subtest: 自己保存之后又改了内存 —— 磁盘没变，仍然算 same
+ok 814 - 自己保存之后又改了内存 —— 磁盘没变，仍然算 same
+  ---
+  duration_ms: 0.355917
+  type: 'test'
+  ...
+# Subtest: 磁盘变了，但恰好变得和我们内存里一样 —— converged，不该弹
+ok 815 - 磁盘变了，但恰好变得和我们内存里一样 —— converged，不该弹
+  ---
+  duration_ms: 5.316416
+  type: 'test'
+  ...
+# Subtest: 磁盘变了、我们这边干净 —— clean，可以直接接受
+ok 816 - 磁盘变了、我们这边干净 —— clean，可以直接接受
+  ---
+  duration_ms: 0.231292
+  type: 'test'
+  ...
+# Subtest: 磁盘变了、我们这边有未保存改动 —— dirty
+ok 817 - 磁盘变了、我们这边有未保存改动 —— dirty
+  ---
+  duration_ms: 0.307417
+  type: 'test'
+  ...
+# Subtest: 还没认定过磁盘内容时一律按最保守处理 —— 不猜
+ok 818 - 还没认定过磁盘内容时一律按最保守处理 —— 不猜
+  ---
+  duration_ms: 0.233875
+  type: 'test'
+  ...
+# Subtest: 还没认定过、但磁盘与内存恰好一致 —— 仍然只算 converged
+ok 819 - 还没认定过、但磁盘与内存恰好一致 —— 仍然只算 converged
+  ---
+  duration_ms: 0.135416
+  type: 'test'
+  ...
+# Subtest: 磁盘变得和我们手上一模一样时判 converged，而不是 clean
+ok 820 - 磁盘变得和我们手上一模一样时判 converged，而不是 clean
+  ---
+  duration_ms: 0.308709
+  type: 'test'
+  ...
+# Subtest: same 与 converged 不弹横幅 —— 由调用方静默认账
+ok 821 - same 与 converged 不弹横幅 —— 由调用方静默认账
+  ---
+  duration_ms: 4.805959
+  type: 'test'
+  ...
+# Subtest: 干净时给「接受」，且不带冲突语气
+ok 822 - 干净时给「接受」，且不带冲突语气
+  ---
+  duration_ms: 1.049
+  type: 'test'
+  ...
+# Subtest: 有未保存改动时，横幅上**没有**接受按钮
+ok 823 - 有未保存改动时，横幅上**没有**接受按钮
+  ---
+  duration_ms: 0.267291
+  type: 'test'
+  ...
+# Subtest: "丢弃本地改动"那句文案必须说清会丢东西
+ok 824 - "丢弃本地改动"那句文案必须说清会丢东西
+  ---
+  duration_ms: 0.268167
+  type: 'test'
+  ...
+# Subtest: 四个判定都有归宿 —— 少一档会让某类变化静默消失
+ok 825 - 四个判定都有归宿 —— 少一档会让某类变化静默消失
+  ---
+  duration_ms: 0.133125
+  type: 'test'
+  ...
+# Subtest: ⚠️ `dirty` 的正文必须解释为什么没有接受按钮
+ok 826 - ⚠️ `dirty` 的正文必须解释为什么没有接受按钮
+  ---
+  duration_ms: 0.189916
+  type: 'test'
+  ...
+# Subtest: `clean` 的正文说清接受会发生什么
+ok 827 - `clean` 的正文说清接受会发生什么
+  ---
+  duration_ms: 0.084042
+  type: 'test'
+  ...
+# Subtest: 不弹横幅的两档不带正文（写了只会让人以为它们也有界面）
+ok 828 - 不弹横幅的两档不带正文（写了只会让人以为它们也有界面）
+  ---
+  duration_ms: 0.0985
+  type: 'test'
+  ...
+# Subtest: 空查询交回**空结果** —— 与命令面板的"匹配一切"正好相反
+ok 829 - 空查询交回**空结果** —— 与命令面板的"匹配一切"正好相反
+  ---
+  duration_ms: 308.045417
+  type: 'test'
+  ...
+# Subtest: 字面子串：顺序必须一致，`辑编` 找不到 `切换到编辑态`
+ok 830 - 字面子串：顺序必须一致，`辑编` 找不到 `切换到编辑态`
+  ---
+  duration_ms: 29.037166
+  type: 'test'
+  ...
+# Subtest: 大小写不敏感
+ok 831 - 大小写不敏感
+  ---
+  duration_ms: 37.450208
+  type: 'test'
+  ...
+# Subtest: ⚠️ **不做** Unicode 归一化：`e` 不命中 `é`，`i` 不命中 `İ`
+ok 832 - ⚠️ **不做** Unicode 归一化：`e` 不命中 `é`，`i` 不命中 `İ`
+  ---
+  duration_ms: 12.339959
+  type: 'test'
+  ...
+# Subtest: ⚠️ 下标按**码点**算：emoji 在前时命中位不是 UTF-16 下标
+ok 833 - ⚠️ 下标按**码点**算：emoji 在前时命中位不是 UTF-16 下标
+  ---
+  duration_ms: 16.777583
+  type: 'test'
+  ...
+# Subtest: emoji 整体命中：代理对不会被劈成两半
+ok 834 - emoji 整体命中：代理对不会被劈成两半
+  ---
+  duration_ms: 1.184417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 非重叠：`aa` 在 `aaaa` 里是 **2** 处，不是 3 处
+ok 835 - ⚠️ 非重叠：`aa` 在 `aaaa` 里是 **2** 处，不是 3 处
+  ---
+  duration_ms: 1.746916
+  type: 'test'
+  ...
+# Subtest: 命中长度 = 查询的**码点**数（不是码元数）
+ok 836 - 命中长度 = 查询的**码点**数（不是码元数）
+  ---
+  duration_ms: 32.206958
+  type: 'test'
+  ...
+# Subtest: 跨块：块号与块内偏移都对，且按**文档顺序**排
+ok 837 - 跨块：块号与块内偏移都对，且按**文档顺序**排
+  ---
+  duration_ms: 21.908709
+  type: 'test'
+  ...
+# Subtest: 一块都没有、或块是空串时交回空结果（不抛）
+ok 838 - 一块都没有、或块是空串时交回空结果（不抛）
+  ---
+  duration_ms: 1.268292
+  type: 'test'
+  ...
+# Subtest: 查询比块还长时交回空结果（块内那个 while 的上界）
+ok 839 - 查询比块还长时交回空结果（块内那个 while 的上界）
+  ---
+  duration_ms: 1.921708
+  type: 'test'
+  ...
+# Subtest: 查询命中整块、命中在块首、命中在块尾这三种边界都对
+ok 840 - 查询命中整块、命中在块首、命中在块尾这三种边界都对
+  ---
+  duration_ms: 10.46975
+  type: 'test'
+  ...
+# Subtest: ⚠️ 上限到了就停扫，且交回的是**文档顺序里最前面的**那几处
+ok 841 - ⚠️ 上限到了就停扫，且交回的是**文档顺序里最前面的**那几处
+  ---
+  duration_ms: 59.19275
+  type: 'test'
+  ...
+# Subtest: ⚠️ `truncated` 只在**真的还有下一处**时置位 —— 恰好等于上限时不许置位
+ok 842 - ⚠️ `truncated` 只在**真的还有下一处**时置位 —— 恰好等于上限时不许置位
+  ---
+  duration_ms: 90.9225
+  type: 'test'
+  ...
+# Subtest: 上限是**总数**，跨块一起算
+ok 843 - 上限是**总数**，跨块一起算
+  ---
+  duration_ms: 18.410375
+  type: 'test'
+  ...
+# Subtest: 默认上限就是 `FIND_LIMIT`（少一处不置位、多一处才置位）
+ok 844 - 默认上限就是 `FIND_LIMIT`（少一处不置位、多一处才置位）
+  ---
+  duration_ms: 56.592792
+  type: 'test'
+  ...
+# Subtest: 摘录：命中在中间时两头都裁，且下标是**相对截断后那段**的
+ok 845 - 摘录：命中在中间时两头都裁，且下标是**相对截断后那段**的
+  ---
+  duration_ms: 1.718
+  type: 'test'
+  ...
+# Subtest: 摘录：文本比 `padding` 还短时两头都不裁（省略号不该出现）
+ok 846 - 摘录：文本比 `padding` 还短时两头都不裁（省略号不该出现）
+  ---
+  duration_ms: 0.175625
+  type: 'test'
+  ...
+# Subtest: 摘录：命中在串首 / 串尾时只裁另一头
+ok 847 - 摘录：命中在串首 / 串尾时只裁另一头
+  ---
+  duration_ms: 287.36675
+  type: 'test'
+  ...
+# Subtest: 计数：还没输入时是空串（旁边就是空输入框，再写一句是噪音）
+ok 848 - 计数：还没输入时是空串（旁边就是空输入框，再写一句是噪音）
+  ---
+  duration_ms: 0.7655
+  type: 'test'
+  ...
+# Subtest: ⚠️ 空格是**合法查询** —— 不许把它当成"还没输入"
+ok 849 - ⚠️ 空格是**合法查询** —— 不许把它当成"还没输入"
+  ---
+  duration_ms: 0.236916
+  type: 'test'
+  ...
+# Subtest: 计数：找到了写 `第 N / 共 M 处`，且 N 是**从 1 开始**的
+ok 850 - 计数：找到了写 `第 N / 共 M 处`，且 N 是**从 1 开始**的
+  ---
+  duration_ms: 123.780667
+  type: 'test'
+  ...
+# Subtest: ⚠️ 被上限截断时总数带一个 `+`（写 `共 200 处` 是谎话：正文里还有）
+ok 851 - ⚠️ 被上限截断时总数带一个 `+`（写 `共 200 处` 是谎话：正文里还有）
+  ---
+  duration_ms: 15.421125
+  type: 'test'
+  ...
+# Subtest: `rangePositions`：区间 → 下标列表
+ok 852 - `rangePositions`：区间 → 下标列表
+  ---
+  duration_ms: 0.790584
+  type: 'test'
+  ...
+# Subtest: ⚠️ 端到端：摘录 → 下标 → 切段，高亮出来的那一段**就是查询**
+ok 853 - ⚠️ 端到端：摘录 → 下标 → 切段，高亮出来的那一段**就是查询**
+  ---
+  duration_ms: 7.614125
+  type: 'test'
+  ...
+# Subtest: 子序列：顺序对就命中，跳字符不影响
+ok 854 - 子序列：顺序对就命中，跳字符不影响
+  ---
+  duration_ms: 13.238625
+  type: 'test'
+  ...
+# Subtest: 空查询匹配一切（含空候选）—— 不是"没有匹配"
+ok 855 - 空查询匹配一切（含空候选）—— 不是"没有匹配"
+  ---
+  duration_ms: 5.36025
+  type: 'test'
+  ...
+# Subtest: 查询比候选长时交回 null（早退，不靠循环兜）
+ok 856 - 查询比候选长时交回 null（早退，不靠循环兜）
+  ---
+  duration_ms: 0.824167
+  type: 'test'
+  ...
+# Subtest: 大小写不敏感，且**大小写不同的写法同分同位**
+ok 857 - 大小写不敏感，且**大小写不同的写法同分同位**
+  ---
+  duration_ms: 16.6905
+  type: 'test'
+  ...
+# Subtest: ⚠️ 刻意**不**做 Unicode 归一化 —— 跳过的是归一化，不是大小写折叠
+ok 858 - ⚠️ 刻意**不**做 Unicode 归一化 —— 跳过的是归一化，不是大小写折叠
+  ---
+  duration_ms: 44.875292
+  type: 'test'
+  ...
+# Subtest: 中文按字命中；词首加分只给串首那一个（每个汉字都不算词首）
+ok 859 - 中文按字命中；词首加分只给串首那一个（每个汉字都不算词首）
+  ---
+  duration_ms: 1.54725
+  type: 'test'
+  ...
+# Subtest: 小驼峰的大写字母算词首（`Document` 命中 `openDocument`）
+ok 860 - 小驼峰的大写字母算词首（`Document` 命中 `openDocument`）
+  ---
+  duration_ms: 329.011208
+  type: 'test'
+  ...
+# Subtest: ⚠️ 枚举起点取最优对齐 —— 贪心取最左会把 `store` 高亮成两截
+ok 861 - ⚠️ 枚举起点取最优对齐 —— 贪心取最左会把 `store` 高亮成两截
+  ---
+  duration_ms: 5.864584
+  type: 'test'
+  ...
+# Subtest: ⚠️ 同分取跨度更小的那个 —— 这才是跨度判据的载荷
+ok 862 - ⚠️ 同分取跨度更小的那个 —— 这才是跨度判据的载荷
+  ---
+  duration_ms: 115.022083
+  type: 'test'
+  ...
+# Subtest: 串首算词首 —— 以该字开头的候选压过"隔一格才出现"的候选
+ok 863 - 串首算词首 —— 以该字开头的候选压过"隔一格才出现"的候选
+  ---
+  duration_ms: 39.894417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 连续命中比分散命中值钱（`4 > 2` 是契约，不是巧合）
+ok 864 - ⚠️ 连续命中比分散命中值钱（`4 > 2` 是契约，不是巧合）
+  ---
+  duration_ms: 0.384166
+  type: 'test'
+  ...
+# Subtest: 两处跳跃代价各扣 1：命中之前跳的、以及两次命中之间跳的
+ok 865 - 两处跳跃代价各扣 1：命中之前跳的、以及两次命中之间跳的
+  ---
+  duration_ms: 0.168667
+  type: 'test'
+  ...
+# Subtest: 分数一定是整数 —— 排序要可复现，浮点权重会让先后抖动
+ok 866 - 分数一定是整数 —— 排序要可复现，浮点权重会让先后抖动
+  ---
+  duration_ms: 0.257958
+  type: 'test'
+  ...
+# Subtest: ⚠️ 重复字符的查询：同一个位置不许被命中两次（命中位必须严格递增）
+ok 867 - ⚠️ 重复字符的查询：同一个位置不许被命中两次（命中位必须严格递增）
+  ---
+  duration_ms: 1.496875
+  type: 'test'
+  ...
+# Subtest: ⚠️ 命中位永远是"严格递增的整数且在范围内"（扫语料，带哨兵）
+ok 868 - ⚠️ 命中位永远是"严格递增的整数且在范围内"（扫语料，带哨兵）
+  ---
+  duration_ms: 573.426292
+  type: 'test'
+  ...
+# Subtest: ⚠️ 代理对不许被劈开：命中位是**码点**下标
+ok 869 - ⚠️ 代理对不许被劈开：命中位是**码点**下标
+  ---
+  duration_ms: 191.393375
+  type: 'test'
+  ...
+# Subtest: 相邻命中合并成一段（不逐字成段）
+ok 870 - 相邻命中合并成一段（不逐字成段）
+  ---
+  duration_ms: 177.546166
+  type: 'test'
+  ...
+# Subtest: 空命中位 ⇒ 一整段未命中；空候选 ⇒ 没有段
+ok 871 - 空命中位 ⇒ 一整段未命中；空候选 ⇒ 没有段
+  ---
+  duration_ms: 101.819
+  type: 'test'
+  ...
+# Subtest: ⚠️ 非法命中位当场抛（越界 / 乱序 / 重复 / 非整数）
+ok 872 - ⚠️ 非法命中位当场抛（越界 / 乱序 / 重复 / 非整数）
+  ---
+  duration_ms: 1.727708
+  type: 'test'
+  ...
+# Subtest: 夹取：负的归 0、越界的归最后一格、正常值原样
+ok 873 - 夹取：负的归 0、越界的归最后一格、正常值原样
+  ---
+  duration_ms: 4.979542
+  type: 'test'
+  ...
+# Subtest: ⚠️ 没有可选项时交回 0 —— 不许交回 -1（`hits[-1]` 是 undefined，回车会静默无效）
+ok 874 - ⚠️ 没有可选项时交回 0 —— 不许交回 -1（`hits[-1]` 是 undefined，回车会静默无效）
+  ---
+  duration_ms: 0.363916
+  type: 'test'
+  ...
+# Subtest: 移动是**环绕**的（到底了再按一下回到另一头）
+ok 875 - 移动是**环绕**的（到底了再按一下回到另一头）
+  ---
+  duration_ms: 2.149084
+  type: 'test'
+  ...
+# Subtest: 移动前先把越界的输入夹回来（选中项可能是上一份更长的清单留下的）
+ok 876 - 移动前先把越界的输入夹回来（选中项可能是上一份更长的清单留下的）
+  ---
+  duration_ms: 1.011625
+  type: 'test'
+  ...
+# Subtest: 只有一格时怎么按都在原地
+ok 877 - 只有一格时怎么按都在原地
+  ---
+  duration_ms: 2.022209
+  type: 'test'
+  ...
+# Subtest: tabOf 造的项**永远是干净的** —— 刚读上来的文档还没被改过
+ok 878 - tabOf 造的项**永远是干净的** —— 刚读上来的文档还没被改过
+  ---
+  duration_ms: 37.113209
+  type: 'test'
+  ...
+# Subtest: 文件名从路径取，**不是**整条路径
+ok 879 - 文件名从路径取，**不是**整条路径
+  ---
+  duration_ms: 0.6545
+  type: 'test'
+  ...
+# Subtest: hasTab 按**路径**认，不按文件名
+ok 880 - hasTab 按**路径**认，不按文件名
+  ---
+  duration_ms: 0.325458
+  type: 'test'
+  ...
+# Subtest: 新标签追加在**末尾**
+ok 881 - 新标签追加在**末尾**
+  ---
+  duration_ms: 0.257458
+  type: 'test'
+  ...
+# Subtest: 已经在列表里的文件**不新开** —— 原样交回（调用方改成"激活那一个"）
+ok 882 - 已经在列表里的文件**不新开** —— 原样交回（调用方改成"激活那一个"）
+  ---
+  duration_ms: 0.130625
+  type: 'test'
+  ...
+# Subtest: 到上限了就不再加 —— 而且**不挤掉**任何一项
+ok 883 - 到上限了就不再加 —— 而且**不挤掉**任何一项
+  ---
+  duration_ms: 0.1755
+  type: 'test'
+  ...
+# Subtest: ⚠️ 到上限时，**已经打开**的文件照样能"开"（那是激活，不是新开）
+ok 884 - ⚠️ 到上限时，**已经打开**的文件照样能"开"（那是激活，不是新开）
+  ---
+  duration_ms: 2.468166
+  type: 'test'
+  ...
+# Subtest: MAX_TABS 就是 12（另写死一次）
+ok 885 - MAX_TABS 就是 12（另写死一次）
+  ---
+  duration_ms: 0.160959
+  type: 'test'
+  ...
+# Subtest: replaceTab 换掉那一项，**位置不变**
+ok 886 - replaceTab 换掉那一项，**位置不变**
+  ---
+  duration_ms: 4.35175
+  type: 'test'
+  ...
+# Subtest: ⚠️ 换上去的那一项一律是**干净的**
+ok 887 - ⚠️ 换上去的那一项一律是**干净的**
+  ---
+  duration_ms: 1.483959
+  type: 'test'
+  ...
+# Subtest: replaceTab 认不出那个路径时**原样交回**
+ok 888 - replaceTab 认不出那个路径时**原样交回**
+  ---
+  duration_ms: 0.643959
+  type: 'test'
+  ...
+# Subtest: 关掉**非活动**标签时，活动标签一动不动
+ok 889 - 关掉**非活动**标签时，活动标签一动不动
+  ---
+  duration_ms: 0.693708
+  type: 'test'
+  ...
+# Subtest: 关掉活动标签 → 取**右边**那个
+ok 890 - 关掉活动标签 → 取**右边**那个
+  ---
+  duration_ms: 61.825167
+  type: 'test'
+  ...
+# Subtest: 关掉最后一个位置的活动标签 → 取**左边**那个（右边没有了）
+ok 891 - 关掉最后一个位置的活动标签 → 取**左边**那个（右边没有了）
+  ---
+  duration_ms: 270.61475
+  type: 'test'
+  ...
+# Subtest: 关到只剩空列表 → `activePath` 是 `null`
+ok 892 - 关到只剩空列表 → `activePath` 是 `null`
+  ---
+  duration_ms: 1.713833
+  type: 'test'
+  ...
+# Subtest: 关一个不在列表里的路径 → 原样交回（连按两下不该有第二次效果）
+ok 893 - 关一个不在列表里的路径 → 原样交回（连按两下不该有第二次效果）
+  ---
+  duration_ms: 2.5245
+  type: 'test'
+  ...
+# Subtest: 没有活动标签时关一个标签 → 活动标签照旧是 `null`
+ok 894 - 没有活动标签时关一个标签 → 活动标签照旧是 `null`
+  ---
+  duration_ms: 0.934375
+  type: 'test'
+  ...
+# Subtest: `Mod+N` 的 N 是**人按的那个数**（1 起）
+ok 895 - `Mod+N` 的 N 是**人按的那个数**（1 起）
+  ---
+  duration_ms: 0.38075
+  type: 'test'
+  ...
+# Subtest: 超界交回 `null`，**不夹到最后一个**
+ok 896 - 超界交回 `null`，**不夹到最后一个**
+  ---
+  duration_ms: 0.8115
+  type: 'test'
+  ...
+# Subtest: 0 / 负数 / 小数 / 空列表一律交回 `null`
+ok 897 - 0 / 负数 / 小数 / 空列表一律交回 `null`
+  ---
+  duration_ms: 0.216792
+  type: 'test'
+  ...
+# Subtest: ⚠️ 活动标签的脏是**现算**的，不看它自己那个字段
+ok 898 - ⚠️ 活动标签的脏是**现算**的，不看它自己那个字段
+  ---
+  duration_ms: 0.58525
+  type: 'test'
+  ...
+# Subtest: 非活动标签的脏看**它自己那个字段**（正文不在 store 里，现算不出来）
+ok 899 - 非活动标签的脏看**它自己那个字段**（正文不在 store 里，现算不出来）
+  ---
+  duration_ms: 0.144834
+  type: 'test'
+  ...
+# Subtest: 没有活动标签时一律走字段那一支
+ok 900 - 没有活动标签时一律走字段那一支
+  ---
+  duration_ms: 0.098041
+  type: 'test'
+  ...
+# Subtest: tabFromPath 自己算文件名 —— 启动时不该为了它去读盘
+ok 901 - tabFromPath 自己算文件名 —— 启动时不该为了它去读盘
+  ---
+  duration_ms: 0.609292
+  type: 'test'
+  ...
+# Subtest: ⚠️ Windows 的反斜杠也认
+ok 902 - ⚠️ Windows 的反斜杠也认
+  ---
+  duration_ms: 0.165958
+  type: 'test'
+  ...
+# Subtest: 没有分隔符时整条路径就是文件名
+ok 903 - 没有分隔符时整条路径就是文件名
+  ---
+  duration_ms: 0.274458
+  type: 'test'
+  ...
+# Subtest: withTabDirty 只改那一项
+ok 904 - withTabDirty 只改那一项
+  ---
+  duration_ms: 208.024583
+  type: 'test'
+  ...
+# Subtest: ⚠️ 值没变时交回**原引用**（免得白重渲染一次）
+ok 905 - ⚠️ 值没变时交回**原引用**（免得白重渲染一次）
+  ---
+  duration_ms: 0.247
+  type: 'test'
+  ...
+# Subtest: ⚠️ `tabStripVisible`：**两个及以上**才显示（一个标签时是纯噪音）
+ok 906 - ⚠️ `tabStripVisible`：**两个及以上**才显示（一个标签时是纯噪音）
+  ---
+  duration_ms: 19.893166
+  type: 'test'
+  ...
+# Subtest: ⚠️ 清单与 `SHORTCUTS` 里那九行**字面一致**（少一条就是某个数字键没反应）
+ok 907 - ⚠️ 清单与 `SHORTCUTS` 里那九行**字面一致**（少一条就是某个数字键没反应）
+  ---
+  duration_ms: 12.083
+  type: 'test'
+  ...
+# Subtest: ⚠️ 清单里每一条都在 `SHORTCUTS` 里，且键位就是它名字里那个数字
+ok 908 - ⚠️ 清单里每一条都在 `SHORTCUTS` 里，且键位就是它名字里那个数字
+  ---
+  duration_ms: 0.398625
+  type: 'test'
+  ...
+# Subtest: ⚠️ `tabNumberOf` 把名字换回**人按的那个数**（1 起）
+ok 909 - ⚠️ `tabNumberOf` 把名字换回**人按的那个数**（1 起）
+  ---
+  duration_ms: 13.589541
+  type: 'test'
+  ...
+# Subtest: ⚠️ `tabNumberOf` 的结果与 `tabIndexForNumber` 对得上（同一个 N 口径）
+ok 910 - ⚠️ `tabNumberOf` 的结果与 `tabIndexForNumber` 对得上（同一个 N 口径）
+  ---
+  duration_ms: 2.522417
+  type: 'test'
+  ...
+# Subtest: 纯 BMP 文本：码点数就是 `.length`
+ok 911 - 纯 BMP 文本：码点数就是 `.length`
+  ---
+  duration_ms: 3.400791
+  type: 'test'
+  ...
+# Subtest: 空串是 0
+ok 912 - 空串是 0
+  ---
+  duration_ms: 0.296333
+  type: 'test'
+  ...
+# Subtest: ⚠️ 一个 emoji 算**一个**字（`.length` 是 2）
+ok 913 - ⚠️ 一个 emoji 算**一个**字（`.length` 是 2）
+  ---
+  duration_ms: 0.134833
+  type: 'test'
+  ...
+# Subtest: 增补平面汉字也算一个字（不只是 emoji）
+ok 914 - 增补平面汉字也算一个字（不只是 emoji）
+  ---
+  duration_ms: 7.043584
+  type: 'test'
+  ...
+# Subtest: 纯 BMP：换算前后**恒等**
+ok 915 - 纯 BMP：换算前后**恒等**
+  ---
+  duration_ms: 0.725292
+  type: 'test'
+  ...
+# Subtest: ⚠️ emoji 之后的每一个下标都要加上它的第二个码元
+ok 916 - ⚠️ emoji 之后的每一个下标都要加上它的第二个码元
+  ---
+  duration_ms: 142.01175
+  type: 'test'
+  ...
+# Subtest: ⚠️ emoji 在**开头**时，后面所有下标都偏一格
+ok 917 - ⚠️ emoji 在**开头**时，后面所有下标都偏一格
+  ---
+  duration_ms: 22.240334
+  type: 'test'
+  ...
+# Subtest: 连续两个 emoji：每个都贡献两个码元
+ok 918 - 连续两个 emoji：每个都贡献两个码元
+  ---
+  duration_ms: 43.444417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 越界一律**夹取**到末尾，不抛
+ok 919 - ⚠️ 越界一律**夹取**到末尾，不抛
+  ---
+  duration_ms: 25.773458
+  type: 'test'
+  ...
+# Subtest: 0 / 负数 / NaN 一律给 0（负数当 0）
+ok 920 - 0 / 负数 / NaN 一律给 0（负数当 0）
+  ---
+  duration_ms: 16.5505
+  type: 'test'
+  ...
+# Subtest: 空串只有 0 这一个答案
+ok 921 - 空串只有 0 这一个答案
+  ---
+  duration_ms: 5.940333
+  type: 'test'
+  ...
+# Subtest: ⚠️ 往返闭合：`codeUnitOffset(t, codePointLength(t)) === t.length`
+ok 922 - ⚠️ 往返闭合：`codeUnitOffset(t, codePointLength(t)) === t.length`
+  ---
+  duration_ms: 0.315208
+  type: 'test'
+  ...
+# Subtest: 折叠裁剪的行数必须等于 FOLD_THRESHOLD（两个 30 不许分叉）
+ok 923 - 折叠裁剪的行数必须等于 FOLD_THRESHOLD（两个 30 不许分叉）
+  ---
+  duration_ms: 26.679375
+  type: 'test'
+  ...
+# Subtest: 裁剪落在 code 上，不落在 pre 上（裁错地方就点不到"展开"）
+ok 924 - 裁剪落在 code 上，不落在 pre 上（裁错地方就点不到"展开"）
+  ---
+  duration_ms: 2.616084
+  type: 'test'
+  ...
+# Subtest: 折叠要生效，code 得先是块级盒（行内盒不认 max-height / overflow）
+ok 925 - 折叠要生效，code 得先是块级盒（行内盒不认 max-height / overflow）
+  ---
+  duration_ms: 7.384417
+  type: 'test'
+  ...
+# Subtest: 装具的样式挂在 chrome.ts 导出的属性名上（改名不许静默失效）
+ok 926 - 装具的样式挂在 chrome.ts 导出的属性名上（改名不许静默失效）
+  ---
+  duration_ms: 2.243875
+  type: 'test'
+  ...
+# Subtest: sticky 表头的四件事必须同时在：粘住、不透明底色、跟盒子的下边线、盖住正文
+ok 927 - sticky 表头的四件事必须同时在：粘住、不透明底色、跟盒子的下边线、盖住正文
+  ---
+  duration_ms: 3.069375
+  type: 'test'
+  ...
+# Subtest: 表头按钮 reset 到与表头文字同一个盒子（否则高度估算失真）
+ok 928 - 表头按钮 reset 到与表头文字同一个盒子（否则高度估算失真）
+  ---
+  duration_ms: 2.083334
+  type: 'test'
+  ...
+# Subtest: 窄屏卡片降级：表头只在**拿得到列标签**时才隐藏
+ok 929 - 窄屏卡片降级：表头只在**拿得到列标签**时才隐藏
+  ---
+  duration_ms: 178.521791
+  type: 'test'
+  ...
+# Subtest: 表格样式的属性名与 table/paint.ts 导出的一致（改名不许静默失效）
+ok 930 - 表格样式的属性名与 table/paint.ts 导出的一致（改名不许静默失效）
+  ---
+  duration_ms: 29.187959
+  type: 'test'
+  ...
+# Subtest: 交互条样式的属性名与 table/paint.ts 导出的一致（改名不许静默失效）
+ok 931 - 交互条样式的属性名与 table/paint.ts 导出的一致（改名不许静默失效）
+  ---
+  duration_ms: 18.798875
+  type: 'test'
+  ...
+# Subtest: ⚠️ `data-table-copy-format` **故意**不进 CSS —— 它是坐标，不是样式
+ok 932 - ⚠️ `data-table-copy-format` **故意**不进 CSS —— 它是坐标，不是样式
+  ---
+  duration_ms: 54.071708
+  type: 'test'
+  ...
+# Subtest: 交互条必须钉在表格**上方**、且左对齐
+ok 933 - 交互条必须钉在表格**上方**、且左对齐
+  ---
+  duration_ms: 24.86375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 面板的收起靠自带 `[hidden]` 覆盖，不能只靠 UA 样式
+ok 934 - ⚠️ 面板的收起靠自带 `[hidden]` 覆盖，不能只靠 UA 样式
+  ---
+  duration_ms: 37.997041
+  type: 'test'
+  ...
+# Subtest: 摘要条不许写死 `display` —— 它靠 `hidden` 属性消失
+ok 935 - 摘要条不许写死 `display` —— 它靠 `hidden` 属性消失
+  ---
+  duration_ms: 1.913125
+  type: 'test'
+  ...
+# Subtest: 展开按钮的 reset 与高度估算绑定（`font: inherit` + 无内边距）
+ok 936 - 展开按钮的 reset 与高度估算绑定（`font: inherit` + 无内边距）
+  ---
+  duration_ms: 2.149833
+  type: 'test'
+  ...
+# Subtest: 只剩一列时那颗复选框要说清"按不动"，且规则真的选得中东西
+ok 937 - 只剩一列时那颗复选框要说清"按不动"，且规则真的选得中东西
+  ---
+  duration_ms: 5.562917
+  type: 'test'
+  ...
+# Subtest: 面板里的输入框 / 下拉框随正文字号，且不许写死宽度
+ok 938 - 面板里的输入框 / 下拉框随正文字号，且不许写死宽度
+  ---
+  duration_ms: 127.702209
+  type: 'test'
+  ...
+# Subtest: 复制按钮要"看起来像按钮"，且字号随正文
+ok 939 - 复制按钮要"看起来像按钮"，且字号随正文
+  ---
+  duration_ms: 14.258542
+  type: 'test'
+  ...
+# Subtest: ⚠️ 两个反馈态各有规则，且状态取值与 md-render 导出的一致
+ok 940 - ⚠️ 两个反馈态各有规则，且状态取值与 md-render 导出的一致
+  ---
+  duration_ms: 2.122167
+  type: 'test'
+  ...
+# Subtest: ⚠️ 反馈色用 `md-tokens` 里**做过对比度校验**的那几对，不许自己凑
+ok 941 - ⚠️ 反馈色用 `md-tokens` 里**做过对比度校验**的那几对，不许自己凑
+  ---
+  duration_ms: 1.605667
+  type: 'test'
+  ...
+# Subtest: 图块样式的属性名与 graph/paint.ts 导出的一致（改名不许静默失效）
+ok 942 - 图块样式的属性名与 graph/paint.ts 导出的一致（改名不许静默失效）
+  ---
+  duration_ms: 5.935916
+  type: 'test'
+  ...
+# Subtest: 居中的规则只挂在 `rendered` 上（降级态的源码必须左对齐）
+ok 943 - 居中的规则只挂在 `rendered` 上（降级态的源码必须左对齐）
+  ---
+  duration_ms: 99.322291
+  type: 'test'
+  ...
+# Subtest: 骨架样式的属性名与 reading/virtual.ts 导出的一致
+ok 944 - 骨架样式的属性名与 reading/virtual.ts 导出的一致
+  ---
+  duration_ms: 5.576708
+  type: 'test'
+  ...
+# Subtest: 骨架高度不许写死在 CSS 里（那个数只有估算函数知道）
+ok 945 - 骨架高度不许写死在 CSS 里（那个数只有估算函数知道）
+  ---
+  duration_ms: 5.895666
+  type: 'test'
+  ...
+# Subtest: Viewer 样式的属性名与 graph/viewer.ts 导出的一致
+ok 946 - Viewer 样式的属性名与 graph/viewer.ts 导出的一致
+  ---
+  duration_ms: 5.167417
+  type: 'test'
+  ...
+# Subtest: 舞台不许有 transform，`transform-origin: 0 0` 必须挂在**产物**上
+ok 947 - 舞台不许有 transform，`transform-origin: 0 0` 必须挂在**产物**上
+  ---
+  duration_ms: 5.144625
+  type: 'test'
+  ...
+# Subtest: 舞台不许有 padding（它的矩形就是坐标原点）
+ok 948 - 舞台不许有 padding（它的矩形就是坐标原点）
+  ---
+  duration_ms: 3.051333
+  type: 'test'
+  ...
+# Subtest: 编辑态的每个类都在 app.css 里有规则，或者被显式记进"本批无视觉差异"
+ok 949 - 编辑态的每个类都在 app.css 里有规则，或者被显式记进"本批无视觉差异"
+  ---
+  duration_ms: 30.557042
+  type: 'test'
+  ...
+# Subtest: 编辑态的类名与 `mapping.ts` 的表一一对上（改名不许静默失效）
+ok 950 - 编辑态的类名与 `mapping.ts` 的表一一对上（改名不许静默失效）
+  ---
+  duration_ms: 1.4785
+  type: 'test'
+  ...
+# Subtest: ⚠️ `line` 形态的类上不许写 padding / text-indent / border（会让选区矩形整体偏移）
+ok 951 - ⚠️ `line` 形态的类上不许写 padding / text-indent / border（会让选区矩形整体偏移）
+  ---
+  duration_ms: 16.107917
+  type: 'test'
+  ...
+# Subtest: 标题六档都有字号规则（少一档就是"那一档没变大"）
+ok 952 - 标题六档都有字号规则（少一档就是"那一档没变大"）
+  ---
+  duration_ms: 12.140166
+  type: 'test'
+  ...
+# Subtest: ⚠️ `data-mode` 的选择器取值必须是合法的三态取值 —— 写错一个字母就静默失效
+ok 953 - ⚠️ `data-mode` 的选择器取值必须是合法的三态取值 —— 写错一个字母就静默失效
+  ---
+  duration_ms: 13.716667
+  type: 'test'
+  ...
+# Subtest: ⚠️ 编辑态与源码态各有一条藏大纲的规则，且 App.tsx 真的写了 data-mode
+ok 954 - ⚠️ 编辑态与源码态各有一条藏大纲的规则，且 App.tsx 真的写了 data-mode
+  ---
+  duration_ms: 13.278917
+  type: 'test'
+  ...
+# Subtest: 藏大纲只动侧栏，不动正文容器（正文要在两档里都占满剩下的宽度）
+ok 955 - 藏大纲只动侧栏，不动正文容器（正文要在两档里都占满剩下的宽度）
+  ---
+  duration_ms: 3.752416
+  type: 'test'
+  ...
+# Subtest: ⚠️ 编辑面板的 autoFocus 必须来自 store.focusEditor（写死 true / false 都是静默故障）
+ok 956 - ⚠️ 编辑面板的 autoFocus 必须来自 store.focusEditor（写死 true / false 都是静默故障）
+  ---
+  duration_ms: 2.27675
+  type: 'test'
+  ...
+# Subtest: ⚠️ 编辑器在阅读态常驻但隐藏，避免切档销毁撤销历史与编辑滚动位置
+ok 957 - ⚠️ 编辑器在阅读态常驻但隐藏，避免切档销毁撤销历史与编辑滚动位置
+  ---
+  duration_ms: 20.627375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 面板的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有
+ok 958 - ⚠️ 面板的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有
+  ---
+  duration_ms: 18.2085
+  type: 'test'
+  ...
+# Subtest: ⚠️ 遮罩必须铺满视口，且盖在图形 Viewer（110）之上
+ok 959 - ⚠️ 遮罩必须铺满视口，且盖在图形 Viewer（110）之上
+  ---
+  duration_ms: 2.987125
+  type: 'test'
+  ...
+# Subtest: ⚠️ 列表要能滚：`overflow-y: auto` 与 `min-height: 0` 缺一不可
+ok 960 - ⚠️ 列表要能滚：`overflow-y: auto` 与 `min-height: 0` 缺一不可
+  ---
+  duration_ms: 4.161208
+  type: 'test'
+  ...
+# Subtest: ⚠️ 选中态只由 `aria-selected` 表达（两侧都验）
+ok 961 - ⚠️ 选中态只由 `aria-selected` 表达（两侧都验）
+  ---
+  duration_ms: 6.212125
+  type: 'test'
+  ...
+# Subtest: ⚠️ 命令面板的接线三处（本仓没有 `.test.tsx`，这是能给的最强判据）
+ok 962 - ⚠️ 命令面板的接线三处（本仓没有 `.test.tsx`，这是能给的最强判据）
+  ---
+  duration_ms: 1.975375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 查找栏的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有
+ok 963 - ⚠️ 查找栏的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有
+  ---
+  duration_ms: 5.896125
+  type: 'test'
+  ...
+# Subtest: ⚠️ 查找栏浮在正文之上、浮层之下（层级阶梯那一档，两头都要钉）
+ok 964 - ⚠️ 查找栏浮在正文之上、浮层之下（层级阶梯那一档，两头都要钉）
+  ---
+  duration_ms: 13.857834
+  type: 'test'
+  ...
+# Subtest: ⚠️ 结果列表要能滚：`overflow-y: auto` 与 `min-height: 0` 缺一不可
+ok 965 - ⚠️ 结果列表要能滚：`overflow-y: auto` 与 `min-height: 0` 缺一不可
+  ---
+  duration_ms: 4.304042
+  type: 'test'
+  ...
+# Subtest: ⚠️ 查找栏的选中态只由 `aria-selected` 表达（两侧都验）
+ok 966 - ⚠️ 查找栏的选中态只由 `aria-selected` 表达（两侧都验）
+  ---
+  duration_ms: 3.7085
+  type: 'test'
+  ...
+# Subtest: ⚠️ 查找栏的接线四处（本仓没有 `.test.tsx`，这是能给的最强判据）
+ok 967 - ⚠️ 查找栏的接线四处（本仓没有 `.test.tsx`，这是能给的最强判据）
+  ---
+  duration_ms: 2.110375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 标签栏的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有
+ok 968 - ⚠️ 标签栏的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有
+  ---
+  duration_ms: 7.087209
+  type: 'test'
+  ...
+# Subtest: ⚠️ 横向溢出能滚、纵向不滚，且标签不许被压扁
+ok 969 - ⚠️ 横向溢出能滚、纵向不滚，且标签不许被压扁
+  ---
+  duration_ms: 12.158333
+  type: 'test'
+  ...
+# Subtest: ⚠️ 标签的选中态只由 `aria-selected` 表达（两侧都验）
+ok 970 - ⚠️ 标签的选中态只由 `aria-selected` 表达（两侧都验）
+  ---
+  duration_ms: 66.0425
+  type: 'test'
+  ...
+# Subtest: ⚠️ 标签栏的接线（本仓没有 `.test.tsx`，这是能给的最强判据）
+ok 971 - ⚠️ 标签栏的接线（本仓没有 `.test.tsx`，这是能给的最强判据）
+  ---
+  duration_ms: 241.856083
+  type: 'test'
+  ...
+# Subtest: ⚠️ 当前命中的两个名字两侧字面一致（改名不许静默失效）
+ok 972 - ⚠️ 当前命中的两个名字两侧字面一致（改名不许静默失效）
+  ---
+  duration_ms: 7.306209
+  type: 'test'
+  ...
+# Subtest: ⚠️ 整块降级的选择器不许带值（值是降级原因，五种里写了四种就没样式）
+ok 973 - ⚠️ 整块降级的选择器不许带值（值是降级原因，五种里写了四种就没样式）
+  ---
+  duration_ms: 3.719833
+  type: 'test'
+  ...
+# Subtest: ⚠️ 差异视图的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有
+ok 974 - ⚠️ 差异视图的类名两侧一致：CSS 里有的组件里必须有，组件里用的 CSS 里必须有
+  ---
+  duration_ms: 4.027416
+  type: 'test'
+  ...
+# Subtest: ⚠️ `data-kind` 的取值只许来自 `DIFF_ROW_KINDS`，该有规则的三类都要有
+ok 975 - ⚠️ `data-kind` 的取值只许来自 `DIFF_ROW_KINDS`，该有规则的三类都要有
+  ---
+  duration_ms: 3.048792
+  type: 'test'
+  ...
+# Subtest: ⚠️ 加减号那一列是伪元素，不是字符（从差异里复制出来不该带一堆 +/-）
+ok 976 - ⚠️ 加减号那一列是伪元素，不是字符（从差异里复制出来不该带一堆 +/-）
+  ---
+  duration_ms: 3.962417
+  type: 'test'
+  ...
+# Subtest: ⚠️ 遮罩必须铺满视口，且卡在 Viewer（110）与命令面板（120）之间
+ok 977 - ⚠️ 遮罩必须铺满视口，且卡在 Viewer（110）与命令面板（120）之间
+  ---
+  duration_ms: 1.595541
+  type: 'test'
+  ...
+# Subtest: ⚠️ 正文区要能滚：`overflow: auto` 与 `min-height: 0` 缺一不可
+ok 978 - ⚠️ 正文区要能滚：`overflow: auto` 与 `min-height: 0` 缺一不可
+  ---
+  duration_ms: 3.742167
+  type: 'test'
+  ...
+# Subtest: ⚠️ 行要能折行（Markdown 的长行不许把面板撑破）
+ok 979 - ⚠️ 行要能折行（Markdown 的长行不许把面板撑破）
+  ---
+  duration_ms: 64.19925
+  type: 'test'
+  ...
+# Subtest: ⚠️ 差异视图的接线（本仓没有 `.test.tsx`，这是能给的最强判据）
+ok 980 - ⚠️ 差异视图的接线（本仓没有 `.test.tsx`，这是能给的最强判据）
+  ---
+  duration_ms: 5.623416
+  type: 'test'
+  ...
+# Subtest: ⚠️ 磁盘变更横幅：按钮由 `promptFor` 决定，组件不许自己判
+ok 981 - ⚠️ 磁盘变更横幅：按钮由 `promptFor` 决定，组件不许自己判
+  ---
+  duration_ms: 0.664625
+  type: 'test'
+  ...
+# Subtest: ⚠️ 横幅的四个色调两侧一致（写错一个取值就静默回到默认底色）
+ok 982 - ⚠️ 横幅的四个色调两侧一致（写错一个取值就静默回到默认底色）
+  ---
+  duration_ms: 19.490541
+  type: 'test'
+  ...
+# Subtest: ⚠️ 外部变更横幅的接线：两条通路都汇到 `refreshExternal`
+ok 983 - ⚠️ 外部变更横幅的接线：两条通路都汇到 `refreshExternal`
+  ---
+  duration_ms: 41.200167
+  type: 'test'
+  ...
+# Subtest: ⚠️ 放大按钮的样式挂在 md-render 导出的属性名上，而且**不许藏起来**
+ok 984 - ⚠️ 放大按钮的样式挂在 md-render 导出的属性名上，而且**不许藏起来**
+  ---
+  duration_ms: 4.587542
+  type: 'test'
+  ...
+# Subtest: ⚠️ CSS 里当**文字色**用的，必须是 md-tokens 里登记过对比度的角色
+ok 985 - ⚠️ CSS 里当**文字色**用的，必须是 md-tokens 里登记过对比度的角色
+  ---
+  duration_ms: 17.121
+  type: 'test'
+  ...
+# Subtest: ⚠️ 固定 px 宽度必须逐条登记（「320px 宽无横滚」的根因就在这里）
+ok 986 - ⚠️ 固定 px 宽度必须逐条登记（「320px 宽无横滚」的根因就在这里）
+  ---
+  duration_ms: 70.515708
+  type: 'test'
+  ...
+# Subtest: ⚠️ 正文容器不许横滚、也不许有固定宽度（那是 400% 缩放的兜底）
+ok 987 - ⚠️ 正文容器不许横滚、也不许有固定宽度（那是 400% 缩放的兜底）
+  ---
+  duration_ms: 4.553083
+  type: 'test'
+  ...
+# Subtest: ⚠️ `outline: none` 只许出现在白名单里，且全局焦点环必须真的画出来
+ok 988 - ⚠️ `outline: none` 只许出现在白名单里，且全局焦点环必须真的画出来
+  ---
+  duration_ms: 24.279917
+  type: 'test'
+  ...
+# Subtest: ⚠️ 减少动态效果那条 `@media` 覆盖得住**所有**过渡与动画（含逃逸口）
+ok 989 - ⚠️ 减少动态效果那条 `@media` 覆盖得住**所有**过渡与动画（含逃逸口）
+  ---
+  duration_ms: 3.585292
+  type: 'test'
+  ...
+# Subtest: ⚠️ 字体横幅：显不显示由 `fontNotice` 决定，组件不许自己判 verdict
+ok 990 - ⚠️ 字体横幅：显不显示由 `fontNotice` 决定，组件不许自己判 verdict
+  ---
+  duration_ms: 3.034083
+  type: 'test'
+  ...
+# Subtest: ⚠️ 字体横幅的安装命令必须真的画出来（不是只把数据传进组件）
+ok 991 - ⚠️ 字体横幅的安装命令必须真的画出来（不是只把数据传进组件）
+  ---
+  duration_ms: 0.860584
+  type: 'test'
+  ...
+# Subtest: ⚠️ 轮询状态项：类名两侧一致 + 决策函数三处都接上
+ok 992 - ⚠️ 轮询状态项：类名两侧一致 + 决策函数三处都接上
+  ---
+  duration_ms: 8.42775
+  type: 'test'
+  ...
+# Subtest: ⚠️ 设置项：新增的三个类名两侧一致
+ok 993 - ⚠️ 设置项：新增的三个类名两侧一致
+  ---
+  duration_ms: 9.933291
+  type: 'test'
+  ...
+# Subtest: ⚠️ 字体状态那一行真的渲染出来了（不是只把 state 读进来）
+ok 994 - ⚠️ 字体状态那一行真的渲染出来了（不是只把 state 读进来）
+  ---
+  duration_ms: 0.693416
+  type: 'test'
+  ...
+# Subtest: ⚠️ 环境探测的接线：设置项 → store → watchSet → 会话
+ok 995 - ⚠️ 环境探测的接线：设置项 → store → watchSet → 会话
+  ---
+  duration_ms: 1.481834
+  type: 'test'
+  ...
+# Subtest: ⚠️ 环境探测的三个类名：CSS 里有的组件里必须有，反之亦然
+ok 996 - ⚠️ 环境探测的三个类名：CSS 里有的组件里必须有，反之亦然
+  ---
+  duration_ms: 4.788042
+  type: 'test'
+  ...
+# Subtest: ⚠️ 导出面板的交互类名与接线两侧一致
+ok 997 - ⚠️ 导出面板的交互类名与接线两侧一致
+  ---
+  duration_ms: 5.810417
+  type: 'test'
+  ...
+1..997
+# tests 997
+# suites 0
+# pass 997
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 79356.285958

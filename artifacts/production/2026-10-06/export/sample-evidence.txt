@@ -1,0 +1,6 @@
+样本说明
+
+平台：macOS arm64，2026-10-06 Asia/Shanghai
+样本：sample.md，伴随 sample-image.svg
+覆盖：中文、英文、行内/块级公式、代码块、表格、Mermaid、ECharts、本地相对图片、脚注、行内批注、异常 Markdown、长文
+用途：真实 Tauri WebView 导出验收；不得将纯函数或 fixture 结果当作真实桌面证据。
