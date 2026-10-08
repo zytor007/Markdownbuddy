@@ -2,10 +2,10 @@
     "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
     "version": "0.1.0",
     "description": "A Markdown reader and editor that renders tables and diagrams as first-class citizens.",
-    "homepage": "https://github.com/markdownbuddy/markdownbuddy",
+    "homepage": "https://github.com/zytor007/Markdownbuddy",
     "license": {
         "identifier": "MIT OR Apache-2.0",
-        "url": "https://github.com/markdownbuddy/markdownbuddy/blob/main/LICENSE-MIT"
+        "url": "https://github.com/zytor007/Markdownbuddy/blob/main/LICENSE-MIT"
     },
     "notes": [
         "MarkdownBuddy is not code-signed, so downloading the installer in a browser would",
@@ -17,7 +17,7 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/markdownbuddy/markdownbuddy/releases/download/v0.1.0/MarkdownBuddy_0.1.0_x64-portable.zip",
+            "url": "https://github.com/zytor007/Markdownbuddy/releases/download/v0.1.0/MarkdownBuddy_0.1.0_x64-portable.zip",
             "hash": "0000000000000000000000000000000000000000000000000000000000000000"
         }
     },
@@ -41,12 +41,12 @@
         "& \"$dir\\markdownbuddy.exe\" --unregister-shell-integration"
     ],
     "checkver": {
-        "github": "https://github.com/markdownbuddy/markdownbuddy"
+        "github": "https://github.com/zytor007/Markdownbuddy"
     },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/markdownbuddy/markdownbuddy/releases/download/v$version/MarkdownBuddy_$version_x64-portable.zip"
+                "url": "https://github.com/zytor007/Markdownbuddy/releases/download/v$version/MarkdownBuddy_$version_x64-portable.zip"
             }
         },
         "hash": {

@@ -9,7 +9,7 @@ fixes. The `0.1.0` release candidate is not yet a supported stable release.
 
 Please use GitHub's private security advisory form:
 
-<https://github.com/markdownbuddy/markdownbuddy/security/advisories/new>
+<https://github.com/zytor007/Markdownbuddy/security/advisories/new>
 
 Include the affected version or commit, platform, reproduction steps, impact,
 and a minimal proof of concept. Do not attach passwords, signing keys, user

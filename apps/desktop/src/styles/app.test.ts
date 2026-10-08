@@ -1647,7 +1647,7 @@ test('⚠️ 正文区要能滚：`overflow: auto` 与 `min-height: 0` 缺一不
   // 缩到内容高度以下 —— 少了它，`overflow: auto` 永远不触发，而没有任何报错。
   assert.equal(declared(body, 'min-height'), '0', '少了它，overflow: auto 永远不会生效');
 
-  const panel = ruleBody(css, '.app-diff');
+  const panel = ruleBody(css, '.app-diff-dialog');
   assert.match(
     String(declared(panel, 'max-height')),
     /vh$/,

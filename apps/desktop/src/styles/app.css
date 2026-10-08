@@ -121,7 +121,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
-  /* 设置面板用绝对定位挂在这里。 */
+  /* 设置面板使用原生 dialog，由浏览器管理 modal 层和背景失活。 */
 }
 
 .app-body {
@@ -189,7 +189,7 @@ body {
 .app-brand {
   font-size: var(--mb-text-xs);
   font-weight: var(--mb-weight-semibold);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   color: var(--mb-color-fg-muted);
   padding-inline: var(--mb-space-1);
   /* 品牌名不该被选中 —— 误拖出一片蓝色选区是很嘈杂的体验。 */
@@ -425,16 +425,34 @@ body {
 /* ── 导出面板 ─────────────────────────────────────────────────────── */
 
 .app-export-backdrop {
+  box-sizing: border-box;
   position: fixed;
   inset: 0;
   z-index: 40;
   display: grid;
   place-items: center;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: auto;
   padding: var(--mb-space-4);
-  background: color-mix(in srgb, #172322 24%, transparent);
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--mb-color-fg);
+}
+
+.app-export-backdrop:not([open]) {
+  display: none;
+}
+
+.app-export-backdrop::backdrop {
+  background: color-mix(in srgb, var(--mb-color-fg) 24%, transparent);
 }
 
 .app-export-dialog {
+  box-sizing: border-box;
   width: min(34rem, 100%);
   max-height: min(42rem, calc(100vh - 2rem));
   overflow: auto;
@@ -442,7 +460,7 @@ body {
   border: 1px solid var(--mb-color-border-strong);
   border-radius: var(--mb-radius-lg);
   background: var(--mb-color-bg-raised);
-  box-shadow: 0 18px 50px color-mix(in srgb, #172322 20%, transparent);
+  box-shadow: 0 18px 50px color-mix(in srgb, var(--mb-color-fg) 20%, transparent);
 }
 
 .app-export-head,
@@ -735,18 +753,18 @@ body {
 .app-prose h1 {
   margin-top: var(--mb-space-12);
   font-size: calc(var(--mb-text-h1) * var(--app-doc-scale));
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 .app-prose h2 {
   margin-top: var(--mb-space-10);
   font-size: calc(var(--mb-text-h2) * var(--app-doc-scale));
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
 }
 
 .app-prose h3 {
   font-size: calc(var(--mb-text-h3) * var(--app-doc-scale));
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 .app-prose h4 {
@@ -1941,16 +1959,47 @@ body {
 /* ── 设置面板 ─────────────────────────────────────────────────────── */
 
 .app-settings {
-  position: absolute;
-  top: 2.75rem;
-  inset-inline-end: var(--mb-space-3);
-  z-index: 20;
-  width: 21rem;
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: min(32rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--mb-color-fg);
+}
+
+.app-settings::backdrop {
+  background: color-mix(in srgb, var(--mb-color-fg) 28%, transparent);
+}
+
+.app-settings-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--mb-space-4);
   border: 1px solid var(--mb-color-border-strong);
   border-radius: var(--mb-radius-lg);
   background: var(--mb-color-bg-raised);
   font-size: var(--mb-text-xs);
+  scrollbar-width: thin;
+  scrollbar-color: var(--mb-color-border-strong) transparent;
+}
+
+@supports (height: 100dvh) {
+  .app-settings {
+    max-height: calc(100dvh - 2rem);
+  }
+
+  .app-settings-panel {
+    max-height: calc(100dvh - 2rem);
+  }
 }
 
 .app-settings-head {
@@ -2060,6 +2109,7 @@ body {
 
 .app-settings-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--mb-space-3);
 }
@@ -2198,11 +2248,18 @@ body {
   text-align: center;
 }
 
+.app-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--mb-space-2);
+}
+
 .app-empty-title {
   margin: 0;
   font-size: var(--mb-text-2xl);
   font-weight: var(--mb-weight-heading);
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 .app-empty-tagline {
@@ -2360,6 +2417,122 @@ body {
 .app-editor > .cm-editor {
   flex: 1;
   min-height: 0;
+}
+
+/* CodeMirror 的编辑态查找面板（`@codemirror/search`）。
+   阅读态的 `FindBar` 是应用自己的浮层，编辑态这个面板由 CodeMirror 建 DOM；
+   两条路径必须共享同一组 surface / border / focus token，否则同一个 `Mod+F`
+   在切档时会突然换一套视觉语言。搜索面板自己的 base theme 只给了最小布局，
+   这里负责应用外壳的颜色、字号和控件状态。 */
+.app-editor > .cm-editor .cm-panel.cm-search {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mb-space-1);
+  padding: var(--mb-space-2) var(--mb-space-10) var(--mb-space-2) var(--mb-space-3);
+  border-bottom: 1px solid var(--mb-color-border);
+  background: var(--mb-color-bg-raised);
+  color: var(--mb-color-fg);
+  font-family: var(--app-font-body);
+  font-size: var(--mb-text-xs);
+  line-height: var(--mb-leading-ui);
+}
+
+.app-editor > .cm-editor .cm-panel.cm-search .cm-textfield {
+  flex: 1 1 12rem;
+  min-width: 10rem;
+  min-height: 2rem;
+  padding: var(--mb-space-1) var(--mb-space-2);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-color-bg);
+  color: var(--mb-color-fg);
+  font: inherit;
+}
+
+.app-editor > .cm-editor .cm-panel.cm-search .cm-textfield:focus {
+  outline: 2px solid var(--mb-color-accent);
+  outline-offset: 1px;
+  border-color: var(--mb-color-accent);
+}
+
+/* CodeMirror inserts a `<br>` between find and replace controls. In a flex panel
+   it needs an explicit full-width break; otherwise replacement controls can land
+   beside the primary query on medium-width windows. */
+.app-editor > .cm-editor .cm-panel.cm-search > br {
+  flex-basis: 100%;
+  width: 0;
+  height: 0;
+}
+
+.app-editor > .cm-editor .cm-panel.cm-search .cm-button {
+  min-height: 2rem;
+  padding: var(--mb-space-1) var(--mb-space-2);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-color-bg);
+  color: var(--mb-color-fg-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-editor > .cm-editor .cm-panel.cm-search .cm-button:hover {
+  border-color: var(--mb-color-border-strong);
+  background: var(--mb-color-bg-subtle);
+  color: var(--mb-color-fg);
+}
+
+.app-editor > .cm-editor .cm-panel.cm-search .cm-button:focus-visible,
+.app-editor > .cm-editor .cm-panel.cm-search [name='close']:focus-visible {
+  outline: 2px solid var(--mb-color-accent);
+  outline-offset: 1px;
+}
+
+.app-editor > .cm-editor .cm-panel.cm-search label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mb-space-1);
+  margin: 0;
+  color: var(--mb-color-fg-muted);
+  white-space: nowrap;
+}
+
+.app-editor > .cm-editor .cm-panel.cm-search input[type='checkbox'] {
+  accent-color: var(--mb-color-accent);
+}
+
+.app-editor > .cm-editor .cm-panel.cm-search [name='close'] {
+  position: absolute;
+  top: var(--mb-space-2);
+  right: var(--mb-space-2);
+  display: inline-grid;
+  width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--mb-radius-sm);
+  background: transparent;
+  color: var(--mb-color-fg-subtle);
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-editor > .cm-editor .cm-panel.cm-search [name='close']:hover {
+  border-color: var(--mb-color-border);
+  background: var(--mb-color-bg-subtle);
+  color: var(--mb-color-fg);
+}
+
+/* CodeMirror 的搜索命中也走应用 token；默认主题的荧光色在深色主题下过亮，
+   且与阅读态正文高亮的语义不一致。 */
+.app-editor > .cm-editor .cm-searchMatch {
+  background-color: color-mix(in srgb, var(--mb-color-accent) 22%, transparent);
+}
+
+.app-editor > .cm-editor .cm-searchMatch-selected {
+  background-color: color-mix(in srgb, var(--mb-color-accent) 42%, transparent);
 }
 
 /* 正文的字体 / 字号 / 行高与阅读态**同一套令牌**。分叉的话，切一次档整篇会重排
@@ -2789,6 +2962,7 @@ body {
  */
 
 .app-diff-backdrop {
+  box-sizing: border-box;
   position: fixed;
   /* `inset` 而不是四个 0 分开写：一处漏写就会露出一条缝。 */
   inset: 0;
@@ -2800,11 +2974,28 @@ body {
   display: flex;
   justify-content: center;
   align-items: flex-start;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: auto;
   padding: 6vh var(--mb-space-4) var(--mb-space-4);
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: var(--mb-color-fg);
+}
+
+.app-diff-backdrop:not([open]) {
+  display: none;
+}
+
+.app-diff-backdrop::backdrop {
   background: color-mix(in srgb, var(--mb-color-fg) 18%, transparent);
 }
 
-.app-diff {
+.app-diff-dialog {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   width: min(52rem, 100%);

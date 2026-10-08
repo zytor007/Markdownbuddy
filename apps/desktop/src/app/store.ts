@@ -67,6 +67,7 @@ import {
 } from '../shell/tabs.ts';
 import {
   assetUrl,
+  ensureSample,
   initialDocument,
   MarkdownBuddyError,
   openDocument,
@@ -412,6 +413,8 @@ interface AppState {
 
   bootstrap: () => Promise<void>;
   openPath: (path: string) => Promise<void>;
+  /** 打开应用缓存里的内置样例，让空状态可以直接展示真实能力。 */
+  openSample: () => Promise<void>;
   /** 在当前标签里打开另一个文件（`Mod+O`）—— 老行为，替换掉当前这一份。 */
   openInCurrentTab: (path: string) => Promise<void>;
   /**
@@ -1286,6 +1289,15 @@ export const useAppStore = create<AppState>()((set, get) => ({
     }
 
     await loadDocument(get, set, path, 'append');
+  },
+
+  async openSample() {
+    try {
+      const path = await ensureSample();
+      await get().openPath(path);
+    } catch (reason) {
+      set({ error: toError(reason) });
+    }
   },
 
   async openInCurrentTab(path) {

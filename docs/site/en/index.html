@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="en-US" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -602,7 +602,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#release-limitations" data-target="release-limitations">Release limitations</a>
     </nav>
     <div class="rail-meta">
-      <b>1,132</b> 字 · 约 <b>3</b> 分钟<br>
+      <b>1,136</b> 字 · 约 <b>3</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -613,17 +613,13 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <p>MarkdownBuddy is a desktop Markdown reader and editor. The original Markdown file remains the only source of truth while tables, diagrams, formulas, and long documents gain a readable presentation layer.</p>
 <blockquote class="quote"><p>Version: <code>0.1.0</code> release candidate. Signed updates and clean-machine installation are still release gates; see <a href="#release-limitations">Release limitations</a>.</p>
 </blockquote>
-<p><a href="../zh/index.html">中文版</a> · <a href="../../ROADMAP.html">Public roadmap</a></p>
+<p><a href="../zh/index.html">中文版</a> · <a href="../../ROADMAP.html">Public roadmap</a> · <a href="../../PRIVACY.md">Privacy</a> · <a href="../../SUPPORT.md">Support</a></p>
 <h2 id="quick-start" class="h-2"><a class="anchor" href="#quick-start" aria-label="本节链接">#</a>Quick Start</h2>
 <h3 id="windows" class="h-3"><a class="anchor" href="#windows" aria-label="本节链接">#</a>Windows</h3>
-<p>Scoop is the preferred Windows channel once the official release assets are available:</p>
-<div class="code-block has-lang"><span class="code-lang">powershell</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code><span class="n">scoop</span> <span class="n">bucket</span> <span class="n">add</span> <span class="n">markdownbuddy</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">markdownbuddy</span><span class="p">/</span><span class="n">homebrew-tap</span>
-<span class="n">scoop</span> <span class="n">install</span> <span class="n">markdownbuddy</span>
-</code></pre></div>
-<p>The Scoop package is portable and does not require administrator rights. A regular NSIS installer is also available from GitHub Releases; a browser-downloaded unsigned installer may trigger SmartScreen. See <a href="#faq">FAQ</a> for the reason and the fallback.</p>
+<p>The Scoop manifest is prepared, but the public bucket is not published yet. Do not add an unofficial bucket URL. Once the bucket and signed release assets are available, the install command will be documented here. A regular NSIS installer is also available from GitHub Releases; a browser-downloaded unsigned installer may trigger SmartScreen. See <a href="#faq">FAQ</a> for the reason and the fallback.</p>
 <h3 id="macos-linux" class="h-3"><a class="anchor" href="#macos-linux" aria-label="本节链接">#</a>macOS / Linux</h3>
 <p>The primary channel downloads with <code>curl</code> and extracts with <code>tar</code>, avoiding a browser quarantine marker:</p>
-<div class="code-block has-lang"><span class="code-lang">bash</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/markdownbuddy/markdownbuddy/main/packaging/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
+<div class="code-block has-lang"><span class="code-lang">bash</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/zytor007/Markdownbuddy/main/packaging/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
 </code></pre></div>
 <p>The script installs into the current user's directory. No Apple Developer account or paid certificate is required. Linux users may also choose the <code>.deb</code>, <code>.rpm</code>, or AppImage package.</p>
 <h3 id="first-document" class="h-3"><a class="anchor" href="#first-document" aria-label="本节链接">#</a>First document</h3>

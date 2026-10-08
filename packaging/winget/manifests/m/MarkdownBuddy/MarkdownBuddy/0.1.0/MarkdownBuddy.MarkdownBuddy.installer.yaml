@@ -29,7 +29,7 @@ FileExtensions:
 ReleaseDate: 2026-09-11
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/markdownbuddy/markdownbuddy/releases/download/v0.1.0/MarkdownBuddy_0.1.0_x64-setup.exe
+  InstallerUrl: https://github.com/zytor007/Markdownbuddy/releases/download/v0.1.0/MarkdownBuddy_0.1.0_x64-setup.exe
   InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
 ManifestType: installer
 ManifestVersion: 1.10.0

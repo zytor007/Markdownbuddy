@@ -10,21 +10,14 @@ MarkdownBuddy 是一个桌面 Markdown 阅读器兼编辑器。它保留原始 M
 
 ### Windows
 
-Windows 的首选通道是 Scoop。正式 Release 制品发布后：
-
-```powershell
-scoop bucket add markdownbuddy https://github.com/markdownbuddy/homebrew-tap
-scoop install markdownbuddy
-```
-
-Scoop 安装的是便携包，不需要管理员权限。没有 Scoop 时，可以从 GitHub Releases 下载普通 NSIS 安装包；浏览器下载的未签名安装包可能触发 SmartScreen，处理方式见 [FAQ](#faq)。
+Scoop manifest 已准备好，但公开 bucket 尚未发布。不要添加未经确认的 bucket 地址；等 bucket 和签名 Release 制品可用后，再把安装命令写入这里。没有 Scoop 时，可以从 GitHub Releases 下载普通 NSIS 安装包；浏览器下载的未签名安装包可能触发 SmartScreen，处理方式见 [FAQ](#faq)。
 
 ### macOS / Linux
 
 主通道使用 `curl` 下载并用 `tar` 解包，不写入浏览器隔离标记：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/markdownbuddy/markdownbuddy/main/packaging/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/zytor007/Markdownbuddy/main/packaging/install.sh | sh
 ```
 
 脚本会把应用安装到当前用户目录。它不会要求 Apple Developer 或其他付费证书。Linux 也可以选择 `.deb`、`.rpm` 或 AppImage。

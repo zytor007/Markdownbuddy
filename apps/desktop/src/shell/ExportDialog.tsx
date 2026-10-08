@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_LAYOUT,
   DEFAULT_TIER,
@@ -59,7 +59,9 @@ function reportItems(degraded: readonly DegradedItem[], missing: readonly Missin
 
 export function ExportDialog({ open, document: snapshot, onClose }: ExportDialogProps) {
   const t = useT();
-  const dialogRef = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const initialFocusRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const [format, setFormat] = useState<ExportFormat>('html');
   const [layout, setLayout] = useState<LayoutId>(DEFAULT_LAYOUT);
@@ -68,9 +70,18 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) {
+    const dialog = dialogRef.current;
+    if (!open || snapshot === null) {
       controllerRef.current?.abort();
       controllerRef.current = null;
+      if (dialog?.open) {
+        dialog.close();
+        openerRef.current?.focus({ preventScroll: true });
+        openerRef.current = null;
+      }
+      return;
+    }
+    if (dialog === null) {
       return;
     }
     setFormat('html');
@@ -78,26 +89,17 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
     setTier(DEFAULT_TIER);
     setState({ kind: 'idle' });
     setActionError(null);
-    requestAnimationFrame(() => dialogRef.current?.focus());
-  }, [snapshot?.path, open]);
-
-  useEffect(() => {
-    if (!open) {
-      return;
+    if (!dialog.open) {
+      const activeElement = document.activeElement;
+      openerRef.current = activeElement instanceof HTMLElement ? activeElement : null;
+      dialog.showModal();
     }
-    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        dismiss();
+    requestAnimationFrame(() => {
+      if (dialogRef.current?.open) {
+        initialFocusRef.current?.focus({ preventScroll: true });
       }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open]);
-
-  if (!open || snapshot === null) {
-    return null;
-  }
+    });
+  }, [snapshot?.path, open]);
 
   const currentSnapshot = snapshot;
 
@@ -112,7 +114,7 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
   }
 
   async function startExport(): Promise<void> {
-    if (running) {
+    if (running || currentSnapshot === null) {
       return;
     }
     const controller = new AbortController();
@@ -173,178 +175,157 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
     }
   }
 
-  function trapTab(event: KeyboardEvent<HTMLElement>): void {
-    if (event.key !== 'Tab') {
-      return;
-    }
-    const controls = dialogRef.current?.querySelectorAll<HTMLElement>(
-      'button:not(:disabled), select:not(:disabled), [tabindex="0"]',
-    );
-    if (!controls || controls.length === 0) {
-      event.preventDefault();
-      return;
-    }
-    const first = controls.item(0);
-    const last = controls.item(controls.length - 1);
-    if (event.shiftKey && globalThis.document.activeElement === first) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && globalThis.document.activeElement === last) {
-      event.preventDefault();
-      first?.focus();
-    }
-  }
-
   return (
-    <div
+    <dialog
+      id="app-export-dialog"
+      ref={dialogRef}
       className="app-export-backdrop"
-      role="presentation"
+      aria-modal="true"
+      aria-labelledby="export-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !running) {
           dismiss();
         }
       }}
     >
-      <section
-        ref={dialogRef}
-        className="app-export-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="export-title"
-        tabIndex={-1}
-        onKeyDown={trapTab}
-      >
-        <header className="app-export-head">
-          <div>
-            <h2 id="export-title" className="app-export-title">{t(MESSAGE_KEYS.exportTitle)}</h2>
-            <p className="app-export-file" title={currentSnapshot.path}>{currentSnapshot.fileName}</p>
-          </div>
-          <button
-            type="button"
-            className="app-button app-button--icon"
-            onClick={dismiss}
-            aria-label={t(MESSAGE_KEYS.exportClose)}
-            title={t(MESSAGE_KEYS.exportClose)}
-          >
-            <IconClose />
-          </button>
-        </header>
-
-        <fieldset className="app-field">
-          <legend className="app-field-label">{t(MESSAGE_KEYS.exportFormat)}</legend>
-          <div className="app-segmented" role="group" aria-label={t(MESSAGE_KEYS.exportFormat)}>
-            <button type="button" className="app-segmented-item" aria-pressed={format === 'html'} disabled={running} onClick={() => setFormat('html')}>
-              {t(MESSAGE_KEYS.exportHtml)}
-            </button>
-            <button type="button" className="app-segmented-item" aria-pressed={format === 'typst'} disabled={running} onClick={() => setFormat('typst')}>
-              {t(MESSAGE_KEYS.exportTypst)}
-            </button>
+      {currentSnapshot === null ? null : (
+        <section className="app-export-dialog">
+          <header className="app-export-head">
+            <div>
+              <h2 id="export-title" className="app-export-title">{t(MESSAGE_KEYS.exportTitle)}</h2>
+              <p className="app-export-file" title={currentSnapshot.path}>{currentSnapshot.fileName}</p>
+            </div>
             <button
               type="button"
-              className="app-segmented-item"
-              aria-pressed={format === 'pdf'}
-              disabled={running}
-              aria-label={t(MESSAGE_KEYS.exportPdf)}
-              title={t(MESSAGE_KEYS.exportPdfHint)}
-              onClick={() => setFormat('pdf')}
+              className="app-button app-button--icon"
+              onClick={dismiss}
+              aria-label={t(MESSAGE_KEYS.exportClose)}
+              title={t(MESSAGE_KEYS.exportClose)}
             >
-              {t(MESSAGE_KEYS.exportPdf)}
+              <IconClose />
             </button>
-          </div>
-          {format === 'pdf' ? (
-            <p className="app-field-hint">{t(MESSAGE_KEYS.exportPdfHint)}</p>
+          </header>
+
+          <fieldset className="app-field">
+            <legend className="app-field-label">{t(MESSAGE_KEYS.exportFormat)}</legend>
+            <div className="app-segmented" role="group" aria-label={t(MESSAGE_KEYS.exportFormat)}>
+              <button ref={initialFocusRef} type="button" className="app-segmented-item" aria-pressed={format === 'html'} disabled={running} onClick={() => setFormat('html')}>
+                {t(MESSAGE_KEYS.exportHtml)}
+              </button>
+              <button type="button" className="app-segmented-item" aria-pressed={format === 'typst'} disabled={running} onClick={() => setFormat('typst')}>
+                {t(MESSAGE_KEYS.exportTypst)}
+              </button>
+              <button
+                type="button"
+                className="app-segmented-item"
+                aria-pressed={format === 'pdf'}
+                disabled={running}
+                aria-label={t(MESSAGE_KEYS.exportPdf)}
+                title={t(MESSAGE_KEYS.exportPdfHint)}
+                onClick={() => setFormat('pdf')}
+              >
+                {t(MESSAGE_KEYS.exportPdf)}
+              </button>
+            </div>
+            {format === 'pdf' ? (
+              <p className="app-field-hint">{t(MESSAGE_KEYS.exportPdfHint)}</p>
+            ) : null}
+          </fieldset>
+
+          {format === 'typst' || format === 'pdf' ? (
+            <div className="app-export-options">
+              <label className="app-field">
+                <span className="app-field-label">{t(MESSAGE_KEYS.exportLayout)}</span>
+                <select className="app-select" value={layout} disabled={running} onChange={(event) => setLayout(event.currentTarget.value as LayoutId)}>
+                  {LAYOUT_IDS.map((id) => (
+                    <option key={id} value={id}>{t(LAYOUT_MESSAGE_KEYS[id])}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="app-field">
+                <span className="app-field-label">{t(MESSAGE_KEYS.exportTier)}</span>
+                <select className="app-select" value={tier} disabled={running} onChange={(event) => setTier(event.currentTarget.value as TemplateTier)}>
+                  <option value="good">{t(MESSAGE_KEYS.exportTierGood)}</option>
+                  <option value="fine">{t(MESSAGE_KEYS.exportTierFine)}</option>
+                </select>
+              </label>
+            </div>
           ) : null}
-        </fieldset>
 
-        {format === 'typst' || format === 'pdf' ? (
-          <div className="app-export-options">
-            <label className="app-field">
-              <span className="app-field-label">{t(MESSAGE_KEYS.exportLayout)}</span>
-              <select className="app-select" value={layout} disabled={running} onChange={(event) => setLayout(event.currentTarget.value as LayoutId)}>
-                {LAYOUT_IDS.map((id) => (
-                  <option key={id} value={id}>{t(LAYOUT_MESSAGE_KEYS[id])}</option>
-                ))}
-              </select>
-            </label>
-            <label className="app-field">
-              <span className="app-field-label">{t(MESSAGE_KEYS.exportTier)}</span>
-              <select className="app-select" value={tier} disabled={running} onChange={(event) => setTier(event.currentTarget.value as TemplateTier)}>
-                <option value="good">{t(MESSAGE_KEYS.exportTierGood)}</option>
-                <option value="fine">{t(MESSAGE_KEYS.exportTierFine)}</option>
-              </select>
-            </label>
-          </div>
-        ) : null}
-
-        {state.kind === 'running' ? (
-          <div className="app-export-progress" role="status" aria-live="polite">
-            <div className="app-export-progress-label">
-              <span>{t(phaseKey(state.progress.phase))}</span>
-              <span>{Math.floor(state.progress.percent)}%</span>
+          {state.kind === 'running' ? (
+            <div className="app-export-progress" role="status" aria-live="polite">
+              <div className="app-export-progress-label">
+                <span>{t(phaseKey(state.progress.phase))}</span>
+                <span>{Math.floor(state.progress.percent)}%</span>
+              </div>
+              <progress value={state.progress.percent} max={100} aria-label={t(phaseKey(state.progress.phase))} />
+              {state.cancelling ? <p className="app-field-hint">{t(MESSAGE_KEYS.exportCancelled)}</p> : null}
             </div>
-            <progress value={state.progress.percent} max={100} aria-label={t(phaseKey(state.progress.phase))} />
-            {state.cancelling ? <p className="app-field-hint">{t(MESSAGE_KEYS.exportCancelled)}</p> : null}
-          </div>
-        ) : null}
+          ) : null}
 
-        {state.kind === 'cancelled' ? <p className="app-export-status" role="status">{t(MESSAGE_KEYS.exportCancelled)}</p> : null}
-        {state.kind === 'error' ? (
-          <div className="app-export-error" role="alert">
-            <strong>{t(MESSAGE_KEYS.exportFailed)} · {state.code}</strong>
-            <p>{state.message}</p>
-          </div>
-        ) : null}
-        {completed !== null ? (
-          <div className="app-export-result" role="status">
-            <strong>{t(MESSAGE_KEYS.exportComplete)}</strong>
-            <p className="app-export-file" title={completed.outputPath}>{completed.outputPath}</p>
-            <p>{t(MESSAGE_KEYS.exportBytes, { bytes: String(completed.bytesWritten) })}</p>
-            <div className="app-export-actions">
-              <button type="button" className="app-button" onClick={() => void runOutputAction(() => openExportResult(completed.outputPath))}>
-                {t(MESSAGE_KEYS.exportOpenFile)}
-              </button>
-              <button type="button" className="app-button" onClick={() => void runOutputAction(() => revealExportResult(completed.outputPath))}>
-                {t(MESSAGE_KEYS.exportRevealFile)}
-              </button>
+          {state.kind === 'cancelled' ? <p className="app-export-status" role="status">{t(MESSAGE_KEYS.exportCancelled)}</p> : null}
+          {state.kind === 'error' ? (
+            <div className="app-export-error" role="alert">
+              <strong>{t(MESSAGE_KEYS.exportFailed)} · {state.code}</strong>
+              <p>{state.message}</p>
             </div>
-            {completed.htmlSize === null ? null : (
-              <p className="app-field-hint">HTML {t(MESSAGE_KEYS.exportBytes, { bytes: String(completed.htmlSize.totalBytes) })}</p>
-            )}
-            {details.length === 0 ? null : (
-              <details className="app-export-details" open>
-                <summary>{t(MESSAGE_KEYS.exportDegraded)} ({details.length})</summary>
-                <ul>{details.map((item, index) => <li key={`${index}:${item}`}>{item}</li>)}</ul>
-              </details>
-            )}
-          </div>
-        ) : null}
+          ) : null}
+          {completed !== null ? (
+            <div className="app-export-result" role="status">
+              <strong>{t(MESSAGE_KEYS.exportComplete)}</strong>
+              <p className="app-export-file" title={completed.outputPath}>{completed.outputPath}</p>
+              <p>{t(MESSAGE_KEYS.exportBytes, { bytes: String(completed.bytesWritten) })}</p>
+              <div className="app-export-actions">
+                <button type="button" className="app-button" onClick={() => void runOutputAction(() => openExportResult(completed.outputPath))}>
+                  {t(MESSAGE_KEYS.exportOpenFile)}
+                </button>
+                <button type="button" className="app-button" onClick={() => void runOutputAction(() => revealExportResult(completed.outputPath))}>
+                  {t(MESSAGE_KEYS.exportRevealFile)}
+                </button>
+              </div>
+              {completed.htmlSize === null ? null : (
+                <p className="app-field-hint">HTML {t(MESSAGE_KEYS.exportBytes, { bytes: String(completed.htmlSize.totalBytes) })}</p>
+              )}
+              {details.length === 0 ? null : (
+                <details className="app-export-details" open>
+                  <summary>{t(MESSAGE_KEYS.exportDegraded)} ({details.length})</summary>
+                  <ul>{details.map((item, index) => <li key={`${index}:${item}`}>{item}</li>)}</ul>
+                </details>
+              )}
+            </div>
+          ) : null}
 
-        {actionError === null ? null : <p className="app-export-error" role="alert">{actionError}</p>}
+          {actionError === null ? null : <p className="app-export-error" role="alert">{actionError}</p>}
 
-        <footer className="app-export-footer">
-          {running ? (
-            <button
-              type="button"
-              className="app-button"
-              disabled={state.kind === 'running' && state.cancelling}
-              onClick={() => {
-                controllerRef.current?.abort();
-                setState((current) => current.kind === 'running' ? { ...current, cancelling: true } : current);
-              }}
-            >
-              {t(MESSAGE_KEYS.exportCancel)}
-            </button>
-          ) : completed !== null || state.kind === 'cancelled' || state.kind === 'error' ? (
-            <button type="button" className="app-button" onClick={() => setState({ kind: 'idle' })}>
-              {t(MESSAGE_KEYS.exportAgain)}
-            </button>
-          ) : (
-            <button type="button" className="app-button app-button--primary" onClick={() => void startExport()}>
-              {t(MESSAGE_KEYS.exportStart)}
-            </button>
-          )}
-        </footer>
-      </section>
-    </div>
+          <footer className="app-export-footer">
+            {running ? (
+              <button
+                type="button"
+                className="app-button"
+                disabled={state.kind === 'running' && state.cancelling}
+                onClick={() => {
+                  controllerRef.current?.abort();
+                  setState((current) => current.kind === 'running' ? { ...current, cancelling: true } : current);
+                }}
+              >
+                {t(MESSAGE_KEYS.exportCancel)}
+              </button>
+            ) : completed !== null || state.kind === 'cancelled' || state.kind === 'error' ? (
+              <button type="button" className="app-button" onClick={() => setState({ kind: 'idle' })}>
+                {t(MESSAGE_KEYS.exportAgain)}
+              </button>
+            ) : (
+              <button type="button" className="app-button app-button--primary" onClick={() => void startExport()}>
+                {t(MESSAGE_KEYS.exportStart)}
+              </button>
+            )}
+          </footer>
+        </section>
+      )}
+    </dialog>
   );
 }

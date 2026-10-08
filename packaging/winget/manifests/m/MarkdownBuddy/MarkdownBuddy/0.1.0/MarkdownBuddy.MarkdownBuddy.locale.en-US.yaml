@@ -3,12 +3,12 @@ PackageIdentifier: MarkdownBuddy.MarkdownBuddy
 PackageVersion: 0.1.0
 PackageLocale: en-US
 Publisher: MarkdownBuddy
-PublisherUrl: https://github.com/markdownbuddy/markdownbuddy
-PublisherSupportUrl: https://github.com/markdownbuddy/markdownbuddy/issues
+PublisherUrl: https://github.com/zytor007/Markdownbuddy
+PublisherSupportUrl: https://github.com/zytor007/Markdownbuddy/issues
 PackageName: MarkdownBuddy
-PackageUrl: https://github.com/markdownbuddy/markdownbuddy
+PackageUrl: https://github.com/zytor007/Markdownbuddy
 License: MIT OR Apache-2.0
-LicenseUrl: https://github.com/markdownbuddy/markdownbuddy/blob/main/LICENSE-MIT
+LicenseUrl: https://github.com/zytor007/Markdownbuddy/blob/main/LICENSE-MIT
 Copyright: Copyright (c) MarkdownBuddy contributors
 ShortDescription: A Markdown reader and editor with first-class tables and diagrams.
 Description: >-
@@ -31,6 +31,6 @@ Tags:
 - katex
 - typst
 - open-source
-ReleaseNotesUrl: https://github.com/markdownbuddy/markdownbuddy/releases/tag/v0.1.0
+ReleaseNotesUrl: https://github.com/zytor007/Markdownbuddy/releases/tag/v0.1.0
 ManifestType: defaultLocale
 ManifestVersion: 1.10.0

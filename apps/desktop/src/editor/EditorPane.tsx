@@ -74,19 +74,23 @@
  * 里 `onRevealSettled` 那条注），而"点了没反应"在那一种上会被读成"功能坏了"。
  */
 
+import { closeSearchPanel, searchPanelOpen } from '@codemirror/search';
 import { EditorView } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 
 import { type CellSelection } from '../app/table-selection.ts';
+import { type LanguageChoice } from '../locales/languages.ts';
 import { fromEditorState } from './livePreview.ts';
 import { type EditorMode } from './modes.ts';
 import { createEditorPort } from './port.ts';
+import { searchPhrasesFor } from './editorExtensions.ts';
 import {
   createEditorSession,
   documentSyncExtension,
   initialStateFor,
   reconfigureFor,
   replaceDocumentFor,
+  reconfigurePhrasesFor,
   type EditorSession,
 } from './session.ts';
 import { resolveReveal, revealOutcome, type RevealMiss } from './tableReveal.ts';
@@ -99,6 +103,8 @@ export interface EditorPaneProps {
    * 映射到源码态。
    */
   readonly mode: EditorMode;
+  /** 当前界面语言，供 CodeMirror 搜索面板使用。 */
+  readonly language: LanguageChoice;
   /** 是否把编辑器容器交给用户。隐藏时仍保留同一个 `EditorView`。 */
   readonly visible: boolean;
   /**
@@ -139,6 +145,7 @@ export interface EditorPaneProps {
 export function EditorPane({
   text,
   mode,
+  language,
   visible,
   onChange,
   autoFocus,
@@ -161,10 +168,12 @@ export function EditorPane({
   const onChangeRef = useRef(onChange);
   const textRef = useRef(text);
   const modeRef = useRef(mode);
+  const languageRef = useRef(language);
   const settledRef = useRef(onRevealSettled);
   onChangeRef.current = onChange;
   textRef.current = text;
   modeRef.current = mode;
+  languageRef.current = language;
   settledRef.current = onRevealSettled;
 
   /**
@@ -187,6 +196,7 @@ export function EditorPane({
       // 有多个文档视图（T9d 的多标签），各自属于不同的 `Document` 时
       // 全局那个会造出"不属于这棵树"的节点。
       port: createEditorPort(host.ownerDocument),
+      phrases: searchPhrasesFor(languageRef.current),
       // 文档同步是**接线**，不是某一档的特性 ⇒ 走 `extra`（在 `Compartment` 之外）。
       // 两档都要它，否则切到源码态之后打字就不上报了。
       extra: documentSyncExtension((next) => {
@@ -216,6 +226,20 @@ export function EditorPane({
       reportedRef.current = null;
     };
   }, []);
+
+  // 搜索面板是 CodeMirror 自己挂载的 DOM。语言切换时只重配短语并关闭当前面板，
+  // 这样下一次打开会使用新语言，同时保留正文、撤销历史和编辑滚动位置。
+  useEffect(() => {
+    const view = viewRef.current;
+    const session = sessionRef.current;
+    if (view === null || session === null) {
+      return;
+    }
+    if (searchPanelOpen(view.state)) {
+      closeSearchPanel(view);
+    }
+    view.dispatch(reconfigurePhrasesFor(session, searchPhrasesFor(language)));
+  }, [language]);
 
   // ── 2. 切档（重配那一段扩展） ────────────────────────────────────────
   useEffect(() => {

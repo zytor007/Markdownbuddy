@@ -231,7 +231,7 @@ Tauri v2 的 updater 下载的是**专用归档**，不是 Scoop / winget 使用
       "active": true,
       "pubkey": "<TAURI_SIGNING_PUBLIC_KEY>",
       "endpoints": [
-        "https://github.com/markdownbuddy/markdownbuddy/releases/latest/download/latest.json"
+        "https://github.com/zytor007/Markdownbuddy/releases/latest/download/latest.json"
       ]
     }
   }

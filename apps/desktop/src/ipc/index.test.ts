@@ -589,21 +589,49 @@ test('事件名与 Rust 侧的常量逐字一致', () => {
   assert.equal(CHANGE_EVENT, 'document:changed');
 });
 
-test('新命令都在 lib.rs 的 invoke_handler 里注册过', () => {
-  // 忘了注册的症状是运行时"命令不存在"，而编译与类型检查全绿。
+test('⚠️ TS 侧发的命令与 lib.rs 注册的命令**一一对应**（两份都从源码里抠）', () => {
+  // ⚠️ 这条判据以前是一张**手抄的名单**，只列了当时新加的那几条命令。于是
+  // "这一批新加了一条命令、却忘了注册"照样绿 —— 名单里根本没有它。本批的
+  // `ensure_sample` 就是照这个形状漏掉的那一条（工作约定 19：清单要由脚本复算，
+  // 不要手数）。
+  //
+  // 忘了注册的症状是运行时"命令不存在"，而编译、类型检查、其他测试全绿。
+  const index = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
   const lib = readFileSync(new URL('../../src-tauri/src/lib.rs', import.meta.url), 'utf8');
 
-  for (const command of [
-    'read_document',
-    'watch_set',
-    'read_export_asset',
-    'start_pdf_export',
-    'pdf_export_status',
-    'cancel_pdf_export',
-    'forget_pdf_export',
-  ]) {
-    assert.match(lib, new RegExp(`ipc::\\w+::${command}\\b`), `${command} 没在 invoke_handler 里`);
-  }
+  /** 抠出第一个捕获组。抠不到就**报错**，不是静默交回空串。 */
+  const captures = (source: string, pattern: RegExp): string[] =>
+    [...source.matchAll(pattern)].map((match) => {
+      const value = match[1];
+      assert.ok(value !== undefined, `前置自检：${String(pattern)} 没抠到捕获组`);
+      return value;
+    });
+
+  // 真源取**真正发出去的那一下**（`invoke(...)`），不是注释、也不是声明。
+  const invoked = captures(index, /invoke(?:<[^>]*>)?\('([^']+)'/g);
+  // 插件命令（`dialog.open` / `opener.open_path`）由各自的插件注册，不进
+  // `generate_handler![]` —— 按"名字里带点"区分，不按前缀白名单（白名单会漏）。
+  const commands = [...new Set(invoked)].filter((name) => !name.includes('.'));
+  // 只认 `ipc::<模块>::<命令>,` 这一种形状：`ipc::pdf::PdfJobs::default()` 那类
+  // 构造调用后面跟的是 `::`，抠不下来。
+  const registered = [...new Set(captures(lib, /ipc::\w+::(\w+)\s*,/g))];
+
+  // 夹具自检：两份都抠不出东西的话，下面两条断言是空对空。
+  assert.ok(commands.length >= 15, `从 ipc/index.ts 抠出的命令太少（实得 ${commands.length} 个）`);
+  assert.ok(registered.length >= 15, `从 lib.rs 抠出的注册太少（实得 ${registered.length} 个）`);
+
+  const missing = commands.filter((name) => !registered.includes(name));
+  assert.deepEqual(missing, [], `TS 在用、lib.rs 没注册：${missing.join(', ')}`);
+
+  // 反方向也要报：注册了却没人调用是**死掉的攻击面**，而它同样不报错。
+  const orphan = registered.filter((name) => !commands.includes(name));
+  assert.deepEqual(orphan, [], `lib.rs 注册了、TS 没在用：${orphan.join(', ')}`);
+
+  // `requireTauri('x')` 是裸浏览器里的"点名报错"那一条 —— 它点错名字的话，
+  // 报出来的错会指向一条根本不存在的命令。
+  const guarded = [...new Set(captures(index, /requireTauri\('([^']+)'\)/g))];
+  const unguarded = commands.filter((name) => !guarded.includes(name));
+  assert.deepEqual(unguarded, [], `这些命令没有 requireTauri 守卫：${unguarded.join(', ')}`);
 });
 
 test('裸浏览器里订阅监听不抛错 —— 预览环境没有文件系统，那不是错误', () => {

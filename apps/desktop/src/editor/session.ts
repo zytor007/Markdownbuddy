@@ -60,12 +60,14 @@ export interface EditorSession {
    * 底座不进这里（理由见 `editorExtensions.ts` 的头注那张表）。
    */
   readonly mode: Compartment;
+  /** 搜索面板语言，单独重配以保留撤销历史与搜索状态。 */
+  readonly phrases: Compartment;
   readonly options: EditorExtensionOptions;
 }
 
 /** 建一份会话。`options.port` 是渲染端口，必需。 */
 export function createEditorSession(options: EditorExtensionOptions): EditorSession {
-  return { mode: new Compartment(), options };
+  return { mode: new Compartment(), phrases: new Compartment(), options };
 }
 
 /**
@@ -86,10 +88,19 @@ export function initialStateFor(
     doc: input.text,
     extensions: [
       ...editorBaseExtensions(),
+      session.phrases.of(EditorState.phrases.of(session.options.phrases ?? {})),
       session.mode.of(modeExtensionsFor(input.mode, session.options)),
       ...(session.options.extra ?? []),
     ],
   });
+}
+
+/** 语言变化只重配搜索面板短语，不重建编辑器。 */
+export function reconfigurePhrasesFor(
+  session: EditorSession,
+  phrases: Readonly<Record<string, string>>,
+): TransactionSpec {
+  return { effects: session.phrases.reconfigure(EditorState.phrases.of(phrases)) };
 }
 
 /**

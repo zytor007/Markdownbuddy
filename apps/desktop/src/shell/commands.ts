@@ -99,10 +99,9 @@ export const COMMANDS: readonly CommandEntry[] = [
    */
   { id: 'closeTab', titleKey: MESSAGE_KEYS.commandCloseTab },
   /**
-   * ⚠️ 这一条在**编辑态**按下去没有可见效果：查找栏只在阅读态挂载
-   *（`App.tsx` 里那道 `mode === 'read'` 的门）。与 `toggleOutline` 在编辑态
-   * 没有可见效果是同一个形状 —— 那条也被 CSS 藏掉了。编辑态的查找该由
-   * `@codemirror/search` 提供，见 `editor/editorExtensions.ts` 的头注。
+   * ⚠️ 这一条在**阅读态**打开外壳查找栏；编辑 / 源码态由
+   * `@codemirror/search` 在编辑器自己的目标阶段接管同一个键位。全局派发器
+   * 看到 CodeMirror 已消费事件后会让路，不会再把阅读态栏的状态带进来。
    */
   { id: 'findInDocument', titleKey: MESSAGE_KEYS.commandFind },
   { id: 'toggleOutline', titleKey: MESSAGE_KEYS.commandToggleOutline },

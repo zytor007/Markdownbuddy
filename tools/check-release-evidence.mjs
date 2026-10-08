@@ -299,7 +299,7 @@ export function verifyReleaseEvidence({
   artifactsDir,
   releaseMetaDir,
   expectedVersion,
-  repository = 'markdownbuddy/markdownbuddy',
+  repository = 'zytor007/Markdownbuddy',
   repoRoot,
   publicKey,
 }) {
@@ -361,7 +361,7 @@ if (invokedDirectly()) {
       artifactsDir: values['artifacts-dir'],
       releaseMetaDir: values['release-meta-dir'],
       expectedVersion: version,
-      repository: values.repository ?? process.env.GITHUB_REPOSITORY ?? 'markdownbuddy/markdownbuddy',
+      repository: values.repository ?? process.env.GITHUB_REPOSITORY ?? 'zytor007/Markdownbuddy',
       repoRoot: REPO_ROOT,
     });
     process.stdout.write(`release evidence verified version=${result.version} artifacts=${result.artifactCount} updater-platforms=${result.updaterPlatforms.length}\n`);

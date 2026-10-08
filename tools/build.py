@@ -12,7 +12,7 @@ MarkdownBuddy · 高保真 HTML 渲染器
   · 侧边目录 + 滚动高亮 + 阅读进度
 
 用法:
-    python build.py <input.md> <output.html> [--title "标题"]
+    python build.py <input.md> <output.html> [--title "标题"] [--lang "zh-CN"]
 """
 
 from __future__ import annotations
@@ -138,8 +138,9 @@ CALLOUT_MAP = [
 
 
 class Builder:
-    def __init__(self, title: str = "文档") -> None:
+    def __init__(self, title: str = "文档", lang: str = "zh-CN") -> None:
         self.title = title
+        self.lang = lang
         # 由 extract_toc 预生成、按文档顺序排列的锚点队列。
         # anchors_plugin 按文档顺序处理标题，因此顺序取用即可保证
         # 目录里的 href 与标题上的 id 逐一对应。
@@ -318,6 +319,7 @@ class Builder:
 
         return TEMPLATE.format(
             title=html.escape(page_title),
+            lang=html.escape(self.lang, quote=True),
             toc=toc_html,
             body=body,
             words=f"{words:,}",
@@ -351,7 +353,7 @@ class Builder:
 # ---------------------------------------------------------------- 模板
 
 TEMPLATE = """<!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="{lang}" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -990,6 +992,7 @@ def main() -> int:
     ap.add_argument("source", help="输入 .md 路径")
     ap.add_argument("output", help="输出 .html 路径")
     ap.add_argument("--title", default="文档", help="兜底标题")
+    ap.add_argument("--lang", default="zh-CN", help="HTML lang 属性，例如 zh-CN 或 en-US")
     args = ap.parse_args()
 
     src = Path(args.source)
@@ -999,7 +1002,7 @@ def main() -> int:
         return 1
 
     text = src.read_text(encoding="utf-8")
-    builder = Builder(title=args.title)
+    builder = Builder(title=args.title, lang=args.lang)
     html_out = builder.build(text)
 
     out.parent.mkdir(parents=True, exist_ok=True)

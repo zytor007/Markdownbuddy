@@ -8,13 +8,14 @@
  */
 
 import { useAppStore } from '../app/store.ts';
-import { IconOpen } from './icons.tsx';
+import { IconOpen, IconSample } from './icons.tsx';
 
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import { useT } from '../locales/useT.ts';
 export function EmptyState() {
   const t = useT();
   const openViaDialog = useAppStore((state) => state.openViaDialog);
+  const openSample = useAppStore((state) => state.openSample);
   const session = useAppStore((state) => state.session);
   const openPath = useAppStore((state) => state.openPath);
   const forgetRecent = useAppStore((state) => state.forgetRecent);
@@ -31,10 +32,16 @@ export function EmptyState() {
           {t(MESSAGE_KEYS.emptyPitch)}
         </p>
 
-        <button type="button" className="app-button app-button--primary" onClick={() => void openViaDialog()}>
-          <IconOpen size={18} />
-          {t(MESSAGE_KEYS.emptyOpen)}
-        </button>
+        <div className="app-empty-actions">
+          <button type="button" className="app-button app-button--primary" onClick={() => void openViaDialog()}>
+            <IconOpen size={18} />
+            {t(MESSAGE_KEYS.emptyOpen)}
+          </button>
+          <button type="button" className="app-button" onClick={() => void openSample()}>
+            <IconSample size={18} />
+            {t(MESSAGE_KEYS.emptySample)}
+          </button>
+        </div>
 
         <p className="app-empty-hint">{t(MESSAGE_KEYS.emptyDropHint)}</p>
 

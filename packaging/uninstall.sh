@@ -2,7 +2,7 @@
 #
 # MarkdownBuddy uninstaller - macOS and Linux
 #
-#   curl -fsSL https://raw.githubusercontent.com/markdownbuddy/markdownbuddy/main/packaging/uninstall.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/zytor007/Markdownbuddy/main/packaging/uninstall.sh | sh
 #
 # By default user data (settings, session, cache) is preserved. Pass
 # MB_PURGE=1 to remove it as well. The app itself offers the same choice
@@ -39,7 +39,7 @@ case "${1:-}" in
         cat <<'USAGE'
 MarkdownBuddy uninstaller - macOS and Linux
 
-  curl -fsSL https://raw.githubusercontent.com/markdownbuddy/markdownbuddy/main/packaging/uninstall.sh | sh
+  curl -fsSL https://raw.githubusercontent.com/zytor007/Markdownbuddy/main/packaging/uninstall.sh | sh
 
 By default user data (settings, session, cache) is preserved.
 

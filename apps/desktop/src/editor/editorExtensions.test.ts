@@ -28,6 +28,7 @@ import { test } from 'node:test';
 
 import { defaultKeymap, insertNewlineAndIndent } from '@codemirror/commands';
 import { insertNewlineContinueMarkup } from '@codemirror/lang-markdown';
+import { searchKeymap } from '@codemirror/search';
 import { EditorState } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
 
@@ -218,6 +219,18 @@ function overlaps(accelerator: Accelerator, binding: ParsedBinding): boolean {
   return true;
 }
 
+/** 编辑态查找是唯一一个有意交给 CodeMirror 的全局键位。 */
+function allowedSearchOverlap(name: string, binding: ParsedBinding): boolean {
+  return (
+    name === 'findInDocument' &&
+    binding.mod &&
+    !binding.alt &&
+    !binding.literalCtrl &&
+    binding.shift === false &&
+    binding.key === 'f'
+  );
+}
+
 /** 收集一份 state 里**实际会被绑定**的全部键位串（含平台覆盖与 `b.shift`）。 */
 function boundSpecs(state: EditorState, platform: Platform): string[] {
   const specs: string[] = [];
@@ -238,6 +251,12 @@ function boundSpecs(state: EditorState, platform: Platform): string[] {
   }
   return specs;
 }
+
+test('编辑态查找的生产者确实是 `searchKeymap` 的 `Mod-f`', () => {
+  const findBindings = searchKeymap.filter((binding) => binding.key === 'Mod-f');
+  assert.equal(findBindings.length, 1, '`searchKeymap` 必须恰好提供一条 Mod-f');
+  assert.equal(findBindings[0]?.shift, undefined, 'Mod-f 不应把 Shift 变体一起吃掉');
+});
 
 test('⚠️ 扫描器自己是准的：三条已知绑定必须扫得到（不然"没冲突"是假的）', () => {
   // 这条守的是**上面那个解析器**。它错了的症状是"扫出来一个很小的集合，
@@ -264,7 +283,7 @@ test('⚠️ 扫描器自己是准的：三条已知绑定必须扫得到（不�
   assert.ok(macos.has('Mod-z'), 'mac 上撤销该在（它走的是 `key` 那条路）');
 });
 
-test('⚠️ 全局键位与编辑器键位**一条都不撞**（撞了就是光标在编辑器里时那条快捷键失效）', () => {
+test('⚠️ 全局键位与编辑器键位只允许编辑态查找这一处明确重叠', () => {
   // ⚠️ 这里走 `docState`（= `session.ts` 的 `initialStateFor`，**生产那条装配路径**），
   // 不是 `editorBaseExtensions()`。理由具体：T9c 第四批起，编辑态的键位不止底座
   // 那一份了（`tableNavigation()` 带回 `Tab` / `Shift-Tab`）—— 拿底座来扫，
@@ -287,18 +306,19 @@ test('⚠️ 全局键位与编辑器键位**一条都不撞**（撞了就是光
     for (const name of names) {
       const accelerator: Accelerator = SHORTCUTS[name as keyof typeof SHORTCUTS];
       for (const binding of parsed) {
+        const overlap = overlaps(accelerator, binding);
         assert.ok(
-          !overlaps(accelerator, binding),
+          !overlap || allowedSearchOverlap(name, binding),
           `${platform} 上 \`${name}\`（Mod+${accelerator.key}）与 CM 的 \`${binding.key}\` 撞了 —— ` +
             'CM 的 keydown 在目标阶段跑、我们的在 window 冒泡阶段，所以 CM 会先吃掉它。' +
-            '要么换键位，要么让 CM 那条别绑（比如 T9d 的 `Mod+F` 就该交给 `searchKeymap`）',
+            '只有编辑态查找允许这一处重叠，其他情况必须换键位或移除 CM 绑定',
         );
       }
     }
   }
 });
 
-test('⚠️ 我们的七条键位都要求 `Mod`，且键名都是单字符小写', () => {
+test('⚠️ 我们的快捷键都要求 `Mod`，且键名都是单字符小写', () => {
   // 上面那个冲突判据的**前提**：`Accelerator` 一律隐含"按住 Mod"，而且 `key`
   // 是单个字符（`resolveAccelerator` 对长度不为 1 的会抛）。前提变了的话
   // 冲突判据要重新想一遍，所以把前提本身也钉住。

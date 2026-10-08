@@ -155,6 +155,7 @@ test('⚠️ `MESSAGE_KEYS` 的**每一个取值**都逐字写死', () => {
     emptyTagline: 'empty.tagline',
     emptyPitch: 'empty.pitch',
     emptyOpen: 'empty.open',
+    emptySample: 'empty.sample',
     emptyDropHint: 'empty.dropHint',
     recentTitle: 'recent.title',
     recentRemove: 'recent.remove',

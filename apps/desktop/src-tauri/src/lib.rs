@@ -68,6 +68,7 @@ pub fn run() -> Result<(), tauri::Error> {
             ipc::pdf::pdf_export_status,
             ipc::pdf::cancel_pdf_export,
             ipc::pdf::forget_pdf_export,
+            ipc::sample::ensure_sample,
             ipc::session::session_load,
             ipc::session::session_remember,
             ipc::session::session_forget,

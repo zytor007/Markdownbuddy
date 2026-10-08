@@ -88,6 +88,12 @@ export function App() {
   const pendingFindTarget = useAppStore((state) => state.pendingFindTarget);
   const findSpot = useAppStore((state) => state.findSpot);
   const mode = useAppStore((state) => state.preferences.mode);
+  const language = useAppStore((state) => state.preferences.language);
+  const diffOpen = useAppStore((state) => (
+    state.external?.diffOpen === true &&
+    state.document !== null &&
+    state.document.path === state.external.path
+  ));
   // 切语言时正文必须**重挂**（它是下面那个 `key`）。
   // 理由见 `store.ts` 的 `languageEpoch`：装具上的字是 mounter 建节点那一刻
   // 翻好的，不重挂就停在旧语言上。
@@ -329,11 +335,24 @@ export function App() {
         return;
       }
 
+      // 原生模态对话框会让背景失活，但 window 监听器仍会收到面板内的按键。
+      // 设置、导出或差异视图打开时不把它们派发成保存、切档等应用快捷键。
+      if (settingsOpen || exportOpen || diffOpen) {
+        return;
+      }
+
       // ⚠️ 面板开着时全局快捷键**让路**。这个处理器认的是"命令键 + 字母"、
       // **不认焦点在哪** —— 不拦的话，用户在搜索框里按 `Mod+S` 会真的把文档存盘、
       // 按 `Mod+O` 会弹出文件对话框。例外只有面板自己那一条（用来关掉它）；
       // 规则住在 `shell/commands.ts`，有用例拿整张 `SHORTCUTS` 遍历着验。
       if (paletteOpen && !shortcutWhilePaletteOpen(shortcut)) {
+        return;
+      }
+
+      // CodeMirror 的编辑器 / 搜索面板在目标阶段先处理键盘事件，并会在
+      // `searchKeymap` 命中时标记 `defaultPrevented`。让它留在本地，避免编辑态
+      // 的 `Mod+F` 又冒泡到阅读态 `FindBar` 的 store 状态。
+      if (event.defaultPrevented) {
         return;
       }
 
@@ -345,23 +364,7 @@ export function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [paletteOpen, runCommand]);
-
-  // Esc 关闭设置面板。
-  useEffect(() => {
-    if (!settingsOpen) {
-      return;
-    }
-
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        setSettingsOpen(false);
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [settingsOpen]);
+  }, [diffOpen, exportOpen, paletteOpen, runCommand, settingsOpen]);
 
   const ready = status === 'ready' && document !== null && rendered !== null;
 
@@ -424,10 +427,9 @@ export function App() {
               编辑态没人更新它 —— 留在那儿就是一根冻住的进度条。 */}
           {ready && mode === 'read' ? <ReadingProgress ratio={progress} /> : null}
 
-          {/* 查找栏只在阅读态挂载（T9d 第二批）。⚠️ 编辑态那道门是**刻意的**：
-              本栏跳的是"第几块"，而编辑态没有正文容器、也没有块这个概念 ——
-              编辑态的查找该由 `@codemirror/search` 提供（`docs/04` §2.3 记着
-              这个缺口，以及它与 `Mod+F` 抢键位的那件事）。 */}
+          {/* 查找栏只在阅读态挂载（T9d 第二批）。本栏跳的是"第几块"，而编辑态
+              没有正文容器、也没有块这个概念；编辑 / 源码态由同一个 EditorPane
+              里的 `@codemirror/search` 面板接管 `Mod+F`。 */}
           {ready && mode === 'read' ? <FindBar /> : null}
 
           {ready ? (
@@ -446,6 +448,7 @@ export function App() {
               <EditorPane
                 text={document.text}
                 mode={mountedEditorMode(mode)}
+                language={language}
                 visible={isEditorMode(mode)}
                 onChange={setDocumentText}
                 autoFocus={focusEditor}

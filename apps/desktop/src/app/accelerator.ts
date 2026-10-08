@@ -333,14 +333,9 @@ export const SHORTCUTS = {
   /**
    * 文档内查找（T9d 第二批）。
    *
-   * ⚠️ 它**只在阅读态有可见效果**：查找栏挂在正文那一支上（`App.tsx` 里
-   * `mode === 'read'` 那道门），编辑态按下去只会把栏标成"开着"而屏幕上
-   * 什么都不出现。与 `toggleOutline` 在编辑态没有可见效果是同一个形状 ——
-   * 那条被 CSS 藏掉了。编辑态的查找该由 `@codemirror/search` 的 `searchKeymap`
-   * 提供，而那件事**必然**与这一条撞键位（CM 的 keydown 在目标阶段跑、我们的在
-   * 冒泡阶段，所以编辑态里 CM 会先吃掉它）—— 那一天 `editorExtensions.test.ts`
-   * 那条门禁会红，而它的解法是把"这一条在编辑态归 CM"写成一条**显式的豁免**
-   * 再给豁免加守卫，不是把门禁删掉。见 `docs/04` §2.3。
+   * ⚠️ 阅读态由外壳查找栏消费；编辑 / 源码态由 `@codemirror/search` 的
+   * `searchKeymap` 消费。两者必然共享这一条键位，所以 `editorExtensions.test.ts`
+   * 用显式豁免守住"只有这一个重叠"，而 `App.tsx` 在事件已被 CodeMirror 消费时让路。
    *
    * ⚠️ `shift: false` 是**刻意写出来**的，理由与 `saveDocument` 同一个形状：
    * `Mod+Shift+F` 是各编辑器里通用的"在**文件之间**查找"，今天还没有那条绑定，

@@ -126,6 +126,12 @@ export async function openDocument(path: string): Promise<DocumentSnapshot> {
   return invoke<DocumentSnapshot>('open_document', { path });
 }
 
+/** 确保内置样例存在，并返回它的绝对路径。 */
+export async function ensureSample(): Promise<string> {
+  requireTauri('ensure_sample');
+  return invoke<string>('ensure_sample');
+}
+
 /**
  * 重新读一遍磁盘，看看这个文件现在是什么（T9e）。
  *

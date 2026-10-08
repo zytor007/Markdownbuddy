@@ -212,6 +212,7 @@ export const ZH_CN: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.emptyTagline]: '把 Markdown 补上它们缺失的排版层。',
   [MESSAGE_KEYS.emptyPitch]: '表格与图表是一等公民，原始文件永远一个字节都不会被改写。',
   [MESSAGE_KEYS.emptyOpen]: '打开 Markdown 文件',
+  [MESSAGE_KEYS.emptySample]: '查看样例',
   [MESSAGE_KEYS.emptyDropHint]: '也可以把文件直接拖进窗口',
   [MESSAGE_KEYS.recentTitle]: '最近打开',
   [MESSAGE_KEYS.recentRemove]: '从最近打开中移除 {name}',

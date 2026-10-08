@@ -42,6 +42,16 @@ export function IconOpen({ size = 16 }: IconProps) {
   );
 }
 
+/** 内置样例。 */
+export function IconSample({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M6 3.5h8l4 4V20H6z" />
+      <path d="M14 3.5V8h4M9 12h6M9 15.5h4" />
+    </svg>
+  );
+}
+
 /** 大纲 / 目录。 */
 export function IconOutline({ size = 16 }: IconProps) {
   return (

@@ -21,7 +21,7 @@ lists, session data, settings, or editing history to MarkdownBuddy services.
 ## Network requests
 
 - The in-app updater checks the configured GitHub release endpoint,
-  `https://github.com/markdownbuddy/markdownbuddy/releases/latest/download/latest.json`,
+  `https://github.com/zytor007/Markdownbuddy/releases/latest/download/latest.json`,
   and downloads an update only after its embedded Minisign public key verifies
   the payload and signed version. Invalid or mismatched updates are rejected.
 - Mermaid, ECharts, KaTeX, and MathJax are bundled application dependencies;

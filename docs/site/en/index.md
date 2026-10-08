@@ -10,21 +10,14 @@ MarkdownBuddy is a desktop Markdown reader and editor. The original Markdown fil
 
 ### Windows
 
-Scoop is the preferred Windows channel once the official release assets are available:
-
-```powershell
-scoop bucket add markdownbuddy https://github.com/markdownbuddy/homebrew-tap
-scoop install markdownbuddy
-```
-
-The Scoop package is portable and does not require administrator rights. A regular NSIS installer is also available from GitHub Releases; a browser-downloaded unsigned installer may trigger SmartScreen. See [FAQ](#faq) for the reason and the fallback.
+The Scoop manifest is prepared, but the public bucket is not published yet. Do not add an unofficial bucket URL. Once the bucket and signed release assets are available, the install command will be documented here. A regular NSIS installer is also available from GitHub Releases; a browser-downloaded unsigned installer may trigger SmartScreen. See [FAQ](#faq) for the reason and the fallback.
 
 ### macOS / Linux
 
 The primary channel downloads with `curl` and extracts with `tar`, avoiding a browser quarantine marker:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/markdownbuddy/markdownbuddy/main/packaging/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/zytor007/Markdownbuddy/main/packaging/install.sh | sh
 ```
 
 The script installs into the current user's directory. No Apple Developer account or paid certificate is required. Linux users may also choose the `.deb`, `.rpm`, or AppImage package.

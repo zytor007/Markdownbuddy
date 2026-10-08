@@ -88,6 +88,7 @@ export function Toolbar({ settingsOpen, onToggleSettings, onExport, onOpenPalett
           className="app-button app-button--icon"
           onClick={onExport}
           disabled={!exportAvailable}
+          aria-controls="app-export-dialog"
           aria-label={t(MESSAGE_KEYS.toolbarExport)}
           title={t(MESSAGE_KEYS.toolbarExport)}
         >
@@ -187,6 +188,7 @@ export function Toolbar({ settingsOpen, onToggleSettings, onExport, onOpenPalett
           className="app-button app-button--icon"
           onClick={onToggleSettings}
           aria-expanded={settingsOpen}
+          aria-controls="app-settings-dialog"
           aria-label={t(MESSAGE_KEYS.toolbarSettings)}
           title={t(MESSAGE_KEYS.toolbarSettings)}
         >

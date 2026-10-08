@@ -282,6 +282,7 @@ export const MESSAGE_KEYS = {
   emptyTagline: 'empty.tagline',
   emptyPitch: 'empty.pitch',
   emptyOpen: 'empty.open',
+  emptySample: 'empty.sample',
   emptyDropHint: 'empty.dropHint',
   recentTitle: 'recent.title',
   recentRemove: 'recent.remove',

@@ -30,8 +30,8 @@ edition = "2024"
 # 把依赖钉在旧版本上，而失败现象只是"某个 crate 莫名其妙升不上去"。
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/markdownbuddy/markdownbuddy"
-homepage = "https://github.com/markdownbuddy/markdownbuddy"
+repository = "https://github.com/zytor007/Markdownbuddy"
+homepage = "https://github.com/zytor007/Markdownbuddy"
 authors = ["MarkdownBuddy contributors"]
 
 [workspace.dependencies]

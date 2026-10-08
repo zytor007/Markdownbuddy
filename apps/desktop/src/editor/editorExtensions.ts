@@ -37,7 +37,7 @@
  * 底座永远在外面。这样"切档动不到撤销历史"是**结构上**成立的，
  * 不依赖任何库内部实现。判据在 `session.test.ts`（用 `undoDepth` 数）。
  *
- * ## ⚠️ 本批**刻意不放**的三样东西
+ * ## ⚠️ 本批**刻意不放**的两样东西
  *
  * * **语法高亮**（`syntaxHighlighting` / `HighlightStyle`）。看着该有，但
  *   `md-tokens` 里**没有**任何语法角色（全仓 grep 不到），而
@@ -46,17 +46,19 @@
  *   那是独立一批。**不许拿 `defaultHighlightStyle` 顶一下。**
  * * **`drawSelection()`**。它要一组选中色（`md-tokens` 有 `selection` 角色），
  *   属于样式活；本批没有 CSS，接上去只会得到一套没调过的光标。
- * * **`@codemirror/search`**。T9d 的 `Mod+F` 是它的生产者，在那之前它和
- *   `@codemirror/autocomplete` 一样是"有声明没生产者" —— 而后者**本批已摘掉**
- *   （T9d 明确说 fuzzy 自写，且全仓无人 import；它作为 `@codemirror/lang-markdown`
- *   的传递依赖仍然装着，我们只是不再**直接声明**它）。
+ * * **`@codemirror/search` 已接入**。它负责编辑 / 源码态的 `Mod+F`、面板状态、
+ *   当前命中和替换动作；阅读态仍由外壳的 `FindBar` 负责块级结果与正文高亮。
+ *   两者共享快捷键真源，但不共享当前命中状态。面板的外壳样式在
+ *   `styles/app.css`，语言短语由 `searchPhrasesFor` 注入。
  */
 
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
-import { Prec, type Extension } from '@codemirror/state';
+import { search, searchKeymap } from '@codemirror/search';
+import { EditorState, Prec, type Extension } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 
+import type { LanguageChoice } from '../locales/languages.ts';
 import {
   createLivePreviewCoordinator,
   livePreviewStateField,
@@ -72,12 +74,40 @@ export interface EditorExtensionOptions {
    * 那是静默故障（`MarkdownWidget` 的注里已经有同一条教训）。
    */
   readonly port: WidgetPort;
+  /** CodeMirror 面板短语。空表回退到它自己的英文短语。 */
+  readonly phrases?: Readonly<Record<string, string>>;
   /**
    * 调用方追加的扩展，**排在最后**、且**与档无关**（所以不进 `Compartment`）。
    * 留这个口子是给 `EditorPane` 用的：文档同步的 `updateListener` 是**接线**，
    * 两档都要 —— 它既不属于"编辑器的底座"，也不属于"某一档"。
    */
   readonly extra?: readonly Extension[];
+}
+
+/** CodeMirror 搜索面板使用的短语；英文交回原词，避免维护两份英文表。 */
+export function searchPhrasesFor(language: LanguageChoice): Readonly<Record<string, string>> {
+  if (language === 'en-US') {
+    return {};
+  }
+  return {
+    Find: '查找',
+    Replace: '替换',
+    next: '下一处',
+    previous: '上一处',
+    all: '全部',
+    'match case': '区分大小写',
+    regexp: '正则表达式',
+    'by word': '全字匹配',
+    replace: '替换',
+    'replace all': '全部替换',
+    close: '关闭查找',
+    'current match': '当前匹配',
+    'on line': '位于第',
+    'replaced $ matches': '已替换 $ 处匹配',
+    'replaced match on line $': '已替换第 $ 行的匹配',
+    'Go to line': '跳转到行',
+    go: '跳转',
+  };
 }
 
 /**
@@ -88,13 +118,22 @@ export interface EditorExtensionOptions {
  *
  * ⚠️ **这一段绝不能进 `Compartment`**（理由见文件头注那张表）。
  */
-export function editorBaseExtensions(): Extension[] {
+export function editorBaseExtensions(options: {
+  readonly phrases?: Readonly<Record<string, string>>;
+} = {}): Extension[] {
   return [
     // ⚠️ `base: markdownLanguage` 不能省。`markdown()` 的默认是 **CommonMark**：
     // 表格、任务列表、删除线**一个都不解析**，而症状是那三种构造在编辑态
     // **静默不装饰**（照旧显示源码），所有断言还是绿的。
     // `markdownLanguage` = GFM + Subscript + Superscript + Emoji。
     markdown({ base: markdownLanguage }),
+
+    // 编辑态与阅读态都需要同一套字面查找行为。面板由 CodeMirror 管理，
+    // `phrases` 只负责把它的可见文案接到应用语言。
+    search({ top: true, literal: true }),
+    keymap.of(searchKeymap),
+
+    ...(options.phrases === undefined ? [] : [EditorState.phrases.of(options.phrases)]),
 
     // 撤销 / 重做。一个没有 `Mod+Z` 的文本框是坏的，不是"少个功能"。
     history(),

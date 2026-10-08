@@ -726,7 +726,10 @@ mod tests {
         save(&file, &data).unwrap();
 
         let loaded = load(&file);
-        assert_eq!(loaded.view.sync_dirs, paths(&["/data/cloud", "D:\\Team Cloud"]));
+        assert_eq!(
+            loaded.view.sync_dirs,
+            paths(&["/data/cloud", "D:\\Team Cloud"])
+        );
     }
 
     #[test]

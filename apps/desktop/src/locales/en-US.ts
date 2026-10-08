@@ -189,6 +189,7 @@ export const EN_US: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.emptyTagline]: 'Markdown, with the typography layer it was missing.',
   [MESSAGE_KEYS.emptyPitch]: 'Tables and diagrams are first-class citizens, and the original file is never rewritten — not one byte.',
   [MESSAGE_KEYS.emptyOpen]: 'Open a Markdown file',
+  [MESSAGE_KEYS.emptySample]: 'View sample',
   [MESSAGE_KEYS.emptyDropHint]: 'You can also drag a file straight into the window',
   [MESSAGE_KEYS.recentTitle]: 'Recently opened',
   [MESSAGE_KEYS.recentRemove]: 'Remove {name} from recently opened',

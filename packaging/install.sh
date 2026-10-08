@@ -2,7 +2,7 @@
 #
 # MarkdownBuddy installer - macOS and Linux
 #
-#   curl -fsSL https://raw.githubusercontent.com/markdownbuddy/markdownbuddy/main/packaging/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/zytor007/Markdownbuddy/main/packaging/install.sh | sh
 #
 # Environment variables:
 #   MB_VERSION=x.y.z     install a specific version (default: the latest release)
@@ -39,7 +39,7 @@
 
 set -eu
 
-REPO="${MB_REPO:-markdownbuddy/markdownbuddy}"
+REPO="${MB_REPO:-zytor007/Markdownbuddy}"
 APP_NAME="MarkdownBuddy"
 BIN_NAME="markdownbuddy"
 REQUESTED_VERSION="${MB_VERSION:-}"
@@ -74,7 +74,7 @@ usage() {
     cat <<'USAGE'
 MarkdownBuddy installer - macOS and Linux
 
-  curl -fsSL https://raw.githubusercontent.com/markdownbuddy/markdownbuddy/main/packaging/install.sh | sh
+  curl -fsSL https://raw.githubusercontent.com/zytor007/Markdownbuddy/main/packaging/install.sh | sh
 
 Environment variables:
   MB_VERSION=x.y.z     install a specific version (default: the latest release)

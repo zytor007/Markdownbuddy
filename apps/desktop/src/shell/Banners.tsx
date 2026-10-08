@@ -107,7 +107,13 @@ export function Banners() {
             </strong>
             <p className="app-banner-text">{change.note}</p>
           </div>
-          <button type="button" className="app-button" onClick={toggleDiff}>
+          <button
+            type="button"
+            className="app-button"
+            onClick={toggleDiff}
+            aria-expanded={external.diffOpen}
+            aria-controls="app-diff-dialog"
+          >
             {t(MESSAGE_KEYS.bannerViewDiff)}
           </button>
           {/* ⚠️ `acceptLabel` 为 `null` 时**什么都不渲染**（而不是渲染一个

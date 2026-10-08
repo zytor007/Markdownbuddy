@@ -71,7 +71,7 @@
       "active": true,
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRBNzVEODQwMDdFQTI3RTAKUldUZ0orb0hRTmgxU21qeXMxRnk5NDlnV2hURytJcWtyL3pOd09sdDBFaG1iMmRFeHRsZUlCYW4K",
       "endpoints": [
-        "https://github.com/markdownbuddy/markdownbuddy/releases/latest/download/latest.json"
+        "https://github.com/zytor007/Markdownbuddy/releases/latest/download/latest.json"
       ],
       "requireSignedVersion": true,
       "windows": {
