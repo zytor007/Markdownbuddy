@@ -17,21 +17,32 @@
  * | `hide` | `Decoration.replace({})` | `hide-mark`：把 `**` / `#` / `|` 这些标记藏掉 |
  * | `widget` | `Decoration.replace({ widget })` | 换成 DOM：复选框、代码块（块级时带 `block: true`） |
  *
- * ## 为什么"行内"不都用 `mark`
+ * ## 为什么"行内文字"一律 `mark`，而 `image` 是 `widget`
  *
  * `**粗体**` 加个类就够了（`hide-mark` 负责把 `**` 藏掉），而且**能嵌套** ——
  * `**a *b* c**` 的两层标记都活着。换成 `replace` + widget 的话，外层那个
  * `replace` 会把内层装饰**吞掉**（内层落在被替换区间里），于是 `*b*` 显示成字面量。
- * 这就是"行内走 mark"的**唯一**理由，也是"块级才敢用 replace"的分界线。
+ * 所以"给一段文字加样式"这件事一律走 `mark`。
  *
- * ## ⚠️ 两处**如实降级**（不假装支持）
+ * ⚠️ **`image` 是另一回事**：它不是"给一段文字加样式"，而是"整段换成别的东西"
+ * （一个 `<img>`）。它内部没有任何**要保留**的装饰 —— `![alt](src)` 的那几个
+ * 标记本来就该消失 —— 所以"外层 `replace` 吞掉内层"对它正中下怀。
+ * （实测：`![alt](a.png)` 的计划里有三条落在图片区间**里面**的 `hide-mark`
+ * —— 见 `plan` 那一侧的探针。它们被吞掉是结果，不是问题。）
  *
- * * `image` —— 要显示图片得解析相对路径（`md-fs` 的 base dir 那套），
- *   不属于编辑内核地基。所以它是 `mark`：显示成**带样式的源码**。
+ * 行内 `replace` 是合法的 CM 装饰：`block: true` 只在**作用域**是
+ * `block-replace` 时才加（`livePreview.ts` 的 `decorationsFor`），行内没有那一项。
+ * 于是编辑态有了**第一颗行内 widget**。
+ *
+ * ## ⚠️ 一处**如实降级**（不假装支持）
+ *
  * * `html-block` —— 要注入白名单后的 HTML，那要动 DOM 边界（见 `md-editor`
  *   `kinds.ts` 里 `html-block` 那段）。所以它是 `line`：源码 + 样式。
  *
- * 两处都在 `docs/04` §2.3 记着，没当成完成。
+ * 它记在 `docs/04` §2.3 里，没当成完成。
+ * （`image` **原来也在这张名单上**。2026-10-08 那一批把 `resolveImage` 从应用层
+ * 注入进端口之后它成了 widget —— 见 `port.ts` 的 `widgetPlan`，以及
+ * `IMAGE_WIDGET_CLASS` 上面那段"端口拿不到解析器时怎么办"。）
  */
 
 import {
@@ -55,11 +66,15 @@ export const RENDER_MODES: Readonly<Record<DecorationKind, RenderMode>> = {
   strikethrough: 'mark',
   'inline-code': 'mark',
   link: 'mark',
-  image: 'mark', // 如实降级，见文件头注
   // ── 行内：藏掉标记（无 widget） ──
   'hide-mark': 'hide',
   // ── 行内：换成 DOM（一个类表达不了） ──
   task: 'widget',
+  // `image` 也是行内 widget（见文件头注）。它在**这一组**而不在 `mark` 那一组，
+  // 是本批（2026-10-08）唯一的形态变化 —— 改它的后果是"图片在编辑态真的画出来了"，
+  // 而"光标进入回源码"由 `md-editor` 的 `plan.ts` 那条跳过规则免费给出
+  // （`image` 的作用域是 `inline`，压住就跳过）。
+  image: 'widget',
   // ── 版式类块级：每行挂一个类 ──
   heading: 'line',
   blockquote: 'line',
@@ -75,6 +90,10 @@ export const RENDER_MODES: Readonly<Record<DecorationKind, RenderMode>> = {
 /**
  * 穷尽表：每个种类的 CSS 类。`null` 表示"这个形态不用类"（`hide` 与 `widget`）。
  *
+ * ⚠️ `widget` 形态的类**不在这一张表里** —— 它的 DOM 是 `port.ts` 造的，
+ * 样式属于那个端口（`app.css` 那一节的头注记着这条分工）。例外的只有
+ * `IMAGE_WIDGET_CLASS`（见下）。
+ *
  * ⚠️ 与 `RENDER_MODES` **同一张表的两半**，所以有一条不变量守它们一致
  * （`livePreview.test.ts` 的 `渲染形态与 CSS 类必须一一对上`）——
  * 两张表各写一份的话，"某一种忘了加类"会让那一行悄悄失去样式，而**不报错**。
@@ -85,7 +104,7 @@ export const CLASSES: Readonly<Record<DecorationKind, string | null>> = {
   strikethrough: 'cm-md-strikethrough',
   'inline-code': 'cm-md-inline-code',
   link: 'cm-md-link',
-  image: 'cm-md-image',
+  image: null,
   'hide-mark': null,
   task: null,
   heading: 'cm-md-heading',
@@ -130,6 +149,31 @@ export function classOf(kind: DecorationKind): string | null {
  * 才算渲染，那是 T9b 的活。到那时 `list` 会从这个名单里移出去。
  */
 export const CLASSES_WITHOUT_STYLE: readonly DecorationKind[] = ['list'];
+
+/**
+ * 行内图片 widget 的类名。
+ *
+ * ## 为什么它是**一个独立的常量**，而不是 `CLASSES.image` 里那个值
+ *
+ * `#` 那个类挂在**装饰计划**产出的元素上（`Decoration.mark` / `Decoration.line`），
+ * 由 `livePreview.ts` 的 `decorationsFor` 从 `CLASSES` 里取；而 widget 的元素是
+ * **端口自己造的**，`decorationsFor` 根本碰不到它。两件事的来源不同，
+ * 塞进同一张表只会让人以为 `decorationsFor` 会给 widget 也挂类。
+ *
+ * ## 为什么它住在 `mapping.ts` 而不是 `port.ts`
+ *
+ * 它是**跨文件契约**：`port.ts` 把它挂到 `<img>` 上，`app.css` 按它选样式，
+ * 而 `styles/app.test.ts` 要**同时**读到这两侧才能对拍。`port.ts` 一被 import
+ * 就会顺着 `../reading/blocks.ts` 把图块 / 公式 / 高亮那一串重库拉进来 ——
+ * 那是"测试里装 DOM 桩必须排在重库 import 之后"那条坑的正中央。
+ * 放在这个零依赖的模块里，两侧都只多一个 import。
+ *
+ * ⚠️ 它挂在渲染树节点的 `class` 属性上（`widgetPlan` 里就写好），**不是**建完
+ * 元素再 `classList.add` —— 替身 DOM（`md-render/fake-dom`）**没有 `classList`**，
+ * 而那种写法在替身上会以 `not a function` 炸掉。写进 `attrs` 还有个好处：
+ * 它是**纯数据**，`port.test.ts` 不用 DOM 就能断言它。
+ */
+export const IMAGE_WIDGET_CLASS = 'cm-md-image-widget';
 
 /**
  * 标题档位表。`ATXHeading1`…`ATXHeading6` 与 `SetextHeading1` / `2` 都在。

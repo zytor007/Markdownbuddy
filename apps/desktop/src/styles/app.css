@@ -2728,13 +2728,27 @@ body {
   text-underline-offset: 0.22em;
 }
 
-/* 图片：**如实降级**成带样式的源码（`![alt](path)`）——
-   显示图片要解析相对路径（`md-fs` 的 base dir 那套），不属于编辑内核地基。
-   所以这里的样式是"提示它是图片"，不是"它看起来像图片"。 */
-.cm-editor .cm-md-image {
-  color: var(--mb-color-fg-subtle);
-  font-family: var(--mb-font-mono);
-  font-size: 0.92em;
+/* 编辑态的**行内图片**（2026-10-08）。这一条画的**就是**那张图 —— 地址由
+   应用层的 `assetUrl(src, 文档所在目录)` 解析过（`App.tsx` → `EditorPane` →
+   `port.ts` 的 `resolveImage`），所以它与阅读态是同一个 URL。
+
+   ⚠️ 两条声明都不是装饰性的：
+
+   * `max-height` —— 一张竖幅大图（3000px 高）不设上限时会把编辑器撑成
+     一屏一张图，光标上下的上下文全被推出视口。给上限之后，想看全图就
+     把光标点到它上面：**装饰被跳过、源码露出来**（`md-editor` 的 `plan.ts`
+     那条"行内压住就跳过"）—— 那是这套可逆编辑的既定出口，不是要绕开它。
+   * `vertical-align: middle` —— 图片默认 `baseline`（底边贴文字基线），
+     在一行中文里会看起来往下陷一截。
+
+   ⚠️ 类名不在这张文件的"类名清单"里，而是 `editor/mapping.ts` 的
+   `IMAGE_WIDGET_CLASS`：widget 的 DOM 是端口造的，`decorationFor` 那一侧
+   碰不到它。两侧一致由 `styles/app.test.ts` 盯着。 */
+.cm-editor .cm-md-image-widget {
+  max-width: 100%;
+  max-height: 24em;
+  vertical-align: middle;
+  border-radius: var(--mb-radius-sm);
 }
 
 /* ⚠️ 这里**没有** `.cm-md-list` 的规则 —— `list` 是本批唯一一个"有类但没有视觉

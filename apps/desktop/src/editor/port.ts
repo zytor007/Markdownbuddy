@@ -25,9 +25,9 @@
  *
  * | 导出 | 是什么 | 判据在哪 |
  * |---|---|---|
- * | `widgetPlan(input)` | 该造什么：显源码 / 复选框 / 一个渲染块 | `port.test.ts`，**零 DOM** |
+ * | `widgetPlan(input)` | 该造什么：显源码 / 复选框 / 一个渲染块 / 一张行内图 | `port.test.ts`，**零 DOM** |
  * | `taskChecked(marker)` | `[x]` → `true` | 同上 |
- * | `createEditorPort(doc, registry)` | 怎么造（薄） | `port.test.ts`，走 `md-render` 的替身 DOM |
+ * | `createEditorPort(doc, registry, resolveImage)` | 怎么造（薄） | `port.test.ts`，走 `md-render` 的替身 DOM |
  *
  * 这与 `mapping.ts` 把"某个种类渲染成什么"从 `livePreview.ts` 里抽出来是同一个动作。
  *
@@ -51,8 +51,12 @@
  *   所以 `BLOCKS.mount` 里任何 `getBoundingClientRect()` 读到的都是 0×0。
  *   今天只有图块吃这个（`graphViewport` 会退回 `GRAPH_FALLBACK_VIEWPORT`），
  *   症状是"编辑态里的图按兜底尺寸画"。修法要用上 `__cancel` 那条推迟挂载的路
- *   （`livePreview.ts` 的注里已经预告过它），但**先要在真机上确认症状**——
- *   本批没有编辑器接线（#35 才有），现在改等于照猜写代码。
+ *   （`livePreview.ts` 的注里已经预告过它），但**这一路的症状还没在真机上确认过**
+ *   （本机起不了真实 WebView）⇒ 现在改等于照猜写代码。
+ * * **编辑态的图没有灯箱 / 放大按钮**（2026-10-08 那批的行内图片 widget）。
+ *   阅读态是**块注册表**在给 image 块挂 `lightbox`；行内 widget 不走块注册表
+ *   （它必须就地插进一行里，见 `create` 里 image 那一段），所以那两样跟着没了。
+ *   差的是一个入口，不是一张图 —— 补之前先要想清楚"编辑态点开遮罩"与光标的关系。
  * * **`reading/` 这个目录名已经不准确**：`blocks.ts` 与 `math.ts` 现在是
  *   两种模式共用的。改名会动十几个文件，是独立一批。
  */
@@ -60,17 +64,20 @@
 import {
   checkbox,
   createNode,
+  findAll,
   matchTaskMarker,
   renderDocument,
   splitBlocks,
   type Block,
   type BlockHandle,
   type BlockRegistry,
+  type ElementNode,
 } from '@markdownbuddy/md-render';
 import { decorationScopeOf, type DecorationKind } from '@markdownbuddy/md-editor';
 
 import { BLOCKS } from '../reading/blocks.ts';
 import { MOUNT_OPTIONS } from '../reading/math.ts';
+import { IMAGE_WIDGET_CLASS } from './mapping.ts';
 import { type WidgetPort } from './livePreview.ts';
 
 // ---------------------------------------------------------------------------
@@ -80,7 +87,7 @@ import { type WidgetPort } from './livePreview.ts';
 /**
  * 这个 widget 该造什么。
  *
- * 三档互斥，没有"兼有"的情况 —— 所以用可辨识联合而不是"三个可选字段"：
+ * 四档互斥，没有"兼有"的情况 —— 所以用可辨识联合而不是"四个可选字段"：
  * 后者允许"一个 widget 既是复选框又是渲染块"这种说不通的状态存在。
  */
 export type WidgetPlan =
@@ -89,12 +96,30 @@ export type WidgetPlan =
   /** 一个复选框（`task`）。 */
   | { readonly kind: 'checkbox'; readonly checked: boolean }
   /** 一个渲染块（围栏）。**恰好一个** —— 见 `widgetPlan` 里那段。 */
-  | { readonly kind: 'block'; readonly block: Block };
+  | { readonly kind: 'block'; readonly block: Block }
+  /**
+   * 一个行内 `<img>`（`image`）。
+   *
+   * 载荷是**渲染树节点**而不是"造好的元素"：决策层零 DOM（本文件头一张表里
+   * 那条界线），元素的构造仍然在 `createEditorPort` 那半边。于是
+   * "解析器把 `src` 换成了什么"这件事在 `port.test.ts` 里**不用 DOM** 就能断言。
+   */
+  | { readonly kind: 'image'; readonly node: ElementNode };
 
 export interface WidgetPlanInput {
   readonly kind: DecorationKind;
   readonly text: string;
   readonly showsSource: boolean;
+  /**
+   * 把 Markdown 里写的图片路径换成当前环境真的能加载的 URL。**应用层注入**。
+   *
+   * 与 `md-render` 的 `RenderOptions.resolveImage` 是**同一个函数**（桌面端传的是
+   * `assetUrl(src, 文档所在目录)`）—— 这里不另写一份解析，理由与 `widgetPlan`
+   * 里那段"不写第二份正则"完全一样：两份口径会一起错。
+   *
+   * ⚠️ **不给它时 `image` 一律降级成源码**，见 `widgetPlan` 里那一段。
+   */
+  readonly resolveImage?: (src: string) => string;
 }
 
 /**
@@ -131,7 +156,7 @@ export function taskChecked(marker: string): boolean | null {
 /**
  * 这个 widget 该造什么。**这是本模块唯一的决策点。**
  *
- * 三档的判据各自对应一种坏法：
+ * 四档的判据各自对应一种坏法：
  *
  * * `showsSource` → 显源码。今天**没有生产者**（`livePreview.ts` 恒传 `false`），
  *   T9c 的表格 widget 是第一个。届时它的含义要重新确认一次：对表格来说，
@@ -141,9 +166,36 @@ export function taskChecked(marker: string): boolean | null {
  * * 围栏 → 渲染块。**只接受恰好一块**：围栏按定义就是一个块，多于一块说明
  *   `text` 不是一段围栏（比如装饰区间算错了）。那时降级成源码，因为"把三块
  *   塞进一个 widget"是不可能的（一个 widget 一个 DOM 根）。
- * * 其余 13 个种类 → 源码。它们在 `mapping.ts` 的 `RENDER_MODES` 里本来就不是
+ * * `image` → 行内 `<img>`。**只接受恰好一个 `img`**，理由同上，只是这一档
+ *   连"一个都没有"也是常见的（见下）。
+ * * 其余 12 个种类 → 源码。它们在 `mapping.ts` 的 `RENDER_MODES` 里本来就不是
  *   `widget` 形态，走不到这里；真走到了说明那张表与调用方分叉了，而"显源码"
  *   是唯一不会更坏的落点（不会静默丢内容）。
+ *
+ * ## ⚠️ `image` 为什么**必须**在拿不到解析器时降级成源码
+ *
+ * `![封面](assets/a.png)` 里的 `src` 是**相对路径**。编辑态的文档不是从
+ * 那个目录加载的，所以 `<img src="assets/a.png">` 一定加载不出来 ——
+ * 屏幕上是一颗**破图**。而"破图"与"这张图真的坏了"在用户眼里分不开。
+ *
+ * 所以判据不是"解析器在不在"，而是**"我们知不知道这张图在哪"**：不知道就
+ * 如实显示 `![封面](assets/a.png)` 这段源码（它至少是可读、可编辑的）。
+ * 这与围栏那条"造不出东西时降级成源码"是同一个立场。
+ *
+ * ## ⚠️ 除了这两条，**一律不再多判**（这是刻意的）
+ *
+ * 剩下的判据只有"恰好一个 `img`"（一个 widget 一个 DOM 根，与围栏那条同理）。
+ * 有人会想再加两条，两条都不该加：
+ *
+ * * **"`src` 是空串就别画"** —— 实测 `renderDocument('![]()')` 交回的是一个
+ *   `src` 为空的 `img`，而**阅读态画的就是它**。编辑态在这里多判一次，
+ *   换来的不是少一张破图，而是"同一段源码在两种模式下产出不同的树"。
+ *   那种分叉比一张破图难查得多（`port.test.ts` 有一条用例把这个决定钉住）。
+ * * **"解析器没改动 `src`（`resolveImage(src) === src`）就别画"** —— 那会判到
+ *   一个**合法**的情形上：`assetUrl` 在拿不到 Tauri 转换函数时就是原样交回
+ *   （`ipc/index.test.ts` 有一条钉着它）。同样，阅读态那时也是原样。
+ *
+ * 一句话：**这里只判"能不能造"，不判"造出来好不好看"** —— 后者两种模式必须同口径。
  */
 export function widgetPlan(input: WidgetPlanInput): WidgetPlan {
   if (input.showsSource) {
@@ -153,6 +205,27 @@ export function widgetPlan(input: WidgetPlanInput): WidgetPlan {
   if (input.kind === 'task') {
     const checked = taskChecked(input.text);
     return checked === null ? { kind: 'source' } : { kind: 'checkbox', checked };
+  }
+
+  if (input.kind === 'image') {
+    if (input.resolveImage === undefined) {
+      return { kind: 'source' };
+    }
+    const images = findAll(
+      renderDocument(input.text, { resolveImage: input.resolveImage }).nodes,
+      (node) => node.tag === 'img',
+    );
+    const only = images[0];
+    if (images.length !== 1 || only === undefined) {
+      return { kind: 'source' };
+    }
+    // ⚠️ 类名写进 `attrs`（渲染树节点上），**不是**建完元素再 `classList.add` ——
+    // 替身 DOM 没有 `classList`，而写进 `attrs` 之后它是**纯数据**：
+    // `port.test.ts` 不用 DOM 就能断言它。理由见 `IMAGE_WIDGET_CLASS` 的注。
+    return {
+      kind: 'image',
+      node: { ...only, attrs: { ...only.attrs, class: IMAGE_WIDGET_CLASS } },
+    };
   }
 
   if (input.kind === 'code-fence' || input.kind === 'graph-fence') {
@@ -179,19 +252,43 @@ export function widgetPlan(input: WidgetPlanInput): WidgetPlan {
  * @param registry 块注册表。默认就是应用唯一那一份 `BLOCKS` —— 编辑态与阅读态
  *   共用它是**设计**（见文件头注），测试注入替身是为了不把代码高亮 / 图块引擎
  *   整条链拉进来。
+ * @param resolveImage 把源码里的图片路径换成能加载的 URL。**不传就是"不知道图在哪"**
+ *   —— `image` 那一档会如实降级成源码，见 `widgetPlan` 里那一段。
+ *
+ * ## ⚠️ `resolveImage` 为什么是**第三**个参数
+ *
+ * 顺序不是随意的：前两个在测试里几乎总要换（替身文档 / 间谍注册表），
+ * 而第三个在应用里才给。把它写成必填会让每个只关心块挂载的用例都得写一句
+ * `undefined`，那反过来鼓励有人"顺手给个恒等函数"—— 而恒等函数在编辑态
+ * 意味着**每一张相对路径的图都变成破图**（正是 `widgetPlan` 那段要防的）。
  */
 export function createEditorPort(
   doc: Document = document,
   registry: BlockRegistry = BLOCKS,
+  resolveImage?: (src: string) => string,
 ): WidgetPort {
   return {
     create(input): HTMLElement {
-      const plan = widgetPlan(input);
+      const plan = widgetPlan({
+        kind: input.kind,
+        text: input.text,
+        showsSource: input.showsSource,
+        ...(resolveImage === undefined ? {} : { resolveImage }),
+      });
 
       if (plan.kind === 'checkbox') {
         // 与阅读态**同一个** `checkbox()` —— 属性表（含 `checked` / `disabled` /
         // `type` 的顺序）只有一份，那个顺序是逐字节比对 GFM 规范用的。
         return createNode(checkbox(plan.checked), doc) as unknown as HTMLElement;
+      }
+
+      if (plan.kind === 'image') {
+        // 与阅读态**同一棵**渲染树节点（`renderDocument` + `resolveImage`），
+        // 只是没走块注册表 —— 行内元素可以就地插进一行里，不需要 mounter。
+        // ⚠️ 代价：编辑态的图**没有灯箱 / 放大按钮**（那两样是块注册表在
+        // 阅读态给 image 块的）。差一个入口，不是差一张图；要补的话得先想清楚
+        // "编辑态点开遮罩"与"光标"的关系。记在 `docs/04` §2.3。
+        return createNode(plan.node, doc) as unknown as HTMLElement;
       }
 
       if (plan.kind === 'block') {
@@ -212,6 +309,11 @@ export function createEditorPort(
       // 降级 / `showsSource`：把源码原样显示出来。
       // 块级用 `<pre>`（换行有意义）、行内用 `<span>`（块元素塞进一行会撑坏版式）。
       // 判据复用 `md-editor` 的 `decorationScopeOf`，不在这里另写一张表。
+      //
+      // ⚠️ 判据是"**行内**"，而 `image` 的作用域就是 `inline` —— 所以图片降级时
+      // 走的是 `<span>`。写成"`=== 'block-replace'` 才是块级"那种反向判据很容易
+      // 漏掉这一支，而症状是**一张源码 `![…](…)` 把整行撑断**（`<pre>` 是块元素，
+      // 插在行中间会让后面的字掉到下一行去）。
       const element = doc.createElement(decorationScopeOf(input.kind) === 'inline' ? 'span' : 'pre');
       element.textContent = input.text;
       return element;

@@ -93,7 +93,7 @@ import {
 import { SKELETON_ATTR } from '../reading/virtual.ts';
 import { FIND_CURRENT_ATTR, FIND_HIGHLIGHT_NAME } from '../reading/find-paint.ts';
 import { DIFF_ROW_KINDS, SKIP_KIND } from '../shell/diff.ts';
-import { CLASSES, CLASSES_WITHOUT_STYLE, RENDER_MODES } from '../editor/mapping.ts';
+import { CLASSES, CLASSES_WITHOUT_STYLE, IMAGE_WIDGET_CLASS, RENDER_MODES } from '../editor/mapping.ts';
 import { VIEW_MODE_CHOICES } from '../app/preferences.ts';
 import { DECORATION_SCOPES, type DecorationKind } from '@markdownbuddy/md-editor';
 import { contrastRequirements, themes } from '@markdownbuddy/md-tokens';
@@ -763,6 +763,26 @@ function editorSelector(kind: DecorationKind): string {
   return `${EDITOR_SCOPE} .${String(CLASSES[kind])}`;
 }
 
+/** 把一段字面量当正则用（选择器里有 `.`，是正则的元字符）。 */
+function escapeForRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * `css` 里有没有**这一条选择器自己**的规则 —— 而不是"某条以它开头的规则"。
+ *
+ * ⚠️ 不能写成 `css.includes(selector)`：那是**子串**判定，而本文件里真出现过
+ * 这种前缀吞噬 —— `css.includes('.cm-md-image')` 在 `.cm-md-image-widget`
+ * 上**照样成立**（`cm-md-image-widget` 由 `IMAGE_WIDGET_CLASS` 生产）。于是
+ * "某一类忘了写规则"会静默变绿：类名挂上去了、规则不存在，症状只是那一处没有样式。
+ *
+ * 判据用 `(?![\w-])` 而**不是** `\b`：`\b` 把 `-` 当词边界，指不住这件事
+ * （工作约定 29）。
+ */
+function hasSelector(css: string, selector: string): boolean {
+  return new RegExp(`${escapeForRegex(selector)}(?![\\w-])`).test(css);
+}
+
 test('编辑态的每个类都在 app.css 里有规则，或者被显式记进"本批无视觉差异"', () => {
   const css = readAppCss();
 
@@ -779,13 +799,13 @@ test('编辑态的每个类都在 app.css 里有规则，或者被显式记进"�
     if (CLASSES_WITHOUT_STYLE.includes(kind)) {
       // 反向：记进名单的种类**不许**偷偷有规则 —— 那会让名单变成谎话。
       assert.equal(
-        css.includes(`.${className}`),
+        hasSelector(css, `.${className}`),
         false,
         `${kind} 记在 CLASSES_WITHOUT_STYLE 里，但 app.css 有 .${className} 的规则`,
       );
       continue;
     }
-    if (!css.includes(`.${className}`)) {
+    if (!hasSelector(css, `.${className}`)) {
       missing.push(`${kind} → .${className}`);
     }
   }
@@ -801,8 +821,139 @@ test('编辑态的类名与 `mapping.ts` 的表一一对上（改名不许静默
   );
   assert.ok(styled.length >= 10, `该有样式的种类太少了（实得 ${styled.length} 个）`);
   for (const kind of styled) {
-    assert.ok(css.includes(editorSelector(kind)), `app.css 里没有 ${editorSelector(kind)}`);
+    assert.ok(
+      hasSelector(css, editorSelector(kind)),
+      `app.css 里没有 ${editorSelector(kind)}`,
+    );
   }
+});
+
+test('⚠️ 行内图片 widget 的类名两侧一致，且尺寸有上限（两处都可静默失效）', () => {
+  const css = readAppCss();
+
+  // widget 的元素是 `port.ts` 造的、类名写在**渲染树节点**上（不是 `CLASSES`
+  // 那张表 —— 理由见 `IMAGE_WIDGET_CLASS` 的注），而规则在这一侧。
+  // 两半任何一半改了名都不会报错：图照旧画出来，只是 `max-height` 与
+  // `vertical-align` 一起失效 —— 症状是一张 3000px 高的大图把编辑器撑爆，
+  // 而没人会想到是这里少了一个字符。
+  assert.ok(
+    css.includes(`.${IMAGE_WIDGET_CLASS} {`),
+    `app.css 里没有 .${IMAGE_WIDGET_CLASS} 的规则`,
+  );
+
+  // ⚠️ 光"规则存在"不够：**尺寸上限**才是那条规则里唯一载荷性的声明。
+  // 删掉 `max-height` 的症状是"一张 3000px 高的竖幅图把编辑器撑成一屏一张图"，
+  // 上下文全被推出视口 —— 而界面上**没有任何地方报错**，看起来像"文档本来就长"。
+  // （`max-width: 100%` 同理：不设的话一张大图会让 `.cm-line` 横向溢出。）
+  const body = ruleBody(css, `.cm-editor .${IMAGE_WIDGET_CLASS}`);
+  const maxWidth = declared(body, 'max-width');
+  const maxHeight = declared(body, 'max-height');
+  assert.notEqual(maxWidth, null, '行内图没有宽度上限 —— 一张大图会横向撑出编辑区');
+  assert.notEqual(maxHeight, null, '行内图没有高度上限 —— 一张竖幅大图会撑爆视口');
+  assert.notEqual(maxHeight, 'none', '高度上限写成了 `none`，等于没写');
+
+  // ⚠️ 反面：`image` 是 `mark` 形态时用的那个类名（`cm-md-image`）**不许**
+  // 还留在 CSS 里。它现在没有任何生产者 ⇒ 那是一条永远不生效的规则，
+  // 而它看起来像"图片的样式就在这儿"。
+  //
+  // 判据用 `(?![\w-])` 而**不是** `\b`：`\b` 把 `-` 当边界，于是
+  // `/\.cm-md-image\b/` 在 `.cm-md-image-widget` 上照样成立 —— 那条断言
+  // 会永远红（或者反过来，永远绿）。`\w` 不含 `-`，所以必须显式排掉它。
+  assert.equal(
+    /\.cm-md-image(?![\w-])/.test(css),
+    false,
+    '`cm-md-image` 已经没有任何生产者（它随 `image` 变 widget 一起退休了）—— ' +
+      '留着那条规则看起来像"图片的样式在这里"，实际上是死代码',
+  );
+
+  // 自检（工作约定 4）：上面那条反面断言的**前提**是"`.cm-md-image-widget` 在，
+  // 而 `.cm-md-image` 不在"。少了这一步，`hasSelector` 一旦被前缀吞掉，
+  // 那条断言会变成**恒真**的假绿 —— 而它正是这一节唯一的反面判据。
+  assert.ok(hasSelector(css, `.${IMAGE_WIDGET_CLASS}`), '自检：widget 那条规则该在 CSS 里');
+  assert.equal(
+    hasSelector(css, '.cm-md-image'),
+    false,
+    '自检：`hasSelector` 被前缀吞了（`.cm-md-image` 匹配到了 `.cm-md-image-widget`）',
+  );
+});
+
+// ---------------------------------------------------------------------------
+// 编辑态的图片解析（P1-01 第二批）—— 三处接线必须同口径
+// ---------------------------------------------------------------------------
+//
+// 这段源码升成 `<img>` 之后，"图能不能显示"就完全取决于**路径解析**：
+// 相对路径 `figure.png` 在磁盘上找不到自己，得先按**文档所在目录**拼成能加载的
+// 地址。阅读态早就这么做了（`store.ts` 的 `renderOf`）；本批给编辑态接的这根线
+// 出错的每一种写法**都不报错**：
+//
+// | 写错的地方 | 症状 |
+// |---|---|
+// | `App.tsx` 少递 `resolveImage` | 编辑态根本没有解析器 ⇒ 图**如实降级成源码**（能编辑，但不是 widget） |
+// | 目录递成工作目录 / 空串 | 图**画出来了**，只是全是破图 |
+// | `EditorPane` 直接捕获函数（不走 ref） | 打开第二个文件后，图还按**第一个文件的目录**找 |
+//
+// 前两条本机判不出来（要真机看图加载，属 L3）；第三条更麻烦 —— 它只在"换文档"
+// 之后才现形，单开一个文件永远看不到。所以这里给的是**读源码当文本**的判据
+//（本仓没有 `.test.tsx`，这是能给的最强），同上面 `data-mode` / `autoFocus` 那两条。
+
+test('⚠️ 编辑态的图片解析与阅读态同口径（各写一份 = 同一张图一边显示一边是破图）', () => {
+  const app = codeOnly(readSource('../app/App.tsx'));
+  const editor = codeOnly(readSource('../editor/EditorPane.tsx'));
+  const store = codeOnly(readSource('../app/store.ts'));
+
+  // ⓪ 前置自检：阅读态那一半是老代码，在这里只当**对照物** —— 它要是没了，
+  //    下面"两处同口径"就失去了可比的一方，整套断言会变成空对空。
+  assert.match(
+    store,
+    /resolveImage: \(src\) => assetUrl\(src, snapshot\.directory\)/,
+    '前置自检：store.ts 里阅读态那条解析不见了 —— 下面的"同口径"没有对照物',
+  );
+
+  // ① 目录取自**当前文档**（`document.directory`），不是工作目录、也不是空串。
+  //    `[^{}]*` 而不是写死 `(src) =>`：允许参数改名与换行，但不允许中间夹别的块。
+  assert.match(
+    app,
+    /resolveImage=\{[^{}]*assetUrl\(src, document\.directory\)[^{}]*\}/,
+    'App.tsx 没把当前文档的目录交给编辑态 —— 图要么全是破图，要么解析到别的目录去',
+  );
+
+  // ② 那个 `assetUrl` 必须来自 `ipc/`（与 `store.ts` 同一份实现）。换个 import 源、
+  //    或在 `App.tsx` 里就地实现一份，两处规则会**悄悄分叉**（一条支持 `..` 折叠、
+  //    另一条不支持，症状是"某些相对路径的图只有阅读态能显示"）。
+  assert.match(
+    app,
+    /import \{[^}]*\bassetUrl\b[^}]*\} from '\.\.\/ipc\/index\.ts';/,
+    'App.tsx 的 assetUrl 不是从 ../ipc/index.ts 来的 —— 两处解析规则会分叉',
+  );
+
+  // ③ ⚠️ 它必须**走 ref**，不能进那个 `[]` 依赖的挂载 effect 的闭包。
+  //    view 只建一次 ⇒ 闭包记的是**第一次渲染**的那个函数 ⇒ 换文档之后
+  //    "编辑器里的图还按旧目录找"（不报错，只是一堆破图）。三条缺一不可：
+  //    建 ref / 每渲染刷新 / 端口拿到的是转发闭包。
+  assert.match(
+    editor,
+    /const resolveImageRef = useRef\(resolveImage\);/,
+    'EditorPane 没给 resolveImage 留 ref —— 它会被挂载 effect 的闭包定住',
+  );
+  assert.match(
+    editor,
+    /resolveImageRef\.current = resolveImage;/,
+    '那个 ref 从来没被刷新过 —— 它永远停在第一次渲染的那个函数上',
+  );
+  assert.match(
+    editor,
+    /createEditorPort\(\s*host\.ownerDocument,\s*undefined,\s*\(src\) =>\s*resolveImageRef\.current\(src\)/,
+    '端口拿到的不是转发闭包 —— 换文档之后图还是按旧目录找',
+  );
+
+  // ④ 反面：不许把 `resolveImage` **本身**当第三个入参递进去。那正是 ③ 那个症状，
+  //    而它能让 ③ 里"建 ref / 刷新 ref"两条**照样绿**（只要那两行还留着）——
+  //    所以单独钉一条，免得"ref 写了但没人用"这种半成品混过去。
+  assert.equal(
+    /createEditorPort\(\s*host\.ownerDocument,\s*undefined,\s*resolveImage\s*[,)]/.test(editor),
+    false,
+    'resolveImage 被直接捕获进了只跑一次的挂载 effect —— 换文档后图会解析到旧目录',
+  );
 });
 
 test('⚠️ `line` 形态的类上不许写 padding / text-indent / border（会让选区矩形整体偏移）', () => {

@@ -105,6 +105,27 @@ export interface EditorPaneProps {
   readonly mode: EditorMode;
   /** 当前界面语言，供 CodeMirror 搜索面板使用。 */
   readonly language: LanguageChoice;
+  /**
+   * 把源码里的图片路径换成能加载的 URL（`assetUrl(src, 文档所在目录)`）。
+   *
+   * ## 为什么它是 prop，而不是在这里直接调 `assetUrl`
+   *
+   * "文档在哪个目录"这件事**只有 store 知道**（`document.directory`），
+   * 而本组件一个 store 字段都不读（它只收 props）—— 这是这张表能成立的
+   * 前提：所有判断都搬去了别处，留在组件里的每一行都只能靠真机上看。
+   *
+   * ## ⚠️ 它走了 ref，**不**进那个挂载 effect 的依赖
+   *
+   * 挂载 effect 的依赖是 `[]`（view 只建一次），所以闭包捕获的是**第一次渲染**
+   * 的那个函数；而 `assetUrl` 的第二个入参是**当前文档的目录**，换一个文件就变。
+   * 直接捕获的话症状是"打开第二个文件时，编辑器里的图还按第一个文件的目录找"
+   * —— 不报错，只是一堆破图。
+   *
+   * 所以端口拿到的是一层**转发**（`(src) => resolveImageRef.current(src)`），
+   * 它读的永远是**最新的**那个函数。与 `textRef` / `modeRef` 同一个手法，
+   * 也和 `reading/DocumentBody.tsx` 里那几个 `*Ref` 同源。
+   */
+  readonly resolveImage: (src: string) => string;
   /** 是否把编辑器容器交给用户。隐藏时仍保留同一个 `EditorView`。 */
   readonly visible: boolean;
   /**
@@ -151,6 +172,7 @@ export function EditorPane({
   autoFocus,
   revealTo,
   onRevealSettled,
+  resolveImage,
 }: EditorPaneProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -170,11 +192,13 @@ export function EditorPane({
   const modeRef = useRef(mode);
   const languageRef = useRef(language);
   const settledRef = useRef(onRevealSettled);
+  const resolveImageRef = useRef(resolveImage);
   onChangeRef.current = onChange;
   textRef.current = text;
   modeRef.current = mode;
   languageRef.current = language;
   settledRef.current = onRevealSettled;
+  resolveImageRef.current = resolveImage;
 
   /**
    * **我们上一次上报出去的**正文。
@@ -195,7 +219,13 @@ export function EditorPane({
       // 端口用**宿主自己的文档**（不是全局 `document`）：一个窗口里将来可能
       // 有多个文档视图（T9d 的多标签），各自属于不同的 `Document` 时
       // 全局那个会造出"不属于这棵树"的节点。
-      port: createEditorPort(host.ownerDocument),
+      //
+      // 第三个入参是**转发**（不是 `resolveImage` 本身）—— 理由见 props 里
+      // `resolveImage` 那条注：闭包只该记它的**名字**，不该记它**当时的值**。
+      // 中间那个 `undefined` 是"块注册表用默认那份 `BLOCKS`"。
+      port: createEditorPort(host.ownerDocument, undefined, (src) =>
+        resolveImageRef.current(src),
+      ),
       phrases: searchPhrasesFor(languageRef.current),
       // 文档同步是**接线**，不是某一档的特性 ⇒ 走 `extra`（在 `Compartment` 之外）。
       // 两档都要它，否则切到源码态之后打字就不上报了。

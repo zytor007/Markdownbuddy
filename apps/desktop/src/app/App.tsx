@@ -31,7 +31,7 @@ import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { useCallback, useEffect, useState } from 'react';
 
-import { isTauri, onDocumentChanged } from '../ipc/index.ts';
+import { assetUrl, isTauri, onDocumentChanged } from '../ipc/index.ts';
 import { currentPlatform, matchShortcut, type ShortcutName } from './accelerator.ts';
 import { useAppStore } from './store.ts';
 import { EditorPane } from '../editor/EditorPane.tsx';
@@ -454,6 +454,11 @@ export function App() {
                 autoFocus={focusEditor}
                 revealTo={pendingSelection}
                 onRevealSettled={settleSelection}
+                // ⚠️ 与 `store.ts` 的 `renderOf` 是**同一条口径**（`assetUrl(src, 目录)`）：
+                // 阅读态与编辑态的图必须解析成同一个地址，否则"同一张图在两种模式下
+                // 一张显示、一张是破图"——而两处各写一份的话，这种分叉不会有任何报错。
+                // 这里给的是 `document.directory`（当前文档的目录），不是工作目录。
+                resolveImage={(src) => assetUrl(src, document.directory)}
               />
               {mode === 'read' ? (
                 <DocumentBody

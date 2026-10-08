@@ -5,20 +5,22 @@
  *
  * | 段 | 要 DOM 吗 | 守什么 |
  * |---|---|---|
- * | `widgetPlan` / `taskChecked` | **不要** | 该造什么（三档决策、降级、穷尽性） |
- * | `createEditorPort` | 要（`md-render` 的替身 DOM） | 怎么造（共用 `checkbox()`、句柄接到 `__cancel`） |
+ * | `widgetPlan` / `taskChecked` | **不要** | 该造什么（四档决策、降级、穷尽性） |
+ * | `createEditorPort` | 要（`md-render` 的替身 DOM） | 怎么造（共用 `checkbox()`、句柄接到 `__cancel`、行内图不走块注册表） |
  *
  * 第一段是本文件的大头：`EditorPane` 是 React 组件而本仓没有 `.test.tsx`
  * （也没有 jsdom），所以凡是留在"怎么造"里的判断，都只能靠真机上看
  * —— 而"该造什么"搬到这里之后是**逐条可断言**的。
  *
- * ## ⚠️ 这一层最容易漏的三件事（每条都有用例）
+ * ## ⚠️ 这一层最容易漏的四件事（每条都有用例）
  *
  * 1. `task` 的文本只有三个字符（`[x]`），而 `matchTaskMarker` 要一个后视空白
  *    ⇒ 直接喂进去恒 `null` ⇒ **任务列表在编辑态不显示复选框**，不报错。
  * 2. 块挂载的句柄不接到 `__cancel` 上 ⇒ `MarkdownWidget.destroy()` 退化成空实现
  *    ⇒ 图块实例 / 监听 / 定时器全泄漏，**不报错**（工作约定 21）。
  * 3. 造不出东西时返回空元素 ⇒ 那一块在编辑态是**一片空白**。
+ * 4. **`image` 拿不到解析器时必须降级** —— 交一张 `src` 是相对路径的 `<img>`
+ *    出去，屏幕上就是一颗**破图**，而它与"这张图真的坏了"分不开（2026-10-08）。
  */
 
 import assert from 'node:assert/strict';
@@ -29,6 +31,7 @@ import {
   checkbox,
   createRegistry,
   FALLBACK_BLOCK_NAME,
+  findAll,
   matchTaskMarker,
   renderDocument,
   splitBlocks,
@@ -37,7 +40,7 @@ import {
 } from '@markdownbuddy/md-render';
 import { createFakeDom, type FakeElement } from '@markdownbuddy/md-render/fake-dom';
 
-import { RENDER_MODES } from './mapping.ts';
+import { IMAGE_WIDGET_CLASS, RENDER_MODES } from './mapping.ts';
 import { createEditorPort, taskChecked, widgetPlan } from './port.ts';
 
 // ---------------------------------------------------------------------------
@@ -52,6 +55,25 @@ const CODE_FENCE = ['```js', 'const a = 1;', '```', ''].join('\n');
 
 /** 一段图围栏。 */
 const MERMAID_FENCE = ['```mermaid', 'graph TD; A-->B;', '```', ''].join('\n');
+
+/**
+ * 一张行内图片（`text` 的真形状：装饰区间的原文，含结尾换行）。
+ *
+ * 三个字段都选得**有区分度**：`alt` 与 `title` 都不是空串（空串时"属性丢了"
+ * 与"本来就没有"分不开），`src` 是相对路径（正是要解析的那种）。
+ */
+const IMAGE = '![图注](figure.png "图 1")\n';
+
+/**
+ * 图片地址解析器。**只在测试里**长这样 —— 应用传的是
+ * `assetUrl(src, 文档所在目录)`（`App.tsx`）。
+ *
+ * 前缀刻意取一个不可能与源码里任何字符撞上的串：这样"`src` 到底过没过解析器"
+ * 在断言里是**看得见**的（`assert.equal(attrs.src, ...)` 与
+ * `assert.notEqual(attrs.src, 'figure.png')` 两向都能写）。
+ */
+const ASSET_PREFIX = 'asset://localhost/';
+const resolveAsset = (src: string): string => `${ASSET_PREFIX}${src}`;
 
 /** 替身元素 → 真实元素类型（形式 cast，与 `virtual.test.ts` 同款）。 */
 function asFake(element: HTMLElement): FakeElement {
@@ -134,7 +156,7 @@ test('⚠️ 裸标记喂进 `matchTaskMarker` 恒得 `null` —— 这就是要
 });
 
 // ---------------------------------------------------------------------------
-// 决策：三档
+// 决策：四档
 // ---------------------------------------------------------------------------
 
 test('`task` → 复选框，勾选状态跟着源码走', () => {
@@ -161,6 +183,82 @@ test('⚠️ 围栏源码被解析成**恰好一个**渲染块，且落到对的
 
   const graph = widgetPlan({ kind: 'graph-fence', text: MERMAID_FENCE, showsSource: false });
   assert.equal(graph.kind, 'block');
+});
+
+// ---------------------------------------------------------------------------
+// 决策：行内图片
+// ---------------------------------------------------------------------------
+
+test('⚠️ `image`：拿到解析器时交回一个 `<img>` 节点，`src` 是**解析后**的地址', () => {
+  const plan = widgetPlan({
+    kind: 'image',
+    text: IMAGE,
+    showsSource: false,
+    resolveImage: resolveAsset,
+  });
+
+  assert.equal(plan.kind, 'image');
+  if (plan.kind !== 'image') {
+    return; // 上一句已经红了；这个 return 只是为了让下面几行能类型收窄。
+  }
+
+  assert.equal(plan.node.tag, 'img');
+  assert.equal(plan.node.attrs.src, `${ASSET_PREFIX}figure.png`, '`src` 必须过解析器');
+  // 反面：交回**原样**的相对路径就等于编辑态一张破图 —— 而"破图"与
+  // "这张图真的坏了"在用户眼里分不开，所以这一句要单独说。
+  assert.notEqual(plan.node.attrs.src, 'figure.png');
+  assert.equal(plan.node.attrs.alt, '图注');
+  assert.equal(plan.node.attrs.class, IMAGE_WIDGET_CLASS, '样式钩子必须挂在节点上');
+});
+
+test('⚠️ `image` 没有解析器时降级成源码，**不是**一张一定加载不出来的 `<img>`', () => {
+  assert.equal(widgetPlan({ kind: 'image', text: IMAGE, showsSource: false }).kind, 'source');
+
+  // ⚠️ 前置自检：**同一段文本**给了解析器时必须是 `image`。
+  // 少了它，上面那一句在"`image` 这一档根本没实现"的世界里照样绿 —— 而
+  // "降级成源码"与"压根不会渲染"是两件完全不同的事。
+  assert.equal(
+    widgetPlan({ kind: 'image', text: IMAGE, showsSource: false, resolveImage: resolveAsset })
+      .kind,
+    'image',
+  );
+});
+
+test('⚠️ `image`：认不出恰好一个 `img` 就降级；空地址**刻意不额外判**', () => {
+  const base = { kind: 'image' as const, showsSource: false, resolveImage: resolveAsset };
+
+  // 一段文字 —— 一个 `img` 都没有。
+  assert.equal(widgetPlan({ ...base, text: '就是一段文字\n' }).kind, 'source');
+
+  // 两个 `img`：一个 widget 只有一个 DOM 根（与围栏那条同理）。
+  const two = '![a](x.png) ![b](y.png)\n';
+  assert.equal(
+    findAll(renderDocument(two).nodes, (node) => node.tag === 'img').length,
+    2,
+    '前置自检：这一段该解析出两个 img',
+  );
+  assert.equal(widgetPlan({ ...base, text: two }).kind, 'source');
+
+  // ⚠️ **空地址照样画**（`![]()`）。实测 `renderDocument('![]()')` 交回的就是
+  // 一个 `src` 为空的 `img`，而**阅读态画的就是它** —— 编辑态在这里多判一次，
+  // 换来的不是"少一张破图"，而是"同一段源码在两种模式下产出不同的树"。
+  // 要改这条之前，先回答"阅读态那边也判吗"。
+  //
+  // ⚠️ 这一句必须用**恒等**解析器才抓得住"多判一条空 `src`"那种写法：换成上面
+  // 那个加前缀的 `resolveAsset`，`src` 会变成 `asset://localhost/` —— 于是
+  // "`src` 是不是空串"这个条件**永远不成立**，这一句就成了摆设（突变验证
+  // 第一轮就是这么红出来的：那条突变 17 处里唯一没被抓住的一处）。
+  // 恒等解析器不是凑数：应用里的 `assetUrl` 在拿不到 Tauri 转换函数时
+  // **就是原样交回**（`ipc/index.test.ts` 钉着这一支）。
+  assert.equal(
+    widgetPlan({
+      kind: 'image',
+      text: '![]()\n',
+      showsSource: false,
+      resolveImage: (src: string): string => src,
+    }).kind,
+    'image',
+  );
 });
 
 test('⚠️ `text` 解析出多于一块时降级成源码（一个 widget 只有一个 DOM 根）', () => {
@@ -191,7 +289,7 @@ test('⚠️ 穷尽性：非源码档只可能出现在 `RENDER_MODES` 说是 `w
   const widgetKinds = KINDS.filter((kind) => RENDER_MODES[kind] === 'widget');
   assert.deepEqual(
     widgetKinds.slice().sort(),
-    ['code-fence', 'graph-fence', 'task'],
+    ['code-fence', 'graph-fence', 'image', 'task'],
     '形态表里 widget 形态的种类变了 —— 端口的穷尽性要跟着重新想',
   );
 
@@ -200,6 +298,9 @@ test('⚠️ 穷尽性：非源码档只可能出现在 `RENDER_MODES` 说是 `w
     const expected = kind === 'code-fence' || kind === 'graph-fence' ? 'block' : 'source';
     assert.equal(plan.kind, expected, `${kind}（形态 ${RENDER_MODES[kind]}）的档位不对`);
   }
+  // ⚠️ `image` 在这一轮里恒判 `source`（围栏文本里没有 `img`），所以它不是被
+  // 这条用例守着的 —— 它由上面那三条自己的夹具守。写出来免得下一个人以为
+  // 这里的 `source` 就是"图片不渲染"的证据。
 });
 
 test('⚠️ `widgetPlan` **不**检查 `kind` 与 `text` 配不配 —— 那是调用方的责任', () => {
@@ -288,16 +389,53 @@ test('降级档造出来的是 `pre`（块）/ `span`（行内），内容就是
   assert.equal(inline.textContent, '[y]');
 });
 
-test('`widgetPlan` 交回的对象是**可辨识**的：三档互斥、没有"兼有"', () => {
-  // 用可辨识联合而不是"三个可选字段"就是为了这一条：后者允许
+test('⚠️ `image` 造出来的是 `<img>`（不是 `<span>` / `<pre>`），属性与渲染树逐项一致', () => {
+  const fake = createFakeDom();
+  const port = createEditorPort(
+    fake.document,
+    spyRegistry({ mounted: [], destroyed: 0 }),
+    resolveAsset,
+  );
+
+  const dom = asFake(port.create({ kind: 'image', text: IMAGE, showsSource: false }));
+
+  assert.equal(dom.tagName, 'IMG');
+  // 逐项对上面 `widgetPlan` 给出的那条决策 —— 这一句守的是"决策真的落到了 DOM 上"，
+  // 而那两句之间隔着 `createNode`（属性名与插入顺序都是它的事）。
+  assert.equal(dom.attrs.src, `${ASSET_PREFIX}figure.png`);
+  assert.equal(dom.attrs.alt, '图注');
+  assert.equal(dom.attrs.class, IMAGE_WIDGET_CLASS);
+  // 行内图**不该**被挂进块注册表：它没有 mounter 可调，也不该有 `__cancel`
+  // （`destroy()` 那一路只认块句柄）。
+  assert.equal(
+    (dom as unknown as { __cancel?: () => void }).__cancel,
+    undefined,
+    '行内 widget 不经过块注册表，不该留块句柄',
+  );
+});
+
+test('⚠️ `image` 降级时走**行内**那个元素（`<span>`）—— 块元素插在一行中间会把后面的字挤下去', () => {
+  const fake = createFakeDom();
+  // ⚠️ 这里**不给**解析器：那条路才是降级（给了就变成 `<img>` 了）。
+  const port = createEditorPort(fake.document, spyRegistry({ mounted: [], destroyed: 0 }));
+
+  const dom = asFake(port.create({ kind: 'image', text: IMAGE, showsSource: false }));
+
+  assert.equal(dom.tagName, 'SPAN');
+  assert.equal(dom.textContent, IMAGE, '降级要**原样**显示源码，不做任何加工');
+});
+
+test('`widgetPlan` 交回的对象是**可辨识**的：四档互斥、没有"兼有"', () => {
+  // 用可辨识联合而不是"几个可选字段"就是为了这一条：后者允许
   // "既是复选框又是渲染块"这种说不通的状态存在，而它在类型层就挡住了。
   const plans = [
     widgetPlan({ kind: 'task', text: '[x]', showsSource: false }),
+    widgetPlan({ kind: 'image', text: IMAGE, showsSource: false, resolveImage: resolveAsset }),
     widgetPlan({ kind: 'code-fence', text: CODE_FENCE, showsSource: false }),
     widgetPlan({ kind: 'code-fence', text: CODE_FENCE, showsSource: true }),
   ];
   assert.deepEqual(
     plans.map((plan) => plan.kind),
-    ['checkbox', 'block', 'source'],
+    ['checkbox', 'image', 'block', 'source'],
   );
 });

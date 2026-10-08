@@ -95,7 +95,7 @@ test('renderModeOf 与 classOf 就是查表（没有第二套逻辑）', () => {
 test('版式类块级（line）与整块替换类（widget）都不替换行内文字之外的形态', () => {
   // 这条判据看着像废话，但它钉住的是**表里那个分界**：
   // `line` 只能出现在 block-layout 的种类上，`widget` 只能出现在 block-replace
-  // 或行内（`task`）。写反的症状是"引用被整块换掉"或"围栏只挂了个类"。
+  // 或行内（`task` / `image`）。写反的症状是"引用被整块换掉"或"围栏只挂了个类"。
   for (const kind of KINDS) {
     const mode = RENDER_MODES[kind];
     const scope = DECORATION_SCOPES[kind];
@@ -105,7 +105,12 @@ test('版式类块级（line）与整块替换类（widget）都不替换行内�
     if (scope === 'block-layout') {
       assert.equal(mode, 'line', `${kind} 是 block-layout，形态必须是 line`);
     }
-    if (mode === 'widget' && kind !== 'task') {
+    // ⚠️ 判据写成"**不是行内**的 widget 必须 block-replace"，**不是**
+    // "除了 `task` 之外的 widget 必须 block-replace"。后者是一张白名单，
+    // 加第二颗行内 widget（`image`，2026-10-08）时它会红 —— 而红的原因
+    // 与它想守的事情（"块级 widget 走不了别的形态"）毫无关系，
+    // 于是下一个人会去改白名单，而不是想清楚那颗新 widget 的作用域对不对。
+    if (mode === 'widget' && scope !== 'inline') {
       assert.equal(scope, 'block-replace', `${kind} 是块级 widget，作用域必须是 block-replace`);
     }
   }
@@ -266,13 +271,13 @@ test('没有类的种类调 lineAttributesFor 会抛（不是悄悄挂空类）'
   // ⚠️ 判据是"**没有类**"，不是"不是 line 形态"。
   // `strong` 是 `mark` 形态，但它**有类**（`cm-md-strong`），所以走这条路
   // 会老老实实返回那个类 —— 不抛。只有 `CLASSES[kind] === null` 的
-  // 那几个（`hide-mark` / `task` / 两个围栏）才该抛。
+  // 那几个（`hide-mark` / `task` / `image` / 两个围栏）才该抛。
   const source = '# h\n';
   const root = treeOf(source);
   const withoutClass = KINDS.filter((kind) => CLASSES[kind] === null);
   assert.deepEqual(
     [...withoutClass].sort(),
-    ['code-fence', 'graph-fence', 'hide-mark', 'task'],
+    ['code-fence', 'graph-fence', 'hide-mark', 'image', 'task'],
     '没有类的种类变了 —— 这条用例的前提要重想',
   );
   for (const kind of withoutClass) {
