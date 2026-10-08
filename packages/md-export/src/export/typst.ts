@@ -80,8 +80,28 @@ import {
   type TemplateTier,
 } from './template.ts';
 
-/** 降级的种类。调用方按它分组提示。 */
-export type DegradedKind = 'math' | 'html' | 'graph' | 'image' | 'footnote' | 'unreferenced-footnote';
+/**
+ * 降级的种类。调用方按它分组提示。
+ *
+ * ⚠️ **这是一份数组，类型是从它投影出来的** —— 顺序反过来（先写联合类型、
+ * 再手抄一份数组）会造出两个来源说同一件事，而它们分叉时没有任何判据会响：
+ * `tsc` 只认类型那一份，数组那份会安静地少一个成员。
+ *
+ * 运行时枚举是**有人用的**：结构对照矩阵要问"有没有哪个种类从来没有被
+ * 任何一个结构产生过"（死条目）以及"有没有出现过清单外的种类"。
+ * 没有这份数组，那个问题只能靠手抄一份清单去问 —— 而手抄的那份
+ * 在新增种类时会**静默漏掉**它（本仓出现过多次的一类缺陷）。
+ */
+export const DEGRADED_KINDS = [
+  'math',
+  'html',
+  'graph',
+  'image',
+  'footnote',
+  'unreferenced-footnote',
+] as const;
+
+export type DegradedKind = (typeof DEGRADED_KINDS)[number];
 
 /** 一处没能转换的地方。 */
 export interface DegradedItem {

@@ -56,7 +56,7 @@ export {
 } from './export/math.ts';
 export type { MathConversion } from './export/math.ts';
 
-export { exportTypst } from './export/typst.ts';
+export { DEGRADED_KINDS, exportTypst } from './export/typst.ts';
 export type { DegradedItem, DegradedKind, ExportOptions, TypstExport } from './export/typst.ts';
 
 export { captionOf, exportFigure, FIGURE_CAPTION_ATTR } from './export/figure.ts';
