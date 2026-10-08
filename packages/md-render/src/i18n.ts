@@ -235,6 +235,74 @@ export const MESSAGE_KEYS = {
   exportMissingAssets: 'export.missingAssets',
   exportBytes: 'export.bytes',
 
+  // ── 导出报告（P1-06：结果 / 影响 / 动作三行，技术详情另放一层）─────────
+  //
+  // 这一组把"报告里给用户看的那一层"从"内部诊断字段"里拆出来。原先
+  // `ExportDialog.tsx` 的 `reportItems()` 直接把 `${kind}: ${detail}` 与
+  // `${src} (${where}: ${reason})` 拼出来 ⇒ 屏幕上会出现 `body: not-found`
+  // 这种只有写代码的人看得懂的串。
+  //
+  // 拆法：**每一条报告的键由三件事决定，各查各的表**（见
+  // `apps/desktop/src/export/report.ts`）——
+  // 结果按 `DegradedKind` / `MissingAsset.reason` 查，
+  // 影响按种类或 `where` 查，动作按**严重度**查。三张表各自穷尽。
+  //
+  // ⚠️ `missing` **不是**"出错了"的同义词：只带 woff2 的产物里，每个
+  // `@font-face` 都会留下 `where: 'css'` 的 `not-data-uri`（见 `md-export` 的
+  // `html.ts` 文件头），那是**预期**的。故严重度里有一档 `skipped`。
+  /** 报告条目：严重度徽标 —— 降级（内容没丢，换了形态）。 */
+  exportReportSeverityDegraded: 'export.report.severity.degraded',
+  /** 报告条目：严重度徽标 —— 跳过（本来就不打算进产物的东西）。 */
+  exportReportSeveritySkipped: 'export.report.severity.skipped',
+  /** 报告条目：严重度徽标 —— 失败（产物里那一处真的缺了）。 */
+  exportReportSeverityFailed: 'export.report.severity.failed',
+  /** 报告条目：降级那一档的"动作"那一行。 */
+  exportReportActionDegraded: 'export.report.action.degraded',
+  /** 报告条目：跳过那一档的"动作"那一行。 */
+  exportReportActionSkipped: 'export.report.action.skipped',
+  /** 报告条目：失败那一档的"动作"那一行。 */
+  exportReportActionFailed: 'export.report.action.failed',
+  /** 可展开区域的小标题：技术详情（`kind` / `detail` / `src` 这些字段只在这里出现）。 */
+  exportReportTechnical: 'export.report.technical',
+  /** 同一档、同一句话的报告合并成一行后，这一行说的是几处。参数 `{ count }`。 */
+  exportReportCount: 'export.report.count',
+  /** 结果：公式没能排版。 */
+  exportReportDegradedMathResult: 'export.report.degraded.math.result',
+  /** 影响：公式那一处显示成什么。 */
+  exportReportDegradedMathImpact: 'export.report.degraded.math.impact',
+  /** 结果：原始 HTML 没有解析。 */
+  exportReportDegradedHtmlResult: 'export.report.degraded.html.result',
+  /** 影响：原始 HTML 那一处显示成什么。 */
+  exportReportDegradedHtmlImpact: 'export.report.degraded.html.impact',
+  /** 结果：图表没有绘制。 */
+  exportReportDegradedGraphResult: 'export.report.degraded.graph.result',
+  /** 影响：图表那一处显示成什么。 */
+  exportReportDegradedGraphImpact: 'export.report.degraded.graph.impact',
+  /** 结果：图片没能嵌入。 */
+  exportReportDegradedImageResult: 'export.report.degraded.image.result',
+  /** 影响：图片那一处显示成什么。 */
+  exportReportDegradedImageImpact: 'export.report.degraded.image.impact',
+  /** 结果：脚注引用找不到定义。 */
+  exportReportDegradedFootnoteResult: 'export.report.degraded.footnote.result',
+  /** 影响：那个脚注标记显示成什么。 */
+  exportReportDegradedFootnoteImpact: 'export.report.degraded.footnote.impact',
+  /** 结果：有脚注定义没有任何引用。 */
+  exportReportDegradedUnreferencedFootnoteResult: 'export.report.degraded.unreferenced-footnote.result',
+  /** 影响：那些没被引用的定义去了哪里。 */
+  exportReportDegradedUnreferencedFootnoteImpact: 'export.report.degraded.unreferenced-footnote.impact',
+  /** 结果：这一处引用没有可用的读取通道。 */
+  exportReportMissingNoResolverResult: 'export.report.missing.no-resolver.result',
+  /** 结果：这一处引用的文件没找到。 */
+  exportReportMissingNotFoundResult: 'export.report.missing.not-found.result',
+  /** 结果：读到的内容不是能直接嵌进去的形式。 */
+  exportReportMissingNotDataUriResult: 'export.report.missing.not-data-uri.result',
+  /** 结果：`@import` 引的样式表没有被内联。 */
+  exportReportMissingImportResult: 'export.report.missing.import.result',
+  /** 影响：缺在正文里。 */
+  exportReportMissingImpactBody: 'export.report.missing.impact.body',
+  /** 影响：缺在样式里。 */
+  exportReportMissingImpactCss: 'export.report.missing.impact.css',
+
   // ── 命令与面板 / 差异 / 查找 / 状态栏 / 空状态 / 存盘 / 图形查看器（T12d2）──
   commandOpen: 'command.open',
   commandSave: 'command.save',

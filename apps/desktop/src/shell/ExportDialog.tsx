@@ -3,9 +3,7 @@ import {
   DEFAULT_LAYOUT,
   DEFAULT_TIER,
   LAYOUT_IDS,
-  type DegradedItem,
   type LayoutId,
-  type MissingAsset,
   type TemplateTier,
 } from '@markdownbuddy/md-export';
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
@@ -20,6 +18,7 @@ import {
   type DesktopExportResult,
   type ExportProgress,
 } from '../export/service.ts';
+import { exportReportGroups, reportCountMessage, severityLabel } from '../export/report.ts';
 import { IconClose } from './icons.tsx';
 
 type ExportState =
@@ -49,13 +48,6 @@ const LAYOUT_MESSAGE_KEYS: Readonly<Record<LayoutId, (typeof MESSAGE_KEYS)[keyof
   paper: MESSAGE_KEYS.exportLayoutPaper,
   letter: MESSAGE_KEYS.exportLayoutLetter,
 };
-
-function reportItems(degraded: readonly DegradedItem[], missing: readonly MissingAsset[]): readonly string[] {
-  return [
-    ...degraded.map((item) => `${item.kind}: ${item.detail}`),
-    ...missing.map((asset) => `${asset.src} (${asset.where}: ${asset.reason})`),
-  ];
-}
 
 export function ExportDialog({ open, document: snapshot, onClose }: ExportDialogProps) {
   const t = useT();
@@ -105,7 +97,11 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
 
   const running = state.kind === 'running';
   const completed = state.kind === 'success' ? state.result : null;
-  const details = completed === null ? [] : reportItems(completed.degraded, completed.missingAssets);
+  // ⚠️ 报告**只在这里算一次**：分组、排序、计数全在 `export/report.ts` 的纯函数里
+  // （那个文件解释了为什么"缺失资源"要按 `where` 分 `跳过` 与 `失败` 两档，以及
+  // 为什么 40 条一模一样的字要合并成一行）。组件这一侧只负责画。
+  const reportGroups = completed === null ? [] : exportReportGroups(completed.degraded, completed.missingAssets);
+  const reportedCount = reportGroups.reduce((total, group) => total + group.technicals.length, 0);
 
   function dismiss(): void {
     controllerRef.current?.abort();
@@ -290,10 +286,44 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
               {completed.htmlSize === null ? null : (
                 <p className="app-field-hint">HTML {t(MESSAGE_KEYS.exportBytes, { bytes: String(completed.htmlSize.totalBytes) })}</p>
               )}
-              {details.length === 0 ? null : (
+              {/*
+                P1-06：默认只给**用户文案**（结果 / 影响 / 动作 + 一枚严重度徽标），
+                `kind` / `detail` / `src` / `where` / `reason` 收进每一组自己的可展开区域。
+                组与组的顺序、合并与否全在 `report.ts` 定完 —— 这里不做任何判断。
+              */}
+              {reportGroups.length === 0 ? null : (
                 <details className="app-export-details" open>
-                  <summary>{t(MESSAGE_KEYS.exportDegraded)} ({details.length})</summary>
-                  <ul>{details.map((item, index) => <li key={`${index}:${item}`}>{item}</li>)}</ul>
+                  <summary>
+                    <span>{t(MESSAGE_KEYS.exportDegraded)}</span>
+                    <span className="app-export-count">{t(reportCountMessage(reportedCount))}</span>
+                  </summary>
+                  <ul className="app-export-report">
+                    {reportGroups.map((group) => (
+                      <li
+                        key={`${group.severity}:${group.result.key}`}
+                        className="app-export-item"
+                        data-severity={group.severity}
+                      >
+                        <p className="app-export-item-head">
+                          <span className="app-export-chip">{t(severityLabel(group.severity))}</span>
+                          {group.technicals.length > 1 ? (
+                            <span className="app-export-count">{t(reportCountMessage(group.technicals.length))}</span>
+                          ) : null}
+                        </p>
+                        <p className="app-export-line">{t(group.result)}</p>
+                        <p className="app-export-line">{t(group.impact)}</p>
+                        <p className="app-export-line">{t(group.action)}</p>
+                        <details className="app-export-tech">
+                          <summary>{t(MESSAGE_KEYS.exportReportTechnical)}</summary>
+                          <ul>
+                            {group.technicals.map((line, index) => (
+                              <li key={`${String(index)}:${line}`}><code>{line}</code></li>
+                            ))}
+                          </ul>
+                        </details>
+                      </li>
+                    ))}
+                  </ul>
                 </details>
               )}
             </div>

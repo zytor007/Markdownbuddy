@@ -44,6 +44,10 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+// P1-06：导出报告那一节要拿**纯数据层真的产出什么**与 CSS 的取值对拍 ——
+// 只比"两侧都有 `data-severity` 这个词"的话，取值写错了照样全绿。
+import { exportReportGroups } from '../export/report.ts';
+
 import {
   ALIGN_ATTR,
   ARIA_SORT_ATTR,
@@ -2225,6 +2229,14 @@ test('⚠️ 导出面板的交互类名与接线两侧一致', () => {
     'app-export-progress',
     'app-export-result',
     'app-export-details',
+    // P1-06：报告那一层的七个类名。
+    'app-export-count',
+    'app-export-report',
+    'app-export-item',
+    'app-export-item-head',
+    'app-export-chip',
+    'app-export-line',
+    'app-export-tech',
     'app-export-footer',
   ]) {
     assert.ok(cssNames.has(name), `app.css 缺 .${name}`);
@@ -2234,4 +2246,37 @@ test('⚠️ 导出面板的交互类名与接线两侧一致', () => {
   assert.match(toolbar, /onExport/, '工具栏必须提供导出入口');
   assert.match(toolbar, /MESSAGE_KEYS\.toolbarExport/, '导出入口必须走本地化文案');
   assert.match(app, /<ExportDialog/, 'App 必须挂载导出面板');
+});
+
+test('⚠️ 报告的三档严重度：纯数据层产出什么，CSS 的 `data-severity` 就得有什么', () => {
+  // 属性选择器写错一个取值**不报错、也不匹配**（与 `data-tone` / `data-mode` 同款）。
+  // 只钉"两侧都出现过 `data-severity` 这个词"是不够的 —— 取值集合对不上时，
+  // 那一档会静默退回"跳过"的样子（左边那条竖线是中性灰），看起来像样式没写完。
+  const css = readAppCss();
+  const dialog = codeOnly(readSource('../shell/ExportDialog.tsx'));
+
+  const inCss = new Set(
+    [...css.matchAll(/\.app-export-item\[data-severity='([^']*)'\]/g)].map((match) => match[1] ?? ''),
+  );
+  // 另一侧**不是**手抄的名单，而是那条纯函数真的产出的严重度集合。
+  const produced = exportReportGroups(
+    [{ kind: 'math', detail: '这一处' }],
+    [
+      { src: 'assets/a.png', where: 'body', reason: 'not-found' },
+      { src: 'assets/b.woff', where: 'css', reason: 'not-data-uri' },
+    ],
+  );
+  const inData = new Set(produced.map((group) => group.severity));
+
+  // 夹具自检：只有三档都造出来了，下面那条对拍才有意义（否则它只是在比两个小集合）。
+  assert.equal(inData.size, 3, `前置自检：夹具只产出了 ${String(inData.size)} 档`);
+  assert.deepEqual(
+    [...inCss].sort(),
+    [...inData].sort(),
+    'CSS 的 data-severity 取值与 report.ts 产出的严重度必须一模一样（多一个、少一个都算）',
+  );
+
+  // 还要钉住"组件确实把这个值写到了属性上"：少了这一句，CSS 与纯数据层对得再齐，
+  // 那个属性也可能压根没被渲染出来。
+  assert.match(dialog, /data-severity=\{group\.severity\}/, 'ExportDialog.tsx 要把严重度写进 data-severity');
 });

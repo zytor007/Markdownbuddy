@@ -559,20 +559,90 @@ body {
   font-size: var(--mb-text-xs);
 }
 
-.app-export-details summary {
+.app-export-details > summary {
+  display: flex;
+  gap: var(--mb-space-2);
   cursor: pointer;
   color: var(--mb-color-fg-muted);
 }
 
-.app-export-details ul {
-  max-height: 10rem;
-  margin: var(--mb-space-2) 0 0;
-  padding-inline-start: 1.2rem;
-  overflow: auto;
+.app-export-count {
+  color: var(--mb-color-fg-subtle);
 }
 
-.app-export-details li {
-  margin: var(--mb-space-1) 0;
+/*
+ * 报告：一组 = 「同一档、同三句话」。合并的理由与分档的口径写在
+ * `apps/desktop/src/export/report.ts` 里 —— 这里只负责画。
+ */
+.app-export-report {
+  display: grid;
+  gap: var(--mb-space-2);
+  max-height: 12rem;
+  margin: var(--mb-space-2) 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.app-export-item {
+  padding: var(--mb-space-2) var(--mb-space-3);
+  border-inline-start: .2rem solid var(--mb-color-border);
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-color-bg-subtle);
+}
+
+/*
+ * ⚠️ 三个取值与 `report.ts` 的 `ExportReportSeverity` 一一对应。属性选择器写错
+ * 一个取值**不报错、也不匹配** —— 症状是那一档与"跳过"长得一模一样，看起来像
+ * "这条样式没写完"。`app.test.ts` 有一条判据把两侧的取值集合对拍。
+ */
+.app-export-item[data-severity='failed'] {
+  border-inline-start-color: var(--mb-color-danger);
+}
+
+.app-export-item[data-severity='degraded'] {
+  border-inline-start-color: var(--mb-color-warning);
+}
+
+.app-export-item[data-severity='skipped'] {
+  border-inline-start-color: var(--mb-color-border);
+}
+
+.app-export-item-head {
+  display: flex;
+  gap: var(--mb-space-2);
+  margin: 0;
+}
+
+.app-export-chip {
+  padding: 0 var(--mb-space-1);
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-color-bg-raised);
+  color: var(--mb-color-fg-muted);
+  font-weight: var(--mb-weight-medium);
+}
+
+.app-export-line {
+  margin: var(--mb-space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.app-export-tech {
+  margin-top: var(--mb-space-2);
+  color: var(--mb-color-fg-subtle);
+}
+
+.app-export-tech > summary {
+  cursor: pointer;
+}
+
+.app-export-tech ul {
+  margin: var(--mb-space-1) 0 0;
+  padding-inline-start: var(--mb-space-4);
+}
+
+.app-export-tech li {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
