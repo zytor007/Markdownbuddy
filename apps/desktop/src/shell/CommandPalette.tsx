@@ -4,10 +4,11 @@
  * ## 这个组件里**没有判断**
  *
  * 清单、过滤、排序、面板开着时哪些快捷键让路 —— 全都在 `shell/commands.ts` 里；
- * 选中项的夹取与移动在 `shell/selection.ts` 里（T9d 第二批起它与查找栏共用）。
- * 两处都是纯数据、裸 Node 可测。本文件只做三件事：
+ * 选中项的夹取与移动在 `shell/selection.ts` 里（T9d 第二批起它与查找栏共用）；
+ * "打开时记下焦点、关闭时还回去"在 `shell/focus.ts` 里（P1-02 起五处浮层共用）。
+ * 三处都是纯数据、裸 Node 可测。本文件只做四件事：
  * 把 `filterCommands(query)` 的结果画出来、把键位事件转成那几个纯函数、
- * 把选中项交回去执行。
+ * 把选中项交回去执行、把焦点的那两次调用接上。
  *
  * 这不是洁癖：本仓**没有** `.test.tsx`、也不引 jsdom（`docs/04` §1.1 偏离 1），
  * 所以写在这里的判断**只能靠真机按**。留在组件里的每一行 `if`，都是一条
@@ -42,6 +43,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { currentPlatform, type ShortcutName } from '../app/accelerator.ts';
 import { commandHint, filterCommands } from './commands.ts';
+import { activeElementOf, focusStack, restoreFocus } from './focus.ts';
 import { highlightSegments } from './fuzzy.ts';
 import { clampSelection, moveSelection } from './selection.ts';
 
@@ -67,13 +69,20 @@ export function CommandPalette({ open, onClose, onRun }: CommandPaletteProps) {
   // 每次打开都从干净状态开始。上一次的查询留着的话，用户看到的是一份
   // **被上次搜索过滤过的**清单 —— 而他会以为命令不见了。
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      // ⚠️ **先记下"是谁打开的"，再聚焦**。反过来的话记下的是面板自己的输入框
+      // （见 `focus.ts` 规则①）—— 关面板时"还焦点"还给一个**刚被卸载**的输入框，
+      // 于是焦点悄悄丢到 `<body>`，而屏幕上一切正常。
+      focusStack.capture('palette', activeElementOf(globalThis.document));
+      setQuery('');
+      setSelected(0);
+      // 打开就聚焦：面板的全部价值在于"按下 `Mod+K` 之后直接打字"。
+      inputRef.current?.focus();
       return;
     }
-    setQuery('');
-    setSelected(0);
-    // 打开就聚焦：面板的全部价值在于"按下 `Mod+K` 之后直接打字"。
-    inputRef.current?.focus();
+    // 关掉时还焦点。`dismiss` 交回 `null` 有两种情形（没开过 / 不是栈顶），
+    // 两者的动作相同：什么都不做（`focus.ts` 规则②）。
+    restoreFocus(focusStack.dismiss('palette'));
   }, [open]);
 
   const platform = currentPlatform();

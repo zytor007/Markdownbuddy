@@ -26,6 +26,15 @@
  * ⚠️ 副作用：切档离开阅读态再切回来时，栏会重新挂载、于是焦点又落进输入框。
  * 接受它 —— 栏开着就说明它在等输入，而焦点看得见（光标在那儿）。
  *
+ * **关闭时**（Esc / ×）把焦点还给**打开它的那个元素** —— 走 `shell/focus.ts`，
+ * 五处浮层同一个实现（P1-02 起；在那之前本栏一份都没有，关掉就是丢焦点）。
+ *
+ * ⚠️ **卸载不算关闭**：本栏只在阅读态挂载，而切档**不会**关掉 `findOpen`
+ * ⇒"栏开着时切到编辑态"会让组件卸载而那一层留在栈上。**接受它** ——
+ * 想弹掉它就得写一句卸载清理，而那句在 `StrictMode` 下会把 opener 记成
+ * 栏自己的输入框（`focus.ts` 头注第 3 条有完整推演）。那一段同时解释了
+ * 为什么这里**没有**一个 `abandon`。
+ *
  * ## 结果列表与「当前这一处」
  *
  * 列表里那一行的文字是**摘录**（命中前后各留几个字，两头裁掉时画省略号），
@@ -40,6 +49,7 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { findResultsOf, useAppStore } from '../app/store.ts';
 import { FIND_LIMIT, findCountLabel, rangePositions, snippetAround } from './find.ts';
+import { activeElementOf, focusStack, restoreFocus } from './focus.ts';
 import { highlightSegments } from './fuzzy.ts';
 import { IconChevronDown, IconChevronUp, IconClose } from './icons.tsx';
 import { clampSelection } from './selection.ts';
@@ -78,12 +88,21 @@ export function FindBar() {
 
   // 打开（或再按一次 `Mod+F`）就把焦点交给输入框，并**全选**已输入的词 ——
   // 于是接着打字是"换一个词找"，而不是"在原词后面接着打"（浏览器也是这个行为）。
+  //
+  // ⚠️ 这个效果的依赖里有 `findFocusRequest`（"再按一次 `Mod+F`"那个序号），
+  // 所以**每按一次都会重跑**。上面那句 `capture` 对同一层幂等正是它成立的前提 ——
+  // 反了（或不做幂等）的话第二遍记下的是**栏自己的输入框**，关栏时"还焦点"
+  // 还给一个刚被卸载的元素，于是焦点悄悄丢到 `<body>`（`focus.ts` 规则①）。
   useEffect(() => {
-    if (!findOpen) {
+    if (findOpen) {
+      focusStack.capture('find', activeElementOf(globalThis.document));
+      inputRef.current?.focus();
+      inputRef.current?.select();
       return;
     }
-    inputRef.current?.focus();
-    inputRef.current?.select();
+    // 关栏（Esc / ×）时把焦点还给"打开它的那个元素"。
+    // `dismiss` 交回 `null` 有两种情形（没开过 / 不是栈顶），动作相同：什么都不做。
+    restoreFocus(focusStack.dismiss('find'));
   }, [findOpen, findFocusRequest]);
 
   /**

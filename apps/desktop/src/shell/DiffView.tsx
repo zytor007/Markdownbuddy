@@ -43,6 +43,7 @@ import {
   skipLabel,
 } from './diff.ts';
 import { forceAcceptLabel } from './external.ts';
+import { activeElementOf, focusStack, restoreFocus } from './focus.ts';
 import { IconClose } from './icons.tsx';
 
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
@@ -51,7 +52,6 @@ export function DiffView() {
   const t = useT();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const initialFocusRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
   const external = useAppStore((state) => state.external);
   const document = useAppStore((state) => state.document);
   const acceptExternal = useAppStore((state) => state.acceptExternal);
@@ -73,17 +73,21 @@ export function DiffView() {
     if (!visible) {
       if (dialog?.open) {
         dialog.close();
-        openerRef.current?.focus({ preventScroll: true });
-        openerRef.current = null;
       }
+      // ⚠️ 这一句在 `dialog?.open` 判断的**外面**：「这一层记过账」与「dialog 是不是
+      // 开着」是两件事。塞进那个 `if` 里的话，一旦出现"记了账而 dialog 已经合上"
+      // （`showModal()` 抛了、或别的路径把它关了），这一层就**永远弹不掉** ——
+      // 它会一直占着栈顶，之后关掉任何别的浮层时焦点都被它挡着。
+      restoreFocus(focusStack.dismiss('diff'));
       return;
     }
     if (dialog === null) {
       return;
     }
     if (!dialog.open) {
-      const activeElement = globalThis.document.activeElement;
-      openerRef.current = activeElement instanceof HTMLElement ? activeElement : null;
+      // ⚠️ 顺序：**先 `capture` 再 `showModal()`**。`showModal()` 会把焦点搬进
+      // dialog 内部，之后再读 `activeElement` 读到的就不是"打开它的那个元素"了。
+      focusStack.capture('diff', activeElementOf(globalThis.document));
       dialog.showModal();
     }
     requestAnimationFrame(() => {

@@ -19,6 +19,7 @@ import {
   type ExportProgress,
 } from '../export/service.ts';
 import { exportReportGroups, reportCountMessage, severityLabel } from '../export/report.ts';
+import { activeElementOf, focusStack, restoreFocus } from './focus.ts';
 import { IconClose } from './icons.tsx';
 
 type ExportState =
@@ -53,7 +54,6 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
   const t = useT();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const initialFocusRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const [format, setFormat] = useState<ExportFormat>('html');
   const [layout, setLayout] = useState<LayoutId>(DEFAULT_LAYOUT);
@@ -68,9 +68,12 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
       controllerRef.current = null;
       if (dialog?.open) {
         dialog.close();
-        openerRef.current?.focus({ preventScroll: true });
-        openerRef.current = null;
       }
+      // 关掉时还焦点 —— 走 `shell/focus.ts`（五处浮层同一个实现）。
+      // ⚠️ 在 `dialog?.open` 判断的**外面**：「记了账」与「dialog 是不是开着」是两件事，
+      // 塞进那个 `if` 里的话，"记了账而 dialog 已合上"会让这一层**永远弹不掉**、
+      // 一直占着栈顶（详见 `DiffView.tsx` 里的同一处）。
+      restoreFocus(focusStack.dismiss('export'));
       return;
     }
     if (dialog === null) {
@@ -82,8 +85,9 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
     setState({ kind: 'idle' });
     setActionError(null);
     if (!dialog.open) {
-      const activeElement = document.activeElement;
-      openerRef.current = activeElement instanceof HTMLElement ? activeElement : null;
+      // ⚠️ 顺序：**先 `capture` 再 `showModal()`**。后者会把焦点搬进面板内部，
+      // 之后再读 `activeElement` 读到的就不是"打开它的那个元素"了。
+      focusStack.capture('export', activeElementOf(globalThis.document));
       dialog.showModal();
     }
     requestAnimationFrame(() => {

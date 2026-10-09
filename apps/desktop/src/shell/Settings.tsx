@@ -27,6 +27,7 @@ import {
   themeLabel,
 } from '../app/preferences.ts';
 import { fontStatusMessage } from './environment.ts';
+import { activeElementOf, focusStack, restoreFocus } from './focus.ts';
 import { IconClose } from './icons.tsx';
 import { UpdaterControl } from './UpdaterControl.tsx';
 
@@ -42,7 +43,6 @@ export function Settings({ open, onClose }: SettingsProps) {
   const t = useT();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const initialFocusRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
   const theme = useAppStore((state) => state.preferences.theme);
   const setTheme = useAppStore((state) => state.setTheme);
   const layout = useAppStore((state) => state.preferences.layout);
@@ -64,15 +64,25 @@ export function Settings({ open, onClose }: SettingsProps) {
     if (dialog === null) {
       return;
     }
-    if (open && !dialog.open) {
-      const activeElement = document.activeElement;
-      openerRef.current = activeElement instanceof HTMLElement ? activeElement : null;
+
+    if (!open) {
+      if (dialog.open) {
+        dialog.close();
+      }
+      // 关掉时还焦点 —— 走 `shell/focus.ts`（五处浮层同一个实现）。
+      // ⚠️ 这一句与 `dialog.open` 无关，「记了账」与「dialog 是不是开着」是两件事：
+      // 塞进上面那个 `if` 里的话，"记了账而 dialog 已合上"会让这一层**永远弹不掉**，
+      // 于是一直占着栈顶、之后关掉别的浮层时焦点都被它挡着（详见 `DiffView.tsx`）。
+      restoreFocus(focusStack.dismiss('settings'));
+      return;
+    }
+
+    if (!dialog.open) {
+      // ⚠️ 顺序：**先 `capture` 再 `showModal()`**。后者会把焦点搬进面板内部，
+      // 之后再读 `activeElement` 读到的就不是"打开它的那个元素"了。
+      focusStack.capture('settings', activeElementOf(globalThis.document));
       dialog.showModal();
       initialFocusRef.current?.focus({ preventScroll: true });
-    } else if (!open && dialog.open) {
-      dialog.close();
-      openerRef.current?.focus({ preventScroll: true });
-      openerRef.current = null;
     }
   }, [open]);
 
