@@ -39,6 +39,11 @@
  * （一个块级公式塞进 `<p>` 里）。**只在块级认**这条规则让"这里到底是行内还是块级"
  * 永远由位置决定，不用猜。
  *
+ * ⚠️ 上面这张表是**阅读态**（`mathInlineRule` + `mathBlockRule`）的口径。
+ * 编辑态走两个**扫描器**：行内 `findInlineMath`、块级 `findBlockMath` ——
+ * 它们逐条镜像这张表，而"镜像得对不对"由 `syntax.test.ts` 里**与真 markdown-it
+ * 对拍**的用例守着（工作约定 14：从上游读出来的规则要用参考实现实测校验）。
+ *
  * **为什么块级不许跨空行**：`$$` 是很容易在正文里手滑打出来的东西（比如写
  * "价格是 $$20"）。允许跨空行的话，一个没闭合的 `$$` 会先把后面几百行吞进
  * 候选，再在 EOF 处发现没闭合而整体放弃 —— 虽然最终结果仍是"不认"，
@@ -367,6 +372,231 @@ export function findInlineMath(source: string, range: MathRange): readonly MathR
       }
     }
     pos += 1;
+  }
+
+  return found;
+}
+
+// ---------------------------------------------------------------------------
+// 块级 `$$…$$`：编辑态的第二来源（与行内**不是**同一件事）
+// ---------------------------------------------------------------------------
+
+/** 一行的区间。**不含换行符** —— `slice(start, end)` 就是这一行的正文。 */
+interface LineBounds {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** `start` 处那一行的边界。`start` 必须是行首。 */
+function lineBoundsAt(source: string, start: number): LineBounds {
+  const newline = source.indexOf('\n', start);
+  return { start, end: newline === -1 ? source.length : newline };
+}
+
+/** `offset` 所在行的行首。 */
+function lineStartOf(source: string, offset: number): number {
+  const clamped = offset >= source.length ? source.length : offset;
+  if (clamped === 0) {
+    return 0;
+  }
+  return source.lastIndexOf('\n', clamped - 1) + 1;
+}
+
+/** 上一行的行首（`start` 是行首；`start === 0` 时交回 `0`）。 */
+function previousLineStart(source: string, start: number): number {
+  if (start === 0) {
+    return 0;
+  }
+  return source.lastIndexOf('\n', start - 2) + 1;
+}
+
+/** 这一行是不是空行（只含空白，可以含 `\r`）。 */
+function isBlankLine(source: string, line: LineBounds): boolean {
+  for (let pos = line.start; pos < line.end; pos += 1) {
+    const code = source.charCodeAt(pos);
+    if (code !== CH_SPACE && code !== CH_TAB && code !== CH_CR) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * 这一行的**内容起点**（跳过前导空白）。缩进 ≥ 4 列时交回 `null`（留给缩进代码块）。
+ *
+ * 制表符按 Markdown 的规矩**展开到 4 的倍数**再计入列数 —— 与 markdown-it 的
+ * `sCount` 同口径。实测：`\t$$x$$` 在阅读态是缩进代码块（`CodeBlock`），
+ * 按"一个制表符算一列"会把它判成公式，那是**多认**（内容被吃掉）。
+ */
+function contentStartAt(source: string, line: LineBounds): number | null {
+  let column = 0;
+  let pos = line.start;
+  while (pos < line.end) {
+    const code = source.charCodeAt(pos);
+    if (code === CH_SPACE) {
+      column += 1;
+    } else if (code === CH_TAB) {
+      column += 4 - (column % 4);
+    } else if (code === CH_CR) {
+      // 行尾的 `\r` 当空白跳过，但不计列数（CRLF 文档）。
+    } else {
+      break;
+    }
+    pos += 1;
+  }
+  return column >= 4 ? null : pos;
+}
+
+/**
+ * 向后回溯到一个**安全起点**：上一个空行之后的第一个行首（或文档头）。
+ *
+ * ## 为什么需要它 —— 不然"滚进块中间"时公式会闪
+ *
+ * 调用方给的是**视口**。视口可能落在一条块级公式的**中间**，那时
+ * "从视口开始往后扫"永远找不到那条公式的开头 `$$` ⇒ 装饰**时有时无**，
+ * 而症状是滚动时公式一会儿画出来一会儿塌回源码（不报错）。
+ *
+ * 安全起点的依据是一条**实测过的性质**：块级公式**不跨空行**
+ * （`mathBlockRule` 的循环里一个空行就整体放弃）⇒ 公式的开头 `$$`
+ * 一定在"上一个空行"之后。所以从那里开始扫，一定能看到完整的公式。
+ *
+ * ⚠️ **代价的上界**是"这一段没有空行的内容有多长"（一个段落 / 列表 / 引用块），
+ * **与文档大小无关**。它不是 O(1)，但也不会随文档线性增长 ——
+ * 与 `lines.ts` 那两个 `indexOf` 是同一种取舍（不建行表）。
+ */
+function safeScanStart(source: string, from: number): number {
+  const origin = lineStartOf(source, from);
+  let start = origin;
+  for (;;) {
+    if (start === 0) {
+      return 0;
+    }
+    const previous = previousLineStart(source, start);
+    if (isBlankLine(source, lineBoundsAt(source, previous))) {
+      return start;
+    }
+    start = previous;
+  }
+}
+
+/**
+ * 从 `openStart`（行首那个开 `$$` 的下标）试着认一条块级公式。
+ *
+ * **逐条镜像 `mathBlockRule`**（顺序、判据、切片方式都对齐），因为它就是阅读态
+ * 那边同一段语法的判据。两条不变量：
+ *
+ * * 单行形态要求**整行 trimEnd 之后以 `$$` 收尾**，闭合取**最后一个** `$$`
+ *   （`$$a$$ + $$b$$` 的 TeX 交给 KaTeX 去判合法性 —— 我们不做 TeX 语法分析）；
+ * * 多行形态把**每一行的内容起点到行尾**（原样，不 trim）push 进 `parts`，
+ *   **含收尾那一行**，再 `join('\n')` 后按最后一个 `$$` 切 —— 与上游逐字同法。
+ *   一个空白行即整体放弃（绝不吞掉后面的文档）。
+ */
+function scanBlockMathAt(source: string, openStart: number, openLine: LineBounds): MathRange | null {
+  if (openStart + 2 > openLine.end) {
+    return null;
+  }
+
+  const firstRest = source.slice(openStart + 2, openLine.end);
+  let content: string;
+  let lastLineEnd: number;
+
+  if (firstRest.trimEnd().endsWith('$$')) {
+    content = firstRest.slice(0, firstRest.lastIndexOf('$$'));
+    lastLineEnd = openLine.end;
+  } else {
+    const parts: string[] = [firstRest];
+    let closingEnd = -1;
+    let cursor = openLine.end + 1;
+    while (cursor < source.length) {
+      const line = lineBoundsAt(source, cursor);
+      const start = contentStartAt(source, line) ?? line.start;
+      const text = source.slice(start, line.end);
+      if (text.trim() === '') {
+        return null; // 空行 → 整体不认（与 `mathBlockRule` 同一条）
+      }
+      parts.push(text);
+      if (text.trimEnd().endsWith('$$')) {
+        closingEnd = line.end;
+        break;
+      }
+      cursor = line.end + 1;
+    }
+    if (closingEnd < 0) {
+      return null; // 没闭合：交给段落，绝不吞掉后面的文档
+    }
+    const joined = parts.join('\n');
+    content = joined.slice(0, joined.lastIndexOf('$$'));
+    lastLineEnd = closingEnd;
+  }
+
+  if (displaySource(content) === '') {
+    return null; // 空的显示公式没有意义，别产一个空块
+  }
+  return { from: openStart, to: lastLineEnd };
+}
+
+/**
+ * 在 `range` 里找出全部**块级公式**（`$$…$$`，含定界符）。**编辑态的那条入口**。
+ *
+ * ## 与 `findInlineMath` 的三处不同（每处都对应一个新的坏法）
+ *
+ * | | 行内 | 块级 |
+ * |---|---|---|
+ * | 窗口 | 是**裁剪**：`$` 必须在窗口内，扫描绝不越过 `to` | 只决定"哪些公式**与我相交**"：公式可以**越过** `to` |
+ * | 起点 | 就是 `range.from` | **往前回溯到上一个空行**（见 `safeScanStart`） |
+ * | 多行 | 免费（`scanInlineMathAt` 见到换行就否） | 本来就要跨行 —— 所以窗口必须往前撑 |
+ *
+ * 第二条与第三条是**同一个理由的两面**：调用方给的是视口，而一条块级公式可以
+ * 比视口高。少了回溯，"滚进块中间"时装饰会时有时无。
+ *
+ * ## 交回的是**完整**的区间，
+ * 调用方拿它做 `block-replace`：`from` 在行首、`to` 在收尾那一行的行尾（或文件尾）。
+ *
+ * ## ⚠️ 已知偏离（方向一律保守：编辑态照旧显示源码，**不丢内容**）
+ *
+ * 裸扫描器只看**行首那个 `$$`**，所以它不认识"块级前缀"被剥掉之后才成立的写法。
+ * 探针实测（真 markdown-it 对拍）：
+ *
+ * | 写法 | 阅读态 | 本扫描器 | 差在哪 |
+ * |---|---|---|---|
+ * | `> $$x$$` | 公式 | 不给 | markdown-it 在块解析时剥掉了 `>`，源码里那一行不以 `$$` 开头 |
+ * | `- $$x$$` / `1. $$x$$` | 公式 | 不给 | 同上（列表项前缀） |
+ *
+ * 要认它们就得在源码上再写一遍块解析器（剥前缀要处理嵌套引用 / 懒惰续行 /
+ * 制表符），而那正是 `kinds.ts` 头注里说的"一定会漏"的那种活。**如实记在这里**，
+ * 并由 `syntax.test.ts` 里的对拍用例逐条钉住 —— 偏离是**已知**的，不是"看起来没坏"。
+ *
+ * 反方向的偏离（扫描器**多认**）也必须由调用方挡住，实测有两类：
+ * 围栏代码块里的 `$$`、缩进代码块里的 `$$`。前者挡不住会**藏掉代码**，
+ * 所以 `md-editor` 的 `MATH_BLOCK_BLOCKED_NODES` 是这条链的必要一环，
+ * **不是**"顺手加的保险"。
+ */
+export function findBlockMath(source: string, range: MathRange): readonly MathRange[] {
+  const found: MathRange[] = [];
+  if (range.from >= range.to) {
+    return found;
+  }
+
+  let cursor = safeScanStart(source, range.from);
+  while (cursor < range.to) {
+    const line = lineBoundsAt(source, cursor);
+    const openStart = contentStartAt(source, line);
+    if (
+      openStart !== null &&
+      source.charCodeAt(openStart) === CH_DOLLAR &&
+      source.charCodeAt(openStart + 1) === CH_DOLLAR
+    ) {
+      const block = scanBlockMathAt(source, openStart, line);
+      if (block !== null) {
+        // 只要**与我相交**的：回溯会把上游那些完全在窗口之前的公式也带出来。
+        if (block.to > range.from) {
+          found.push(block);
+        }
+        cursor = block.to + 1;
+        continue;
+      }
+    }
+    cursor = line.end + 1;
   }
 
   return found;

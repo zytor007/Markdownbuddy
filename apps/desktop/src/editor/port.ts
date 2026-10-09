@@ -106,7 +106,13 @@ export type WidgetPlan =
   | { readonly kind: 'source' }
   /** 一个复选框（`task`）。 */
   | { readonly kind: 'checkbox'; readonly checked: boolean }
-  /** 一个渲染块（围栏）。**恰好一个** —— 见 `widgetPlan` 里那段。 */
+  /**
+   * 一个渲染块（围栏 / 块级公式）。**恰好一个** —— 见 `widgetPlan` 里那段。
+   *
+   * ⚠️ `math-block` 与 `code-fence` / `graph-fence` 共用**这一档**，不是一个新档：
+   * 三者在端口这一层要做的事逐字相同（`splitBlocks` → `createNode` →
+   * `registry.mount`），差别只在渲染树节点长什么样 —— 而那已经是**数据**了。
+   */
   | { readonly kind: 'block'; readonly block: Block }
   /**
    * 一个行内 `<img>`（`image`）。
@@ -184,6 +190,11 @@ export function taskChecked(marker: string): boolean | null {
  * * 围栏 → 渲染块。**只接受恰好一块**：围栏按定义就是一个块，多于一块说明
  *   `text` 不是一段围栏（比如装饰区间算错了）。那时降级成源码，因为"把三块
  *   塞进一个 widget"是不可能的（一个 widget 一个 DOM 根）。
+ * * `math-block`（`$$…$$`）→ **同一个渲染块档**。判据与围栏逐字相同（恰好一块），
+ *   理由是它本来就是"一段源码换成一棵 DOM"，与围栏同形。⚠️ 它与围栏的差别在
+ *   **谁把它画出来**：围栏由各自的插件挂载，块级公式由 `math` 插件挂载时
+ *   才去问公式渲染器 —— 所以这一档**必须**走 `registry.mount()`，漏了的话
+ *   屏幕上是一段纯文本 LaTeX（见 `create` 里 `block` 那一段）。
  * * `image` → 行内 `<img>`。**只接受恰好一个 `img`**，理由同上，只是这一档
  *   连"一个都没有"也是常见的（见下）。
  * * `math-inline` → 行内公式。**只接受"整段源码就是一段公式"** —— 判据比
@@ -290,7 +301,15 @@ export function widgetPlan(input: WidgetPlanInput): WidgetPlan {
     };
   }
 
-  if (input.kind === 'code-fence' || input.kind === 'graph-fence') {
+  // ⚠️ 这三个**恰好**是 `DECORATION_SCOPES` 里作用域为 `block-replace` 的全部种类
+  // （`md-editor` 的 `kinds.test.ts` 有一条判据钉住那个集合）。
+  //
+  // 写成列举而**不**写成 `decorationScopeOf(input.kind) === 'block-replace'`：
+  // 端口要回答的是"**这几种**源码怎么变成 DOM"，而将来真出现第四种 block-replace
+  // 时，它多半不该悄悄落进这一支 —— 它得先想清楚自己要不要 `registry.mount()`。
+  // 列举的代价是这条清单要跟着 `DECORATION_SCOPES` 手动走，而那是**有判据兜着的**：
+  // `port.test.ts` 有一条穷尽性用例把"形态表说 widget 的种类"与端口的档位对账。
+  if (input.kind === 'code-fence' || input.kind === 'graph-fence' || input.kind === 'math-block') {
     const blocks = splitBlocks(renderDocument(input.text).nodes);
     const only = blocks[0];
     return blocks.length === 1 && only !== undefined
@@ -370,6 +389,13 @@ export function createEditorPort(
         // 与 `virtual.ts` 的 `attachBlocks` 逐字一致的两步：建树、有 mounter 才挂。
         // ⚠️ 判据是"有没有 mounter"，**不是**"重不重"（`isHeavy`）——
         // 拿 `isHeavy` 筛会抛"还没有 mounter"这种看起来像 bug 的配置错误。
+        //
+        // ⚠️ **块级公式这一支必须真的走到 `registry.mount()`。** `createNode` 只会
+        // 把渲染树里那个 `div[data-block="math"]` 的**兜底文本**挂上去，公式是在
+        // `math` 插件的 `mount()` 里才画的（它那时才去问 `MOUNT_OPTIONS.math`）。
+        // 少挂一次的症状**不是**报错，而是屏幕上多出一段纯文本 LaTeX ——
+        // 与"这个公式本来就长这样"分不开（`md-render` 的 `blocks.test.ts` 有一条
+        // "没注入渲染器时挂载公式块**点名报错**"钉着另一头）。
         const element = createNode(plan.block.node, doc, MOUNT_OPTIONS) as unknown as HTMLElement;
         if (registry.resolve(plan.block).mount !== undefined) {
           const handle: BlockHandle = registry.mount(plan.block, element);

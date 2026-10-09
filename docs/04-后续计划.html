@@ -655,7 +655,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t13-后续-p0-06-桌面导出闭环2026-10-03" data-target="t13-后续-p0-06-桌面导出闭环2026-10-03">T13 后续 · P0-06 桌面导出闭环（2026-10-03）</a>
     </nav>
     <div class="rail-meta">
-      <b>158,228</b> 字 · 约 <b>396</b> 分钟<br>
+      <b>160,805</b> 字 · 约 <b>402</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -803,12 +803,12 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池 + 图形块</td>
-<td class="num">1459</td>
+<td class="num">1469</td>
 <td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态 —— <strong>T10c 起复制那套词汇（状态值域 / 三个词的文案 / 复位时长 / <code>ClipboardWriter</code>）抽到 <code>copy.ts</code>，两处装具共用一份</strong>）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong>（T10b 起多了那条<strong>交互条</strong>：展开按钮 / 逐列筛选框 / 列显隐复选框 / 摘要条 / <strong>T10c 的三颗复制按钮（TSV / CSV / Markdown）</strong> —— 判断全在 <code>table/menu.ts</code>，DOM 侧那 49 条只管“节点建对没有、监听装上没有、写回对不对”）/ 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）+ Mermaid 适配器（T8b：注入式，<strong>不</strong> import mermaid；抛异常与&quot;不抛但产物是 mermaid 自己的错误图&quot;两类都判成失败，返回值是判别联合而不是抛错）+ <strong>T8d 的四个新模块：严格 JSON 配置解析（<code>graph/config.ts</code>，一组反向用例证明&quot;函数 / 注释 / 尾逗号 / 单引号键一律不收&quot;）、ECharts SSR 适配器（<code>graph/echarts.ts</code> —— 它</strong>能在裸 Node 里真跑</strong>，所以&quot;什么算失败&quot;是实测的而不是读源码猜的：结构写错抛异常归 <code>engine-threw</code>，它</strong>没有** mermaid 那种&quot;合法错误 SVG&quot;路径，那一道闸刻意留空）、导出纯数据层（<code>graph/export.ts</code>：文件名 / MIME / 倍率 / 画布尺寸 —— 导出这条路上唯一可确定断言的东西）、视口兜底（<code>graph/viewport.ts</code>：先取整再判可用）<strong>均为纯数据（DOM 侧</strong>九<strong>条边界 —— T8c 新增第八条 <code>graph/paint.ts</code>，T8c 尾巴新增第九条 <code>graph/viewer.ts</code>（缩放 / 平移 / 全屏遮罩；<code>transform</code> 写在</strong>产物<strong>上而不是舞台上 —— 舞台同时是&quot;量可见区尺寸&quot;与&quot;量手势原点&quot;的对象，而 <code>getBoundingClientRect()</code> 返回的是</strong>变换之后<strong>的矩形，写在它身上会让&quot;适应窗口&quot;变成正反馈），见 §3 T8c；T8b <strong>没有</strong>新增边界，它一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code>：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写六个属性（T9c 第五批把四个加成了六个：多了 <code>data-row</code> / <code>data-column</code> 这对</strong>源码坐标</strong>）+ 按模型重排行序**（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩 + <strong>T8c 的 <code>graph/paint.ts</code></strong>（第八条：<code>DOMParser</code> + <code>importNode</code> 换 SVG 子树，<strong>不是</strong> <code>innerHTML</code> —— 那条规矩仍是全包唯一一处，且 T8c 起有脚本守着）+ <strong>T8c 尾巴的 <code>graph/viewer.ts</code></strong>（第九条），全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<strong>T9d 第三批新增的 <code>onContentChange</code> 通道</strong>（<code>registry.ts</code> 的 <code>BlockMountExtras</code> 第四项，语义是&quot;这一块<strong>自己换了内容</strong>、而<strong>高度不一定变</strong>&quot;：代码块的语法高亮是异步的，结果回来时 <code>paintHighlight</code> 会 <code>code.replaceChildren(...)</code> 把文本节点整批换掉，而叠在块上的<strong>装饰</strong>拿着指向具体文本节点的 <code>Range</code>，节点一换那些 <code>Range</code> 就指着游离节点、高亮<strong>静默</strong>消失 —— 并进 <code>onHeightChange</code> 的代价不是&quot;多量一次&quot;：那一条会 <code>model.forget</code>，于是每画完一块代码就作废一次实测高度、再走一遍滚动补偿，表现成&quot;高亮画完的瞬间视口自己挪一下&quot;），以及 <strong><code>fake-dom.ts</code> 补上的三项真 DOM 语义</strong>（<code>nodeType</code>（元素 1 / 文本 3 / 碎片 11）、<code>data</code>（与 <code>text</code> 同一个串）、<code>childNodes</code>（与 <code>children</code> 同一个数组）—— ⚠️ 后两项是<strong>别名</strong>、不是新状态：替身的 <code>children</code> 建模的正是真 DOM 的 <code>childNodes</code>（<strong>含文本节点</strong>），而真 DOM 的 <code>Element.children</code> <strong>只有元素</strong>，这是替身与真机唯一一处<strong>语义分叉</strong> ⇒ &quot;用 <code>children</code> 遍历子树&quot;在替身上<strong>永远是对的</strong>、在真机上会漏掉全部文本）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层。<strong>T11e 新增第三个&quot;渲染树工序&quot; <code>comment.ts</code>（+64 条）</strong>：把 HTML 注释（批注）从行内节点流里剥掉，让&quot;带批注的文档&quot;与&quot;去掉批注的同一份文档&quot;渲染出<strong>逐字节相同</strong>的树。它与 <code>callout.ts</code> / <code>task.ts</code> 同属一类 —— <strong>不占 markdown-it 的 token 流</strong>（红线 10），只对已建好的树做一次改写；⚠️ 但它比前两道<strong>难得多</strong>，因为<strong>注释内容会被 markdown 解析</strong>（<code>&lt;!-- *强调* --&gt;</code> 的 token 流是 <code>text | em | text</code>）⇒ 必须是<strong>跨节点状态机</strong>而不是&quot;在 <code>text</code> 分支逐个剥&quot;。落在 <code>renderInline</code> 出口 ⇒ <strong>标题锚点 / 大纲条目 / <code>flattenText</code> 一并修好</strong>（批注不再污染 <code>id</code>）</td>
 </tr>
 <tr>
-<td><code>packages/md-editor</code> 编辑内核<strong>纯数据层</strong>（T9a 新增；T9c 加表格原地编辑的<strong>翻译层</strong>；<strong>T11e 加行内批注</strong>；<strong>P1-01 加行内公式的第二语法来源</strong>）</td>
-<td class="num">255</td>
+<td><code>packages/md-editor</code> 编辑内核<strong>纯数据层</strong>（T9a 新增；T9c 加表格原地编辑的<strong>翻译层</strong>；<strong>T11e 加行内批注</strong>；<strong>P1-01 加行内公式的第二语法来源，再加块级公式的第二张禁区表</strong>）</td>
+<td class="num">267</td>
 <td>零 CodeMirror、零 DOM 依赖 —— 注意这<strong>不是</strong>一条&quot;DOM 边界&quot;（边界说的是&quot;只有这里能碰 DOM&quot;），而是&quot;一个 DOM 类型都不出现&quot;：语法节点 → 装饰计划（<code>kinds.ts</code> 两张具名表 + 一张<strong>穷尽</strong>作用域表 / <code>lines.ts</code> 行边界与&quot;把一条块级拆成每行一条&quot; / <code>syntax.ts</code> 中性节点形状 + 半开相交 / <code>plan.ts</code> 四步 + 三作用域跳过规则 / <code>invariants.ts</code> <strong>独立于计划器</strong>的合法性检查器 + 行角色剖面 / <code>diff.ts</code> 结构化键 / 差分 / 门控 / <code>widgetKey</code> / <code>adapt.ts</code> 从 Lezer 树转中性形状（只走 <code>firstChild</code> / <code>nextSibling</code>，<strong>不</strong>读 <code>children</code>））。⚠️ 两条<strong>刻意</strong>的口径分叉，改任一处都会静默坏：<code>rangesIntersect</code> 用<strong>半开</strong>（相邻装饰不算相交）而 <code>selectionHits</code> 用<strong>闭</strong>（光标停在 <code>**粗体**</code> 紧后面也算压住）；<code>lineRoleProfile</code> <strong>只认</strong> <code>block-layout</code>（<code>block-replace</code> 与光标位置本来就有关，算进来&quot;与光标无关&quot;就恒真）。<strong>T9c 新增 <code>table.ts</code>（49 条，见 §3 T9c）</strong>，四个方向：正映射 <code>cellAt</code> 把&quot;用户点了第 2 行第 3 格&quot;翻译成&quot;源码里 <code>[from,to)</code> 那一段&quot;（红线 2 的前提 —— 翻译错一格，用户就会在<strong>别的地方</strong>看见改动且不报错），反向映射 <code>cellAtOffset</code> 回答&quot;光标现在在哪一格&quot;，<code>tableAt</code> 回答&quot;光标落在<strong>哪张表</strong>里&quot;，<code>nextCell</code> / <code>prevCell</code> 回答&quot;行主序的上一格 / 下一格&quot;（<strong>一行的格数取这一行自己的</strong>，不是表头列数 —— 参差行上这是唯一能区分两种实现的地方）。区间取自编辑态那棵 Lezer 树（<code>TableCell</code> 带精确区间），<strong>空格格没有节点</strong> ⇒ 零宽格（`</td>
 </tr>
 <tr>
@@ -818,7 +818,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 194 · TS 1068</td>
+<td class="num">Rust 194 · TS 1073</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>、<strong>T10b 交互条七件事（属性名与 <code>paint.ts</code> 一致 / 钉在表格上方且左对齐 / 面板自带 <code>[hidden]</code> 覆盖 / 摘要条不写死 <code>display</code> / 展开按钮 reset 且与高度估算绑定 / “只剩一列”那颗复选框要说清按不动 / 面板控件随正文字号且不写死宽度、<strong>T10c 复制那一组四件事（三颗排成一行且字号随正文 / 两个反馈态的配色只从状态属性来 / 反馈文字不许出现在 CSS 里 / “按格式分样式”这条口子被钉住）</strong>）<strong>的跨文件门禁，以及 <strong><code>app/store.test.ts</code> 里那条 T10c 不落盘门禁</strong>（排序 + 筛选 + 藏列 + 复制之后正文</strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变、并钉住“只有那一段变”））<strong>，以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），<strong>T8d 起 <code>reading/graph.ts</code> 还多了一层按引擎分发的 <code>renderGraph</code>（<code>Object.assign</code> 把 <code>version</code> 挂在函数自己身上 —— T8c 那个&quot;缓存从来没生效过&quot;的静默故障就是这里漏挂的）与 <code>ENGINE_VERSIONS</code> 表</strong>，以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与</strong>订阅版** —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong>T8d 的 <code>reading/graphExport.ts</code></strong>（Viewer 工具条那三项<strong>要宿主能力</strong>的动作：全屏 / 导出（SVG 直存、PNG 2x 走 canvas + <code>toBlob</code>）/ 复制源码 —— 三项的宿主能力都可注入，于是&quot;没给剪贴板就不出按钮&quot;这条反向断言验得到；<code>rasterizeGraph</code> 是<strong>全批唯一没有自动化判据</strong>的一段，见 §2.3）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>，T8d 又加了 <code>stubDownload</code> —— <code>document</code> + <code>URL</code> 的下载桩；不叫 <code>.test.</code> 所以不进产物）<strong>，以及 T9a 的 <code>editor/</code> 三件（<code>mapping.ts</code>：装饰种类 → 渲染形态与 CSS 类的</strong>两张穷尽表** + 标题档位&quot;按行问语法树&quot; / <code>livePreview.ts</code>：CM6 接线的五个可裸 Node 测的导出 —— <code>decorationsFor</code> 形态映射、<code>MarkdownWidget</code> 的 <code>eq()</code> 与 <code>destroy()</code>、<code>stepLivePreview</code> 门控、<code>livePreviewStateField</code> + <code>setLivePreviewDecorations</code>、<code>createLivePreviewCoordinator</code>（<strong>自己</strong>听 <code>pointerdown</code>/<code>pointerup</code> 的那个鼠标冻结守卫）/ <code>test-doc.ts</code>：本目录共用的夹具工厂，不叫 <code>.test.</code> 所以不进产物），以及 <strong>T9b 的七件</strong>（<code>app/accelerator.ts</code>：<code>Mod</code> 抽象层 —— <code>SHORTCUTS</code> 一张表同时喂判定与提示、平台探测<strong>先判 mac</strong>（<code>/win/i</code> 会匹配 <code>darwin</code>）、穷尽性开关（<code>unwired(shortcut: never)</code> 让漏接线变成编译错）；<code>app/save.ts</code>：保存通路的纯数据三件（派生 <code>isDirty</code> / <code>applySaveReport</code> 的并发令牌刷新 / 按 <code>code</code> 查人话的 <code>KNOWN_SAVE_FAILURE_CODES</code>，<strong>绝不解析 <code>message</code></strong>）；<code>editor/modes.ts</code>：三档循环的 <code>nextViewMode</code> / <code>previousViewMode</code> + <code>shortcutForMode</code>（档位 → 键位名的唯一映射）；<code>editor/session.ts</code>：<code>EditorView</code> 的生命周期决策（<code>createEditorSession</code> / <code>initialStateFor</code> / <code>reconfigureFor</code> / <code>replaceDocumentFor</code> / <code>documentSyncExtension</code> —— 三处<strong>点一下看不出来</strong>的判断全搬出组件）；<code>editor/port.ts</code>：<code>WidgetPort</code> 的<strong>真生产者</strong>（零 DOM 的 <code>widgetPlan</code> + 组装 <code>createEditorPort</code>）；<code>editor/EditorPane.tsx</code>：React 侧只剩&quot;建 view / 派事务 / 清理&quot;；<code>shell/ModeSwitch.tsx</code>：三档切换器，键位提示由 <code>resolveAccelerator</code> 渲染出来而不是写死 <code>⌘E</code><strong>），以及 <strong>T9c 第六批的六件</strong>（坐标通道 ②③）：<code>app/table-selection.ts</code>（②的</strong>纯数据<strong>那一半 —— 三个解析 + <code>cellSelectionFrom</code>，<strong>刻意严格</strong>：<code>^\d+$</code> 是唯一写法，因为 <code>Number('')</code> 是 0、<code>parseInt('1.5')</code> 是 1 ⇒ 不设闸就会把空属性当成&quot;表头第一格&quot;）；<code>reading/table/click.ts</code>（②的 <strong>DOM</strong> 那一半 —— 事件委托 + 一条循环往上走，<strong>刻意只用替身 DOM 真实现的 API</strong>（<code>parentNode</code> / <code>tagName</code> / <code>getAttribute</code> / <code>children</code> / 冒泡），<code>closest</code> / <code>querySelectorAll</code> / <code>matches</code> / <code>dataset</code> 一个都不用 ⇒ 整段判据能在裸 Node 里跑）；<code>editor/tableReveal.ts</code>（③的</strong>决策层** —— <code>resolveReveal</code> 把&quot;一行 + 一格坐标&quot;翻成&quot;源码区间&quot;或四种 <code>miss</code>）；以及 <code>store</code> 的 <code>pendingSelection</code> / <code>selectCell</code> / <code>settleSelection</code>（一次性消费 + 换文档必清，并记下结论）、<code>DocumentBody.tsx</code> 的委托接线、<code>EditorPane.tsx</code> 的消费 effect**）**，以及 <strong>T9c 第八批的两件</strong>（<code>no-cell</code> 那句提示）：<code>editor/tableReveal.ts</code> 加 <code>revealMissCopy</code>（<strong>按 <code>reason</code> 查表</strong>的两段文案 —— 状态栏短标签 + <code>title</code> 长解释，<strong>只有 <code>no-cell</code> 有</strong>，与 <code>app/save.ts</code> 的 <code>saveFailureMessage</code> 同一条纪律：查不到就不渲染、绝不兜底）与 <code>revealOutcome</code>（<code>RevealTarget</code> → `RevealMiss</td>
 </tr>
 <tr>
@@ -848,10 +848,10 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 325 / 前端 3048 / 工具 233 / 性能 138 / 分发 113 断言</strong>
+<p>合计 <strong>Rust 325 / 前端 3075 / 工具 233 / 性能 138 / 分发 113 断言</strong>
 （Rust 325 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 60</strong> + 外壳 Rust 194 —— T11b 新开第二个 crate，
 所以这一行第一次出现&quot;三个加数&quot;；
-前端 3048 = <code>md-tokens</code> 30 + <code>md-render</code> 1459 + <code>md-editor</code> 255 + <strong><code>md-export</code> 236</strong> + 外壳 TS 1068 —— 顺手把口径写在这里，
+前端 3075 = <code>md-tokens</code> 30 + <code>md-render</code> 1469 + <code>md-editor</code> 267 + <strong><code>md-export</code> 236</strong> + 外壳 TS 1073 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
@@ -8657,6 +8657,96 @@ C 组六条第一轮全报&quot;未声明等价&quot;，真因是<strong>差分�
 </table></div>
 <p><strong>计数（先量后写，全部本机实测）</strong>：<code>md-render</code> <code>1452 → 1459</code>（+7 = <code>syntax.test.ts</code>）、<code>md-editor</code> <code>242 → 255</code>（+13 = <code>plan.test.ts</code>）、外壳 TS <code>1061 → 1068</code>（+7 = <code>port.test.ts</code> 净 +6 + <code>styles/app.test.ts</code> 1）、矩阵门禁 <code>28 → 29</code>；合计前端 <code>3021 → 3048</code>，工具 <code>232 → 233</code>。<code>md-export</code> 236 / <code>md-tokens</code> 30 / <code>Rust 325</code> / <code>性能 138</code> / <code>分发 113</code> <strong>一个数都没动</strong>。⚠️ §1 表里如实记下的<strong>三处既有偏差</strong>（工具侧 JS 实测 191 而表里 233、<code>tests/perf</code> 实测 140 而表里 138、<code>cargo test --workspace</code> 实测 339 而表里 325）本批<strong>依旧不替它们编派生式</strong>，只让它们继续可见（改掉历史数字就是篡改验收证据）。</p>
 <p><strong>仍是未验证（本批证据等级 L0/L1）</strong>：真实 WebView 里行内公式的<strong>观感</strong>（<code>font-size: 1.05em</code> 与中英混排的基线对齐、降级时那段源码在行内的换行与截断）、<strong>光标进入公式时的回源码</strong>手感（本批走的是&quot;行内压住就跳过&quot;那条既有规则，<code>math-inline</code> 的作用域 = <code>inline</code>，与行内图片同一份<strong>免费</strong>机制 —— 但真机上&quot;光标能不能稳稳落进那三个字符里&quot;没量过）、<code>$</code> 与中文标点相邻时的<strong>配对是否顺手</strong>（<code>中文$公式$中文</code> 今天会认，是否符合用户直觉要看真机）、以及<strong>含公式段落的 CLS</strong>（公式是异步渲染的，与图片同一类风险，见 §2.3）。外部阻塞与 §2.3 一致：要一台能起真实 WebView 的机器。</p>
+<p><strong>编辑态块级公式（2026-10-09，第七批）</strong>：做掉的是 <code>docs/06</code> §P1-01 点名的四件事里的第三件 —— <strong>块级公式</strong> <code>$$…$$</code>（前两件行内图片 / 行内公式已分别于 <code>f7a637e</code>、第六批落地）。§8 批次 B 第 3 项那句&quot;公式、图片、HTML block、列表、任务列表和表格的可逆编辑体验&quot;里，它接的是&quot;公式&quot;这个词的<strong>第二个</strong>落点。挑它的理由与上一批<strong>同源</strong>：§P1-01 剩下的两件里，<strong>HTML block</strong> 前面站着一个产品与安全决定（M0 引擎以 <code>html: false</code> 构造，<code>html_block</code> / <code>html_inline</code> 两个 token 根本不产生），<strong>列表 · 表格的 widget</strong> 属 T9b / T9c 的活 —— 只有它是&quot;前置条件已经摆在明处&quot;的那一件。</p>
+<p>⚠️ <strong>它不是&quot;行内那一批再来一遍&quot;</strong> —— 三处结构性差别，每一处都对应一个新的坏法：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>行内 <code>$…$</code></th>
+<th>块级 <code>$$…$$</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>窗口语义</strong></td>
+<td>是<strong>裁剪</strong>：<code>$</code> 必须在窗口内，扫描绝不越过 <code>to</code></td>
+<td>只决定&quot;哪些公式<strong>与我相交</strong>&quot;：公式<strong>可以越过</strong> <code>to</code></td>
+</tr>
+<tr>
+<td><strong>起点</strong></td>
+<td>就是 <code>range.from</code></td>
+<td><strong>往前回溯到上一个空行</strong>（<code>safeScanStart</code>）</td>
+</tr>
+<tr>
+<td><strong>多行</strong></td>
+<td>免费（<code>scanInlineMathAt</code> 见到换行就否）</td>
+<td>本来就要跨行 —— 所以窗口必须往前撑</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>第一条与第三条是同一个理由的两面</strong>：调用方给的是<strong>视口</strong>，而一条块级公式可以比视口高。第二条的依据是一条<strong>实测过的性质</strong> —— <code>mathBlockRule</code> 的循环里<strong>一个空行就整体放弃</strong> ⇒ 公式的开头 <code>$$</code> 一定在&quot;上一个空行&quot;之后，从那里开扫就一定看得到完整公式。⚠️ 少了回溯的症状是<strong>滚动时公式一会儿画出来一会儿塌回源码</strong>，不报错。⚠️ 代价的<strong>上界</strong>是&quot;这一段没有空行的内容有多长&quot;（一个段落 / 列表 / 引用块），<strong>与文档大小无关</strong> —— 它不是 O(1)，但也不会随文档线性增长。</p>
+<p>⚠️ <strong>第二张禁区表只有 2 项，而且判据是&quot;包含&quot;不是&quot;相交&quot;</strong>：<code>MATH_BLOCK_BLOCKED_NODES</code> = <code>FencedCode</code> / <code>CodeBlock</code>。它与行内那张 8 项<strong>刻意不一样</strong> —— 块级公式<strong>里面</strong>是可以有围栏的（<code>$$\n```\ncode\n```\n$$</code> 在阅读态<strong>是一条公式</strong>）。所以判据用 <code>rangeContains</code>；用 <code>rangesIntersect</code> 会把这个围栏当成&quot;公式撞上了代码&quot;，<strong>白丢一次装饰</strong>（<code>plan.test.ts</code> 有一对反向用例钉住这两侧）。</p>
+<p><strong>偏离是双向的，四条都在 <code>math/syntax.test.ts</code> 的偏离表里（差分探针实测，不是推断）</strong>：<strong>少认</strong> <code>&gt; $$x$$</code> / <code>- $$x$$</code> / <code>1. $$x$$</code>（块级前缀被剥掉之后行首才成立 —— 多认那一侧要自己实现一遍前缀剥法，<strong>错一次就是把普通段落当成公式</strong>，所以选保守）；<strong>多认</strong>围栏 / 缩进代码块里的 <code>$$</code>（缩进那一类由 <code>contentStartAt</code> 的 ≥ 4 列判据挡住，围栏那一类由上面那张 2 项禁区表挡回 —— <strong>不挡的后果是整段代码被藏掉</strong>，所以它不是&quot;顺手加的保险&quot;，是链路里必需的一环）。前者已进 <code>docs/07</code> §5 的缺口表（原来那条&quot;<strong>块级</strong>公式在编辑态无装饰&quot;随之<strong>关闭</strong>，条数不变）。</p>
+<p>⚠️ <strong>降级链这一档有自己的坑</strong>：块级节点在 <code>createNode</code> 时<strong>不需要</strong>渲染器（它只是 <code>div[data-block=&quot;math&quot;]</code> + 兜底可见文本，真源仍是源码），真正把它画出来的是 <code>math</code> 插件在 <code>registry.mount()</code> 里 —— 用的是<strong>阅读态同一个</strong> <code>math</code> 块插件，所以&quot;公式画得出来&quot;这件事在两种模式里<strong>只有一份实现</strong>。少挂一次的后果与行内那条<strong>同款</strong>：屏幕上一段纯文本 LaTeX，不报错。⚠️ 顺带<strong>推翻</strong>了上一批写在交接提示词里的一句推断：块级公式<strong>没有</strong>&quot;必须走延迟挂载（<code>isHeavy</code>）&quot;这条约束 —— 编辑态走的是 <code>Decoration.replace({ block: true })</code>，高度由 CM 按 widget 真实尺寸算。如实记进 <code>docs/06</code>（工作约定 6：注释说的和代码做的不是一件事）。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>件</th>
+<th>路径</th>
+<th>规模</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>块级扫描器（<strong>第二把</strong>，与上一批的行内共用同一份定界符口径）</td>
+<td><code>packages/md-render/src/math/syntax.ts</code></td>
+<td><code>findBlockMath</code> = <code>safeScanStart</code>（空行回溯）+ <code>scanBlockMathAt</code>（逐条镜像 <code>mathBlockRule</code>），230 行全新增</td>
+</tr>
+<tr>
+<td>装饰种类</td>
+<td><code>packages/md-editor/src/kinds.ts</code></td>
+<td><code>'math-block'</code> → <code>DECORATION_SCOPES</code> = <code>block-replace</code>（<strong>穷尽表</strong>，漏一项 <code>tsc</code> 当场报错）</td>
+</tr>
+<tr>
+<td>结构边界（<strong>第二张</strong>禁区表）</td>
+<td><code>packages/md-editor/src/plan.ts</code></td>
+<td><code>PlanInput.mathBlocks</code> + <code>MATH_BLOCK_BLOCKED_NODES</code>（2 项，&quot;包含&quot;口径）+ <code>collectBlockMathCandidates</code></td>
+</tr>
+<tr>
+<td>注入面（<strong>一份真源，两个字段</strong>）</td>
+<td><code>apps/desktop/src/editor/plan-injections.ts</code></td>
+<td><code>PLAN_INJECTIONS: Pick&lt;PlanInput, 'mathRanges' | 'mathBlocks'&gt;</code></td>
+</tr>
+<tr>
+<td>形态表 + 端口（<strong>不收新档</strong>）</td>
+<td><code>apps/desktop/src/editor/mapping.ts</code> + <code>port.ts</code></td>
+<td><code>math-block</code> 收进<strong>现成的 <code>block</code> 档</strong>（<code>code-fence</code> / <code>graph-fence</code> / <code>math-block</code> 三者在端口这一层要做的事<strong>逐字相同</strong>）</td>
+</tr>
+<tr>
+<td>观测</td>
+<td><code>apps/desktop/src/audit/structures.ts</code></td>
+<td><code>math</code> 与 <code>math-unsupported</code> 两行的 <code>edit.kinds</code> 各加 <code>math-block</code></td>
+</tr>
+<tr>
+<td>样式</td>
+<td><code>apps/desktop/src/styles/app.css</code></td>
+<td>钩子是 <strong><code>data-block</code> 属性</strong>（不是新造一个类）：<code>.cm-editor [data-block='math']</code> 版式 + 降级态</td>
+</tr>
+<tr>
+<td>生成器</td>
+<td><code>tools/gen-structure-matrix.mjs</code></td>
+<td>§5 第 1 行缺口换成&quot;<strong>在块级前缀里</strong>不装饰&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>⚠️ <strong>CSS 钩子为什么是 <code>data-block</code> 而不是类</strong>：块级公式的 DOM 是 <code>md-render</code> 建的 <code>div[data-block=&quot;math&quot;]</code>，端口<strong>没有</strong>往上挂类 ⇒ 查 <code>.cm-md-math-widget</code> 会<strong>永远红且红得没道理</strong>。改成走块注册表认领它用的<strong>同一个键</strong>（<code>MATH_BLOCK_ATTR</code> / <code>MATH_BLOCK_VALUE</code>），并在用例里加常量自检 —— 否则&quot;CSS 里找不到 <code>[data-block='math']</code>&quot;这件事本身就是空转。</p>
+<p>⚠️ <strong>突变验证 26 处：首轮捕获 16 / 逃逸 1 / 锚点失效 9；补齐后重跑＝捕获 26 / 等价 0 / 逃逸 0 / 锚点失效 0 / 声明冲突 0</strong>，十二个文件还原后 <code>sha256</code> <strong>逐文件逐字节一致</strong>。覆盖面：扫描器七处（窗口不回溯 / 丢空行闸 / 单行不 <code>trimEnd</code> / 内容切在第一个 <code>$$</code> / <code>\t</code> 按 1 列 / 只判行首一个 <code>$</code> / 丢空显示公式闸）、结构六处（两张禁区表各一 / 包含改相交 / 丢第三个来源 / 作用域改 <code>block-layout</code> / 类型层删表项 —— 后者用 <code>typeOnly: true</code>，判据是 <code>tsc</code> 报 <code>TS2741</code>）、接线十处（端口不收 / 挂载判据写反 / 形态表回 <code>mark</code> / 类名表挂类 / 注入面换恒空 / <code>livePreview</code> 另写一份 / 审计漏注入 / 真源表少报 / 删版式规则 / 删降级规则）、判据自身一处（跨列正则只匹配一个字段）、矩阵两处（删表尾那句复算 / 把它写死成 7）。</p>
+<p>⚠️ <strong>首轮那 9 处&quot;锚点失效&quot;全是脚本自己的守卫拦下的，不是事后人眼看见的</strong> —— 其中 <code>B3</code>/<code>B4</code> 是<strong>锚点不唯一</strong>：块级那一段在 <code>syntax.ts</code> 里是 <code>scanBlockMathAt</code>（本批新增，编辑态）与 <code>mathBlockRule</code>（上一批既有，阅读态）<strong>手工镜像</strong>的两份，<code>trimEnd().endsWith('$$')</code> 与 <code>slice(0, …lastIndexOf('$$'))</code> 逐字相同 ⇒ 取 <code>nth: 1</code> 打扫描器那一份，打完之后两份不再一样，正好由&quot;与真 markdown-it 对拍&quot;那条用例去接。其余 7 处是<strong>行号写错</strong>（声明与真值差 &gt; 3），修数字即可。</p>
+<p>⚠️ <strong>首轮唯一那处逃逸（<code>B6</code>：只判行首一个 <code>$</code>）是真缺口，不是等价</strong> —— 差分探针（同目录放一份打了突变的副本，让两版在同一批语料上对拍；语料 = <code>{$, x, \n}</code> 上长度 ≤ 9 的 <strong>29523</strong> 条）实测：两版有 <strong>985 条</strong>差异，<strong>最短一格是 <code>$x$$$</code></strong>（未突变版与真 markdown-it 一致，突变版多认一条）。⇒ 缺口在<strong>语料</strong>上：对拍语料原先一条&quot;行首是单个 <code>$</code>&quot;都没有。补了<strong>三条</strong>（<code>$x$$$</code> / <code>$x$\n$$y$$</code> / <code>$5$ 和 $$10$$</code>），重跑被 2 条判据抓住。⚠️ 三处<strong>已经记在案</strong>的脚本自身毛病本批又各撞一次：本条（&quot;看起来有判据&quot;≠&quot;那一支被走到过&quot;）、锚点行号、（以及上一批留下的 <code>livePreview.ts</code> 缩进）。判据的<strong>载荷要用突变验证去证</strong>这条纪律，本批是<strong>靠逃逸发现、靠差分探针定性</strong>的。</p>
+<p>⚠️ <strong>端口&quot;要不要新开一档&quot;的结论是：不收新档</strong>。<code>math-block</code> / <code>code-fence</code> / <code>graph-fence</code> 三者在端口这一层要做的事<strong>逐字相同</strong>（<code>splitBlocks</code> → <code>createNode(node, doc, MOUNT_OPTIONS)</code> → <code>registry.mount()</code>），差别只在渲染树节点长什么样 —— 而那是<strong>数据</strong>。新开一档会把同一段逻辑抄第二遍。<code>port.test.ts</code> 的穷尽性用例把&quot;形态表说是 <code>widget</code> 的种类&quot;与端口档位对账。⚠️ 决策分支写成<strong>列举</strong>而<strong>不</strong>写成 <code>decorationScopeOf(...) === 'block-replace'</code>：那个集合今天恰好就是这三种，但列举让&quot;新增一个 <code>block-replace</code> 种类&quot;变成一次<strong>会红的</strong>改动（<code>kinds.test.ts</code> 另有一条判据钉住那个集合本身）。</p>
+<p><strong>计数（先量后写，全部本机实测）</strong>：<code>md-render</code> <code>1459 → 1469</code>（+10 = <code>syntax.test.ts</code> 的块级那 10 条）、<code>md-editor</code> <code>255 → 267</code>（+12 = <code>plan.test.ts</code>）、外壳 TS <code>1068 → 1073</code>（+5 = <code>port.test.ts</code> 4 条 + <code>styles/app.test.ts</code> 1 条）；合计前端 <code>3048 → 3075</code>。<code>md-export</code> 236 / <code>md-tokens</code> 30 / <code>Rust 325</code> / <code>工具 233</code> / <code>性能 138</code> / <code>分发 113</code> <strong>一个数都没动</strong>（<code>kinds.test.ts</code> 是<strong>原地改判据</strong>、条数不变；生成器只换了 §5 一行的文本、<code>tools/gen-structure-matrix.test.mjs</code> 仍是 29 条）。⚠️ §1 表里如实记下的<strong>三处既有偏差</strong>（工具侧 JS 实测 191 而表里 233、<code>tests/perf</code> 实测 140 而表里 138、<code>cargo test --workspace</code> 实测 339 而表里 325）本批<strong>依旧不替它们编派生式</strong>，只让它们继续可见（改掉历史数字就是篡改验收证据）。⚠️ 顺手改准 <code>docs/06</code> 里<strong>两个写错的数</strong>：<code>syntax.test.ts</code> 写&quot;新增 11 条&quot;实为 <strong>10</strong>、<code>plan.test.ts</code> 写&quot;新增 10 条&quot;实为 <strong>12</strong>（<code>kinds.test.ts</code> 是原地改的、<strong>+0</strong>）—— 两个数都是&quot;逐文件对 HEAD 数出来的&quot;，不是推算的。</p>
+<p><strong>仍是未验证（本批证据等级 L0/L1）</strong>：真实 WebView 里块级公式的<strong>版式</strong>（<code>.cm-editor [data-block='math']</code> 的居中 / 间距 / <code>overflow-x: auto</code> 横滚是<strong>参考值</strong>，与阅读态那条一样要靠真机肉眼验收）、<strong>光标进出块级公式时整块会重排</strong>（块级 widget 与源码的行数不同 ⇒ 与 P1-01 验收标准里的 <strong>CLS = 0</strong> 有冲突，要量过再定）、<code>safeScanStart</code> 回溯在**&quot;一整篇没有空行的长文 + 视口在末尾&quot;<strong>这种形状下的开销（<code>pnpm test:perf</code> 里没有这条）、以及</strong>含块级公式文档的 CLS**（异步渲染，与图片同一类风险，见 §2.3）。外部阻塞与 §2.3 一致：要一台能起真实 WebView 的机器。</p>
 
     </article>
   </main>

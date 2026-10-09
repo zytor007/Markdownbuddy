@@ -108,16 +108,17 @@ describe('节点名表：拿真语法树校验（工作约定 14）', () => {
     assert.equal(isBlockScope('block-replace'), true);
   });
 
-  it('`block-replace` 只有两种：代码围栏 / 图围栏', () => {
-    // 这两个的共性是"整块换成别的东西"（渲染好的代码块 / 图），
+  it('`block-replace` 有三种：代码围栏 / 图围栏 / 块级公式', () => {
+    // 这三个的共性是"整块换成别的东西"（渲染好的代码块 / 图 / 公式），
     // 所以光标进到里面时必须露回源码 —— 与版式类相反。
+    // ⚠️ 块级公式进这一组是 **2026-10-09** 那批加的（在那之前它根本没有装饰）。
     // ⚠️ `html-block` **不在**这里：它要注入白名单后的 HTML，那要动 DOM 边界，
     // 不属于编辑内核地基。见 `DecorationScope` 头注。
     const replaced = Object.entries(DECORATION_SCOPES)
       .filter(([, scope]) => scope === 'block-replace')
       .map(([kind]) => kind)
       .sort();
-    assert.deepEqual(replaced, ['code-fence', 'graph-fence']);
+    assert.deepEqual(replaced, ['code-fence', 'graph-fence', 'math-block']);
     assert.equal(DECORATION_SCOPES['html-block'], 'block-layout');
   });
 

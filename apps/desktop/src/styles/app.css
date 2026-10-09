@@ -2777,6 +2777,43 @@ body {
   padding: 0 var(--mb-space-1);
 }
 
+/* 编辑态的**块级公式**（`$$…$$`，2026-10-09）。
+
+   它跟上面那段不是同一颗 widget：块级公式走的是**渲染块**那一档
+   （`port.ts` 的 `block` 分支 → `registry.mount()`，与围栏同一条路），
+   所以它的 DOM 是 `md-render` 建的 `div[data-block="math"]`，
+   **不带** `cm-md-math-widget` 那个类。选择器因而走 `data-block` 属性
+   ——也就是块注册表认领它时用的同一个键（`MATH_BLOCK_ATTR` / `MATH_BLOCK_VALUE`）。
+
+   三条声明都不是装饰性的：
+
+   * `text-align: center` + `margin` —— 显示公式的阅读态版式在
+     `.app-prose [data-block='math']` 下，编辑态一条都吃不到（作用域不同，
+     与上面那段逐字同理）。不补的话，同一段公式在两种模式里一个居中一个贴左。
+   * `overflow-x: auto` —— 长公式（矩阵、多行推导）不设它就会把 `.cm-content`
+     横向撑开，而**编辑器的横滚条属于最外层**：症状是整份文档跟着左右挪，
+     光标位置与眼睛看到的位置对不上。
+   * 降级态那一条**是载荷**：全链失败时元素里是**源码**（`math/paint.ts` 的
+     降级分支），没有警示色时"没渲染出来"与"文档本来就这样"在编辑态分不开。
+     阅读态那份拦得住阅读视图，拦不住编辑视图。
+
+   ⚠️ 与上面那段一样，具体数值要靠真机肉眼验收（本机跑不了 headless 浏览器，
+   见 docs/04-后续计划.md §2.3）。类名/属性名两侧一致由 `styles/app.test.ts` 盯着。 */
+.cm-editor [data-block='math'] {
+  margin: var(--mb-prose-block-gap) 0;
+  text-align: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.cm-editor [data-block='math'][data-math-state='degraded'] {
+  font-family: var(--mb-font-mono);
+  color: var(--mb-color-warning);
+  background: var(--mb-color-warning-bg);
+  border-radius: var(--mb-radius-md);
+  padding: 0 var(--mb-space-1);
+}
+
 /* ⚠️ 这里**没有** `.cm-md-list` 的规则 —— `list` 是本批唯一一个"有类但没有视觉
  * 差异"的种类，理由：列表标记（`-` / `1.`）刻意不藏（见 `kinds.ts`），
  * 所以缩进与标记都已由源码给出；而"列表的样子"要靠一个 widget（T9b）才算渲染。

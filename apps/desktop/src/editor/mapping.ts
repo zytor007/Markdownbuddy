@@ -5,7 +5,7 @@
  *
  * 因为"某个种类渲染成什么"是个**决策**，而决策可以裸 Node 断言；
  * `Decoration.line(...)` / `Decoration.mark(...)` 那些调用是**机制**，要真 DOM。
- * 把决策抽出来，T9a 就有一条"17 个种类每个都有归宿"的机器判据 ——
+ * 把决策抽出来，T9a 就有一条"18 个种类每个都有归宿"的机器判据 ——
  * 漏一个的症状是"那一种构造在编辑态**什么都不发生**"（照旧显示源码），不报错。
  *
  * ## 四种形态
@@ -40,6 +40,16 @@
  * `block-replace` 时才加（`livePreview.ts` 的 `decorationsFor`），行内没有那一项。
  * 于是编辑态有了**行内 widget**：`image` 是第一颗，`math-inline` 是第二颗。
  *
+ * ⚠️ **`math-block`（`$$…$$`）虽然也换成 DOM，但它不是"第三颗行内 widget"** ——
+ * 它的作用域是 `block-replace`（`md-editor` 的 `kinds.ts`），所以走的是**围栏那条路**：
+ * `Decoration.replace({ block: true, widget })`，而 widget 的内容由
+ * **块注册表**`registry.mount()` 在挂载时画（与阅读态**同一个** `math` 插件）。
+ * 与 `math-inline` 的差别有一个直接后果：行内公式在建树时就已经画好，块级公式
+ * 建树时**只有兜底源码**，画出来是 `mount()` 之后的事。
+ *
+ * 所以这张形态表里 `math-block` 与 `code-fence` / `graph-fence` 是**同一格**
+ * （`widget` + `block-replace`）—— 它们共用端口那一段、共用同一张禁区表的形状。
+ *
  * ## ⚠️ 一处**如实降级**（不假装支持）
  *
  * * `html-block` —— 要注入白名单后的 HTML，那要动 DOM 边界（见 `md-editor`
@@ -63,7 +73,7 @@ import {
 export type RenderMode = 'line' | 'mark' | 'hide' | 'widget';
 
 /**
- * 穷尽表：17 个种类一个不漏。漏一个 `tsc` 就红。
+ * 穷尽表：18 个种类一个不漏。漏一个 `tsc` 就红。
  */
 export const RENDER_MODES: Readonly<Record<DecorationKind, RenderMode>> = {
   // ── 行内：加类，文字保持源码原样 ──
@@ -96,6 +106,10 @@ export const RENDER_MODES: Readonly<Record<DecorationKind, RenderMode>> = {
   // ── 整块替换类块级：整块换成 DOM ──
   'code-fence': 'widget',
   'graph-fence': 'widget',
+  // `math-block`（`$$…$$`）与上面两个围栏同一条路 —— 见文件头注那段
+  // "不是第三颗行内 widget"。它走 `registry.mount()`，用的是阅读态**同一个**
+  // `math` 块插件，所以"公式画得出来"这件事在两种模式里只有一份实现。
+  'math-block': 'widget',
 };
 
 /**
@@ -127,6 +141,7 @@ export const CLASSES: Readonly<Record<DecorationKind, string | null>> = {
   'html-block': 'cm-md-html-block',
   'code-fence': null,
   'graph-fence': null,
+  'math-block': null,
 };
 
 /** 取渲染形态。表是穷尽的，所以这里不可能返回 `undefined`。 */

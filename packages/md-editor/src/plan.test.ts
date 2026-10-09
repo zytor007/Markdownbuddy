@@ -1,9 +1,9 @@
 /**
  * `plan.ts` 的用例。**四步各自钉住 + 一条把"③ 必须在 ④ 之前"钉死的用例**。
  *
- * 末尾另有一节**行内公式**（`$…$`）：它是**第二个来源**（注入的扫描器 + 语法树的
- * 禁区表），不走进 `DECORATION_KINDS` 那张表，所以单独一节。那一节的判据**刻意
- * 不碰 `$` 的边界** —— 边界是 `md-render` 的事，见该节头注。
+ * 末尾另有两节**公式**（行内 `$…$` 与块级 `$$…$$`）：它们是**第二 / 第三个来源**
+ * （注入的扫描器 + 语法树的禁区表），不走进 `DECORATION_KINDS` 那张表，所以单独成节。
+ * 两节的判据都**刻意不碰 `$` 的边界** —— 边界是 `md-render` 的事，见各节头注。
  *
  * ## 为什么断言尽量用"真语法树里的节点区间"而不是手算偏移
  *
@@ -31,6 +31,7 @@ import { lineEndAt, lineStartAt } from './lines.ts';
 import {
   EMPTY_PLAN,
   MATH_BLOCKED_NODES,
+  MATH_BLOCK_BLOCKED_NODES,
   compareSpecs,
   mergeDecorations,
   planDecorations,
@@ -38,7 +39,7 @@ import {
   type DecorationSpec,
   type PlanInput,
 } from './plan.ts';
-import { rangesIntersect, type SourceRange, type SyntaxNode } from './syntax.ts';
+import { rangeContains, rangesIntersect, type SourceRange, type SyntaxNode } from './syntax.ts';
 import {
   NODE_NAME_FIXTURE,
   findAllNodes,
@@ -50,6 +51,17 @@ import {
 /** 全量视口。等价于"不做视口优化"，用于与剪枝用例做对照。 */
 function allOf(source: string): SourceRange[] {
   return [{ from: 0, to: source.length }];
+}
+
+/**
+ * 扫描器被调用的记录。**窗口切歪了只会在这里露出来**（只看区间结果是看不出的）。
+ *
+ * 放在模块级而不是某个 `describe` 里：行内与块级两节都要用它，而两处的窗口口径
+ * **不一样**（行内按行切、块级原样传）—— 这个差别本身就是判据的一部分。
+ */
+interface ScanCall {
+  readonly source: string;
+  readonly window: SourceRange;
 }
 
 /**
@@ -69,6 +81,7 @@ interface PlanOptions {
   readonly visibleRanges?: readonly SourceRange[];
   readonly classifyFence?: (info: string) => DecorationKind;
   readonly mathRanges?: (source: string, range: SourceRange) => readonly SourceRange[];
+  readonly mathBlocks?: (source: string, range: SourceRange) => readonly SourceRange[];
 }
 
 /**
@@ -88,6 +101,7 @@ function planFor(source: string, options: PlanOptions = {}): DecorationPlan {
     selection: options.selection ?? null,
     ...(options.classifyFence === undefined ? {} : { classifyFence: options.classifyFence }),
     ...(options.mathRanges === undefined ? {} : { mathRanges: options.mathRanges }),
+    ...(options.mathBlocks === undefined ? {} : { mathBlocks: options.mathBlocks }),
   };
   return planDecorations(input);
 }
@@ -819,12 +833,6 @@ describe('classifyFence：应用层注入，不注入就诚实降级', () => {
 });
 
 describe('行内公式（`$…$`）：注入的扫描器 + 语法树的禁区表', () => {
-  /** 扫描器被调用的记录。**窗口切歪了只会在这里露出来**（只看区间结果是看不出的）。 */
-  interface ScanCall {
-    readonly source: string;
-    readonly window: SourceRange;
-  }
-
   /**
    * 扫描器桩。
    *
@@ -1144,3 +1152,260 @@ describe('行内公式（`$…$`）：注入的扫描器 + 语法树的禁区表
     assert.equal(kindsOf(plan.decorations, 'math-inline').length, 0, show(plan.decorations));
   });
 });
+
+// ---------------------------------------------------------------------------
+// 第三节 · **块级**公式 `$$…$$`（第三个来源：注入的块级扫描器）
+// ---------------------------------------------------------------------------
+
+describe('块级公式：第三个来源 + 它自己的一张禁区表', () => {
+  /**
+   * 块级扫描器的桩。**与行内那个桩有一处关键差别**：它**不按窗口裁剪** ——
+   * 真实现（`md-render` 的 `findBlockMath`）会往前回溯到上一个空行再扫，
+   * 所以交回的区间**可以越过窗口两端**。桩照这个形状来，"窗口落在块中间"
+   * 那条用例才会真的验到"计划器不重复做裁剪"。
+   */
+  function stubBlocks(calls: ScanCall[], ranges: readonly SourceRange[]) {
+    return (source: string, window: SourceRange): readonly SourceRange[] => {
+      calls.push({ source, window });
+      return ranges.filter((range) => range.to > window.from || range.from < window.to);
+    };
+  }
+
+  /** 行内扫描器的桩（与上一节那个同形，本节自己留一份，免得跨 describe 借）。 */
+  function stubScannerInline(calls: ScanCall[], ranges: readonly SourceRange[]) {
+    return (source: string, window: SourceRange): readonly SourceRange[] => {
+      calls.push({ source, window });
+      return ranges.filter((range) => range.from >= window.from && range.to <= window.to);
+    };
+  }
+
+  it('不注入 `mathBlocks` → 一条块级装饰都没有（照旧显示 `$$…$$` 源码）', () => {
+    const source = '$$a+b$$\n';
+    const plan = planFor(source);
+    assert.equal(kindsOf(plan.decorations, 'math-block').length, 0, show(plan.decorations));
+    assert.equal(kindsOf(plan.skipped, 'math-block').length, 0, show(plan.skipped));
+
+    // 对照：同一份源码注入之后**必须**有 —— 否则上面那条是空操作。
+    const injected = planFor(source, { mathBlocks: stubBlocks([], [{ from: 0, to: 7 }]) });
+    assert.equal(
+      kindsOf(injected.decorations, 'math-block').length,
+      1,
+      show(injected.decorations),
+    );
+  });
+
+  it('块级装饰是 `block-replace` 作用域 ⇒ **归一化到整行**（与行内那条相反）', () => {
+    // 行内公式"从行中间开始"是常态（那一条有专门的用例钉着不归一化）；
+    // 块级不一样：`Decoration.replace({ block: true })` 会**替掉整行**，
+    // 从行中间开始的话那半行会被切掉，于是行数变了、版式就跳了。
+    const source = '  $$a$$\n';
+    const plan = planFor(source, { mathBlocks: stubBlocks([], [{ from: 2, to: 7 }]) });
+    const found = kindsOf(plan.decorations, 'math-block');
+    assert.equal(found.length, 1, show(plan.decorations));
+    const spec = found[0];
+    assert.ok(spec !== undefined);
+    assert.deepEqual(spec, { from: 0, to: 7, kind: 'math-block' }, '没归一化到整行');
+  });
+
+  it('窗口**原样**交给扫描器（不切行）：块比视口高时，切了就会丢公式', () => {
+    const source = '前\n$$\nA\n$$\n后\n';
+    const calls: ScanCall[] = [];
+    // 窗口落在块**中间**（`A` 那一行）
+    const plan = planFor(source, {
+      visibleRanges: [{ from: 5, to: 6 }],
+      mathBlocks: stubBlocks(calls, [{ from: 2, to: 8 }]),
+    });
+
+    assert.equal(calls.length, 1, '一个可见范围 → 一次调用');
+    const call = calls[0];
+    assert.ok(call !== undefined);
+    assert.deepEqual(
+      call.window,
+      { from: 5, to: 6 },
+      '窗口被"撑到整行"了 —— 那条规则是行内公式的（它不跨行），块级要的是原样传下去',
+    );
+    assert.equal(call.source, source, 'source 必须是整篇（扫描器要靠它回溯到块首）');
+    assert.equal(
+      kindsOf(plan.decorations, 'math-block').length,
+      1,
+      `块与窗口相交，该留下：${show(plan.decorations)}`,
+    );
+  });
+
+  it('照旧过**可见性**筛 —— 扫描器交回"与窗口相交"的区间，可见范围可能更窄', () => {
+    const source = '前\n$$\nA\n$$\n后\n';
+    // 窗口与块不相交（只有 `后` 那一行，块在它之前）
+    const plan = planFor(source, {
+      visibleRanges: [{ from: 10, to: 11 }],
+      mathBlocks: stubBlocks([], [{ from: 2, to: 8 }]),
+    });
+    assert.equal(
+      kindsOf(plan.decorations, 'math-block').length,
+      0,
+      `公式不在可见范围里，不该被装饰：${show(plan.decorations)}`,
+    );
+  });
+
+  it('禁区表恰好 2 项，且与夹具表**两向对齐**', () => {
+    // ⚠️ 项数**另写死一次**（工作约定 18）：写 `MATH_BLOCK_BLOCKED_NODES.length`
+    // 等于什么也没钉。见了这条提示就回来核 `plan.ts` 的关系表。
+    assert.equal(MATH_BLOCK_BLOCKED_NODES.length, 2, '块级禁区表的项数变了');
+    assert.deepEqual([...MATH_BLOCK_BLOCKED_NODES].sort(), ['CodeBlock', 'FencedCode']);
+  });
+
+  it('围栏代码块**包住**那段 `$$` → 不装饰（否则整段代码被藏掉）', () => {
+    const source = '```\n$$x$$\n```\n';
+    const { root } = parseMarkdown(source);
+    const fence = requireNode(root, 'FencedCode');
+    const block = { from: source.indexOf('$$'), to: source.lastIndexOf('$$') + 2 };
+    assert.equal(source.slice(block.from, block.to), '$$x$$', '夹具自检没过');
+    assert.ok(
+      rangeContains(fence, block),
+      `前提不成立：围栏 [${fence.from},${fence.to}) 没包住 ${block.from}-${block.to}`,
+    );
+
+    const plan = planFor(source, { mathBlocks: stubBlocks([], [block]) });
+    assert.equal(
+      kindsOf(plan.decorations, 'math-block').length,
+      0,
+      `围栏里的 \`$$\` 不是公式：${show(plan.decorations)}`,
+    );
+  });
+
+  it('⚠️ 判据是**包含**不是相交：公式区间**里**的围栏不该把整条公式毙掉', () => {
+    // 实测：`$$\n```\ncode\n```\n$$` 在阅读态**是一条公式**（`mathBlockRule`
+    // 抢在 `fence` 之前）。用"相交"，公式里那个 `FencedCode` 会把它整条毙掉 ⇒
+    // 编辑态显示源码而阅读态画公式 —— 白丢一次装饰，且两边都不报错。
+    const source = '$$\n```\ncode\n```\n$$\n';
+    const { root } = parseMarkdown(source);
+    const fence = requireNode(root, 'FencedCode');
+    const block = { from: 0, to: source.lastIndexOf('$$') + 2 };
+    assert.ok(
+      rangesIntersect(fence, block) && !rangeContains(fence, block),
+      `前提不成立：围栏 [${fence.from},${fence.to}) 与公式 ${block.from}-${block.to} 的关系变了`,
+    );
+
+    const plan = planFor(source, { mathBlocks: stubBlocks([], [block]) });
+    assert.equal(
+      kindsOf(plan.decorations, 'math-block').length,
+      1,
+      `公式里的围栏不该毙掉这条公式：${show(plan.decorations)}`,
+    );
+  });
+
+  it('⚠️ 刻意不挡 `CommentBlock`：`<!--\\n$$x$$\\n-->` 在阅读态**照样画公式**', () => {
+    // 实测：`$$` 那一行会**中断**注释那个段落（`math_block` 带 `alt: ['paragraph']`，
+    // 于是 `<!--` 与 `-->` 分属两个段落、"整段注释"根本不存在）。
+    // 第一版禁区表里想挡它 —— 挡掉等于白丢一次装饰。
+    const source = '<!--\n$$x$$\n-->\n';
+    const { root } = parseMarkdown(source);
+    requireNode(root, 'CommentBlock'); // 自检：夹具里真的有这个节点
+    const block = { from: 5, to: 10 };
+    assert.equal(source.slice(block.from, block.to), '$$x$$', '夹具自检没过');
+
+    const plan = planFor(source, { mathBlocks: stubBlocks([], [block]) });
+    assert.equal(
+      kindsOf(plan.decorations, 'math-block').length,
+      1,
+      `CommentBlock 不该进块级禁区表：${show(plan.decorations)}`,
+    );
+  });
+
+  it('光标压住块级公式 → 整条进 `skipped`；停在块**外面**就不跳过', () => {
+    // `block-replace` 的作用域规则：光标在里面时必须露源码，否则那一块**改不了**。
+    const source = '$$\nA = 1\n$$\n';
+    const block = { from: 0, to: 11 };
+    assert.equal(source.slice(block.from, block.to), '$$\nA = 1\n$$', '夹具自检没过');
+
+    const inside = planFor(source, {
+      selection: { from: 5, to: 5 },
+      mathBlocks: stubBlocks([], [block]),
+    });
+    assert.equal(kindsOf(inside.decorations, 'math-block').length, 0, show(inside.decorations));
+    const skipped = kindsOf(inside.skipped, 'math-block');
+    assert.equal(skipped.length, 1, show(inside.skipped));
+    assert.deepEqual(skipped[0], { from: 0, to: 11, kind: 'math-block' });
+
+    // 对照：光标停在这个块**之后** → 不跳过（否则上面那条是恒真的）。
+    const outside = planFor(source, {
+      selection: { from: 12, to: 12 },
+      mathBlocks: stubBlocks([], [block]),
+    });
+    assert.equal(kindsOf(outside.skipped, 'math-block').length, 0, show(outside.skipped));
+    assert.equal(kindsOf(outside.decorations, 'math-block').length, 1, show(outside.decorations));
+  });
+
+  it('⚠️ `block-replace` **不走**规则 2 / 3 —— 外层块被压住时它不许塌', () => {
+    // `shouldSkip` 里那条"`block-replace` 只按**直接重叠**决定"的落点。
+    // 少那一行的话，下面这条会红：公式区间落在引用块**里面**，而光标压在引用的
+    // 第一行上 ⇒ 规则 3 会把整条公式连带跳过 ⇒ 用户看到"点一下引用，公式自己塌回源码"。
+    //
+    // 用的是**懒惰续行**那种写法：`$$` 在行首（扫描器真能认），而 `> 引` 那一行
+    // 让它整段落进引用块里（Lezer 的 `Blockquote` 区间包住整个公式）。
+    const source = '> 引\n$$\nA\n$$\n';
+    const { root } = parseMarkdown(source);
+    const quote = requireNode(root, 'Blockquote');
+    const block = { from: 4, to: 11 };
+    assert.equal(source.slice(block.from, block.to), '$$\nA\n$$', '夹具自检没过');
+    assert.ok(
+      quote.from <= block.from && quote.to >= block.to,
+      `前提不成立：引用块 [${quote.from},${quote.to}) 没包住公式 ${block.from}-${block.to}`,
+    );
+
+    const selection = { from: 1, to: 1 }; // 光标在 `引` 上：引用块**里面**、公式**外面**
+    assert.ok(
+      quote.from <= selection.from && quote.to >= selection.to,
+      '前提不成立：光标不在引用块里 —— 那样规则 3 根本轮不到',
+    );
+
+    const plan = planFor(source, {
+      selection,
+      mathBlocks: stubBlocks([], [block]),
+    });
+    assert.equal(
+      kindsOf(plan.decorations, 'math-block').length,
+      1,
+      `块级公式被"落在被压住的块里"连带跳过了：${show(plan.decorations)}`,
+    );
+  });
+
+  it('两条来源**并列**：块级与行内各算各的，互不吞', () => {
+    const source = '$a$\n\n$$\nb\n$$\n';
+    const inline = { from: 0, to: 3 };
+    const block = { from: 5, to: 12 };
+    assert.equal(source.slice(inline.from, inline.to), '$a$', '夹具自检没过');
+    assert.equal(source.slice(block.from, block.to), '$$\nb\n$$', '夹具自检没过');
+
+    const plan = planFor(source, {
+      mathRanges: stubScannerInline([], [inline]),
+      mathBlocks: stubBlocks([], [block]),
+    });
+    assert.equal(kindsOf(plan.decorations, 'math-inline').length, 1, show(plan.decorations));
+    assert.equal(kindsOf(plan.decorations, 'math-block').length, 1, show(plan.decorations));
+  });
+
+  it('块级公式也过 ④ 合并（同 kind 相接才收）', () => {
+    const source = '$$\na\n$$\n$$\nb\n$$\n';
+    const one = { from: 0, to: 7 };
+    const two = { from: 8, to: 15 };
+    assert.equal(source.slice(one.from, one.to), '$$\na\n$$', '夹具自检没过');
+    assert.equal(source.slice(two.from, two.to), '$$\nb\n$$', '夹具自检没过');
+    assert.equal(source.slice(one.to, two.from), '\n', '两条之间只隔一个换行');
+
+    const apart = planFor(source, { mathBlocks: stubBlocks([], [one, two]) });
+    assert.equal(
+      kindsOf(apart.decorations, 'math-block').length,
+      2,
+      `两条块级公式不该合并：${show(apart.decorations)}`,
+    );
+
+    // 对照：把第二条挪成**相接** → 必须收成一条（否则上面那条可能只是"从没合并过"）。
+    const touching = planFor(source, {
+      mathBlocks: stubBlocks([], [one, { from: 7, to: 15 }]),
+    });
+    const merged = kindsOf(touching.decorations, 'math-block');
+    assert.equal(merged.length, 1, show(touching.decorations));
+    assert.deepEqual(merged[0], { from: 0, to: 15, kind: 'math-block' });
+  });
+});
+

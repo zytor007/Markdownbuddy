@@ -1,5 +1,5 @@
 /**
- * 装饰**形态表**的测试 —— 守的是"17 个种类每一个都有归宿，且两张表不打架"。
+ * 装饰**形态表**的测试 —— 守的是"18 个种类每一个都有归宿，且两张表不打架"。
  *
  * ## 这一层最容易出的静默故障
  *
@@ -47,8 +47,8 @@ test('两个形态表都覆盖全部种类，一个不漏', () => {
   assert.deepEqual(Object.keys(CLASSES).sort(), [...KINDS].sort());
 });
 
-test('种类数是 17（加一个种类时这条会红，提醒你顺手补两个表）', () => {
-  assert.equal(KINDS.length, 17);
+test('种类数是 18（加一个种类时这条会红，提醒你顺手补两个表）', () => {
+  assert.equal(KINDS.length, 18);
 });
 
 test('line 与 mark 必须有类；hide 与 widget 必须没有类', () => {
@@ -271,13 +271,13 @@ test('没有类的种类调 lineAttributesFor 会抛（不是悄悄挂空类）'
   // ⚠️ 判据是"**没有类**"，不是"不是 line 形态"。
   // `strong` 是 `mark` 形态，但它**有类**（`cm-md-strong`），所以走这条路
   // 会老老实实返回那个类 —— 不抛。只有 `CLASSES[kind] === null` 的
-  // 那几个（`hide-mark` / `task` / `image` / `math-inline` / 两个围栏）才该抛。
+  // 那几个（`hide-mark` / `task` / `image` / `math-inline` / 三个整块替换类）才该抛。
   const source = '# h\n';
   const root = treeOf(source);
   const withoutClass = KINDS.filter((kind) => CLASSES[kind] === null);
   assert.deepEqual(
     [...withoutClass].sort(),
-    ['code-fence', 'graph-fence', 'hide-mark', 'image', 'math-inline', 'task'],
+    ['code-fence', 'graph-fence', 'hide-mark', 'image', 'math-block', 'math-inline', 'task'],
     '没有类的种类变了 —— 这条用例的前提要重想',
   );
   for (const kind of withoutClass) {

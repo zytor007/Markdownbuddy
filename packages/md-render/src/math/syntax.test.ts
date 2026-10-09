@@ -45,6 +45,7 @@ import { element, findAll, flattenText, isElement, text, type ElementNode, type 
 import { renderDocument } from '../render.ts';
 import {
   displaySource,
+  findBlockMath,
   findInlineMath,
   MATH_ATTR,
   MATH_BLOCK_ATTR,
@@ -744,5 +745,235 @@ test('夹具自检：扫描器在**没有**公式的源码上一条都不给', (
   // 少了这一半，"多认"那一类错会在上面每条用例里都看不出来。
   for (const source of ['普通一段文字', '', '# 没有公式', '价格 5 到 10 不等', '$5', 'a\\$b']) {
     assert.deepEqual(scannedTexts(source), [], `${JSON.stringify(source)} 被认出了公式`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 9. 块级扫描器 `findBlockMath` —— 编辑态的第二来源
+// ---------------------------------------------------------------------------
+
+/**
+ * 全文窗口下扫出来的**行区间**（`起行-止行（不含）`）。
+ *
+ * 用行区间而不是偏移：真 markdown-it 那边能拿到的也是 `token.map`
+ * （同样是行区间），两边的**可比量**只有它。偏移少算一位在行区间上看不出来 ——
+ * 所以下面另有一条**内容**对拍，两条一起才算钉住。
+ */
+function scannedBlockSpans(source: string, range?: MathRange): string[] {
+  const window = range ?? { from: 0, to: source.length };
+  return findBlockMath(source, window).map((item) => {
+    const first = source.slice(0, item.from).split('\n').length - 1;
+    const last = source.slice(0, item.to).split('\n').length - 1;
+    return `${String(first)}-${String(last + 1)}`;
+  });
+}
+
+/** 真 markdown-it + `mathPlugin` 认出来的块级公式的 `token.map`。 */
+function markdownItBlockSpans(source: string): string[] {
+  interface BlockToken {
+    readonly type: string;
+    readonly map: readonly [number, number] | null;
+  }
+  const md = new MarkdownIt({ html: false });
+  mathPlugin(md);
+  return (md.parse(source, {}) as unknown as readonly BlockToken[])
+    .filter((token) => token.type === 'math_block' && token.map !== null)
+    .map((token) => `${String(token.map![0])}-${String(token.map![1])}`);
+}
+
+/** 全文渲染出来的显示公式源码，按文档顺序。 */
+function displayedLatex(source: string): string[] {
+  return findAll(tree(source), (node) => node.attrs[MATH_ATTR] === MATH_DISPLAY_VALUE).map(
+    (node) => node.attrs[MATH_SOURCE_ATTR] ?? '',
+  );
+}
+
+/** 全文里该被认出来的块级公式的**源码片段**（不含定界符外的空白）。 */
+const BLOCK_CORPUS: readonly string[] = [
+  '$$x$$',
+  '$$\nx\n$$',
+  '$$\nx$$',
+  '$$x$$\n',
+  'a\n$$b$$',
+  '$$a$$\n$$b$$',
+  '$$a$$$$',
+  '$$\nx\ny\n$$',
+  '$$$$',
+  '$$',
+  '$$$$$$',
+  '$$\n`c`\n$$',
+  '$$\nInline $y$ inside\n$$',
+  '$$\n$$x$$\n$$',
+  '$$a$$\nb\n$$c$$',
+  'a\n\n$$b$$',
+  '$$a$$   ',
+  '$$\n- item\n$$',
+  '$$\n> q\n$$',
+  '$$a$$ ```\n$$b$$',
+  '  $$x$$',
+  '   $$x$$',
+  '  $$\n  x\n  $$',
+  '$$\n  x\n  $$',
+  '$$\n    x\n$$',
+  '$$\n\tx\n$$',
+  '$$\nx$$  ',
+  '  \n$$x$$',
+  '## h\n$$x$$',
+  'text $$inline$$ more\n$$block$$',
+  'text\n\n$$x$$\n\ntext',
+  '$$\nx\n$$\n$$y$$',
+  '$$\n```\ncode\n```\n$$',
+  '$$\n<!-- c -->\n$$',
+  '<!--\n$$x$$\n-->',
+  'a\n\n\n$$b$$',
+  '$$a$$ tail',
+  '$$a$$b',
+  'x $$a$$',
+  '$$\n\nx\n$$',
+  '$$\n\n$$',
+  '$$a$$\n\n$$b$$',
+  '    $$x$$',
+  '\t$$x$$',
+  '`$$x$$`',
+  '<!-- $$x$$ -->',
+  '$$$$ \n$$',
+  '$$\n x\n$$',
+  // ⚠️ 行首**只有一个** `$` 的这一族 —— 上面那条对拍用例原先一条都没有，
+  // 于是"丢掉第二位判据"那处突变**全绿逃逸**（突变验证 26 处里唯一一处）。
+  // 三条各覆盖一种收尾方式：单行 / 换行起块 / 本行就有 `$$` 但不是行首。
+  '$x$$$',
+  '$x$\n$$y$$',
+  '$5$ 和 $$10$$',
+];
+
+test('块级 `$$…$$`：四种形态认到的**行区间**（单行 / 多行 / 连续 / 带缩进）', () => {
+  assert.deepEqual(scannedBlockSpans('$$x$$'), ['0-1']);
+  assert.deepEqual(scannedBlockSpans('$$\nx\n$$'), ['0-3']);
+  assert.deepEqual(scannedBlockSpans('$$\nx$$'), ['0-2']);
+  assert.deepEqual(scannedBlockSpans('$$a$$\n$$b$$'), ['0-1', '1-2'], '两条相邻，不是一条');
+  assert.deepEqual(scannedBlockSpans('$$a$$\nb\n$$c$$'), ['0-1', '2-3']);
+  assert.deepEqual(scannedBlockSpans('  $$x$$'), ['0-1'], '缩进 < 4 仍成立');
+  assert.deepEqual(scannedBlockSpans('$$\n  x\n  $$'), ['0-3'], '续行缩进不影响');
+  assert.deepEqual(scannedBlockSpans('$$\n x\n$$'), ['0-3']);
+  // ⚠️ **行首只有一个 `$`** —— 那是**行内**公式的开头，不是块级的。丢掉这半截判据
+  // 之后扫描器会把这一行当成块级公式的**开**头，于是往后找收尾，把下面那行也吞进来。
+  // 这两条是突变验证逼出来的（穷举差分探针：`{$, x, \n}` 上长度 ≤ 9 的 29523 条语料，
+  // 两版有 985 条差异，最短的一格就是下面第一行）—— 见工作约定 22。
+  assert.deepEqual(scannedBlockSpans('$x$$$'), [], '行首只有一个 `$` 不是块级（最短区分格）');
+  assert.deepEqual(
+    scannedBlockSpans('$x$\n$$y$$'),
+    ['1-2'],
+    '上一行是行内公式，块级只从**下一行**那一对 `$$` 起',
+  );
+  assert.deepEqual(
+    scannedBlockSpans('$5$ 和 $$10$$'),
+    [],
+    '行首的 `$5$` 不是块级 —— 这一行**整行**都不该被认',
+  );
+});
+
+test('块级 `$$…$$` 不认的情形（每一条都对着一种会**吃掉内容**的写法）', () => {
+  // 空行：`mathBlockRule` 见到就整体放弃
+  assert.deepEqual(scannedBlockSpans('$$\n\nx\n$$'), []);
+  assert.deepEqual(scannedBlockSpans('$$\n\n$$'), []);
+  // 未闭合
+  assert.deepEqual(scannedBlockSpans('$$\nx'), []);
+  assert.deepEqual(scannedBlockSpans('$$\n'), []);
+  // 空内容
+  assert.deepEqual(scannedBlockSpans('$$$$'), []);
+  assert.deepEqual(scannedBlockSpans('$$'), []);
+  // 单行形态要求**整行以 `$$` 收尾**
+  assert.deepEqual(scannedBlockSpans('$$a$$ tail'), []);
+  assert.deepEqual(scannedBlockSpans('$$a$$b'), []);
+  // 不在行首
+  assert.deepEqual(scannedBlockSpans('x $$a$$'), []);
+  assert.deepEqual(scannedBlockSpans('`$$x$$`'), []);
+  assert.deepEqual(scannedBlockSpans('<!-- $$x$$ -->'), []);
+  // 缩进 ≥ 4 列留给缩进代码块（制表符按 4 的倍数展开）
+  assert.deepEqual(scannedBlockSpans('    $$x$$'), []);
+  assert.deepEqual(scannedBlockSpans('\t$$x$$'), []);
+  // 前置自检：这些源码里**一个 `$$` 都没有**时上面有一半是空转
+  assert.ok(BLOCK_CORPUS.filter((s) => s.includes('$$')).length > 20, '语料被砍了');
+});
+
+test('⭐ 与真 markdown-it 对拍：同一批语料，两边的**行区间**逐条相同', () => {
+  // 参考实现是 `math_block` token 的 `map`（工作约定 14）。语料**刻意不含**两类：
+  // 围栏代码块里的 `$$`（扫描器多认，由 `md-editor` 的禁区表挡）与
+  // 引用 / 列表里的 `$$`（扫描器少认，见下面那条偏离用例）。
+  for (const source of BLOCK_CORPUS) {
+    assert.deepEqual(
+      scannedBlockSpans(source),
+      markdownItBlockSpans(source),
+      `${JSON.stringify(source)}：块级扫描器与 markdown-it 的口径分叉了`,
+    );
+  }
+});
+
+test('⭐ 更强的对拍：把扫描器交出的那一段**单独渲染**，得到的公式与全文渲染逐条相同', () => {
+  // 这条问的是 widget 真正需要的性质：编辑态会把这段源码喂给 `renderDocument`
+  // （`port.ts` 的围栏 / 公式那一档），所以"单独渲染这段"必须与"全文渲染"一致 ——
+  // 否则编辑态画出来的公式与阅读态**不是同一个**，而两边都不报错。
+  for (const source of BLOCK_CORPUS) {
+    const expected = displayedLatex(source);
+    const actual = findBlockMath(source, { from: 0, to: source.length }).flatMap((range) =>
+      displayedLatex(source.slice(range.from, range.to)),
+    );
+    assert.deepEqual(actual, expected, `${JSON.stringify(source)}：单独渲染那一段得到的公式不一样`);
+  }
+});
+
+test('⚠️ 公开的偏离：块级前缀被剥掉才成立的写法，扫描器**不认**（保守，不丢内容）', () => {
+  // 阅读态在块解析时就剥掉了 `>` 与列表前缀，而扫描器只看源码那一行的行首 ——
+  // 要认它们就得在源码上再写一遍块解析器（嵌套引用 / 懒惰续行 / 制表符）。
+  // 编辑态跟着扫描器走：这几行**照旧显示源码**，可读可编辑，一个字都不丢。
+  const prefixShapes = ['> $$x$$', '- $$x$$', '1. $$x$$', '> $$\n> x\n> $$'];
+  for (const source of prefixShapes) {
+    assert.equal(markdownItBlockSpans(source).length, 1, `${JSON.stringify(source)}：阅读态不再认它了`);
+    assert.deepEqual(scannedBlockSpans(source), [], `${JSON.stringify(source)}：扫描器口径变了 —— 本仓的偏离表要重写`);
+    assert.equal(displayedLatex(source).length, 1, '前置自检：阅读态那边真的画了公式');
+  }
+});
+
+test('⚠️ 公开的偏离（反向）：围栏 / 缩进代码块里的 `$$`，扫描器**多认**', () => {
+  // 多认的后果比少认严重得多：`block-replace` 会把整段**藏掉**。
+  // 所以这不是"顺手加的保险"，是链路里必需的一环 —— `md-editor` 的
+  // `MATH_BLOCK_BLOCKED_NODES` 拿语法树把这两种挡住（那一条用例在
+  // `packages/md-editor/src/plan.test.ts`）。
+  assert.deepEqual(scannedBlockSpans('```\n$$x$$\n```'), ['1-2'], '裸扫描器确实认了它');
+  assert.deepEqual(markdownItBlockSpans('```\n$$x$$\n```'), [], '阅读态不认');
+  assert.deepEqual(scannedBlockSpans('    $$x$$'), [], '缩进代码块由缩进判据挡住，不靠禁区表');
+});
+
+test('窗口语义：视口落在块**中间**时照样交回整条（不然滚动时公式会闪）', () => {
+  const source = 'pre\n$$\nA = 1\nB = 2\n$$\npost';
+  //                       ^4   ^5      ^8   ^12  ^16
+  const whole = scannedBlockSpans(source);
+  assert.deepEqual(whole, ['1-5']);
+
+  // ⚠️ 这一条是 `safeScanStart` 存在的**唯一理由**：窗口从块中间那几行开始，
+  // 开 `$$` 在窗口之外。不做回溯的话这里交回空数组 —— 症状是滚动时公式
+  // 一会儿画出来一会儿塌回源码，不报错。
+  assert.deepEqual(scannedBlockSpans(source, { from: 9, to: 16 }), ['1-5']);
+  assert.deepEqual(scannedBlockSpans(source, { from: 17, to: 20 }), ['1-5'], '窗口在收尾行之后仍相交');
+  // 窗口完全在块**之前** → 不给
+  assert.deepEqual(scannedBlockSpans(source, { from: 0, to: 4 }), []);
+  // 空窗口
+  assert.deepEqual(scannedBlockSpans(source, { from: 9, to: 9 }), []);
+});
+
+test('窗口语义：块可以**越过** `to`（与行内那条"裁剪"相反）', () => {
+  const source = '$$\nx\n$$';
+  assert.deepEqual(scannedBlockSpans(source, { from: 0, to: 3 }), ['0-3'], '`to` 落在块中间');
+  assert.deepEqual(scannedBlockSpans(source, { from: 0, to: 1 }), ['0-3']);
+});
+
+test('CRLF 文档：`\\r` 不参与行边界（编辑态是 LF-only，但扫描器不该被它弄坏）', () => {
+  assert.deepEqual(scannedBlockSpans('$$\r\nx\r\n$$'), ['0-3']);
+  assert.deepEqual(scannedBlockSpans('$$x$$\r\n'), ['0-1']);
+});
+
+test('夹具自检：`findBlockMath` 在**没有**块级公式的源码上一条都不给', () => {
+  for (const source of ['普通一段文字', '', '# 没有公式', '$x$ 行内', '价格 $5 到 $10 不等', 'a\\$b']) {
+    assert.deepEqual(scannedBlockSpans(source), [], `${JSON.stringify(source)} 被认出了块级公式`);
   }
 });

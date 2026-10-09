@@ -358,6 +358,7 @@ export {
 // ── T4d · 公式（TeX 定界符识别 + 注入式渲染契约） ───────────────────────
 export {
   displaySource,
+  findBlockMath,
   findInlineMath,
   MATH_ATTR,
   MATH_BLOCK_ATTR,

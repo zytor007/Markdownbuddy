@@ -75,6 +75,8 @@ import {
   HIDDEN_ATTR,
   IMAGE_ZOOM_ATTR,
   IMAGE_ZOOM_OPEN,
+  MATH_BLOCK_ATTR,
+  MATH_BLOCK_VALUE,
   MATH_STATE_DEGRADED,
   SORT_ASCENDING,
   SORT_DESCENDING,
@@ -930,6 +932,64 @@ test('⚠️ 行内公式 widget：编辑态那两条规则真的在，且载荷
     [...new Set(stateValues)].sort(),
     [MATH_STATE_DEGRADED],
     'CSS 里出现了 `data-math-state` 的**别的**取值 —— 那条规则选不中任何东西',
+  );
+});
+
+test('⚠️ 块级公式 widget：编辑态版式与降级态都在，钩子是 `data-block`（不是那个类）', () => {
+  const css = readAppCss();
+
+  // ## 为什么这一条**不**查 `MATH_WIDGET_CLASS`
+  //
+  // 块级公式与行内公式在端口那边是**两档**（`port.ts` 里 `math-block` 走
+  // `block` 那一支、`math-inline` 走 `math` 那一支）。块级那一支的 DOM 是
+  // `md-render` 建出来的 `div[data-block="math"]`，端口**没往上挂类** ——
+  // 所以查 `.cm-md-math-widget` 会永远红，而红的原因与本条想守的事情
+  // （"编辑态有没有这两条规则"）毫无关系。钩子取 `data-block`，也就是
+  // 块注册表认领它用的**同一个键**。
+  const blockSelector = `.cm-editor [${MATH_BLOCK_ATTR}='${MATH_BLOCK_VALUE}']`;
+
+  // ① 版式。阅读态那一条挂在 `.app-prose [data-block='math']` 下，编辑态
+  //    一条都吃不到 ⇒ 同一段公式两种模式里一个居中一个贴左、长公式一个能横滚
+  //    一个把整份文档撑开。**载荷性最强的是 `overflow-x`**：丢了它的症状是
+  //    "编辑器的横滚条跟着长公式出现"，而光标位置与眼睛看到的位置会对不上。
+  const blockBody = ruleBody(css, blockSelector);
+  assert.notEqual(
+    declared(blockBody, 'text-align'),
+    null,
+    `${blockSelector} 没有 text-align —— 编辑态的显示公式会贴左，与阅读态不一致`,
+  );
+  assert.notEqual(
+    declared(blockBody, 'overflow-x'),
+    null,
+    `${blockSelector} 没有 overflow-x —— 一条长公式会把整份文档横向撑开`,
+  );
+
+  // ② 降级态。**这一条才是载荷**：两端渲染器全失败时元素里是**源码**
+  //    （`math/paint.ts` 的降级分支 + `data-math-state`），没有警示色时
+  //    "没渲染出来"与"文档本来就这样"在编辑态**分不开**。
+  //    阅读态那份拦得住阅读视图，拦不住编辑视图 —— 与行内公式那条同款。
+  const degradedSelector = `${blockSelector}[data-math-state='${MATH_STATE_DEGRADED}']`;
+  const degradedBody = ruleBody(css, degradedSelector);
+  assert.notEqual(
+    declared(degradedBody, 'color'),
+    null,
+    `${degradedSelector} 没有 color —— 块级公式渲染失败在编辑态**没有任何痕迹**`,
+  );
+  assert.notEqual(
+    declared(degradedBody, 'background'),
+    null,
+    `${degradedSelector} 没有 background —— 只有字色时那段源码与正文分不开`,
+  );
+
+  // ⚠️ 自检（工作约定 4）：上面两条断言的**前提**是"这两个选择器真的在 CSS 里"。
+  // `ruleBody` 本身会抛，所以前提是有的；这里补的是**两向**那一半 ——
+  // 属性名必须来自 `md-render`，写错一个字母时这条会以"CSS 里没有 `data-block`
+  // 的规则"的形式红，而不是安静地少两条判据。
+  assert.equal(MATH_BLOCK_ATTR, 'data-block', '常量改名了 —— CSS 里那个字面量要跟着改');
+  assert.equal(MATH_BLOCK_VALUE, 'math', '常量改名了 —— CSS 里那个字面量要跟着改');
+  assert.ok(
+    /\[data-block='math'\]/.test(css),
+    'CSS 里找不到按 `data-block` 选公式块的规则 —— 上面那两条断言在空转',
   );
 });
 

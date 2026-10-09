@@ -44,10 +44,10 @@ export interface DecorationSpec {
 /**
  * 计划器的输入。
  *
- * ⚠️ `source` 是**必须**的，虽然"计划"看起来只跟语法树有关。用途有三处：
+ * ⚠️ `source` 是**必须**的，虽然"计划"看起来只跟语法树有关。用途有四处：
  * 归一化要问"这一行的行首在哪"（`lines.ts`），围栏细分要读信息串
- * （`fenceInfoOf`），行内公式要按行切窗交给注入的扫描器（`mathWindows`）。
- * 三处都只能从源码里得到。
+ * （`fenceInfoOf`），行内公式要按行切窗交给注入的扫描器（`mathWindows`），
+ * 块级公式要把源码递给注入的扫描器（`mathBlocks`）。四处都只能从源码里得到。
  */
 export interface PlanInput {
   readonly source: string;
@@ -99,6 +99,26 @@ export interface PlanInput {
    * （`md-render` 的 `scanInlineMathAt`），走位两份**（tokenizer 是上游的）。
    */
   readonly mathRanges?: (source: string, range: SourceRange) => readonly SourceRange[];
+  /**
+   * 一段窗口 → 与它**相交**的**块级公式**区间（`$$…$$`，含定界符）。**应用层注入**。
+   *
+   * ## 与 `mathRanges` 的三处不同，每一处都不是风格
+   *
+   * | | `mathRanges`（行内） | `mathBlocks`（块级） |
+   * |---|---|---|
+   * | 窗口的含义 | **裁剪**：`$` 必须在窗口内 | 只决定"哪些公式**与我相交**" |
+   * | 公式可以越过窗口吗 | **不可以**（`max` 就是窗口右端） | **可以**（一条公式比视口高是常态） |
+   * | 窗口要不要按行对齐 | **要**（`mathWindows` 自己切） | **不要** —— 扫描器自己回溯到上一个空行 |
+   *
+   * 第三行是第二行的直接后果：行内公式不跨行，所以"按行切窗"是精确的；
+   * 块级公式跨行、而且可能比视口高，所以窗口必须**往前撑到能看见它的开头** ——
+   * 那件事由 `md-render` 的 `findBlockMath` 做（它知道"公式不跨空行"这条性质），
+   * 计划器**不重复一遍**。不做的话症状是滚动时公式一会儿画出来一会儿塌回源码。
+   *
+   * 不注入时编辑态**不装饰块级公式**（照旧显示 `$$…$$` 源码，可正常编辑）——
+   * 与 `classifyFence` / `mathRanges` 同一条立场。
+   */
+  readonly mathBlocks?: (source: string, range: SourceRange) => readonly SourceRange[];
 }
 
 /**
@@ -214,6 +234,40 @@ export const MATH_BLOCKED_NODES: readonly string[] = [
 const MATH_BLOCKED: ReadonlySet<string> = new Set(MATH_BLOCKED_NODES);
 
 /**
+ * **块级**公式"不是公式内容"的节点名。只有两类，而且判据是**包含**而不是相交。
+ *
+ * ## 为什么比行内那张表短得多
+ *
+ * 行内那张表要挡 8 类，是因为行内公式的区间**落在正文流里** —— 行内代码、
+ * 链接目的地、图片 alt、批注都可以和它挨着。块级公式的区间是**整行到整行**，
+ * 它自己就是一段块，能"包住"一段块的只有另外两种块：
+ *
+ * | 节点名 | 挡掉的写法 | 不挡会怎样 |
+ * |---|---|---|
+ * | `FencedCode` | ```` ```\n$$x$$\n``` ```` | 扫描器认了那个 `$$` ⇒ **整段代码被 `block-replace` 藏掉** |
+ * | `CodeBlock` | `    $$x$$` | 同上（这一条缩进判据已经挡住，留着是不依赖"缩进判据恰好对我有利"） |
+ *
+ * ## ⚠️ 判据是"代码节点**包含**公式区间"，不是"相交"
+ *
+ * 这个差别是**实测**出来的，而且方向很具体：`$$\n```\ncode\n```\n$$` 在阅读态
+ * **是一条公式**（`mathBlockRule` 抢在 `fence` 之前，TeX 源码里就是那三行）。
+ * 用"相交"的话，公式区间里那个 `FencedCode` 会把它整条毙掉 ⇒ 编辑态显示源码而
+ * 阅读态画公式 —— 白丢一次装饰。用"包含"就对了：那个 `FencedCode` 被公式区间
+ * **包住**，它不是"这段是代码"，而是"这段代码是公式的一部分"。
+ *
+ * ## ⚠️ 刻意**不挡** `Comment` / `CommentBlock`（虽然第一版想挡）
+ *
+ * `<!--\n$$x$$\n-->` 在阅读态**照样画公式**（实测：`$$` 那一行会**中断**注释
+ * 那个段落 —— `math_block` 带 `alt: ['paragraph']`，注释的 `<!--` 与 `-->` 分属
+ * 两个段落，于是"整段注释"根本不存在）。挡掉它等于白丢一次装饰。
+ * 代价是编辑态多画一个公式、而注释是**看不见**的 —— 但那与阅读态**一致**
+ * （阅读态也看不见那个注释、也画公式），一致比"更保守"重要。
+ */
+export const MATH_BLOCK_BLOCKED_NODES: readonly string[] = ['FencedCode', 'CodeBlock'];
+
+const MATH_BLOCK_BLOCKED: ReadonlySet<string> = new Set(MATH_BLOCK_BLOCKED_NODES);
+
+/**
  * 把可见范围撑到**整行**。
  *
  * 行内公式不跨行，所以"与视口相交的公式"一定落在"与视口相交的那些行"里 ——
@@ -270,6 +324,52 @@ function collectMathCandidates(input: PlanInput): DecorationSpec[] {
         continue;
       }
       candidates.push({ from: range.from, to: range.to, kind: 'math-inline' });
+    }
+  }
+  return candidates;
+}
+
+/**
+ * 块级公式的第二来源：**扫描 + 用树挡**（判据是"包含"，见 `MATH_BLOCK_BLOCKED_NODES`）。
+ *
+ * 与 `collectMathCandidates` 的三处不同，都是块级带来的：
+ *
+ * 1. **窗口原样传下去**，不切行 —— 扫描器自己往前回溯到上一个空行
+ *    （`findBlockMath` 的 `safeScanStart`），计划器不重复一遍那条性质。
+ * 2. **可见性筛仍然要**：扫描器只保证"与窗口相交"，而窗口是**整行对齐**的
+ *    （可见范围可能只是某一行的一部分）。
+ * 3. **禁区判据用 `rangeContains(block, range)`**（代码节点包住公式），
+ *    不是相交 —— 理由见那张表的注。
+ */
+function collectBlockMathCandidates(input: PlanInput): DecorationSpec[] {
+  const scan = input.mathBlocks;
+  if (scan === undefined) {
+    return [];
+  }
+  const { source, root, visibleRanges } = input;
+
+  const blocked: SourceRange[] = [];
+  walkSyntax(root, (node) => {
+    if (!isVisible(node, visibleRanges)) {
+      return false;
+    }
+    if (!MATH_BLOCK_BLOCKED.has(node.name)) {
+      return undefined;
+    }
+    blocked.push({ from: node.from, to: node.to });
+    return false;
+  });
+
+  const candidates: DecorationSpec[] = [];
+  for (const visible of visibleRanges) {
+    for (const range of scan(source, visible)) {
+      if (!isVisible(range, visibleRanges)) {
+        continue;
+      }
+      if (blocked.some((block) => rangeContains(block, range))) {
+        continue;
+      }
+      candidates.push({ from: range.from, to: range.to, kind: 'math-block' });
     }
   }
   return candidates;
@@ -407,12 +507,16 @@ export function planDecorations(input: PlanInput): DecorationPlan {
 
   // ① 收集候选 + ② 归一化（块级撑到整行）
   //
-  // ⚠️ 两个来源**并列**，不是一个调另一个：`collectCandidates` 走语法树（节点名 → 种类），
-  // `collectMathCandidates` 走注入的扫描器 + 树的禁区。两条路都不认识对方的判据
-  // （树不知道 `$` 的边界，扫描器不知道哪一段是代码），顺序因此无所谓 ——
-  // 排序与合并都在后面按 kind 做。
+  // ⚠️ 三个来源**并列**，没有谁调谁：`collectCandidates` 走语法树（节点名 → 种类），
+  // `collectMathCandidates` / `collectBlockMathCandidates` 走注入的扫描器 + 树的禁区。
+  // 三条路都不认识对方的判据（树不知道 `$` 的边界，扫描器不知道哪一段是代码），
+  // 顺序因此无所谓 —— 排序与合并都在后面按 kind 做。
   const specs: DecorationSpec[] = [];
-  for (const candidate of [...collectCandidates(input), ...collectMathCandidates(input)]) {
+  for (const candidate of [
+    ...collectCandidates(input),
+    ...collectMathCandidates(input),
+    ...collectBlockMathCandidates(input),
+  ]) {
     const scope = decorationScopeOf(candidate.kind);
     const spec =
       scope === 'inline'

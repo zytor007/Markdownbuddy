@@ -188,7 +188,11 @@ test('block 由**作用域**决定，不由种类决定', () => {
   const source = 'x';
   const port = stubPort();
   for (const kind of Object.keys(DECORATION_SCOPES) as DecorationKind[]) {
-    if (kind !== 'task' && kind !== 'code-fence' && kind !== 'graph-fence') {
+    // ⚠️ 这是一份**取样清单**，不是"widget 种类"的真源（真源是 `mapping.ts` 的
+    // `RENDER_MODES`，由 `port.test.ts` 的穷尽性用例钉住）。这里挑的是
+    // **作用域各不相同**的三个代表：行内（`task`）与两个块级（其中一个
+    // 是 2026-10-09 加入的块级公式）—— 少了任一种，这条用例就只剩一半。
+    if (kind !== 'task' && kind !== 'code-fence' && kind !== 'math-block') {
       continue;
     }
     const set = build(source, [{ from: 0, to: 1, kind }], port);

@@ -52,6 +52,7 @@ export {
 export {
   EMPTY_PLAN,
   MATH_BLOCKED_NODES,
+  MATH_BLOCK_BLOCKED_NODES,
   compareSpecs,
   mergeDecorations,
   planDecorations,

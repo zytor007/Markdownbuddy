@@ -56,6 +56,7 @@ export type DecorationKind =
   | 'list'
   | 'code-fence'
   | 'graph-fence'
+  | 'math-block'
   | 'table'
   | 'thematic-break'
   | 'html-block';
@@ -144,6 +145,7 @@ export const DECORATION_SCOPES: Readonly<Record<DecorationKind, DecorationScope>
   // 整块替换类块级：光标压住就跳过（否则改不了那一块的内容）
   'code-fence': 'block-replace',
   'graph-fence': 'block-replace',
+  'math-block': 'block-replace',
 };
 
 /**
@@ -209,26 +211,32 @@ export function isBlockScope(scope: DecorationScope): boolean {
  *   `PlanInput.classifyFence` 注入产出：围栏是不是图，取决于**信息串的内容**
  *   （` ```mermaid `），而信息串是 `CodeInfo` 节点的**文本**，不是节点类型。
  *   让表里多一个键去映射 `FencedCode` 会造出"两个来源说同一件事"。
- * * **`math-inline`** —— 同样**故意没有**节点名映射，理由更硬：Lezer 的树里
- *   **根本没有数学节点**（见上一节）。它的来源是 `PlanInput.mathRanges` 注入的
- *   扫描结果，与节点名无关。往这张表里加一行只会让人以为"某个节点就是公式"。
+ * * **`math-inline` / `math-block`** —— 同样**故意没有**节点名映射，理由更硬：
+ *   Lezer 的树里**根本没有数学节点**（见上一节）。它们的来源是
+ *   `PlanInput.mathRanges` / `mathBlocks` 注入的扫描结果，与节点名无关。
+ *   往这张表里加一行只会让人以为"某个节点就是公式"。
  *
- * ## 公式（`$…$`）：**行内**走注入扫描，**块级**仍是缺口
+ * ## 公式（`$…$` / `$$…$$`）：**两种形态都走注入扫描**，一个节点名映射都没有
  *
  * `@lezer/markdown` 的语法里**没有**数学节点：公式不是 GFM 的一部分，
  * 也没有内置扩展。所以公式在编辑态**拿不到语法树的支持**，只能另找来源 ——
- * 原文写的是"自定义 Lezer 扩展，或对源码做一次扫描"，**本批走的是后者**：
- * `PlanInput.mathRanges` 由应用层注入（`md-render` 的 `findInlineMath` 抽出来的
- * 一份边界判据），计划器再拿**语法树**把代码 / 链接目的地 / 批注 / alt 挡掉。
+ * 原文写的是"自定义 Lezer 扩展，或对源码做一次扫描"，**两次都走的是后者**：
+ * `PlanInput.mathRanges` / `mathBlocks` 由应用层注入（`md-render` 抽出来的
+ * **两份**扫描器：`findInlineMath` / `findBlockMath`），计划器再拿**语法树**
+ * 把代码 / 链接目的地 / 批注 / alt 挡掉。
  *
  * 分工的理由：`$` 的边界规则必须在**能看到反斜杠的那一层**判（`\$` 与 `$$`），
  * 而"这一段是行内代码吗"这件事**只有树说得准**。两边各管各的那一半，
  * 谁都不重写对方的规则 —— 在源码上再写一遍解析器一定会漏。
  *
- * ⚠️ **块级 `$$…$$` 仍然不装饰**（照旧显示源码，可正常编辑）。它不是"顺手也做了"：
- * 块级的扫描器要处理跨行、缩进、中断段落，产出还得走 `block-replace` +
- * `registry.mount()` 那条路 —— 与行内**不是同一件事**，本批没做，如实记在这里。
- * （判据在 `MATH_BLOCKED_NODES` 那张表旁边的用例里，`docs/07` 的公式那一行也写着。）
+ * ⚠️ **两种形态的禁区表不是同一张**（`plan.ts` 里那两张表的注写了理由）：
+ * 行内公式挡 8 类节点，块级公式只挡**围栏 / 缩进代码块**两类，而且判据是
+ * "代码节点**包含**公式区间"而不是"相交" —— 因为 `$$` 里面**可以**有围栏
+ * （实测：`$$\n```\ncode\n```\n$$` 在阅读态是一条公式，TeX 源码里就是那三行）。
+ *
+ * ⚠️ 两块装饰落的**位置**也不同：行内是 `inline` 作用域（光标压住就跳过，
+ * 只影响一行的字形），块级是 `block-replace`（整块换成画好的公式，
+ * 光标进去必须回源码）。后者是"整块替换"这个形态的固有代价，不是可选项。
  */
 export const DECORATION_KINDS: Readonly<Record<string, DecorationKind>> = {
   // 块级

@@ -183,15 +183,27 @@ function readProductionSources(): Map<string, string> {
 const INJECTION = /(?<![.\w`])classifyFence\s*:/;
 
 /**
- * "有人把 `mathRanges` 作为**属性**传进去了"这一条正则（同款负向后顾）。
+ * "有人把公式扫描器作为**属性**传进去了"这一条正则（同款负向后顾）。
  *
- * 与 `classifyFence` 那一条的**期望值相反**：这个字段今天**必须**有人注入，
- * 而且**恰好一处** —— 注入口只留一份真源（`apps/desktop/src/editor/plan-injections.ts`），
+ * 两个名字一起匹配（`mathRanges` 行内 / `mathBlocks` 块级）而不是各写一条：
+ * 它们**同属一个注入面**（`apps/desktop/src/editor/plan-injections.ts`），
+ * 判据要回答的是"这一个面是不是只有一份真源" —— 分成两条的话，将来加第三个
+ * 注入项时没人会记得再补一条。
+ *
+ * 与 `classifyFence` 那一条的**期望值相反**：这两个字段今天**必须**有人注入，
+ * 而且**恰好各一处** —— 注入口只留一份真源（`plan-injections.ts`），
  * 编辑态（`livePreview.ts`）与审计（`observe.ts`）都展开它。
  * 两个调用点各写一份的话，矩阵（以及 `docs/07`）说的编辑态行为与真机不是一回事，
  * 而两边各自的用例都会绿 —— 那是"文档在撒谎"这一类里最难发现的一种。
+ *
+ * ⚠️ 命中数写成 **2**（两个字段各一处）而不是"至少一处"：后者放行
+ * "行内注入了、块级忘了"这种半接线状态，而它的症状正是"块级公式在编辑态
+ * 照旧显示源码"——看起来像本批没做，其实做了。
  */
-const MATH_INJECTION = /(?<![.\w`])mathRanges\s*:/;
+const MATH_INJECTION = /(?<![.\w`])(?:mathRanges|mathBlocks)\s*:/;
+
+/** 公式注入面该住的文件（相对仓库根）。两条判据都指向它。 */
+const INJECTION_HOME = join('apps', 'desktop', 'src', 'editor', 'plan-injections.ts');
 
 /**
  * 前置见证：仓里**已知**有 `classifyFence:` 调用点的那一个文件。
@@ -455,7 +467,7 @@ test('保存列：编辑态的文本模型是 **LF-only**，非 LF 行尾只能�
   }
 });
 
-test('跨列：计划器的注入面只有一份真源（`classifyFence` 没人用、`mathRanges` 恰好一处）', () => {
+test('跨列：计划器的注入面只有一份真源（`classifyFence` 没人用、两个公式扫描器各恰好一处）', () => {
   // ## 为什么两类断言在**同一条**用例里
   //
   // 它们共用同一次生产源码扫描，而那次扫描在沙箱化的文件系统上要好几秒
@@ -483,23 +495,39 @@ test('跨列：计划器的注入面只有一份真源（`classifyFence` 没人�
     '生产里有文件注入了 `classifyFence` —— 请把 `UNCOVERED_DECORATION_KINDS` 里那条声明删掉，并把矩阵里图表围栏那一格改成实测值',
   );
 
-  // ## ② `mathRanges` 必须**恰好一处**，且两个调用点都展开它
+  // ## ② 两个公式扫描器必须**各恰好一处**，且两个调用点都展开它
   //
-  // 期望值与 ① 相反：这个字段今天**必须**有人注入。判据有三段，缺一不可：
+  // 期望值与 ① 相反：这两个字段今天**必须**有人注入。判据有三段，缺一不可：
   //
-  // * **恰好一处** —— 多一处就是"两个来源说同一件事"，分叉时两边各自的用例都绿；
-  // * **在那个文件里** —— 换个地方定义也行，但矩阵那一侧的说明指名写了它；
+  // * **恰好两处**（`mathRanges` 一处 + `mathBlocks` 一处）—— 多一处就是
+  //   "两个来源说同一件事"，分叉时两边各自的用例都绿；少一处是"半接线"
+  //   （症状是"块级公式在编辑态照旧显示源码"，看起来像本批没做）；
+  // * **都在那个文件里** —— 换个地方定义也行，但矩阵那一侧的说明指名写了它；
   // * **两个调用点都在用** —— 只查"有定义"是查不到"定义了却没人用"的，
   //   而那就等于编辑态与审计各走各的（或者两边都没走）。
   const math = findInjections(production, MATH_INJECTION);
-  assert.equal(
+  assert.deepEqual(
     math.length,
-    1,
-    `生产里注入 \`mathRanges\` 的地方应当**恰好一处**（注入口只有一份真源），实际 ${math.length} 处：${math.join('、')}`,
+    2,
+    `生产里注入公式扫描器的地方应当**恰好两处**（\`mathRanges\` 与 \`mathBlocks\` 各一，` +
+      `注入口只有一份真源），实际 ${math.length} 处：${math.join('、')}`,
+  );
+  for (const hit of math) {
+    assert.ok(
+      hit.includes(INJECTION_HOME),
+      `注入面该住在 ${INJECTION_HOME} 里，实际是 ${hit}`,
+    );
+  }
+  // 前置见证（工作约定 4）：换成正则之前先确认它**真的**能在这两个字段上命中。
+  // 少了这一句，正则只要写成"永远不匹配"，上面那条 `deepEqual(2)` 会红 ——
+  // 但红在"数量不对"上，而不是"正则坏了"，排查方向会跑偏。
+  assert.ok(
+    MATH_INJECTION.test('  mathRanges: x,'),
+    '前置自检：正则扫不到 `mathRanges:`',
   );
   assert.ok(
-    math[0]?.includes(join('editor', 'plan-injections.ts')),
-    `注入面该住在 apps/desktop/src/editor/plan-injections.ts 里，实际是 ${math[0] ?? '(无)'}`,
+    MATH_INJECTION.test('  mathBlocks: x,'),
+    '前置自检：正则扫不到 `mathBlocks:`',
   );
 
   for (const relative of [
