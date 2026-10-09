@@ -358,6 +358,7 @@ export {
 // ── T4d · 公式（TeX 定界符识别 + 注入式渲染契约） ───────────────────────
 export {
   displaySource,
+  findInlineMath,
   MATH_ATTR,
   MATH_BLOCK_ATTR,
   MATH_BLOCK_VALUE,
@@ -368,8 +369,9 @@ export {
   mathElement,
   mathPlugin,
   readMath,
+  scanInlineMathAt,
 } from './math/syntax.ts';
-export type { MathSource } from './math/syntax.ts';
+export type { MathRange, MathSource } from './math/syntax.ts';
 
 export {
   checkMathHtml,

@@ -181,7 +181,199 @@ export function readMath(node: RenderNode): MathSource | null {
 }
 
 /**
- * 行内规则：认出 `$…$`。
+ * 源码里的一段区间。**半开**，与 `md-editor` 的 `SourceRange` 同形。
+ *
+ * 定义在这里而不是从 `md-editor` 引进来的理由很直接：`md-render` **不依赖**
+ * `md-editor`（依赖方向是反的）。两处同形是**结构上的一致**，不是靠 import 维持的。
+ */
+export interface MathRange {
+  readonly from: number;
+  readonly to: number;
+}
+
+/**
+ * `start` 处能不能开一个行内公式？**能就交回闭定界符 `$` 的下标**（不是它的后一位）。
+ *
+ * ## 这是"哪一段是公式"的**唯一一份判据**
+ *
+ * 两个消费者：
+ *
+ * | 消费者 | 谁负责**走位** | 用它干什么 |
+ * |---|---|---|
+ * | markdown-it 的行内 tokenizer（阅读态） | tokenizer 自己（它按规则优先级走） | 在它走到某个 `$` 时问一句 |
+ * | `findInlineMath`（编辑态） | 那个函数 | 从左到右扫，遇到 `$` 就问一句 |
+ *
+ * 走位一定有**两份**（tokenizer 是 markdown-it 的，我们改不了），但"边界在哪"
+ * 只有这一份 —— 两份走位 + 两份判据才是真正的分叉源。
+ *
+ * ## 判据逐条（每一条都对着一个具体的误判）
+ *
+ * | 条件 | 挡的是什么 |
+ * |---|---|
+ * | 最短 `$x$`（`start + 2 >= max` 即否） | 行尾那个孤零零的 `$` |
+ * | 前一位不是 `$` | `a$$x$$b` 被切成 `a$` + 公式 + `$b`（显示模式只许出现在块级） |
+ * | 后一位不是空白 | `价格 $5 到 $10 不等` —— 这一条正是为它写的 |
+ * | 后一位不是 `$` | `$$` 是显示模式的开头，顺带保证内容非空 |
+ * | 内容里不跨 `\n` / `\r` | 行内公式不跨行（跨行只可能是块级） |
+ * | 内容里的 `\<任意字符>` 成对跳过 | TeX 的 `\$` 是**字面美元号**，不是定界符。不跳的话 `$a\$b$` 会在 `\$` 的 `$` 处收尾、得到内容 `a\` |
+ * | 闭定界符前一位不是空白 | `$ x$` 的收尾不算收尾 |
+ * | 闭定界符后一位不是数字 | `$x$2` 更像"$x$ 后面跟了个 2"，不是公式 |
+ *
+ * ⚠️ **反斜杠那一条只认"成对跳过"，不认"前一位是不是 `\`"** —— 差别在
+ * `$a\$$`：前一位是 `$`，成对跳过是对的（TeX 内容是 `a\$`），
+ * 而"前一位是 `\` 就不认"会把一个合法公式毙掉。
+ *
+ * ⚠️ 本函数**不判**"这个 `$` 是不是被转义的"（`\$x$`）—— 那是**走位**的事，
+ * 由上层按 markdown-it 的 `escape` 规则成对消费掉（见 `findInlineMath`）。
+ * 把两件事混在一起的话，`$a\$$` 与 `\$x$` 里必然有一个是错的。
+ */
+export function scanInlineMathAt(source: string, start: number, max: number): number | null {
+  if (source.charCodeAt(start) !== CH_DOLLAR) {
+    return null;
+  }
+  // 最短的合法形态是 `$x$`。
+  if (start + 2 >= max) {
+    return null;
+  }
+
+  // 开 `$` 的**两侧**都不许紧邻另一个 `$`：`$$…$$` 是显示模式的写法，而行内不认
+  // 显示模式（见文件头）。少了"前一位"这一半，`a$$x$$b` 会被切成
+  // `a$` + 公式(x) + `$b` —— 看起来像"公式莫名其妙冒出来一截"。
+  //
+  // ⚠️ 这一句原来写的是 `if (start > 0 && source.charCodeAt(start - 1) === CH_DOLLAR)`，
+  // 注释还说 `start > 0` 那半截是"链接标签只认 `$` 开头"要用的 —— **两处都不对**：
+  // `start === 0` 时 `charCodeAt(-1)` 是 `NaN`，判等自然为假，有没有那半截结果一模一样。
+  // 差分探针实测（1574 条语料 × 每个起点 × 4 个窗口，三跑 sha256 相同）**0 处差异**
+  // ⇒ 那半截按"造不出区分输入的守卫"删掉（工作约定 23），注释也按实测改准（工作约定 6）。
+  if (source.charCodeAt(start - 1) === CH_DOLLAR) {
+    return null;
+  }
+
+  const afterOpen = source.charCodeAt(start + 1);
+  // 开定界符后一位不能是空白 —— 这条挡的正是 `价格 $5 到 $10 不等` 那种误判。
+  if (afterOpen === CH_SPACE || afterOpen === CH_TAB) {
+    return null;
+  }
+  // `$$` 是显示模式的开头，行内不认（见文件头）。顺带保证了下一条：
+  // 内容一定非空 —— `pos === start + 1` 那种"紧接着就闭合"的情形已被这里排除。
+  if (afterOpen === CH_DOLLAR) {
+    return null;
+  }
+
+  let pos = start + 1;
+  while (pos < max) {
+    const code = source.charCodeAt(pos);
+    if (code === CH_LF || code === CH_CR) {
+      return null; // 行内公式不跨行
+    }
+    if (code === CH_BACKSLASH) {
+      // TeX 里的 `\$` 是一个**字面美元号**，不是定界符 —— 跳过这一对。
+      // 不跳的话 `$a\$b$` 会在 `\$` 的 `$` 处就收尾，得到内容 `a\`。
+      pos += 2;
+      continue;
+    }
+    if (code === CH_DOLLAR) {
+      break;
+    }
+    pos += 1;
+  }
+  if (pos >= max) {
+    return null;
+  }
+
+  const beforeClose = source.charCodeAt(pos - 1);
+  if (beforeClose === CH_SPACE || beforeClose === CH_TAB) {
+    return null;
+  }
+  // 闭定界符后一位不能是数字：`$x$2` 更可能是"$x$ 后面跟了个 2"，而不是公式。
+  if (pos + 1 < max) {
+    const afterClose = source.charCodeAt(pos + 1);
+    if (afterClose >= CH_ZERO && afterClose <= CH_NINE) {
+      return null;
+    }
+  }
+
+  return pos;
+}
+
+/**
+ * markdown-it 的 `isMdAsciiPunct`：ASCII 标点（`!`–`/`、`:`–`@`、`[`–`` ` ``、`{`–`~`）。
+ *
+ * 用它来判"这个反斜杠能不能吃掉下一个字符"。**必须与上游同口径** ——
+ * 写窄了（比如只认 `\$`）会让 `\\$x$` 判错：`\\` 是"转义后的反斜杠"，
+ * 后面那个 `$` **没有**被转义、公式成立；而"只认 `\$`"的走位会在 `\` 处停滞，
+ * 于是把合法的公式整个漏掉。
+ *
+ * 这是一条**从上游读出来的规则**，所以它有实测校验：`syntax.test.ts` 里
+ * 那组用例拿真 markdown-it + `mathPlugin` 的 token 流与 `findInlineMath`
+ * 的结果逐条对拍（工作约定 14）。
+ */
+function isAsciiPunct(code: number): boolean {
+  return (
+    (code >= 0x21 && code <= 0x2f) ||
+    (code >= 0x3a && code <= 0x40) ||
+    (code >= 0x5b && code <= 0x60) ||
+    (code >= 0x7b && code <= 0x7e)
+  );
+}
+
+/**
+ * 在 `range` 里找出全部行内公式。**编辑态的那条入口**（阅读态走 tokenizer）。
+ *
+ * ## 为什么走位要**自己写一遍**，而边界判据不写
+ *
+ * markdown-it 的 tokenizer 在同一个位置上会按规则优先级依次试
+ * （`escape` → `backticks` → … → `image` → `math_inline`）。我们这一段只做
+ * 其中两件事：
+ *
+ * 1. **反斜杠成对消费**（`escape` 规则的角色）—— 少了它，`\$x$` 会被算成公式。
+ *    这一条**不是**"多写一遍规则"：它是"谁负责走位"的必要组成，
+ *    而判据仍然只在 `scanInlineMathAt` 里。
+ * 2. **遇到 `$` 就问一句**（`math_inline` 规则的角色）。
+ *
+ * 剩下那些优先级更高的规则（行内代码、链接、自动链接……）**不在这里重复实现** ——
+ * 编辑态用**语法树**把它们挡掉（`md-editor` 的 `MATH_BLOCKED_NODES`）。
+ * 从树里读"这一段是行内代码"比在源码上再写一遍扫描器可靠得多。
+ *
+ * ## ⚠️ 不跨行是**免费**的，而且是这一段能被逐行调用的前提
+ *
+ * 行内公式不跨行（`scanInlineMathAt` 见到 `\n` 就否），所以
+ * "整个文档里有哪些行内公式"可以拆成"每一行各自扫一遍"——
+ * 编辑态只扫**视口内那几行**，成本与文档大小无关。调用方按行切窗
+ * （`md-editor` 的 `plan.ts` 就是这么调的）。
+ *
+ * @param range 扫描窗口。**只是裁剪**：`start > 0` 那一半看的仍是**真**前一个字符
+ *   （与 tokenizer 里"段落内容自成串"的口径不同，见 `syntax.test.ts` 那组用例）。
+ */
+export function findInlineMath(source: string, range: MathRange): readonly MathRange[] {
+  const found: MathRange[] = [];
+  const max = range.to;
+  let pos = range.from;
+
+  while (pos < max) {
+    const code = source.charCodeAt(pos);
+    // `escape` 的角色：`\` + ASCII 标点 是一个整体，游标一次走两位。
+    // ⚠️ 必须在 `$` 那一支**之前** —— 反了的话 `\\$x$` 里的 `$` 会被当成开头。
+    if (code === CH_BACKSLASH && isAsciiPunct(source.charCodeAt(pos + 1))) {
+      pos += 2;
+      continue;
+    }
+    if (code === CH_DOLLAR) {
+      const end = scanInlineMathAt(source, pos, max);
+      if (end !== null) {
+        found.push({ from: pos, to: end + 1 });
+        pos = end + 1;
+        continue;
+      }
+    }
+    pos += 1;
+  }
+
+  return found;
+}
+
+/**
+ * 行内规则：认出 `$…$`。**边界判据全在 `scanInlineMathAt` 里**，这里只做接驳。
  *
  * 与 `footnoteRef` 一样，注册位置本身**不承重**（没有别的规则认 `$` ——
  * markdown-it 的 `text` 规则把 `$`（码位 36）列在 terminator 里，
@@ -204,84 +396,26 @@ export function readMath(node: RenderNode): MathSource | null {
  *
  * 它拿 `silent` 调规则只是为了"跳过这一段、不要产出 token"，游标照样要动。
  * `footnoteRef` 里那句 `state.pos = pos + 1` 写在 `if (!silent)` **外面**，
- * 正是这个道理 —— 现在能说清它为什么必须在外头了。
+ * 正是这个道理 —— 现在能说清它为什么必须在外头了。这次重写之后，这一条
+ * 被 `scanInlineMathAt` 的返回值结构性地保证了：`end` 一定 `>= start + 2`。
  *
  * 好在这是个**抛错**而不是静默错：真静默的话，后果是链接标签里的公式
  * 把解析游标留在原地，整段文档被切碎且没有任何提示。
  */
 function mathInlineRule(state: StateInline, silent: boolean): boolean {
-  const src = state.src;
-  const max = state.posMax;
   const start = state.pos;
-
-  if (src.charCodeAt(start) !== CH_DOLLAR) {
+  const end = scanInlineMathAt(state.src, start, state.posMax);
+  if (end === null) {
     return false;
-  }
-  // 最短的合法形态是 `$x$`。
-  if (start + 2 >= max) {
-    return false;
-  }
-
-  // 开 `$` 的**两侧**都不许紧邻另一个 `$`：`$$…$$` 是显示模式的写法，而行内不认
-  // 显示模式（见文件头）。少了"前一位"这一半，`a$$x$$b` 会被切成
-  // `a$` + 公式(x) + `$b` —— 看起来像"公式莫名其妙冒出来一截"。
-  // 注意 `start > 0` 这一半：链接标签是**另起一次** inline 解析（源串是标签内容），
-  // 标签开头就是 `$` 的那种写法不该被误判。
-  if (start > 0 && src.charCodeAt(start - 1) === CH_DOLLAR) {
-    return false;
-  }
-
-  const afterOpen = src.charCodeAt(start + 1);
-  // 开定界符后一位不能是空白 —— 这条挡的正是 `价格 $5 到 $10 不等` 那种误判。
-  if (afterOpen === CH_SPACE || afterOpen === CH_TAB) {
-    return false;
-  }
-  // `$$` 是显示模式的开头，行内不认（见文件头）。顺带保证了下一条：
-  // 内容一定非空 —— `pos === start + 1` 那种"紧接着就闭合"的情形已被这里排除。
-  if (afterOpen === CH_DOLLAR) {
-    return false;
-  }
-
-  let pos = start + 1;
-  while (pos < max) {
-    const code = src.charCodeAt(pos);
-    if (code === CH_LF || code === CH_CR) {
-      return false; // 行内公式不跨行
-    }
-    if (code === CH_BACKSLASH) {
-      // TeX 里的 `\$` 是一个**字面美元号**，不是定界符 —— 跳过这一对。
-      // 不跳的话 `$a\$b$` 会在 `\$` 的 `$` 处就收尾，得到内容 `a\`。
-      pos += 2;
-      continue;
-    }
-    if (code === CH_DOLLAR) {
-      break;
-    }
-    pos += 1;
-  }
-  if (pos >= max) {
-    return false;
-  }
-
-  const beforeClose = src.charCodeAt(pos - 1);
-  if (beforeClose === CH_SPACE || beforeClose === CH_TAB) {
-    return false;
-  }
-  // 闭定界符后一位不能是数字：`$x$2` 更可能是"$x$ 后面跟了个 2"，而不是公式。
-  if (pos + 1 < max) {
-    const afterClose = src.charCodeAt(pos + 1);
-    if (afterClose >= CH_ZERO && afterClose <= CH_NINE) {
-      return false;
-    }
   }
 
   if (!silent) {
     const token = state.push('math_inline', '', 0);
-    token.content = src.slice(start + 1, pos);
+    token.content = state.src.slice(start + 1, end);
   }
 
   // ⚠️ 在 `if` **外面** —— 理由见上面那段。
-  state.pos = pos + 1;
+  state.pos = end + 1;
   return true;
 }
 

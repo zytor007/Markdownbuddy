@@ -260,6 +260,32 @@ test('文档里不出现"手抄"的条数：21 / 10 / 12 全部来自真源', ()
   assert.ok(markdown.includes(`${INVARIANTS.length} 条跨列不变量`));
 });
 
+test('§5 表尾那句话里的条数是**产物自己两头取**比出来的，不是手抄的', () => {
+  // 为什么要有这一条：`docs/06` 里曾经写着"七条已知语义分叉"—— 而那张表悄悄长到
+  // 八行时**没有任何东西会红**（手抄的数不会跟着长）。现在这个数由生成器算，
+  // 而且这里**从产物里两头各取一次**再比：一边是表尾那句话里的数，另一边是数出来的
+  // 表格行数。⚠️ 断言里**不许**把 8 写进来 —— 写进来就又成了一个不会长的数字。
+  const markdown = buildMatrix();
+
+  const start = markdown.indexOf('## 5. 已知缺口');
+  assert.notEqual(start, -1, '§5 的分节标题被改过 —— 这条判据的锚点没了');
+  const end = markdown.indexOf('## 6.', start);
+  assert.ok(end > start, '§5 与 §6 之间的分界没了');
+  const section = markdown.slice(start, end);
+
+  // 数据行长得像 `| 3 | 图表围栏在编辑态是代码块 | … |`。
+  const rows = section.split('\n').filter((line) => /^\| \d+ \|/.test(line));
+  assert.ok(rows.length > 0, '§5 的表格里一行数据都没数出来 —— 是行首格式变了，不是表空了');
+
+  const claimed = /上面 \*\*(\d+)\*\* 条/.exec(section);
+  assert.notEqual(claimed, null, '§5 表尾那句"上面 N 条"被删了 —— 删了就等于这个数回到手抄状态');
+  assert.equal(
+    Number(claimed?.[1]),
+    rows.length,
+    `表尾说 ${claimed?.[1]} 条，表里实际 ${rows.length} 行 —— 加/删缺口行时那句话没跟着走`,
+  );
+});
+
 // ---------------------------------------------------------------------------
 // 4. main：三档退出码，含两条平时跑不到的失败分支
 // ---------------------------------------------------------------------------

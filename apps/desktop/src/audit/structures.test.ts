@@ -183,6 +183,17 @@ function readProductionSources(): Map<string, string> {
 const INJECTION = /(?<![.\w`])classifyFence\s*:/;
 
 /**
+ * "有人把 `mathRanges` 作为**属性**传进去了"这一条正则（同款负向后顾）。
+ *
+ * 与 `classifyFence` 那一条的**期望值相反**：这个字段今天**必须**有人注入，
+ * 而且**恰好一处** —— 注入口只留一份真源（`apps/desktop/src/editor/plan-injections.ts`），
+ * 编辑态（`livePreview.ts`）与审计（`observe.ts`）都展开它。
+ * 两个调用点各写一份的话，矩阵（以及 `docs/07`）说的编辑态行为与真机不是一回事，
+ * 而两边各自的用例都会绿 —— 那是"文档在撒谎"这一类里最难发现的一种。
+ */
+const MATH_INJECTION = /(?<![.\w`])mathRanges\s*:/;
+
+/**
  * 前置见证：仓里**已知**有 `classifyFence:` 调用点的那一个文件。
  *
  * 它挡的是"正则写坏了"这一种失效：写坏之后生产侧永远扫不到东西，
@@ -192,12 +203,15 @@ const INJECTION = /(?<![.\w`])classifyFence\s*:/;
  */
 const INJECTION_WITNESS = join(REPO_ROOT, 'packages', 'md-editor', 'src', 'plan.test.ts');
 
-/** 逐行扫，交回 `相对路径:行号` 的清单。 */
-function findInjections(sources: ReadonlyMap<string, string>): string[] {
+/** 逐行扫，交回 `相对路径:行号` 的清单。`pattern` 由调用方给（两类注入各一条）。 */
+function findInjections(
+  sources: ReadonlyMap<string, string>,
+  pattern: RegExp,
+): string[] {
   const hits: string[] = [];
   for (const [file, content] of sources) {
     content.split('\n').forEach((line, index) => {
-      if (INJECTION.test(line)) {
+      if (pattern.test(line)) {
         hits.push(`${file.slice(REPO_ROOT.length)}:${index + 1}`);
       }
     });
@@ -441,7 +455,15 @@ test('保存列：编辑态的文本模型是 **LF-only**，非 LF 行尾只能�
   }
 });
 
-test('跨列：`graph-fence` 今天**生产无调用者**（`classifyFence` 只出现在测试里）', () => {
+test('跨列：计划器的注入面只有一份真源（`classifyFence` 没人用、`mathRanges` 恰好一处）', () => {
+  // ## 为什么两类断言在**同一条**用例里
+  //
+  // 它们共用同一次生产源码扫描，而那次扫描在沙箱化的文件系统上要好几秒
+  // （见 `readProductionSources` 的注：读一个文件约 60ms）。再扫一遍的代价是
+  // 真金白银的 CI 时间，换来的只是"分成两条更好看"。
+  //
+  // ## ① `classifyFence` 必须**没有**生产者
+  //
   // `UNCOVERED_DECORATION_KINDS` 给 `graph-fence` 的理由是"生产还没人注入
   // `classifyFence`"。注释说的和代码做的不是一件事就是撒谎 ——
   // 这条判据把那句话变成会红的检查。
@@ -456,10 +478,40 @@ test('跨列：`graph-fence` 今天**生产无调用者**（`classifyFence` 只�
   assert.ok(production.size > 20, `前置自检：生产源码只扫到 ${production.size} 个文件`);
 
   assert.deepEqual(
-    findInjections(production),
+    findInjections(production, INJECTION),
     [],
     '生产里有文件注入了 `classifyFence` —— 请把 `UNCOVERED_DECORATION_KINDS` 里那条声明删掉，并把矩阵里图表围栏那一格改成实测值',
   );
+
+  // ## ② `mathRanges` 必须**恰好一处**，且两个调用点都展开它
+  //
+  // 期望值与 ① 相反：这个字段今天**必须**有人注入。判据有三段，缺一不可：
+  //
+  // * **恰好一处** —— 多一处就是"两个来源说同一件事"，分叉时两边各自的用例都绿；
+  // * **在那个文件里** —— 换个地方定义也行，但矩阵那一侧的说明指名写了它；
+  // * **两个调用点都在用** —— 只查"有定义"是查不到"定义了却没人用"的，
+  //   而那就等于编辑态与审计各走各的（或者两边都没走）。
+  const math = findInjections(production, MATH_INJECTION);
+  assert.equal(
+    math.length,
+    1,
+    `生产里注入 \`mathRanges\` 的地方应当**恰好一处**（注入口只有一份真源），实际 ${math.length} 处：${math.join('、')}`,
+  );
+  assert.ok(
+    math[0]?.includes(join('editor', 'plan-injections.ts')),
+    `注入面该住在 apps/desktop/src/editor/plan-injections.ts 里，实际是 ${math[0] ?? '(无)'}`,
+  );
+
+  for (const relative of [
+    join('apps', 'desktop', 'src', 'editor', 'livePreview.ts'),
+    join('apps', 'desktop', 'src', 'audit', 'observe.ts'),
+  ]) {
+    const source = readFileSync(join(REPO_ROOT, relative), 'utf8');
+    assert.ok(
+      source.includes('...PLAN_INJECTIONS'),
+      `${relative} 没有展开 \`PLAN_INJECTIONS\` —— 它算出来的装饰计划会与另一侧分叉，而矩阵是 \`docs/07\` 的唯一数据源`,
+    );
+  }
 });
 
 // ---------------------------------------------------------------------------

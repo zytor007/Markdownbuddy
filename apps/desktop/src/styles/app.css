@@ -2751,6 +2751,32 @@ body {
   border-radius: var(--mb-radius-sm);
 }
 
+/* 编辑态的**行内公式**（2026-10-09）。两条规则与上文"公式"那一节里的
+   `.app-prose [data-math='inline'] .katex` / `[data-math-state='degraded']`
+   是**同一批判据的两个作用域** —— 阅读态那两条只挂在 `.app-prose` 下，
+   编辑态一条都吃不到：
+
+   * KaTeX 默认 `font-size: 1.21em` 是按"独立显示"定的，夹在中文正文里
+     明显偏大 ⇒ 编辑态同样要压回 1.05em；
+   * 渲染失败时元素里是**源码**（`math/paint.ts` 的降级分支）。阅读态用警示色
+     把"没渲染出来"变可见，而编辑态**更**需要它 —— 否则用户会以为文档本来
+     就是这个样子，那是本仓最忌讳的一类失败（点得出来的失败不许静默）。
+
+   ⚠️ 类名不在这张文件的"类名清单"里，而是 `editor/mapping.ts` 的
+   `MATH_WIDGET_CLASS`（widget 的 DOM 是端口造的，`decorationsFor` 那一侧
+   碰不到它）。两侧一致由 `styles/app.test.ts` 盯着。 */
+.cm-editor .cm-md-math-widget .katex {
+  font-size: 1.05em;
+}
+
+.cm-editor .cm-md-math-widget[data-math-state='degraded'] {
+  font-family: var(--mb-font-mono);
+  color: var(--mb-color-warning);
+  background: var(--mb-color-warning-bg);
+  border-radius: var(--mb-radius-md);
+  padding: 0 var(--mb-space-1);
+}
+
 /* ⚠️ 这里**没有** `.cm-md-list` 的规则 —— `list` 是本批唯一一个"有类但没有视觉
  * 差异"的种类，理由：列表标记（`-` / `1.`）刻意不藏（见 `kinds.ts`），
  * 所以缩进与标记都已由源码给出；而"列表的样子"要靠一个 widget（T9b）才算渲染。

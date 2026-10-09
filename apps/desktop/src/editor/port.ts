@@ -25,13 +25,13 @@
  *
  * | 导出 | 是什么 | 判据在哪 |
  * |---|---|---|
- * | `widgetPlan(input)` | 该造什么：显源码 / 复选框 / 一个渲染块 / 一张行内图 | `port.test.ts`，**零 DOM** |
+ * | `widgetPlan(input)` | 该造什么：显源码 / 复选框 / 一个渲染块 / 一张行内图 / 一段行内公式 | `port.test.ts`，**零 DOM** |
  * | `taskChecked(marker)` | `[x]` → `true` | 同上 |
  * | `createEditorPort(doc, registry, resolveImage)` | 怎么造（薄） | `port.test.ts`，走 `md-render` 的替身 DOM |
  *
  * 这与 `mapping.ts` 把"某个种类渲染成什么"从 `livePreview.ts` 里抽出来是同一个动作。
  *
- * ## ⚠️ 三个容易写错、且**不报错**的地方
+ * ## ⚠️ 四个容易写错、且**不报错**的地方
  *
  * 1. **`task` 的文本只有三个字符。** lezer 的 `TaskMarker` 节点覆盖的正好是
  *    `[x]`（实测 `- [x] foo` → `[2, 5)`），而 `md-render` 的 `matchTaskMarker`
@@ -44,6 +44,10 @@
  *    监听、定时器都不会被清理 —— 那是内存泄漏，**不报错**（工作约定 21）。
  * 3. **造不出东西时要**如实降级**成源码，不能返回一个空元素。**
  *    空元素的症状是"那一块在编辑态是**一片空白**"，看起来像渲染器坏了。
+ * 4. **行内公式那一档建节点时**必须**带 `MOUNT_OPTIONS`。** 公式是"建树时同步画"
+ *    （见 `MountOptions.math`），漏了那个参数的后果**不是**报错，而是屏幕上多出
+ *    一段**纯文本 LaTeX**（`span` 里那段兜底文本被原样挂上）——
+ *    "公式没渲染"与"这个公式本来就长这样"分不开。
  *
  * ## ⚠️ 已知缺口（记在 `docs/04` §2.3）
  *
@@ -57,6 +61,12 @@
  *   阅读态是**块注册表**在给 image 块挂 `lightbox`；行内 widget 不走块注册表
  *   （它必须就地插进一行里，见 `create` 里 image 那一段），所以那两样跟着没了。
  *   差的是一个入口，不是一张图 —— 补之前先要想清楚"编辑态点开遮罩"与光标的关系。
+ * * **编辑态的行内公式进出时整行会重排。** 这是 `replace` 这一形态的固有代价
+ *   （与 `md-editor` `kinds.ts` 里 `block-replace` 那段同一类）：画出来的公式
+ *   比 `$x$` 三个字符宽或窄，光标点进去、源码露出来的那一刻，**同一行后面的字
+ *   会左右挪一下**。它发生在"用户自己点进去"的那一瞬，不是意外位移 ——
+ *   与 §4.3 要消灭的"光标在任何位置都抖"不是一回事。真要消掉得让 widget 与源码
+ *   等宽，那就等于不渲染。
  * * **`reading/` 这个目录名已经不准确**：`blocks.ts` 与 `math.ts` 现在是
  *   两种模式共用的。改名会动十几个文件，是独立一批。
  */
@@ -65,6 +75,7 @@ import {
   checkbox,
   createNode,
   findAll,
+  isInlineMath,
   matchTaskMarker,
   renderDocument,
   splitBlocks,
@@ -77,7 +88,7 @@ import { decorationScopeOf, type DecorationKind } from '@markdownbuddy/md-editor
 
 import { BLOCKS } from '../reading/blocks.ts';
 import { MOUNT_OPTIONS } from '../reading/math.ts';
-import { IMAGE_WIDGET_CLASS } from './mapping.ts';
+import { IMAGE_WIDGET_CLASS, MATH_WIDGET_CLASS } from './mapping.ts';
 import { type WidgetPort } from './livePreview.ts';
 
 // ---------------------------------------------------------------------------
@@ -87,7 +98,7 @@ import { type WidgetPort } from './livePreview.ts';
 /**
  * 这个 widget 该造什么。
  *
- * 四档互斥，没有"兼有"的情况 —— 所以用可辨识联合而不是"四个可选字段"：
+ * 五档互斥，没有"兼有"的情况 —— 所以用可辨识联合而不是"几个可选字段"：
  * 后者允许"一个 widget 既是复选框又是渲染块"这种说不通的状态存在。
  */
 export type WidgetPlan =
@@ -104,7 +115,14 @@ export type WidgetPlan =
    * 那条界线），元素的构造仍然在 `createEditorPort` 那半边。于是
    * "解析器把 `src` 换成了什么"这件事在 `port.test.ts` 里**不用 DOM** 就能断言。
    */
-  | { readonly kind: 'image'; readonly node: ElementNode };
+  | { readonly kind: 'image'; readonly node: ElementNode }
+  /**
+   * 一段行内公式（`math-inline`）。载荷同样是**渲染树节点**（理由同上）。
+   *
+   * ⚠️ 与 `image` 有一处**关键差别**：这个节点**必须**用 `MOUNT_OPTIONS` 建
+   * （公式是建树时同步画的）—— 见 `create` 里那一段，以及本文件头注第 4 条。
+   */
+  | { readonly kind: 'math'; readonly node: ElementNode };
 
 export interface WidgetPlanInput {
   readonly kind: DecorationKind;
@@ -156,7 +174,7 @@ export function taskChecked(marker: string): boolean | null {
 /**
  * 这个 widget 该造什么。**这是本模块唯一的决策点。**
  *
- * 四档的判据各自对应一种坏法：
+ * 五档的判据各自对应一种坏法：
  *
  * * `showsSource` → 显源码。今天**没有生产者**（`livePreview.ts` 恒传 `false`），
  *   T9c 的表格 widget 是第一个。届时它的含义要重新确认一次：对表格来说，
@@ -168,6 +186,8 @@ export function taskChecked(marker: string): boolean | null {
  *   塞进一个 widget"是不可能的（一个 widget 一个 DOM 根）。
  * * `image` → 行内 `<img>`。**只接受恰好一个 `img`**，理由同上，只是这一档
  *   连"一个都没有"也是常见的（见下）。
+ * * `math-inline` → 行内公式。**只接受"整段源码就是一段公式"** —— 判据比
+ *   `image` 那一档紧，理由见下。
  * * 其余 12 个种类 → 源码。它们在 `mapping.ts` 的 `RENDER_MODES` 里本来就不是
  *   `widget` 形态，走不到这里；真走到了说明那张表与调用方分叉了，而"显源码"
  *   是唯一不会更坏的落点（不会静默丢内容）。
@@ -182,9 +202,8 @@ export function taskChecked(marker: string): boolean | null {
  * 如实显示 `![封面](assets/a.png)` 这段源码（它至少是可读、可编辑的）。
  * 这与围栏那条"造不出东西时降级成源码"是同一个立场。
  *
- * ## ⚠️ 除了这两条，**一律不再多判**（这是刻意的）
+ * ## ⚠️ `image` 除了那一条，**一律不再多判**（这是刻意的）
  *
- * 剩下的判据只有"恰好一个 `img`"（一个 widget 一个 DOM 根，与围栏那条同理）。
  * 有人会想再加两条，两条都不该加：
  *
  * * **"`src` 是空串就别画"** —— 实测 `renderDocument('![]()')` 交回的是一个
@@ -195,7 +214,22 @@ export function taskChecked(marker: string): boolean | null {
  *   一个**合法**的情形上：`assetUrl` 在拿不到 Tauri 转换函数时就是原样交回
  *   （`ipc/index.test.ts` 有一条钉着它）。同样，阅读态那时也是原样。
  *
- * 一句话：**这里只判"能不能造"，不判"造出来好不好看"** —— 后者两种模式必须同口径。
+ * 一句话：**这一档只判"能不能造"，不判"造出来好不好看"** —— 后者两种模式必须同口径。
+ *
+ * ## ⚠️ `math-inline` 的判据为什么是"**整棵树的形状**"而不是"数出几个公式节点"
+ *
+ * `image` 那一档的判据是"`findAll` 数出恰好一个 `img`"——那对它是对的，因为
+ * `![a](b)` 这一小段源码里**除了那张图不可能有别的东西**在渲染树上。
+ * 公式不是这样：`$a$$b$` 这一段源码在渲染树里是 `p > [span("a"), text("$b$")]`，
+ * `findAll` 也**恰好**数出一个行内公式节点 —— 而只把那个 `span` 挂上去，
+ * `$b$` 那三个字符就**没了**。丢内容，且不报错。
+ *
+ * （真实现今天不会给出这种区间：`findInlineMath` 在 `$a$$b$` 上给的是
+ * **两条**相邻的区间 `$a$` 与 `$b$`。但那是**另一个模块**的性质，
+ * 端口这边再省掉一次检查就等于把"不丢内容"押在它身上。）
+ *
+ * 所以这一档问的是整个形状：**顶层只有一个元素，而它只含一个子节点、且那个
+ * 子节点是行内公式**。三个条件一个不少 —— 多一个兄弟节点就意味着会被吃掉。
  */
 export function widgetPlan(input: WidgetPlanInput): WidgetPlan {
   if (input.showsSource) {
@@ -225,6 +259,34 @@ export function widgetPlan(input: WidgetPlanInput): WidgetPlan {
     return {
       kind: 'image',
       node: { ...only, attrs: { ...only.attrs, class: IMAGE_WIDGET_CLASS } },
+    };
+  }
+
+  if (input.kind === 'math-inline') {
+    // 建树**不带** `MOUNT_OPTIONS`：这里只要那棵**渲染树**，不要 DOM。
+    // 公式的渲染发生在 `create` 那半边（它才拿得到 `doc`），而且必须在
+    // `createNode` 时同步画 —— 见本文件头注第 4 条。
+    const blocks = renderDocument(input.text).nodes;
+    const wrapper = blocks[0];
+    if (blocks.length !== 1 || wrapper === undefined || wrapper.kind !== 'element') {
+      return { kind: 'source' };
+    }
+    const only = wrapper.children[0];
+    // ⚠️ 收窄拆成**两步**不是风格问题：`isInlineMath` 的签名是
+    // `(node: RenderNode) => boolean`，**不是类型谓词** —— 写成
+    // `only === undefined || !isInlineMath(only)` 一条链，TS 到下一行仍把 `only`
+    // 当 `RenderNode`（联合），于是 `only.attrs` 在 `TextNode` 那一支上不成立
+    // （`TS2339`）。先 `only.kind !== 'element'` 早返回，联合就塌成
+    // `ElementNode` 了。
+    if (wrapper.children.length !== 1 || only === undefined) {
+      return { kind: 'source' };
+    }
+    if (only.kind !== 'element' || !isInlineMath(only)) {
+      return { kind: 'source' };
+    }
+    return {
+      kind: 'math',
+      node: { ...only, attrs: { ...only.attrs, class: MATH_WIDGET_CLASS } },
     };
   }
 
@@ -289,6 +351,19 @@ export function createEditorPort(
         // 阅读态给 image 块的）。差一个入口，不是差一张图；要补的话得先想清楚
         // "编辑态点开遮罩"与"光标"的关系。记在 `docs/04` §2.3。
         return createNode(plan.node, doc) as unknown as HTMLElement;
+      }
+
+      if (plan.kind === 'math') {
+        // ⚠️ **必须**带 `MOUNT_OPTIONS`：公式是**建树时同步画**的
+        // （`MountOptions.math` → `createNode` 里的 `isInlineMath` → `paintMath`）。
+        // 漏掉那个参数的后果**不是**报错，而是 `createNode` 会把那个 `span` 的
+        // **兜底文本**挂上去 —— 屏幕上是一段纯文本 LaTeX，而"公式没渲染"与
+        // "这个公式本来就长这样"分不开（本文件头注第 4 条）。
+        //
+        // 与阅读态共用**同一棵**渲染树节点形状 + **同一个**挂载选项常量：
+        // 公式在两种模式里走的必须是同一条渲染链，否则"同一个公式阅读态画得出、
+        // 编辑态画不出"这种分叉要靠人肉对比才发现。
+        return createNode(plan.node, doc, MOUNT_OPTIONS) as unknown as HTMLElement;
       }
 
       if (plan.kind === 'block') {

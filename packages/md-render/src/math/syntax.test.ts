@@ -45,6 +45,7 @@ import { element, findAll, flattenText, isElement, text, type ElementNode, type 
 import { renderDocument } from '../render.ts';
 import {
   displaySource,
+  findInlineMath,
   MATH_ATTR,
   MATH_BLOCK_ATTR,
   MATH_BLOCK_VALUE,
@@ -55,6 +56,8 @@ import {
   mathElement,
   mathPlugin,
   readMath,
+  scanInlineMathAt,
+  type MathRange,
 } from './syntax.ts';
 
 // ---------------------------------------------------------------------------
@@ -563,4 +566,183 @@ test('公式与另外三处扩展共存（脚注是**另一处** markdown-it 规
     1,
     '脚注区该在',
   );
+});
+
+// ---------------------------------------------------------------------------
+// 12. 编辑态的那条入口：`scanInlineMathAt` / `findInlineMath`
+// ---------------------------------------------------------------------------
+//
+// 阅读态由 markdown-it 的 tokenizer 自己走位，编辑态走 `findInlineMath`。
+// 走位有两份（tokenizer 是上游的，改不了），但**边界判据只有一份** ——
+// 这一节就是那一份的判据，其中**跨实现对拍**那一条是它最硬的牙口：
+// 拿真 markdown-it + `mathPlugin` 的 token 流当参考实现（工作约定 14）。
+
+/**
+ * markdown-it 认出来的行内公式**原文**（把 token 的 `content` 还原成 `$…$`）。
+ *
+ * 单独写一个走 token 流的函数而不是复用 `renderDocument`：渲染树里
+ * 行内公式与显示公式都被换成了 `span` / `div`，**分不出**原先是哪一边的 token，
+ * 而这里要对的正是"哪几个区间被认成了行内公式"。
+ */
+function markdownItMathTexts(source: string): string[] {
+  interface InlineToken {
+    readonly type: string;
+    readonly content: string;
+    readonly children: readonly InlineToken[] | null;
+  }
+  const md = new MarkdownIt({ html: false });
+  mathPlugin(md);
+
+  const out: string[] = [];
+  const walk = (list: readonly InlineToken[]): void => {
+    for (const token of list) {
+      if (token.type === 'math_inline') {
+        out.push(`$${token.content}$`);
+      }
+      if (token.children !== null && token.children !== undefined) {
+        walk(token.children);
+      }
+    }
+  };
+  walk(md.parse(source, {}) as unknown as readonly InlineToken[]);
+  return out;
+}
+
+/** 交回**原文**而不是区间 —— 对拍时区间少算一位是看不出来的。 */
+function scannedTexts(source: string, range?: MathRange): string[] {
+  const window = range ?? { from: 0, to: source.length };
+  return findInlineMath(source, window).map((item) => source.slice(item.from, item.to));
+}
+
+test('⭐ 与真 markdown-it 对拍：同一批源码，两边认出来的公式原文逐条相同', () => {
+  // 语料**刻意只放正文流**：不含行内代码 / 链接目的地 / 批注 / 图片 alt ——
+  // 那些地方两边的口径**本来就该不同**（树负责挡，见下一条用例）。
+  const corpus = [
+    '行内 $E = mc^2$ 结束',
+    '$x$',
+    '$ x$', // 开定界符后是空白 → 不认
+    '$x $', // 闭定界符前是空白 → 不认
+    '$x$2', // 闭定界符后是数字 → 不认
+    '$x$ 2',
+    'a$$x$$b', // 行内不认显示模式
+    '$$x$$', // 行首 → 块级
+    '$', // 太短
+    '$$', // 太短且是显示模式开头
+    '$$$x$$$',
+    '(x)', // 圆括号不是公式定界符
+    '$x$ 与 $y$ 与 $z$',
+    '$a\\$b$', // 公式里有个字面美元号
+    '$a\\$', // 收尾被 `\$` 吃掉 → 不认
+    '\\$x$', // 开头那个 `$` 被转义 → 不认
+    '\\\\$x$', // `\\` 是转义后的反斜杠 → 公式成立
+    '\\\\\\$x$', // 奇数个反斜杠 → 那个 `$` 仍被转义 → 不认
+    '价格 $5 到 $10 不等',
+    '当 $x > 0$ 时',
+    '`x` $y$',
+    '多行第一段 $a$\n\n多行第二段 $b$',
+    '$$\nx\n$$',
+    '文字\n$$y$$',
+    '$a$\\*\\*$b$',
+    '$\\alpha\\beta$',
+    '$x', // 没闭合
+    'a$ b$c',
+  ];
+
+  for (const source of corpus) {
+    assert.deepEqual(
+      scannedTexts(source),
+      markdownItMathTexts(source),
+      `${JSON.stringify(source)}：扫描器与 markdown-it 的口径分叉了 —— 走位有两份，判据只能有一份`,
+    );
+  }
+});
+
+test('⚠️ 公开的偏离：正文流之外，裸扫描器会**多认** —— 那是树要挡的活', () => {
+  // 这一条**不是**在给缺口开脱，是把分工钉住：`findInlineMath` 只认 `$` 与反斜杠，
+  // 它不知道"这一段是行内代码"。谁补上？`md-editor` 的 `MATH_BLOCKED_NODES`。
+  // 没有这条用例的话，将来有人会来这里"顺手把代码块也判掉" ——
+  // 那就在源码上重写一遍解析器，而且一定漏。
+  //
+  // 对拍的**另一头是渲染树**，不是 token 流。这两者不是一回事，图片那一行就是证据：
+  // markdown-it 的 tokenizer **确实**在 alt 里认出了一个 `math_inline`
+  // （所以 `markdownItMathTexts` 那里两边是**一致**的），但渲染树里没有公式节点 ——
+  // alt 被压成了一串纯文本（实测：`![$x$](a.png)` 的 alt 是 `x`，两个 `$` 消失）。
+  // 编辑态要跟的是**用户看得见的那一边**，也就是渲染树。
+  const divergences: readonly (readonly [string, number, number])[] = [
+    // 源码 / 裸扫描器认出几个 / 渲染树里有几个行内公式
+    ['`$x$` 与 $y$', 2, 1],
+    ['[$x$](b$c$d)', 2, 1],
+    ['![$x$](a.png)', 1, 0],
+    ['<!-- $x$ --> 正文', 1, 0],
+  ];
+
+  for (const [source, scanned, rendered] of divergences) {
+    const inline = findAll(
+      tree(source),
+      (node) => node.attrs[MATH_ATTR] === MATH_INLINE_VALUE,
+    ).length;
+    assert.equal(scannedTexts(source).length, scanned, `${JSON.stringify(source)}：裸扫描器的行为变了`);
+    assert.equal(inline, rendered, `${JSON.stringify(source)}：渲染树里的行内公式数变了`);
+    assert.ok(
+      rendered < scanned,
+      `${JSON.stringify(source)}：两边一样多了 —— 那说明 markdown-it 或本扫描器的口径变了，` +
+        '`MATH_BLOCKED_NODES` 那张表要重新核',
+    );
+  }
+});
+
+test('边界表：`scanInlineMathAt` 逐条（交回**闭定界符的下标**）', () => {
+  const src = 'x $a$ y';
+  //             0 1 2 3 4
+  assert.equal(scanInlineMathAt(src, 2, src.length), 4, '闭定界符在 4');
+  assert.equal(scanInlineMathAt(src, 0, src.length), null, '`x` 不是定界符');
+  assert.equal(scanInlineMathAt(src, src.length, src.length), null, '越界');
+  assert.equal(scanInlineMathAt('$a', 0, 2), null, '没闭合');
+  assert.equal(scanInlineMathAt('$a$', 0, 3), 2, '最短形态');
+  assert.equal(scanInlineMathAt('$$', 0, 2), null, '太短');
+  assert.equal(scanInlineMathAt('$$a$$', 1, 5), null, '前一位是 `$`');
+});
+
+test('窗口裁剪：`to` 收窄会让闭定界符落在窗外 → 不认（**不假装认识整篇**）', () => {
+  const src = 'x $a$ y';
+  assert.deepEqual(findInlineMath(src, { from: 0, to: src.length }), [{ from: 2, to: 5 }]);
+  assert.deepEqual(findInlineMath(src, { from: 0, to: 4 }), [], '闭定界符在 `to` 之外');
+  assert.deepEqual(findInlineMath(src, { from: 3, to: src.length }), [], '窗口从内容里开始');
+});
+
+test('⚠️ 逐行扫与整篇扫**结果相同** —— 编辑态按行切窗就是靠这条', () => {
+  // 不跨行是 `scanInlineMathAt` 免费给出的性质，而它是"只扫视口那几行"
+  // 这一步的**前提**。丢了它，视口边缘的公式会时有时无（而且不报错）。
+  const source = ['第一行 $a$ 与 $b$', '第二行 $c$', '', '```', '$d$', '```', '末行 $e$ 收尾'].join('\n');
+
+  const whole = scannedTexts(source);
+
+  const byLine: string[] = [];
+  let start = 0;
+  while (start <= source.length) {
+    const index = source.indexOf('\n', start);
+    const end = index === -1 ? source.length : index;
+    byLine.push(...scannedTexts(source, { from: start, to: end }));
+    if (index === -1) {
+      break;
+    }
+    start = index + 1;
+  }
+
+  assert.deepEqual(byLine, whole);
+  // 前置自检：语料里真的有好几个公式，否则上面那条是空转
+  assert.ok(whole.length >= 4, `夹具里只有 ${String(whole.length)} 个公式，够不着"按行切窗"这条`);
+});
+
+test('`\\` 成对消费的三种写法（这一条挡的是"只认 `\\$`"的窄实现）', () => {
+  assert.deepEqual(scannedTexts('\\$x$'), [], '`\\$` 是字面美元号');
+  assert.deepEqual(scannedTexts('\\\\$x$'), ['$x$'], '`\\\\` 是转义后的反斜杠，公式成立');
+  assert.deepEqual(scannedTexts('$a\\$$'), ['$a\\$$'], '公式**内部**的 `\\$` 是内容');
+});
+
+test('夹具自检：扫描器在**没有**公式的源码上一条都不给', () => {
+  // 少了这一半，"多认"那一类错会在上面每条用例里都看不出来。
+  for (const source of ['普通一段文字', '', '# 没有公式', '价格 5 到 10 不等', '$5', 'a\\$b']) {
+    assert.deepEqual(scannedTexts(source), [], `${JSON.stringify(source)} 被认出了公式`);
+  }
 });

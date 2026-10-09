@@ -5,14 +5,14 @@
  *
  * | 段 | 要 DOM 吗 | 守什么 |
  * |---|---|---|
- * | `widgetPlan` / `taskChecked` | **不要** | 该造什么（四档决策、降级、穷尽性） |
+ * | `widgetPlan` / `taskChecked` | **不要** | 该造什么（五档决策、降级、穷尽性） |
  * | `createEditorPort` | 要（`md-render` 的替身 DOM） | 怎么造（共用 `checkbox()`、句柄接到 `__cancel`、行内图不走块注册表） |
  *
  * 第一段是本文件的大头：`EditorPane` 是 React 组件而本仓没有 `.test.tsx`
  * （也没有 jsdom），所以凡是留在"怎么造"里的判断，都只能靠真机上看
  * —— 而"该造什么"搬到这里之后是**逐条可断言**的。
  *
- * ## ⚠️ 这一层最容易漏的四件事（每条都有用例）
+ * ## ⚠️ 这一层最容易漏的五件事（每条都有用例）
  *
  * 1. `task` 的文本只有三个字符（`[x]`），而 `matchTaskMarker` 要一个后视空白
  *    ⇒ 直接喂进去恒 `null` ⇒ **任务列表在编辑态不显示复选框**，不报错。
@@ -21,6 +21,8 @@
  * 3. 造不出东西时返回空元素 ⇒ 那一块在编辑态是**一片空白**。
  * 4. **`image` 拿不到解析器时必须降级** —— 交一张 `src` 是相对路径的 `<img>`
  *    出去，屏幕上就是一颗**破图**，而它与"这张图真的坏了"分不开（2026-10-08）。
+ * 5. **`math-inline` 建节点时必须带 `MOUNT_OPTIONS`** —— 漏了的后果不是报错，
+ *    而是屏幕上多出一段**纯文本 LaTeX**（2026-10-09）。
  */
 
 import assert from 'node:assert/strict';
@@ -29,10 +31,13 @@ import { test } from 'node:test';
 import { DECORATION_SCOPES, type DecorationKind } from '@markdownbuddy/md-editor';
 import {
   checkbox,
+  createNode,
   createRegistry,
   FALLBACK_BLOCK_NAME,
   findAll,
   matchTaskMarker,
+  MATH_STATE_DEGRADED,
+  MATH_STATE_RENDERED,
   renderDocument,
   splitBlocks,
   type Block,
@@ -40,7 +45,7 @@ import {
 } from '@markdownbuddy/md-render';
 import { createFakeDom, type FakeElement } from '@markdownbuddy/md-render/fake-dom';
 
-import { IMAGE_WIDGET_CLASS, RENDER_MODES } from './mapping.ts';
+import { IMAGE_WIDGET_CLASS, MATH_WIDGET_CLASS, RENDER_MODES } from './mapping.ts';
 import { createEditorPort, taskChecked, widgetPlan } from './port.ts';
 
 // ---------------------------------------------------------------------------
@@ -63,6 +68,23 @@ const MERMAID_FENCE = ['```mermaid', 'graph TD; A-->B;', '```', ''].join('\n');
  * 与"本来就没有"分不开），`src` 是相对路径（正是要解析的那种）。
  */
 const IMAGE = '![图注](figure.png "图 1")\n';
+
+/**
+ * 一段行内公式（`text` 的真形状：装饰区间的原文，**含定界符、不含换行**）。
+ *
+ * 刻意不用 `$x$`：内容太短时"`data-latex` 有没有过解析"与"它就是 `x`"分不开。
+ * 这里用一段有区分度的内容，`data-latex` 的断言才有内容可断。
+ */
+const INLINE_MATH = '$E = mc^2$';
+
+/**
+ * 一段**两档渲染器都不认**的行内公式（`\notacommand` 是 KaTeX 与 MathJax 都没有的宏）。
+ *
+ * 用它而不是"随便造一段"是因为降级那条路**必须真的被走到**：只有全链失败时
+ * `paintMath` 才写 `degraded`。实测过（探针，2026-10-09）：`\notacommand{x}` 在应用
+ * 那两档下 `failures` 恰好是 `['katex', 'mathjax']`、`html === null`。
+ */
+const BAD_MATH = '$\\notacommand{x}$';
 
 /**
  * 图片地址解析器。**只在测试里**长这样 —— 应用传的是
@@ -156,7 +178,7 @@ test('⚠️ 裸标记喂进 `matchTaskMarker` 恒得 `null` —— 这就是要
 });
 
 // ---------------------------------------------------------------------------
-// 决策：四档
+// 决策：五档
 // ---------------------------------------------------------------------------
 
 test('`task` → 复选框，勾选状态跟着源码走', () => {
@@ -261,6 +283,73 @@ test('⚠️ `image`：认不出恰好一个 `img` 就降级；空地址**刻意
   );
 });
 
+// ---------------------------------------------------------------------------
+// 决策：行内公式
+// ---------------------------------------------------------------------------
+
+test('⚠️ `math-inline`：整段源码就是一段公式时交回那个节点，`data-math` 与类名都在', () => {
+  const plan = widgetPlan({ kind: 'math-inline', text: INLINE_MATH, showsSource: false });
+
+  assert.equal(plan.kind, 'math');
+  if (plan.kind !== 'math') {
+    return; // 上一句已经红了；这个 return 只是为了让下面几行能类型收窄。
+  }
+
+  assert.equal(plan.node.tag, 'span');
+  assert.equal(plan.node.attrs['data-math'], 'inline', '这一档要的**就是**行内公式节点');
+  assert.equal(plan.node.attrs['data-latex'], 'E = mc^2', '`data-latex` 必须是**解开定界符之后**的内容');
+  assert.equal(plan.node.attrs.class, MATH_WIDGET_CLASS, '样式钩子必须挂在节点上');
+});
+
+test('⚠️ `math-inline`：公式只是整段**一部分**时降级 —— 只挂那个 `span` 会把兄弟文本吃掉', () => {
+  // ⚠️ 这条是**判据的形状**本身。`image` 那一档数"恰好一个 `img`"就够，
+  // 公式不行：`$a$$b$` 在渲染树里也**恰好**有一个行内公式节点，但它是
+  // `p > [span("a"), text("$b$")]` —— 只把 `span` 挂上去，`$b$` 那三个字符
+  // 就**没了**，而且不报错。（真实现今天不会给出这种区间：`findInlineMath`
+  // 在 `$a$$b$` 上给的是**两条**相邻区间。但端口把"不丢内容"押在另一个模块上
+  // 是不划算的 —— 所以这里问的是**整棵树的形状**。）
+  const two = '$a$$b$';
+  const tree = renderDocument(two).nodes;
+  assert.equal(
+    findAll(tree, (node) => node.attrs['data-math'] === 'inline').length,
+    1,
+    '前置自检：这一段渲染树里**确实只有**一个行内公式节点（所以"数节点"那种判据抓不住）',
+  );
+  const paragraph = tree[0];
+  assert.ok(paragraph !== undefined && paragraph.kind === 'element');
+  assert.equal(
+    paragraph.children.length,
+    2,
+    '前置自检：它有一个兄弟文本节点 —— 那条判据的全部意义就在这',
+  );
+
+  assert.equal(widgetPlan({ kind: 'math-inline', text: two, showsSource: false }).kind, 'source');
+});
+
+test('⚠️ `math-inline`：不是"一段公式"的一律降级（块级 `$$…$$` 与 alt 里的 `$x$` 都在内）', () => {
+  const base = { kind: 'math-inline' as const, showsSource: false };
+
+  for (const [label, text] of [
+    ['普通段落', '就是一段文字。\n'],
+    ['空文本', ''],
+    // 块级公式在渲染树里是 `div[data-block="math"][data-math="display"]` ——
+    // 它**不是** `MATH_INLINE_VALUE`，所以这一档认不出来（本批不做块级公式）。
+    ['块级公式', '$$\n\\int_0^1 x^2\\,dx\n$$\n'],
+    // 图片 alt 里的 `$x$`：渲染树里被压成纯文本，**没有**行内公式节点（探针实测）。
+    // 这一条与 `md-editor` 的 `MATH_BLOCKED_NODES` 里 `Image` 那一行是同一件事的两端。
+    ['图片 alt 里的公式', '![$x$](a.png)\n'],
+  ] as const) {
+    assert.equal(
+      widgetPlan({ ...base, text }).kind,
+      'source',
+      `${label} 被当成了一个行内公式 widget`,
+    );
+  }
+
+  // 对照：同一份 `kind` 喂**真**公式时必须是 `math` —— 否则上面那一圈是空操作。
+  assert.equal(widgetPlan({ ...base, text: INLINE_MATH }).kind, 'math');
+});
+
 test('⚠️ `text` 解析出多于一块时降级成源码（一个 widget 只有一个 DOM 根）', () => {
   // 真围栏按定义就是一个块，所以这是**防御**：`text` 不是一段围栏时（装饰区间
   // 算错了、上游换了口径），把三块塞进一个 widget 是不可能的。降级成源码是
@@ -289,7 +378,7 @@ test('⚠️ 穷尽性：非源码档只可能出现在 `RENDER_MODES` 说是 `w
   const widgetKinds = KINDS.filter((kind) => RENDER_MODES[kind] === 'widget');
   assert.deepEqual(
     widgetKinds.slice().sort(),
-    ['code-fence', 'graph-fence', 'image', 'task'],
+    ['code-fence', 'graph-fence', 'image', 'math-inline', 'task'],
     '形态表里 widget 形态的种类变了 —— 端口的穷尽性要跟着重新想',
   );
 
@@ -298,9 +387,10 @@ test('⚠️ 穷尽性：非源码档只可能出现在 `RENDER_MODES` 说是 `w
     const expected = kind === 'code-fence' || kind === 'graph-fence' ? 'block' : 'source';
     assert.equal(plan.kind, expected, `${kind}（形态 ${RENDER_MODES[kind]}）的档位不对`);
   }
-  // ⚠️ `image` 在这一轮里恒判 `source`（围栏文本里没有 `img`），所以它不是被
-  // 这条用例守着的 —— 它由上面那三条自己的夹具守。写出来免得下一个人以为
-  // 这里的 `source` 就是"图片不渲染"的证据。
+  // ⚠️ `image` 与 `math-inline` 在这一轮里**恒判** `source`（围栏文本里既没有
+  // `img` 也没有公式），所以这两档不是被这条用例守着的 —— 它们各由自己那几条
+  // 夹具守（见上面两节）。写出来免得下一个人以为这里的 `source` 就是
+  // "图片 / 公式在编辑态不渲染"的证据。
 });
 
 test('⚠️ `widgetPlan` **不**检查 `kind` 与 `text` 配不配 —— 那是调用方的责任', () => {
@@ -387,6 +477,15 @@ test('降级档造出来的是 `pre`（块）/ `span`（行内），内容就是
   const inline = asFake(port.create({ kind: 'task', text: '[y]', showsSource: false }));
   assert.equal(inline.tagName, 'SPAN');
   assert.equal(inline.textContent, '[y]');
+
+  // 行内：公式读不出来时（这里拿一段普通文本喂给 `math-inline`）。
+  // ⚠️ 这一句守的是"新加的**行内**种类别落进 `pre`"—— 判据是 `decorationScopeOf`
+  // 报的是不是 `inline`（`port.ts` 里那一行），写错时症状是"源码把整行撑断"。
+  const math = asFake(
+    port.create({ kind: 'math-inline', text: '就是一段文字。\n', showsSource: false }),
+  );
+  assert.equal(math.tagName, 'SPAN');
+  assert.equal(math.textContent, '就是一段文字。\n');
 });
 
 test('⚠️ `image` 造出来的是 `<img>`（不是 `<span>` / `<pre>`），属性与渲染树逐项一致', () => {
@@ -425,17 +524,92 @@ test('⚠️ `image` 降级时走**行内**那个元素（`<span>`）—— 块�
   assert.equal(dom.textContent, IMAGE, '降级要**原样**显示源码，不做任何加工');
 });
 
-test('`widgetPlan` 交回的对象是**可辨识**的：四档互斥、没有"兼有"', () => {
+test('⚠️ `math-inline` 走 `createNode` + `MOUNT_OPTIONS`，公式在**建树时**就画好了', () => {
+  const fake = createFakeDom();
+  const port = createEditorPort(fake.document, spyRegistry({ mounted: [], destroyed: 0 }));
+
+  const dom = asFake(port.create({ kind: 'math-inline', text: INLINE_MATH, showsSource: false }));
+
+  assert.equal(dom.tagName, 'SPAN');
+  assert.equal(dom.attrs.class, MATH_WIDGET_CLASS);
+  assert.equal(dom.attrs['data-math'], 'inline');
+  // ⚠️ 这一句是整条用例的重点：`data-math-state` / `innerHTML` 只有**真的调过**
+  // `paintMath` 才会有，而 `paintMath` 只在 `MountOptions.math` 传进来时才会被调
+  // —— 所以它**就是**"端口把那第三个参数带上了"的判据。少了它，屏幕上是一段
+  // 纯文本 LaTeX，而"公式没渲染"与"它本来就长这样"分不开。
+  assert.equal(
+    dom.attrs['data-math-state'],
+    MATH_STATE_RENDERED,
+    '公式没被渲染 —— 端口建节点时漏了 `MOUNT_OPTIONS`',
+  );
+  assert.notEqual(dom.innerHTML, null, 'KaTeX 的产物没写进元素 —— 上游换渲染器了？');
+  // 行内 widget 不该被挂进块注册表（理由与 `image` 那条相同）：它没有 mounter
+  // 可调，也不该留块句柄 —— `MarkdownWidget.destroy()` 那一路只认块句柄。
+  assert.equal(
+    (dom as unknown as { __cancel?: () => void }).__cancel,
+    undefined,
+    '行内 widget 不经过块注册表，不该留块句柄',
+  );
+});
+
+test('⚠️ 反例：同一棵渲染树节点**不带** `MOUNT_OPTIONS` 建出来，就是一段纯文本 LaTeX', () => {
+  // 把上面那句"漏了就静默"当场演示出来：`createNode(node, doc)` 少了第三个参数，
+  // 元素里就只剩渲染树的**兜底文本**（`data-latex` 那段），没有任何报错。
+  // 这两条**成对**才有意义 —— 只有上面那条的话，"`data-math-state` 是 `rendered`"
+  // 也可能来自别的地方（比如渲染树自己带的属性）。
+  const fake = createFakeDom();
+  const plan = widgetPlan({ kind: 'math-inline', text: INLINE_MATH, showsSource: false });
+  assert.equal(plan.kind, 'math');
+  if (plan.kind !== 'math') {
+    return;
+  }
+
+  const bare = asFake(createNode(plan.node, fake.document) as unknown as HTMLElement);
+  assert.equal(bare.attrs['data-math-state'], undefined, '没传 options 时不该有渲染状态');
+  assert.equal(bare.innerHTML, null, '没传 options 时不该写 HTML');
+  assert.equal(
+    bare.children.length,
+    1,
+    '兜底文本那个子节点会照常挂上 —— 这就是"屏幕上是一段纯文本 LaTeX"的形状',
+  );
+});
+
+test('⚠️ 两端全链失败时，端口交出的元素带 `degraded` —— 编辑态那条降级样式才**打得到**', () => {
+  // 这条守的是 `app.css` 里那条规则的**链末端**。CSS 侧的用例只能证明
+  // 「`.cm-md-math-widget[data-math-state='degraded']` 那段文本在文件里」，
+  // 它证明不了**端口真会产出**这个属性组合 —— 两句话之间隔着
+  // `MOUNT_OPTIONS` → `paintMath` → `setAttribute` 三跳。
+  // 而这条链断掉的症状是典型的静默：公式没渲染出来、screen 上是一段 LaTeX，
+  // 却**没有**那条告警底色（"渲染失败"与"它本来就长这样"分不开）。
+  const fake = createFakeDom();
+  const port = createEditorPort(fake.document, spyRegistry({ mounted: [], destroyed: 0 }));
+
+  const dom = asFake(port.create({ kind: 'math-inline', text: BAD_MATH, showsSource: false }));
+
+  // 两个条件必须挂在**同一个元素**上：CSS 里那条选择器要的是
+  // `.cm-md-math-widget` 与 `[data-math-state='degraded']` **同时**命中。
+  assert.equal(dom.attrs.class, MATH_WIDGET_CLASS, '类名丢了 —— 选择器只命中一半，样式照样不生效');
+  assert.equal(dom.attrs['data-math-state'], MATH_STATE_DEGRADED);
+  assert.equal(dom.tagName, 'SPAN', '行内公式降级后也必须是行内元素');
+  // 降级时写回的是**源码**（`paintMath` 的纪律：必须主动写回，否则 `update()` 路径
+  // 上用户看到的是上一次的旧产物）。这里连"没有定界符"一起钉住 —— 渲染器拿到的
+  // 是公式体，不是 `$…$` 整段。
+  assert.equal(dom.textContent, '\\notacommand{x}', '降级要显示**源码**，而不是空白');
+  assert.equal(dom.innerHTML, null, '降级不该走 HTML 注入那条路');
+});
+
+test('`widgetPlan` 交回的对象是**可辨识**的：五档互斥、没有"兼有"', () => {
   // 用可辨识联合而不是"几个可选字段"就是为了这一条：后者允许
   // "既是复选框又是渲染块"这种说不通的状态存在，而它在类型层就挡住了。
   const plans = [
     widgetPlan({ kind: 'task', text: '[x]', showsSource: false }),
     widgetPlan({ kind: 'image', text: IMAGE, showsSource: false, resolveImage: resolveAsset }),
+    widgetPlan({ kind: 'math-inline', text: INLINE_MATH, showsSource: false }),
     widgetPlan({ kind: 'code-fence', text: CODE_FENCE, showsSource: false }),
     widgetPlan({ kind: 'code-fence', text: CODE_FENCE, showsSource: true }),
   ];
   assert.deepEqual(
     plans.map((plan) => plan.kind),
-    ['checkbox', 'image', 'block', 'source'],
+    ['checkbox', 'image', 'math', 'block', 'source'],
   );
 });

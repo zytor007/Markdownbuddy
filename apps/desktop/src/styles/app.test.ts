@@ -75,6 +75,7 @@ import {
   HIDDEN_ATTR,
   IMAGE_ZOOM_ATTR,
   IMAGE_ZOOM_OPEN,
+  MATH_STATE_DEGRADED,
   SORT_ASCENDING,
   SORT_DESCENDING,
   TABLE_COPY_ATTR,
@@ -93,7 +94,7 @@ import {
 import { SKELETON_ATTR } from '../reading/virtual.ts';
 import { FIND_CURRENT_ATTR, FIND_HIGHLIGHT_NAME } from '../reading/find-paint.ts';
 import { DIFF_ROW_KINDS, SKIP_KIND } from '../shell/diff.ts';
-import { CLASSES, CLASSES_WITHOUT_STYLE, IMAGE_WIDGET_CLASS, RENDER_MODES } from '../editor/mapping.ts';
+import { CLASSES, CLASSES_WITHOUT_STYLE, IMAGE_WIDGET_CLASS, MATH_WIDGET_CLASS, RENDER_MODES } from '../editor/mapping.ts';
 import { VIEW_MODE_CHOICES } from '../app/preferences.ts';
 import { DECORATION_SCOPES, type DecorationKind } from '@markdownbuddy/md-editor';
 import { contrastRequirements, themes } from '@markdownbuddy/md-tokens';
@@ -874,6 +875,61 @@ test('⚠️ 行内图片 widget 的类名两侧一致，且尺寸有上限（�
     hasSelector(css, '.cm-md-image'),
     false,
     '自检：`hasSelector` 被前缀吞了（`.cm-md-image` 匹配到了 `.cm-md-image-widget`）',
+  );
+});
+
+test('⚠️ 行内公式 widget：编辑态那两条规则真的在，且载荷性声明没被删（失败会静默）', () => {
+  const css = readAppCss();
+
+  // 公式的样式在阅读态挂在 `.app-prose [data-math=…]` 下（见 app.css 的"公式"一节），
+  // 而编辑态的作用域是 `.cm-editor` —— **那边一条都吃不到**。所以编辑态必须有
+  // 自己的一份，而它需要一个只属于编辑态的钩子（`MATH_WIDGET_CLASS`）。
+  //
+  // 两条规则各自的载荷：
+  //
+  // 1. `font-size` —— KaTeX 默认 `1.21em` 是给"独立显示"定的，夹在中文正文里
+  //    明显偏大。删掉它**只是看着别扭**，不算静默故障，但它是这条规则存在的理由。
+  // 2. 降级态的外观 —— 这一条**是**载荷：渲染失败时元素里是**源码**，
+  //    没有警示色时"没渲染出来"与"文档本来就这样"在编辑态**分不开**。
+  //    阅读态那份拦得住阅读视图，拦不住编辑视图。
+  const katexBody = ruleBody(css, `.cm-editor .${MATH_WIDGET_CLASS} .katex`);
+  assert.notEqual(
+    declared(katexBody, 'font-size'),
+    null,
+    `app.css 里 .cm-editor .${MATH_WIDGET_CLASS} .katex 没有 font-size —— ` +
+      '行内公式会比正文大一号（KaTeX 默认 1.21em 是给独立显示定的）',
+  );
+
+  const degradedSelector = `.cm-editor .${MATH_WIDGET_CLASS}[data-math-state='${MATH_STATE_DEGRADED}']`;
+  const degradedBody = ruleBody(css, degradedSelector);
+  assert.notEqual(
+    declared(degradedBody, 'color'),
+    null,
+    `${degradedSelector} 没有 color —— 公式渲染失败在编辑态**没有任何痕迹**`,
+  );
+  assert.notEqual(
+    declared(degradedBody, 'background'),
+    null,
+    `${degradedSelector} 没有 background —— 只有字色时那段源码与正文分不开`,
+  );
+
+  // ⚠️ 自检（工作约定 4）：降级态的取值来自 `md-render` 的 `MATH_STATE_DEGRADED`，
+  // 而 CSS 里是**字面量**。两边写错一个字母就静默失效 —— 所以两向都钉一次：
+  // 常量本身没变，且 CSS 里**所有** `data-math-state` 选择器都只用这一个取值
+  // （阅读态那条也在这个集合里）。写错值的规则选不中任何东西，而外观上
+  // 只是"降级态没有样式"—— 与"这一段本来就长这样"分不开。
+  assert.equal(MATH_STATE_DEGRADED, 'degraded', '常量改名了 —— CSS 里那个字面量要跟着改');
+  const stateValues = [...css.matchAll(/\[data-math-state='([^']*)'\]/g)].map(
+    (hit) => hit[1] ?? '',
+  );
+  assert.ok(
+    stateValues.length >= 2,
+    `CSS 里 data-math-state 的选择器少于两条（实得 ${stateValues.length}）—— 两个作用域各该有一条`,
+  );
+  assert.deepEqual(
+    [...new Set(stateValues)].sort(),
+    [MATH_STATE_DEGRADED],
+    'CSS 里出现了 `data-math-state` 的**别的**取值 —— 那条规则选不中任何东西',
   );
 });
 

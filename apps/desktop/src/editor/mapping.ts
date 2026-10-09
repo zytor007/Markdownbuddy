@@ -5,7 +5,7 @@
  *
  * 因为"某个种类渲染成什么"是个**决策**，而决策可以裸 Node 断言；
  * `Decoration.line(...)` / `Decoration.mark(...)` 那些调用是**机制**，要真 DOM。
- * 把决策抽出来，T9a 就有一条"16 个种类每个都有归宿"的机器判据 ——
+ * 把决策抽出来，T9a 就有一条"17 个种类每个都有归宿"的机器判据 ——
  * 漏一个的症状是"那一种构造在编辑态**什么都不发生**"（照旧显示源码），不报错。
  *
  * ## 四种形态
@@ -17,7 +17,7 @@
  * | `hide` | `Decoration.replace({})` | `hide-mark`：把 `**` / `#` / `|` 这些标记藏掉 |
  * | `widget` | `Decoration.replace({ widget })` | 换成 DOM：复选框、代码块（块级时带 `block: true`） |
  *
- * ## 为什么"行内文字"一律 `mark`，而 `image` 是 `widget`
+ * ## 为什么"行内文字"一律 `mark`，而 `image` / `math-inline` 是 `widget`
  *
  * `**粗体**` 加个类就够了（`hide-mark` 负责把 `**` 藏掉），而且**能嵌套** ——
  * `**a *b* c**` 的两层标记都活着。换成 `replace` + widget 的话，外层那个
@@ -30,9 +30,15 @@
  * （实测：`![alt](a.png)` 的计划里有三条落在图片区间**里面**的 `hide-mark`
  * —— 见 `plan` 那一侧的探针。它们被吞掉是结果，不是问题。）
  *
+ * ⚠️ **`math-inline` 同理**：`$x$` 要换成 KaTeX 画出来的那一段 DOM，而不是
+ * "给 `$x$` 三个字加个类"。它的源码一个字符都不该留下 —— 所以也是 `replace`。
+ * 与 `image` 的区别在**渲染怎么发生**：行内公式在建树时**同步**画
+ * （`md-render` 的 `mount.ts` 里 `isInlineMath` → `paintMath`），不挂子节点，
+ * 于是端口那边拿到的就是一个**已经画好的**节点 —— 见 `port.ts` 的 `mathWidget`。
+ *
  * 行内 `replace` 是合法的 CM 装饰：`block: true` 只在**作用域**是
  * `block-replace` 时才加（`livePreview.ts` 的 `decorationsFor`），行内没有那一项。
- * 于是编辑态有了**第一颗行内 widget**。
+ * 于是编辑态有了**行内 widget**：`image` 是第一颗，`math-inline` 是第二颗。
  *
  * ## ⚠️ 一处**如实降级**（不假装支持）
  *
@@ -57,7 +63,7 @@ import {
 export type RenderMode = 'line' | 'mark' | 'hide' | 'widget';
 
 /**
- * 穷尽表：16 个种类一个不漏。漏一个 `tsc` 就红。
+ * 穷尽表：17 个种类一个不漏。漏一个 `tsc` 就红。
  */
 export const RENDER_MODES: Readonly<Record<DecorationKind, RenderMode>> = {
   // ── 行内：加类，文字保持源码原样 ──
@@ -75,6 +81,11 @@ export const RENDER_MODES: Readonly<Record<DecorationKind, RenderMode>> = {
   // 而"光标进入回源码"由 `md-editor` 的 `plan.ts` 那条跳过规则免费给出
   // （`image` 的作用域是 `inline`，压住就跳过）。
   image: 'widget',
+  // `math-inline` 与 `image` 同一条理由（`$x$` 三个字一个都不该留下），
+  // 但**渲染时机**不同：行内公式在建渲染树时同步画完（`MountOptions.math`），
+  // 端口的 `create` 直接挂那棵子树。⚠️ 所以它**必须**带 `MOUNT_OPTIONS` 建树，
+  // 漏了的话画出来的是一段**纯文本 LaTeX** —— 不报错，只是"公式没渲染"。
+  'math-inline': 'widget',
   // ── 版式类块级：每行挂一个类 ──
   heading: 'line',
   blockquote: 'line',
@@ -107,6 +118,7 @@ export const CLASSES: Readonly<Record<DecorationKind, string | null>> = {
   image: null,
   'hide-mark': null,
   task: null,
+  'math-inline': null,
   heading: 'cm-md-heading',
   blockquote: 'cm-md-blockquote',
   list: 'cm-md-list',
@@ -174,6 +186,30 @@ export const CLASSES_WITHOUT_STYLE: readonly DecorationKind[] = ['list'];
  * 它是**纯数据**，`port.test.ts` 不用 DOM 就能断言它。
  */
 export const IMAGE_WIDGET_CLASS = 'cm-md-image-widget';
+
+/**
+ * 行内公式 widget 的类名。
+ *
+ * ## 为什么需要一个**新的**类，而不是复用 `data-math="inline"`
+ *
+ * `data-math` 是**渲染核心**的属性（`md-render` 的 `math/syntax.ts` 定的），
+ * 阅读态与编辑态都会打上它 —— 而两边的**作用域选择器**不同（`.app-prose` vs
+ * `.cm-editor`）。公式那一段 CSS（压回正文尺度 / 降级态的警示样式）今天只挂在
+ * `.app-prose` 下，于是编辑态**一条都吃不到**：
+ *
+ * * 行内公式会比正文明显大一号（KaTeX 默认 `font-size: 1.21em` 是给"独立显示"定的）；
+ * * **渲染失败时不会有任何视觉痕迹** —— 元素里是一段等宽源码，与"文档本来就长这样"
+ *   分不开。那是本仓最忌讳的一类失败（点得出来的失败不许静默）。
+ *
+ * 所以编辑态要有一份自己的选择器，而它需要一个**只属于编辑态**的钩子 ——
+ * `data-math` 不够（它两侧都在，加一 `.cm-editor` 前缀其实也够用，但那样
+ * "编辑态的公式长什么样"就散在两个属性拼出来的选择器里）。用一个显式的类名，
+ * 两侧一致由 `styles/app.test.ts` 盯着，与 `IMAGE_WIDGET_CLASS` 同理。
+ *
+ * ⚠️ 与图片那个类一样，它挂在**渲染树节点的 `attrs`** 上（`port.ts` 里写好），
+ * 不是建完元素再 `classList.add` —— 替身 DOM 没有 `classList`。
+ */
+export const MATH_WIDGET_CLASS = 'cm-md-math-widget';
 
 /**
  * 标题档位表。`ATXHeading1`…`ATXHeading6` 与 `SetextHeading1` / `2` 都在。

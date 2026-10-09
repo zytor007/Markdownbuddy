@@ -101,6 +101,7 @@ import {
 } from '@codemirror/view';
 
 import { classOf, lineAttributesFor, renderModeOf } from './mapping.ts';
+import { PLAN_INJECTIONS } from './plan-injections.ts';
 
 /**
  * `EditorState` → 中性语法树。**唯一**需要 `@codemirror/language` 的地方。
@@ -358,6 +359,10 @@ export function stepLivePreview(
     root: input.root,
     visibleRanges: input.visibleRanges,
     selection: input.selection,
+    // 注入面**只有一份真源**（`plan-injections.ts`）。审计那一侧
+    // （`audit/observe.ts`）用的是**同一个常量** —— 两处各写一份的话，
+    // 矩阵（以及 `docs/07`）说的编辑态行为与真机上的不是一回事，而两边都会绿。
+    ...PLAN_INJECTIONS,
   });
 
   const next = planGate(gate, plan, input.pointerDown);

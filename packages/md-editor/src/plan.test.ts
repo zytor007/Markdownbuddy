@@ -1,6 +1,10 @@
 /**
  * `plan.ts` 的用例。**四步各自钉住 + 一条把"③ 必须在 ④ 之前"钉死的用例**。
  *
+ * 末尾另有一节**行内公式**（`$…$`）：它是**第二个来源**（注入的扫描器 + 语法树的
+ * 禁区表），不走进 `DECORATION_KINDS` 那张表，所以单独一节。那一节的判据**刻意
+ * 不碰 `$` 的边界** —— 边界是 `md-render` 的事，见该节头注。
+ *
  * ## 为什么断言尽量用"真语法树里的节点区间"而不是手算偏移
  *
  * 手算偏移的用例在"数值算错"与"实现错"之间**分不出来** —— `lines.test.ts`
@@ -26,6 +30,7 @@ import { type DecorationKind } from './kinds.ts';
 import { lineEndAt, lineStartAt } from './lines.ts';
 import {
   EMPTY_PLAN,
+  MATH_BLOCKED_NODES,
   compareSpecs,
   mergeDecorations,
   planDecorations,
@@ -33,7 +38,7 @@ import {
   type DecorationSpec,
   type PlanInput,
 } from './plan.ts';
-import { type SourceRange, type SyntaxNode } from './syntax.ts';
+import { rangesIntersect, type SourceRange, type SyntaxNode } from './syntax.ts';
 import {
   NODE_NAME_FIXTURE,
   findAllNodes,
@@ -63,9 +68,17 @@ interface PlanOptions {
   readonly selection?: SourceRange | null;
   readonly visibleRanges?: readonly SourceRange[];
   readonly classifyFence?: (info: string) => DecorationKind;
+  readonly mathRanges?: (source: string, range: SourceRange) => readonly SourceRange[];
 }
 
-/** 真解析一份源码再算计划。**所有用例都走这里**，没有手搭的假树。 */
+/**
+ * 真解析一份源码再算计划。**所有用例都走这里**，没有手搭的假树。
+ *
+ * ⚠️ 两个注入点都走**条件展开**而不是 `?? 兜底`：`exactOptionalPropertyTypes`
+ * 之下"这个字段不在"与"这个字段是 `undefined`"是两件事，而 `mathRanges` 那一条
+ * 的语义正是"**不在** ⇒ 不装饰公式"。（`?? undefined` 会让两者混成一件事，
+ * 于是"忘了传"与"传了个 undefined"再也分不出来。）
+ */
 function planFor(source: string, options: PlanOptions = {}): DecorationPlan {
   const { root } = parseMarkdown(source);
   const input: PlanInput = {
@@ -73,11 +86,10 @@ function planFor(source: string, options: PlanOptions = {}): DecorationPlan {
     root,
     visibleRanges: options.visibleRanges ?? allOf(source),
     selection: options.selection ?? null,
+    ...(options.classifyFence === undefined ? {} : { classifyFence: options.classifyFence }),
+    ...(options.mathRanges === undefined ? {} : { mathRanges: options.mathRanges }),
   };
-  if (options.classifyFence === undefined) {
-    return planDecorations(input);
-  }
-  return planDecorations({ ...input, classifyFence: options.classifyFence });
+  return planDecorations(input);
 }
 
 /** 计划的可读形式，只用在断言消息里。 */
@@ -803,5 +815,332 @@ describe('classifyFence：应用层注入，不注入就诚实降级', () => {
       classifyFence: () => 'code-fence',
     });
     assert.equal(kindsOf(plan.decorations, 'code-fence').length, 1, show(plan.decorations));
+  });
+});
+
+describe('行内公式（`$…$`）：注入的扫描器 + 语法树的禁区表', () => {
+  /** 扫描器被调用的记录。**窗口切歪了只会在这里露出来**（只看区间结果是看不出的）。 */
+  interface ScanCall {
+    readonly source: string;
+    readonly window: SourceRange;
+  }
+
+  /**
+   * 扫描器桩。
+   *
+   * ## 它**不**实现 `$` 的边界规则 —— 那是故意的
+   *
+   * `$` 的边界（`\$` / `$$` / 空白 / 数字 / 不跨行）是 `md-render` 的
+   * `scanInlineMathAt` 的事，判据在那边（`math/syntax.test.ts` 里与 markdown-it
+   * 的 token 流逐条对拍）。本包的 `package.json` **没有任何依赖**，既不能也不该
+   * import 它 —— 复制一份边界规则过来就是"两个来源说同一件事"，而它们一定会分叉。
+   *
+   * 所以这一节把扫描器当**黑盒**：递进去一组区间，断言计划器留下哪些、丢掉哪些。
+   * 验的是 `collectMathCandidates` 的**两道筛**（可见性 / 禁区）与 `mathWindows`
+   * 的**窗口切法**，不是"哪一段算公式"。
+   *
+   * ## 为什么要按窗口过滤
+   *
+   * 真实现只认窗口内的定界符（`scanInlineMathAt` 的 `max` 就是窗口右端），越界的
+   * 一律不认。桩照这个形状来，"窗口切到半行"才会**真的**变成"公式丢了"，
+   * 而不是被桩的"我什么都能给"掩盖过去。
+   */
+  function stubScanner(calls: ScanCall[], ranges: readonly SourceRange[]) {
+    return (source: string, window: SourceRange): readonly SourceRange[] => {
+      calls.push({ source, window });
+      return ranges.filter((range) => range.from >= window.from && range.to <= window.to);
+    };
+  }
+
+  /** 夹具里那一段 `$…$` 的区间。用 `indexOf` 找，免得手写偏移写歪了还一路绿。 */
+  function dollarRange(source: string): SourceRange {
+    const from = source.indexOf('$');
+    assert.notEqual(from, -1, '夹具里没有 `$` —— 这条用例就退化了');
+    const close = source.indexOf('$', from + 1);
+    assert.notEqual(close, -1, '夹具里只有半个定界符');
+    return { from, to: close + 1 };
+  }
+
+  it('不注入 `mathRanges` → 一段公式都不装饰（照旧显示 LaTeX 源码，可正常编辑）', () => {
+    // 与 `classifyFence` 同一条立场：不知道就别猜 —— 猜错的代价比降级大。
+    const source = 'x $a+b$ y\n';
+    const plan = planFor(source);
+    assert.equal(kindsOf(plan.decorations, 'math-inline').length, 0, show(plan.decorations));
+    assert.equal(kindsOf(plan.skipped, 'math-inline').length, 0, show(plan.skipped));
+
+    // 对照：同一份源码注入之后**必须**有 —— 否则上面那条是空操作。
+    const calls: ScanCall[] = [];
+    const injected = planFor(source, { mathRanges: stubScanner(calls, [{ from: 2, to: 7 }]) });
+    assert.equal(
+      kindsOf(injected.decorations, 'math-inline').length,
+      1,
+      show(injected.decorations),
+    );
+  });
+
+  it('装饰区间就是扫描器交回的**那一段原文**（含定界符），且**不**归一化到整行', () => {
+    // 归一化到整行是块级的活（"② 归一化"那一节）。公式是 `inline` 作用域，
+    // 真归一化了会把整行替换掉 —— 那是灾难。
+    const source = 'x $a+b$ y\n';
+    const calls: ScanCall[] = [];
+    const plan = planFor(source, { mathRanges: stubScanner(calls, [{ from: 2, to: 7 }]) });
+    const found = kindsOf(plan.decorations, 'math-inline');
+    assert.equal(found.length, 1, show(plan.decorations));
+    const spec = found[0];
+    assert.ok(spec !== undefined);
+
+    // 断言打在**原文**上而不是手算的偏移上：区间挪了一格时，报出来的是
+    // "这里本该是 `$a+b$`"，一眼看得出错在哪。
+    assert.equal(source.slice(spec.from, spec.to), '$a+b$');
+    assert.notEqual(spec.from, lineStartAt(source, spec.from), '行内不该退到行首');
+    assert.notEqual(spec.to, lineEndAt(source, spec.to), '行内不该进到行尾');
+  });
+
+  it('`mathWindows` 把可见范围撑到**整行**；交给扫描器的是**整篇源码**而不是窗口切片', () => {
+    const source = 'a $x$\nb $y$\n';
+    assert.equal(source.slice(0, 5), 'a $x$', '前提变了：第一行的内容不再是 `a $x$`');
+    const calls: ScanCall[] = [];
+    const plan = planFor(source, {
+      visibleRanges: [{ from: 3, to: 4 }], // 只压住第一行里那个 `x`
+      mathRanges: stubScanner(calls, [{ from: 2, to: 5 }, { from: 8, to: 11 }]),
+    });
+
+    assert.equal(calls.length, 1, '一个可见范围 → 一个窗口');
+    const call = calls[0];
+    assert.ok(call !== undefined);
+    assert.deepEqual(call.window, { from: 0, to: 5 }, '窗口没撑到**整行**');
+    assert.equal(
+      call.source,
+      source,
+      'source 必须是整篇 —— 切成窗口会让 `start > 0` 那一半看错前一个字符（`\\$` 会判错）',
+    );
+    assert.equal(
+      kindsOf(plan.decorations, 'math-inline').length,
+      1,
+      `第二行的公式不该进来（窗口只到第一行）：${show(plan.decorations)}`,
+    );
+    assert.equal(source.slice(2, 5), '$x$', '装饰的不该是别的什么东西');
+  });
+
+  it('⚠️ 窗口是整行，但装饰仍要过**可见性**筛 —— 同一行里视口外的那半行不能漏进来', () => {
+    // 扫出来的区间一定落在窗口内，**不一定**在可见范围内（窗口是整行）。
+    // 少了这道筛的症状是"视口边缘那一行的公式被装饰了"，而它**不在视口里** ——
+    // 代价是给视口外的东西建 widget，且不报错。
+    const source = 'a $x$ b\n';
+    const calls: ScanCall[] = [];
+    const plan = planFor(source, {
+      visibleRanges: [{ from: 6, to: 7 }], // 只压住行尾那个 `b`
+      mathRanges: stubScanner(calls, [{ from: 2, to: 5 }]),
+    });
+    assert.equal(calls.length, 1);
+    const call = calls[0];
+    assert.ok(call !== undefined);
+    assert.deepEqual(call.window, { from: 0, to: 7 }, '窗口该撑到整行（所以才需要这道筛）');
+    assert.equal(
+      kindsOf(plan.decorations, 'math-inline').length,
+      0,
+      `公式在可见范围外，不该被装饰：${show(plan.decorations)}`,
+    );
+
+    // 对照：可见范围真的压住公式时**必须**有 —— 否则上面那条是空操作。
+    const hit = planFor(source, {
+      visibleRanges: [{ from: 3, to: 4 }],
+      mathRanges: stubScanner([], [{ from: 2, to: 5 }]),
+    });
+    assert.equal(kindsOf(hit.decorations, 'math-inline').length, 1, show(hit.decorations));
+  });
+
+  it('每个可见范围**只调一次**扫描器；可见范围为空时**一次都不调**', () => {
+    // 这条钉的是"每帧成本 O(视口)"：扫整篇是 O(文档)，而性能红线是"编辑成本 O(变更)"。
+    const source = 'a\nb\nc\n';
+    const many: ScanCall[] = [];
+    planFor(source, {
+      visibleRanges: [{ from: 0, to: 1 }, { from: 2, to: 3 }],
+      mathRanges: stubScanner(many, []),
+    });
+    assert.deepEqual(
+      many.map((call) => call.window),
+      [{ from: 0, to: 1 }, { from: 2, to: 3 }],
+      '两个可见范围各切一个窗口（不是"整篇扫一遍"）',
+    );
+
+    const none: ScanCall[] = [];
+    const pruned = planFor(source, {
+      visibleRanges: [],
+      mathRanges: stubScanner(none, [{ from: 0, to: 1 }]),
+    });
+    assert.equal(none.length, 0, '什么都不在视口里时不该问扫描器');
+    assert.deepEqual(pruned, EMPTY_PLAN);
+  });
+
+  it('逐行切窗与整篇切窗**结果相同** ——"不跨行"正是能拆成逐行的前提', () => {
+    const source = 'a $x$\nb $yy$ c\n';
+    const ranges: readonly SourceRange[] = [{ from: 2, to: 5 }, { from: 8, to: 12 }];
+    assert.equal(source.slice(8, 12), '$yy$', '前提变了：第二行的公式不再是 `$yy$`');
+
+    const whole = planFor(source, { mathRanges: stubScanner([], ranges) });
+    const perLine = planFor(source, {
+      visibleRanges: [{ from: 2, to: 5 }, { from: 8, to: 12 }],
+      mathRanges: stubScanner([], ranges),
+    });
+    // 前置自检：整篇那一路**真的**认出两条，否则"两边相同"可能只是两边都是空。
+    assert.equal(kindsOf(whole.decorations, 'math-inline').length, 2, show(whole.decorations));
+    assert.deepEqual(perLine, whole);
+  });
+
+  /**
+   * 禁区表：**每个节点名配一段真能产出它的写法**。
+   *
+   * 三项分别是【节点名, 源码, 那个节点在源码里长什么样】。第三项是**夹具自检**：
+   * 断言 `source.slice(node.from, node.to)` 等于它 —— 这样"夹具换了、探针结论
+   * 过期了"会当场红，而不是继续绿着骗人。
+   *
+   * 夹具表与 `MATH_BLOCKED_NODES` **两向对齐**（下面有断言盯着）：
+   * 表里多一项 = 那一项从没被验过；夹具多一项 = 表里漏了一行。
+   */
+  const BLOCKED_FIXTURES: readonly (readonly [string, string, string])[] = [
+    ['InlineCode', 'a `$x$` b\n', '`$x$`'],
+    ['FencedCode', '```\n$x$\n```\n', '```\n$x$\n```'],
+    ['CodeBlock', '    $x$\n', '$x$'],
+    ['URL', '[a](b$c$d)\n', 'b$c$d'],
+    ['LinkTitle', '[t](u "x $y$ z")\n', '"x $y$ z"'],
+    ['Image', '![$x$](a.png)\n', '![$x$](a.png)'],
+    ['Comment', 'a <!-- $x$ --> b\n', '<!-- $x$ -->'],
+    ['CommentBlock', '<!-- $x$ -->\n', '<!-- $x$ -->'],
+  ];
+
+  it('禁区表恰好 8 项，且与夹具表**两向对齐**（表是穷尽表，漏一项在这里就红）', () => {
+    // ⚠️ 项数**另写死一次**：直接写 `MATH_BLOCKED_NODES.length` 等于什么也没钉
+    // （表改了几项它都跟着变）。见了这条提示就回来核 `plan.ts` 的关系表。
+    assert.equal(MATH_BLOCKED_NODES.length, 8, '禁区表的项数变了 —— 回来核那张关系表');
+    assert.deepEqual(
+      BLOCKED_FIXTURES.map(([name]) => name).sort(),
+      [...MATH_BLOCKED_NODES].sort(),
+      '夹具表与禁区表没对齐：表里多一项 = 那一项从没被验过；夹具多一项 = 表里漏了一行',
+    );
+  });
+
+  it('禁区里的 `$…$` 一律不装饰 —— 8 个节点逐个验，每条都先自检夹具', () => {
+    for (const [name, source, text] of BLOCKED_FIXTURES) {
+      const { root } = parseMarkdown(source);
+      const node = requireNode(root, name);
+      assert.equal(source.slice(node.from, node.to), text, `${name} 的夹具变了`);
+
+      const dollar = dollarRange(source);
+      // ⚠️ 前提：这个 `$…$` **真的**落在禁区节点的区间里。不成立的话这条用例
+      // 什么也没验（禁区表删掉这一行它照样绿）。
+      assert.ok(
+        rangesIntersect(node, dollar),
+        `${name}：夹具里的 ${dollar.from}-${dollar.to} 不在节点 ${node.from}-${node.to} 里`,
+      );
+
+      const calls: ScanCall[] = [];
+      const plan = planFor(source, { mathRanges: stubScanner(calls, [dollar]) });
+      assert.equal(calls.length, 1, `${name}：扫描器没被调用 —— 可见范围本该覆盖它`);
+      assert.equal(
+        kindsOf(plan.decorations, 'math-inline').length,
+        0,
+        `${name} 里的公式被装饰了，可阅读态那一段不是公式：${show(plan.decorations)}`,
+      );
+    }
+  });
+
+  /**
+   * 三条**刻意不挡**的。第二项是"扫描器交回的区间"，第三项是**那一段的原文**
+   * （自检：区间写歪了不至于一路绿）。
+   */
+  const NOT_BLOCKED: readonly (readonly [string, string, SourceRange, string])[] = [
+    // M0 引擎以 `html: false` 构造 ⇒ HTML 就是普通文字，`<div>$x$</div>` 在阅读态
+    // **照样画出公式**（探针实测）。挡住它才是分叉。
+    ['HTMLBlock', '<div>$x$</div>\n', { from: 5, to: 8 }, '$x$'],
+    // 只挡目的地（`URL`）：链接**正文**里的公式两边都认。
+    ['Link', '[$x$](b)\n', { from: 1, to: 4 }, '$x$'],
+    // `Escape` 那一条用的是**真**扫描器的结果（`md-render` `findInlineMath` 实测）：
+    // 它按 markdown-it 的转义对把 `\$` 成对消费，所以闭定界符是**最后一个** `$`。
+    // 塞进禁区表反而会把 `$a\$$`（公式**内部**有个 `\$`）整条毙掉 ——
+    // 第一版表里就有它，探针当场否了。
+    ['Escape', '$a\\$$', { from: 0, to: 5 }, '$a\\$$'],
+  ];
+
+  it('"刻意不挡的三条"跟着红 —— 挡住它们才是分叉，每条都写清依据', () => {
+    for (const [name, source, dollar, text] of NOT_BLOCKED) {
+      const { root } = parseMarkdown(source);
+      const node = requireNode(root, name);
+      assert.equal(source.slice(dollar.from, dollar.to), text, `${name} 的区间自检没过`);
+      // 前提：那个"看着很像该挡"的节点**真的**压住了这个 `$…$`。
+      assert.ok(
+        rangesIntersect(node, dollar),
+        `${name}：夹具里的 ${name} [${node.from},${node.to}) 没压住 ${dollar.from}-${dollar.to}`,
+      );
+
+      const plan = planFor(source, { mathRanges: stubScanner([], [dollar]) });
+      assert.equal(
+        kindsOf(plan.decorations, 'math-inline').length,
+        1,
+        `${name} 不该进禁区表：${show(plan.decorations)}`,
+      );
+    }
+  });
+
+  it('光标压住公式 → 整条进 `skipped`（行内作用域：露源码才改得了 LaTeX）', () => {
+    const source = 'x $abc$ y\n';
+    assert.equal(source.slice(2, 7), '$abc$', '前提变了：公式不再是 `$abc$`');
+    const plan = planFor(source, {
+      selection: { from: 4, to: 4 },
+      mathRanges: stubScanner([], [{ from: 2, to: 7 }]),
+    });
+    assert.equal(kindsOf(plan.decorations, 'math-inline').length, 0, show(plan.decorations));
+    const skipped = kindsOf(plan.skipped, 'math-inline');
+    assert.equal(skipped.length, 1, show(plan.skipped));
+    const spec = skipped[0];
+    assert.ok(spec !== undefined);
+    assert.deepEqual(spec, { from: 2, to: 7, kind: 'math-inline' });
+
+    // 对照：光标停在**行尾之后**就不该跳过 —— 否则上面那条是恒真的。
+    const away = planFor(source, {
+      selection: { from: 9, to: 9 },
+      mathRanges: stubScanner([], [{ from: 2, to: 7 }]),
+    });
+    assert.equal(kindsOf(away.skipped, 'math-inline').length, 0, show(away.skipped));
+    assert.equal(kindsOf(away.decorations, 'math-inline').length, 1, show(away.decorations));
+  });
+
+  it('与行内标记混排：`**b** $x$` 两种装饰都在（公式走的是**同一条**管线）', () => {
+    const source = '**b** $x$\n';
+    const { root } = parseMarkdown(source);
+    const strong = requireNode(root, 'StrongEmphasis');
+    const plan = planFor(source, { mathRanges: stubScanner([], [dollarRange(source)]) });
+    assert.ok(has(plan.decorations, 'strong', strong.from, strong.to), show(plan.decorations));
+    assert.equal(kindsOf(plan.decorations, 'math-inline').length, 1, show(plan.decorations));
+  });
+
+  it('公式也过 ④ 合并（同 kind 相接 → 收成一条）', () => {
+    // ⚠️ 这是**桩造出来**的形态：真扫描器不会给出相接的两条。这条只问
+    // "公式是不是走的同一条合并路径"，不声称 `$a$$b$` 在阅读态会被认成一条。
+    const source = '$a$$b$\n';
+    const plan = planFor(source, {
+      mathRanges: stubScanner([], [{ from: 0, to: 3 }, { from: 3, to: 6 }]),
+    });
+    const merged = kindsOf(plan.decorations, 'math-inline');
+    assert.equal(merged.length, 1, show(plan.decorations));
+    assert.deepEqual(merged[0], { from: 0, to: 6, kind: 'math-inline' });
+  });
+
+  it('⚠️ 已知分叉（方向保守）：`<!-- a -->$x$` 阅读态画公式、编辑态不画', () => {
+    // Lezer 的 `CommentBlock` 吃到**行尾**（实测 [0,13)），而 `md-render` 只摘
+    // `-->` 之前那一段 ⇒ 阅读态会把 `$x$` 当正文画出来，编辑态把它算在禁区里。
+    // 差别的方向是"编辑态照旧显示源码"，**不丢内容**；记在 `docs/07` 的已知缺口里。
+    const source = '<!-- a -->$x$\n';
+    const { root } = parseMarkdown(source);
+    const comment = requireNode(root, 'CommentBlock');
+    const dollar = dollarRange(source);
+    // 前置自检：`CommentBlock` 真的**越过了** `-->` 之后那一段（分叉的全部来源）。
+    assert.ok(
+      comment.to > source.indexOf('-->') + 3 && rangesIntersect(comment, dollar),
+      '前提变了：CommentBlock 不再吃到行尾 —— 这条已知分叉可以销掉了',
+    );
+
+    const plan = planFor(source, { mathRanges: stubScanner([], [dollar]) });
+    assert.equal(kindsOf(plan.decorations, 'math-inline').length, 0, show(plan.decorations));
   });
 });

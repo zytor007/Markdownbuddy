@@ -299,8 +299,8 @@ export const STRUCTURES: readonly StructureRow[] = [
       keeps: ['E = mc^2', '\\int_0^1 x^2\\,dx = \\frac{1}{3}'],
     },
     edit: {
-      kinds: [],
-      gap: '编辑态不装饰公式，照旧显示 LaTeX 源码（可正常编辑）。`@lezer/markdown` 的语法里没有数学节点，公式不是 GFM 的一部分 —— 要补得先有一个新的语法来源，不属于装饰架构。',
+      kinds: ['math-inline'],
+      note: '编辑态**也**装饰行内公式（2026-10-09）—— 这个种类由 `PlanInput.mathRanges` 注入的扫描产出（`md-render` 的 `findInlineMath`，与阅读态共用同一份 `$` 边界判据），结构判据在 `md-editor` 的 `MATH_BLOCKED_NODES`。⚠️ **块级 `$$…$$` 仍不装饰**（照旧显示源码）：那要另做跨行扫描 + `block-replace` + `registry.mount()` 那条路，见 `md-editor` 的 `kinds.ts`。',
     },
     html: { keeps: ['data-math="inline"', 'data-latex="E = mc^2"', 'data-math="display"'], degraded: [] },
     typst: {
@@ -320,8 +320,8 @@ export const STRUCTURES: readonly StructureRow[] = [
       keeps: ['行内 \\nope 结束', '\\begin{cases} a & b \\end{cases}'],
     },
     edit: {
-      kinds: [],
-      gap: '与公式同一支：编辑态不认数学节点，认不出与认得出在编辑态**看不出区别**（都显示源码）。',
+      kinds: ['math-inline'],
+      note: '与公式同一支：编辑态**也**装饰它（边界判据只看 `$` 配对，不认识 `\\nope`）。⚠️ 这一列只记**装饰种类**，所以"渲染得出来"与"渲染不出来"在矩阵里看不出区别 —— 那件事发生在 widget **里面**（`math/paint.ts` 降级成源码 + `data-math-state="degraded"`），编辑态的那套外观在 `app.css` 的 `.cm-md-math-widget` 规则里。',
     },
     html: {
       keeps: ['data-latex="\\nope"', 'data-math="display"'],

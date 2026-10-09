@@ -13,7 +13,7 @@
  * | 列 | 入口 | 为什么是它 |
  * |---|---|---|
  * | 阅读 | `renderDocument(md, { linkify: false })` | 阅读态真源就是 markdown-it 那条链 |
- * | 编辑 | `planDecorations({ source, root: treeOf(source), … })` | `treeOf` 走 `fromEditorState`（真 Lezer 树），不是手搭的假树 |
+ * | 编辑 | `planDecorations({ source, root: treeOf(source), …PLAN_INJECTIONS })` | `treeOf` 走 `fromEditorState`（真 Lezer 树），不是手搭的假树；注入面与编辑态**共用同一个常量** |
  * | 保存 | `docState(source).doc.toString()` | "编辑态装载逐字不变"——保存列在**这一层**能验的那一半 |
  * | HTML | `serializeHtml(nodes)` → `buildHtmlDocument(…)` + `externalRefs(…)` | 见下 |
  * | Typst | `typstSource(nodes, …)` | 复用 `export/prepare.ts` 那道**既有接缝**，不另起一套 |
@@ -58,6 +58,7 @@ import {
 import { planDecorations, type DecorationKind } from '@markdownbuddy/md-editor';
 
 import { docState, fullViewport, treeOf } from '../editor/test-doc.ts';
+import { PLAN_INJECTIONS } from '../editor/plan-injections.ts';
 import { exportNodes, htmlSourceDegradations, localImageReferences, typstSource } from '../export/prepare.ts';
 
 /** 一个结构在四列上的真实行为。**声明式期望盯的就是这一份**。 */
@@ -162,12 +163,23 @@ export function observeSource(source: string): Observation {
   // 没有选区就没有跳过，于是"跳过了没有"是一句恒真的话（工作约定 23）。
   const root = treeOf(source);
   const visibleRanges = fullViewport(source);
-  const planFree = planDecorations({ source, root, visibleRanges, selection: null });
+  // ⚠️ `...PLAN_INJECTIONS` 不是可有可无的：漏了它，编辑态在**这一列**就与真机
+  // 分叉（举例：公式在真机上有 `math-inline`、在矩阵里没有），而矩阵是 `docs/07`
+  // 的唯一数据源 —— 于是文档开始撒谎，且两边各自的用例全绿。
+  // 注入面只有一份真源，见 `../editor/plan-injections.ts`。
+  const planFree = planDecorations({
+    source,
+    root,
+    visibleRanges,
+    selection: null,
+    ...PLAN_INJECTIONS,
+  });
   const planHeld = planDecorations({
     source,
     root,
     visibleRanges,
     selection: { from: 0, to: source.length },
+    ...PLAN_INJECTIONS,
   });
   // 保存列：编辑态把源码装进文档之后，取回来必须逐字相同。
   // ⚠️ 编辑态的文本模型是 **LF-only**（实测：CRLF / CR / 混合行尾在装载时折成 LF），

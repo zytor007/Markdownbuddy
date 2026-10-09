@@ -25,8 +25,14 @@ import {
   isVisible,
   type DecorationKind,
 } from './kinds.ts';
-import { normalizeToLines } from './lines.ts';
-import { rangeContains, walkSyntax, type SourceRange, type SyntaxNode } from './syntax.ts';
+import { lineEndAt, lineStartAt, normalizeToLines } from './lines.ts';
+import {
+  rangeContains,
+  rangesIntersect,
+  walkSyntax,
+  type SourceRange,
+  type SyntaxNode,
+} from './syntax.ts';
 
 /** 一条装饰。**只有区间与种类** —— 不带文本、不带节点引用、不带载荷。 */
 export interface DecorationSpec {
@@ -38,9 +44,10 @@ export interface DecorationSpec {
 /**
  * 计划器的输入。
  *
- * ⚠️ `source` 是**必须**的，虽然"计划"看起来只跟语法树有关。用途有两处：
+ * ⚠️ `source` 是**必须**的，虽然"计划"看起来只跟语法树有关。用途有三处：
  * 归一化要问"这一行的行首在哪"（`lines.ts`），围栏细分要读信息串
- * （`fenceInfoOf`）。两处都只能从源码里得到。
+ * （`fenceInfoOf`），行内公式要按行切窗交给注入的扫描器（`mathWindows`）。
+ * 三处都只能从源码里得到。
  */
 export interface PlanInput {
   readonly source: string;
@@ -67,6 +74,31 @@ export interface PlanInput {
    * 另一种被认成代码"，**不报错**（`graph/kind.ts` 头注里那条同款）。
    */
   readonly classifyFence?: (info: string) => DecorationKind;
+  /**
+   * 源码的一段窗口 → 落在里面的**行内公式**区间（`$…$`，含定界符）。**应用层注入**。
+   *
+   * 不注入时编辑态**不装饰公式**（照旧显示 LaTeX 源码，可正常编辑）—— 与
+   * `classifyFence` 同一条立场：不知道就别猜，猜错的代价比降级大。
+   *
+   * ## 为什么是"窗口"而不是"整篇"
+   *
+   * 行内公式**不跨行**（`md-render` 的 `scanInlineMathAt` 见到换行就否），
+   * 所以"整篇有哪些公式"可以拆成"每一行各自扫一遍"，而计划器只关心视口。
+   * 不给窗口的话，每敲一个字都要扫一遍全文 —— 那是 O(文档) 的每帧成本，
+   * 而本仓的性能红线是"编辑成本 O(变更)"。
+   *
+   * ⚠️ 传进来的窗口**必须按行对齐**（`plan.ts` 自己切：见 `mathWindows`）。
+   * 切到半行的后果不是"慢"，是**视口边缘的公式时有时无** —— 而且不报错。
+   *
+   * ## ⚠️ 真实现必须复用 `md-render` 的 `findInlineMath`
+   *
+   * 与 `classifyFence` 那条同样的理由（`md-render` 的语言归一化），而且更硬：
+   * 这里要判的是 `$` 的边界（`\$` / `$$` / 空白 / 数字），
+   * 阅读态那一条 markdown-it 规则与它必须**逐字同口径**，否则同一段源码
+   * 在两种模式里认出来的公式不一样。本仓的分法是：**边界判据一份
+   * （`md-render` 的 `scanInlineMathAt`），走位两份**（tokenizer 是上游的）。
+   */
+  readonly mathRanges?: (source: string, range: SourceRange) => readonly SourceRange[];
 }
 
 /**
@@ -128,6 +160,118 @@ function collectCandidates(input: PlanInput): DecorationSpec[] {
     return undefined;
   });
 
+  return candidates;
+}
+
+/**
+ * 行内公式"**不是正文流**"的节点名。落在这张表里的节点，区间内的 `$` 一律不认。
+ *
+ * ## 为什么必须有这张表（而不是让扫描器自己判）
+ *
+ * `findInlineMath` 只看 `$` 与反斜杠，它**不知道**"这一段是行内代码"。
+ * 而"哪一段是代码 / 目的地 / 批注"这件事**只有语法树说得准**
+ * （`md-render` `math/syntax.ts` 头注那句"判据要在能看到反斜杠的那一层做"
+ * 讲的是另一半）。于是分工是：**边界判据一份（`md-render`），结构判据一份（这里）**。
+ *
+ * ## 逐条理由（每一条都对着探针实测过的一种形态）
+ *
+ * | 节点名 | 挡掉的写法 | 另一边是什么样 |
+ * |---|---|---|
+ * | `InlineCode` | `` `$x$` `` | 阅读态：反引号扫描器先吃掉，不是公式 |
+ * | `FencedCode` | ```` ```\n$x$\n``` ```` | 同上（子树 `CodeText` / `CodeInfo` 一并挡住） |
+ * | `CodeBlock` | `    $x$` | 缩进代码块优先 |
+ * | `URL` | `[a](b$c$d)`、`<https://a/$x$>`、`[^1]: $$x$$` | 目的地不是行内流 |
+ * | `LinkTitle` | `[t](u "x $y$ z")` | 同上 |
+ * | `Image` | `![$x$](a.png)` | ⚠️ **token 流里有公式、渲染树里没有** —— alt 被压成纯文本（实测 alt 是 `x`）。编辑态跟的是**渲染树**那一边 |
+ * | `Comment` / `CommentBlock` | `正文 <!-- $x$ -->` | 注释整段被摘掉（`comment.ts`），公式跟着没了 |
+ *
+ * ## ⚠️ 三条**刻意不挡**的（挡了才会分叉）
+ *
+ * * **`HTMLBlock` / `HTMLTag`** —— M0 的引擎以 `html: false` 构造，HTML 就是普通文字，
+ *   于是 `<div>$x$</div>` 在阅读态**照样画出公式**（探针实测）。挡掉它才是分叉。
+ * * **`Link`（外壳）** —— 只挡目的地（`URL`）：链接**正文**里的公式两边都认。
+ * * **`Escape`（`\$`）** —— 那是**走位**的事，由 `findInlineMath` 按 markdown-it 的
+ *   `escape` 规则成对消费。塞进这张表反而会把 `$a\$$`（公式**内部**有个 `\$`）毙掉。
+ *   ⚠️ 这一条踩过：第一版表里有 `Escape`，探针当场把它否了。
+ *
+ * ## ⚠️ 一处**已知分叉**（方向是保守的）
+ *
+ * `<!-- a -->$x$` —— Lezer 的 `CommentBlock` 会吃到**行尾**，而 `md-render` 只摘
+ * `-->` 之前那一段 ⇒ 阅读态画公式、编辑态不画。差别的方向是"编辑态照旧显示源码"，
+ * **不丢内容**。记在 `docs/07` 的已知缺口里，也有一条用例钉着。
+ */
+export const MATH_BLOCKED_NODES: readonly string[] = [
+  'InlineCode',
+  'FencedCode',
+  'CodeBlock',
+  'URL',
+  'LinkTitle',
+  'Image',
+  'Comment',
+  'CommentBlock',
+];
+
+const MATH_BLOCKED: ReadonlySet<string> = new Set(MATH_BLOCKED_NODES);
+
+/**
+ * 把可见范围撑到**整行**。
+ *
+ * 行内公式不跨行，所以"与视口相交的公式"一定落在"与视口相交的那些行"里 ——
+ * 撑到整行之后切窗就是**精确**的，不是"多切一点以防万一"。
+ * 半行窗口的后果不是少扫一点，是**视口边缘的公式时有时无**，而且不报错。
+ */
+function mathWindows(source: string, visibleRanges: readonly SourceRange[]): SourceRange[] {
+  return visibleRanges.map((visible) => ({
+    from: lineStartAt(source, visible.from),
+    to: lineEndAt(source, visible.to),
+  }));
+}
+
+/**
+ * 行内公式的第二来源：**扫描 + 用树挡**。不注入 `mathRanges` 时交回空数组。
+ *
+ * 两步，顺序有意义：
+ *
+ * 1. **先收禁区**（`MATH_BLOCKED_NODES` 的区间）。剪枝口径与 `collectCandidates`
+ *    同源（视口外整棵剪掉），所以这一步的成本只跟"视口里有多少代码 / 批注"成正比。
+ * 2. **再按行切窗扫**，逐条过两道筛：**可见**（与 `collectCandidates` 同一条
+ *    相交判据）与**不在禁区里**（相交即丢）。
+ *
+ * 扫出来的区间**一定落在窗口内**（`scanInlineMathAt` 的 `max` 就是窗口右端），
+ * 但**不一定在可见范围内** —— 窗口是整行，可见范围可能只是这一行的中段。
+ * 所以第 2 步里那道可见性筛不能省。
+ */
+function collectMathCandidates(input: PlanInput): DecorationSpec[] {
+  const scan = input.mathRanges;
+  if (scan === undefined) {
+    return [];
+  }
+  const { source, root, visibleRanges } = input;
+
+  const blocked: SourceRange[] = [];
+  walkSyntax(root, (node) => {
+    if (!isVisible(node, visibleRanges)) {
+      return false;
+    }
+    if (!MATH_BLOCKED.has(node.name)) {
+      return undefined;
+    }
+    blocked.push({ from: node.from, to: node.to });
+    return false; // 子树整片都在同一个禁区内，不必再往下
+  });
+
+  const candidates: DecorationSpec[] = [];
+  for (const window of mathWindows(source, visibleRanges)) {
+    for (const range of scan(source, window)) {
+      if (!isVisible(range, visibleRanges)) {
+        continue;
+      }
+      if (blocked.some((block) => rangesIntersect(block, range))) {
+        continue;
+      }
+      candidates.push({ from: range.from, to: range.to, kind: 'math-inline' });
+    }
+  }
   return candidates;
 }
 
@@ -262,8 +406,13 @@ export function planDecorations(input: PlanInput): DecorationPlan {
   const { source, selection } = input;
 
   // ① 收集候选 + ② 归一化（块级撑到整行）
+  //
+  // ⚠️ 两个来源**并列**，不是一个调另一个：`collectCandidates` 走语法树（节点名 → 种类），
+  // `collectMathCandidates` 走注入的扫描器 + 树的禁区。两条路都不认识对方的判据
+  // （树不知道 `$` 的边界，扫描器不知道哪一段是代码），顺序因此无所谓 ——
+  // 排序与合并都在后面按 kind 做。
   const specs: DecorationSpec[] = [];
-  for (const candidate of collectCandidates(input)) {
+  for (const candidate of [...collectCandidates(input), ...collectMathCandidates(input)]) {
     const scope = decorationScopeOf(candidate.kind);
     const spec =
       scope === 'inline'
