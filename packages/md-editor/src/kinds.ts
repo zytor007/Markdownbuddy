@@ -50,6 +50,29 @@ export type DecorationKind =
   | 'task'
   | 'math-inline'
   | 'hide-mark'
+  /**
+   * HTML 注释（`<!-- 批注 -->`）—— 也就是**行内批注**在源码里的形态。
+   *
+   * ## 为什么它是**行内**，尽管 `CommentBlock` 看起来像块
+   *
+   * `@lezer/markdown` 给两种形态：整行只有一条注释时是 `CommentBlock`
+   * （实测 `'<!-- a -->'` ⇒ `CommentBlock [0,10)`），夹在正文里时是 `Comment`
+   * （实测 `'正文 <!-- a --> 正文'` ⇒ `Comment [3,13)`）。两者都映到这一个种类。
+   *
+   * 作用域只能有一个，取 `inline`：**装饰形态是 `mark`（只挂一个类、一个字符都不替换）**，
+   * 而块级那两档（`block-layout` / `block-replace`）都要求区间覆盖**整行** ——
+   * `plan.ts` 会把块级的区间归一化到整行，于是"夹在正文里的那条注释"会让
+   * **整行**染上批注色。那正是这条装饰想避免的。
+   *
+   * 代价是整行注释在光标压住时会跟着跳过（露回没有底色的源码）——
+   * 与其它行内种类同一条规则，且**只影响这一行的字形**（`mark` 不改变版式），
+   * 所以不构成 §4.3 要消灭的那种"版式跳"。
+   *
+   * ⚠️ **它不区分"批注"与"普通 HTML 注释"**，因为源码里两者本来就是一回事
+   * （批注的持久化形态**就是**一条 HTML 注释，见 `docs/04` §3 T11e 的决策 3）。
+   * 想区分就得给注释加自定义语法，那是一次破坏性的格式变更。
+   */
+  | 'comment'
   // ── 块级 ──
   | 'heading'
   | 'blockquote'
@@ -135,6 +158,8 @@ export const DECORATION_SCOPES: Readonly<Record<DecorationKind, DecorationScope>
   task: 'inline',
   'math-inline': 'inline',
   'hide-mark': 'inline',
+  // 批注（HTML 注释）。行内而不是块级 —— 理由见 `DecorationKind` 里那一段。
+  comment: 'inline',
   // 版式类块级：永不跳过（一个字符都不替换）
   heading: 'block-layout',
   blockquote: 'block-layout',
@@ -265,6 +290,12 @@ export const DECORATION_KINDS: Readonly<Record<string, DecorationKind>> = {
   Link: 'link',
   Image: 'image',
   TaskMarker: 'task',
+  // 批注（HTML 注释）的两种形态。⚠️ 这一条是**本表里唯一一个"节点名与语义无关"的映射**：
+  // 上游只认得"这是 HTML 注释"，而"这是不是一条批注"取决于它是不是用户按
+  // `Mod+Shift+R` 插进去的 —— 那件事源码里看不出来（形态完全一样）。
+  // 所以这里**照单全收**：所有 HTML 注释都按批注的样子画。
+  Comment: 'comment',
+  CommentBlock: 'comment',
   // 语法标记（要被 widget 替掉的那些字符）
   HeaderMark: 'hide-mark',
   QuoteMark: 'hide-mark',

@@ -309,6 +309,14 @@ export const MESSAGE_KEYS = {
   commandNewTab: 'command.newTab',
   commandCloseTab: 'command.closeTab',
   commandFind: 'command.find',
+  /**
+   * 插入一条行内批注（`Mod+Shift+R`）。
+   *
+   * ⚠️ 标题写"**插入批注**"而不是"添加注释"：源码里写下去的是一条 HTML 注释，
+   * 而"注释"在程序员眼里还有"代码注释"的意思 —— 那个联想在这里恰好是**错的**
+   * （批注不许落进代码里，`md-editor` 的守卫表专门挡着）。
+   */
+  commandInsertAnnotation: 'command.insertAnnotation',
   commandToggleOutline: 'command.toggleOutline',
   commandZoomIn: 'command.zoomIn',
   commandZoomOut: 'command.zoomOut',
@@ -413,6 +421,39 @@ export const MESSAGE_KEYS = {
   viewerCopySource: 'viewer.copySource',
   revealNoCellLabel: 'reveal.noCell.label',
   revealNoCellDetail: 'reveal.noCell.detail',
+
+  // ── 行内批注（`Mod+Shift+R`）──────────────────────────────────────────
+  //
+  // 这一组是**失败时说的话**：批注插进去了就什么都不用说（用户立刻会看到
+  // 那两个定界符，而且占位内容已经被选中，一打字就替换掉了）。
+  //
+  // 分工与 `reveal.*` 那两条**完全一样**：`label` 是状态栏上那一小段（宽度是
+  // 硬约束），`detail` 是 `title` 里的完整解释。⚠️ 没有 `out-of-range` 的文案 ——
+  // 那条构造上到不了（见 `editor/annotation-placement.ts` 的 `AnnotationMiss` 表）。
+  /** 批注失败：当前是阅读态。 */
+  annotationReadModeLabel: 'annotation.readMode.label',
+  annotationReadModeDetail: 'annotation.readMode.detail',
+  /** 批注失败：没有选中任何文字（**最常见的一种**）。 */
+  annotationEmptyLabel: 'annotation.empty.label',
+  annotationEmptyDetail: 'annotation.empty.detail',
+  /** 批注失败：选中的是空白。 */
+  annotationBlankLabel: 'annotation.blank.label',
+  annotationBlankDetail: 'annotation.blank.detail',
+  /** 批注失败：选区跨行。 */
+  annotationMultilineLabel: 'annotation.multiline.label',
+  annotationMultilineDetail: 'annotation.multiline.detail',
+  /** 批注失败：这一行上找不到不改渲染的落点（围栏里 / 整行表格分隔行）。 */
+  annotationNoSpotLabel: 'annotation.noSpot.label',
+  annotationNoSpotDetail: 'annotation.noSpot.detail',
+  /**
+   * 批注的**占位内容** —— `Mod+Shift+R` 插进去之后被选中、用户一打字就替换掉
+   * 的那几个字。
+   *
+   * ⚠️ 它会被写进**用户的文档**（不是界面上的字），所以它必须：① 非空白
+   * （`buildAnnotation` 会拒）② 不含 `-->`（会把注释当场拆掉）。两条都有用例。
+   * 本地化它是刻意的：一份英文文档里留一个中文词，比留一个英文词更像出错。
+   */
+  annotationPlaceholder: 'annotation.placeholder',
 
   // 环境探测（T12e）：中文字体缺失的横幅 + 轮询降级的可见状态。
   //

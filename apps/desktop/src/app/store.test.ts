@@ -1524,6 +1524,82 @@ test('⚠️ 换文档必须丢掉上一份的待定位坐标（它是源码偏�
   assert.equal(useAppStore.getState().revealMiss, null);
 });
 
+test('⚠️ 批注请求排的是**序号**：同一件事再来一次必须看得见', () => {
+  reset();
+  assert.equal(useAppStore.getState().annotateRequest, 0, '前置：还没请求过');
+
+  useAppStore.getState().requestAnnotation();
+  assert.equal(useAppStore.getState().annotateRequest, 1);
+
+  // ⚠️ 这一条是**这一位为什么不是布尔值**的判据。用户按两次 `Mod+Shift+R`
+  //（第一次插进去、删掉、再按一次）在状态里必须留下两个**不同**的值 ——
+  // 否则 React 那边什么都不会重跑，第二下就是"按了没反应"。
+  useAppStore.getState().requestAnnotation();
+  assert.equal(useAppStore.getState().annotateRequest, 2, '第二次请求没被看见');
+});
+
+test('⚠️ `requestAnnotation` **不**顺手清结论（清了状态栏会闪一下空）', () => {
+  reset();
+  useAppStore.getState().settleAnnotation('no-safe-spot');
+  assert.equal(useAppStore.getState().annotateMiss, 'no-safe-spot', '前置：先有一条结论');
+
+  useAppStore.getState().requestAnnotation();
+
+  // 清掉的话，从"按下去"到"消费者报回新结论"之间会有一帧状态栏是空的 ——
+  // 而那一帧足够 React 渲染一轮。不清则新结论一到就覆盖，一帧都不空。
+  assert.equal(useAppStore.getState().annotateMiss, 'no-safe-spot');
+  assert.equal(useAppStore.getState().annotateRequest, 1, '序号还是要涨');
+});
+
+test('批注结论：六种理由**原样**记下来（存事实，不存文案）', () => {
+  reset();
+  assert.equal(useAppStore.getState().annotateMiss, null, '前置：初值没有结论');
+
+  const reasons = [
+    'read-mode',
+    'empty-selection',
+    'blank-selection',
+    'selection-spans-lines',
+    'out-of-range',
+    'no-safe-spot',
+  ] as const;
+
+  for (const reason of reasons) {
+    useAppStore.getState().settleAnnotation(reason);
+    assert.equal(useAppStore.getState().annotateMiss, reason, `${reason} 没被记下来`);
+  }
+
+  // 成功（`null`）要把它清掉：留着的话上一次的失败会一直挂在状态栏上。
+  useAppStore.getState().settleAnnotation(null);
+  assert.equal(useAppStore.getState().annotateMiss, null);
+});
+
+test('⚠️ 切档必须清掉批注结论（每一条理由只在自己那一档里成立）', () => {
+  reset();
+
+  // 编辑态选到围栏里的代码 ⇒ "这一行上放不下批注"。
+  useAppStore.getState().setMode('edit');
+  useAppStore.getState().settleAnnotation('no-safe-spot');
+  assert.equal(useAppStore.getState().annotateMiss, 'no-safe-spot', '前置：先有一条结论');
+
+  useAppStore.getState().setMode('read');
+
+  // 不清的症状：切回阅读态接着读，状态栏一直挂着一句说的是上一档的话。
+  // 反过来，`read-mode` 那一条也不能活着跟到编辑态来 —— 两向都由这一句挡着。
+  assert.equal(useAppStore.getState().annotateMiss, null);
+});
+
+test('⚠️ 换文档必须丢掉上一份的批注结论（它说的是上一份里那一段选区）', async () => {
+  reset();
+  useAppStore.getState().settleAnnotation('empty-selection');
+  assert.equal(useAppStore.getState().annotateMiss, 'empty-selection', '前置：先有一条结论');
+
+  await useAppStore.getState().openPath('/doc/b.md');
+
+  // 不清的症状："新文件里根本没按过批注键，状态栏却写着先选中要批注的文字"。
+  assert.equal(useAppStore.getState().annotateMiss, null);
+});
+
 test('打开失败时进错误态，并保留错误码与探测到的编码', async () => {
   reset();
   wire.failures.open_document = new MarkdownBuddyError({

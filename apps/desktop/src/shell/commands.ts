@@ -108,6 +108,17 @@ export const COMMANDS: readonly CommandEntry[] = [
   { id: 'zoomIn', titleKey: MESSAGE_KEYS.commandZoomIn },
   { id: 'zoomOut', titleKey: MESSAGE_KEYS.commandZoomOut },
   { id: 'resetZoom', titleKey: MESSAGE_KEYS.commandResetZoom },
+  /**
+   * 行内批注（T11e 的接线批）。放在"编辑"这一组的最前面 ——
+   * 它是**改文档**的动作，与下面两条"切档"不是一类（那两条只改你看见什么）。
+   *
+   * ⚠️ 面板里点它**与按 `Mod+Shift+R` 走同一条路**（`App.tsx` 的 `runCommand`），
+   * 而它只对"编辑器里当前选中的那一段"有意义：阅读态点它会得到一句
+   * "批注要在编辑态插入"。这正是 `NOT_IN_PALETTE` 那三条拒绝理由里
+   * **不适用**于它的地方 —— 它的效果取决于选区，而选区是用户此刻手上的东西，
+   * 不是面板能替他决定的（那三条拒的是"点了没反应的常驻项"）。
+   */
+  { id: 'insertAnnotation', titleKey: MESSAGE_KEYS.commandInsertAnnotation },
   { id: 'toggleEdit', titleKey: MESSAGE_KEYS.commandNextMode },
   { id: 'toggleSource', titleKey: MESSAGE_KEYS.commandPrevMode },
 ];

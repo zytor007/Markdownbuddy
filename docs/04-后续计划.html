@@ -629,6 +629,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t11c-两档模板-四种版式-已完成2026-09-20" data-target="t11c-两档模板-四种版式-已完成2026-09-20">T11c · 两档模板 + 四种版式 ✅ 已完成（2026-09-20）</a>
 <a class="toc-link lvl-3" href="#t11d-自包含单文件-html-已完成2026-09-21" data-target="t11d-自包含单文件-html-已完成2026-09-21">T11d · 自包含单文件 HTML ✅ 已完成（2026-09-21）</a>
 <a class="toc-link lvl-3" href="#t11e-行内批注-已完成2026-09-21" data-target="t11e-行内批注-已完成2026-09-21">T11e · 行内批注 ✅ 已完成（2026-09-21）</a>
+<a class="toc-link lvl-3" href="#批注接线批-行内批注真的能插进去了-已完成2026-10-10" data-target="批注接线批-行内批注真的能插进去了-已完成2026-10-10">批注接线批 · 行内批注真的能插进去了 ✅ 已完成（2026-10-10）</a>
 <a class="toc-link lvl-2" href="#t12-m5-性能攻坚-无障碍-i18n" data-target="t12-m5-性能攻坚-无障碍-i18n">T12 · M5 性能攻坚 · 无障碍 · i18n</a>
 <a class="toc-link lvl-3" href="#t12a-全量基准与回归门禁-已完成2026-09-21" data-target="t12a-全量基准与回归门禁-已完成2026-09-21">T12a · 全量基准与回归门禁 ✅ 已完成（2026-09-21）</a>
 <a class="toc-link lvl-3" href="#t12b-10mb-100-万字符全链路先量再改-已完成2026-09-22" data-target="t12b-10mb-100-万字符全链路先量再改-已完成2026-09-22">T12b · 10MB / 100 万字符全链路：先量再改 ✅ 已完成（2026-09-22）</a>
@@ -655,7 +656,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t13-后续-p0-06-桌面导出闭环2026-10-03" data-target="t13-后续-p0-06-桌面导出闭环2026-10-03">T13 后续 · P0-06 桌面导出闭环（2026-10-03）</a>
     </nav>
     <div class="rail-meta">
-      <b>160,805</b> 字 · 约 <b>402</b> 分钟<br>
+      <b>163,896</b> 字 · 约 <b>410</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -1435,7 +1436,7 @@ paint 那一侧没有判据（<code>paint.test.ts</code> 补）。
 | <strong>「快」档（浏览器 Print CSS）整个没做</strong>（T11c 开工前与用户确认<strong>另立一批</strong>，<strong>不是受阻项而是排期</strong>） | T11 的&quot;三档&quot;里，<strong>快</strong>档与另两档<strong>不是同一种实现</strong>：好 / 精是 <strong>Typst 出口</strong>（A4 版心毫米数 + preamble），快档是<strong>浏览器 Print CSS</strong>（<code>@media print</code> + CSS 变量）⇒ §5.3 已写清&quot;两个出口不是一套数&quot;，它自带一批的体量。⚠️ 判据形状也不同：Typst 那边能拿<strong>真二进制</strong>编译出 PDF 再读 <code>/BaseFont</code>，快档那边<strong>只能量 CSS</strong>（本机没有 headless 浏览器，§1.1 偏离 3） | 另立一批做。&quot;四种版式切换只改 CSS 变量、无重排抖动&quot;这条要落在<strong>读源码 + 令牌一致性</strong>上，观感留真机 |
 | <strong>字体子集的上游哈希没进仓库</strong>（T11b 记的&quot;两条哈希&quot;没做完，T11c 复核后<strong>仍未做</strong>） | <code>tools/subset-fonts.py</code> 能<strong>重新生成</strong>（要联网下 <strong>113MB</strong> 两个上游归档 + 本机装 <code>fontTools</code>），但仓库里<strong>没有</strong>上游归档的 sha256、也没有产物的 sha256 ⇒ &quot;上游哪天换了同一个 tag 下的产物&quot;这件事看不出来。⚠️ 今天<strong>不会静默出错</strong>：<code>--check</code> 验的是产物本身（文件头 / 体积 / 名字 / 字重），而且<strong>产物已进仓库</strong>（被人改过会在 diff 里看得见）—— 缺的是&quot;<strong>重新生成</strong>时对不对得上&quot; | 把上游归档与产物的 sha256 都写进 <code>tools/subset-fonts.py</code> 的常量表 + 一条 <code>--check</code> 断言（形状照抄 <code>crates/md-typst/vendor.json</code> 的 <code>sha256</code> / <code>binarySha256</code>）。⚠️ 与 Typst 那条的<strong>分工</strong>：Typst 的哈希守的是<strong>每次下载</strong>（运行时要取），字体这条守的是<strong>每次重新生成</strong>（构建期才取） |
 | <strong>导出还没有接线</strong>（T11a 提出，T11c / T11d 复核后<strong>仍然未接</strong>，2026-09-21 <strong>补登记</strong>） | <code>buildPreamble</code> / <code>exportTypst</code> / <code>buildHtmlDocument</code> 今天<strong>只有测试在调</strong>（与 <code>tablePlan()</code> 同一种状态）。⚠️ 补登记的理由：T11c / T11d 两处收口都写着&quot;仍欠（<strong>都挂在 §2.3</strong>）&quot;，而<strong>实际一条都没登记</strong>（复核时才发现）—— 现按原样补上，并把那两处的措辞改准。缺的活：真正 <code>spawn typst</code> 出 PDF、取&quot;<strong>已挂载 DOM</strong> 的 HTML&quot;、读图片字节、写盘、界面入口 | 另立一批（<strong>导出接线批</strong>）。⚠️ 它与&quot;图片怎么进 PDF&quot;（上一行）<strong>必须同一批</strong>：三个选项的取舍取决于 <code>--root</code> 怎么给，而 <code>--root</code> 要等&quot;取件目录 → 调用命令行&quot;这一段接上才有答案。⚠️ 另有两条<strong>同批要定</strong>：①导出用的正文 CSS 从哪来（「快」档那批的事）②产物大小<strong>只报不拦</strong>（&quot;拦住&quot;要先知道该拦多少）。明细在 §3 T11d 的&quot;仍欠&quot; |
-| <strong>批注的界面接线整个没做</strong>（T11e 的决策 ①：终点 = 纯数据层） | <code>insertAnnotation</code> / <code>parseAnnotations</code> 今天<strong>只有测试在调</strong>（与上面那条同一种状态）。缺三件：①<code>Mod+Shift+R</code> 的键位（实测<strong>未被占用</strong>）②编辑态的批注装饰（<code>md-editor</code> 的装饰计划要认&quot;这一段是批注&quot;）③真写盘（走 T9 那条保存通路）。⚠️ 另有两条<strong>只有界面层能回答</strong>的设计问题：「选中为空时按它做什么」与「批注面板长什么样」 | 另立一批（<strong>批注接线批</strong>）。⚠️ 接线时必须<strong>同时</strong>接上&quot;<strong>批注不许落在代码里</strong>&quot;那道闸 —— <code>parseAnnotations</code> 是<strong>词法</strong>扫描，它不知道哪一段是围栏（那是解析器的活），而渲染侧<strong>刻意不剥</strong>围栏里的注释（&quot;代码是内容&quot;更要紧）⇒ 两边都没错，但<strong>界面层手上有语法树</strong>（<code>SyntaxNode</code>），该在那里拦。明细在 §3 T11e 的&quot;仍欠&quot; |
+| ✅ <strong>批注的界面接线已落地</strong>（T11e 决策 ① 的后续 —— <strong>批注接线批</strong>，2026-10-10） | 原缺口：<code>insertAnnotation</code> / <code>parseAnnotations</code> 只有测试在调；三件都缺（<code>Mod+Shift+R</code> 的键位 / 编辑态的批注装饰 / 真写盘）。⚠️ 其中「批注面板长什么样」这一问，<strong>用户选的是&quot;不要面板&quot;</strong> —— 形态定成<strong>就地打字</strong>：插入后占位内容被选中，用户直接在两个定界符中间打字 | ✅ <strong>三件都做了</strong>：键位（<code>shift: true</code> <strong>写出来</strong>，并补了一条&quot;<code>Mod+R</code> 不许命中&quot;的用例）· 编辑态装饰（新种类 <code>comment</code>，形态 <code>mark</code> —— <strong>刻意不 hide</strong>：删掉注释是&quot;取消批注&quot;的<strong>唯一</strong>手法）· 真写盘（编辑器的改动本来就落在 T9 那条保存通路上）。⚠️ 那句&quot;必须<strong>同时</strong>接上'批注不许落在代码里'那道闸&quot;<strong>也接了</strong>，而落法比原计划更严：判据是<strong>两段</strong>（守卫表 + 真渲染对拍），闸门在 <code>planAnnotationRun</code> 里，接线层<strong>绕不过去</strong>（<code>EditorPane</code> 只剩四行派发）。明细在 §3「批注接线批」 |
 | <strong>批注落在强调定界符紧前面时会掉格式</strong>（T11e 的<strong>如实缺口</strong>，不是实现缺陷） | <code>**加粗&lt;!-- 批注 --&gt;**</code> 实测<strong>不再构成强调</strong>：<code>**</code> 前面变成 <code>&gt;</code>（标点），按 CommonMark 的 flanking 规则那一对定界符失效 ⇒ <strong>用户加粗的字会掉</strong>。这不是&quot;插注释插错了&quot;，而是&quot;<strong>往源码里插字符会改解析</strong>&quot;这件事本身 —— 判据按&quot;<strong>钉住它确实会变</strong>&quot;写（<strong>不是</strong>&quot;应该不变&quot;）。⚠️ 同类位置还有：批注插在<strong>行首</strong>会改列表 / 引用的判定，插进<strong>表格分隔行</strong>会改列数 | 界面层在插入前<strong>用语法树判一次位置</strong>，落到这些位置时给出提示或换一种插法（比如把注释插到<strong>整行末尾</strong>）。⚠️ <strong>不要</strong>在 <code>md-render</code> 侧&quot;打补丁&quot;去还原强调 —— 那是让渲染器去猜&quot;用户本来想要什么&quot;，而源码里写的确实不再是强调。真要改就得<strong>升级持久化形态</strong>（比如成对定界符），那是一次<strong>破坏性</strong>的语法变更 |
 | <strong>&quot;跨行批注&quot;做不到</strong>（T11e 的<strong>如实缺口</strong>） | 持久化形态（<code>被批注文本&lt;!-- 批注内容 --&gt;</code>）<strong>没有定界符</strong>，锚点只能靠&quot;注释紧跟在谁后面&quot;推出来 ⇒ 锚点是<strong>行级</strong>的。所以 <code>insertAnnotation</code> 对跨行选区<strong>明确拒绝</strong>（<code>selection-spans-lines</code>），而不是截断成最后一行 —— &quot;写下去的东西和用户选的东西不是一件事&quot;比&quot;操作失败&quot;严重得多 | 要做就得<strong>升级语法</strong>（成对定界符 <code>&lt;!-- 批注 --&gt;文本&lt;!-- /批注 --&gt;</code>，可校验成对与嵌套），但那会让&quot;删掉注释 = 无批注文档&quot;这条最干净的判据多出一条&quot;成对才生效&quot;的规则。⚠️ 今天<strong>接受</strong>这个限制：批注是行内批注，跨段落的评论走别的形态（若将来要做） |
 | <strong>阅读态的批注呈现（边注 / 角标）没做</strong>（T11e 的决策 ②：完全不显示） | 这是<strong>刻意</strong>的：本批的判据就是&quot;<strong>渲染树逐字节一致</strong>&quot;，批注不进渲染树、也不进 DOM。代价是&quot;我知道这里有批注&quot;这件事<strong>在阅读态看不见</strong> | 要做的话得另开一条&quot;<strong>源码范围 → 位置标记</strong>&quot;的通道（不能走渲染树，否则判据的口径就要改成&quot;可见正文一致、只有批注层不同&quot;，量起来更绕）。⚠️ 两个必须先解决的难点：<strong>跨块选区</strong>与<strong>编辑后范围漂移</strong>（改一个字之后，原来那条批注还锚在谁身上） |
@@ -6797,8 +6798,10 @@ markdown-it 那边根本不存在&quot;⇒ 交回空数组。</p>
 ⚠️ 本批<strong>没动一行 Rust</strong>（只新增了一份语料文件，<code>md-fs</code> 的 71 条一条没改）。</p>
 <p><strong>仍欠</strong>（<strong>界面接线</strong> / <strong>flanking 缺口</strong> / <strong>跨行批注</strong> / <strong>阅读态呈现</strong>四条已登记进 §2.3；其余明细在本小节）：</p>
 <ul>
-<li><strong>界面没接线</strong> —— <code>insertAnnotation</code> / <code>parseAnnotations</code> 今天<strong>只有测试在调</strong>。
-<code>Mod+Shift+R</code>、编辑态的批注装饰、真写盘，全是<strong>批注接线批</strong>的活。</li>
+<li>✅ <strong>界面接线已做</strong>（<strong>批注接线批</strong>，2026-10-10，见下面那一节）—— <code>insertAnnotation</code> /
+<code>parseAnnotations</code> 从&quot;只有测试在调&quot;变成真的接上了：<code>Mod+Shift+R</code>、编辑态的批注装饰、
+真写盘（走 T9 那条通路）。⚠️ 但<strong>判据全在裸 Node 上</strong>，&quot;按一下真的插进去了&quot;这件事
+<strong>只有真机能看</strong> —— 明细见那一节的&quot;仍欠&quot;。</li>
 <li>⚠️ <strong><code>**加粗&lt;!-- 批注 --&gt;**</code> 会掉格式</strong>（如实缺口，<strong>不是</strong>实现缺陷）：<code>**</code> 前面变成
 <code>&gt;</code>（标点），按 CommonMark 的 flanking 规则<strong>不再构成强调</strong> ⇒ 用户加粗的字会掉。
 这不是&quot;插注释插错了&quot;，而是&quot;<strong>往源码里插字符会改解析</strong>&quot;这件事本身。
@@ -6810,8 +6813,12 @@ markdown-it 那边根本不存在&quot;⇒ 交回空数组。</p>
 那一层就被<strong>拒绝</strong>（而不是截断成最后一行）。&quot;跨行批注&quot;要等语法升级。</li>
 <li><strong>阅读态的批注呈现（边注 / 角标）没做</strong> —— 这是本批决策 ② 的直接后果（&quot;完全不显示&quot;）。
 要做的话得另开一条&quot;源码范围 → 位置标记&quot;的通道，跨块选区与编辑后范围漂移都要处理。</li>
-<li><strong>批注的界面入口还没定</strong> —— <code>Mod+Shift+R</code> 是 <code>docs/05-T11</code> 给的建议键位（实测<strong>未被占用</strong>），
-但&quot;选中为空时按它做什么&quot;、&quot;批注面板长什么样&quot;都还没设计。</li>
+<li>✅ <strong>批注的界面入口已定</strong>（批注接线批）—— <code>Mod+Shift+R</code>（<code>docs/05-T11</code> 给的建议键位，
+实测<strong>未被占用</strong>）；&quot;选中为空时按它做什么&quot;定成<strong>如实说一句</strong>（六种失败理由各有 label + detail，
+状态栏上显示，<strong>一条都不许静默</strong>）；&quot;批注面板长什么样&quot;这一问<strong>用户选了&quot;不要面板&quot;</strong>
+—— 形态是<strong>就地打字</strong>（插入后占位内容被选中，直接在两个定界符中间打字）。
+⚠️ 这条键位<strong>没有</strong>按当前档过滤：<code>read-mode</code> 那条说的<strong>就是</strong>&quot;你在阅读态&quot;，
+按档过滤会把最该说的那句滤掉。</li>
 <li>⚠️ <strong>两条等价突变的失效条件</strong>（都不是&quot;永远等价&quot;，是&quot;今天观测不到&quot;）：
 ① <code>splitText</code> 里 <code>open &gt; 0</code> 与 <code>open &gt;= 0</code> 等价 —— 失效条件是<strong>哪天 <code>splitText</code> 被导出
 并直接断言 <code>pieces</code> 的形状</strong>（那时&quot;多一片空串&quot;就看得见了）；
@@ -6820,6 +6827,211 @@ markdown-it 那边根本不存在&quot;⇒ 交回空数组。</p>
 两条的失效条件同样写在 <code>/tmp/mutate-t11e.mjs</code> 的 <code>equiv</code> 字段里。</li>
 <li><strong><code>&lt;!--&gt;</code>（HTML 里合法的空注释）本仓不认</strong> —— 有意简化，两边口径一致且各有机器判据；
 真要认，就得给&quot;注释里的 markdown 会被解析&quot;那条规则多开一个例外形状。</li>
+</ul>
+<h4 id="批注接线批-行内批注真的能插进去了-已完成2026-10-10" class="h-4"><a class="anchor" href="#批注接线批-行内批注真的能插进去了-已完成2026-10-10" aria-label="本节链接">#</a>批注接线批 · 行内批注真的能插进去了 ✅ 已完成（2026-10-10）</h4>
+<p><strong>这一批是什么</strong>：T11e 的决策 ① 把终点定在<strong>纯数据层</strong>（<code>insertAnnotation</code> /
+<code>parseAnnotations</code> 只有测试在调），本批把那条通路接到界面上 —— 编辑态选中一段文字、
+按 <code>Mod+Shift+R</code>，批注<strong>就地</strong>插进去、占位内容被选中，用户<strong>在那两个定界符中间直接打字</strong>。
+界面形态是<strong>与用户确认过的</strong>：&quot;就地打字，不新开面板&quot;（不新增任何对话框组件）。</p>
+<p>⚠️ <code>docs/04</code> §2.3 给这一批点名的三件缺口（键位 / 编辑态装饰 / 真写盘）<strong>都做了</strong>，
+外加它那句&quot;接线时必须<strong>同时</strong>接上'批注不许落在代码里'那道闸&quot;。</p>
+<p><strong>交付物</strong>：<strong>2 个新文件 + 12 处改动</strong>。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>干什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>apps/desktop/src/editor/annotation-placement.ts</code>（新）</td>
+<td><strong>落点判据 + 接线层唯一的入口 + 失败理由文案表</strong>。三段：①<code>guardRanges</code> / <code>guardedAt</code>（<strong>守卫表</strong>，便宜）②<code>sameTree</code> / <code>insertKeepsRendering</code>（<strong>真渲染对拍</strong>，权威）③<code>planAnnotation</code> / <code>annotationEdit</code> / <code>planAnnotationRun</code>（收口）</td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/editor/annotation-placement.test.ts</code>（新，<strong>25</strong> 条）</td>
+<td>六组：守卫表零漏放（<code>KNOWN_LOOSE</code> 两向核对）/ 结论永远安全（差分探针）/ 形状与闸门 / <code>sameTree</code> 自己的牙 / <code>annotationEdit</code> / 接线层与失败清册</td>
+</tr>
+<tr>
+<td><code>packages/md-editor/src/kinds.ts</code></td>
+<td><code>DecorationKind</code> 加 <code>comment</code>；<code>DECORATION_SCOPES</code> 加 <code>comment: 'inline'</code>；<code>DECORATION_KINDS</code> 加 <code>Comment</code> / <code>CommentBlock</code> 两条</td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/editor/mapping.ts</code></td>
+<td><code>RENDER_MODES.comment = 'mark'</code>、<code>CLASSES.comment = 'cm-md-comment'</code>（两张穷尽表各加一格 ⇒ 种类数 18 → 19）</td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/styles/app.css</code></td>
+<td><code>.cm-md-comment</code> 一条规则（字色 / 底色 / 圆角）</td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/audit/structures.ts</code></td>
+<td>批注那一行的 <code>edit</code> 从&quot;没有装饰&quot;改成 <code>kinds: ['comment']</code>（<code>docs/07</code> 跟着重生成）</td>
+</tr>
+<tr>
+<td><code>packages/md-render/src/i18n.ts</code> + <code>apps/desktop/src/locales/{zh-CN,en-US}.ts</code></td>
+<td>12 条文案（六种失败理由各 label + detail）+ <code>commandInsertAnnotation</code></td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/app/accelerator.ts</code></td>
+<td><code>insertAnnotation: { key: 'r', shift: true }</code></td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/shell/commands.ts</code></td>
+<td><code>COMMANDS</code> 加一条（它<strong>不进</strong> <code>NOT_IN_PALETTE</code>：效果取决于选区，而选区是用户此刻手上的东西）</td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/app/App.tsx</code></td>
+<td><code>runCommand</code> 加 <code>case 'insertAnnotation'</code>（<strong>只排一个请求</strong>，一件事都不在这里判）</td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/app/store.ts</code></td>
+<td><code>annotateRequest</code>（<strong>单调递增序号</strong>）+ <code>annotateMiss</code>，两个动作 <code>requestAnnotation</code> / <code>settleAnnotation</code></td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/editor/EditorPane.tsx</code></td>
+<td>第 6 个 effect：消费请求 → <code>planAnnotationRun</code> → 一次事务派&quot;插入 + 选中占位内容 + <code>scrollIntoView</code>&quot;</td>
+</tr>
+<tr>
+<td><code>apps/desktop/src/shell/StatusBar.tsx</code></td>
+<td>新增一项（<code>role=&quot;status&quot;</code>）显示失败理由</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>设计：落点判据是两段，各自的分工不许混</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>段</th>
+<th>是什么</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>守卫表</strong></td>
+<td>语法树上&quot;不许碰&quot;的节点（代码 / 目的地 / 标记类…），<strong>闭区间</strong>语义</td>
+<td>便宜（O(树)），且能一次挡掉一整片（表格分隔行、围栏整块）</td>
+</tr>
+<tr>
+<td><strong>渲染对拍</strong></td>
+<td>真把注释插进去、真渲染一遍，与原文的树<strong>逐字段</strong>比</td>
+<td><strong>判据本身</strong>：<code>docs/05-T11</code> 给 T11e 定的那句话就是&quot;批注不改变渲染结果&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>⚠️ <strong>为什么光有守卫表不够</strong>：因为&quot;哪一段源码里插一个字符会改解析&quot;这件事<strong>没有一张能穷举的表</strong>。
+实测过的反例至少有四类，而且它们<strong>长得完全不像</strong>：<code>`代码`</code> 之后（剥完注释多一个<strong>空文本节点</strong>）、
+<code>- 一层\n  - 二层</code> 第一行末（嵌套列表被吞成<strong>懒续行</strong>）、缩进代码块<strong>前面那四个空格里</strong>
+（整块塌成普通段落）、<code>$x$</code> 里（公式源码变成 <code>$&lt;!-- 注 --&gt;x</code>）。⇒ 分工是
+<strong>守卫表负责&quot;便宜&quot;，渲染对拍负责&quot;对&quot;</strong>。</p>
+<p>⚠️ <strong>守卫表允许漏、不许过拒</strong>：漏掉一个位置时扫描会多做一次对拍然后接着往右找，<strong>结论一个字都不差</strong>；
+而过拒会让一整行都判成&quot;没有安全位&quot;。所以它只收&quot;碰到就一定出事&quot;的那几类，<strong>不</strong>收
+<code>Paragraph</code> / <code>Link</code> / <code>TableRow</code> 这种外壳。漏掉的位置<strong>逐条记账</strong>在 <code>KNOWN_LOOSE</code> 里
+（<strong>两向核对</strong>：多一条要红、少一条也要红），并配一条&quot;对拍次数不超过 N&quot;的成本判据。</p>
+<p>⚠️ <strong>渲染对拍不比字符串</strong>：<code>JSON.stringify</code> 比两棵树看着更短，但它把判据押在&quot;两边的键顺序一定一样&quot;上
+—— 而那件事没有任何东西守着。差一个键序就会得到&quot;看起来变了&quot;的假警报，而假警报的症状是
+<strong>批注插不进去</strong>（往右一路挪到行尾，然后报&quot;找不到安全位&quot;），不报错、也不指向真因。</p>
+<p><strong>关键实测（都是跑出来的，不是推的）</strong></p>
+<ol>
+<li><strong><code>Comment</code> 与 <code>CommentBlock</code> 是两个节点，但映到同一个种类</strong> —— 整行只有一条注释时是
+<code>CommentBlock</code>（实测 <code>'&lt;!-- a --&gt;'</code> ⇒ <code>CommentBlock [0,10)</code>），夹在正文里时是 <code>Comment</code>
+（实测 <code>'正文 &lt;!-- a --&gt; 正文'</code> ⇒ <code>Comment [3,13)</code>）。作用域只能有一个，取 <code>inline</code>：
+装饰形态是 <code>mark</code>（只挂类、一个字符都不替换），而块级那两档都要求区间覆盖<strong>整行</strong>。</li>
+<li><strong><code>mark</code> 而不是 <code>hide</code></strong>（<code>mapping.ts</code> 里带长注）：藏掉 <code>&lt;!--</code> / <code>--&gt;</code> 之后，&quot;这一段到底是
+批注还是正文&quot;在编辑态就看不出来了，而<strong>删掉注释是&quot;取消批注&quot;的唯一手法</strong> —— 看不见的定界符
+等于没法取消。这与 <code>hide-mark</code> 那一类（<code>**</code> / <code>#</code>）不同：那些标记有<strong>别的东西接替</strong>它，注释没有。</li>
+<li><strong><code>planAnnotationRun</code> 的顺序不能换</strong>：先判<strong>档</strong>、再判<strong>选区</strong>、最后算<strong>落点</strong>。
+倒过来的症状很具体 —— 阅读态按一下、被叫去&quot;先选中文字&quot;，选完再按<strong>还是那句话</strong>，
+于是用户以为功能坏了。</li>
+<li><strong>阅读态如实说&quot;要切到编辑态&quot;，不猜一个偏移</strong>：阅读态<strong>没有源码坐标可言</strong>（用户选中的是渲染出来的
+DOM 文字，而源码里同一段文字可能被标记切开），本仓已经在&quot;阅读态点表格那一格&quot;上实测过
+跨解析器数格子会被证伪。猜错的症状是<strong>批注挂在另一段文字上</strong>，不报错、也不指向真因。</li>
+<li><strong>状态层三条跨切面纪律</strong>（各自都有用例）：<strong>换文档必清</strong>（坐标换了一套）、<strong>切档必清</strong>
+（每一条理由只在自己那一档里成立）、<strong>请求本身不</strong>清（清了会在&quot;按下去 → 消费者报回新结论&quot;
+之间闪一帧空）。⚠️ <code>annotateRequest</code> <strong>不清</strong>的另一个理由：它是<strong>单调递增的序号</strong>，
+&quot;当前值&quot;才是它唯一有意义的读法。</li>
+<li><strong><code>annotateRequest</code> 是序号，不是布尔值</strong>：用户按两次（第一次插进去、删掉、再按一次）
+在状态里必须留下两个<strong>不同</strong>的值 —— 否则 React 那边什么都不会重跑，第二下就是&quot;按了没反应&quot;。</li>
+<li><strong>状态栏那一项</strong>与 <code>revealMiss</code> 那一项<strong>只差一个条件</strong>：这里<strong>不</strong>判 <code>isEditorMode(mode)</code>。
+六条理由里有一条恰恰相反 —— <code>read-mode</code> 说的<strong>就是</strong>&quot;你在阅读态&quot;；按当前档过滤会把最该说的
+那一句滤掉。而&quot;另一档的旧话留着&quot;这件事由 <code>setMode</code> 挡着（切档即清）。</li>
+</ol>
+<p>⚠️ <strong>抓到一个真 bug（本批最重要的一个发现）：<code>comment</code> 参数&quot;同名两义&quot;</strong>
+第一版里两个函数都收一个叫 <code>comment</code> 的参数，而它俩的含义<strong>不一样</strong>：<code>planAnnotation</code> 收的是
+<strong>整条注释文本</strong>（<code>&lt;!-- 注 --&gt;</code>），<code>annotationEdit</code> 收的是<strong>占位内容</strong>（<code>注</code>）。<code>planAnnotationRun</code>
+把同一个值喂给两者，于是&quot;<strong>对拍用的构造</strong>&quot;与&quot;<strong>真插进去的构造</strong>&quot;不是同一个东西 —— 判据因此失效，
+<strong>且不报错</strong>。症状是那条&quot;占位内容真的落在注释里面&quot;的用例抛出&quot;占位批注内容不合法&quot;。
+修法是<strong>收口成 <code>content</code></strong>（只收内容），定界符一律由 <code>md-editor</code> 的 <code>buildAnnotation</code> 拼，
+新增 <code>annotationText(content)</code> 让 <code>buildAnnotation</code> 只在一处出现。</p>
+<p><strong>突变验证</strong>（<code>/tmp/mb-mut-annotation-wiring.mjs</code>，本仓惯例是每批重写一份）</p>
+<p><strong>32 处：捕获 28 / 已知无判据 3 / 等价 1 / 逃逸 0 / 锚点失效 0 / 声明冲突 0</strong>。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>段</th>
+<th class="num">处数</th>
+<th>问的是</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A</strong> 落点判据（<code>annotation-placement.ts</code>）</td>
+<td class="num">15</td>
+<td>判据的<strong>每一句</strong>话是不是承重的</td>
+</tr>
+<tr>
+<td><strong>B–F</strong> 既有的三张穷尽表与三处跨列对账</td>
+<td class="num">5</td>
+<td>这条通路在 <code>kinds</code> / <code>mapping</code> / <code>app.css</code> / <code>structures</code> / <code>commands</code> 里有没有位置</td>
+</tr>
+<tr>
+<td><strong>G–L</strong> 状态层与键位、文案</td>
+<td class="num">7</td>
+<td>三条跨切面纪律 + <code>Mod+Shift+R</code> + 12 条文案</td>
+</tr>
+</tbody>
+</table></div>
+<p>首轮跑出 <strong>5 处逃逸</strong>，逐条用<strong>差分探针</strong>（不是推理）判完，分三类：</p>
+<ul>
+<li><strong><code>A12</code> / <code>A15</code> / <code>H1</code> 是真缺口，三处都补了判据</strong>：
+① <code>A12</code> —— 语料里没有<strong>缩进</strong>的围栏，而 <code>BLOCK_GUARD</code> 里 <code>FencedCode</code> 那一半守的<strong>正是</strong>它
+（围栏的 <code>from</code> 在缩进<strong>之后</strong>，实测 <code>'  ```js'</code> ⇒ 从 2 起）⇒ <strong>补一条语料</strong> <code>'  ```js\n  code\n  ```\n'</code>；
+② <code>A15</code> —— <code>sameTree</code> 的用例里没有&quot;<strong>顶层节点数不同</strong>&quot;的一对，而长度闸只有这一类看得见
+（<code>a</code> 比 <code>b</code> 短时循环走不到 <code>b</code> 末尾多出来的东西）⇒ <strong>补一条断言</strong>（<code>'甲'</code> vs <code>'甲\n\n乙'</code>）；
+③ <code>H1</code> —— <code>Mod+R</code> 不许命中这条<strong>没写</strong>（仓里已有<strong>四条</strong>同形状的&quot;<code>Mod+Shift+X</code> 不许命中&quot;）
+⇒ <strong>补一条用例</strong>，<code>accelerator</code> 从 <strong>28</strong> 条变 <strong>29</strong> 条。</li>
+<li><strong><code>A4</code> 是等价</strong>：<code>emptyLineSpots</code> 前半独有的位置只有 <strong>0</strong>，而 <code>planAnnotation</code> 的候选恒 ≥ 1
+（空选区先被 <code>selectionRejection</code> 拒了）；另一半（<code>source[index-1] === '\n'</code>）与后半分支在
+<strong>同一个位置</strong>上重复。⚠️ 但这一半<strong>不是错的</strong> —— 探针实测 <code>'\n正文' @0</code> 确实不安全
+（开头一条独占一行的注释会把后面那一段并进来）。事实写进了 <code>emptyLineSpots</code> 的注里。</li>
+<li><strong><code>A9</code> 是脚本自己的错</strong>：第一版把&quot;判档&quot;挪到两种收场<strong>之前</strong>，那一次确实等价（判档仍早于两条
+返回）⇒ 重写成挪到 <code>rejected</code> <strong>之后</strong>，才真的违反那句&quot;顺序不能换&quot;。</li>
+</ul>
+<p>⚠️ <strong>两处锚点失效也是脚本自己的守卫拦下的</strong>（<code>A8</code> 的 <code>nearLine</code> 差 4；<code>J2</code> 的锚点
+<code>scrollIntoView</code> 在 <code>EditorPane.tsx</code> 里出现两次 —— 表格那一处也有）⇒ 加 <code>nth: 2</code>。</p>
+<p>⚠️ <strong>三处&quot;已知无判据&quot;</strong>（<code>J1</code> / <code>J2</code> / <code>K1</code>）：<code>EditorPane.tsx</code> 与 <code>StatusBar.tsx</code> 是 <code>.tsx</code>，
+而 <code>apps/desktop</code> 的测试 glob 只收 <code>src</code> 递归下的 <code>.test.ts</code>（<strong>不收 <code>.tsx</code></strong>）⇒ 这两个文件
+今天<strong>没有 DOM 级判据</strong>。这不是本批的疏漏：这一批的架构决定<strong>恰恰是</strong>&quot;把能判的东西全推到
+<code>annotation-placement.ts</code> 里（裸 Node 可测），让 <code>EditorPane</code> 只剩四行派发&quot;。把这条边界
+<strong>量出来</strong>，比假装它有判据诚实。</p>
+<p><strong>门禁</strong>：<code>pnpm test</code>（<strong>3107</strong> 全绿：<code>md-tokens</code> <strong>30</strong> / <code>md-editor</code> <strong>268</strong> / <code>md-render</code> <strong>1469</strong> /
+<code>md-export</code> <strong>236</strong> / 外壳 <strong>1104</strong>）/ <code>pnpm check</code>（5 个包 tsc）/ <code>pnpm test:tools</code> /
+<code>cargo test --workspace</code>。⚠️ 本批<strong>没动一行 Rust</strong>。</p>
+<p><strong>仍欠</strong>（前四条已登记进 §2.3，其余明细在本小节）：</p>
+<ul>
+<li><strong>真机验收</strong> —— 这一批的判据全在<strong>裸 Node</strong> 上（落点判据 / 状态层 / 表级不变量），
+而&quot;按一下 <code>Mod+Shift+R</code>、批注出现、占位内容被选中、一打字就替换掉&quot;这件事<strong>只有真机能看</strong>。
+要看的：①中文 IME 在选中状态下打字的候选窗位置 ②<code>scrollIntoView</code> 在长文档末尾的手感
+③<code>.cm-md-comment</code> 的对比度（它在 16px 正文里，且用户是<strong>在定界符中间打字</strong>的）。</li>
+<li><strong><code>Mod+Shift+R</code> 与浏览器 / Tauri 默认菜单有没有冲突</strong> —— 与 <code>Mod+W</code> 那条同源，<strong>不猜</strong>。</li>
+<li><strong><code>H1</code> 补的那条用例是&quot;预留&quot;性质的</strong>：<code>Mod+R</code> 今天没有主，判据说的是&quot;那个手势今天什么都不做&quot;。
+将来真有 <code>Mod+R</code> 时，这条用例要<strong>改成&quot;它命中的是新那一条&quot;</strong>（而不是删掉）。</li>
+<li>⚠️ <strong><code>emptyLineSpots</code> 前半的 <code>index === 0</code> 那一半今天到不了</strong>（见突变验证的 <code>A4</code>）——
+它是&quot;留着不吃亏&quot;的保险，不是承重的那一半。<strong>不要</strong>因为&quot;到不了&quot;就删掉它：
+哪天 <code>planAnnotation</code> 允许空选区（或候选从 <code>selection.from</code> 起），它就立刻承重。</li>
+<li><strong><code>MAX_RENDER_PROBES = 64</code> 是估的</strong> —— 语料上的实测值远低于它（最坏一次 4），
+但<strong>没有</strong>在真的大文档上量过&quot;一行几万字符&quot;那种形状。</li>
 </ul>
 <h3 id="t12-m5-性能攻坚-无障碍-i18n" class="h-3"><a class="anchor" href="#t12-m5-性能攻坚-无障碍-i18n" aria-label="本节链接">#</a>T12 · M5 性能攻坚 · 无障碍 · i18n</h3>
 <p>全量性能基准 + 回归门禁（<strong>超 15% 即失败</strong>）· 10MB/100 万字符全链路优化 · 无障碍六项

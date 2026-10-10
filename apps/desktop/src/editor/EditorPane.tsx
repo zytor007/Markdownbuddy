@@ -72,6 +72,17 @@
  * 失败时**要说一句**（T9c 第八批）：结论交给 `onRevealSettled`，由状态栏显示。
  * 四种 `miss` 里只有 `no-cell` 查得到文案 —— 理由是它**点得出来**（见 props
  * 里 `onRevealSettled` 那条注），而"点了没反应"在那一种上会被读成"功能坏了"。
+ *
+ * ## 行内批注（`annotateRequest`，T11e 的接线批）
+ *
+ * 用户在编辑态选中一段文字、按 `Mod+Shift+R`：`store` 把请求排成一个**序号**，
+ * 第 6 个 effect 消费它 —— 落点判据（含"批注不许落在代码里"那道闸）在
+ * `annotation-placement.ts` 的 `planAnnotationRun` 里，这里只派一次事务。
+ *
+ * 它与上面那条定位**是同一种接线**（store 排一个待办 → 组件握着 view 去消费），
+ * 两处都遵守同三条纪律：**一次性消费**、**成功与失败都上报**、**换文档必清**。
+ * 差别只有一条：批注的失败理由里有一条（`read-mode`）**在阅读态也该说**，
+ * 所以状态栏显示它时不按当前档过滤（见 `store.annotateMiss` 那条注）。
  */
 
 import { closeSearchPanel, searchPanelOpen } from '@codemirror/search';
@@ -80,6 +91,10 @@ import { useEffect, useRef } from 'react';
 
 import { type CellSelection } from '../app/table-selection.ts';
 import { type LanguageChoice } from '../locales/languages.ts';
+import {
+  planAnnotationRun,
+  type AnnotationMiss,
+} from './annotation-placement.ts';
 import { fromEditorState } from './livePreview.ts';
 import { type EditorMode } from './modes.ts';
 import { createEditorPort } from './port.ts';
@@ -161,6 +176,31 @@ export interface EditorPaneProps {
    * 这里只管**如实上报**：该不该显示、显示什么，由 `revealMissCopy` 查表说了算。
    */
   readonly onRevealSettled: (miss: RevealMiss | null) => void;
+  /**
+   * "给当前选区插一条批注"这个请求的**序号**（T11e 的接线批）。`0` = 还没请求过。
+   *
+   * ⚠️ 是序号不是布尔值：见 `store.annotateRequest` 那条注（同一件事再来一次
+   * 在状态里必须留下痕迹，否则 React 不会重跑）。
+   */
+  readonly annotateRequest: number;
+  /**
+   * 插进去之后**被选中**、等用户打字替换掉的占位内容（`批注` / `note`）。
+   *
+   * 由 `App.tsx` 按当前语言查表给它 —— 这一层不碰 `t`（它一个 store 字段都不读，
+   * 见文件头注）。⚠️ 它会被**写进用户的文档**，所以那串字必须非空白、且不含
+   * `-->`；两条都由 `md-editor` 的 `buildAnnotation` 当场拒（非法时**抛**，
+   * 那是编程错误，不是运行时状况）。
+   */
+  readonly annotationPlaceholder: string;
+  /**
+   * 批注请求**了结**了 —— 插进去了就交 `null`，没插成交那一种理由。
+   *
+   * 与 `onRevealSettled` **同一条纪律**：成功与失败都要上报。失败那五种里
+   * 每一种都是用户**按得出来**的（他按了键、什么都没出现），所以"什么都不说"
+   * 会被读成"功能坏了"（`annotation-placement.ts` 的 `AnnotationMiss` 那张表
+   * 有每一条的文案）。
+   */
+  readonly onAnnotationSettled: (miss: AnnotationMiss | null) => void;
 }
 
 export function EditorPane({
@@ -172,6 +212,9 @@ export function EditorPane({
   autoFocus,
   revealTo,
   onRevealSettled,
+  annotateRequest,
+  annotationPlaceholder,
+  onAnnotationSettled,
   resolveImage,
 }: EditorPaneProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -193,12 +236,27 @@ export function EditorPane({
   const languageRef = useRef(language);
   const settledRef = useRef(onRevealSettled);
   const resolveImageRef = useRef(resolveImage);
+  const annotateSettledRef = useRef(onAnnotationSettled);
+  const placeholderRef = useRef(annotationPlaceholder);
   onChangeRef.current = onChange;
   textRef.current = text;
   modeRef.current = mode;
   languageRef.current = language;
   settledRef.current = onRevealSettled;
   resolveImageRef.current = resolveImage;
+  annotateSettledRef.current = onAnnotationSettled;
+  placeholderRef.current = annotationPlaceholder;
+
+  /**
+   * **已经处理到第几号批注请求**。
+   *
+   * ⚠️ 初值就是**当前**的 `annotateRequest`（不是 `0`）。这一手是必需的：
+   * 没有文档时按 `Mod+Shift+R` 会把序号推上去，而那时本组件根本没挂载 ——
+   * 初值写 `0` 的话，用户随后打开一份文档，新挂上的组件会看到"有一件没处理的
+   * 事"而**立刻往刚打开的文档里插一条批注**。用当前值初始化，那几次按键被
+   * 如实丢掉（"没有文档可批注"本来就该什么都不发生）。
+   */
+  const handledAnnotateRef = useRef(annotateRequest);
 
   /**
    * **我们上一次上报出去的**正文。
@@ -369,6 +427,59 @@ export function EditorPane({
     // 包括那三种查不到文案的：状态里记的应该是真的发生了什么。
     settledRef.current(revealOutcome(target));
   }, [revealTo, visible]);
+
+  // ── 6. 给选区插一条批注（T11e 的接线批） ──────────────────────────────
+  //
+  // 决策全在 `planAnnotationRun` 里（裸 Node 可测，含"批注不许落在代码里"那道闸）。
+  // 这里只剩四行：问一次、要么派一次插入事务、要么把理由交出去。
+  //
+  // ## 三个刻意的选择
+  //
+  // * **`editable: visible`** —— 阅读态如实说"要切到编辑态"，而不是猜一个偏移。
+  //   猜错的症状是批注挂在另一段文字上（理由见 `AnnotationRunInput.editable` 的注）。
+  // * **一次事务** —— 插入与"选中占位内容"必须在**同一批**里。分成两次派发的话，
+  //   中间那一帧光标停在 `-->` 之后，用户正好在这一帧打字就会把定界符拆了。
+  // * **`scrollIntoView`** —— 落点可能被挪到行尾，而那一处可能不在视口里。
+  //   不滚的话用户看到的是"按了键，屏幕上什么都没变"（批注插在了看不见的地方）。
+  //
+  // ## ⚠️ 依赖里**没有** `mode`
+  //
+  // 与第 5 个 effect 同一条理由：阅读 → 编辑只改变 `visible`，编辑 ⇄ 源码走
+  // `Compartment` 重配。`annotateRequest` 是唯一的触发源，`visible` 只是
+  // 那个时刻的**输入**（它变了不该重新插一次 —— `handledAnnotateRef` 也挡着）。
+  useEffect(() => {
+    const view = viewRef.current;
+    if (view === null || annotateRequest === handledAnnotateRef.current) {
+      return;
+    }
+    handledAnnotateRef.current = annotateRequest;
+
+    const selection = view.state.selection.main;
+    const run = planAnnotationRun({
+      // ⚠️ 语法树走**编辑器自己那份**（`fromEditorState`，增量解析的结果），
+      // 而不是重新解析一遍源码 —— 那是 `livePreview.ts` 的既有口径。
+      source: view.state.doc.toString(),
+      root: fromEditorState(view.state),
+      selection: { from: selection.from, to: selection.to },
+      content: placeholderRef.current,
+      editable: visible,
+    });
+
+    if (run.kind === 'miss') {
+      annotateSettledRef.current(run.miss);
+      return;
+    }
+
+    view.dispatch({
+      changes: { from: run.edit.from, insert: run.edit.insert },
+      // 选中**占位内容**（不是整条注释）：用户一打字就把它替换掉，
+      // 而两个定界符留在原地 —— 这就是"就地打字，不新开面板"的全部机制。
+      selection: { anchor: run.edit.content.from, head: run.edit.content.to },
+      scrollIntoView: true,
+    });
+    // 插进去了 ⇒ 清掉上一条结论（可能是"这一行上放不下批注"之类的旧话）。
+    annotateSettledRef.current(null);
+  }, [annotateRequest, visible]);
 
   return (
     <div

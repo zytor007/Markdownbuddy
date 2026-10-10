@@ -5,7 +5,7 @@
  *
  * 因为"某个种类渲染成什么"是个**决策**，而决策可以裸 Node 断言；
  * `Decoration.line(...)` / `Decoration.mark(...)` 那些调用是**机制**，要真 DOM。
- * 把决策抽出来，T9a 就有一条"18 个种类每个都有归宿"的机器判据 ——
+ * 把决策抽出来，T9a 就有一条"19 个种类每个都有归宿"的机器判据 ——
  * 漏一个的症状是"那一种构造在编辑态**什么都不发生**"（照旧显示源码），不报错。
  *
  * ## 四种形态
@@ -73,7 +73,7 @@ import {
 export type RenderMode = 'line' | 'mark' | 'hide' | 'widget';
 
 /**
- * 穷尽表：18 个种类一个不漏。漏一个 `tsc` 就红。
+ * 穷尽表：19 个种类一个不漏。漏一个 `tsc` 就红。
  */
 export const RENDER_MODES: Readonly<Record<DecorationKind, RenderMode>> = {
   // ── 行内：加类，文字保持源码原样 ──
@@ -82,6 +82,15 @@ export const RENDER_MODES: Readonly<Record<DecorationKind, RenderMode>> = {
   strikethrough: 'mark',
   'inline-code': 'mark',
   link: 'mark',
+  // 批注（`<!-- 批注 -->`）也是 `mark`：源码里的 `<!-- … -->` 一个字符都不替换，
+  // 只是染上底色 —— 因为**那串源码就是这条批注本身**，用户在编辑态要能直接
+  // 点进去改它（这正是"就地打字"那个形态的前提）。
+  //
+  // ⚠️ 刻意**不是** `hide`（把 `<!--` / `-->` 藏掉、只留内容）：藏掉之后
+  // "这一段到底是批注还是正文"在编辑态就看不出来了，而删掉注释是"取消批注"
+  // 的**唯一**手法 —— 看不见的定界符等于没法取消。这与 `hide-mark` 那一类
+  // （`**` / `#`）不同：那些标记有**别的东西接替**它，注释没有。
+  comment: 'mark',
   // ── 行内：藏掉标记（无 widget） ──
   'hide-mark': 'hide',
   // ── 行内：换成 DOM（一个类表达不了） ──
@@ -129,6 +138,10 @@ export const CLASSES: Readonly<Record<DecorationKind, string | null>> = {
   strikethrough: 'cm-md-strikethrough',
   'inline-code': 'cm-md-inline-code',
   link: 'cm-md-link',
+  // 批注的类**必须有**（`mark` 形态唯一的作用就是挂这个类）。
+  // 它是不是有视觉规则由 `CLASSES_WITHOUT_STYLE` 那张名单说清 —— 今天不在里面，
+  // 也就是说 `app.css` 里必须有 `.cm-md-comment` 那条规则（`styles/app.test.ts` 盯着）。
+  comment: 'cm-md-comment',
   image: null,
   'hide-mark': null,
   task: null,

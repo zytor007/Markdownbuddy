@@ -141,6 +141,7 @@ test('⚠️ `MESSAGE_KEYS` 的**每一个取值**都逐字写死', () => {
     commandNewTab: 'command.newTab',
     commandCloseTab: 'command.closeTab',
     commandFind: 'command.find',
+    commandInsertAnnotation: 'command.insertAnnotation',
     commandToggleOutline: 'command.toggleOutline',
     commandZoomIn: 'command.zoomIn',
     commandZoomOut: 'command.zoomOut',
@@ -245,6 +246,19 @@ test('⚠️ `MESSAGE_KEYS` 的**每一个取值**都逐字写死', () => {
     viewerCopySource: 'viewer.copySource',
     revealNoCellLabel: 'reveal.noCell.label',
     revealNoCellDetail: 'reveal.noCell.detail',
+    // T11e 的接线批：行内批注（`Mod+Shift+R`）。这一组只有**失败时说的话**
+    // 与那个占位内容 —— 插进去了就什么都不用说。
+    annotationReadModeLabel: 'annotation.readMode.label',
+    annotationReadModeDetail: 'annotation.readMode.detail',
+    annotationEmptyLabel: 'annotation.empty.label',
+    annotationEmptyDetail: 'annotation.empty.detail',
+    annotationBlankLabel: 'annotation.blank.label',
+    annotationBlankDetail: 'annotation.blank.detail',
+    annotationMultilineLabel: 'annotation.multiline.label',
+    annotationMultilineDetail: 'annotation.multiline.detail',
+    annotationNoSpotLabel: 'annotation.noSpot.label',
+    annotationNoSpotDetail: 'annotation.noSpot.detail',
+    annotationPlaceholder: 'annotation.placeholder',
 
     // T12e：环境探测（中文字体缺失横幅 + 网盘目录轮询降级的状态）。
     // 这一组与上面每一组都不同：它们的**触发条件**来自 Rust 侧的环境探测

@@ -49,6 +49,7 @@ import { create } from 'zustand';
 
 import { detectLanguage, normalizeLanguage, t, type LanguageChoice } from '../locales/i18n.ts';
 import { type RevealMiss } from '../editor/tableReveal.ts';
+import { type AnnotationMiss } from '../editor/annotation-placement.ts';
 import { findInBlocks, type FindHit, type FindResults } from '../shell/find.ts';
 import { clampSelection, moveSelection } from '../shell/selection.ts';
 import {
@@ -276,6 +277,46 @@ interface AppState {
    * 切回阅读态**不必**清 —— 显示条件里带着"当前在编辑档"，而那正是它成立的范围。
    */
   revealMiss: RevealMiss | null;
+
+  /**
+   * "给当前选区插一条批注"这个请求的**序号**：`requestAnnotation` 每叫一次就 +1。
+   *
+   * ## 为什么是序号而不是布尔值 / 目标对象
+   *
+   * 与 `findFocusRequest` 同一条理由：**只有序号能让"同一件事再来一次"被看见**。
+   * 用户按一次 `Mod+Shift+R`，插进去、没插成、或者插完又删掉了再按一次 ——
+   * 三次请求之间状态里**没有任何差别**，布尔值变不了，React 也就不会重跑。
+   *
+   * ## 为什么它需要一个"消费一次"的口径
+   *
+   * ⚠️ 这个字段是**单调递增**的，而消费者（`EditorPane`）用 ref 记住"上一次
+   * 处理到第几号"。少了那一手会有一个很难查的故障：没有文档时按了几次
+   * （`EditorPane` 那时根本没挂载），随后打开一份文档 —— 新挂上的组件会看到
+   * `annotateRequest` 是个非零值而**立刻往刚打开的文档里插一条批注**。
+   * ref 在挂载那一刻就用**当前值**初始化，于是那几次按键被如实丢掉
+   * （"没有文档可批注"本来就该什么都不发生）。
+   */
+  annotateRequest: number;
+
+  /**
+   * 上一次批注请求的**结论**：`null` = 插进去了（或还没有过）；否则是没插成的
+   * 那一种理由（`AnnotationMiss`，六种）。
+   *
+   * ⚠️ 存的是**事实**（判别联合的 tag），不是文案 —— 文案由读者查表
+   * （`editor/annotation-placement.ts` 的 `annotationMissCopy`，在 `StatusBar` 里查）。
+   * 与 `revealMiss` / `error` / `saveFailureMessage` **完全同一个模式**：文案会改、
+   * 会翻译，而"为什么没插成"是一个稳定的结论。
+   *
+   * ⚠️ **切档就清**（见 `setMode`）。理由是每一条理由都**只在自己那一档里成立**：
+   * `read-mode` 说的是"你在阅读态"，而另外五种说的是"你在编辑态选的那一段不行"。
+   * 不清的话，用户从编辑态带着一条"这一行上放不下批注"切到阅读态，
+   * 状态栏会一直挂着一句说的是上一档的话。
+   *
+   * 与 `revealMiss` 的另一处差别：**它显示时不看当前档**（`StatusBar` 里
+   * `revealMiss` 那句带 `isEditorMode(mode)`）。因为 `read-mode` 这一条
+   * 恰恰是**阅读态该听的话** —— 按当前档过滤会把它滤掉，而它正是最需要说的那一条。
+   */
+  annotateMiss: AnnotationMiss | null;
 
   /**
    * 查找栏开着没有（T9d 第二批）。
@@ -529,6 +570,41 @@ interface AppState {
    * 只说了一半，下一个人读到它不会想到"它还在写 `revealMiss`"。
    */
   settleSelection: (miss: RevealMiss | null) => void;
+
+  /**
+   * 给编辑器里当前选中的那一段插一条行内批注（`Mod+Shift+R`）。
+   *
+   * ## 它只做一件事：把请求排上
+   *
+   * **不判档、不判选区、不算落点**。三件事分别在别处：
+   *
+   * | 判断 | 住在哪 |
+   * |---|---|
+   * | 这一档能不能插（阅读态不能） | `EditorPane` 传 `editable`，判据在 `planAnnotationRun` |
+   * | 选区合不合法 | `md-editor` 的 `selectionRejection`（转交，不重写） |
+   * | 插在哪个偏移 | `annotation-placement.ts` 的 `planAnnotation` |
+   *
+   * 写在这里的话，这一层就要拿到 `EditorView`（选区与语法树都只有它有），
+   * 而 store 一个 CodeMirror 类型都不碰是本仓的分层红线。所以这里只排一个序号，
+   * 由 `EditorPane`（它握着 view）消费。
+   *
+   * ## 为什么不是"阅读态直接返回、什么都不排"
+   *
+   * 因为那样用户在阅读态按下去会**一点反应都没有**。排上请求之后，
+   * `EditorPane` 会如实回一条 `read-mode` 的结论，状态栏就会说一句
+   * "批注要在编辑态插入" —— 这与 `revealMiss` 那条"点了没反应会被读成功能坏了"
+   * 是同一条立场。
+   */
+  requestAnnotation: () => void;
+  /**
+   * 批注请求**了结**了：记下结论（`null` = 插进去了）。
+   *
+   * 与 `settleSelection` 同一个形状：成功与失败都走这一个入口，因为
+   * "上一次的结论该换成新的"是同一件事。失败也上报是**必须**的 ——
+   * 这一层不查文案，但"没插成"这件事不能不说（`annotationMissCopy` 那张表
+   * 有五条文案等着用，见 `AnnotationMiss` 的注）。
+   */
+  settleAnnotation: (miss: AnnotationMiss | null) => void;
 
   /**
    * 打开查找栏（`Mod+F`）。**只开栏，不动查询与当前处** —— 再按一次是想接着
@@ -900,6 +976,10 @@ async function loadDocument(
       pendingSelection: null,
       // 上一份文档的定位结论同理：它说的是**那一份**的行写得窄不窄。
       revealMiss: null,
+      // 批注结论同理：它说的是**那一份**里那一段选区行不行（围栏、表格分隔行……
+      // 在新文档里是别的位置）。⚠️ `annotateRequest` **不清** —— 它是一个
+      // **单调递增**的序号，"当前值"才是它唯一有意义的读法（见那个字段的注）。
+      annotateMiss: null,
       // ⚠️ 查找的跳转目标也是**块号**，而新文档的块号空间是另一套。留着的症状
       // 是"打开新文件之后屏幕自己跳了一下"—— 旧文档的块号在新文档里仍然是一个
       // 合法下标，所以它跳得成、只是跳到了一个没人要的位置。
@@ -1125,6 +1205,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
   pendingScrollRestore: null,
   pendingSelection: null,
   revealMiss: null,
+  annotateRequest: 0,
+  annotateMiss: null,
 
   findOpen: false,
   findQuery: '',
@@ -1416,6 +1498,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 自己跳了一下"，以及"第 N 块上亮着一段不属于这一份的文字"。
       pendingSelection: null,
       revealMiss: null,
+      // 同理：上一条批注结论说的是上一份文档里那一段选区。
+      annotateMiss: null,
       pendingFindTarget: null,
       findSpot: null,
       // 同理：上一条横幅说的是上一份文档。
@@ -1496,6 +1580,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
         pendingScrollRestore: null,
         pendingSelection: null,
         revealMiss: null,
+        annotateMiss: null,
         pendingFindTarget: null,
         findSpot: null,
         // 关掉的正是活动标签，横幅说的是它。
@@ -1598,7 +1683,13 @@ export const useAppStore = create<AppState>()((set, get) => ({
     //
     // 阅读态写 `false`：那时没有编辑器，留一个 `true` 只会让**下一次**因为
     // 别的原因挂载编辑面板时莫名其妙地抢一次焦点。
-    set({ focusEditor: mode !== 'read' });
+    //
+    // ⚠️ 顺手清 `annotateMiss`：批注的每一条失败理由**只在自己那一档里成立**
+    //（`read-mode` 说的是"你在阅读态"，另外五种说的是"你在编辑态选的那一段不行"），
+    // 所以切档之后那一句就是错的。不清的症状很具体：在编辑态选到一段围栏里的
+    // 代码、得到"这一行上放不下批注"，切回阅读态接着读 —— 状态栏一直挂着那句话，
+    // 而它说的是你上一档干的事。与"换文档必清 `revealMiss`"是同一条纪律。
+    set({ focusEditor: mode !== 'read', annotateMiss: null });
 
     if (get().preferences.mode === mode) {
       // 已经在那一档了。**照样**要落一次盘 —— 这一档可能刚从缓存读出来、
@@ -1834,6 +1925,26 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   settleSelection(miss) {
     set({ pendingSelection: null, revealMiss: miss });
+  },
+
+  requestAnnotation() {
+    // ⚠️ 只 +1，**不**顺手清 `annotateMiss`。
+    //
+    // 清了会闪一下：`set` → 重渲染 → effect 消费 → 再 `set` 成新结论，
+    // 中间那一帧状态栏是空的。不清则新结论一到就覆盖旧值，一帧都不空。
+    //
+    // 代价是"消费者这一轮什么都没上报"时旧值会留着 —— 而那只有一种情形：
+    // `EditorPane` 还没挂载（没有文档）。那种情形下这次请求本来就被如实丢掉
+    // （见 `annotateRequest` 那条注），留着的旧值说的是**上一次的真话**，
+    // 比清空（看起来像"我们从没说过什么"）诚实。
+    //
+    // 真正要清的两个时机都在别处，各自有理由：**换文档**（坐标换了一套）与
+    // **切档**（每一条理由只在自己那一档里成立）—— 见那两处的注。
+    set({ annotateRequest: get().annotateRequest + 1 });
+  },
+
+  settleAnnotation(miss) {
+    set({ annotateMiss: miss });
   },
 
   openFind() {

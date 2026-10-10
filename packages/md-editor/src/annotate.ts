@@ -102,6 +102,25 @@ export type AnnotationRejection =
   /** 区间越界（调用方手上的选区已经过期 —— 比如文件被外部改过）。 */
   | 'out-of-range';
 
+/**
+ * 与**选区本身**有关的那四种拒绝 —— `selectionRejection` 的全部取值。
+ *
+ * ## 为什么单独给一个类型（而不是让调用方从 `AnnotationRejection` 里挑）
+ *
+ * 界面层要在"动落点之前"问一次"这次点击到底能不能挂"，而它拿到的那份结论
+ * 会直接进状态栏文案表。文案表是**穷尽**的（漏一条 `tsc` 就红），所以它必须
+ * 知道 `selectionRejection` 只可能给出这四种 —— 否则它得为
+ * `comment-contains-close` 这类**与选区无关**的理由也准备一句用户看得懂的话，
+ * 而那些理由从这条路上永远到不了（内容还不存在）。
+ *
+ * ⚠️ 这个类型是 `AnnotationRejection` 的**子集**，所以 `insertAnnotation`
+ * 那条路不需要任何转换 —— 四种都是合法的 `AnnotationRejection`。
+ */
+export type SelectionRejection = Extract<
+  AnnotationRejection,
+  'empty-selection' | 'blank-selection' | 'selection-spans-lines' | 'out-of-range'
+>;
+
 /** 构造结果。 */
 export type AnnotationBuild =
   | { readonly ok: true; readonly text: string }
@@ -143,6 +162,39 @@ export function buildAnnotation(comment: string): AnnotationBuild {
 }
 
 /**
+ * **选区本身**能不能挂批注 —— 与批注内容无关的那四条检查。`null` = 可以。
+ *
+ * ## 为什么把它从 `insertAnnotation` 里抽出来
+ *
+ * 因为界面层要**先问一次**再决定插到哪儿：批注落点可能要比选区右端靠后
+ * （见 `apps/desktop/src/editor/annotation-insert.ts` 的"前向吸附"），
+ * 而"这一次点击到底能不能挂"必须在**动落点之前**就有答案。
+ * 让调用方自己再抄一份这四条的话，两份口径迟早只改一处 ——
+ * 而分叉的症状是"界面说能挂、`insertAnnotation` 说不能"（或者反过来），
+ * 两边各自的用例都绿。
+ *
+ * 四条各自的坏法见文件头那张表（越界 / 空 / 全空白 / 跨行）。
+ */
+export function selectionRejection(text: string, range: SourceRange): SelectionRejection | null {
+  if (range.from < 0 || range.to > text.length || range.to < range.from) {
+    return 'out-of-range';
+  }
+
+  const selected = text.slice(range.from, range.to);
+  if (selected === '') {
+    return 'empty-selection';
+  }
+  if (selected.trim() === '') {
+    return 'blank-selection';
+  }
+  if (selected.includes('\n')) {
+    return 'selection-spans-lines';
+  }
+
+  return null;
+}
+
+/**
  * 在 `range` 之后插一条批注，返回新正文。
  *
  * ⚠️ **注释落在 `range.to` 上，一个字符都不多插**（不补空格）：
@@ -157,19 +209,9 @@ export function insertAnnotation(
   range: SourceRange,
   comment: string,
 ): AnnotationInsert {
-  if (range.from < 0 || range.to > text.length || range.to < range.from) {
-    return { ok: false, reason: 'out-of-range' };
-  }
-
-  const selected = text.slice(range.from, range.to);
-  if (selected === '') {
-    return { ok: false, reason: 'empty-selection' };
-  }
-  if (selected.trim() === '') {
-    return { ok: false, reason: 'blank-selection' };
-  }
-  if (selected.includes('\n')) {
-    return { ok: false, reason: 'selection-spans-lines' };
+  const rejected = selectionRejection(text, range);
+  if (rejected !== null) {
+    return { ok: false, reason: rejected };
   }
 
   const built = buildAnnotation(comment);

@@ -31,7 +31,8 @@ import { type SyntaxNode } from './syntax.ts';
  *
  * 六档 ATX 标题、两档 setext 标题、缩进代码块、围栏代码块（带信息串）、
  * 引用、无序/有序/任务列表、表格（含分隔行）、分隔线、HTML 块、
- * 强调/加粗/删除线/行内代码/链接/图片 —— 逐条对应表里的一个键。
+ * 强调/加粗/删除线/行内代码/链接/图片、批注（`Comment` 与 `CommentBlock` 两种形态）
+ * —— 逐条对应表里的一个键。
  */
 export const NODE_NAME_FIXTURE = [
   '# h1',
@@ -70,6 +71,13 @@ export const NODE_NAME_FIXTURE = [
   'plain *em* **strong** ~~strike~~ `code` [link](http://x) ![img](y.png)',
   '',
   '带标题的链接 [titled](http://y "T") 与转义 \\* 与实体 &amp;',
+  '',
+  // 批注（HTML 注释）的**两种**形态 —— 实测它们在上游是两个不同的节点：
+  // 夹在正文里是 `Comment`，整行只有一条注释是 `CommentBlock`。
+  // 少写一种，`DECORATION_KINDS` 里对应那一行就永远不会被校验到。
+  '正文<!-- 批注 -->后续',
+  '',
+  '<!-- 整行批注 -->',
   '',
 ].join('\n');
 

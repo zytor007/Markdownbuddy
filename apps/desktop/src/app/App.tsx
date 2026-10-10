@@ -29,11 +29,13 @@
 
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import { useCallback, useEffect, useState } from 'react';
 
 import { assetUrl, isTauri, onDocumentChanged } from '../ipc/index.ts';
 import { currentPlatform, matchShortcut, type ShortcutName } from './accelerator.ts';
 import { useAppStore } from './store.ts';
+import { useT } from '../locales/useT.ts';
 import { EditorPane } from '../editor/EditorPane.tsx';
 import {
   isEditorMode,
@@ -73,6 +75,7 @@ function unwired(shortcut: never): never {
 }
 
 export function App() {
+  const t = useT();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -109,6 +112,9 @@ export function App() {
   const resetFontScale = useAppStore((state) => state.resetFontScale);
   const toggleOutline = useAppStore((state) => state.toggleOutline);
   const openFind = useAppStore((state) => state.openFind);
+  const requestAnnotation = useAppStore((state) => state.requestAnnotation);
+  const settleAnnotation = useAppStore((state) => state.settleAnnotation);
+  const annotateRequest = useAppStore((state) => state.annotateRequest);
   const setMode = useAppStore((state) => state.setMode);
   const setDocumentText = useAppStore((state) => state.setDocumentText);
   const saveDocument = useAppStore((state) => state.saveDocument);
@@ -283,6 +289,14 @@ export function App() {
         case 'findInDocument':
           openFind();
           break;
+        // 行内批注（`Mod+Shift+R`，T11e 的接线批）。**只排一个请求** ——
+        // 选区、语法树、落点判据全都只有编辑器那一侧拿得到，所以这里不判任何事。
+        // 连"当前是不是阅读态"都不在这里判：那种写法会让阅读态按下去
+        // **一点反应都没有**，而正确做法是让编辑器如实回一条 `read-mode`
+        // 的结论、由状态栏说一句（见 `store.requestAnnotation` 那条注）。
+        case 'insertAnnotation':
+          requestAnnotation();
+          break;
         // 跳到第 1…9 个标签。**九个 `case` 共用一段函数体**（而不是九份一样的
         // `activateTabNumber(1)` … `activateTabNumber(9)`）：那九个数与键位名字的
         // 对应住在 `shell/tabs.ts` 的 `tabNumberOf` 里，有用例钉着
@@ -319,6 +333,7 @@ export function App() {
       resetFontScale,
       toggleOutline,
       openFind,
+      requestAnnotation,
     ],
   );
 
@@ -454,6 +469,13 @@ export function App() {
                 autoFocus={focusEditor}
                 revealTo={pendingSelection}
                 onRevealSettled={settleSelection}
+                // 行内批注（T11e 的接线批）。⚠️ 占位内容**按当前语言查表**：
+                // 那串字会被写进用户的文档，一份英文文档里留一个中文词比
+                // 留一个英文词更像出错。这里查一次、传下去 —— `EditorPane`
+                // 自己不碰 `t`（它一个 store 字段都不读，见那个文件头注）。
+                annotateRequest={annotateRequest}
+                annotationPlaceholder={t(MESSAGE_KEYS.annotationPlaceholder)}
+                onAnnotationSettled={settleAnnotation}
                 // ⚠️ 与 `store.ts` 的 `renderOf` 是**同一条口径**（`assetUrl(src, 目录)`）：
                 // 阅读态与编辑态的图必须解析成同一个地址，否则"同一张图在两种模式下
                 // 一张显示、一张是破图"——而两处各写一份的话，这种分叉不会有任何报错。

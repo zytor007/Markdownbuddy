@@ -2728,6 +2728,23 @@ body {
   text-underline-offset: 0.22em;
 }
 
+/* 编辑态的**批注**（2026-10-10）。`<!-- 批注 -->` 就是批注的**持久化形态**
+   （`docs/04` §3 T11e 的决策 3），所以编辑态要让它一眼看出来"这是旁注、
+   不是正文" —— 底色 + 弱化色，源码一个字符都不替换。
+
+   ⚠️ 刻意**不藏** `<!--` / `-->`（`mapping.ts` 的 `RENDER_MODES` 里那条注
+   写了理由）：删掉那串注释是"取消批注"的**唯一**手法，看不见的定界符
+   等于没法取消。
+
+   ⚠️ 字色用 `--mb-color-fg-subtle` 而**不是**再浅一档的灰：`Mod+Shift+R`
+   之后占位内容已经被选中，用户是**在这两个定界符中间打字**的，
+   对比度再低一点就会变成"打字时看不见自己打了什么"。 */
+.cm-editor .cm-md-comment {
+  color: var(--mb-color-fg-subtle);
+  background: var(--mb-color-code-bg);
+  border-radius: var(--mb-radius-sm);
+}
+
 /* 编辑态的**行内图片**（2026-10-08）。这一条画的**就是**那张图 —— 地址由
    应用层的 `assetUrl(src, 文档所在目录)` 解析过（`App.tsx` → `EditorPane` →
    `port.ts` 的 `resolveImage`），所以它与阅读态是同一个 URL。

@@ -149,6 +149,24 @@ describe('节点名表：拿真语法树校验（工作约定 14）', () => {
     assert.equal(decorationKindFor('Task'), null);
   });
 
+  it('批注是**行内**，且两种形态（`Comment` / `CommentBlock`）都映到它', () => {
+    // 实测两种形态：夹在正文里是 `Comment`（`'正文 <!-- a --> 正文'` ⇒ `[3,13)`），
+    // 整行只有一条注释是 `CommentBlock`（`'<!-- a -->'` ⇒ `[0,10)`）。
+    //
+    // ⚠️ 作用域取 `inline` 而**不是**块级，理由是**块级会把区间归一化到整行**：
+    // 那条夹在正文里的注释会让整行染上批注色 —— 而"只给这一小段注释上色"
+    // 正是这条装饰的全部意义。代价（整行注释在光标压住时跟着跳过）见 `kinds.ts`。
+    assert.equal(decorationScopeOf('comment'), 'inline');
+    assert.equal(decorationKindFor('Comment'), 'comment');
+    assert.equal(decorationKindFor('CommentBlock'), 'comment');
+
+    // 夹具里两种都真的出现过 —— 否则上面两条里总有一条是在自问自答。
+    const { root } = parseFixture();
+    const seen = collectNodeNames(root);
+    assert.ok(seen.has('Comment'), '夹具缺**夹在正文里**的注释（`Comment`）');
+    assert.ok(seen.has('CommentBlock'), '夹具缺**整行**的注释（`CommentBlock`）');
+  });
+
   it('`TableDelimiter` 刻意**不藏** —— 藏掉之后整条分隔行会变空、表格塌掉', () => {
     // 实测里 `TableDelimiter` 有两种形态：表头/数据行里的单个 `|`，
     // 以及**整条分隔行** `| --- | --- |`（一个节点）。前者藏掉只是"列没分隔"，

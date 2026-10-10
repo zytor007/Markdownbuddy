@@ -443,8 +443,8 @@ export const STRUCTURES: readonly StructureRow[] = [
     source: '正文<!-- 批注 -->后续\n',
     read: { topTags: ['p'], allTags: ['p'], keeps: ['正文后续'], drops: ['<!-- 批注 -->'] },
     edit: {
-      kinds: [],
-      gap: '编辑态不装饰批注，照旧显示源码（可正常编辑、可删）。批注的持久化形态是"紧跟锚点文本之后的一条 HTML 注释"，而编辑内核的装饰计划只有 `{from, to, kind}`，表达不了"这一段的注释要单独特判"。',
+      kinds: ['comment'],
+      note: '编辑态把整条 `<!-- 批注 -->` 染上底色（`comment` 种类，`mark` 形态 —— 源码一个字符都不替换，能直接点进去改）。⚠️ 刻意**不藏** `<!--` / `-->`：删掉那串注释是"取消批注"的**唯一**手法，看不见的定界符等于没法取消（`mapping.ts` 的 `RENDER_MODES` 里那条注）。',
     },
     html: { keeps: ['正文后续'], degraded: [], note: '批注内容**不进产物**（这是它的语义，不是丢失）：注释被消化掉。' },
     typst: { keeps: ['正文后续'], degraded: [] },

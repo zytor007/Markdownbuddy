@@ -65,6 +65,7 @@ import { isDirty } from '../app/save.ts';
 import { builtinOffNote, pollingHint, pollingLabel } from './environment.ts';
 import { isEditorMode } from '../editor/modes.ts';
 import { revealMissCopy } from '../editor/tableReveal.ts';
+import { annotationMissCopy } from '../editor/annotation-placement.ts';
 import { HIGHLIGHT } from '../reading/highlight.ts';
 
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
@@ -77,6 +78,7 @@ export function StatusBar() {
   const savedText = useAppStore((state) => state.savedText);
   const saving = useAppStore((state) => state.saving);
   const revealMiss = useAppStore((state) => state.revealMiss);
+  const annotateMiss = useAppStore((state) => state.annotateMiss);
   // 轮询降级（T12e）。它**不依赖有没有文档**：没有打开任何文件时也可能
   // 已经同步过一轮监听，而那时 `document` 是 `null`（下面会提前 return）。
   const watchPlan = useAppStore((state) => state.watchPlan);
@@ -100,6 +102,9 @@ export function StatusBar() {
   // 与 `Banners.tsx` 里 `saveFailureMessage` 那个 `explained` 同一个模式：
   // **不许**在这里兜一句通用文案，那会把"这里缺一条文案"盖住。
   const missCopy = revealMiss === null ? null : revealMissCopy(revealMiss);
+  // 行内批注（T11e 的接线批）。与上面**同一个模式**（按结论查表，查不到就不显示），
+  // 但显示条件**不同** —— 见下面那一项的注。
+  const annotateCopy = annotateMiss === null ? null : annotationMissCopy(annotateMiss);
 
   return (
     <footer className="app-statusbar">
@@ -129,6 +134,22 @@ export function StatusBar() {
         // 所以它比普通提示更依赖这一句。
         <span className="app-status-item" role="status" title={missCopy.detail}>
           {missCopy.label}
+        </span>
+      ) : null}
+
+      {annotateCopy !== null ? (
+        // 行内批注（T11e 的接线批）。
+        //
+        // ⚠️ 与上面那一项**只差一个条件**：这里**不**判 `isEditorMode(mode)`。
+        // 上面那句注释说"这句话说的是编辑态的事，摆到阅读态上就是错的"——
+        // 而批注的六条理由里有一条恰恰相反：`read-mode` 说的**就是**"你在阅读态"。
+        // 按当前档过滤会把最该说的那一句滤掉，用户按了键、屏幕上什么都没有 ——
+        // 那正是本仓最不愿意留的一类毛病。
+        //
+        // 而"另一档的旧话留着"这件事由 `store.setMode` 挡着（切档即清），
+        // 所以这里不需要再判一次档。
+        <span className="app-status-item" role="status" title={annotateCopy.detail}>
+          {annotateCopy.label}
         </span>
       ) : null}
 

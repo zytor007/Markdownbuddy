@@ -344,6 +344,26 @@ export const SHORTCUTS = {
    */
   findInDocument: { key: 'f', shift: false },
   /**
+   * 给选中的文字插一条行内批注（T11e 的接线批）。
+   *
+   * ## 为什么键位是 `Mod+Shift+R`
+   *
+   * `Mod+R` 在浏览器里是"重新加载"，在编辑器里是"重命名"——两个都不该被我们抢。
+   * 加 `Shift` 之后它与任何已有绑定都不撞（表里今天没有 `Mod+R`，
+   * 也没有别的 `Mod+Shift+字母` 是 R），而"批注"（Remark / annotate）与 R 的
+   * 联想还算顺。`editorExtensions.test.ts` 那条"全局键位与编辑器键位一条都不撞"
+   * 会拿这张表与 CodeMirror 的 `keymap` facet 对拍。
+   *
+   * ## ⚠️ `shift: true` 是**必须写出来**的（虽然省略也能工作）
+   *
+   * 省略 `shift` 的语义是"按不按 Shift 都算"（见文件头注），于是这一条会**把
+   * `Mod+R` 也吃掉**。今天没有那条绑定，所以症状还看不见 —— 但 `Mod+R` 是
+   * 各编辑器通用的"重命名"、也是浏览器里的"重新加载"，将来大概率会有主。
+   * 与 `saveDocument` 的 `Mod+Shift+S` 是同一个形状：**先把它写清楚**，
+   * 免得下一个人加 `Mod+R` 时发现"加了但永远不触发"。
+   */
+  insertAnnotation: { key: 'r', shift: true },
+  /**
    * 在新标签里打开一个文件（T9d 第三批）。
    *
    * ⚠️ `shift: false` 是**刻意写出来**的，理由与 `saveDocument` 同一个形状：

@@ -201,6 +201,7 @@ export const ZH_CN: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.commandNewTab]: '在新标签中打开文件…',
   [MESSAGE_KEYS.commandCloseTab]: '关闭当前标签页',
   [MESSAGE_KEYS.commandFind]: '在文档内查找…',
+  [MESSAGE_KEYS.commandInsertAnnotation]: '插入行内批注',
   [MESSAGE_KEYS.commandToggleOutline]: '切换大纲侧栏',
   [MESSAGE_KEYS.commandZoomIn]: '增大正文字号',
   [MESSAGE_KEYS.commandZoomOut]: '减小正文字号',
@@ -305,6 +306,23 @@ export const ZH_CN: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.viewerCopySource]: '复制源码',
   [MESSAGE_KEYS.revealNoCellLabel]: '这一格在源码里没有位置',
   [MESSAGE_KEYS.revealNoCellDetail]: '阅读时会把比表头窄的行补齐到表头列数，补出来的格在源码里没有对应位置 —— 你点的正是这样一格，所以光标落不过去。这不是故障：在这一行的源码里补上竖线，它就能编辑了。',
+  // 行内批注（失败时说的话 —— 插进去了就什么都不用说）
+  [MESSAGE_KEYS.annotationReadModeLabel]: '批注要在编辑态插入',
+  [MESSAGE_KEYS.annotationReadModeDetail]:
+    '阅读态里你选中的是排版之后的文字，而批注写进源码的是一条 HTML 注释 —— 两者之间没有一一对应的位置（源码里的标记、被剥掉的批注都会让同一段文字落在不同地方）。切到编辑态，选中要批注的文字再按一次。',
+  [MESSAGE_KEYS.annotationEmptyLabel]: '先选中要批注的文字',
+  [MESSAGE_KEYS.annotationEmptyDetail]:
+    '批注挂在选中的那一段文字上，所以要先把它选出来。只把光标放在某处是不够的 —— 那样批注没有锚点，下次编辑别处时会挂到不相干的文字上。',
+  [MESSAGE_KEYS.annotationBlankLabel]: '选中的是空白',
+  [MESSAGE_KEYS.annotationBlankDetail]:
+    '批注要挂在有内容的文字上。这一段选区里只有空白（空格、制表符或换行），挂上去之后批注不跟着任何文字。',
+  [MESSAGE_KEYS.annotationMultilineLabel]: '批注不能跨行',
+  [MESSAGE_KEYS.annotationMultilineDetail]:
+    '批注的锚点是行级的：一条批注挂在一行上。跨行的选区（里面含换行）会让锚点落成一整段，改动其中一行时批注会跟着错位。一次批注一行。',
+  [MESSAGE_KEYS.annotationNoSpotLabel]: '这一行上放不下批注',
+  [MESSAGE_KEYS.annotationNoSpotDetail]:
+    '批注在源码里是一条 HTML 注释，插进去会参与解析。这一行上从选区末尾到行尾，每个位置插进去都会改变渲染结果（围栏代码块里的注释会被当成代码内容画出来、表格的分隔行会被破坏……），所以如实说放不下。把选区移到正文里再试。',
+  [MESSAGE_KEYS.annotationPlaceholder]: '批注',
   // 环境探测（T12e）
   [MESSAGE_KEYS.bannerFontMissing]: '系统里没有可用的中文字体',
   [MESSAGE_KEYS.bannerFontMissingBody]:

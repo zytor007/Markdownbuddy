@@ -176,6 +176,7 @@ export const EN_US: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.commandNewTab]: 'Open file in a new tab…',
   [MESSAGE_KEYS.commandCloseTab]: 'Close current tab',
   [MESSAGE_KEYS.commandFind]: 'Find in document…',
+  [MESSAGE_KEYS.commandInsertAnnotation]: 'Insert inline annotation',
   [MESSAGE_KEYS.commandToggleOutline]: 'Toggle outline sidebar',
   [MESSAGE_KEYS.commandZoomIn]: 'Increase text size',
   [MESSAGE_KEYS.commandZoomOut]: 'Decrease text size',
@@ -280,6 +281,23 @@ export const EN_US: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.viewerCopySource]: 'Copy source',
   [MESSAGE_KEYS.revealNoCellLabel]: 'This cell has no position in the source',
   [MESSAGE_KEYS.revealNoCellDetail]: 'When reading, rows narrower than the header are padded out to the header\'s column count, and the padded cells have no counterpart in the source — you clicked exactly such a cell, so the cursor cannot land there. This is not a fault: add the missing pipe to this row in the source and it becomes editable.',
+  // Inline annotations (only the failures need words — a successful insert says nothing)
+  [MESSAGE_KEYS.annotationReadModeLabel]: 'Annotations are inserted in edit mode',
+  [MESSAGE_KEYS.annotationReadModeDetail]:
+    'In read mode you select the text as it is laid out, while an annotation is written into the source as an HTML comment — there is no one-to-one position between the two (source markers and stripped comments all push the same visible text to different offsets). Switch to edit mode, select the text to annotate, and press again.',
+  [MESSAGE_KEYS.annotationEmptyLabel]: 'Select the text to annotate first',
+  [MESSAGE_KEYS.annotationEmptyDetail]:
+    'An annotation hangs off the text you select, so that text has to be selected. Leaving the cursor somewhere is not enough — the annotation would have no anchor and would end up attached to unrelated text the next time you edit nearby.',
+  [MESSAGE_KEYS.annotationBlankLabel]: 'The selection is blank',
+  [MESSAGE_KEYS.annotationBlankDetail]:
+    'An annotation has to hang off text that has content. This selection holds nothing but whitespace (spaces, tabs or a newline), so the annotation would not follow any text.',
+  [MESSAGE_KEYS.annotationMultilineLabel]: 'Annotations cannot span lines',
+  [MESSAGE_KEYS.annotationMultilineDetail]:
+    'The anchor of an annotation is line-level: one annotation hangs off one line. A selection that spans lines (one containing a newline) would anchor to a whole block, and editing any one of those lines would shift the annotation. Annotate one line at a time.',
+  [MESSAGE_KEYS.annotationNoSpotLabel]: 'No place for an annotation on this line',
+  [MESSAGE_KEYS.annotationNoSpotDetail]:
+    'In the source an annotation is an HTML comment, and inserting it takes part in parsing. On this line, every position from the end of the selection to the end of the line changes the rendering when the comment goes in (a comment inside a fenced code block gets drawn as code content, a table delimiter row gets broken, and so on) — so this is an honest "it does not fit". Move the selection into body text and try again.',
+  [MESSAGE_KEYS.annotationPlaceholder]: 'note',
   // Environment probing (T12e)
   [MESSAGE_KEYS.bannerFontMissing]: 'No usable Chinese font on this system',
   [MESSAGE_KEYS.bannerFontMissingBody]:

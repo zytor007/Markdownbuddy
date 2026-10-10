@@ -311,6 +311,44 @@ test('⚠️ `Mod+Shift+T` / `Mod+Shift+W` / `Mod+Shift+1` 都不许命中（T9d
   }
 });
 
+test('⚠️ `Mod+R`（**不带** Shift）不许触发插批注 —— 那一半 `shift` 必须写出来', () => {
+  // 上面那三条是"表里写清了 `shift: false`、但今天没有主"的那一处境；
+  // 这一条是它的**镜像**：`insertAnnotation` 写的是 `shift: true`，而
+  // `r` 上**只有它一条**绑定 ⇒ 那条"同键多条绑定必须写清 shift"的表级不变量
+  // **兜不住它**（与 `saveDocument` 的 `Mod+Shift+S` 同一个形状）。
+  //
+  // 省略 `shift` 的语义是"按不按 Shift 都算"，于是这一条会**把 `Mod+R` 也吃掉**。
+  // 今天没有那条绑定，所以症状还看不见 —— 但 `Mod+R` 是各编辑器通用的"重命名"、
+  // 也是浏览器里的"重新加载"，将来大概率会有主；那时它会**永远不触发**，
+  // 而界面上完全看不出来。突变验证抓出来的缺口：删掉 `shift: true` 全套用例全绿。
+  const accelerator: Accelerator = SHORTCUTS.insertAnnotation;
+  // 键名写死是**载荷**：键位改成别的字母时这一条就命中不了它了。
+  assert.equal(accelerator.key, 'r', "insertAnnotation 的键位不是 'r'");
+
+  for (const platform of PLATFORMS) {
+    const mod =
+      platform === 'macos' ? { metaKey: true, ctrlKey: false } : { metaKey: false, ctrlKey: true };
+    const plain = { key: 'r', ...mod, altKey: false, shiftKey: false };
+    const shifted = { key: 'R', ...mod, altKey: false, shiftKey: true };
+
+    assert.equal(
+      matchesAccelerator(shifted, platform, accelerator),
+      true,
+      `${platform}: \`Mod+Shift+R\` 没命中自己`,
+    );
+    assert.equal(
+      matchesAccelerator(plain, platform, accelerator),
+      false,
+      `${platform}: \`Mod+R\` 被吃掉了 —— 那个手势今天应当什么都不做`,
+    );
+    assert.equal(
+      matchShortcut(plain, platform),
+      null,
+      `${platform}: \`Mod+R\` 今天应当什么都不做`,
+    );
+  }
+});
+
 test('⚠️ `event.key` 是字符不是物理键：`Ctrl+Shift+=` 给的是 `+`，仍然要命中放大', () => {
   const zoomInWithShift = { key: '+', metaKey: false, ctrlKey: true, altKey: false, shiftKey: true };
   assert.equal(

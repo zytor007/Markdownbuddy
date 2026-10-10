@@ -104,9 +104,11 @@ export {
   insertAnnotation,
   parseAnnotations,
   removeAnnotations,
+  selectionRejection,
   stripAnnotations,
   type Annotation,
   type AnnotationBuild,
   type AnnotationInsert,
   type AnnotationRejection,
+  type SelectionRejection,
 } from './annotate.ts';
