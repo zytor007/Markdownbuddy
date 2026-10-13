@@ -15,6 +15,7 @@ import {
 import { inlineHtmlAssets, renderHtmlBody } from './html.ts';
 import { exportNodes, htmlSourceDegradations, localImageReferences, typstSource } from './prepare.ts';
 import { nativePathToFileUrl, resolveLocalPath } from './paths.ts';
+import { pdfTerminalOutcome } from './pdf-state.ts';
 import { yieldToUi } from './yield.ts';
 
 const MAX_RESOURCE_BYTES = 32 * 1024 * 1024;
@@ -211,10 +212,11 @@ async function compilePdfExport(
       options.onProgress({ phase: pdfPhase(status.phase), percent: status.percent });
       if (status.done) {
         terminal = true;
-        if (status.phase === 'cancelled' || cancelRequested) {
+        const outcome = pdfTerminalOutcome(status, cancelRequested);
+        if (outcome === 'cancelled') {
           throw abortError();
         }
-        if (status.phase !== 'complete' || status.outputPath === null || status.bytesWritten === null) {
+        if (outcome !== 'complete' || status.outputPath === null || status.bytesWritten === null) {
           throw new MarkdownBuddyError({
             code: status.errorCode ?? 'pdf_compile_failed',
             message: status.errorMessage ?? 'PDF compilation failed without a diagnostic',

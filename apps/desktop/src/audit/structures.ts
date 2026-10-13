@@ -304,9 +304,9 @@ export const STRUCTURES: readonly StructureRow[] = [
     },
     html: { keeps: ['data-math="inline"', 'data-latex="E = mc^2"', 'data-math="display"'], degraded: [] },
     typst: {
-      keeps: ['$E = mc^2$'],
+      keeps: ['$E = m c^2$'],
       degraded: [],
-      note: '块级公式变成 `$ integral_0^1 x^2thindx = frac(1, 3) $` —— `\\,` 转成 `thin` 是 `MATH_KNOWN_DEVIATIONS` 里登记的已知偏离。',
+      note: '块级公式变成 `$ integral_0^1 x^2 thin d x = frac(1, 3) $`：`\\,` 映射为 `thin`，裸字母与相邻符号名之间保留 Typst 分词边界。',
     },
   },
   {

@@ -397,6 +397,19 @@ function convertBody(tex: string, ctx: Ctx): string {
   let out = '';
   let i = 0;
 
+  // Typst 的数学标识符是贪婪的；相邻变量/符号名之间要留出分词边界。
+  // 片段内部的名字（如 `alpha` / `frac`）保持完整，只有片段相邻时才补空格。
+  const appendToken = (fragment: string): void => {
+    if (fragment === '') {
+      return;
+    }
+    const previous = out[out.length - 1];
+    if (previous !== undefined && /[A-Za-z]/.test(previous) && /^[A-Za-z]/.test(fragment)) {
+      out += ' ';
+    }
+    out += fragment;
+  };
+
   // 一个"实参位置"上的体：可以带 `{…}` 也可以不带。前置空白先跳掉（`\hat x`）。
   const readArg = (from: number): { body: string; next: number } => {
     from = skipSpace(tex, from);
@@ -427,7 +440,7 @@ function convertBody(tex: string, ctx: Ctx): string {
           i = next;
           continue;
         }
-        out += asString(arg.body);
+        appendToken(asString(arg.body));
         i = arg.next;
         continue;
       }
@@ -440,7 +453,7 @@ function convertBody(tex: string, ctx: Ctx): string {
           i = next;
           continue;
         }
-        out += `op(${asString(arg.body)})`;
+        appendToken(`op(${asString(arg.body)})`);
         i = arg.next;
         continue;
       }
@@ -459,7 +472,7 @@ function convertBody(tex: string, ctx: Ctx): string {
         }
         const short = MATH_BLACKBOARD[arg.body];
         // 短名之外走字符串实参：`bb` 吃的是**字面文本**，不是要再解析一遍的数学体。
-        out += short ?? `bb(${asString(arg.body)})`;
+        appendToken(short ?? `bb(${asString(arg.body)})`);
         i = arg.next;
         continue;
       }
@@ -469,9 +482,9 @@ function convertBody(tex: string, ctx: Ctx): string {
         const opt = readOptional(tex, next);
         const argFrom = opt ? opt.next : next;
         const arg = readArg(argFrom);
-        out += opt
+        appendToken(opt
           ? `root(${convertBody(opt.body, ctx)}, ${arg.body})`
-          : `sqrt(${arg.body})`;
+          : `sqrt(${arg.body})`);
         i = arg.next;
         continue;
       }
@@ -494,7 +507,7 @@ function convertBody(tex: string, ctx: Ctx): string {
           i = next;
           continue;
         }
-        out += `#h(${arg.body})`;
+        appendToken(`#h(${arg.body})`);
         i = arg.next;
         continue;
       }
@@ -502,7 +515,7 @@ function convertBody(tex: string, ctx: Ctx): string {
       // `\phantom{X}` → `#hide($ X $)`。同样是"数学模式里的代码表达式"。
       if (name === MATH_PHANTOM) {
         const arg = readArg(next);
-        out += `#hide($ ${arg.body} $)`;
+        appendToken(`#hide($ ${arg.body} $)`);
         i = arg.next;
         continue;
       }
@@ -511,7 +524,7 @@ function convertBody(tex: string, ctx: Ctx): string {
       if (binary) {
         const first = readArg(next);
         const second = readArg(first.next);
-        out += `${binary}(${first.body}, ${second.body})`;
+        appendToken(`${binary}(${first.body}, ${second.body})`);
         i = second.next;
         continue;
       }
@@ -528,21 +541,21 @@ function convertBody(tex: string, ctx: Ctx): string {
             cursor = annotation.next;
           }
         }
-        out += `${unary}(${body})`;
+        appendToken(`${unary}(${body})`);
         i = cursor;
         continue;
       }
 
       const spacing = MATH_SPACING[name];
       if (spacing) {
-        out += spacing;
+        appendToken(spacing);
         i = next;
         continue;
       }
 
       const symbol = MATH_SYMBOLS[name];
       if (symbol) {
-        out += symbol;
+        appendToken(symbol);
         i = next;
         continue;
       }
@@ -561,7 +574,7 @@ function convertBody(tex: string, ctx: Ctx): string {
     if (ch === '{') {
       const group = readGroup(tex, i);
       if (group) {
-        out += convertBody(group.body, ctx);
+        appendToken(convertBody(group.body, ctx));
         i = group.next;
         continue;
       }
@@ -577,12 +590,27 @@ function convertBody(tex: string, ctx: Ctx): string {
       continue;
     }
 
+    // TeX 数学里的裸字母是逐字母的变量：`mc` 表示 `m c`，而不是一个名为
+    // `mc` 的标识符。Typst 的标识符则是贪婪的，所以必须把连续的源字母显式
+    // 分开；命令分支在上面已经直接产出映射名（如 `alpha`），不会经过这里，
+    // 也就不会把 `\\alpha` 拆成 `a l p h a`。递归调用让函数参数里的裸字母
+    // （例如 `\\sqrt{ab}`）同样得到可编译的 `sqrt(a b)`。
+    if (isLetter(ch)) {
+      let end = i + 1;
+      while (isLetter(tex[end])) {
+        end += 1;
+      }
+      appendToken(tex.slice(i, end).split('').join(' '));
+      i = end;
+      continue;
+    }
+
     if (ch === '^' || ch === '_') {
       // `x^ 2` 里的空白同样要跳（TeX 数学模式不把空白当 token）。
       const argFrom = skipSpace(tex, i + 1);
       const group = readGroup(tex, argFrom);
       if (group) {
-        out += `${ch}(${convertBody(group.body, ctx)})`;
+        appendToken(`${ch}(${convertBody(group.body, ctx)})`);
         i = group.next;
         continue;
       }
@@ -597,7 +625,7 @@ function convertBody(tex: string, ctx: Ctx): string {
         const { name, next } = readCommand(tex, argFrom);
         const symbol = MATH_SYMBOLS[name];
         if (symbol) {
-          out += `${ch}${symbol}`;
+          appendToken(`${ch}${symbol}`);
           i = next;
           continue;
         }
@@ -605,7 +633,7 @@ function convertBody(tex: string, ctx: Ctx): string {
         i = next;
         continue;
       }
-      out += `${ch}${single}`;
+      appendToken(`${ch}${single}`);
       i = argFrom + 1;
       continue;
     }
@@ -623,7 +651,7 @@ function convertBody(tex: string, ctx: Ctx): string {
       continue;
     }
 
-    out += ch;
+    appendToken(ch);
     i += 1;
   }
 

@@ -1,0 +1,8 @@
+name                                 type              encoding         emb sub uni object ID
+------------------------------------ ----------------- ---------------- --- --- --- ---------
+CHCLJG+PingFangSC-Semibold-Identity-H CID Type 0C       Identity-H       yes yes yes    100  0
+ZFAPIK+PingFangSC-Regular-Identity-H CID Type 0C       Identity-H       yes yes yes    103  0
+SEITAO+DejaVuSansMono                CID TrueType      Identity-H       yes yes yes    106  0
+HINSPO+NewCMMath-Book-Identity-H     CID Type 0C       Identity-H       yes yes yes    109  0
+VQYVBD+BIZUDGothic-Regular           CID TrueType      Identity-H       yes yes yes    112  0
+AppleColorEmoji                      Type 3            Custom           yes no  yes    116  0

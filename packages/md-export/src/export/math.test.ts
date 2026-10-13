@@ -239,16 +239,16 @@ test('间距表：七个键都转成对应的间距函数', () => {
   assert.equal(ok('\\ '), 'space');
   assert.equal(ok('\\quad'), 'quad');
   assert.equal(ok('\\qquad'), 'wide');
-  // 间距是**原样内联**进数学体的，不包成函数调用 —— 包了 Typst 会当成
-  // "有一个叫 thin 的函数"，而那不存在。
-  assert.equal(ok('a\\,b'), 'athinb');
+  // 间距是**原样内联**进数学体的，不包成函数调用；相邻表达式之间要留空格，
+  // 否则 Typst 会把 `athinb` 读成一个变量。
+  assert.equal(ok('a\\,b'), 'a thin b');
 });
 
 test('一元表：吃一个实参，花括号与单字符都可以', () => {
   assert.equal(ok('\\hat{x}'), 'hat(x)');
   assert.equal(ok('\\hat x'), 'hat(x)');
   assert.equal(ok('\\vec{v}'), 'arrow(v)');
-  assert.equal(ok('\\overline{ab}'), 'overline(ab)');
+  assert.equal(ok('\\overline{ab}'), 'overline(a b)');
   assert.equal(ok('\\mathrm{d}'), 'upright(d)');
   // 实参是嵌套结构时也要整个吃进去
   assert.equal(ok('\\hat{\\alpha}'), 'hat(alpha)');
@@ -263,14 +263,14 @@ test('二元表：两个实参，按顺序', () => {
   // 实参不带花括号时只吃一个字符（TeX 的行为）
   assert.equal(ok('\\frac12'), 'frac(1, 2)');
   // 嵌套的分式：括号要**配对**数，不能找第一个 `}` 就收工
-  assert.equal(ok('\\frac{a{b}c}{d}'), 'frac(abc, d)');
+  assert.equal(ok('\\frac{a{b}c}{d}'), 'frac(a b c, d)');
 });
 
 test('`\\sqrt`：可选根次走 `root(…)`，不带时走 `sqrt(…)`', () => {
   assert.equal(ok('\\sqrt{x}'), 'sqrt(x)');
   assert.equal(ok('\\sqrt[3]{x}'), 'root(3, x)');
   assert.equal(ok('\\sqrt[n+1]{x}'), 'root(n+1, x)');
-  assert.equal(ok('\\sqrt{ab}'), 'sqrt(ab)');
+  assert.equal(ok('\\sqrt{ab}'), 'sqrt(a b)');
 });
 
 test('实参是**字符串字面量**的三种形式：文本族 / 算符 / 空心兜底', () => {
@@ -349,10 +349,17 @@ test('【反向】产物那一侧**不许**跳空白：`\\alpha x` 必须是 `al
   // 也就是说这个空格在产物里是**必须存在的分隔符** —— 跳多了会把编译从
   // "能过"变成"报错"，而"跳少了"只是实参读错。两个方向都要有判据。
   assert.equal(ok('\\alpha x'), 'alpha x');
-  assert.equal(ok('\\alpha\\beta'), 'alphabeta');
+  assert.equal(ok('\\alpha\\beta'), 'alpha beta');
   assert.equal(ok('x \\in A'), 'x in A');
   // `\,` 是**符号型**命令（不是字母型），所以它两侧的空白照旧留在产物里
   assert.equal(ok('a \\, b'), 'a thin b');
+});
+
+test('裸 TeX 字母连续串逐字母分开，避免 Typst 把它们当成一个变量', () => {
+  assert.equal(ok('abc'), 'a b c');
+  assert.equal(ok('E=mc^2'), 'E=m c^2');
+  // 命令映射名是产物的一部分，不能被裸字母拆分逻辑再次拆开。
+  assert.equal(ok('\\alpha x'), 'alpha x');
 });
 
 test('已知偏离 · 裸分组：`{…}` 只保留内容（分组语义丢掉）', () => {

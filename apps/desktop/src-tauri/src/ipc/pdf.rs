@@ -476,7 +476,7 @@ fn replace_output(temp: &Path, target: &Path) -> Result<u64, IpcError> {
 
     if let Err(error) = std::fs::rename(temp, target) {
         if let Some(backup) = &backup {
-            let _ = std::fs::rename(backup, target);
+            return Err(replace_output_error(error, backup, target));
         }
         return Err(IpcError::io("pdf_output_replace_failed", &error, target));
     }
@@ -485,6 +485,22 @@ fn replace_output(temp: &Path, target: &Path) -> Result<u64, IpcError> {
         let _ = std::fs::remove_file(backup);
     }
     Ok(bytes)
+}
+
+fn replace_output_error(replace_error: std::io::Error, backup: &Path, target: &Path) -> IpcError {
+    match std::fs::rename(backup, target) {
+        Ok(()) => IpcError::io("pdf_output_replace_failed", &replace_error, target),
+        Err(restore_error) => IpcError::new(
+            "pdf_output_replace_failed",
+            format!(
+                "failed to install the new PDF at {}: {}; failed to restore the previous PDF from {}: {}",
+                target.display(),
+                replace_error,
+                backup.display(),
+                restore_error
+            ),
+        ),
+    }
 }
 
 fn compile_job(
@@ -769,6 +785,30 @@ mod tests {
         assert_eq!(
             std::fs::read(&target).expect("target should be readable"),
             b"existing pdf"
+        );
+        std::fs::remove_dir_all(dir).expect("test directory should be removable");
+    }
+
+    #[test]
+    fn replacement_diagnostic_includes_a_failed_backup_restore() {
+        let dir = temp_dir("restore-failure");
+        let backup = dir.join("previous.pdf.bak");
+        let blocked_parent = dir.join("blocked");
+        let target = blocked_parent.join("note.pdf");
+        std::fs::write(&backup, b"existing pdf").expect("backup should be writable");
+        std::fs::write(&blocked_parent, b"not a directory")
+            .expect("restore blocker should be writable");
+
+        let error =
+            replace_output_error(std::io::Error::other("cross-device link"), &backup, &target);
+
+        assert_eq!(error.code, "pdf_output_replace_failed");
+        assert!(error.message.contains("failed to install the new PDF"));
+        assert!(error.message.contains("failed to restore the previous PDF"));
+        assert!(error.message.contains("previous.pdf.bak"));
+        assert!(
+            backup.exists(),
+            "failed restore must leave the backup diagnosable"
         );
         std::fs::remove_dir_all(dir).expect("test directory should be removable");
     }
