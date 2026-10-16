@@ -589,6 +589,23 @@ test('事件名与 Rust 侧的常量逐字一致', () => {
   assert.equal(CHANGE_EVENT, 'document:changed');
 });
 
+test('导出结果的打开与定位命令已进入 Tauri capability 且限制在用户目录', () => {
+  const capability = JSON.parse(
+    readFileSync(new URL('../../src-tauri/capabilities/default.json', import.meta.url), 'utf8'),
+  ) as { permissions?: unknown[] };
+  const index = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+  assert.ok(Array.isArray(capability.permissions));
+  assert.match(index, /requireTauri\('opener\.open_path'\)/);
+  assert.match(index, /requireTauri\('opener\.reveal_item_in_dir'\)/);
+  assert.ok(capability.permissions.includes('opener:allow-reveal-item-in-dir'));
+  const openPath = capability.permissions.find(
+    (permission): permission is { identifier: string; allow?: unknown[] } =>
+      typeof permission === 'object' && permission !== null &&
+      (permission as { identifier?: unknown }).identifier === 'opener:allow-open-path',
+  );
+  assert.deepEqual(openPath?.allow, [{ path: '$HOME/**' }]);
+});
+
 test('⚠️ TS 侧发的命令与 lib.rs 注册的命令**一一对应**（两份都从源码里抠）', () => {
   // ⚠️ 这条判据以前是一张**手抄的名单**，只列了当时新加的那几条命令。于是
   // "这一批新加了一条命令、却忘了注册"照样绿 —— 名单里根本没有它。本批的

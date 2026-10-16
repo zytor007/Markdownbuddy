@@ -22,8 +22,9 @@
   `process-state.txt`。
 - 首次 native6 运行确实因 GPU / RemoteLayer 失败而白屏；随后同一代码和唯一 bundle ID 的全新
   启动已恢复可操作 WebView，并用 `sample.md` 完成一次真实 HTML、Typst 和 PDF 成功导出。
-  既有 2026-10-06 取消证据继续有效；本次还取得 PDF 覆盖提示、取消回到面板、打开文件权限失败
-  和 Finder 定位成功。失败回滚、超时和首次下载阶段即时取消仍未取得真实 WebView 证据。
+  既有 2026-10-06 取消证据继续有效；本次还取得 PDF 覆盖提示、取消回到面板和 Finder 定位成功。
+  “打开文件”的首次失败由 `opener:allow-open-path` 缺少路径 scope 导致，已在新 bundle 中修复并复验成功。
+  失败回滚、超时和首次下载阶段即时取消仍未取得真实 WebView 证据。
 - native3（bundle ID `com.markdownbuddy.debug.20261016.native3`，PID `83452`，WebProcess
   `83455`）用当前 CSS 修复重启后仍全白；CUA AX 只有原生窗口、标题栏和菜单，没有可点击的 HTML
   frame。页面在 11:25:41 完成加载，11:25:44 GPUProcess 变为 `Unresponsive`，11:25:56
@@ -94,7 +95,7 @@ curl -fsSL 'https://api.github.com/repos/zytor007/Markdownbuddy/tags?per_page=30
 
 ## 结论
 
-本轮取得一次真实 WebView L3 HTML / Typst / PDF 成功；首次 native6 启动仍有 GPU / RemoteLayer 白屏失败，成功运行期间也仍观察到 geometry / occlusion 日志，因此根因未完全隔离。取消、覆盖和 Finder 定位已有真实记录，但超时、失败回滚、打开文件权限修复、重复启动稳定性、candidate artifacts、updater signatures 和三平台安装证据仍缺，发布准入仍未满足。
+本轮取得真实 WebView L3 HTML / Typst / PDF 成功，并在 native8 中复验打开文件权限和 Finder 定位；首次 native6 启动仍有 GPU / RemoteLayer 白屏失败，成功运行期间也仍观察到 geometry / occlusion 日志，因此根因未完全隔离。取消、覆盖已有真实记录，但超时、失败回滚、首次下载阶段即时取消、candidate artifacts、updater signatures 和三平台安装证据仍缺，发布准入仍未满足。
 
 ## native6 首次启动失败（2026-10-16，PID 3239）
 
@@ -134,7 +135,7 @@ curl -fsSL 'https://api.github.com/repos/zytor007/Markdownbuddy/tags?per_page=30
   （SHA-256 `8760046cc5b5ff831a6d786372109f7c17364091be8173125fb168674431da97`）。
 - **取消 / 覆盖 / 打开 / 定位**：再次导出在“准备内容 1%”点击“取消导出”后回到面板；随后保存到已有
   `sample.pdf` 时真实出现 Replace 提示，确认后覆盖 [sample.pdf](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/sample.pdf)
-  （87,761 字节，SHA-256 `2e2fd6beaa5941dab1e56c8096c1522b48570bb2e15defc79556ee6f7f1a8eb5`）。点击“打开文件”
+  （native6 覆盖产物 87,761 字节，SHA-256 `2e2fd6beaa5941dab1e56c8096c1522b48570bb2e15defc79556ee6f7f1a8eb5`；native8 覆盖后当前文件 SHA-256 为 `c0200fad795b9cfb02fca52918dc24012bce83788d371ba3f6d5c1d3a28f43c9`）。点击“打开文件”
   返回 `opener.open_path not allowed. Permissions associated with this command: opener:allow-open-path`，
   归类为权限失败；点击“定位文件”成功打开 Finder 的 `export` 目录并选中 `sample.pdf`。失败回滚、
   编译超时和首次下载阶段即时取消仍未完成。2026-10-06 的取消截图和取件日志仍见
@@ -142,8 +143,16 @@ curl -fsSL 'https://api.github.com/repos/zytor007/Markdownbuddy/tags?per_page=30
 - **日志**：PID 4393 的统一日志为 [native6-retry-20261016.log](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-retry-20261016.log)，
   PID 3239 的失败日志仍保留在 [native6-unified.log](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-unified.log)。
 
+## native6 重复启动与 native8 权限修复复验（2026-10-16）
+
+- **重复启动**：同一 `com.markdownbuddy.debug.20261016.native6` bundle 再次 clean launch 后，超过 15 秒仍保留完整 HTML AX 树并可点击；这与 PID 4393 的成功重试一起构成两次可操作样本，但不能抵消 PID 3239 的首次 GPU / RemoteLayer 白屏失败。成功运行期间仍有 `Invalid view geometry` / `window occluded`，未找到可安全归因到 React 布局或 Tauri 生命周期的代码触发点。
+- **权限修复 bundle**：基于当前代码重建 `/tmp/MarkdownBuddy-native8.app`，bundle ID 为 `com.markdownbuddy.debug.20261016.native8`，应用 PID `37716`，WebProcess PID `37723`，GPUProcess PID `37721`。`capabilities/default.json` 新增 `opener:allow-open-path` 的 `$HOME/**` scope，并保留 `opener:allow-reveal-item-in-dir`。
+- **真实流程**：native8 保留完整 WebView AX 树，打开 `sample.md` 的 PDF 导出成功，覆盖旧 `sample.pdf` 后显示 87,761 字节；“打开文件”无错误提示并实际打开文件，“定位文件”打开 Finder。复验截图为 [native8-pdf-complete.png](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native8-pdf-complete.png)。
+- **覆盖后的文件字节**：工作树中的 [sample.pdf](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/sample.pdf) 仍为 87,761 字节，Typst 0.15.1、2 页 A4、tagged、未加密，当前 SHA-256 为 `c0200fad795b9cfb02fca52918dc24012bce83788d371ba3f6d5c1d3a28f43c9`；时间元数据变化使其不同于 native6 首次产物哈希，二者均保留。
+- **安全边界**：`opener:allow-open-path` 不是无 scope 放行，而是限制在用户主目录；目录外路径仍需另行决定产品契约并取得真实验证。
+
 ## 当前边界
 
-本批已取得一次真实 WebView L3 HTML / Typst / PDF 成功和两项图表降级证据，但不能写成 WebView 或负
-geometry 已彻底修复。仍缺 PDF 编译超时、失败回滚、首次下载阶段即时取消、重复启动稳定性、三平台
-候选制品与安装更新证据；远端 CI 仍因 billing lock 未启动 job。
+本批已取得真实 WebView L3 HTML / Typst / PDF 成功、native8 打开文件权限修复和两项图表降级证据，
+但不能写成 WebView 或负 geometry 已彻底修复。仍缺 PDF 编译超时、失败回滚、首次下载阶段即时取消、
+三平台候选制品与安装更新证据；远端 CI 仍因 billing lock 未启动 job。

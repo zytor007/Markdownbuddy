@@ -152,18 +152,43 @@ PDF result:
 Interactive paths:
   A second PDF job was cancelled at `准备内容 1%` and returned to the panel. Saving to the existing
   `sample.pdf` produced a real Replace prompt; confirming it overwrote the old file and produced the
-  87,761-byte PDF. `打开文件` returned `opener.open_path not allowed` (permission failure). `定位文件`
-  opened Finder in the `export` directory with `sample.pdf` selected.
+  87,761-byte PDF. `打开文件` returned `opener.open_path not allowed` (permission failure) because the
+  capability had no path scope. `定位文件` opened Finder in the `export` directory with `sample.pdf` selected.
 
 Unified log:
   `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-retry-20261016.log`
   retains PID 4393 activity. It still contains `Invalid view geometry` and `window occluded` transitions,
   but no GPUProcess unresponsive / RemoteLayer timeout that caused the first run's white screen. The
   successful run proves one continuous clickable session, not that the AppKit/WebKit occlusion root cause
-  has been isolated. Timeout, failure rollback, first-download immediate cancellation, repeated-launch
-  stability and three-platform evidence remain open.
+  has been isolated. Timeout, failure rollback, first-download immediate cancellation and three-platform
+  evidence remain open; repeated-launch has two usable samples but is not yet a stability claim.
 
 Successful retry screenshots:
   `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-start.png`
   `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-15s.png`
   `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-pdf-complete.jpg`
+
+Native6 repeated clean launch and native8 opener scope repair (2026-10-16)
+
+Repeated launch:
+  The same `com.markdownbuddy.debug.20261016.native6` bundle was launched clean again after the successful
+  PID 4393 run. After more than 15 seconds, CUA still read the complete HTML AX tree and accepted clicks.
+  This is a second usable launch sample, not evidence that the first PID 3239 GPU / RemoteLayer failure is
+  gone. The successful run still showed `Invalid view geometry` / `window occluded` transitions.
+
+Native8 bundle:
+  The current build was copied to `/tmp/MarkdownBuddy-native8.app` and assigned the unique bundle ID
+  `com.markdownbuddy.debug.20261016.native8`. App PID 37716, WebProcess PID 37723, GPUProcess PID 37721.
+  `apps/desktop/src-tauri/capabilities/default.json` now grants `opener:allow-open-path` with the
+  `$HOME/**` path scope and keeps `opener:allow-reveal-item-in-dir`.
+
+Native8 result:
+  The WebView AX tree stayed complete. The production sample PDF was exported and the existing
+  `sample.pdf` was replaced after the native Replace prompt; the panel reported 87,761 bytes. `打开文件`
+  completed without the previous permission error, and `定位文件` opened Finder. Screenshot:
+  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native8-pdf-complete.png`.
+
+Security boundary:
+  The opener path permission is scoped to the user's home directory, not an unrestricted path grant.
+  Export destinations outside `$HOME` remain an explicit product-contract decision and are not claimed as
+  verified here.
