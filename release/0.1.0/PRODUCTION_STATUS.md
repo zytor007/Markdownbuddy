@@ -1,6 +1,6 @@
 # MarkdownBuddy 0.1.0 生产收口状态
 
-更新时间：2026-10-07（上海时区）
+更新时间：2026-10-16（上海时区）
 
 这张表只记录本 checkout 能被证实的事实。`已实现` 不等于 `已真实设备验证`，本机构建也不等于正式 CI 制品。
 
@@ -9,24 +9,24 @@
 | 原始 Markdown 字节安全、编码探测、保存闸门 | 是 | 是（Rust / store / 字节级用例） | 否 | 否 | 是：需三平台真实保存走查 | 否 | 生产代码就绪，真机证据缺失 |
 | 异步导航、标签切换、迟到读盘回包 | 是（单调导航序号与路径守卫） | 是（desktop 997/997，含切换、关闭、编辑和外部变更错误交错） | 否 | 否 | 是：需真实 WebView 连续操作走查 | 否 | 旧请求、旧错误和旧缓存不会覆盖新标签，真机连续性仍待验收 |
 | 编辑器跨阅读/编辑连续性 | 是（EditorPane 常驻；阅读态隐藏；源码档后台停用预览） | 是（modes / styles 门禁，desktop 997/997） | 否 | 否 | 是：需真实 WebView 验证撤销、滚动、焦点、输入法 | 否 | 代码与结构门禁完成，真实编辑手感仍待验收 |
-| 桌面导出闭环（HTML / Typst / PDF） | 是（工具栏入口、原生保存框、阶段进度、取消、资源边界、降级报告、原子替换、打开/定位；PDF 走已校验 Typst 引擎 IPC） | 是（desktop 997/997、TypeScript check 退出码 0、Rust 导出 IPC 5/5、md-export 236/236、md-typst 64/64、workspace clippy 通过） | **部分**：真实 macOS Tauri WebView 已验证 HTML 写盘 1,471,274 字节、相对 SVG 内联、Typst 写盘 3,833 字节、覆盖旧文件；PDF job 已进入准备 1% 并真实取消，但未编译出 PDF | 否 | 是：Typst 引擎取件网络超时；真实 PDF、三平台设备与正式候选制品仍缺 | 否 | HTML 与 Typst 源码真实 WebView 证据成立；PDF 编译与成品仍不能宣称生产就绪 |
+| 桌面导出闭环（HTML / Typst / PDF） | 是（工具栏入口、原生保存框、阶段进度、取消、资源边界、降级报告、原子替换、打开/定位；PDF 走已校验 Typst 引擎 IPC） | 是（desktop 997/997、TypeScript check 退出码 0、Rust 导出 IPC 5/5、md-export 236/236、md-typst 64/64、workspace clippy 通过） | **部分**：真实 macOS Tauri WebView 已验证 HTML 写盘 1,471,274 字节、相对 SVG 内联、Typst 写盘 3,833 字节、覆盖旧文件；PDF job 已进入准备 1% 并真实取消，但未编译出 PDF | **L2**：Typst 0.15.1 macOS arm64 生成器、PDF 字节、pdfinfo、pdftotext、pdffonts 和页面渲染已验证；仍无 WebView L3 成功证据 | 是：真实 Tauri WebView frame / geometry 阻塞；真实 PDF WebView、三平台设备与正式候选制品仍缺 | 否 | HTML / Typst 源码真实 WebView 与本机 L2 PDF 证据成立；PDF WebView 编译与成品仍不能宣称生产就绪 |
 | 外部文件变更、冲突提示、接受/拒绝、标签生命周期 | 是 | 是（状态与 IPC 契约用例） | 否 | 否 | 是：需真实编辑器并发修改 | 否 | 不允许写成已验证 |
 | Tauri updater、内置公钥、签名失败关闭 | 是 | 是（CI 固定执行有效、篡改、错误公钥；候选门禁逐包验签） | 否 | 否 | 是：无真实跨版本安装 | 否 | 更新链路待验收 |
-| release candidate CI（四目标、回读、publish 二次复核） | 是 | 是（workflow / manifest / packaging 门禁） | 否 | 否 | 是：当前没有 Git remote，未产生 CI run | 否 | 候选流程可审阅，不能宣称已发布 |
-| `SHA256SUMS`、`latest.json`、五个 updater `.sig` | 是（CI 生成；门禁用内嵌公钥逐个验签） | 是（签名 fixture + workflow 检查） | 否 | 否 | 是：没有真实候选制品 | 否 | 仓库哈希仍是占位值 |
+| release candidate CI（四目标、回读、publish 二次复核） | 是 | 是（workflow / manifest / packaging 门禁） | 否 | 否 | 是：远端唯一 CI run `37565942045` 因 billing lock 在 job 启动前失败，未产生 candidate | 否 | 候选流程可审阅，不能宣称已发布 |
+| `SHA256SUMS`、`latest.json`、五个 updater `.sig` | 是（CI 生成；门禁用内嵌公钥逐个验签） | 是（签名 fixture + workflow 检查） | 否 | 否 | 是：没有真实候选制品；GitHub API 返回零 artifact / Release / tag | 否 | 仓库哈希仍是占位值 |
 | Scoop portable 通道 | 是 | 是（manifest 同步器与包装测试） | 否 | 否 | 是：需 CI portable ZIP 与 Windows 安装 | 否 | 版本已对齐，哈希未回填 |
 | winget installer 通道 | 是 | 是（manifest 版本与哈希门禁） | 否 | 否 | 是：需 CI setup EXE 与 Windows 安装 | 否 | 仅可作为发现入口 |
 | macOS / Linux `curl` 安装与卸载 | 是（缺少 `SHA256SUMS` 或哈希工具时默认失败关闭） | 是（脚本 fixture、签名与许可证回读） | 否 | 否 | 是：需全新机器 | 否 | 主通道已定，未完成验收 |
 | NOTICE 与第三方许可证 | 是（bundle resources + portable 回读） | 是（workflow 静态门禁） | 否 | 否 | 是：需实际 release-review 解包 | 否 | 不能把源码检查当作制品证据 |
 | 发布回滚、卸载与用户数据保留 | 是（不可变制品规则、固定版本重装手册、卸载默认保留数据） | 是（发布 commit / checksum 门禁、安装与卸载 fixture） | 否 | 否 | 是：需上一版本真实制品和三平台恢复走查 | 否 | 回滚路径已定义，真实恢复证据缺失 |
 | 依赖漏洞、隐私与支持基线 | 是（传递依赖已升级；KaTeX 嵌套依赖已统一到 0.18.7；隐私、支持和安全边界已文档化） | 是（`pnpm audit`、许可证门禁、`check:privacy`） | 否 | 否 | 是：需候选 CI 运行和真实制品复核 | 否 | 2026-10-07 registry 复核无已知漏洞；正式 CI 证据仍缺 |
-| 正式 remote、tag、GitHub Release | 部分：本地 `origin` 已配置为 `https://github.com/zytor007/Markdownbuddy.git` | 否 | 否 | 否 | 是：当前环境连接 GitHub `:443` 超时，尚未验证远端内容、CI、tag 或权限 | 是 | URL 已配置，但不能宣称远端可达或已有发布 |
+| 正式 remote、tag、GitHub Release | 部分：`origin` 已配置且公开 API 可读；远端 `main` 为 `b07b4ea...` | 否 | 否 | 否 | 是：远端没有 tag / Release，唯一 CI run 因 billing lock 失败 | 是 | remote 可达，但不能宣称已有候选制品或发布 |
 
 ## P0-01 · 候选制品证据链
 
 - **优先级**：P0
 - **用户问题**：用户下载到的包、更新器清单和包管理器哈希可能不是同一份字节；没有公开 CI 证据时，无法安全安装、更新或回滚。
-- **当前状态**：工作流已经构建四目标并上传 `release-review`，且现在要求普通 `ci.yml` 对候选精确 SHA 成功后才启动平台构建；但本 checkout 没有 remote、tag 或 CI run，Scoop 和 winget 哈希仍为全零占位值。
+- **当前状态**：工作流已经构建四目标并上传 `release-review`，且现在要求普通 `ci.yml` 对候选精确 SHA 成功后才启动平台构建；`origin` 已可达，但远端唯一 CI run `37565942045` 因 billing lock 在 job 启动前失败，尚无 tag、Release 或 candidate；Scoop 和 winget 哈希仍为全零占位值。
 - **目标**：candidate 在上传前、publish 下载后都必须验证真实文件集合、`SHA256SUMS`、`latest.json`、五个 updater 签名和两个渠道 manifest；任何缺失、占位、错配或多余文件都失败关闭。
 - **涉及文件**：`tools/check-release-evidence.mjs`、`tools/check-release-evidence.test.mjs`、`tools/check-release-workflow.test.mjs`、`.github/workflows/release.yml`、`package.json`、本状态表。
 - **实现方案**：新增零网络、零写盘的证据检查器；对 `dist/` 逐文件计算 SHA-256，强制 exact file set；校验五个平台 URL / `.sig` 内容与 `latest.json` 一致，并用 `tauri.conf.json` 的公钥逐个验签；拒绝未登记签名、嵌套目录和多余 release metadata；校验 Scoop / winget 哈希来自同一 `SHA256SUMS`；增加 CI preflight，按候选 SHA 查找普通 CI 的成功 run 后才启动构建；prepare 和 publish 各调用一次证据检查器。
@@ -138,7 +138,7 @@ git remote -v
 - **文件安全**：PDF 在最终目标所在目录生成临时文件，旧目标先移入同目录备份，安装失败会回滚；编译失败、取消和异常都会清理临时输出；源 Markdown、非 `.pdf` 目标、越界资源和目录目标均拒绝。
 - **取消边界**：Typst 编译进程由 `compile_pdf` 轮询 atomic flag，在取消或超时时终止；首次下载 Typst 引擎使用现有阻塞式取件器，下载阶段只能在返回后观察取消，不能中断正在进行的网络请求。这是明确限制，不写成全链路即时取消。
 - **自动化判据**：`pnpm --filter @markdownbuddy/desktop check` 退出码 0；`pnpm --filter @markdownbuddy/desktop test`（当前 998/998）；`pnpm --filter @markdownbuddy/md-export test`（236/236）；Rust 导出 IPC `cargo test -p markdownbuddy-desktop ipc::export::tests`（5/5）；`cargo test -p md-typst`（64/64）；`cargo clippy --workspace --all-targets -- -D warnings`；`cargo fmt --all -- --check`（2026-10-08 起不再被 `session.rs:726` 阻断）；`pnpm build:desktop`。上述检查通过。本窗口新增编译器取消 / 超时、路径边界、原子替换和 IPC 契约测试。
-- **本机流程证据**：`cargo run -p md-typst --bin typst-fetch -- --into <临时目录>` 已真实尝试 GitHub 取件，日志记录 `timeout: connect`，归类为 `network` / 可重试；本机没有预装 Typst，所以没有真实 PDF 字节、中文字体嵌入或 PDF 图片产物证据。Tauri dev 的 Vite / Rust 构建可启动，并已在真实 macOS Tauri WebView 完成 HTML 与 Typst 源码原生保存、覆盖旧 Typst 文件和完成面板确认；HTML 相对 SVG 已内联；PDF job 已真实显示准备 1% 并取消。证据索引为 `artifacts/production/2026-10-06/export/evidence-index.md`。
+- **本机流程证据**：`cargo run -p md-typst --bin typst-fetch -- --into <临时目录>` 曾真实尝试 GitHub 取件并记录 `timeout: connect`；之后已使用缓存的 Typst 0.15.1 macOS arm64 引擎取得 L2 PDF 字节、`pdfinfo`、`pdftotext`、`pdffonts` 和页面渲染证据。Tauri dev 的 Vite / Rust 构建可启动，并已在真实 macOS Tauri WebView 完成 HTML 与 Typst 源码原生保存、覆盖旧 Typst 文件和完成面板确认；HTML 相对 SVG 已内联；PDF job 已真实显示准备 1% 并取消。新的唯一 bundle / fresh CUA 复验仍因 WebView frame / geometry 全白而无法进入 PDF 成功路径。证据索引为 `artifacts/production/2026-10-16/export/evidence-index.md`。
 - **真实设备或真实制品判据**：在可联网环境取得真实 Typst 引擎后，于真实 Tauri WebView 打开含公式、代码、表格、Mermaid、ECharts、图片、中文、相对链接和异常 Markdown 的样本，分别导出 HTML / Typst / PDF，保存按钮、取消、超时、覆盖旧 PDF、打开 / 定位和降级报告日志；再在正式候选制品和三平台设备重复。
-- **外部阻塞**：当前没有正式 remote、CI run、签名 secret、候选制品或三平台设备；本机 GitHub 网络超时也阻断了真实 Typst PDF 产物验证。上述阻塞不影响代码与本地 fixture 测试，但阻止生产准入。
-- **下一窗口唯一建议主题**：**可联网真实 Typst + Tauri WebView 的 PDF 样本验收**：先保存成功的引擎版本与取件哈希，再完成中文 / 公式 / 表格 / 图片 / 降级、取消 / 超时、覆盖旧文件、失败回滚和打开 / 定位的桌面流程证据。
+- **外部阻塞**：GitHub Actions billing lock、CI signing secret、候选制品、三平台设备和真实 WebView 仍阻塞生产准入；本机代码与 fixture 测试不受影响。
+- **下一窗口唯一建议主题**：**修复可操作的 Tauri WebView frame 后继续 PDF 样本验收**：保留 Typst 0.15.1 与哈希，先恢复可见且可点击的 WebView，再完成中文 / 公式 / 表格 / 图片 / 降级、取消 / 超时、覆盖旧文件、失败回滚和打开 / 定位的桌面流程证据。

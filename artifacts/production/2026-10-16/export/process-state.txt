@@ -1,0 +1,14 @@
+MarkdownBuddy process snapshot (2026-10-16 Asia/Shanghai)
+
+Command:
+  ps -axo pid,ppid,stat,lstart,comm,args | rg -i 'MarkdownBuddy|markdownbuddy-desktop|com.markdownbuddy'
+
+Result during fresh CUA retry:
+  55832  1  S  Thu Oct 15 20:27:05 2026  /private/tmp/Mar /private/tmp/MarkdownBuddy-debug-20261015.app/Contents/MacOS/markdownbuddy-desktop
+
+Bundle identity:
+  Identifier=com.markdownbuddy.debug.20261015
+  Signature=adhoc
+  Architecture=arm64
+
+The CUA kernel/trusted-worker PIDs were separate automation processes and were not MarkdownBuddy application processes. No second MarkdownBuddy.app or markdownbuddy-desktop process was present during the retry.
