@@ -1,9 +1,39 @@
 # 真实 Tauri WebView 复验与发布审计记录
 
 - **采集日期**：2026-10-16（Asia/Shanghai）
-- **代码版本**：`da0b2f1 docs(acceptance): record WebView blocker and release audit`
+- **代码版本**：以 `e25e3cc docs(acceptance): refresh WebView and release audit evidence` 为基线；本批 CSS 尺寸修复与复验记录一并提交。
 - **平台**：macOS arm64；本机缓存 Typst 0.15.1；CUA fresh session。
 - **目标**：继续用生产样本 `artifacts/production/2026-10-06/export/sample.md` 完成真实 Tauri WebView 的 PDF 成功、覆盖、取消、失败回滚和打开 / 定位验收，并核查发布远端与候选制品。
+
+## 2026-10-16 修复尝试与复验结果
+
+- 本轮工作树基线为 `e25e3cc`；当前证据对应本批 CSS 尺寸修复。Settings / Export 浮层的
+  `calc(100vw/vh - 2rem)` 已统一改为 `max(0px, ...)`，并新增 `app.test.ts` 静态门禁，防止
+  WKWebView 初始化时的 0×0 视口把浮层算成负尺寸。
+- 曾实验 Tauri 窗口 `visible: false` 后在 `setup` 中 `show()` 的生命周期方案。native2 复验仍白屏，
+  且继续出现负 geometry，因此该方案已撤掉，不作为修复结论。
+- 复验 bundle：`/tmp/MarkdownBuddy-debug-20261016-native2.app`，bundle ID
+  `com.markdownbuddy.debug.20261016`，PID `74979`，WebProcess PID `74983`。CUA 重启、前台提升、
+  标题栏点击和 `TAURI_WEBVIEW_AUTOMATION=true` 均未恢复 HTML AX 内容；对照 MarkViewer 可读到
+  HTML AX 内容，故当前不是 CUA 普遍无法读取 WebKit 的证据。
+- 截图证据：`/tmp/MarkdownBuddy-webview-white-20261016-native2.png`。日志快照包含
+  `Invalid view geometry: width/height is negative`、`window occluded 1`、
+  `WebPageProxy::viewIsBecomingInvisible` 和 `RemoteLayerBuffers` 超时；详见同目录
+  `process-state.txt`。
+- 因 WebView 仍不可操作，本轮没有打开 `sample.md`，没有新增 HTML / Typst / PDF L3 流程证据，
+  也没有新增 PDF 成功、降级、取消、超时、覆盖旧文件、失败回滚、打开或定位证据。既有 Typst
+  0.15.1 和 PDF 字节仍只能作为 L2，哈希保持不变。
+- native3（bundle ID `com.markdownbuddy.debug.20261016.native3`，PID `83452`，WebProcess
+  `83455`）用当前 CSS 修复重启后仍全白；CUA AX 只有原生窗口、标题栏和菜单，没有可点击的 HTML
+  frame。页面在 11:25:41 完成加载，11:25:44 GPUProcess 变为 `Unresponsive`，11:25:56
+  RemoteLayerBuffers 超时，11:26:08 重复初始化 AX；本次没有新的负 geometry 日志。截图与过程记录见
+  `process-state.txt` 中的 native3 段，截图绝对路径为
+  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/webview-native3-white-20261016.png`。
+- 空态控制临时备份并恢复了 `com.markdownbuddy.app/session.json`，启动时不恢复任何文档仍在 11:46:50
+  先出现 `viewWindow 0x0` / `window occluded 1`，11:46:54 GPUProcess `Unresponsive`，随后
+  RemoteLayerBuffers 超时；因此恢复样本不是唯一触发条件，但当前证据仍不足以指向具体 AppKit
+  代码行。空态白屏截图为
+  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/webview-native3-empty-white-20261016.png`。
 
 ## 本次 WebView 复验
 
@@ -22,7 +52,7 @@ codesign --force --deep --sign - /tmp/MarkdownBuddy-debug-20261016.app
 
 ### 进程与日志
 
-- 复验期间只保留一个 MarkdownBuddy 应用进程：PID `60860`，路径 `/tmp/MarkdownBuddy-debug-20261016.app/Contents/MacOS/markdownbuddy-desktop`，bundle ID `com.markdownbuddy.debug.20261016`，arm64、ad-hoc 签名。
+- 早先复验曾只保留 PID `60860`；本轮 native2 复验的当前进程为 PID `74979`，路径 `/private/tmp/MarkdownBuddy-debug-20261016-native2.app/Contents/MacOS/markdownbuddy-desktop`，bundle ID `com.markdownbuddy.debug.20261016`，arm64、ad-hoc 签名。
 - `ps`、`codesign -dvvv` 和当前进程快照见 [`process-state.txt`](./process-state.txt)。CUA worker 进程不属于 MarkdownBuddy 应用。
 - 统一日志查询命令为：
 

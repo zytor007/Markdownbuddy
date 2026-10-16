@@ -2174,7 +2174,8 @@ test('⚠️ 固定 px 宽度必须逐条登记（「320px 宽无横滚」的根
     for (const property of ['width', 'min-width', 'max-width', 'flex-basis']) {
       const value = declared(rule.body, property);
       // 只盯**固定 px**：`0` / `100%` / `max-content` / `min(…)` 都会跟着容器走。
-      if (value === null || !/[0-9]+px/.test(value)) {
+      // `max(0px, calc(...))` 同样是流式尺寸；里面的 0px 是非负下限，不是版心宽度。
+      if (value === null || !/[0-9]+px/.test(value) || /\b(?:calc|min|max|clamp)\(/.test(value)) {
         continue;
       }
       const allowed = FIXED_WIDTH_WHITELIST.some(
@@ -2426,6 +2427,42 @@ test('⚠️ 设置项：新增的三个类名两侧一致', () => {
     false,
     'Settings.tsx 里不许出现没有样式归宿的新类名',
   );
+});
+
+test('⚠️ 浮层视口尺寸不能在 WebView 初始化时变成负数', () => {
+  const css = readAppCss();
+  const settings = ruleBody(css, '.app-settings');
+  const settingsPanel = ruleBody(css, '.app-settings-panel');
+  const exportDialog = ruleBody(css, '.app-export-dialog');
+
+  // WKWebView 在窗口初始化或 occluded 过渡时可能短暂报告 0×0 视口。
+  // 未夹取的 `calc(100vw/vh - 2rem)` 会把原生浮层送进负几何，随后整个 WebView
+  // 被隐藏；这条门禁要把每个常驻浮层的尺寸都钉在非负值上。
+  assert.equal(
+    declared(settings, 'width'),
+    'min(32rem, max(0px, calc(100vw - 2rem)))',
+    '设置面板宽度必须夹到 0px 以上',
+  );
+  const allowedHeights = new Set([
+    'max(0px, calc(100vh - 2rem))',
+    'min(42rem, max(0px, calc(100vh - 2rem)))',
+  ]);
+  for (const [name, body] of [
+    ['设置面板', settings],
+    ['设置面板内容', settingsPanel],
+    ['导出面板', exportDialog],
+  ] as const) {
+    const height = declared(body, 'max-height');
+    assert.ok(height !== null && allowedHeights.has(height), `${name}的 max-height 必须夹到 0px 以上`);
+  }
+  assert.equal(
+    declared(settings, 'max-width'),
+    'max(0px, calc(100vw - 2rem))',
+    '设置面板 max-width 必须夹到 0px 以上',
+  );
+
+  const dynamicViewportClamps = css.match(/max-height: max\(0px, calc\(100dvh - 2rem\)\)/g) ?? [];
+  assert.equal(dynamicViewportClamps.length, 2, '100dvh 的两个设置面板高度都必须夹到 0px 以上');
 });
 
 test('⚠️ 字体状态那一行真的渲染出来了（不是只把 state 读进来）', () => {

@@ -454,7 +454,9 @@ body {
 .app-export-dialog {
   box-sizing: border-box;
   width: min(34rem, 100%);
-  max-height: min(42rem, calc(100vh - 2rem));
+  /* WKWebView 在窗口初始化 / occluded 过渡时可能短暂报告 0px 视口；
+     不夹取会把 `calc(100vh - 2rem)` 算成负高，触发原生 view geometry 错误。 */
+  max-height: min(42rem, max(0px, calc(100vh - 2rem)));
   overflow: auto;
   padding: var(--mb-space-5);
   border: 1px solid var(--mb-color-border-strong);
@@ -2032,9 +2034,10 @@ body {
   box-sizing: border-box;
   position: fixed;
   inset: 0;
-  width: min(32rem, calc(100vw - 2rem));
-  max-width: calc(100vw - 2rem);
-  max-height: calc(100vh - 2rem);
+  /* 同上：初始化期间视口可能暂时为 0×0，任何面板尺寸都不能落到负数。 */
+  width: min(32rem, max(0px, calc(100vw - 2rem)));
+  max-width: max(0px, calc(100vw - 2rem));
+  max-height: max(0px, calc(100vh - 2rem));
   margin: auto;
   padding: 0;
   overflow: visible;
@@ -2050,7 +2053,7 @@ body {
 .app-settings-panel {
   box-sizing: border-box;
   width: 100%;
-  max-height: calc(100vh - 2rem);
+  max-height: max(0px, calc(100vh - 2rem));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--mb-space-4);
@@ -2064,11 +2067,11 @@ body {
 
 @supports (height: 100dvh) {
   .app-settings {
-    max-height: calc(100dvh - 2rem);
+    max-height: max(0px, calc(100dvh - 2rem));
   }
 
   .app-settings-panel {
-    max-height: calc(100dvh - 2rem);
+    max-height: max(0px, calc(100dvh - 2rem));
   }
 }
 

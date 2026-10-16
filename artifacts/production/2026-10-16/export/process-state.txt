@@ -1,5 +1,69 @@
 MarkdownBuddy process snapshot (2026-10-16 Asia/Shanghai, fresh CUA retry)
 
+Native3 retry with the current CSS clamp (2026-10-16 11:25-11:30 Asia/Shanghai)
+
+Command:
+  open -n /tmp/MarkdownBuddy-debug-20261016-native3.app
+
+Result:
+  PID 83452, WebProcess PID 83455, arm64, ad-hoc bundle ID
+  com.markdownbuddy.debug.20261016.native3. CUA found the app, but the AX tree contained only
+  the native window, title bar, and menus; the WebView screenshot was all white. There was no
+  HTML element with a frame to click. The native3 app was terminated after the retry.
+
+Screenshot:
+  /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/webview-native3-white-20261016.png
+
+Unified log excerpt (filtered to markdownbuddy-desktop):
+  11:25:41.620 WebPageProxy::didFinishLoadForFrame; 11:25:44.678 GPUProcess PID 83453 became
+  unresponsive and exited; 11:25:56.677 RemoteRenderingBackendProxy timed out and became
+  unresponsive; 11:26:08.383 repeated WebProcessPool::initializeAccessibility. The same run did
+  not produce a new negative-geometry line after the CSS clamp, so the remaining failure is a
+  WebKit GPU / RemoteLayer frame failure rather than proof that the CSS fix restored the frame.
+
+Empty-session control (2026-10-16 11:46-11:50 Asia/Shanghai)
+
+  The real session was copied to /tmp/MarkdownBuddy-session-20261016-backup.json, then the app
+  config session was temporarily `{}` and restored byte-for-byte after the run. With no document
+  or graph content to restore, PID 85171 / WebProcess 85177 still went white: 11:46:50.952 first
+  reported `viewWindow 0x0`, then `window occluded 1`; 11:46:51.402 finished the page load;
+  11:46:54.441 GPUProcess PID 85175 became unresponsive; 11:47:06.442 RemoteLayerBuffers timed
+  out. CUA could not obtain an AX state before timeout. This control rules out the restored sample
+  as the sole trigger, but does not identify a code-level AppKit cause.
+
+Screenshot:
+  /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/webview-native3-empty-white-20261016.png
+
+Command:
+  open -n /private/tmp/MarkdownBuddy-debug-20261016-native2.app
+  TAURI_WEBVIEW_AUTOMATION=true /private/tmp/MarkdownBuddy-debug-20261016-native2.app/Contents/MacOS/markdownbuddy-desktop
+
+Result:
+  PID 74979, arm64, bundle ID com.markdownbuddy.debug.20261016, one MarkdownBuddy process.
+  WebProcess PID 74983. The native window and title bar were visible, but CUA AX exposed no HTML
+  content after restart; screenshot was white and title-bar clicks / Raise did not restore it.
+  MarkViewer in the same CUA session exposed HTML AX content, so this is not a blanket CUA/WebKit
+  accessibility failure.
+
+Unified log excerpt:
+  2026-10-16 10:44:55.975-10:44:55.981 markdownbuddy-desktop emitted repeated
+  `Invalid view geometry: width is negative` / `height is negative` and WebProcessPool accessibility init.
+  10:44:56.220-10:44:56.221 reported `window occluded 1` and
+  `WebPageProxy::viewIsBecomingInvisible` for WebProcess 74983. The same run also showed
+  `RemoteLayerBuffers` timeout entries in the WebKit diagnostics.
+
+Screenshot:
+  /tmp/MarkdownBuddy-webview-white-20261016-native2.png
+
+Unified log capture:
+  /tmp/markdownbuddy-webview-native2-20261016.log
+
+Interpretation:
+  CSS non-negative viewport clamps pass static tests but did not restore the real WebView. The
+  `visible: false` plus setup-time `show()` experiment was removed after this retry; it did not
+  remove the geometry/occlusion failure. PDF sample validation remains blocked until the WebView
+  keeps an HTML AX tree and accepts a click for at least one continuous session.
+
 Command:
   ps -axo pid,ppid,stat,lstart,comm,args | rg -i 'MarkdownBuddy|markdownbuddy-desktop|com.markdownbuddy'
 
