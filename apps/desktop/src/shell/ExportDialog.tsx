@@ -97,6 +97,18 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
     });
   }, [snapshot?.path, open]);
 
+  // App 在关闭状态下卸载原生 dialog；卸载时中止进行中的任务并清理焦点栈，
+  // 防止被移除的 opener 留在栈顶。
+  useEffect(() => () => {
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+    const dialog = dialogRef.current;
+    if (dialog?.open) {
+      dialog.close();
+    }
+    restoreFocus(focusStack.dismiss('export'));
+  }, []);
+
   const currentSnapshot = snapshot;
 
   const running = state.kind === 'running';

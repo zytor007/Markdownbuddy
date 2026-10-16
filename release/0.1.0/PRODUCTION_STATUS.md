@@ -7,9 +7,9 @@
 | 领域 | 已实现 | 已自动化验证 | 已真实设备验证 | 已有正式制品证据 | 外部阻塞 | 尚未开始 | 当前结论 |
 |---|---|---|---|---|---|---|---|
 | 原始 Markdown 字节安全、编码探测、保存闸门 | 是 | 是（Rust / store / 字节级用例） | 否 | 否 | 是：需三平台真实保存走查 | 否 | 生产代码就绪，真机证据缺失 |
-| 异步导航、标签切换、迟到读盘回包 | 是（单调导航序号与路径守卫） | 是（desktop 1109/1109，含切换、关闭、编辑和外部变更错误交错） | 否 | 否 | 是：需真实 WebView 连续操作走查 | 否 | 旧请求、旧错误和旧缓存不会覆盖新标签，真机连续性仍待验收 |
-| 编辑器跨阅读/编辑连续性 | 是（EditorPane 常驻；阅读态隐藏；源码档后台停用预览） | 是（modes / styles 门禁，desktop 1109/1109） | 否 | 否 | 是：需真实 WebView 验证撤销、滚动、焦点、输入法 | 否 | 代码与结构门禁完成，真实编辑手感仍待验收 |
-| 桌面导出闭环（HTML / Typst / PDF） | 是（工具栏入口、原生保存框、阶段进度、取消、资源边界、降级报告、原子替换、打开/定位；PDF 走已校验 Typst 引擎 IPC） | 是（desktop 1109/1109、TypeScript check 退出码 0、Rust 导出 IPC 5/5、md-export 237/237、md-typst 全测试组通过、workspace clippy 通过） | **部分**：真实 macOS Tauri WebView 已验证 HTML 写盘 1,471,274 字节、相对 SVG 内联、Typst 写盘 3,833 字节、覆盖旧文件；PDF job 已进入准备 1% 并真实取消，但未编译出 PDF；本轮 native3 仍白屏，GPUProcess 与 RemoteLayer 超时 | **L2**：Typst 0.15.1 macOS arm64 生成器、PDF 字节、pdfinfo、pdftotext、pdffonts 和页面渲染已验证；仍无 WebView L3 成功证据 | 是：真实 Tauri WebView frame / geometry 与 GPU / RemoteLayer 阻塞；真实 PDF WebView、三平台设备与正式候选制品仍缺 | 否 | HTML / Typst 源码真实 WebView 与本机 L2 PDF 证据成立；PDF WebView 编译与成品仍不能宣称生产就绪 |
+| 异步导航、标签切换、迟到读盘回包 | 是（单调导航序号与路径守卫） | 是（desktop 1110/1110，含切换、关闭、编辑和外部变更错误交错） | 否 | 否 | 是：需真实 WebView 连续操作走查 | 否 | 旧请求、旧错误和旧缓存不会覆盖新标签，真机连续性仍待验收 |
+| 编辑器跨阅读/编辑连续性 | 是（EditorPane 常驻；阅读态隐藏；源码档后台停用预览） | 是（modes / styles 门禁，desktop 1110/1110） | 否 | 否 | 是：需真实 WebView 验证撤销、滚动、焦点、输入法 | 否 | 代码与结构门禁完成，真实编辑手感仍待验收 |
+| 桌面导出闭环（HTML / Typst / PDF） | 是（工具栏入口、原生保存框、阶段进度、取消、资源边界、降级报告、原子替换、打开/定位；PDF 走已校验 Typst 引擎 IPC） | 是（desktop 1110/1110、TypeScript check 退出码 0、Rust 导出 IPC 5/5、md-export 237/237、md-typst 全测试组通过、workspace clippy 通过） | **部分**：第二次 clean launch 的真实 macOS Tauri WebView 已验证 HTML 1,471,274 字节、Typst 3,835 字节、PDF 87,761 字节和两项图表降级；真实取消回到面板、覆盖旧 PDF 和 Finder 定位成功；打开文件返回权限失败，超时 / 失败回滚 / 重复启动仍缺。首次 native6 运行仍保留 GPU / RemoteLayer 白屏失败样本 | **L3（一次）**：PDF SHA-256 `53aa253a11d2653b78d8606af42285fda61964c0ed85eff86ede552bc9f9dbb`，`pdfinfo` / `pdftotext` / `pdffonts` / 完成面板截图已保存；不是正式候选制品证据 | 是：成功运行仍有 geometry / occlusion 日志，根因未完全隔离；三平台设备与正式候选制品仍缺 | 否 | 已取得一次真实 WebView PDF 成功，但异常路径、重复性和发布制品仍不能宣称完成 |
 | 外部文件变更、冲突提示、接受/拒绝、标签生命周期 | 是 | 是（状态与 IPC 契约用例） | 否 | 否 | 是：需真实编辑器并发修改 | 否 | 不允许写成已验证 |
 | Tauri updater、内置公钥、签名失败关闭 | 是 | 是（CI 固定执行有效、篡改、错误公钥；候选门禁逐包验签） | 否 | 否 | 是：无真实跨版本安装 | 否 | 更新链路待验收 |
 | release candidate CI（四目标、回读、publish 二次复核） | 是 | 是（workflow / manifest / packaging 门禁） | 否 | 否 | 是：远端唯一 CI run `37565942045` 因 billing lock 在 job 启动前失败，未产生 candidate | 否 | 候选流程可审阅，不能宣称已发布 |
@@ -63,7 +63,7 @@
 - **真实设备或真实制品判据**：在真实 Tauri WebView 中连续执行“打开 A → 打开 B → 切回 B → 快速打开 C / 切回 B”，并在慢盘或调试延迟下确认正文、标签、滚动位置和错误提示始终对应最后一次选择；保存与外部变更流程不得出现跨标签串台。
 - **解除条件**：代码与自动化交错用例通过；再取得真实 WebView/Tauri E2E 录屏或测试日志，覆盖慢读盘、会话读取失败、读盘失败和标签关闭交错。
 - **风险和取舍**：过期请求会被静默丢弃，不为用户弹出旧请求错误；序号只保护状态提交，不取消底层 IPC，因此慢读盘仍消耗 IO，但不会覆盖新状态。模块级序号在测试重置时不回零是刻意的，单调性比数值大小更重要。
-- **完成证据**：本轮桌面测试 `1109/1109` 通过；`tsc -p apps/desktop/tsconfig.json` 通过；新增交错用例覆盖迟到 A 不得覆盖 C、关闭空态后不得复活、旧错误不得污染 B、等待期间编辑不丢失。真实 WebView、三平台安装和正式制品证据尚未产生。
+- **完成证据**：本轮桌面测试 `1110/1110` 通过；`tsc -p apps/desktop/tsconfig.json` 通过；新增交错用例覆盖迟到 A 不得覆盖 C、关闭空态后不得复活、旧错误不得污染 B、等待期间编辑不丢失。真实 WebView、三平台安装和正式制品证据尚未产生。
 - **是否仍受外部条件阻塞**：代码实现与自动化验证不阻塞；真实 WebView/Tauri E2E、真实设备和正式制品仍受外部条件阻塞。
 
 ## P0-03 · 编辑器连续性
@@ -74,11 +74,11 @@
 - **目标**：切换阅读 ⇄ 编辑不丢撤销历史、选区和编辑滚动位置；阅读态仍由 `DocumentBody` 独占可见布局；Markdown 原始正文和保存基准不变。
 - **涉及文件**：`apps/desktop/src/app/App.tsx`、`apps/desktop/src/editor/EditorPane.tsx`、`apps/desktop/src/editor/modes.ts`、`apps/desktop/src/editor/modes.test.ts`、`apps/desktop/src/styles/app.css`、`apps/desktop/src/styles/app.test.ts`。
 - **实现方案**：常驻单一 `EditorView`；`mountedEditorMode(read) = source`；可见性由 `visible` 与 CSS `display:none` 控制；源码结构门禁固定 `mountedEditorMode`、`visible`、隐藏选择器和定位消费条件。
-- **自动化判据**：`pnpm --filter @markdownbuddy/desktop test`（本轮 1109/1109）；`pnpm --filter @markdownbuddy/desktop check`；源码门禁确认编辑器未按 mode 条件卸载，且隐藏态不消费定位。
+- **自动化判据**：`pnpm --filter @markdownbuddy/desktop test`（本轮 1110/1110）；`pnpm --filter @markdownbuddy/desktop check`；源码门禁确认编辑器未按 mode 条件卸载，且隐藏态不消费定位。
 - **真实设备或真实制品判据**：真实 Tauri WebView 中编辑文档后切到阅读再切回，确认 `Mod+Z` 可撤销、编辑滚动位置与选区保留；确认阅读态无隐藏编辑器抢焦点；确认中文输入法组合态、实时预览和表格定位正常。
 - **解除条件**：取得真实 WebView/Tauri E2E 录屏或日志，覆盖撤销、编辑滚动、焦点、中文输入法和表格定位。
 - **风险和取舍**：阅读态仍保留一个编辑器实例，会占用少量内存；隐藏态停用实时预览以控制主线程开销；切换文档仍通过同一事务替换正文，跨文件不会复用历史。
-- **完成证据**：`modes.test.ts` 新增内部档位判据；`styles/app.test.ts` 新增长驻/隐藏接线门禁；当前桌面测试 1109/1109；TypeScript 检查通过。
+- **完成证据**：`modes.test.ts` 新增内部档位判据；`styles/app.test.ts` 新增长驻/隐藏接线门禁；当前桌面测试 1110/1110；TypeScript 检查通过。
 - **是否仍受外部条件阻塞**：是，仅阻塞真实 WebView / 真实设备验收；代码与自动化验证不阻塞。
 
 ## P0-04 · 回滚、卸载与数据保留
@@ -137,8 +137,8 @@ git remote -v
 - **支持范围**：HTML 是自包含单文件；Typst 是四种版式 × 好 / 精两档源码；PDF 复用同一 Typst 源码与字体资源。公式使用现有映射，代码、表格、中文正文进入 Typst；Mermaid / ECharts 和未支持公式命令按既有降级清单报告；PDF 图片只接受源 Markdown 目录内的本地文件并复制到私有 `--root`，越界、网络和 data URI 不静默读取。
 - **文件安全**：PDF 在最终目标所在目录生成临时文件，旧目标先移入同目录备份，安装失败会回滚；编译失败、取消和异常都会清理临时输出；源 Markdown、非 `.pdf` 目标、越界资源和目录目标均拒绝。
 - **取消边界**：Typst 编译进程由 `compile_pdf` 轮询 atomic flag，在取消或超时时终止；首次下载 Typst 引擎使用现有阻塞式取件器，下载阶段只能在返回后观察取消，不能中断正在进行的网络请求。这是明确限制，不写成全链路即时取消。
-- **自动化判据**：`pnpm --filter @markdownbuddy/desktop check` 退出码 0；本轮 `pnpm --filter @markdownbuddy/desktop test` 为 `1109/1109`；`pnpm --filter @markdownbuddy/md-export test` 为 `237/237`；Rust 导出 IPC `cargo test -p markdownbuddy-desktop ipc::export::tests` 为 `5/5`；`cargo test -p md-typst` 全测试组通过；`cargo clippy --workspace --all-targets -- -D warnings`；`cargo fmt --all -- --check`。本窗口新增 viewport 非负尺寸静态门禁，真实 WebView 仍阻塞。
-- **本机流程证据**：`cargo run -p md-typst --bin typst-fetch -- --into <临时目录>` 曾真实尝试 GitHub 取件并记录 `timeout: connect`；之后已使用缓存的 Typst 0.15.1 macOS arm64 引擎取得 L2 PDF 字节、`pdfinfo`、`pdftotext`、`pdffonts` 和页面渲染证据。Tauri dev 的 Vite / Rust 构建可启动，并已在真实 macOS Tauri WebView 完成 HTML 与 Typst 源码原生保存、覆盖旧 Typst 文件和完成面板确认；HTML 相对 SVG 已内联；PDF job 已真实显示准备 1% 并取消。新的唯一 bundle / fresh CUA 复验在 CSS 非负 viewport 修复后仍因 GPUProcess `Unresponsive`、RemoteLayerBuffers 超时和白屏无法进入 PDF 成功路径；空态会话控制还记录了启动时 `viewWindow 0x0` / `window occluded 1`。证据索引为 `artifacts/production/2026-10-16/export/evidence-index.md`，白屏截图和进程日志在同目录 `process-state.txt`。
+- **自动化判据**：`pnpm --filter @markdownbuddy/desktop check` 退出码 0；本轮 `pnpm --filter @markdownbuddy/desktop test` 为 `1110/1110`；`pnpm --filter @markdownbuddy/md-export test` 为 `237/237`；Rust 导出 IPC `cargo test -p markdownbuddy-desktop ipc::export::tests` 为 `5/5`；`cargo test -p md-typst` 全测试组通过；`cargo clippy --workspace --all-targets -- -D warnings`；`cargo fmt --all -- --check`。本窗口新增 viewport 非负尺寸、查找栏非负宽度与 dialog 条件挂载静态门禁；真实 WebView 已取得一次成功，异常路径仍待补齐。
+- **本机流程证据**：`cargo run -p md-typst --bin typst-fetch -- --into <临时目录>` 曾真实尝试 GitHub 取件并记录 `timeout: connect`；之后使用缓存 Typst 0.15.1 macOS arm64 引擎，在第二次 clean launch 的真实 WebView 中完成 HTML / Typst / PDF 一次成功。PDF 为 87,761 字节，SHA-256 `53aa253a11d2653b78d8606af42285fda61964c0ed85eff86ede552bc9f9dbb`；完成面板、`pdfinfo`、`pdftotext`、`pdffonts`、覆盖提示、取消、打开权限失败和 Finder 定位记录见 `artifacts/production/2026-10-16/export/evidence-index.md`。首次 native6 PID 3239 的白屏日志继续保留，PID 4393 成功运行的 retry 日志仍有 geometry / occlusion，不能写成根因已隔离。
 - **真实设备或真实制品判据**：在可联网环境取得真实 Typst 引擎后，于真实 Tauri WebView 打开含公式、代码、表格、Mermaid、ECharts、图片、中文、相对链接和异常 Markdown 的样本，分别导出 HTML / Typst / PDF，保存按钮、取消、超时、覆盖旧 PDF、打开 / 定位和降级报告日志；再在正式候选制品和三平台设备重复。
-- **外部阻塞**：GitHub Actions billing lock、CI signing secret、候选制品、三平台设备和真实 WebView 仍阻塞生产准入；本机代码与 fixture 测试不受影响。
+- **外部阻塞**：GitHub Actions billing lock、CI signing secret、候选制品和三平台设备仍阻塞生产准入；WebView 已有一次成功，但 PDF 异常路径和重复启动稳定性仍需本机复验。
 - **下一窗口唯一建议主题**：**定位 AppKit / WKWebView GPU / RemoteLayer 与启动 frame 生命周期的实际来源并恢复可操作 frame**：保留 Typst 0.15.1 与哈希，先让唯一 bundle ID 的 WebView 持续保留 HTML AX 树并可点击，再完成中文 / 公式 / 表格 / 图片 / 降级、取消 / 超时、覆盖旧文件、失败回滚和打开 / 定位的桌面流程证据。

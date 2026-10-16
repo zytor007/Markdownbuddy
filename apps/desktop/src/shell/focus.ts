@@ -49,14 +49,14 @@
  * "还不上焦点时该退回哪儿"（编辑器 / 正文容器 / 工具栏）是**应用结构**的决定，
  * 而且要看真实 WebView 里的观感 —— 见 `docs/06` §P1-02 的「未验证边界」。
  *
- * ### 3. 不做「组件卸载就弹掉那一层」（`abandon`）
+ * ### 3. FindBar 不做「组件卸载就弹掉那一层」（`abandon`）
  *
- * 真实场景是 `FindBar`：它只在**阅读态**挂载（`App.tsx` 里那句
+ * 这条例外只适用于 `FindBar`：它只在**阅读态**挂载（`App.tsx` 里那句
  * `mode === 'read' ? <FindBar /> : null`），而切档**不会**关掉 `findOpen` ——
  * 于是"栏开着时切到编辑态"会让组件卸载而那一层留在栈上。留下的那一层是**陈旧的**
  * （opener 是切档之前的那个元素），它只在该层被重新打开又关闭时才会被读到。
  *
- * **接受它。** 要在卸载的 cleanup 里弹掉它，就得写 `() => stack.abandon(layer)`；
+ * **接受它。** 要在 FindBar 的卸载 cleanup 里弹掉它，就得写 `() => stack.abandon(layer)`；
  * 而 `StrictMode` 下 effect 双跑的顺序是「capture → abandon → capture」——
  * 第二遍的 `capture` 读到的 `activeElement` 正是**层自己的输入框**，
  * 也就是规则①要消灭的那个形状。它会**在开发模式下稳定复现、在生产里不出现**，

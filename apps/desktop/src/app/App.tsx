@@ -405,8 +405,12 @@ export function App() {
           把字号控件挤出去。 */}
       <TabStrip />
 
-      <Settings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <ExportDialog open={exportOpen} document={document} onClose={() => setExportOpen(false)} />
+      {settingsOpen ? (
+        <Settings open={true} onClose={() => setSettingsOpen(false)} />
+      ) : null}
+      {exportOpen && document !== null ? (
+        <ExportDialog open={true} document={document} onClose={() => setExportOpen(false)} />
+      ) : null}
 
       {/* 命令面板。放在 `Banners` **之前**：它的遮罩是 `position: fixed`、
           层级比横幅高，所以顺序只影响读代码时的先后，不影响画面。
@@ -430,7 +434,7 @@ export function App() {
 
           放在 `Banners` **之后**：它是浮层（`position: fixed`），顺序只影响
           读代码时的先后，不影响画面。 */}
-      <DiffView />
+      {diffOpen ? <DiffView /> : null}
 
       <div className="app-body">
         {ready && outlineOpen ? (

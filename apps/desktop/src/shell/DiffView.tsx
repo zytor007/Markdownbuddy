@@ -97,6 +97,15 @@ export function DiffView() {
     });
   }, [document?.path, external?.path, visible]);
 
+  // App 在关闭状态下卸载原生 dialog；卸载时仍要关闭节点并清理焦点栈。
+  useEffect(() => () => {
+    const dialog = dialogRef.current;
+    if (dialog?.open) {
+      dialog.close();
+    }
+    restoreFocus(focusStack.dismiss('diff'));
+  }, []);
+
   const prompt = externalPromptOf(external);
   // 方向**只有一个**：`before` 是手上这份，`after` 是磁盘上那份。
   // 反过来写的话屏幕上每个加减号的含义都翻过来，而两边都"看起来像一份 diff"。

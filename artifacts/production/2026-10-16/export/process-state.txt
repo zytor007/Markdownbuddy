@@ -90,3 +90,80 @@ Unified log command:
 Unified log result:
   09:14:04.455-09:14:04.459 repeated `Invalid view geometry: width is negative` / `height is negative`;
   `WebProcessPool::initializeAccessibility`, `WebPageProxy::viewIsBecomingInvisible`, and `window occluded 1` also appeared.
+
+Native6 first launch failure (2026-10-16 13:15-13:22 Asia/Shanghai)
+
+Command:
+  `/tmp/MarkdownBuddy-native6.app` copied from the current debug bundle, with bundle ID
+  `com.markdownbuddy.debug.20261016.native6`; launched through CUA `getApp`.
+
+Result:
+  PID 3239, WebProcess PID 3242, GPUProcess PID 3240, arm64. The first CUA AX snapshot contained the
+  full `tauri://localhost` HTML tree and the welcome-page controls. At the 15-second check the screenshot
+  was still all white; a fresh AX read exposed only the native window, title bar, and menu. Clicking the
+  white WebView returned `AXError.cannotComplete`. The production sample was not opened and no PDF job
+  was started.
+
+Screenshots:
+  The first-run white-screen screenshot was not retained as a separate current file. The paths
+  `native6-start.png` and `native6-15s.png` are reused by the later successful PID 4393 retry and are
+  documented below; they must not be read as PID 3239 failure screenshots.
+
+Unified log capture:
+  /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-unified.log
+
+Relevant native6 lines:
+  13:15:03.948 first reported `viewWindow 0x0`, `window visible 0`, `window occluded 1`;
+  13:15:04.042-13:15:04.170 recovered to `viewWindow 0xb7d590000`, `window visible 1`,
+  `view hidden 0`, `window occluded 0`;
+  13:15:07.195 GPUProcess PID 3240 became unresponsive and exited;
+  13:15:19.195 `RemoteRenderingBackendProxy` timed out and became unresponsive;
+  later activity-state lines continued to report visible / non-occluded while CUA screenshots stayed white.
+
+Interpretation:
+  This was the first native6 launch and is retained as a failure sample. No new negative-geometry line
+  appeared in this snapshot, but the GPU / RemoteLayer failure persisted after the non-negative viewport
+  clamp and dialog conditional mounting. A later clean launch of the same bundle recovered the WebView.
+
+Native6 second clean launch success (2026-10-16 13:49-14:29 Asia/Shanghai)
+
+Command:
+  The same current debug bundle was copied/launched fresh as `/tmp/MarkdownBuddy-native6.app`, with the
+  unique bundle ID `com.markdownbuddy.debug.20261016.native6`.
+
+Result:
+  PID 4393, WebProcess PID 4396, GPUProcess PID 4394, arm64. The first AX snapshot contained the full
+  `tauri://localhost` HTML tree. After more than 15 seconds the tree and screenshot remained present and
+  clickable; clicking `导出文档` opened the export panel. The WebView remained usable through HTML,
+  Typst and PDF export actions.
+
+Screenshots and outputs:
+  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-pdf-complete.jpg`
+  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-html-20261016.html`
+  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-typst-20261016.typ`
+  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-pdf-20261016.pdf`
+
+PDF result:
+  87,761 bytes, SHA-256 `53aa253a11d2653b78d8606af42285fda61964c0ed85eff86ede552bc9f9dbb`;
+  Typst 0.15.1, 2-page A4 PDF 1.7, tagged, unencrypted. `pdftotext` and `pdffonts` verified the
+  production sample's Chinese, English, formula, code, table, Mermaid/ECharts source, relative image,
+  footnote/comment, malformed Markdown and long-document content; fonts were embedded.
+
+Interactive paths:
+  A second PDF job was cancelled at `准备内容 1%` and returned to the panel. Saving to the existing
+  `sample.pdf` produced a real Replace prompt; confirming it overwrote the old file and produced the
+  87,761-byte PDF. `打开文件` returned `opener.open_path not allowed` (permission failure). `定位文件`
+  opened Finder in the `export` directory with `sample.pdf` selected.
+
+Unified log:
+  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-retry-20261016.log`
+  retains PID 4393 activity. It still contains `Invalid view geometry` and `window occluded` transitions,
+  but no GPUProcess unresponsive / RemoteLayer timeout that caused the first run's white screen. The
+  successful run proves one continuous clickable session, not that the AppKit/WebKit occlusion root cause
+  has been isolated. Timeout, failure rollback, first-download immediate cancellation, repeated-launch
+  stability and three-platform evidence remain open.
+
+Successful retry screenshots:
+  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-start.png`
+  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-15s.png`
+  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-pdf-complete.jpg`

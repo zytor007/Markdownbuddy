@@ -1939,11 +1939,11 @@ test('⚠️ 行要能折行（Markdown 的长行不许把面板撑破）', () =
 test('⚠️ 差异视图的接线（本仓没有 `.test.tsx`，这是能给的最强判据）', () => {
   const app = codeOnly(readSource('../app/App.tsx'));
 
-  // ① 挂上去了。不挂的话整个差异视图不存在，而"点了查看差异没反应"。
+  // ① 接线上去了。不挂的话整个差异视图不存在，而"点了查看差异没反应"。
   assert.match(app, /<DiffView \/>/, 'App.tsx 没有挂差异视图');
 
-  // ② 该不该出现由 store 判（`external.diffOpen` + 路径核对），组件里不写条件。
-  //    写在组件里的话，那条规则就没有机器判据（本仓没有 `.test.tsx`）。
+  // ② App 负责按 `diffOpen` 条件挂载；组件仍按 store 判路径和外部快照是否可用。
+  //    这两层各守一条边界，避免启动时创建隐藏的原生 dialog。
   const tsx = codeOnly(readSource('../shell/DiffView.tsx'));
   assert.match(tsx, /external\.diffOpen/, 'DiffView 没有读 store 的展开状态');
   assert.match(tsx, /document\.path !== external\.path/, 'DiffView 没有按路径核对');
@@ -2434,6 +2434,7 @@ test('⚠️ 浮层视口尺寸不能在 WebView 初始化时变成负数', () =
   const settings = ruleBody(css, '.app-settings');
   const settingsPanel = ruleBody(css, '.app-settings-panel');
   const exportDialog = ruleBody(css, '.app-export-dialog');
+  const findBar = ruleBody(css, '.app-find');
 
   // WKWebView 在窗口初始化或 occluded 过渡时可能短暂报告 0×0 视口。
   // 未夹取的 `calc(100vw/vh - 2rem)` 会把原生浮层送进负几何，随后整个 WebView
@@ -2460,9 +2461,30 @@ test('⚠️ 浮层视口尺寸不能在 WebView 初始化时变成负数', () =
     'max(0px, calc(100vw - 2rem))',
     '设置面板 max-width 必须夹到 0px 以上',
   );
+  assert.equal(
+    declared(findBar, 'width'),
+    'min(22rem, max(0px, calc(100% - var(--mb-space-3) * 2)))',
+    '查找栏宽度必须夹到 0px 以上',
+  );
 
   const dynamicViewportClamps = css.match(/max-height: max\(0px, calc\(100dvh - 2rem\)\)/g) ?? [];
   assert.equal(dynamicViewportClamps.length, 2, '100dvh 的两个设置面板高度都必须夹到 0px 以上');
+});
+
+test('⚠️ 原生 modal 只在打开时挂载，避免启动时创建隐藏 top-layer 节点', () => {
+  const app = codeOnly(readSource('../app/App.tsx'));
+  assert.match(app, /settingsOpen \? \([\s\S]*<Settings open=\{true\}/, '设置 dialog 必须只在打开时挂载');
+  assert.match(app, /exportOpen && document !== null \? \([\s\S]*<ExportDialog open=\{true\}/, '导出 dialog 必须只在打开且有文档时挂载');
+  assert.match(app, /diffOpen \? <DiffView \/> : null/, '差异 dialog 必须只在打开时挂载');
+
+  for (const [name, source, key] of [
+    ['Settings', '../shell/Settings.tsx', 'settings'],
+    ['ExportDialog', '../shell/ExportDialog.tsx', 'export'],
+    ['DiffView', '../shell/DiffView.tsx', 'diff'],
+  ] as const) {
+    const tsx = codeOnly(readSource(source));
+    assert.match(tsx, new RegExp(`focusStack\\.dismiss\\('${key}'\\)`), `${name} 卸载时必须清理焦点栈`);
+  }
 });
 
 test('⚠️ 字体状态那一行真的渲染出来了（不是只把 state 读进来）', () => {

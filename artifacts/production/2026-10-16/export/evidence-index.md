@@ -1,7 +1,7 @@
 # 真实 Tauri WebView 复验与发布审计记录
 
 - **采集日期**：2026-10-16（Asia/Shanghai）
-- **代码版本**：以 `e25e3cc docs(acceptance): refresh WebView and release audit evidence` 为基线；本批 CSS 尺寸修复与复验记录一并提交。
+- **代码版本**：以 `ba7b76b fix(desktop): clamp WebView overlay geometry` 为基线；本批 dialog 条件挂载、卸载清理与复验记录一并提交。
 - **平台**：macOS arm64；本机缓存 Typst 0.15.1；CUA fresh session。
 - **目标**：继续用生产样本 `artifacts/production/2026-10-06/export/sample.md` 完成真实 Tauri WebView 的 PDF 成功、覆盖、取消、失败回滚和打开 / 定位验收，并核查发布远端与候选制品。
 
@@ -20,9 +20,10 @@
   `Invalid view geometry: width/height is negative`、`window occluded 1`、
   `WebPageProxy::viewIsBecomingInvisible` 和 `RemoteLayerBuffers` 超时；详见同目录
   `process-state.txt`。
-- 因 WebView 仍不可操作，本轮没有打开 `sample.md`，没有新增 HTML / Typst / PDF L3 流程证据，
-  也没有新增 PDF 成功、降级、取消、超时、覆盖旧文件、失败回滚、打开或定位证据。既有 Typst
-  0.15.1 和 PDF 字节仍只能作为 L2，哈希保持不变。
+- 首次 native6 运行确实因 GPU / RemoteLayer 失败而白屏；随后同一代码和唯一 bundle ID 的全新
+  启动已恢复可操作 WebView，并用 `sample.md` 完成一次真实 HTML、Typst 和 PDF 成功导出。
+  既有 2026-10-06 取消证据继续有效；本次还取得 PDF 覆盖提示、取消回到面板、打开文件权限失败
+  和 Finder 定位成功。失败回滚、超时和首次下载阶段即时取消仍未取得真实 WebView 证据。
 - native3（bundle ID `com.markdownbuddy.debug.20261016.native3`，PID `83452`，WebProcess
   `83455`）用当前 CSS 修复重启后仍全白；CUA AX 只有原生窗口、标题栏和菜单，没有可点击的 HTML
   frame。页面在 11:25:41 完成加载，11:25:44 GPUProcess 变为 `Unresponsive`，11:25:56
@@ -48,7 +49,7 @@ codesign --force --deep --sign - /tmp/MarkdownBuddy-debug-20261016.app
 
 随后重置 CUA 会话，并执行 `cua.getApp('/tmp/MarkdownBuddy-debug-20261016.app')`。系统当时已解锁，Accessibility 树第一次能读到欢迎页和 `tauri://localhost`；约 10 秒后窗口截图全白，刷新 Accessibility 树后 WebView 内容树消失，只剩原生窗口和菜单。点击入口无法取得可操作 frame（`elementHasNoFrame`）；没有打开生产样本，也没有继续执行任何保存或导出动作。
 
-这次没有伪造 PDF 完成态，也没有把 L2 证据升级成 L3。没有新增 PDF 成功、覆盖旧文件、失败回滚、打开文件或定位目录证据。可操作的阻塞仍是 macOS Tauri WebView 的 frame / geometry，不是 Typst 编译器或导出生成器。
+这次 native2 复验没有伪造 PDF 完成态，也没有把 L2 证据升级成 L3；它只记录当时的 WebView frame / geometry 阻塞，不代表后续 native6 clean launch 的结果。
 
 ### 进程与日志
 
@@ -93,4 +94,56 @@ curl -fsSL 'https://api.github.com/repos/zytor007/Markdownbuddy/tags?per_page=30
 
 ## 结论
 
-本轮的 L3 PDF 验收仍被真实 Tauri WebView frame / geometry 阻塞；远端现在可读，但远端 CI 因 billing lock 未启动任何 job，且没有 candidate artifacts、updater signatures 或三平台安装证据。因此发布准入仍未满足，不能把本地构建或 L2 PDF 产物写成正式发布证据。
+本轮取得一次真实 WebView L3 HTML / Typst / PDF 成功；首次 native6 启动仍有 GPU / RemoteLayer 白屏失败，成功运行期间也仍观察到 geometry / occlusion 日志，因此根因未完全隔离。取消、覆盖和 Finder 定位已有真实记录，但超时、失败回滚、打开文件权限修复、重复启动稳定性、candidate artifacts、updater signatures 和三平台安装证据仍缺，发布准入仍未满足。
+
+## native6 首次启动失败（2026-10-16，PID 3239）
+
+- **bundle**：`/tmp/MarkdownBuddy-native6.app`，唯一 bundle ID `com.markdownbuddy.debug.20261016.native6`；启动进程 PID `3239`，WebProcess PID `3242`，GPUProcess PID `3240`，arm64 debug bundle。
+- **CUA 结果**：启动后的首份 AX 快照仍包含 `tauri://localhost` 的完整 HTML 树；约 15 秒后截图仍为全白，重新读取只剩原生窗口、标题栏和菜单。对白屏内容点击返回 `AXError.cannotComplete`，未能打开 `sample.md`，没有执行任何 PDF 操作。
+- **截图**：首次失败运行的 CUA 白屏截图没有在当前证据目录中保留独立文件；`native6-unified.log` 和本段的
+  PID / AX 记录仍是失败样本的可复现依据。后续成功运行的同名 `native6-start.png` / `native6-15s.png`
+  已单独归入下一节，不能回指为首次失败截图。
+- **日志**：完整快照为 `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-unified.log`。启动过渡出现 `viewWindow 0x0` / `window occluded 1`，随后 GPUProcess `Unresponsive`（PID `3240`）退出，`RemoteRenderingBackendProxy` 在 12 秒后超时；之后日志虽有 `window visible 1, view hidden 0, window occluded 0`，截图仍全白。本次没有新的 `Invalid view geometry` 行，因此不能把 CSS 夹取或条件挂载误写成已恢复 WebView。
+- **结论**：这是首次启动的失败样本，必须与后续成功重试分开记录；它保留了 macOS AppKit / WebKit
+  GPU / RemoteLayer frame 阻塞的真实日志和 AX 失败记录，不能代表后续 clean launch 的结果。
+
+## native6 第二次全新启动成功（2026-10-16，PID 4393 / WebProcess 4396）
+
+- **启动与持续性**：从同一当前 debug bundle 全新启动，bundle ID 仍为
+  `com.markdownbuddy.debug.20261016.native6`。首次 AX 快照包含完整 `tauri://localhost` HTML；
+  超过 15 秒后 AX 树和截图仍完整，点击“导出文档”打开面板。成功运行期间仍观察到
+  `Invalid view geometry` 与 `window occluded` 交替日志，但没有再次白屏；这说明修复取得一次可操作
+  成功，尚未隔离系统 AppKit / WebKit occlusion 根因。
+- **持续性截图**：[native6-start.png](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-start.png)
+  和 [native6-15s.png](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-15s.png)
+  是本次 PID 4393 成功重试的可读 WebView 画面；完成态截图另见 `native6-pdf-complete.jpg`。
+- **真实样本**：打开 [sample.md](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/sample.md)，
+  覆盖中文、英文、公式、代码、表格、Mermaid、ECharts、相对图片、脚注、批注和异常 Markdown。
+  HTML [native6-html-20261016.html](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-html-20261016.html)
+  为 1,471,274 字节；Typst [native6-typst-20261016.typ](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-typst-20261016.typ)
+  为 3,835 字节，面板报告 Mermaid / ECharts 两项降级。
+- **PDF 成功**：[native6-pdf-20261016.pdf](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-pdf-20261016.pdf)
+  为 87,761 字节，SHA-256 `53aa253a11d2653b78d8606af42285fda61964c0ed85eff86ede552bc9f9dbb`。
+  `pdfinfo` 显示 Typst 0.15.1、2 页 A4、PDF 1.7、tagged、未加密；`pdftotext` 可追踪中文、英文、
+  公式、代码、表格、图表源码、相对图片、脚注 / 批注、异常 Markdown 和长文；`pdffonts` 显示
+  NotoSansSC、DejaVuSansMono、NewCMMath、BIZUDGothic、AppleColorEmoji 均已嵌入。完成面板截图为
+  [native6-pdf-complete.jpg](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-pdf-complete.jpg)。
+  产物页面已用 Poppler 渲染为 [page-1.png](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-pdf-pages/page-1.png)
+  （SHA-256 `4b15ccc4e6033196b5938a8897fdbf9757cad6b0a15103db24fd36c9115ef315`）和
+  [page-2.png](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-pdf-pages/page-2.png)
+  （SHA-256 `8760046cc5b5ff831a6d786372109f7c17364091be8173125fb168674431da97`）。
+- **取消 / 覆盖 / 打开 / 定位**：再次导出在“准备内容 1%”点击“取消导出”后回到面板；随后保存到已有
+  `sample.pdf` 时真实出现 Replace 提示，确认后覆盖 [sample.pdf](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/sample.pdf)
+  （87,761 字节，SHA-256 `2e2fd6beaa5941dab1e56c8096c1522b48570bb2e15defc79556ee6f7f1a8eb5`）。点击“打开文件”
+  返回 `opener.open_path not allowed. Permissions associated with this command: opener:allow-open-path`，
+  归类为权限失败；点击“定位文件”成功打开 Finder 的 `export` 目录并选中 `sample.pdf`。失败回滚、
+  编译超时和首次下载阶段即时取消仍未完成。2026-10-06 的取消截图和取件日志仍见
+  [`2026-10-06/export/evidence-index.md`](../../2026-10-06/export/evidence-index.md)。
+- **日志**：PID 4393 的统一日志为 [native6-retry-20261016.log](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-retry-20261016.log)，
+  PID 3239 的失败日志仍保留在 [native6-unified.log](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-unified.log)。
+
+## 当前边界
+
+本批已取得一次真实 WebView L3 HTML / Typst / PDF 成功和两项图表降级证据，但不能写成 WebView 或负
+geometry 已彻底修复。仍缺 PDF 编译超时、失败回滚、首次下载阶段即时取消、重复启动稳定性、三平台
+候选制品与安装更新证据；远端 CI 仍因 billing lock 未启动 job。

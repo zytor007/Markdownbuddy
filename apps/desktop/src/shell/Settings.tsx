@@ -86,6 +86,16 @@ export function Settings({ open, onClose }: SettingsProps) {
     }
   }, [open]);
 
+  // App 在关闭状态下卸载原生 dialog，避免 WKWebView 在启动时维护多个隐藏的
+  // top-layer 节点；卸载也必须清掉焦点栈，不能把已经移除的 opener 留在栈顶。
+  useEffect(() => () => {
+    const dialog = dialogRef.current;
+    if (dialog?.open) {
+      dialog.close();
+    }
+    restoreFocus(focusStack.dismiss('settings'));
+  }, []);
+
   return (
     <dialog
       ref={dialogRef}
