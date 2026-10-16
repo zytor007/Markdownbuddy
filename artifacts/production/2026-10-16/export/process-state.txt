@@ -1,14 +1,28 @@
-MarkdownBuddy process snapshot (2026-10-16 Asia/Shanghai)
+MarkdownBuddy process snapshot (2026-10-16 Asia/Shanghai, fresh CUA retry)
 
 Command:
   ps -axo pid,ppid,stat,lstart,comm,args | rg -i 'MarkdownBuddy|markdownbuddy-desktop|com.markdownbuddy'
 
 Result during fresh CUA retry:
-  55832  1  S  Thu Oct 15 20:27:05 2026  /private/tmp/Mar /private/tmp/MarkdownBuddy-debug-20261015.app/Contents/MacOS/markdownbuddy-desktop
+  60860  1  S  Fri Oct 16 09:09:47 2026  /private/tmp/Mar /private/tmp/MarkdownBuddy-debug-20261016.app/Contents/MacOS/markdownbuddy-desktop
 
 Bundle identity:
-  Identifier=com.markdownbuddy.debug.20261015
+  Identifier=com.markdownbuddy.debug.20261016
   Signature=adhoc
   Architecture=arm64
 
-The CUA kernel/trusted-worker PIDs were separate automation processes and were not MarkdownBuddy application processes. No second MarkdownBuddy.app or markdownbuddy-desktop process was present during the retry.
+The CUA kernel/trusted-worker PIDs were separate automation processes and were not MarkdownBuddy application processes. No second MarkdownBuddy.app or markdownbuddy-desktop process was present during the retry. `pmset -g assertions` reported `UserIsActive 1`; the system was not locked.
+
+CUA result:
+  First Accessibility snapshot exposed `Window MarkdownBuddy` and HTML content with URL `tauri://localhost`.
+  After about 10 seconds, `getAXStateAndScreenshot()` returned a white WebView; HTML content nodes were removed.
+  A click on the white content returned `Computer Use server error -10005: noWindowsAvailable`.
+  The native File menu only exposed Close Window / Close All; no Open or export action was reachable.
+  The production sample was not opened and no PDF workflow was attempted.
+
+Unified log command:
+  /usr/bin/log show --last 20m --style compact --info --debug --predicate '(eventMessage CONTAINS[c] "Invalid view geometry" OR process CONTAINS[c] "markdownbuddy" OR subsystem CONTAINS[c] "WebKit")'
+
+Unified log result:
+  09:14:04.455-09:14:04.459 repeated `Invalid view geometry: width is negative` / `height is negative`;
+  `WebProcessPool::initializeAccessibility`, `WebPageProxy::viewIsBecomingInvisible`, and `window occluded 1` also appeared.
