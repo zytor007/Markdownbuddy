@@ -22,6 +22,7 @@ import {
   decorationKindFor,
   decorationScopeOf,
   fenceInfoOf,
+  hasLinkDestination,
   isVisible,
   type DecorationKind,
 } from './kinds.ts';
@@ -166,9 +167,33 @@ function collectCandidates(input: PlanInput): DecorationSpec[] {
     if (!isVisible(node, visibleRanges)) {
       return false; // 整棵子树剪掉
     }
+    // ── 链接定义行（`[ref]: url` / `[^1]: 脚注`）**整棵剪掉** ──
+    //
+    // 它的 `LinkMark`（那个 `:`）会被映成 `hide-mark`，而**没有任何东西接替它** ——
+    // 阅读态那一行整个不出现（定义不是内容），编辑态却只剩 `[ref] url`，
+    // 用户看到的是一行"少了个冒号"的源码。定义行是**要能改**的，所以照原样显示。
+    // （判据：`plan.test.ts` 的"链接定义行不被藏冒号"。）
+    if (node.name === 'LinkReference') {
+      return false;
+    }
     let kind = decorationKindFor(node.name);
     if (kind === null) {
       return undefined;
+    }
+    // ── 没有目的地的方括号**不是链接**（2026-10-25）──
+    //
+    // `[TODO]` / `[abc]` / `[^1]` / `[!NOTE]` / `[abc][ref]` 在 Lezer 里都是
+    // `Link`，而它们的目的地**不在自己这段源码里**（要查定义，见 `hasLinkDestination`）。
+    // 于是 `link` 会给它们上链接色、`LinkMark` 会把方括号**藏掉** ——
+    // 屏幕上剩一个蓝色的 `TODO` / `^1` / `!NOTE`，而**方括号是用户写下的字符**。
+    //
+    // 这是本批修的**内容丢失**：`[TODO]` 与 `![alt]` 那种"字面方括号"在阅读态是
+    // 原样文字，编辑态却被吞掉了括号。方向取**保守那一侧**：查不到目的地就显示源码，
+    // 与 `classifyFence` / `mathRanges` 不注入时的立场一致（不知道就别猜）。
+    // 代价是"有定义的快捷引用 `[abc]`"也从"显示 abc"退回"显示 [abc]"——
+    // 见 `docs/07` §5 的已知分叉，`plan.test.ts` 两条用例各钉一侧。
+    if (kind === 'link' && !hasLinkDestination(node)) {
+      return false;
     }
     if (kind === 'code-fence' && classifyFence !== undefined) {
       const info = fenceInfoOf(source, node);

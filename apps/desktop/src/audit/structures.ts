@@ -278,8 +278,8 @@ export const STRUCTURES: readonly StructureRow[] = [
       keeps: ['正文', '脚注定义'],
     },
     edit: {
-      kinds: ['hide-mark', 'link'],
-      note: '⚠️ **阅读/编辑语义分叉**：阅读态认成脚注（`section[data-footnotes]` + `sup`），编辑态把 `[^1]` 认成 **`Link` 节点**（方括号就是链接语法）—— 于是装饰是 `link` 而不是"脚注"。两者都不改源码。',
+      kinds: [],
+      gap: '⚠️ **阅读/编辑语义分叉，方向是保守的**：阅读态认成脚注（`section[data-footnotes]` + `sup`），编辑态把 `[^1]` 当**普通源码**显示 —— 用户看到的是自己写下的 `[^1]`，可正常编辑、可改标签。2026-10-25 之前它被当成链接（`link` + 方括号被藏），屏幕上剩一个蓝色的 `^1`，那是**内容丢失**：方括号是用户写的字符。为什么不再往"画成上标"走：`[^1]` 算不算脚注取决于**同一篇里有没有那条定义**，而编辑内核只看得见语法树、看不见定义表（见 `md-editor` 的 `hasLinkDestination` 头注）。',
     },
     html: { keeps: ['data-footnote-ref', 'data-footnotes', '脚注定义'], degraded: [] },
     typst: {
@@ -353,8 +353,8 @@ export const STRUCTURES: readonly StructureRow[] = [
       keeps: ['正文[^9]'],
     },
     edit: {
-      kinds: ['hide-mark', 'link'],
-      note: '⚠️ 与脚注同一支的语义分叉：阅读态**根本不认**（脚注规则要求有定义，认不出就是普通文字），编辑态认成 `Link`。',
+      kinds: [],
+      gap: '⚠️ 与脚注同一支：阅读态**根本不认**（脚注规则要求有定义），编辑态照旧显示源码 —— 这一格是**两边完全一致**的那一种（都是字面文字）。2026-10-25 之前编辑态把它当成链接，反而比阅读态"多渲染了一层"。',
     },
     html: { keeps: ['正文[^9]'], degraded: [] },
     typst: { keeps: ['正文\\[^9\\]'], degraded: [], note: '按普通文字输出，方括号转义。' },
@@ -371,8 +371,8 @@ export const STRUCTURES: readonly StructureRow[] = [
       drops: ['没人引用我'],
     },
     edit: {
-      kinds: ['hide-mark'],
-      note: '`[^9]:` 被 Lezer 认成引用式链接定义，于是只有 `hide-mark`（没有 `link` —— 没有目标可链接）。',
+      kinds: [],
+      gap: '定义行在编辑态**照原样显示**（`[^9]:` 的冒号不再被藏）—— 阅读态整行不出现（定义不是内容），但编辑态必须看得见它才改得动，这是"源码编辑器"与"渲染结果"的固有差别，不是缺口。2026-10-25 之前那个冒号被 `LinkMark → hide-mark` 藏掉了，屏幕上是一行少了个冒号的源码。',
     },
     html: {
       keeps: ['正文'],
@@ -487,8 +487,8 @@ export const STRUCTURES: readonly StructureRow[] = [
     source: '> [!NOTE]\n> 提示框正文\n',
     read: { topTags: ['blockquote'], allTags: ['blockquote', 'p'], keeps: ['提示框正文'] },
     edit: {
-      kinds: ['blockquote', 'hide-mark', 'link'],
-      note: '⚠️ **阅读/编辑语义分叉**：阅读态认成提示框（`blockquote[data-callout="note"]`），编辑态把 `[!NOTE]` 的方括号认成 **`Link` 节点**，于是多出一条 `link` 装饰。源码不变，只影响字形。',
+      kinds: ['blockquote', 'hide-mark'],
+      note: '⚠️ **阅读/编辑语义分叉**：阅读态认成提示框（`blockquote[data-callout="note"]`），编辑态只有引用块样式 —— `[!NOTE]` **照原样显示**。2026-10-25 之前它的方括号被当成链接（`link` + `[` `]` 被藏），屏幕上剩 `!NOTE`；现在留下的 `hide-mark` 只有那两个 `>`（左边框接替它）。⚠️ 提示框那层"彩色左边线 + 类型标题"在编辑态**还没有**，见 `docs/07` §5。',
     },
     html: { keeps: ['data-callout="note"', '提示框正文'], degraded: [] },
     typst: { keeps: ['attribution: "注"'], degraded: [] },

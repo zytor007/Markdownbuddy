@@ -35,6 +35,7 @@ export {
   decorationKindFor,
   decorationScopeOf,
   fenceInfoOf,
+  hasLinkDestination,
   isBlockScope,
   isVisible,
   type DecorationKind,

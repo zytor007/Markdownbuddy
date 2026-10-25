@@ -1409,3 +1409,160 @@ describe('块级公式：第三个来源 + 它自己的一张禁区表', () => {
   });
 });
 
+
+/**
+ * ⑤ 方括号的**四种含义**：没有目的地的不是链接（2026-10-25）。
+ *
+ * ## 这一节守的是"内容丢失"，不是"观感"
+ *
+ * `[TODO]` / `[^1]` / `[!NOTE]` / `[abc][ref]` 在 `@lezer/markdown` 里都是 `Link`，
+ * 于是 `link` 给它们上链接色、`LinkMark` 把方括号**藏掉**。屏幕上剩一个蓝色的
+ * `TODO` / `^1` / `!NOTE` —— 而**方括号是用户自己写下的字符**，阅读态那边
+ * （markdown-it）查不到定义时是原样文字。所以判据是"装饰集合为空"，
+ * 不是"颜色好看"。
+ *
+ * ## 为什么每条都先做前置自检
+ *
+ * 这一整节的结论都是"**没有**装饰"。而上游哪天不再把 `[…]` 收成 `Link` 时，
+ * 这些用例会**照样全绿** —— 绿的原因却不是我们修好了，而是根本没走到那条路上。
+ * 所以每条都先断言"树里真的有一个 `Link` / `LinkReference`，且区间正好是那一段"，
+ * 再断言"它一条装饰都没产出"（工作约定 4）。
+ *
+ * ## 保守那一侧是**刻意**的
+ *
+ * `[abc]` 在 `[abc]: http://x` 存在时**是**一个真链接（markdown-it 查得到）。
+ * 但"查不查得到"要看整篇文档的定义表，本层看不见 —— 于是取保守方向：
+ * 显示源码。代价写在 `docs/07` §5 的第 5 条，这里有一条用例把它钉住，
+ * 免得哪天有人"顺手把它优化掉"却以为只是改了个样式。
+ */
+describe('⑤ 方括号：没有目的地的 `Link` 不装饰（2026-10-25）', () => {
+  it('字面方括号 `[abc]`：一条装饰都没有（括号不再被吞掉）', () => {
+    const source = '见 [abc] 这一段\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    assert.equal(source.slice(link.from, link.to), '[abc]', '前置自检：Link 的区间不是那对方括号');
+
+    const plan = planFor(source);
+    assert.deepEqual(plan.decorations, [], `字面方括号被装饰了：${show(plan.decorations)}`);
+  });
+
+  it('对照：`[abc](u)` 仍然是链接 —— 规则不是"把所有 Link 一锅端"', () => {
+    const source = '见 [abc](https://e.x) 这一段\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    assert.equal(source.slice(link.from, link.to), '[abc](https://e.x)', '前置自检没过');
+
+    const plan = planFor(source);
+    assert.ok(has(plan.decorations, 'link', link.from, link.to), show(plan.decorations));
+    assert.equal(
+      kindsOf(plan.decorations, 'hide-mark').length,
+      3,
+      `真链接的三段标记（[ / ]( / )）必须还在藏：${show(plan.decorations)}`,
+    );
+  });
+
+  it('引用式 `[abc][ref]`：没有 `URL` 子节点 ⇒ 一条装饰都没有', () => {
+    const source = '见 [abc][ref] 这一段\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    assert.equal(source.slice(link.from, link.to), '[abc][ref]', '前置自检没过');
+    // 前置：它确实**没有** URL 子节点 —— 否则这条用例守的就不是"没有目的地"。
+    assert.equal(findNode(link, 'URL'), null, '前置不成立：这个 Link 竟然有 URL');
+
+    const plan = planFor(source);
+    assert.deepEqual(plan.decorations, [], show(plan.decorations));
+  });
+
+  it('⚠️ 保守那一侧：有定义的快捷引用 `[abc]` **也**退回源码', () => {
+    const source = '见 [abc] 这一段\n\n[abc]: https://e.x\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    assert.equal(source.slice(link.from, link.to), '[abc]', '前置自检没过');
+    // 前置：定义那一行真的在树里（否则"查得到"这个前提没造出来）。
+    assert.ok(findNode(root, 'LinkReference') !== null, '前置不成立：定义行不在树里');
+
+    const plan = planFor(source);
+    assert.deepEqual(
+      plan.decorations,
+      [],
+      `这条**刻意**取保守方向（本层看不见定义表）—— 见 docs/07 §5 第 5 条：${show(plan.decorations)}`,
+    );
+  });
+
+  it('脚注引用 `[^1]`：不再上链接色、方括号也不再被藏', () => {
+    const source = '正文[^1]\n\n[^1]: 脚注定义\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    assert.equal(source.slice(link.from, link.to), '[^1]', '前置自检：脚注引用不是 Link 了？');
+
+    const plan = planFor(source);
+    assert.deepEqual(plan.decorations, [], show(plan.decorations));
+  });
+
+  it('提示框标记 `[!NOTE]`：只剩引用块与 `>` 的隐藏，没有 `link`', () => {
+    const source = '> [!NOTE]\n> 提示正文\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    assert.equal(source.slice(link.from, link.to), '[!NOTE]', '前置自检没过');
+
+    const plan = planFor(source);
+    assert.equal(kindsOf(plan.decorations, 'link').length, 0, show(plan.decorations));
+    // 藏掉的必须**恰好**是那两个 `>`，一条不多一条不少 —— 用 QuoteMark 的区间对拍，
+    // 不手算偏移（手算只会在"实现错"与"期望错"之间分不出来）。
+    const marks = findAllNodes(root, 'QuoteMark').map((node) => ({ from: node.from, to: node.to }));
+    assert.equal(marks.length, 2, '前置自检：夹具应该有两个 `>`');
+    assert.deepEqual(
+      kindsOf(plan.decorations, 'hide-mark').map((spec) => ({ from: spec.from, to: spec.to })),
+      marks,
+      `藏掉的不是那两个 \`>\`：${show(plan.decorations)}`,
+    );
+  });
+
+  it('链接定义行 `[ref]: url`：冒号不再被藏（整行照原样显示）', () => {
+    const source = '正文\n\n[ref]: https://e.x\n';
+    const { root } = parseMarkdown(source);
+    const definition = requireNode(root, 'LinkReference');
+    assert.equal(source.slice(definition.from, definition.to), '[ref]: https://e.x', '前置自检没过');
+
+    const plan = planFor(source);
+    assert.deepEqual(
+      plan.decorations,
+      [],
+      `定义行被藏了标记（阅读态整行不出现，编辑态要能改）：${show(plan.decorations)}`,
+    );
+  });
+
+  it('边界：`![alt]`（同样没有目的地）**仍然**产出 `image` —— 本规则只碰 `Link`', () => {
+    // 图片那一侧由端口兜着：`widgetPlan` 只接受"恰好一个 `img`"，造不出来就
+    // 如实降级成源码（`port.ts`）。所以这里不需要（也不该）再判一次 ——
+    // 两处各判一次会让"同一段源码在两种模式下产出不同的树"。
+    const source = '![alt]\n';
+    const { root } = parseMarkdown(source);
+    const image = requireNode(root, 'Image');
+    const plan = planFor(source);
+    assert.ok(
+      has(plan.decorations, 'image', image.from, image.to),
+      `图片的 image 装饰被误伤了：${show(plan.decorations)}`,
+    );
+  });
+
+  it('自动链接 `<…>`：补上 `link`（之前只有括号被藏、没有链接样式）', () => {
+    const source = '见 <https://example.com> 这一段\n';
+    const { root } = parseMarkdown(source);
+    const autolink = requireNode(root, 'Autolink');
+    assert.equal(source.slice(autolink.from, autolink.to), '<https://example.com>', '前置自检没过');
+
+    const plan = planFor(source);
+    assert.ok(
+      has(plan.decorations, 'link', autolink.from, autolink.to),
+      `自动链接没有链接样式：${show(plan.decorations)}`,
+    );
+    const marks = kindsOf(plan.decorations, 'hide-mark');
+    assert.equal(marks.length, 2, show(plan.decorations));
+    assert.deepEqual(
+      marks.map((spec) => source.slice(spec.from, spec.to)),
+      ['<', '>'],
+      '藏掉的应该是尖括号本身',
+    );
+  });
+});

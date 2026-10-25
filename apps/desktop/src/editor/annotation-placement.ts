@@ -71,6 +71,7 @@
 import {
   ANNOTATION_OPEN,
   buildAnnotation,
+  hasLinkDestination,
   lineEndAt,
   normalizeToLines,
   selectionRejection,
@@ -186,6 +187,11 @@ const BLOCK_GUARD: ReadonlySet<string> = new Set(['CodeBlock', 'FencedCode']);
  *
  * ⚠️ 判据是"**子节点里有 `URL`**"，不是"标签文字是不是纯文字"。写成后者的话
  * `[**粗**][ref]` 这种带格式的标签会漏掉。
+ *
+ * ⚠️ 那个判据的真源在 `md-editor` 的 `hasLinkDestination`（2026-10-25 从这里的
+ * 私有函数提上去的）—— 因为 `plan.ts` 也要问同一件事（"这段源码里有没有目的地"），
+ * 两处各写一份的话，"什么算有目的地"会有两个答案，而分叉的症状是一边把
+ * `[TODO]` 画成链接、另一边把真链接当字面文字。
  */
 const LINK_SHELLS: ReadonlySet<string> = new Set(['Link', 'Autolink']);
 
@@ -272,7 +278,7 @@ export function guardRanges(source: string, root: SyntaxNode): SourceRange[] {
       );
       return false;
     }
-    if (LINK_SHELLS.has(node.name) && !hasUrlChild(node)) {
+    if (LINK_SHELLS.has(node.name) && !hasLinkDestination(node)) {
       ranges.push({ from: node.from, to: node.to });
       return false;
     }
@@ -320,19 +326,6 @@ function emptyLineSpots(source: string): SourceRange[] {
   }
 
   return spots;
-}
-
-/** 这个节点里（含自身）有没有 `URL` 子节点。见 `LINK_SHELLS`。 */
-function hasUrlChild(node: SyntaxNode): boolean {
-  let found = false;
-  walkSyntax(node, (child) => {
-    if (child.name === 'URL') {
-      found = true;
-      return false;
-    }
-    return undefined;
-  });
-  return found;
 }
 
 /**

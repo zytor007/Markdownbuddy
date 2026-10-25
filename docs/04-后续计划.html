@@ -582,7 +582,9 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
   <aside class="rail">
     <p class="rail-brand">目录</p>
     <nav class="rail-nav">
-<a class="toc-link lvl-1" href="#1-现状盘点截至-2026-10-06" data-target="1-现状盘点截至-2026-10-06">1. 现状盘点（截至 2026-10-06）</a>
+<a class="toc-link lvl-1" href="#01-2026-10-16-复验与发布审计更新" data-target="01-2026-10-16-复验与发布审计更新">0.1 · 2026-10-16 复验与发布审计更新</a>
+<a class="toc-link lvl-2" href="#2026-10-16-frame-修复批次" data-target="2026-10-16-frame-修复批次">2026-10-16 frame 修复批次</a>
+<a class="toc-link lvl-1" href="#1-现状盘点截至-2026-10-16" data-target="1-现状盘点截至-2026-10-16">1. 现状盘点（截至 2026-10-16）</a>
 <a class="toc-link lvl-2" href="#11-与方案的偏离已确认不再回改" data-target="11-与方案的偏离已确认不再回改">1.1 与方案的偏离（已确认，不再回改）</a>
 <a class="toc-link lvl-1" href="#2-m0-收尾" data-target="2-m0-收尾">2. M0 收尾</a>
 <a class="toc-link lvl-2" href="#21-已达成本轮核实核销" data-target="21-已达成本轮核实核销">2.1 已达成（本轮核实，核销）</a>
@@ -595,6 +597,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#235-t13a-逐条重判2026-10-0169-69-条" data-target="235-t13a-逐条重判2026-10-0169-69-条">2.3.5 T13a 逐条重判（2026-10-01，69 → 69 条）</a>
 <a class="toc-link lvl-3" href="#236-t13bt13e-逐条重判2026-10-0169-72-条" data-target="236-t13bt13e-逐条重判2026-10-0169-72-条">2.3.6 T13b–T13e 逐条重判（2026-10-01，69 → 72 条）</a>
 <a class="toc-link lvl-1" href="#3-分批计划" data-target="3-分批计划">3. 分批计划</a>
+<a class="toc-link lvl-2" href="#30-2026-10-16-webview-frame-修复批" data-target="30-2026-10-16-webview-frame-修复批">3.0 · 2026-10-16 WebView frame 修复批</a>
 <a class="toc-link lvl-2" href="#t0-m0-收尾-已完成" data-target="t0-m0-收尾-已完成">T0 · M0 收尾 ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t1-m1-a-渲染架构块组件注册表42-已完成" data-target="t1-m1-a-渲染架构块组件注册表42-已完成">T1 · M1-a 渲染架构：块组件注册表（§4.2） ✅ 已完成</a>
 <a class="toc-link lvl-2" href="#t2-m1-b-代码块-已完成t2a-纯数据-t2b-prism-适配器-t2c-界面仍欠两条真机验收" data-target="t2-m1-b-代码块-已完成t2a-纯数据-t2b-prism-适配器-t2c-界面仍欠两条真机验收">T2 · M1-b 代码块 🟡 已完成（T2a 纯数据 / T2b Prism 适配器 / T2c 界面）；仍欠两条真机验收</a>
@@ -656,7 +659,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t13-后续-p0-06-桌面导出闭环2026-10-03" data-target="t13-后续-p0-06-桌面导出闭环2026-10-03">T13 后续 · P0-06 桌面导出闭环（2026-10-03）</a>
     </nav>
     <div class="rail-meta">
-      <b>163,896</b> 字 · 约 <b>410</b> 分钟<br>
+      <b>165,692</b> 字 · 约 <b>414</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -669,8 +672,46 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <p><strong>验收一律可测量。</strong> 没有自动化断言或可复现测量脚本的条目，一律记为&quot;未完成&quot;，
 不允许用&quot;看起来没问题&quot;结项。</p>
 </blockquote>
+<h2 id="01-2026-10-16-复验与发布审计更新" class="h-2"><a class="anchor" href="#01-2026-10-16-复验与发布审计更新" aria-label="本节链接">#</a>0.1 · 2026-10-16 复验与发布审计更新</h2>
+<h3 id="2026-10-16-frame-修复批次" class="h-3"><a class="anchor" href="#2026-10-16-frame-修复批次" aria-label="本节链接">#</a>2026-10-16 frame 修复批次</h3>
+<p>本批把 Settings / Export 浮层的 viewport 计算统一夹到 <code>max(0px, ...)</code>，并新增静态门禁覆盖
+<code>100vw</code>、<code>100vh</code> 和 <code>100dvh</code> 的常驻浮层尺寸。曾试验窗口创建时 <code>visible: false</code>、<code>setup</code> 后
+<code>show()</code>，但 native2 复验仍记录负 geometry、<code>window occluded 1</code>、<code>viewIsBecomingInvisible</code>，
+因此已移除该实验，不把它写成生命周期修复。native3 使用当前 CSS 修复重启后仍只有原生标题栏和
+菜单，WebView AX 内容树消失；页面完成加载后 GPUProcess <code>Unresponsive</code>、RemoteLayerBuffers
+超时，空态会话控制也复现了 <code>viewWindow 0x0</code> / <code>window occluded 1</code>。截图和进程日志见
+<code>../artifacts/production/2026-10-16/export/process-state.txt</code>。native6 已取得一次持续可点击的真实 WebView
+和 PDF 成功；同一 bundle 再次 clean launch 仍保留 HTML AX 树。native8 补齐 <code>opener:allow-open-path</code>
+的 <code>$HOME/**</code> scope 后，真实“打开文件”和“定位文件”均成功；后续解除条件仍是 PDF 超时、失败回滚
+和首次下载取消，且 AppKit / WebKit geometry / occlusion 根因尚未隔离。</p>
+<p>本批自动化复跑结果：desktop <code>1111/1111</code>，md-export <code>237/237</code>，md-typst 全测试组通过，
+导出 IPC <code>5/5</code>，<code>cargo fmt --all -- --check</code> 与 workspace clippy 通过。</p>
+<p>native6 首次启动（PID <code>3239</code>，WebProcess <code>3242</code>，GPUProcess <code>3240</code>）确实在约 15 秒后白屏，
+AX 内容树消失并返回 <code>AXError.cannotComplete</code>；该失败日志和截图保留在证据目录。随后同一代码、
+同一唯一 bundle ID 的第二次全新启动（PID <code>4393</code>，WebProcess <code>4396</code>）恢复了持续可操作的 HTML AX
+树，超过 15 秒仍可点击，并完成 HTML、Typst 和 PDF 一次真实导出。成功运行期间仍可见
+<code>Invalid view geometry</code> / <code>window occluded</code> 过渡，但未再次白屏；因此条件挂载和非负 viewport
+是有效防御性修复并取得一次 L3 成功，AppKit / WebKit occlusion 根因仍未完全隔离。</p>
+<p>本轮以唯一 bundle 标识 <code>com.markdownbuddy.debug.20261016.native3</code> 重启当前修复构建。系统已解锁，
+但窗口仍只有标题栏和菜单；CUA 没有读到 HTML AX 内容，截图全白。复验期间只有一个
+<code>markdownbuddy-desktop</code> 进程（PID <code>83452</code>，WebProcess PID <code>83455</code>）；统一日志在页面完成加载后
+记录 GPUProcess <code>Unresponsive</code> 和 RemoteLayerBuffers timeout。清空会话的控制启动仍复现同一 GPU
+退出，并在启动初期记录 <code>viewWindow 0x0</code> / <code>window occluded 1</code>。白屏截图和完整日志路径见
+<code>artifacts/production/2026-10-16/export/process-state.txt</code>。</p>
+<p>本轮新增真实 WebView L3 HTML / Typst / PDF 成功、图表降级、取消回到面板、覆盖旧 PDF、打开
+文件和 Finder 定位证据；失败回滚、超时和首次下载阶段即时取消仍未完成。
+L2 Typst / PDF 证据继续保留，完整 WebView 复验记录见
+<a href="../artifacts/production/2026-10-16/export/evidence-index.md"><code>2026-10-16/export/evidence-index.md</code></a>。</p>
+<p>发布审计也已完成：<code>origin</code> 是可达的公开 GitHub 仓库，但远端 <code>main</code> 仍停在
+<code>b07b4ea93933a2db601dbeaca1302183b9eef592</code>，本地 <code>main</code> 的 <code>da0b2f1</code> 超前 11 个提交；远端唯一
+CI run <code>37565942045</code> 因账户 billing lock 在 job 启动前失败，当前没有 <code>release-review</code> artifact、
+tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUMS</code>。Scoop / winget 的 0.1.0 哈希仍为全零占位符，
+四目标候选制品和三平台干净机器安装 / 更新 / 回滚仍未取得。不得 push、dispatch、发布，也不得把
+本地构建写成正式制品证据。</p>
 <hr />
-<h2 id="1-现状盘点截至-2026-10-06" class="h-2"><a class="anchor" href="#1-现状盘点截至-2026-10-06" aria-label="本节链接">#</a>1. 现状盘点（截至 2026-10-06）</h2>
+<h2 id="1-现状盘点截至-2026-10-16" class="h-2"><a class="anchor" href="#1-现状盘点截至-2026-10-16" aria-label="本节链接">#</a>1. 现状盘点（截至 2026-10-16）</h2>
+<p>本轮复跑的可执行计数以 <code>desktop 1111/1111</code>、<code>md-export 237/237</code> 为准；表中更早批次的历史
+计数保留为当时证据，不覆盖本轮结果。</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -809,17 +850,17 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 <tr>
 <td><code>packages/md-editor</code> 编辑内核<strong>纯数据层</strong>（T9a 新增；T9c 加表格原地编辑的<strong>翻译层</strong>；<strong>T11e 加行内批注</strong>；<strong>P1-01 加行内公式的第二语法来源，再加块级公式的第二张禁区表</strong>）</td>
-<td class="num">267</td>
+<td class="num">277</td>
 <td>零 CodeMirror、零 DOM 依赖 —— 注意这<strong>不是</strong>一条&quot;DOM 边界&quot;（边界说的是&quot;只有这里能碰 DOM&quot;），而是&quot;一个 DOM 类型都不出现&quot;：语法节点 → 装饰计划（<code>kinds.ts</code> 两张具名表 + 一张<strong>穷尽</strong>作用域表 / <code>lines.ts</code> 行边界与&quot;把一条块级拆成每行一条&quot; / <code>syntax.ts</code> 中性节点形状 + 半开相交 / <code>plan.ts</code> 四步 + 三作用域跳过规则 / <code>invariants.ts</code> <strong>独立于计划器</strong>的合法性检查器 + 行角色剖面 / <code>diff.ts</code> 结构化键 / 差分 / 门控 / <code>widgetKey</code> / <code>adapt.ts</code> 从 Lezer 树转中性形状（只走 <code>firstChild</code> / <code>nextSibling</code>，<strong>不</strong>读 <code>children</code>））。⚠️ 两条<strong>刻意</strong>的口径分叉，改任一处都会静默坏：<code>rangesIntersect</code> 用<strong>半开</strong>（相邻装饰不算相交）而 <code>selectionHits</code> 用<strong>闭</strong>（光标停在 <code>**粗体**</code> 紧后面也算压住）；<code>lineRoleProfile</code> <strong>只认</strong> <code>block-layout</code>（<code>block-replace</code> 与光标位置本来就有关，算进来&quot;与光标无关&quot;就恒真）。<strong>T9c 新增 <code>table.ts</code>（49 条，见 §3 T9c）</strong>，四个方向：正映射 <code>cellAt</code> 把&quot;用户点了第 2 行第 3 格&quot;翻译成&quot;源码里 <code>[from,to)</code> 那一段&quot;（红线 2 的前提 —— 翻译错一格，用户就会在<strong>别的地方</strong>看见改动且不报错），反向映射 <code>cellAtOffset</code> 回答&quot;光标现在在哪一格&quot;，<code>tableAt</code> 回答&quot;光标落在<strong>哪张表</strong>里&quot;，<code>nextCell</code> / <code>prevCell</code> 回答&quot;行主序的上一格 / 下一格&quot;（<strong>一行的格数取这一行自己的</strong>，不是表头列数 —— 参差行上这是唯一能区分两种实现的地方）。区间取自编辑态那棵 Lezer 树（<code>TableCell</code> 带精确区间），<strong>空格格没有节点</strong> ⇒ 零宽格（`</td>
 </tr>
 <tr>
 <td><code>packages/md-export</code> 导出管线（<strong>T11a 新开</strong>，<strong>T11c 加模板与版式</strong>，<strong>T11d 加自包含 HTML</strong>）</td>
-<td class="num">236</td>
+<td class="num">237</td>
 <td><strong>零运行时依赖、纯函数、能裸 Node 测</strong>（T11a 交付&quot;渲染树 → Typst 正文&quot;，T11c 交付&quot;preamble：两档模板 × 四种版式&quot;，<strong>T11d 交付&quot;正文 + CSS → 自包含单文件 HTML&quot;</strong>，真去 <code>spawn typst</code> 出 PDF 是 T11b）。八个模块全在 <code>src/export/</code>：<code>escape.ts</code>（<strong>16 个必转义 + 15 个无害 + 1 个成对例外</strong> —— <code>[</code> 自己无害，但为了与 <code>]</code> 配对也进转义集，两处各有一条反向用例；<code>escapeTypstString</code> 只管字符串字面量里的 <code>\</code> 与 <code>&quot;</code>）/ <code>math.ts</code>（TeX → Typst，<strong>八个扫描表 + 九条已知偏离</strong>：<code>MATH_SYMBOLS</code> / <code>MATH_SPACING</code> / <code>MATH_UNARY</code> / <code>MATH_BINARY</code> / <code>MATH_TEXTUAL</code> / <code>MATH_OP</code> / <code>MATH_DROPPED</code> / <code>MATH_BLACKBOARD</code>，外加 <code>MATH_ANNOTATED</code>（<code>underbrace</code> / <code>overbrace</code>）与 <code>MATH_PHANTOM</code>。⚠️ <strong>Typst 的数学模式不认 <code>\command</code></strong>（实测），所以交接提示词里&quot;原样透传&quot;那条路线走不通 —— 改成<strong>映射子集 + 显式降级</strong>，整条公式<strong>全有或全无</strong>）/ <code>attrs.ts</code>（把渲染树的属性词汇<strong>拷成值</strong>：<code>import type</code> 取类型、常量各留一份真源，跨包边界不 import 运行时）/ <code>figure.ts</code>（<code>imageFigure</code> / <code>captionOf</code> 的<strong>纯数据镜像</strong> —— 零运行时依赖的约束禁止 import，于是把同一份判断再写一遍，用<strong>交叉断言</strong>钉住两处一致；图注取的是 <code>title</code> 而<strong>不是</strong> <code>alt</code>）/ <code>typst.ts</code>（<code>exportTypst(nodes, options?)</code>，覆盖标题 / 段落 / 硬换行 / 列表（有序含 <code>start</code> / 无序 / 嵌套 / 任务列表）/ 引用 / 提示框 / 代码块 / 行内代码 / 表格（<code>table.header</code> + <code>columnCount</code> 取<strong>每行最大宽度</strong>）/ 图片 / 公式（行内 + 块级）/ 脚注 / 分割线 / 链接 / 原始 HTML；降级项是<strong>判别联合</strong> <code>DegradedKind</code>）。⚠️ 三处&quot;不报错只是排版乱&quot;的高发点各有实测依据：<code>hr</code> 走 <code>#line(length: 100%)</code>（<code>---</code> 在 Typst 里<strong>静默</strong>变成一个长破折号）/ 行内代码用<strong>反引号包裹</strong>（N=1 当原文无反引号，run=1 时 N=3，run≥2 时 N=run+1）/ <code>#</code> 的<strong>模式纪律</strong>（<code>#figure(...)</code> 的实参是代码模式 ⇒ 里面写裸 <code>image(...)</code>；而 <code>link(...)[...]</code> 的方括号是内容模式 ⇒ 里面写 <code>#image(...)</code>）。判据全部对着<strong>真 Typst 0.15.1 二进制</strong>校准过：<code>tools/probe-typst.py</code> 编译 204 个数学项 + 31 个标记形态 + 全部 28 份语料，产物落到 <code>typst-facts.json</code>，再由 <code>facts.test.ts</code> 双向核对（<code>md-render</code> 与 <code>md-editor</code> 与外壳<strong>一个字没改</strong>）。<strong>T11c 新增两件</strong>：<code>layout.ts</code>（四种版式的<strong>语义令牌</strong>：字体角色 / 字号 / <code>leadingEm</code> / 版心 mm / 段距 / 段首缩进 / 两端对齐 / 等宽数字 / 底色 —— 与 CSS 出口那份 <code>--measure: 46rem</code> <strong>不是同一个量</strong>，46rem ≈ 194.7mm 换到 A4 上只剩 7.6mm 边距）与 <code>template.ts</code>（两档模板的 preamble：好档 = Typst 默认 + <strong>一行表格行围栏</strong>，精档 = 封面 / 页眉 / 目录 / 标题编号；⚠️ <code>TABLE_ROW_GUARD</code> <strong>两档都写</strong>，因为&quot;表格行不跨页&quot;<strong>不是</strong> Typst 的默认行为 —— 实测 20 行的表会被拦腰切开）。探针的模板段 <strong>27 格</strong>走 <strong>PDF + pypdf</strong>（HTML 输出验不了模板：不发射 <code>font-family</code>、不渲染页眉页脚页码、官方自曝 <code>html export is under active development</code>）。<strong>T11d 新增第八个模块 <code>html.ts</code></strong>：正文 + CSS → <strong>自包含单文件 HTML</strong>（<code>inlineCss</code> 重写 <code>url()</code> / <code>inlineBody</code> 重写资源属性 / <code>buildHtmlDocument</code> 组装 + 体积报告 / <strong><code>externalRefs</code> 是独立写的零外链读回器</strong>）。⚠️ 正文是<strong>调用方传进来的字符串</strong> —— 公式 / 高亮 / 图块都是 DOM 侧 <code>registry.mount()</code> 挂载出来的，<code>md-render.serializeHtml(树)</code> 序列化的是<strong>未挂载的树</strong>（公式只剩源码），拿它当正文就没有 KaTeX 产物可内联</td>
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 194 · TS 1073</td>
+<td class="num">Rust 194 · TS 1111</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>、<strong>T10b 交互条七件事（属性名与 <code>paint.ts</code> 一致 / 钉在表格上方且左对齐 / 面板自带 <code>[hidden]</code> 覆盖 / 摘要条不写死 <code>display</code> / 展开按钮 reset 且与高度估算绑定 / “只剩一列”那颗复选框要说清按不动 / 面板控件随正文字号且不写死宽度、<strong>T10c 复制那一组四件事（三颗排成一行且字号随正文 / 两个反馈态的配色只从状态属性来 / 反馈文字不许出现在 CSS 里 / “按格式分样式”这条口子被钉住）</strong>）<strong>的跨文件门禁，以及 <strong><code>app/store.test.ts</code> 里那条 T10c 不落盘门禁</strong>（排序 + 筛选 + 藏列 + 复制之后正文</strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变、并钉住“只有那一段变”））<strong>，以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），<strong>T8d 起 <code>reading/graph.ts</code> 还多了一层按引擎分发的 <code>renderGraph</code>（<code>Object.assign</code> 把 <code>version</code> 挂在函数自己身上 —— T8c 那个&quot;缓存从来没生效过&quot;的静默故障就是这里漏挂的）与 <code>ENGINE_VERSIONS</code> 表</strong>，以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与</strong>订阅版** —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong>T8d 的 <code>reading/graphExport.ts</code></strong>（Viewer 工具条那三项<strong>要宿主能力</strong>的动作：全屏 / 导出（SVG 直存、PNG 2x 走 canvas + <code>toBlob</code>）/ 复制源码 —— 三项的宿主能力都可注入，于是&quot;没给剪贴板就不出按钮&quot;这条反向断言验得到；<code>rasterizeGraph</code> 是<strong>全批唯一没有自动化判据</strong>的一段，见 §2.3）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>，T8d 又加了 <code>stubDownload</code> —— <code>document</code> + <code>URL</code> 的下载桩；不叫 <code>.test.</code> 所以不进产物）<strong>，以及 T9a 的 <code>editor/</code> 三件（<code>mapping.ts</code>：装饰种类 → 渲染形态与 CSS 类的</strong>两张穷尽表** + 标题档位&quot;按行问语法树&quot; / <code>livePreview.ts</code>：CM6 接线的五个可裸 Node 测的导出 —— <code>decorationsFor</code> 形态映射、<code>MarkdownWidget</code> 的 <code>eq()</code> 与 <code>destroy()</code>、<code>stepLivePreview</code> 门控、<code>livePreviewStateField</code> + <code>setLivePreviewDecorations</code>、<code>createLivePreviewCoordinator</code>（<strong>自己</strong>听 <code>pointerdown</code>/<code>pointerup</code> 的那个鼠标冻结守卫）/ <code>test-doc.ts</code>：本目录共用的夹具工厂，不叫 <code>.test.</code> 所以不进产物），以及 <strong>T9b 的七件</strong>（<code>app/accelerator.ts</code>：<code>Mod</code> 抽象层 —— <code>SHORTCUTS</code> 一张表同时喂判定与提示、平台探测<strong>先判 mac</strong>（<code>/win/i</code> 会匹配 <code>darwin</code>）、穷尽性开关（<code>unwired(shortcut: never)</code> 让漏接线变成编译错）；<code>app/save.ts</code>：保存通路的纯数据三件（派生 <code>isDirty</code> / <code>applySaveReport</code> 的并发令牌刷新 / 按 <code>code</code> 查人话的 <code>KNOWN_SAVE_FAILURE_CODES</code>，<strong>绝不解析 <code>message</code></strong>）；<code>editor/modes.ts</code>：三档循环的 <code>nextViewMode</code> / <code>previousViewMode</code> + <code>shortcutForMode</code>（档位 → 键位名的唯一映射）；<code>editor/session.ts</code>：<code>EditorView</code> 的生命周期决策（<code>createEditorSession</code> / <code>initialStateFor</code> / <code>reconfigureFor</code> / <code>replaceDocumentFor</code> / <code>documentSyncExtension</code> —— 三处<strong>点一下看不出来</strong>的判断全搬出组件）；<code>editor/port.ts</code>：<code>WidgetPort</code> 的<strong>真生产者</strong>（零 DOM 的 <code>widgetPlan</code> + 组装 <code>createEditorPort</code>）；<code>editor/EditorPane.tsx</code>：React 侧只剩&quot;建 view / 派事务 / 清理&quot;；<code>shell/ModeSwitch.tsx</code>：三档切换器，键位提示由 <code>resolveAccelerator</code> 渲染出来而不是写死 <code>⌘E</code><strong>），以及 <strong>T9c 第六批的六件</strong>（坐标通道 ②③）：<code>app/table-selection.ts</code>（②的</strong>纯数据<strong>那一半 —— 三个解析 + <code>cellSelectionFrom</code>，<strong>刻意严格</strong>：<code>^\d+$</code> 是唯一写法，因为 <code>Number('')</code> 是 0、<code>parseInt('1.5')</code> 是 1 ⇒ 不设闸就会把空属性当成&quot;表头第一格&quot;）；<code>reading/table/click.ts</code>（②的 <strong>DOM</strong> 那一半 —— 事件委托 + 一条循环往上走，<strong>刻意只用替身 DOM 真实现的 API</strong>（<code>parentNode</code> / <code>tagName</code> / <code>getAttribute</code> / <code>children</code> / 冒泡），<code>closest</code> / <code>querySelectorAll</code> / <code>matches</code> / <code>dataset</code> 一个都不用 ⇒ 整段判据能在裸 Node 里跑）；<code>editor/tableReveal.ts</code>（③的</strong>决策层** —— <code>resolveReveal</code> 把&quot;一行 + 一格坐标&quot;翻成&quot;源码区间&quot;或四种 <code>miss</code>）；以及 <code>store</code> 的 <code>pendingSelection</code> / <code>selectCell</code> / <code>settleSelection</code>（一次性消费 + 换文档必清，并记下结论）、<code>DocumentBody.tsx</code> 的委托接线、<code>EditorPane.tsx</code> 的消费 effect**）**，以及 <strong>T9c 第八批的两件</strong>（<code>no-cell</code> 那句提示）：<code>editor/tableReveal.ts</code> 加 <code>revealMissCopy</code>（<strong>按 <code>reason</code> 查表</strong>的两段文案 —— 状态栏短标签 + <code>title</code> 长解释，<strong>只有 <code>no-cell</code> 有</strong>，与 <code>app/save.ts</code> 的 <code>saveFailureMessage</code> 同一条纪律：查不到就不渲染、绝不兜底）与 <code>revealOutcome</code>（<code>RevealTarget</code> → `RevealMiss</td>
 </tr>
 <tr>
@@ -849,11 +890,14 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 325 / 前端 3075 / 工具 233 / 性能 138 / 分发 113 断言</strong>
+<p>合计 <strong>Rust 325 / 前端 3124 / 工具 233 / 性能 138 / 分发 113 断言</strong>
 （Rust 325 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 60</strong> + 外壳 Rust 194 —— T11b 新开第二个 crate，
 所以这一行第一次出现&quot;三个加数&quot;；
-前端 3075 = <code>md-tokens</code> 30 + <code>md-render</code> 1469 + <code>md-editor</code> 267 + <strong><code>md-export</code> 236</strong> + 外壳 TS 1073 —— 顺手把口径写在这里，
+前端 3124 = <code>md-tokens</code> 30 + <code>md-render</code> 1469 + <code>md-editor</code> 277 + <strong><code>md-export</code> 237</strong> + 外壳 TS 1111 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
+⚠️ <strong>2026-10-25 这一轮量出来的数与上一版差 49，其中只有 9 条是本批的</strong>（<code>md-editor</code> 268 → 277）；
+剩下 40 条是 2026-10-13 ～ 10-16 那几批<strong>只改了代码、没回填这里</strong>留下的漂移
+（<code>md-export</code> 236 → 237、外壳 TS 1073 → 1111、<code>md-editor</code> 267 → 268）—— 三处一起按<strong>同一次测量</strong>改准。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
 <strong>T9b 这一轮两处是同一批改的</strong>：外壳 <code>371 → 490</code> 与合计 <code>1726 → 1845</code>，没有留下第二次修正。
@@ -1884,6 +1928,17 @@ Scoop 与 winget 的仓库 manifest 仍是 64 个零占位符。当前工作区�
 <p>2026-10-02 本地复核：当前 <code>main</code> 没有 Git remote，仓库内也没有 <code>release-review</code> 制品；因此没有真实 CI run 可审阅。本次 Tauri 插件版本对齐与 macOS app bundle 检查只提供本地诊断证据，§2.3.6 的 72 项外部阻塞不变。</p>
 <hr />
 <h2 id="3-分批计划" class="h-2"><a class="anchor" href="#3-分批计划" aria-label="本节链接">#</a>3. 分批计划</h2>
+<h3 id="30-2026-10-16-webview-frame-修复批" class="h-3"><a class="anchor" href="#30-2026-10-16-webview-frame-修复批" aria-label="本节链接">#</a>3.0 · 2026-10-16 WebView frame 修复批</h3>
+<p>已完成最小 CSS 修复：设置 / 导出浮层和查找栏的 <code>100vw</code>、<code>100vh</code>、<code>100dvh</code> / 容器宽度计算统一使用
+<code>max(0px, ...)</code>，并由 <code>apps/desktop/src/styles/app.test.ts</code> 静态检查这些尺寸。原生窗口
+<code>visible: false</code> + <code>setup</code> 后 <code>show()</code> 实验未解除负 geometry，已移除。首次真实 WebView 仍出现 GPU
+白屏，故本节
+只保留可复验的 CSS 门禁和日志证据，不改变 Markdown 原文、编辑器状态、导出协议或数据契约。</p>
+<p>本批继续把原生 <code>dialog</code> 改为仅在打开状态挂载；卸载时关闭节点、取消导出任务并清理焦点栈，
+并补上静态接线门禁。native6 首次启动的 GPUProcess / RemoteLayer 失败已由第二次 clean launch
+取得一次持续可点击成功；同一 bundle 的再次 clean launch 和 native8 权限修复 bundle 也保留 HTML AX
+树并可点击，但成功运行仍有系统级 geometry / occlusion 日志，不能声称根因已隔离。当前解除条件
+是 PDF 超时、失败回滚和首次下载取消，而不是把成功扩展成三平台或发布证据。</p>
 <blockquote class="quote"><p>每批<strong>独立可交付、可验收、可提交</strong>。批与批之间尽量无重叠改动，便于回退。
 依赖关系：T1 是 M1 的地基（后续所有块都注册进去）；T6 依赖 T1；
 T9 的表格原地编辑依赖 T3；T10 依赖 T3；T11 的表格导出依赖 T3。</p>
@@ -8561,6 +8616,9 @@ C 组六条第一轮全报&quot;未声明等价&quot;，真因是<strong>差分�
 <p><strong>编号 / 优先级：P0-06。</strong> 这是当前最大的用户可见功能缺口：导出纯函数已经完成，但桌面用户此前不能从文档直接选择格式、保存文件、看到进度或处理资源降级。</p>
 <p><strong>本窗口收口（2026-10-05）</strong>：PDF 编译 IPC 已接入并补齐失败安全边界。编译使用已校验 Typst 引擎，图片复制到私有 <code>--root</code>，目标目录内生成临时 PDF，旧文件以同目录备份方式替换并在失败时回滚；编译取消 / 超时、路径校验、诊断截断和 job 生命周期已有测试。真实 Typst 取件因 GitHub 网络超时未取得，真实 Tauri WebView 也未取得可操作窗口，因此本窗口没有生成真实 PDF 字节或桌面点击证据。</p>
 <p><strong>真实 WebView 复验补充（2026-10-06）</strong>：已取得 macOS arm64 上可操作的 MarkdownBuddy Tauri WebView，并使用同一份真实样本完成 HTML 与 Typst 源码导出。HTML 原生保存后完成面板显示 1,471,274 字节；最终单文件已内联相对 SVG，未出现 <code>data-export-missing</code> 或 <code>body: not-found</code>，Mermaid / ECharts 源码保留且面板明确列出未绘制降级。Typst 原生保存后覆盖旧 <code>sample.typ</code>，完成面板显示 3,833 字节，源码使用真实相对图片的绝对路径。PDF 真实 job 也已进入“准备内容 1%”，随后点击取消并看到“导出已取消”；没有编译出 PDF。证据索引与截图、日志、哈希位于 <code>artifacts/production/2026-10-06/export/evidence-index.md</code>。本机 Typst 引擎取件仍因 GitHub <code>timeout: connect</code> 失败；PDF 编译完成、超时、覆盖、回滚和打开 / 定位不能写成已验证。</p>
+<p><strong>真实 Typst / PDF 编译补充（2026-10-13）</strong>：已取得并校验 Typst 0.15.1 macOS arm64 可执行文件，binary SHA-256 <code>7c4a136b377f3689400afe37b4f0fe3528d50faaa55cbb1106ac8a128f86ba1a</code> 与 <code>crates/md-typst/vendor.json</code> 一致。修复 TeX 裸连续字母到 Typst 变量边界后，用同一份生产样本重新生成 <code>.typ</code>，<code>degraded=[]</code>，公式为 <code>$E=m c^2$</code> 与 <code>$ integral_0^1 x^2 thin d x = frac(1, 3) $</code>；真实 Typst 编译成功，PDF 为 2 页 A4 / PDF 1.7。<code>pdfinfo</code>、<code>pdftoppm</code>、<code>pdftotext</code> 和 <code>pdffonts</code> 均成功，中文、英文、公式、代码、表格、图表源码、图片和脚注可追踪，字体已嵌入。证据索引、日志、PDF 和页面截图位于 <code>artifacts/production/2026-10-13/export/</code>。本证据等级为 L2：仍不能替代真实 Tauri WebView 中的 PDF 成功 / 取消 / 超时 / 覆盖 / 回滚 / 打开定位，也不能替代三平台候选制品验收。</p>
+<p><strong>真实 WebView 复验补充（2026-10-15）</strong>：复用同一份生产样本和已缓存的 Typst 0.15.1，重新构建并单独启动 macOS arm64 debug bundle。构建产物已生成，但 CUA 触发的 Tauri WebView 出现 <code>Invalid view geometry: width/height is negative</code>；内容截图为空白，点击入口返回 <code>elementHasNoFrame</code>。普通浏览器打开同一 Vite 前端可正常渲染，但明确提示 <code>not_running_in_tauri</code>，不能访问文件系统。此次未新增 PDF 完成态、覆盖、回滚或打开 / 定位证据，记录见 <a href="../artifacts/production/2026-10-15/export/evidence-index.md"><code>artifacts/production/2026-10-15/export/evidence-index.md</code></a>。L3 阻塞仍是桌面 WebView frame / geometry，不能把这次环境失败写成导出失败。</p>
+<p><strong>真实 WebView 复验补充（2026-10-16，native6/native8）</strong>：首次启动 PID <code>3239</code> 保留为 GPU / RemoteLayer 白屏失败样本；第二次全新启动 PID <code>4393</code> 和后续同 bundle clean launch 均恢复持续可点击 WebView，使用 <code>sample.md</code> 完成 HTML 1,471,274 字节、Typst 3,835 字节和 PDF 87,761 字节真实导出，PDF SHA-256 为 <code>53aa253a11d2653b78d8606af42285fda61964c0ed85eff86ede552bc9f9dbb</code>。native8 补齐 <code>opener:allow-open-path</code> 的 <code>$HOME/**</code> scope 后，“打开文件”和 Finder 定位均成功。<code>pdfinfo</code> / <code>pdftotext</code> / <code>pdffonts</code>、完成面板截图、取消回到面板、覆盖旧 PDF 和定位证据见 <a href="../artifacts/production/2026-10-16/export/evidence-index.md"><code>2026-10-16/export/evidence-index.md</code></a>。超时、失败回滚、首次下载阶段即时取消、目录外路径、三平台候选制品仍未验证。成功运行期间仍有 <code>Invalid view geometry</code> / <code>window occluded</code> 系统日志，因此根因未完全隔离，首次失败日志不得覆盖。</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -8587,23 +8645,23 @@ C 组六条第一轮全报&quot;未声明等价&quot;，真因是<strong>差分�
 </tr>
 <tr>
 <td>自动化判据</td>
-<td><code>paths.test.ts</code>（路径边界 / file URL）；<code>prepare.test.ts</code>（公式、代码、表格、Mermaid、ECharts、图片、中文、异常 Markdown）；IPC 契约覆盖 PDF job；desktop <code>997/997</code>；TypeScript check 退出码 0；Rust 导出 IPC <code>5/5</code>；md-export <code>236/236</code>；md-typst <code>64/64</code>；workspace clippy 通过；<code>cargo fmt --all -- --check</code> 仍被未修改的 <code>session.rs:726</code> 格式差异阻断</td>
+<td><code>paths.test.ts</code>（路径边界 / file URL）；<code>prepare.test.ts</code>（公式、代码、表格、Mermaid、ECharts、图片、中文、异常 Markdown）；PDF 终态竞态测试；desktop <code>1111/1111</code>；TypeScript check 退出码 0；Rust 导出 IPC <code>5/5</code>；md-export <code>237/237</code>；md-typst 全测试组通过；workspace clippy 与 cargo fmt 通过；opener capability 命令与 <code>$HOME/**</code> scope 静态门禁通过</td>
 </tr>
 <tr>
 <td>本机流程证据</td>
-<td><code>typst-fetch</code> 已真实尝试 GitHub 取件，日志记录 <code>timeout: connect</code>，归类为 <code>network</code> / 可重试；本机没有预装 Typst。真实 Tauri WebView 已完成 HTML 与 Typst 源码保存、覆盖旧 Typst 文件和完成面板确认；HTML 相对图片已内联；PDF job 已进入准备 1% 并取消。证据索引：<code>artifacts/production/2026-10-06/export/evidence-index.md</code></td>
+<td>Typst 0.15.1 已真实取件并按 manifest 哈希校验；native6 第二次 clean launch 在真实 WebView 完成 HTML / Typst / PDF 一次成功，PDF <code>87,761</code> 字节及 <code>pdfinfo</code> / <code>pdftotext</code> / <code>pdffonts</code> / 截图 / 哈希见 <code>artifacts/production/2026-10-16/export/evidence-index.md</code>；首次失败日志和 2026-10-06 取消证据继续保留</td>
 </tr>
 <tr>
 <td>未完成</td>
-<td>可联网真实 Typst PDF 样本验收；首次下载阶段即时取消仍受阻塞式取件器限制；PDF 编译完成 / 编译阶段连续进度 / 超时 / 覆盖 / 回滚 / 完成后打开定位；三平台设备验收；正式候选制品复核</td>
+<td>PDF 编译超时、失败回滚、首次下载阶段即时取消、目录外导出路径；三平台设备验收；正式候选制品复核</td>
 </tr>
 <tr>
 <td>外部阻塞</td>
-<td>当前没有正式 remote、CI、签名 secret、候选制品或真实设备；本机 GitHub 网络超时也阻断了真实 Typst PDF 产物验证</td>
+<td>当前没有正式 candidate 制品、签名 secret 或三平台设备；WebView 已取得两次可点击 PDF 成功，但 geometry / occlusion 根因与异常路径仍待验收</td>
 </tr>
 <tr>
 <td>下一窗口唯一建议主题</td>
-<td><strong>可联网真实 Typst + Tauri WebView 的 PDF 样本验收</strong>：先保存成功的引擎版本与取件哈希，再完成中文 / 公式 / 表格 / 图片 / 降级、取消 / 超时、覆盖旧文件、失败回滚和打开 / 定位的桌面流程证据</td>
+<td><strong>重复启动与 PDF 异常路径收口</strong>：复用已校验 Typst 引擎和生产样本，补超时 / 失败回滚 / 首次下载取消并重复验证 WebView，再进入三平台 candidate 制品审计</td>
 </tr>
 </tbody>
 </table></div>

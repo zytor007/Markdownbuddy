@@ -72,6 +72,10 @@ export const NODE_NAME_FIXTURE = [
   '',
   '带标题的链接 [titled](http://y "T") 与转义 \\* 与实体 &amp;',
   '',
+  // 自动链接：`Autolink` 是 `DECORATION_KINDS` 里**唯一一个"目的地一定在源码里"**的
+  // 链接外壳（尖括号里写的就是它）。少这一行，表里那一项就永远不会被校验到。
+  '自动链接 <https://example.com> 与邮箱 <a@b.co>',
+  '',
   // 批注（HTML 注释）的**两种**形态 —— 实测它们在上游是两个不同的节点：
   // 夹在正文里是 `Comment`，整行只有一条注释是 `CommentBlock`。
   // 少写一种，`DECORATION_KINDS` 里对应那一行就永远不会被校验到。

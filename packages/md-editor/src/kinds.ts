@@ -24,7 +24,7 @@
  * 而手感坏了没人会想到是这里。
  */
 
-import { type SourceRange, type SyntaxNode } from './syntax.ts';
+import { type SourceRange, type SyntaxNode, walkSyntax } from './syntax.ts';
 
 /**
  * 装饰种类。**取值同时是"渲染成什么"的键**（应用层按它挑 widget）。
@@ -212,7 +212,10 @@ export function isBlockScope(scope: DecorationScope): boolean {
  *
  * 上面那六个标记藏掉之后都有**别的东西接替**它：`#` 由标题样式接替、`>` 由引用的
  * 左边框接替、`**` 由加粗接替、围栏的 ``` 由代码块 widget 接替、`[` `]` `(` `)`
- * 由链接的样式接替。下面这两类**没有**：
+ * 由链接的样式接替。⚠️ 最后这一条**只对"目的地就在源码里"的链接成立** ——
+ * `[TODO]` / `[^1]` / `[!NOTE]` 那种外壳的方括号**没有**任何东西接替它
+ * （它们不是链接），所以 `plan.ts` 把整棵剪掉、照原样显示，见 `hasLinkDestination`。
+ * 下面这两类**没有**：
  *
  * | 不藏的标记 | 藏掉会怎样 |
  * |---|---|
@@ -288,6 +291,14 @@ export const DECORATION_KINDS: Readonly<Record<string, DecorationKind>> = {
   Strikethrough: 'strikethrough',
   InlineCode: 'inline-code',
   Link: 'link',
+  // `<http://a.b>` / `<a@b.c>`。**这一条是 2026-10-25 补的**，之前不在表里 ——
+  // 后果是编辑态把尖括号藏掉了（`LinkMark` 照样映到 `hide-mark`）、却没有链接样式：
+  // 屏幕上剩一个**既不像链接也不像源码**的裸 URL，而阅读态那里是一个真 `<a>`。
+  // 加进来之后 `<>` 由链接样式接替，与 `**` 由加粗接替是同一条道理。
+  //
+  // ⚠️ `Autolink` 的 `URL` 子节点**一定在**（尖括号里写的就是目的地），
+  // 所以它不受下面 `hasLinkDestination` 那条"没有目的地就不装饰"的影响。
+  Autolink: 'link',
   Image: 'image',
   TaskMarker: 'task',
   // 批注（HTML 注释）的两种形态。⚠️ 这一条是**本表里唯一一个"节点名与语义无关"的映射**：
@@ -340,6 +351,46 @@ export function fenceInfoOf(source: string, node: SyntaxNode): string | null {
     return null;
   }
   return source.slice(info.from, info.to);
+}
+
+/**
+ * 链接外壳（`Link` / `Autolink`）的**子树里有没有 `URL` 节点** ——
+ * 也就是"目的地是不是就写在这段源码里"。
+ *
+ * ## 它回答的不是"是不是链接"，而是"**目的地在这段源码里吗**"
+ *
+ * `@lezer/markdown` 把三种形态都收成 `Link`，**节点类型上分不出来**，
+ * 差别只在子节点（每一条都实测过）：
+ *
+ * | 源码 | 子节点 | 目的地在哪 | 阅读态（markdown-it） |
+ * |---|---|---|---|
+ * | `[文字](http://a.b)` | `LinkMark` + **`URL`** | **就在这段源码里** | 一定是链接 |
+ * | `[文字][ref]` / `[文字]` | `LinkMark` + `LinkLabel`（或无） | 在**别处**的定义里，要查表 | 查得到才是链接，查不到是字面文字 |
+ * | `正文[^1]` | `LinkMark` | 没有（脚注引用被收成 `Link`） | 有定义才是上标，否则是字面文字 |
+ * | `[!NOTE]` | `LinkMark` | 没有（提示框标记同样被收成 `Link`） | 认成提示框，或字面文字 |
+ *
+ * 后三档"到底算不算链接"取决于**同一份文档里别处有没有那条定义** —— 那是
+ * markdown-it 解析完之后才知道的事，而本层（只看得见这一棵树、且零运行时依赖）
+ * **无从判断**。所以这里只交出能交出的那一半事实，由调用方各自选保守的方向：
+ *
+ * * `plan.ts` —— 没有目的地就**不装饰**（连方括号也不藏）。宁可显示源码，
+ *   也不要把 `[TODO]` 画成蓝色的 `TODO`、把字面方括号**吞掉**。
+ * * `annotation-placement.ts` —— 没有目的地的外壳**整段不许插注释**：
+ *   引用式链接是拿**标签原文**去查定义的，标签里多一串注释就查不到了。
+ *
+ * ⚠️ 判据是"**子树里**有没有 `URL`"，不是"标签文字是不是纯文字"。
+ * 写成后者的话 `[**粗**][ref]` 这种带格式的标签会漏掉（另一侧实测踩过）。
+ */
+export function hasLinkDestination(node: SyntaxNode): boolean {
+  let found = false;
+  walkSyntax(node, (child) => {
+    if (child.name === 'URL') {
+      found = true;
+      return false;
+    }
+    return undefined;
+  });
+  return found;
 }
 
 /**
