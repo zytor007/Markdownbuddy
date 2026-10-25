@@ -27,6 +27,7 @@ import {
   type DecorationKind,
 } from './kinds.ts';
 import { lineEndAt, lineStartAt, normalizeToLines } from './lines.ts';
+import { collectBlockLayout, type LineContentResolver } from './prefix.ts';
 import { definitionLabels, isDefinedReference } from './references.ts';
 import {
   rangeContains,
@@ -119,8 +120,22 @@ export interface PlanInput {
    *
    * 不注入时编辑态**不装饰块级公式**（照旧显示 `$$…$$` 源码，可正常编辑）——
    * 与 `classifyFence` / `mathRanges` 同一条立场。
+   *
+   * ## ⚠️ 第三个参数是本批（2026-10-25）加的，而且**必须**往下传
+   *
+   * 阅读态在**块解析**阶段就剥掉了 `>` 与列表前缀，所以 `> $$x$$` 在阅读态是公式、
+   * 而只看行首的扫描器看不见它。第三个参数就是"这一行的内容从哪开始"的答案，
+   * 由本包用**语法树**算（`prefix.ts` 的 `collectBlockLayout`）——
+   * 计划器把它传给注入器，注入器原样交给 `findBlockMath`。
+   *
+   * 计划器**不自己**剥前缀：那是块解析器的活，写第二遍一定会漏（见 `prefix.ts` 头注）。
+   * 反过来，注入器**不自己**算内容起点：它只认识源码，不认识语法树。
    */
-  readonly mathBlocks?: (source: string, range: SourceRange) => readonly SourceRange[];
+  readonly mathBlocks?: (
+    source: string,
+    range: SourceRange,
+    contentStartOf?: LineContentResolver,
+  ) => readonly SourceRange[];
 }
 
 /**
@@ -378,6 +393,14 @@ function collectMathCandidates(input: PlanInput): DecorationSpec[] {
  *    （可见范围可能只是某一行的一部分）。
  * 3. **禁区判据用 `rangeContains(block, range)`**（代码节点包住公式），
  *    不是相交 —— 理由见那张表的注。
+ *
+ * ## 第四条（2026-10-25 加的）：还要告诉扫描器"这一行的内容从哪开始"
+ *
+ * `> $$x$$` / `- $$x$$` 在阅读态是公式，因为它们的前缀在**块解析**阶段就被剥掉了。
+ * 那个答案由 `prefix.ts` 的 `collectBlockLayout` 从语法树里算 —— 而且**与禁区表
+ * 共用同一次遍历**：这个函数每次按键都会跑，走两遍可见节点是白付一倍。
+ * 共用的手法是那个 `visit` 回调：`collectBlockLayout` 负责走，本函数负责
+ * "看到代码块就把它的整棵子树剪掉并记进禁区表"。
  */
 function collectBlockMathCandidates(input: PlanInput): DecorationSpec[] {
   const scan = input.mathBlocks;
@@ -387,20 +410,17 @@ function collectBlockMathCandidates(input: PlanInput): DecorationSpec[] {
   const { source, root, visibleRanges } = input;
 
   const blocked: SourceRange[] = [];
-  walkSyntax(root, (node) => {
-    if (!isVisible(node, visibleRanges)) {
-      return false;
-    }
+  const contentStartOf = collectBlockLayout(root, source, visibleRanges, (node) => {
     if (!MATH_BLOCK_BLOCKED.has(node.name)) {
       return undefined;
     }
     blocked.push({ from: node.from, to: node.to });
-    return false;
+    return false; // 子树整片都在同一个禁区内，不必再往下
   });
 
   const candidates: DecorationSpec[] = [];
   for (const visible of visibleRanges) {
-    for (const range of scan(source, visible)) {
+    for (const range of scan(source, visible, contentStartOf)) {
       if (!isVisible(range, visibleRanges)) {
         continue;
       }

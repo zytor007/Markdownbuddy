@@ -197,6 +197,25 @@ export interface MathRange {
 }
 
 /**
+ * "这一行的内容从哪里开始"——**由调用方注入**（编辑态问语法树，见 `md-editor`
+ * 的 `prefix.ts`）。`null` 表示这一行**不能起一个块**（引用里的懒惰续行）。
+ *
+ * ## 为什么它是个参数，而不是本文件自己算
+ *
+ * 剥块级前缀（`>` / `- ` / `1. `）要处理嵌套引用、懒惰续行、制表符展开 ——
+ * 那是**块解析器**的活。本仓的立场是"一定会漏的活不干第二遍"，所以：
+ *
+ * * **边界判据**（`$$` 在哪开、在哪收、空行即弃）留在本文件；
+ * * **结构判据**（这一行的内容起点）由调用方注入。
+ *
+ * 不注入时本文件的扫描器退化成"只看行首"——那是**保守**那一侧（少认，
+ * 编辑态照旧显示源码，一个字都不丢）。
+ *
+ * ⚠️ 与 `md-editor` 的 `LineContentResolver` 同形，理由同 `MathRange`。
+ */
+export type LineContentResolver = (lineStart: number, lineEnd: number) => number | null;
+
+/**
  * `start` 处能不能开一个行内公式？**能就交回闭定界符 `$` 的下标**（不是它的后一位）。
  *
  * ## 这是"哪一段是公式"的**唯一一份判据**
@@ -491,7 +510,12 @@ function safeScanStart(source: string, from: number): number {
  *   **含收尾那一行**，再 `join('\n')` 后按最后一个 `$$` 切 —— 与上游逐字同法。
  *   一个空白行即整体放弃（绝不吞掉后面的文档）。
  */
-function scanBlockMathAt(source: string, openStart: number, openLine: LineBounds): MathRange | null {
+function scanBlockMathAt(
+  source: string,
+  openStart: number,
+  openLine: LineBounds,
+  contentStartOf?: LineContentResolver,
+): MathRange | null {
   if (openStart + 2 > openLine.end) {
     return null;
   }
@@ -509,7 +533,19 @@ function scanBlockMathAt(source: string, openStart: number, openLine: LineBounds
     let cursor = openLine.end + 1;
     while (cursor < source.length) {
       const line = lineBoundsAt(source, cursor);
-      const start = contentStartAt(source, line) ?? line.start;
+      // 续行也要剥前缀：`> $$x\n>\n> y$$` 里那个"只有 `>`"的行，剥完之后是空行，
+      // 而"空行即弃"正是 `mathBlockRule` 的规则。不剥的话那一行会被当成内容 `>`，
+      // 于是整段被认成一条公式 —— 阅读态是两段文字。
+      //
+      // ⚠️ 注入器说 `null`（懒惰续行）时**退回行首**，不是整体放弃：
+      // `> $$x\ny$$` 的第二行没有 `>`，而阅读态**照样**把它算进公式
+      // （`mathBlockRule` 的循环按 `endLine` 走，而引用的 `endLine` 含懒惰续行）
+      // —— 实测 `["x\ny"]`。退回行首正好对上那个口径。
+      const base =
+        contentStartOf === undefined
+          ? line.start
+          : (contentStartOf(line.start, line.end) ?? line.start);
+      const start = contentStartAt(source, { start: base, end: line.end }) ?? line.start;
       const text = source.slice(start, line.end);
       if (text.trim() === '') {
         return null; // 空行 → 整体不认（与 `mathBlockRule` 同一条）
@@ -557,21 +593,28 @@ function scanBlockMathAt(source: string, openStart: number, openLine: LineBounds
  * 裸扫描器只看**行首那个 `$$`**，所以它不认识"块级前缀"被剥掉之后才成立的写法。
  * 探针实测（真 markdown-it 对拍）：
  *
- * | 写法 | 阅读态 | 本扫描器 | 差在哪 |
+ * | 写法 | 阅读态 | 不注入 `contentStartOf` | 注入之后 |
  * |---|---|---|---|
- * | `> $$x$$` | 公式 | 不给 | markdown-it 在块解析时剥掉了 `>`，源码里那一行不以 `$$` 开头 |
- * | `- $$x$$` / `1. $$x$$` | 公式 | 不给 | 同上（列表项前缀） |
+ * | `> $$x$$` | 公式 | 不给 | **给**（内容起点由语法树答：`Paragraph.from`） |
+ * | `- $$x$$` / `1. $$x$$` | 公式 | 不给 | **给** |
+ * | `> a\n$$x$$` | 字面文字（懒惰续行） | **给**（多认） | **不给**（注入器答 `null`） |
  *
- * 要认它们就得在源码上再写一遍块解析器（剥前缀要处理嵌套引用 / 懒惰续行 /
- * 制表符），而那正是 `kinds.ts` 头注里说的"一定会漏"的那种活。**如实记在这里**，
- * 并由 `syntax.test.ts` 里的对拍用例逐条钉住 —— 偏离是**已知**的，不是"看起来没坏"。
+ * 中间那一列是"不注入"时的行为，也就是**本文件单独被调用**时的行为 ——
+ * 编辑态永远注入（`apps/desktop` 的 `PLAN_INJECTIONS`），所以那一列只在测试里见得到。
  *
  * 反方向的偏离（扫描器**多认**）也必须由调用方挡住，实测有两类：
  * 围栏代码块里的 `$$`、缩进代码块里的 `$$`。前者挡不住会**藏掉代码**，
  * 所以 `md-editor` 的 `MATH_BLOCK_BLOCKED_NODES` 是这条链的必要一环，
  * **不是**"顺手加的保险"。
+ *
+ * @param contentStartOf 这一行的内容起点（见 `LineContentResolver`）。不传时按
+ *   "行首 + 缩进 < 4"算，也就是本文件头注那张表里"不注入"那一列。
  */
-export function findBlockMath(source: string, range: MathRange): readonly MathRange[] {
+export function findBlockMath(
+  source: string,
+  range: MathRange,
+  contentStartOf?: LineContentResolver,
+): readonly MathRange[] {
   const found: MathRange[] = [];
   if (range.from >= range.to) {
     return found;
@@ -580,13 +623,15 @@ export function findBlockMath(source: string, range: MathRange): readonly MathRa
   let cursor = safeScanStart(source, range.from);
   while (cursor < range.to) {
     const line = lineBoundsAt(source, cursor);
-    const openStart = contentStartAt(source, line);
+    const base =
+      contentStartOf === undefined ? cursor : contentStartOf(line.start, line.end);
+    const openStart = base === null ? null : contentStartAt(source, { start: base, end: line.end });
     if (
       openStart !== null &&
       source.charCodeAt(openStart) === CH_DOLLAR &&
       source.charCodeAt(openStart + 1) === CH_DOLLAR
     ) {
-      const block = scanBlockMathAt(source, openStart, line);
+      const block = scanBlockMathAt(source, openStart, line, contentStartOf);
       if (block !== null) {
         // 只要**与我相交**的：回溯会把上游那些完全在窗口之前的公式也带出来。
         if (block.to > range.from) {

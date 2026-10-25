@@ -58,6 +58,7 @@ import {
   mathPlugin,
   readMath,
   scanInlineMathAt,
+  type LineContentResolver,
   type MathRange,
 } from './syntax.ts';
 
@@ -759,9 +760,13 @@ test('夹具自检：扫描器在**没有**公式的源码上一条都不给', (
  * （同样是行区间），两边的**可比量**只有它。偏移少算一位在行区间上看不出来 ——
  * 所以下面另有一条**内容**对拍，两条一起才算钉住。
  */
-function scannedBlockSpans(source: string, range?: MathRange): string[] {
+function scannedBlockSpans(
+  source: string,
+  range?: MathRange,
+  contentStartOf?: LineContentResolver,
+): string[] {
   const window = range ?? { from: 0, to: source.length };
-  return findBlockMath(source, window).map((item) => {
+  return findBlockMath(source, window, contentStartOf).map((item) => {
     const first = source.slice(0, item.from).split('\n').length - 1;
     const last = source.slice(0, item.to).split('\n').length - 1;
     return `${String(first)}-${String(last + 1)}`;
@@ -926,12 +931,83 @@ test('⚠️ 公开的偏离：块级前缀被剥掉才成立的写法，扫描�
   // 阅读态在块解析时就剥掉了 `>` 与列表前缀，而扫描器只看源码那一行的行首 ——
   // 要认它们就得在源码上再写一遍块解析器（嵌套引用 / 懒惰续行 / 制表符）。
   // 编辑态跟着扫描器走：这几行**照旧显示源码**，可读可编辑，一个字都不丢。
+  //
+  // ⚠️ 这条钉的是**不注入** `contentStartOf` 时的行为。编辑态永远注入
+  // （见下面那一节），所以这一列只在"单独调这个函数"时见得到。
   const prefixShapes = ['> $$x$$', '- $$x$$', '1. $$x$$', '> $$\n> x\n> $$'];
   for (const source of prefixShapes) {
     assert.equal(markdownItBlockSpans(source).length, 1, `${JSON.stringify(source)}：阅读态不再认它了`);
     assert.deepEqual(scannedBlockSpans(source), [], `${JSON.stringify(source)}：扫描器口径变了 —— 本仓的偏离表要重写`);
     assert.equal(displayedLatex(source).length, 1, '前置自检：阅读态那边真的画了公式');
   }
+});
+
+// ---------------------------------------------------------------------------
+// 9b. 注入"这一行的内容起点"（`contentStartOf`）—— 编辑态走的就是这条路
+// ---------------------------------------------------------------------------
+
+/**
+ * 一个**桩**注入器：剥掉行首连续的 `>` 与空白。
+ *
+ * 刻意只做引用标记，不做列表标记 —— 真实现（`md-editor` 的 `prefix.ts`）还要
+ * 问语法树（块起点 / 懒惰续行 / 制表符），那些在那边有自己的用例。
+ * 这里只钉**本文件这一侧的契约**：注入器被问到了吗、`null` 怎么处理、
+ * 续行问不问。
+ */
+function stripQuotePrefix(source: string): LineContentResolver {
+  return (lineStart: number, lineEnd: number): number | null => {
+    let pos = lineStart;
+    for (;;) {
+      while (pos < lineEnd) {
+        const ch = source[pos];
+        if (ch !== ' ' && ch !== '\t') {
+          break;
+        }
+        pos += 1;
+      }
+      if (source[pos] !== '>') {
+        return pos;
+      }
+      pos += 1;
+    }
+  };
+}
+
+test('注入之后：`> $$x$$` 认出来了，行区间与真 markdown-it 一致', () => {
+  const source = '> $$x$$\n';
+  assert.deepEqual(scannedBlockSpans(source), [], '前置：不注入时不认（上面那条偏离）');
+  assert.deepEqual(scannedBlockSpans(source, undefined, stripQuotePrefix(source)), ['0-1']);
+  assert.deepEqual(markdownItBlockSpans(source), ['0-1'], '与参考实现对上了');
+});
+
+test('注入器说 `null` ⇒ **这一行**跳过（不是整篇放弃）', () => {
+  const source = '> $$x$$\n\n$$y$$\n';
+  // 第一行说 null，第二行照常扫 ⇒ 只剩顶层那一条。
+  const resolver: LineContentResolver = (lineStart, lineEnd) =>
+    lineStart === 0 ? null : stripQuotePrefix(source)(lineStart, lineEnd);
+  assert.deepEqual(scannedBlockSpans(source, undefined, resolver), ['2-3']);
+});
+
+test('续行也问注入器：只有 `>` 的那一行剥完是空的 ⇒ 空行即弃', () => {
+  const source = '> $$x\n>\n> y$$\n';
+  assert.deepEqual(scannedBlockSpans(source, undefined, stripQuotePrefix(source)), []);
+  assert.deepEqual(markdownItBlockSpans(source), [], '与参考实现对上了');
+  // 对照：没有那个空行时它是**一条**公式（否则上面那条是空操作）。
+  const tight = '> $$x\n> y$$\n';
+  assert.deepEqual(scannedBlockSpans(tight, undefined, stripQuotePrefix(tight)), ['0-2']);
+  assert.deepEqual(markdownItBlockSpans(tight), ['0-2']);
+});
+
+test('续行的注入器说 `null` ⇒ 退回行首（懒惰续行**仍然在公式里**）', () => {
+  // `> $$x\ny$$`：第二行没有 `>`，阅读态**照样**把它算进公式（`mathBlockRule`
+  // 的循环按 `endLine` 走，而引用的 `endLine` 含懒惰续行）—— 实测 `["x\ny"]`。
+  // 所以续行那一档 `null` 的含义是"这一行没有前缀可剥"，不是"整块作废"。
+  const source = '> $$x\ny$$\n';
+  const resolver: LineContentResolver = (lineStart, lineEnd) =>
+    lineStart === 0 ? stripQuotePrefix(source)(lineStart, lineEnd) : null;
+  assert.deepEqual(scannedBlockSpans(source, undefined, resolver), ['0-2']);
+  assert.deepEqual(markdownItBlockSpans(source), ['0-2'], '与参考实现对上了');
+  assert.deepEqual(displayedLatex(source), ['x\ny'], '前置：阅读态确实是一条公式');
 });
 
 test('⚠️ 公开的偏离（反向）：围栏 / 缩进代码块里的 `$$`，扫描器**多认**', () => {

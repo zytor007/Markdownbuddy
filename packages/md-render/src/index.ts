@@ -372,7 +372,7 @@ export {
   readMath,
   scanInlineMathAt,
 } from './math/syntax.ts';
-export type { MathRange, MathSource } from './math/syntax.ts';
+export type { LineContentResolver, MathRange, MathSource } from './math/syntax.ts';
 
 export {
   checkMathHtml,

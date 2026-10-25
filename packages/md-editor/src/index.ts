@@ -63,6 +63,11 @@ export {
 } from './plan.ts';
 
 export {
+  collectBlockLayout,
+  type LineContentResolver,
+} from './prefix.ts';
+
+export {
   checkPlan,
   lineRanges,
   lineRoleProfile,
