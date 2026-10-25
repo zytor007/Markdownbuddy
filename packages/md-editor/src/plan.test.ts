@@ -131,6 +131,22 @@ function kindsOf(
   return specs.filter((spec) => spec.kind === kind);
 }
 
+/**
+ * 这一段**被覆盖**了吗（不要求恰好一条）。
+ *
+ * ④ 合并会把相接的同 kind 收成一条，所以"`[ref]` 被藏了"这件事在计划里
+ * 常常表现为 `][ref]` 一整条 —— 用 `has` 逐字比对会红，而那不是 bug。
+ * 覆盖判据用的是 `rangeContains`（半开，边界相等算包含）。
+ */
+function covers(
+  specs: readonly DecorationSpec[],
+  kind: DecorationKind,
+  from: number,
+  to: number,
+): boolean {
+  return specs.some((spec) => spec.kind === kind && rangeContains(spec, { from, to }));
+}
+
 describe('EMPTY_PLAN 与"什么都没有"的语义', () => {
   it('两个字段都是空数组', () => {
     assert.deepEqual(EMPTY_PLAN, { decorations: [], skipped: [] });
@@ -1428,12 +1444,15 @@ describe('块级公式：第三个来源 + 它自己的一张禁区表', () => {
  * 所以每条都先断言"树里真的有一个 `Link` / `LinkReference`，且区间正好是那一段"，
  * 再断言"它一条装饰都没产出"（工作约定 4）。
  *
- * ## 保守那一侧是**刻意**的
+ * ## 定义表是**第二来源**（2026-10-25 后半）
  *
  * `[abc]` 在 `[abc]: http://x` 存在时**是**一个真链接（markdown-it 查得到）。
- * 但"查不查得到"要看整篇文档的定义表，本层看不见 —— 于是取保守方向：
- * 显示源码。代价写在 `docs/07` §5 的第 5 条，这里有一条用例把它钉住，
- * 免得哪天有人"顺手把它优化掉"却以为只是改了个样式。
+ * 那一批当时看不见定义表，于是取保守方向（显示源码），代价记在 `docs/07` §5 第 5 条。
+ * 现在定义表从**同一棵语法树**里就能拿到（`references.ts` 的 `LinkReference`），
+ * 所以那个代价收掉了：查得到定义就照常装饰，查不到才显示源码。
+ *
+ * ⚠️ 收掉的**只是"有定义却显示源码"这一半**。"`[^1]` 画成上标"与
+ * "`[!NOTE]` 画成提示框标题"仍然没有 —— 那要的是**渲染形态**，不是装饰开关。
  */
 describe('⑤ 方括号：没有目的地的 `Link` 不装饰（2026-10-25）', () => {
   it('字面方括号 `[abc]`：一条装饰都没有（括号不再被吞掉）', () => {
@@ -1473,7 +1492,7 @@ describe('⑤ 方括号：没有目的地的 `Link` 不装饰（2026-10-25）', 
     assert.deepEqual(plan.decorations, [], show(plan.decorations));
   });
 
-  it('⚠️ 保守那一侧：有定义的快捷引用 `[abc]` **也**退回源码', () => {
+  it('⚠️ 旧代价已收掉：有定义的快捷引用 `[abc]` **照常装饰成链接**', () => {
     const source = '见 [abc] 这一段\n\n[abc]: https://e.x\n';
     const { root } = parseMarkdown(source);
     const link = requireNode(root, 'Link');
@@ -1482,11 +1501,145 @@ describe('⑤ 方括号：没有目的地的 `Link` 不装饰（2026-10-25）', 
     assert.ok(findNode(root, 'LinkReference') !== null, '前置不成立：定义行不在树里');
 
     const plan = planFor(source);
-    assert.deepEqual(
-      plan.decorations,
-      [],
-      `这条**刻意**取保守方向（本层看不见定义表）—— 见 docs/07 §5 第 5 条：${show(plan.decorations)}`,
+    assert.ok(has(plan.decorations, 'link', link.from, link.to), show(plan.decorations));
+    // 快捷式没有 `LinkLabel`：藏掉的只有那对方括号，`abc` 三个字留着。
+    assert.equal(
+      kindsOf(plan.decorations, 'hide-mark').length,
+      2,
+      `快捷引用只该藏两个方括号：${show(plan.decorations)}`,
     );
+  });
+
+  it('引用式 `[abc][ref]`：定义查得到 ⇒ 装饰，且 `[ref]` 那一段也要藏掉', () => {
+    const source = '见 [abc][ref] 这一段\n\n[ref]: https://e.x\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    assert.equal(source.slice(link.from, link.to), '[abc][ref]', '前置自检没过');
+    const label = requireNode(link, 'LinkLabel');
+    assert.equal(source.slice(label.from, label.to), '[ref]', '前置自检：LinkLabel 的区间不对');
+
+    const plan = planFor(source);
+    assert.ok(has(plan.decorations, 'link', link.from, link.to), show(plan.decorations));
+    // 三段：`[` / `]` / `[ref]`。⚠️ 少了第三段的话屏幕上会是 `abc[ref]` ——
+    // 比不装饰（`[abc][ref]`）**更糟**：它看起来像一个"标签叫 abc[ref] 的链接"。
+    //
+    // ⚠️ 用**覆盖**判据而不是 `has`：④ 合并会把 `]` 与 `[ref]` 收成一条
+    // （实测 `hide-mark[6,12)`），逐字比对会红，而那不是 bug。
+    assert.ok(
+      covers(plan.decorations, 'hide-mark', label.from, label.to),
+      `引用式链接的第二段标签没被藏：${show(plan.decorations)}`,
+    );
+    assert.ok(
+      covers(plan.decorations, 'hide-mark', link.from, link.from + 1) &&
+        covers(plan.decorations, 'hide-mark', link.from + 4, link.from + 5),
+      `方括号那两段也要藏：${show(plan.decorations)}`,
+    );
+  });
+
+  it('折叠式 `[abc][]`：空标签退回正文，`[]` 藏掉后只剩 `abc`', () => {
+    const source = '见 [abc][] 这一段\n\n[abc]: https://e.x\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    assert.equal(source.slice(link.from, link.to), '[abc][]', '前置自检没过');
+    const label = requireNode(link, 'LinkLabel');
+    assert.equal(source.slice(label.from, label.to), '[]', '前置自检：折叠式的 LinkLabel 应该是 `[]`');
+
+    const plan = planFor(source);
+    assert.ok(has(plan.decorations, 'link', link.from, link.to), show(plan.decorations));
+    assert.ok(
+      covers(plan.decorations, 'hide-mark', label.from, label.to),
+      `折叠式的那个空标签没被藏：${show(plan.decorations)}`,
+    );
+  });
+
+  it('标签查表**大小写不敏感**、**空白折叠**（与 markdown-it 同一条归一化）', () => {
+    for (const [source, expected] of [
+      ['见 [ABC] 这一段\n\n[abc]: https://e.x\n', '[ABC]'],
+      ['见 [a  b] 这一段\n\n[a b]: https://e.x\n', '[a  b]'],
+      ['见 [a\tb] 这一段\n\n[a b]: https://e.x\n', '[a\tb]'],
+    ] as const) {
+      const { root } = parseMarkdown(source);
+      const link = requireNode(root, 'Link');
+      assert.equal(source.slice(link.from, link.to), expected, `前置自检没过：${expected}`);
+      const plan = planFor(source);
+      assert.ok(
+        has(plan.decorations, 'link', link.from, link.to),
+        `归一化没对齐（${JSON.stringify(expected)}）：${show(plan.decorations)}`,
+      );
+    }
+  });
+
+  it('带格式的标签 `[**粗**][ref]`：查的是 `ref`，不是标签正文', () => {
+    const source = '见 [**粗**][ref] 这一段\n\n[ref]: https://e.x\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    assert.equal(source.slice(link.from, link.to), '[**粗**][ref]', '前置自检没过');
+
+    const plan = planFor(source);
+    assert.ok(has(plan.decorations, 'link', link.from, link.to), show(plan.decorations));
+    assert.ok(
+      has(plan.decorations, 'strong', link.from + 1, link.from + 6),
+      `标签里的加粗该照常装饰：${show(plan.decorations)}`,
+    );
+  });
+
+  it('定义在**视口外**也照样查得到（定义表不按视口剪枝）', () => {
+    const source = '见 [abc] 这一段\n\n[abc]: https://e.x\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    // 视口只覆盖第一行 —— 定义行在 `link.to` 之后很远的地方。
+    const plan = planFor(source, { visibleRanges: [{ from: 0, to: 10 }] });
+    assert.ok(
+      plan.decorations.every((spec) => spec.from < 10),
+      `视口外不该有装饰：${show(plan.decorations)}`,
+    );
+    assert.ok(
+      has(plan.decorations, 'link', link.from, link.to),
+      `视口外的定义没被看见（那会让这一行退回源码）：${show(plan.decorations)}`,
+    );
+  });
+
+  it('⚠️ 脚注定义**不算**链接定义：`[^1]` 不能被"查得到"重新变成链接', () => {
+    const source = '正文[^1]\n\n[^1]: 脚注定义\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    assert.equal(source.slice(link.from, link.to), '[^1]', '前置自检没过');
+    // 前置：`[^1]: 脚注定义` 在 Lezer 里**就是** `LinkReference` ——
+    // 这正是这条用例存在的理由（不排除的话定义表会把它当成链接定义）。
+    const reference = requireNode(root, 'LinkReference');
+    assert.equal(
+      source.slice(reference.from, reference.to),
+      '[^1]: 脚注定义',
+      '前置不成立：脚注定义不再是 LinkReference 了？那这条用例要重写',
+    );
+
+    const plan = planFor(source);
+    assert.deepEqual(plan.decorations, [], `脚注定义被当成了链接定义：${show(plan.decorations)}`);
+  });
+
+  it('对照：带空格的脚注标签 `[^a b]` 脚注规则**拒收** ⇒ 它算链接定义', () => {
+    // markdown-it 的 `footnote_def` 挡空格，于是 `[^a b]: url` 落回链接定义规则。
+    // 编辑态必须跟它一致，否则又是"阅读态是链接、编辑态是源码"。
+    const source = '正文[^a b]\n\n[^a b]: https://e.x\n';
+    const { root } = parseMarkdown(source);
+    const link = requireNode(root, 'Link');
+    assert.equal(source.slice(link.from, link.to), '[^a b]', '前置自检没过');
+
+    const plan = planFor(source);
+    assert.ok(has(plan.decorations, 'link', link.from, link.to), show(plan.decorations));
+  });
+
+  it('链接定义行本身仍然一条装饰都没有（回归：冒号不许被藏）', () => {
+    const source = '见 [abc] 这一段\n\n[abc]: https://e.x\n';
+    const { root } = parseMarkdown(source);
+    const reference = requireNode(root, 'LinkReference');
+    const plan = planFor(source);
+    for (const spec of plan.decorations) {
+      assert.ok(
+        spec.to <= reference.from || spec.from >= reference.to,
+        `定义行上出现了装饰：${spec.kind}[${spec.from},${spec.to})`,
+      );
+    }
   });
 
   it('脚注引用 `[^1]`：不再上链接色、方括号也不再被藏', () => {

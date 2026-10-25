@@ -113,3 +113,10 @@ export {
   type AnnotationRejection,
   type SelectionRejection,
 } from './annotate.ts';
+
+export {
+  definitionLabels,
+  isDefinedReference,
+  normalizeReferenceLabel,
+  referenceLabelOf,
+} from './references.ts';

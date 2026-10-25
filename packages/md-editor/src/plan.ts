@@ -27,6 +27,7 @@ import {
   type DecorationKind,
 } from './kinds.ts';
 import { lineEndAt, lineStartAt, normalizeToLines } from './lines.ts';
+import { definitionLabels, isDefinedReference } from './references.ts';
 import {
   rangeContains,
   rangesIntersect,
@@ -162,6 +163,8 @@ function collectCandidates(input: PlanInput): DecorationSpec[] {
   const { source, root, visibleRanges } = input;
   const classifyFence = input.classifyFence;
   const candidates: DecorationSpec[] = [];
+  /** 定义表。**懒建** —— 第一次撞上"没有目的地的 `Link`"时才走那一遍全树。 */
+  let definitions: ReadonlySet<string> | null = null;
 
   walkSyntax(root, (node: SyntaxNode) => {
     if (!isVisible(node, visibleRanges)) {
@@ -182,18 +185,28 @@ function collectCandidates(input: PlanInput): DecorationSpec[] {
     }
     // ── 没有目的地的方括号**不是链接**（2026-10-25）──
     //
-    // `[TODO]` / `[abc]` / `[^1]` / `[!NOTE]` / `[abc][ref]` 在 Lezer 里都是
-    // `Link`，而它们的目的地**不在自己这段源码里**（要查定义，见 `hasLinkDestination`）。
-    // 于是 `link` 会给它们上链接色、`LinkMark` 会把方括号**藏掉** ——
+    // `[TODO]` / `[^1]` / `[!NOTE]` 在 Lezer 里都是 `Link`，而它们的目的地
+    // **根本不存在**。于是 `link` 会给它们上链接色、`LinkMark` 会把方括号**藏掉** ——
     // 屏幕上剩一个蓝色的 `TODO` / `^1` / `!NOTE`，而**方括号是用户写下的字符**。
+    // 这是**内容丢失**，不是观感问题：阅读态那里是原样文字。
     //
-    // 这是本批修的**内容丢失**：`[TODO]` 与 `![alt]` 那种"字面方括号"在阅读态是
-    // 原样文字，编辑态却被吞掉了括号。方向取**保守那一侧**：查不到目的地就显示源码，
-    // 与 `classifyFence` / `mathRanges` 不注入时的立场一致（不知道就别猜）。
-    // 代价是"有定义的快捷引用 `[abc]`"也从"显示 abc"退回"显示 [abc]"——
-    // 见 `docs/07` §5 的已知分叉，`plan.test.ts` 两条用例各钉一侧。
+    // ## 两个来源，顺序有意义
+    //
+    // ① **目的地就在这段源码里**（`hasLinkDestination`：子树里有 `URL`）⇒ 一定是链接。
+    // ② 否则查**定义表**（`definitionLabels`：同一棵树里别处的 `[ref]: url`）——
+    //    查得到就仍是链接（`[abc]` / `[abc][ref]`），查不到才剪掉。
+    //
+    // ② 是 2026-10-25 之后补的那一半。当时只有 ①，于是"有定义的快捷引用 `[abc]`"
+    // 也从"显示 abc"退回"显示 [abc]"—— 代价记在 `docs/07` §5 第 5 条。
+    // 定义表在同一棵语法树里就能拿到，不必再解析一遍，所以那个代价可以收掉。
+    //
+    // ⚠️ 定义表**懒建**：一篇没有引用式链接的文档，这一遍全树走一次都不发生
+    // （见 `references.ts` 文件头"成本"）。
     if (kind === 'link' && !hasLinkDestination(node)) {
-      return false;
+      definitions ??= definitionLabels(root, source);
+      if (!isDefinedReference(node, source, definitions)) {
+        return false;
+      }
     }
     if (kind === 'code-fence' && classifyFence !== undefined) {
       const info = fenceInfoOf(source, node);

@@ -184,7 +184,7 @@ export const STRUCTURES: readonly StructureRow[] = [
     read: { topTags: ['p'], allTags: ['a', 'p'], keeps: ['链接'] },
     edit: {
       kinds: ['hide-mark', 'link'],
-      note: '藏掉 `[` `]` `(` `)`，链接样式接替；`title` 不参与装饰。',
+      note: '藏掉 `[` `]` `(` `)`，链接样式接替；`title` 不参与装饰。⚠️ **引用式**（`[文字][ref]`）另有第二段标签 `[ref]` 也映到 `hide-mark` —— 阅读态根本不出现它，留着会让屏幕上是 `文字[ref]`（2026-10-25 后半批，见 `md-editor` 的 `references.ts`）。',
     },
     html: {
       keeps: ['href="https://example.com"', 'title="链接标题"', 'rel="noopener noreferrer"', '链接'],
@@ -279,7 +279,7 @@ export const STRUCTURES: readonly StructureRow[] = [
     },
     edit: {
       kinds: [],
-      gap: '⚠️ **阅读/编辑语义分叉，方向是保守的**：阅读态认成脚注（`section[data-footnotes]` + `sup`），编辑态把 `[^1]` 当**普通源码**显示 —— 用户看到的是自己写下的 `[^1]`，可正常编辑、可改标签。2026-10-25 之前它被当成链接（`link` + 方括号被藏），屏幕上剩一个蓝色的 `^1`，那是**内容丢失**：方括号是用户写的字符。为什么不再往"画成上标"走：`[^1]` 算不算脚注取决于**同一篇里有没有那条定义**，而编辑内核只看得见语法树、看不见定义表（见 `md-editor` 的 `hasLinkDestination` 头注）。',
+      gap: '⚠️ **阅读/编辑语义分叉**：阅读态认成脚注（`section[data-footnotes]` + `sup`），编辑态把 `[^1]` 当**普通源码**显示 —— 用户看到的是自己写下的 `[^1]`，可正常编辑、可改标签。2026-10-25 之前它被当成链接（`link` + 方括号被藏），屏幕上剩一个蓝色的 `^1`，那是**内容丢失**：方括号是用户写的字符。⚠️ **判据已经有了**（`md-editor` 的 `references.ts` 能查定义表，"这个 `[^1]` 是不是脚注引用"问得出来），缺的是**渲染形态**：上标要的是 `sup` + 一个**编号**，而编号按"首次引用顺序"排（`md-render` 的 `footnote.ts` 规则 1），那是整篇文档的事 —— 按标签字面显示一个数字会与阅读态分叉，比现在更糟。',
     },
     html: { keeps: ['data-footnote-ref', 'data-footnotes', '脚注定义'], degraded: [] },
     typst: {
