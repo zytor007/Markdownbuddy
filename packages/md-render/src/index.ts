@@ -17,7 +17,7 @@
  *   mathjax.ts          MathJax 适配器（链上第二个；注入部件、不引 @mathjax/src）
  *   paint.ts            公式 → 元素（`innerHTML` / `textContent`）← 只写不建
  * html.ts     渲染树 → HTML 字符串             ← 与 cmark 逐字节对齐
- * block.ts    渲染树 → 块（顶层节点 + 身份）
+ * block.ts    渲染树 → 块（顶层节点 + 身份 + 源码区间）
  * registry.ts 块插件注册表（判定 / 估算 / 调度）← 纯数据
  * blocks.ts   内置块插件表（估算公式 + 公式/图片的 mounter）← 判定/估算是纯数据
  * image/      T4e 图片块                        ← 判据纯数据；figure 与灯箱在 DOM 侧
@@ -51,13 +51,15 @@
  *   cache-key.ts        结果缓存的键（源码 + 主题 + 宽高 + 引擎版本）
  *   fallback.ts         失败 → 源码块 + 一行小字（可翻译的键 + 参数）
  *   zoom.ts             缩放 / 平移状态机（夹取 + 非有限值挡在入口）
+ * incremental/ T14 增量解析地基（**只到位置，没到树**）← 纯数据
+ *   change.ts           一次编辑 → 每个旧块挪到哪 / 谁被碰到 / 有没有洞
  * mount.ts    渲染树 → DOM（**建**节点树）       ← 平台适配层
  * fake-dom.ts 录制式 DOM 替身（只给测试用）      ← 不在运行时链路上
  * ```
  *
  * 核心（`slug` / `node` / `render` / `tasklist` / `callout` / `footnote` / `html` /
  * `block` / `registry` / `blocks` / `code/*` / `table/*` / `math/*` / `virtual/*` /
- * `workers/*` / `graph/*`）
+ * `workers/*` / `graph/*` / `incremental/*`）
  * 不引用任何 DOM 或框架 API，因此能在裸 Node 里直接测试、能原样跨 Worker 边界传递。
  * 桌面端只用到 `mount.ts` 这一句适配，React 前端再用它包一个容器组件。
  *
@@ -100,6 +102,16 @@ export type { Heading } from './slug.ts';
 
 export { blockTag, blockText, isElementBlock, lineCount, splitBlocks, visualWidth } from './block.ts';
 export type { Block, BlockRange } from './block.ts';
+
+// ── T14 · 增量解析地基（**只到位置，没到树**） ────────────────────────────
+//
+// ⚠️ 这一层的名字里没有"增量渲染"，因为它不做那件事：它只回答
+// "一次编辑之后每个旧块挪到哪了、谁的字节被碰过、有没有块看不见的改动"。
+// "这块的渲染树变没变" 不是它能回答的（`block-isolation.test.ts` 实测：
+// 412 块里 22 块的切片渲染与全文不同，而字节一个字都没变）——
+// 谁把 `touched` 当缓存键用，症状就是"改了正文、别处的链接停在旧地址"，不报错。
+export { mapChange, shiftPosition, SourceChangeError } from './incremental/change.ts';
+export type { ChangeMap, SourceChange } from './incremental/change.ts';
 
 export {
   BlockRegistryError,

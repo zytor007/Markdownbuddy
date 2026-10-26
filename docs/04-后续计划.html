@@ -672,9 +672,17 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#突变验证-4-处捕获-4-逃逸-0-锚点失效-0" data-target="突变验证-4-处捕获-4-逃逸-0-锚点失效-0">突变验证 4 处：捕获 4 / 逃逸 0 / 锚点失效 0</a>
 <a class="toc-link lvl-3" href="#计数先量后写全部本机实测-1" data-target="计数先量后写全部本机实测-1">计数（先量后写，全部本机实测）</a>
 <a class="toc-link lvl-3" href="#仍是未验证-仍欠-1" data-target="仍是未验证-仍欠-1">仍是未验证 / 仍欠</a>
+<a class="toc-link lvl-2" href="#t14-第四批-位置映射incrementalchangetsmapchange-shiftposition" data-target="t14-第四批-位置映射incrementalchangetsmapchange-shiftposition">T14 · 第四批 · 位置映射（incremental/change.ts：mapChange / shiftPosition）</a>
+<a class="toc-link lvl-3" href="#为什么-touched-的语义被压到最窄" data-target="为什么-touched-的语义被压到最窄">为什么 touched 的语义被压到最窄</a>
+<a class="toc-link lvl-3" href="#三个看起来没事其实有事这就是-unknown-与-hole-存在的原因" data-target="三个看起来没事其实有事这就是-unknown-与-hole-存在的原因">三个&quot;看起来没事、其实有事&quot;（这就是 unknown 与 hole 存在的原因）</a>
+<a class="toc-link lvl-3" href="#两条边界规矩都是漏了不报错的那一类" data-target="两条边界规矩都是漏了不报错的那一类">两条边界规矩（都是&quot;漏了不报错&quot;的那一类）</a>
+<a class="toc-link lvl-3" href="#判据-18-条incrementalchangetestts" data-target="判据-18-条incrementalchangetestts">判据 18 条（incremental/change.test.ts）</a>
+<a class="toc-link lvl-3" href="#突变验证-10-处捕获-10-逃逸-0-锚点失效-0" data-target="突变验证-10-处捕获-10-逃逸-0-锚点失效-0">突变验证 10 处：捕获 10 / 逃逸 0 / 锚点失效 0</a>
+<a class="toc-link lvl-3" href="#计数先量后写全部本机实测-2" data-target="计数先量后写全部本机实测-2">计数（先量后写，全部本机实测）</a>
+<a class="toc-link lvl-3" href="#仍是未验证-仍欠-2" data-target="仍是未验证-仍欠-2">仍是未验证 / 仍欠</a>
     </nav>
     <div class="rail-meta">
-      <b>171,186</b> 字 · 约 <b>428</b> 分钟<br>
+      <b>172,818</b> 字 · 约 <b>432</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -860,7 +868,7 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 </tr>
 <tr>
 <td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池 + 图形块</td>
-<td class="num">1498</td>
+<td class="num">1516</td>
 <td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态 —— <strong>T10c 起复制那套词汇（状态值域 / 三个词的文案 / 复位时长 / <code>ClipboardWriter</code>）抽到 <code>copy.ts</code>，两处装具共用一份</strong>）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong>（T10b 起多了那条<strong>交互条</strong>：展开按钮 / 逐列筛选框 / 列显隐复选框 / 摘要条 / <strong>T10c 的三颗复制按钮（TSV / CSV / Markdown）</strong> —— 判断全在 <code>table/menu.ts</code>，DOM 侧那 49 条只管“节点建对没有、监听装上没有、写回对不对”）/ 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）+ Mermaid 适配器（T8b：注入式，<strong>不</strong> import mermaid；抛异常与&quot;不抛但产物是 mermaid 自己的错误图&quot;两类都判成失败，返回值是判别联合而不是抛错）+ <strong>T8d 的四个新模块：严格 JSON 配置解析（<code>graph/config.ts</code>，一组反向用例证明&quot;函数 / 注释 / 尾逗号 / 单引号键一律不收&quot;）、ECharts SSR 适配器（<code>graph/echarts.ts</code> —— 它</strong>能在裸 Node 里真跑</strong>，所以&quot;什么算失败&quot;是实测的而不是读源码猜的：结构写错抛异常归 <code>engine-threw</code>，它</strong>没有** mermaid 那种&quot;合法错误 SVG&quot;路径，那一道闸刻意留空）、导出纯数据层（<code>graph/export.ts</code>：文件名 / MIME / 倍率 / 画布尺寸 —— 导出这条路上唯一可确定断言的东西）、视口兜底（<code>graph/viewport.ts</code>：先取整再判可用）<strong>均为纯数据（DOM 侧</strong>九<strong>条边界 —— T8c 新增第八条 <code>graph/paint.ts</code>，T8c 尾巴新增第九条 <code>graph/viewer.ts</code>（缩放 / 平移 / 全屏遮罩；<code>transform</code> 写在</strong>产物<strong>上而不是舞台上 —— 舞台同时是&quot;量可见区尺寸&quot;与&quot;量手势原点&quot;的对象，而 <code>getBoundingClientRect()</code> 返回的是</strong>变换之后<strong>的矩形，写在它身上会让&quot;适应窗口&quot;变成正反馈），见 §3 T8c；T8b <strong>没有</strong>新增边界，它一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code>：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写六个属性（T9c 第五批把四个加成了六个：多了 <code>data-row</code> / <code>data-column</code> 这对</strong>源码坐标</strong>）+ 按模型重排行序**（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩 + <strong>T8c 的 <code>graph/paint.ts</code></strong>（第八条：<code>DOMParser</code> + <code>importNode</code> 换 SVG 子树，<strong>不是</strong> <code>innerHTML</code> —— 那条规矩仍是全包唯一一处，且 T8c 起有脚本守着）+ <strong>T8c 尾巴的 <code>graph/viewer.ts</code></strong>（第九条），全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<strong>T9d 第三批新增的 <code>onContentChange</code> 通道</strong>（<code>registry.ts</code> 的 <code>BlockMountExtras</code> 第四项，语义是&quot;这一块<strong>自己换了内容</strong>、而<strong>高度不一定变</strong>&quot;：代码块的语法高亮是异步的，结果回来时 <code>paintHighlight</code> 会 <code>code.replaceChildren(...)</code> 把文本节点整批换掉，而叠在块上的<strong>装饰</strong>拿着指向具体文本节点的 <code>Range</code>，节点一换那些 <code>Range</code> 就指着游离节点、高亮<strong>静默</strong>消失 —— 并进 <code>onHeightChange</code> 的代价不是&quot;多量一次&quot;：那一条会 <code>model.forget</code>，于是每画完一块代码就作废一次实测高度、再走一遍滚动补偿，表现成&quot;高亮画完的瞬间视口自己挪一下&quot;），以及 <strong><code>fake-dom.ts</code> 补上的三项真 DOM 语义</strong>（<code>nodeType</code>（元素 1 / 文本 3 / 碎片 11）、<code>data</code>（与 <code>text</code> 同一个串）、<code>childNodes</code>（与 <code>children</code> 同一个数组）—— ⚠️ 后两项是<strong>别名</strong>、不是新状态：替身的 <code>children</code> 建模的正是真 DOM 的 <code>childNodes</code>（<strong>含文本节点</strong>），而真 DOM 的 <code>Element.children</code> <strong>只有元素</strong>，这是替身与真机唯一一处<strong>语义分叉</strong> ⇒ &quot;用 <code>children</code> 遍历子树&quot;在替身上<strong>永远是对的</strong>、在真机上会漏掉全部文本）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层。<strong>T11e 新增第三个&quot;渲染树工序&quot; <code>comment.ts</code>（+64 条）</strong>：把 HTML 注释（批注）从行内节点流里剥掉，让&quot;带批注的文档&quot;与&quot;去掉批注的同一份文档&quot;渲染出<strong>逐字节相同</strong>的树。它与 <code>callout.ts</code> / <code>task.ts</code> 同属一类 —— <strong>不占 markdown-it 的 token 流</strong>（红线 10），只对已建好的树做一次改写；⚠️ 但它比前两道<strong>难得多</strong>，因为<strong>注释内容会被 markdown 解析</strong>（<code>&lt;!-- *强调* --&gt;</code> 的 token 流是 <code>text | em | text</code>）⇒ 必须是<strong>跨节点状态机</strong>而不是&quot;在 <code>text</code> 分支逐个剥&quot;。落在 <code>renderInline</code> 出口 ⇒ <strong>标题锚点 / 大纲条目 / <code>flattenText</code> 一并修好</strong>（批注不再污染 <code>id</code>）</td>
 </tr>
 <tr>
@@ -905,10 +913,10 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 325 / 前端 3317 / 工具 233 / 性能 138 / 分发 113 断言</strong>
+<p>合计 <strong>Rust 325 / 前端 3335 / 工具 233 / 性能 138 / 分发 113 断言</strong>
 （Rust 325 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 60</strong> + 外壳 Rust 194 —— T11b 新开第二个 crate，
 所以这一行第一次出现&quot;三个加数&quot;；
-前端 3317 = <code>md-tokens</code> 30 + <code>md-render</code> 1498 + <code>md-editor</code> 331 + <strong><code>md-export</code> 237</strong> + 外壳 TS 1221 —— 顺手把口径写在这里，
+前端 3335 = <code>md-tokens</code> 30 + <code>md-render</code> 1516 + <code>md-editor</code> 331 + <strong><code>md-export</code> 237</strong> + 外壳 TS 1221 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ <strong>2026-10-25 这一轮量出来的数与上一版差 49，其中只有 9 条是本批的</strong>（<code>md-editor</code> 268 → 277）；
 剩下 40 条是 2026-10-13 ～ 10-16 那几批<strong>只改了代码、没回填这里</strong>留下的漂移
@@ -931,6 +939,10 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 ⚠️ <strong>同日第三批再 +1</strong>（<code>md-render</code> 1497 → <strong>1498</strong>，其余五个包未动，
 合计 3316 → <strong>3317</strong>）—— <code>Block.range</code> 落地 + 删 <code>tableStarts</code>（-1 条旧判据、
 +2 条 <code>range</code> 契约判据，净 +1），见 §3 T14 第三批。三处仍然是一起改的。
+⚠️ <strong>同日第四批再 +18</strong>（<code>md-render</code> 1498 → <strong>1516</strong>，其余五个包未动，
+合计 3317 → <strong>3335</strong>）—— T14 ② 的第一块：增量解析的<strong>位置映射</strong>
+（<code>incremental/change.ts</code> 的 <code>mapChange</code> / <code>shiftPosition</code>），见 §3 T14 第四批。
+三处仍然是一起改的。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
 <strong>T9b 这一轮两处是同一批改的</strong>：外壳 <code>371 → 490</code> 与合计 <code>1726 → 1845</code>，没有留下第二次修正。
@@ -9559,6 +9571,136 @@ C 组六条第一轮全报&quot;未声明等价&quot;，真因是<strong>差分�
 </ul>
 <p><strong>下一批建议</strong>：<strong>② 的检测器</strong>（<code>md-render</code> 只接受&quot;哪一段变了&quot;，见 <code>docs/05-T14</code> §1 候选 (a)）。
 它的三个输入现在都齐了：块区间（第一批）、全局输入清单（第二批）、<code>Block.range</code>（第三批）。</p>
+<h3 id="t14-第四批-位置映射incrementalchangetsmapchange-shiftposition" class="h-3"><a class="anchor" href="#t14-第四批-位置映射incrementalchangetsmapchange-shiftposition" aria-label="本节链接">#</a>T14 · 第四批 · 位置映射（<code>incremental/change.ts</code>：<code>mapChange</code> / <code>shiftPosition</code>）</h3>
+<p><strong>2026-10-27。</strong> <code>docs/05-T14</code> §1 的 ② 是&quot;变更检测的粒度&quot;，定的是候选 (a)：
+<strong><code>md-render</code> 只接受&quot;哪一段变了&quot;，自己不算 diff</strong>。这一批做的是它的<strong>第一块</strong> ——
+把&quot;哪一段变了&quot;翻译成&quot;每个旧块挪到哪了、谁的字节被碰过、有没有块看不见的改动&quot;。
+<strong>它不碰渲染树</strong>，也不回答&quot;这块的树变没变&quot;。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>件</th>
+<th>路径</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SourceChange</code></td>
+<td><code>packages/md-render/src/incremental/change.ts</code>（新目录、新文件）</td>
+<td><code>{ from, to, insertedLength }</code>，半开区间，偏移是 <strong>UTF-16 码元</strong></td>
+</tr>
+<tr>
+<td><code>mapChange(previous, change)</code></td>
+<td>同上</td>
+<td>一列块区间 → <code>{ delta, touched, unknown, shifted, hole }</code></td>
+</tr>
+<tr>
+<td><code>shiftPosition(pos, change)</code></td>
+<td>同上</td>
+<td>单个旧偏移 → 新偏移（被替换掉的返回 <code>null</code>）</td>
+</tr>
+<tr>
+<td><code>SourceChangeError</code></td>
+<td>同上</td>
+<td>入参不合法<strong>当场抛</strong>，不夹取</td>
+</tr>
+<tr>
+<td>导出</td>
+<td><code>packages/md-render/src/index.ts</code></td>
+<td>头注的层次图里加了 <code>incremental/</code>；<code>package.json</code> 的测试 glob 加了 <code>src/incremental/*.test.ts</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="为什么-touched-的语义被压到最窄" class="h-4"><a class="anchor" href="#为什么-touched-的语义被压到最窄" aria-label="本节链接">#</a>为什么 <code>touched</code> 的语义被压到最窄</h4>
+<p>第二批已经实测：<strong>块的渲染树不是它自己源码的函数</strong> —— 412 个顶层块里 22 块
+（全引用式链接）切片重渲染后与全文不同，而它们的<strong>字节一个字都没变</strong>。
+所以 <code>touched</code> 只说一句话：&quot;<strong>这一块的源码字节被这次编辑碰过</strong>&quot;。
+把它当&quot;只需要重渲染这几块&quot;用是错的；它能干的是&quot;哪些 DOM 要重建&quot;与&quot;哪些锚点要重算&quot;。</p>
+<h4 id="三个看起来没事其实有事这就是-unknown-与-hole-存在的原因" class="h-4"><a class="anchor" href="#三个看起来没事其实有事这就是-unknown-与-hole-存在的原因" aria-label="本节链接">#</a>三个&quot;看起来没事、其实有事&quot;（这就是 <code>unknown</code> 与 <code>hole</code> 存在的原因）</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>看起来</th>
+<th>真相</th>
+<th>判据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>touched</code> 为空 ⇒ 什么都不用做</td>
+<td><strong>错</strong>。改动可能整个落在<strong>洞</strong>里</td>
+<td>第 11 / 12 条</td>
+</tr>
+<tr>
+<td><code>delta === 0</code> ⇒ 什么都没变</td>
+<td><strong>错</strong>。等长替换 delta 就是 0</td>
+<td>第 14 条</td>
+</tr>
+<tr>
+<td><code>range === null</code> ⇒ 没变</td>
+<td><strong>错</strong>。<code>null</code> 是&quot;<strong>不知道</strong>&quot; ⇒ 单独进 <code>unknown</code></td>
+<td>第 15 条</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>洞是什么</strong>：不产出节点的块所在的位置 —— 链接引用定义、纯注释段、
+<strong>段落之间的空行</strong>、文档首尾空白。实测 <code>甲\n\n见 [k]\n</code> 的区间是
+<code>[{0,2},{3,9}]</code>，中间那个 <code>\n</code> 谁也不管。</p>
+<p>⚠️ <strong>本批最要紧的一条实测</strong>（第 12 条）：在<strong>那个空行</strong>上加一条定义
+（<code>[2,3)</code> 换成 15 个码元）⇒ <code>touched</code> 是<strong>空的</strong>、<code>hole</code> 为真，
+而下一个段落的新区间<strong>切出来的字节与旧的一模一样</strong>、<strong>渲染树却真的变了</strong>
+（<code>[k]</code> 从字面文本变成 <code>&lt;a href&gt;</code>）。
+⇒ &quot;比对文字&quot;这种省事的缓存校验，在这一类改动上<strong>永远是绿的</strong>。
+而且&quot;在空行上加定义&quot;<strong>正是最常见的写法</strong>。</p>
+<p>⚠️ 另一条实测前提（第 13 条）：<strong>链接引用定义不能打断段落</strong>
+（<code>甲\n[k]: http://b\n乙</code> 是一个段落，<code>http://b</code> 被自动链接）⇒
+块内的编辑<strong>造不出</strong>定义，定义只可能出现在块边界上 ⇒ <code>hole</code> 这个口径才有意义。</p>
+<h4 id="两条边界规矩都是漏了不报错的那一类" class="h-4"><a class="anchor" href="#两条边界规矩都是漏了不报错的那一类" aria-label="本节链接">#</a>两条边界规矩（都是&quot;漏了不报错&quot;的那一类）</h4>
+<ul>
+<li><strong>零长插入按闭区间判</strong>：在块边界上插一行，可能把一块<strong>劈成两块</strong>（插 <code>\n\n</code>），
+也可能把两块<strong>并成一块</strong>（插续行）。这一层判断不了是哪一种 ⇒ 两侧都算碰到。</li>
+<li><strong>非空变更按半开判</strong>：<code>to</code> 正好等于右边那块的 <code>from</code> 时，右边那块<strong>不算</strong>碰到。
+这正是&quot;空行上的改动谁都碰不到&quot;的来源 —— 突变 M10 把它改成 <code>&gt;=</code>，
+第 11 / 12 条当场红。</li>
+</ul>
+<h4 id="判据-18-条incrementalchangetestts" class="h-4"><a class="anchor" href="#判据-18-条incrementalchangetestts" aria-label="本节链接">#</a>判据 18 条（<code>incremental/change.test.ts</code>）</h4>
+<p>入参守卫 1 · <code>shiftPosition</code> 3（三分支 / 纯插入跟着内容走 / 码元不是字节）·
+<code>mapChange</code> 的碰到范围 5（块内 / 跨块删除 / 边界零长插入 / 块内零长插入 / 文档首尾）·
+洞 3（洞本身 / <strong>洞里的改动真的改了别块的树</strong> / 定义不能打断段落）·
+三个&quot;看起来没事&quot; 3 · 空文档 1 · 未知块 + 洞 1 · 契约 1（与 <code>shiftPosition</code> 逐块对账）。</p>
+<p>⚠️ 码元那条是<strong>实测抓出来的</strong>：我先把字节数写成 13（凭印象按&quot;每个 emoji 差 2&quot;算），
+实际是 <strong>17</strong>（每个 emoji 4 字节 vs 2 码元，两个就差 8）。判据当场红 —— 这条如果按
+印象写下去，它就变成一条&quot;看起来在钉码元口径、其实钉了个错数&quot;的用例。</p>
+<h4 id="突变验证-10-处捕获-10-逃逸-0-锚点失效-0" class="h-4"><a class="anchor" href="#突变验证-10-处捕获-10-逃逸-0-锚点失效-0" aria-label="本节链接">#</a>突变验证 10 处：捕获 10 / 逃逸 0 / 锚点失效 0</h4>
+<p>两个文件还原后 <code>sha256</code> 逐字节一致；<code>--selfcheck</code> 两个告警分支各触发一次、退出码 0。</p>
+<p>覆盖面：关掉 <code>hole</code> / 零长插入改半开 / 碰到的块给回旧区间 / <code>unknown</code> 并进 <code>touched</code> /
+<code>to</code> 按闭区间 / 纯插入改成&quot;光标不动&quot; / <code>from &gt; to</code> 守卫短路 / 纯删除当成没变 /
+<code>hole</code> 加上&quot;且 unknown 为空&quot; / 非空变更右端点按闭区间。</p>
+<p>⚠️ <strong>一条等价突变如实没有列进脚本</strong>：<code>if (change.from &gt; range.from || delta === 0)</code>
+去掉后半截 —— 只省掉一次对象分配，值完全相同，没有任何判据能分开。
+⚠️ 反过来也记一笔：本来以为&quot;非空变更右端点按闭区间&quot;只是<strong>边界口味</strong>，
+写进注释当第二条等价突变，实际跑下来它是<strong>真的行为改动</strong>（成了 M10）。
+<strong>等价不等价要靠跑，不能靠想。</strong></p>
+<h4 id="计数先量后写全部本机实测-2" class="h-4"><a class="anchor" href="#计数先量后写全部本机实测-2" aria-label="本节链接">#</a>计数（先量后写，全部本机实测）</h4>
+<p><code>md-render</code> <code>1498 → 1516</code>（+18），其余五个包<strong>一个字没改</strong>；前端合计 <code>3317 → 3335</code>。
+三处（表里一格 / 小节算式 / 合计行）+ <code>docs/06</code> §2.3 是同一次测量一起改的。</p>
+<h4 id="仍是未验证-仍欠-2" class="h-4"><a class="anchor" href="#仍是未验证-仍欠-2" aria-label="本节链接">#</a>仍是未验证 / 仍欠</h4>
+<ul>
+<li><strong>② 还没做完</strong>：这一批只回答&quot;位置&quot;。<strong>&quot;哪些全局产物过期&quot;没有实现</strong> ——
+今天只能按 <code>touched 非空 || hole || unknown 非空</code> 一律全量重算。
+想收窄，得先有 <code>Block.hash</code>，并且要能回答&quot;这一块消费了哪些全局输入&quot;
+（第二批说：按块形状列不出来）。</li>
+<li><strong><code>Block.hash</code> 仍未落地</strong> —— 变更检测的另一个输入。</li>
+<li><strong>没有接进任何调用方</strong>：<code>store.ts</code> / <code>port.ts</code> 都还在整篇重渲染。
+接线那一批要先回答&quot;CM6 的 <code>update.changes</code> 怎么翻译成 <code>SourceChange</code>&quot;
+（编辑态是 LF-only，见 <code>docs/07</code> 跨列不变量第 ① 条）。</li>
+<li>证据等级 <strong>L1</strong>（裸 Node + 真 markdown-it）。</li>
+</ul>
+<p><strong>下一批建议</strong>：<strong>② 的第二块 —— 过期产物的判定</strong>（<code>staleProducts</code>：
+标题锚点 / 脚注编号 / 引用定义集合各自在什么条件下必须重算），或者
+<strong>把 <code>mapChange</code> 接进 <code>store.ts</code></strong>（先只用来保住滚动锚点与 DOM 复用，
+不承诺&quot;只重渲染几块&quot;）。</p>
 
     </article>
   </main>
