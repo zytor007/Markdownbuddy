@@ -149,6 +149,49 @@ export interface RenderedDocument {
    * （换成 `block.range.from`），而不是留成第二份"源码位置"的口径。
    */
   readonly tableStarts: readonly number[];
+  /**
+   * 与 `nodes` **等长**的顶层块源码区间（半开），2026-10-26 加的。
+   *
+   * ## 为什么是"可能为 null"的数组，而不是"有的块多一个字段"
+   *
+   * 区间不是挂在节点上的：`renderBlock` 一步可能产出**多个**节点（例如脚注区
+   * 那种在文档末尾拼出来的结构），那时一个 `token.map` 无法平分给几个节点。
+   * 硬塞给第一个节点等于撒谎。所以这里如实给 `null`，由调用方决定要不要用
+   * —— **"没有区间"必须是一个能表达的状态**，不是缺字段。
+   *
+   * ## ⚠️ 与 `tableStarts` 的关系
+   *
+   * `tableStarts` 是这张表的**特例**（顶层表格的 `from`）。两者同源、同一次
+   * 计算，`render.test.ts` 有一条判据逐项对账。等 `Block.range` 真的落到
+   * `block.ts` 上时，`tableStarts` 应当**被删掉**（换成 `blockRanges[i].from`），
+   * 而不是留成第二份口径。
+   *
+   * ## ⚠️ 两道工序之后才对得上
+   *
+   * `nodes` 是跑完提示框 / 任务列表两道工序之后的数组，而区间是**按步骤**算的。
+   * 两者等长**不是**结构上必然的 —— 它是那两道工序"1:1"这条不变量的**结论**。
+   * 所以长度不匹配时这里整列退化成 `null`（宁可没有区间，也不要错位的区间：
+   * 错位的症状是"点这个块、跳到那个块"，不报错）。
+   */
+  readonly blockRanges: readonly (BlockRange | null)[];
+}
+
+/** 一个顶层块的源码区间（半开，`to` 指向块之后那一行的行首）。 */
+export interface BlockRange {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** 顶层渲染的结果，**两道工序之前**。见 `renderDocumentParts`。 */
+export interface RenderedParts {
+  /** 渲染树，未跑提示框 / 任务列表两道工序。 */
+  readonly nodes: readonly RenderNode[];
+  /** 标题树（与 `renderDocument` 交回的同一份）。 */
+  readonly headings: readonly Heading[];
+  /** 与 `nodes` 等长；`null` = 这一步给不出可信区间（见 `blockRanges`）。 */
+  readonly ranges: readonly (BlockRange | null)[];
+  /** 顶层表格的源码起点，口径与 `RenderedDocument.tableStarts` 逐字相同。 */
+  readonly tableStarts: readonly number[];
 }
 
 /**
@@ -767,15 +810,37 @@ function renderBlock(
 /**
  * 每一行行首的字符偏移：`result[L]` 是第 `L` 行（0 起）第一个字符的下标。
  *
- * 只按 `\n` 切。**`\r\n` 也照样对**：`\r` 落在上一行的**末尾**，行首偏移不受
- * 影响（`md-fs` 交给前端的正文本来就是 `\n` 口径，这一条只是不给自己挖坑）。
+ * ## 三种行尾都要切，而且**只切一次**
+ *
+ * markdown-it 在 `parse()` 的第一步就把 `\r\n` 与裸 `\r` 都规范化成 `\n`
+ * （core 规则 `normalize`），所以它给出的 `token.map` 里，**这三种行尾各算一个
+ * 换行**。这里必须按同一套口径数，否则行号与偏移对不上：
+ *
+ * * `\r\n` —— 只在 `\n` 那一支切（`\r` 落在上一行**末尾**，行首不受影响）
+ * * 裸 `\r` —— 必须自己切。**漏了它的症状是静默的**：`lineStarts[map[0]]`
+ *   取到 `undefined` ⇒ 区间给 `null`、`tableStarts` 少一项 ⇒ 一份 CR 文档
+ *   既拿不到块区间、也点不动表格，而**没有任何一处报错**
+ * * `\n` —— 常规
+ *
+ * ⚠️ 裸 `\r` 这一支是 2026-10-26 补的（T14 第一批的探针抓出来的）：
+ * 语料 `tests/roundtrip/corpus/cr-utf8.md` 上，18 个顶层块里 17 个区间是
+ * `null`，唯一非 null 的那个从 0 覆盖到全文（因为 `to` 也退到了 `length`）。
+ * `md-fs` 交给前端的正文已经是 `\n` 口径，所以生产链路上碰不到 —— 但
+ * `renderDocument` 是公开的纯函数，导出链路与测试都可能直接把原始文本喂进来，
+ * 而"看起来支持 CR、实际全 null"正是最不该留的那种坑。
  *
  * 数行号 → 偏移是**唯一**需要它的地方：markdown-it 的 `token.map` 给的是行号。
  */
 function lineOffsets(text: string): number[] {
   const offsets = [0];
   for (let index = 0; index < text.length; index += 1) {
-    if (text[index] === '\n') {
+    const char = text[index];
+    if (char === '\n') {
+      offsets.push(index + 1);
+      continue;
+    }
+    // `\r\n` 交给上面那一支，别在这里多切一行。
+    if (char === '\r' && text[index + 1] !== '\n') {
       offsets.push(index + 1);
     }
   }
@@ -789,10 +854,10 @@ function lineOffsets(text: string): number[] {
  * 这一点是刻意保证的 —— 大纲里的链接与正文标题的 id 必须永远对得上，
  * 否则"跳到第四个标题"这类操作会因为重新解析而错位。
  */
-export function renderDocument(
+export function renderDocumentParts(
   markdown: string,
   options: RenderOptions = {},
-): RenderedDocument {
+): RenderedParts {
   const context: Context = {
     slugger: new Slugger(),
     headings: [],
@@ -802,6 +867,8 @@ export function renderDocument(
   const tokens = engineFor(options.linkify !== false).parse(markdown, {});
 
   const nodes: RenderNode[] = [];
+  /** 与 `nodes` 等长：这一步的源码区间，或 `null`。 */
+  const ranges: (BlockRange | null)[] = [];
   /** 顶层表格的源码起点（见 `RenderedDocument.tableStarts`）。 */
   const tableStarts: number[] = [];
   /** 行首偏移表。**用到才建** —— 没有表格的文档不该为它多走一遍正文。 */
@@ -810,9 +877,21 @@ export function renderDocument(
   let index = 0;
   while (index < tokens.length) {
     const step = renderBlock(tokens, context, index, tokens.length);
-    nodes.push(...step.nodes);
-
     const token = tokens[index];
+
+    // 区间只在这一步**恰好产出一个节点**、且 token 带 `map` 时才给。
+    // 一步产出多个节点时一个 `map` 无法平分 —— 那时给 `null`，
+    // 而不是把同一个区间挂到每一个节点上（那是"看起来有、其实错"）。
+    let range: BlockRange | null = null;
+    if (step.nodes.length === 1 && token !== undefined && token.map !== null) {
+      lineStarts ??= lineOffsets(markdown);
+      const from = lineStarts[token.map[0]];
+      const to = lineStarts[token.map[1]] ?? markdown.length;
+      if (from !== undefined && to >= from) {
+        range = { from, to };
+      }
+    }
+
     if (token?.type === 'table_open' && token.map !== null) {
       const only = step.nodes.length === 1 ? step.nodes[0] : undefined;
       // 见 `tableStarts` 的判据：**确认这一步真的产出了一张表**才记。
@@ -825,8 +904,29 @@ export function renderDocument(
       }
     }
 
+    for (const node of step.nodes) {
+      nodes.push(node);
+      ranges.push(range);
+    }
+
     index = step.next > index ? step.next : index + 1;
   }
+
+  return { nodes, headings: context.headings, ranges, tableStarts };
+}
+
+/**
+ * 把顶层渲染结果跑完两道工序，交出 `RenderedDocument`。
+ *
+ * ⚠️ `blockRanges` 与 `nodes` 等长的前提是**两道工序 1:1**（不改节点数）。
+ * 那条不变量今天由 `block-range.test.ts` 钉着；这里再兜一层：长度一旦不等，
+ * 整列退化成 `null` —— 宁可没有区间，也不要**错位**的区间。
+ */
+export function renderDocument(
+  markdown: string,
+  options: RenderOptions = {},
+): RenderedDocument {
+  const parts = renderDocumentParts(markdown, options);
 
   // 两道**渲染树工序**，都不占 markdown-it 的 token 流（理由见各自文件头）：
   //
@@ -843,11 +943,14 @@ export function renderDocument(
   // 的用例把这件事钉住（`> [!NOTE]` 里套一个 `- [ ] foo`）。
   //
   // 不含标记时两者都原样返回同一批节点，所以普通文档不会因为多了这两道工序而多分配。
-  const withCallouts = applyCallouts(nodes);
+  const withCallouts = applyCallouts(parts.nodes);
+  const nodes = options.taskLists === false ? withCallouts : applyTaskLists(withCallouts);
 
   return {
-    nodes: options.taskLists === false ? withCallouts : applyTaskLists(withCallouts),
-    headings: context.headings,
-    tableStarts,
+    nodes,
+    headings: parts.headings,
+    tableStarts: parts.tableStarts,
+    blockRanges:
+      nodes.length === parts.ranges.length ? parts.ranges : nodes.map(() => null),
   };
 }
