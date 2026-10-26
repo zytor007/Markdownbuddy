@@ -473,11 +473,6 @@ ${INVARIANTS.map(([what, why], index) => `| ${index + 1} | ${what} | ${why} |`).
       '⚠️ **上游**行为：定义被脚注规则收进 env，而那一节只在有引用时才输出 —— 导出侧看不到它',
       '定义在阅读态与两种导出里都不出现（`md-export` 与 `md-render` 各有一条用例钉着这件事）',
     ],
-    [
-      '行内公式撞上**行尾注释**：阅读态画、编辑态不画',
-      '⚠️ 两个来源对"注释吃到哪"口径不同：`@lezer/markdown` 的 `CommentBlock` 吃到**行尾**（实测 `<!-- a -->$x$` 是 `[0,13)`），而 `md-render` 只摘 `-->` **之前**那一段 ⇒ 编辑态把 `$x$` 也当注释挡掉（保守那一侧）',
-      '同一个 `<!-- a -->$x$` 在阅读态是排版后的公式、在编辑态是源码；**两边都不丢内容**，`plan.test.ts` 有一条用例钉着这个分叉',
-    ],
   ];
   gaps.forEach(([title, why, visible], index) => {
     out.push(`| ${index + 1} | ${cell(title)} | ${cell(why)} | ${cell(visible)} |`);

@@ -1150,22 +1150,63 @@ describe('行内公式（`$…$`）：注入的扫描器 + 语法树的禁区表
     assert.deepEqual(merged[0], { from: 0, to: 6, kind: 'math-inline' });
   });
 
-  it('⚠️ 已知分叉（方向保守）：`<!-- a -->$x$` 阅读态画公式、编辑态不画', () => {
+  it('注释的右边界是 `-->`：`<!-- a -->$x$` 两侧都画公式', () => {
     // Lezer 的 `CommentBlock` 吃到**行尾**（实测 [0,13)），而 `md-render` 只摘
-    // `-->` 之前那一段 ⇒ 阅读态会把 `$x$` 当正文画出来，编辑态把它算在禁区里。
-    // 差别的方向是"编辑态照旧显示源码"，**不丢内容**；记在 `docs/07` 的已知缺口里。
+    // `-->` 之前那一段。本批之前禁区用的是节点原区间 ⇒ 阅读态画公式、编辑态不画。
+    // 现在两处（禁区 + 染色）都过 `comment.ts` 的 `commentRanges`。
     const source = '<!-- a -->$x$\n';
     const { root } = parseMarkdown(source);
     const comment = requireNode(root, 'CommentBlock');
     const dollar = dollarRange(source);
-    // 前置自检：`CommentBlock` 真的**越过了** `-->` 之后那一段（分叉的全部来源）。
+    // 前置自检：`CommentBlock` 仍然**越过**了 `-->` 之后那一段 —— 这是本用例存在的
+    // 全部理由。它一旦不成立（上游改了边界），`comment.ts` 那套收窄就该销掉。
     assert.ok(
       comment.to > source.indexOf('-->') + 3 && rangesIntersect(comment, dollar),
-      '前提变了：CommentBlock 不再吃到行尾 —— 这条已知分叉可以销掉了',
+      '前提变了：CommentBlock 不再吃到行尾 —— comment.ts 的收窄可以销掉了',
     );
 
     const plan = planFor(source, { mathRanges: stubScanner([], [dollar]) });
-    assert.equal(kindsOf(plan.decorations, 'math-inline').length, 0, show(plan.decorations));
+    assert.deepEqual(
+      kindsOf(plan.decorations, 'math-inline'),
+      [{ from: 10, to: 13, kind: 'math-inline' }],
+      show(plan.decorations),
+    );
+    // 染色也只盖到 `-->`：`$x$` 是**正文**，不该上批注色（那是 `mark`，只是染色，
+    // 但染错地方就是在告诉用户"这几个字是批注"）。
+    assert.deepEqual(
+      kindsOf(plan.decorations, 'comment'),
+      [{ from: 0, to: 10, kind: 'comment' }],
+      show(plan.decorations),
+    );
+  });
+
+  it('没有闭合串的 `<!--` **不是注释**：既不染色、也不挡公式', () => {
+    // `markdown-it` 的 `html_inline` 要求有闭合，没闭合就退化成字面文字 ⇒
+    // `$x$` 在阅读态照样是公式（实测）。把它当成"注释吃到行尾"会少认一颗。
+    const source = '<!-- 未闭合 $x$\n';
+    const dollar = dollarRange(source);
+    const plan = planFor(source, { mathRanges: stubScanner([], [dollar]) });
+    assert.equal(kindsOf(plan.decorations, 'comment').length, 0, show(plan.decorations));
+    assert.deepEqual(
+      kindsOf(plan.decorations, 'math-inline'),
+      [{ ...dollar, kind: 'math-inline' }],
+      show(plan.decorations),
+    );
+  });
+
+  it('一个 `CommentBlock` 里的**两条**注释都被染色（不是只染第一条）', () => {
+    // `'<!-- a --> <!-- b -->'` 整行在 Lezer 里是**一个** `CommentBlock`。
+    // 只取第一条的话第二条会掉色，而它原来是有色的 —— 那是回归，不是"少画一点"。
+    const source = '<!-- a --> <!-- b -->\n';
+    const plan = planFor(source);
+    assert.deepEqual(
+      kindsOf(plan.decorations, 'comment'),
+      [
+        { from: 0, to: 10, kind: 'comment' },
+        { from: 11, to: 21, kind: 'comment' },
+      ],
+      show(plan.decorations),
+    );
   });
 });
 

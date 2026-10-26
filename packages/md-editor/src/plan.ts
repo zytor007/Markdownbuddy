@@ -26,6 +26,7 @@ import {
   isVisible,
   type DecorationKind,
 } from './kinds.ts';
+import { COMMENT_NODES, commentRanges } from './comment.ts';
 import { lineEndAt, lineStartAt, normalizeToLines } from './lines.ts';
 import { collectBlockLayout, type LineContentResolver } from './prefix.ts';
 import { definitionLabels, isDefinedReference } from './references.ts';
@@ -229,6 +230,19 @@ function collectCandidates(input: PlanInput): DecorationSpec[] {
         kind = classifyFence(info);
       }
     }
+    // ── 注释的右边界是**第一个 `-->`**，不是行尾（2026-10-25 第四批）──
+    //
+    // `CommentBlock` 在 Lezer 里吃到行尾，于是 `<!-- a -->$x$` 的染色会盖住
+    // `$x$`（`mark` 形态，只是染色 —— 但它染的是**正文**）。`comment.ts` 头注
+    // 有实测表。⚠️ 一个节点里可能有**多条**注释（`<!-- a --> <!-- b -->` 是
+    // 一个 `CommentBlock`），所以按条产装饰；一条都没有时**整条跳过** ——
+    // 那时阅读态根本不把 `<!--` 当注释。
+    if (kind === 'comment') {
+      for (const span of commentRanges(source, node)) {
+        candidates.push({ from: span.from, to: span.to, kind });
+      }
+      return false;
+    }
     candidates.push({ from: node.from, to: node.to, kind });
     return undefined;
   });
@@ -267,11 +281,16 @@ function collectCandidates(input: PlanInput): DecorationSpec[] {
  *   `escape` 规则成对消费。塞进这张表反而会把 `$a\$$`（公式**内部**有个 `\$`）毙掉。
  *   ⚠️ 这一条踩过：第一版表里有 `Escape`，探针当场把它否了。
  *
- * ## ⚠️ 一处**已知分叉**（方向是保守的）
+ * ## ⚠️ 注释这一条**只挡到 `-->`**（2026-10-25 第四批收掉的旧分叉）
  *
- * `<!-- a -->$x$` —— Lezer 的 `CommentBlock` 会吃到**行尾**，而 `md-render` 只摘
- * `-->` 之前那一段 ⇒ 阅读态画公式、编辑态不画。差别的方向是"编辑态照旧显示源码"，
- * **不丢内容**。记在 `docs/07` 的已知缺口里，也有一条用例钉着。
+ * `<!-- a -->$x$` —— Lezer 的 `CommentBlock` 吃到**行尾**，而 `md-render` 只摘
+ * `-->` 之前那一段。本批之前这里的禁区用的是**节点原区间**，于是阅读态画公式、
+ * 编辑态不画（方向保守、不丢内容，记在 `docs/07` §5）。现在两处（这张表和
+ * 装饰染色）都过 `comment.ts` 的 `commentRanges`：**第一个 `-->` 之后就不是注释**。
+ * ⚠️ 没有闭合串时它交回**空数组** ⇒ **连挡都不挡** —— 那一支在阅读态
+ * 是字面文字（`'<!-- 未闭合 $x$'` 实测画公式），挡了才是分叉。
+ * ⚠️ 一个节点里可能有**多条**注释（`<!-- a --> <!-- b -->` 是一个 `CommentBlock`），
+ * 所以是**每条都进**禁区，不是只取第一条。
  */
 export const MATH_BLOCKED_NODES: readonly string[] = [
   'InlineCode',
@@ -362,6 +381,15 @@ function collectMathCandidates(input: PlanInput): DecorationSpec[] {
     }
     if (!MATH_BLOCKED.has(node.name)) {
       return undefined;
+    }
+    // 注释**只挡到 `-->`**（与上面那处染色同一个判据、同一个模块）：
+    // `<!-- a -->$x$` 里 `$x$` 是正文，阅读态真的画公式。一条闭合的注释都没有时
+    // 什么都不挡 —— 那一支在阅读态是字面文字。
+    if (COMMENT_NODES.has(node.name)) {
+      for (const span of commentRanges(source, node)) {
+        blocked.push(span);
+      }
+      return false;
     }
     blocked.push({ from: node.from, to: node.to });
     return false; // 子树整片都在同一个禁区内，不必再往下

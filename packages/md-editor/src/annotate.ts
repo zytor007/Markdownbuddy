@@ -64,13 +64,19 @@
  * 该在那里拦。这是本批如实留下的缺口之一，写在 `docs/04` §3 T11e 的"仍欠"里。
  */
 
+import { COMMENT_CLOSE, COMMENT_OPEN } from './comment.ts';
 import { type SourceRange } from './syntax.ts';
 
-/** 批注注释的开始定界符。**必须与 `md-render` 的 `COMMENT_OPEN` 一致**（跨包用例守着）。 */
-export const ANNOTATION_OPEN = '<!--';
-
-/** 批注注释的结束定界符。**必须与 `md-render` 的 `COMMENT_CLOSE` 一致**。 */
-export const ANNOTATION_CLOSE = '-->';
+/**
+ * 批注注释的开始 / 结束定界符。
+ *
+ * **本包内的真源是 `comment.ts`** —— 它回答"注释到哪儿为止"，本文件回答
+ * "批注语法长什么样"；两者用的是同一对定界符，因为批注的持久化形态**就是**一条
+ * 注释（`docs/04` §3 T11e 的决策 3）。跨包那一侧仍有一条用例钉着它们与
+ * `md-render` 的 `COMMENT_OPEN` / `COMMENT_CLOSE` 逐字相同。
+ */
+export const ANNOTATION_OPEN = COMMENT_OPEN;
+export const ANNOTATION_CLOSE = COMMENT_CLOSE;
 
 /** 一条批注在正文里的位置与内容。 */
 export interface Annotation {

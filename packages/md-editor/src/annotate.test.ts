@@ -25,9 +25,10 @@ import {
 } from './annotate.ts';
 
 test('⚠️ 定界符的值再写死一次 —— 改坏了没有任何一处会红', () => {
-  // ⚠️ 写死的是**值**，不是"等于自己"。这两个值必须与 `md-render` 的
-  // `COMMENT_OPEN` / `COMMENT_CLOSE` 逐字一致（本包不能 import 它，
-  // 见 `annotate.ts` 头注）—— 两边一致这件事由跨包用例
+  // ⚠️ 写死的是**值**，不是"等于自己"。本包里的真源是 `comment.ts`（第四批起
+  // `annotate.ts` 从那里取，不再自己写一份字面量），所以这两个断言挡的是
+  // "有人改了 `comment.ts` 的定界符"；与 `md-render` 的 `COMMENT_OPEN` /
+  // `COMMENT_CLOSE` 逐字一致这件事，仍由跨包用例
   // `apps/desktop/src/editor/annotation.test.ts` 守着。
   assert.equal(ANNOTATION_OPEN, '<!--', '批注的开始定界符');
   assert.equal(ANNOTATION_CLOSE, '-->', '批注的结束定界符');
