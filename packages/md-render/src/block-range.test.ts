@@ -19,7 +19,7 @@
  *
  * 语料在 `tests/roundtrip/corpus/`，19 份里有 5 份**不是 UTF-8**（Big5 / GBK /
  * GB18030 / UTF-16LE / UTF-16BE）。用 UTF-8 硬读会得到替换字符 U+FFFD，
- * **长度就变了** —— 那测的就不是区间，是解码器。所以按 `ENCODINGS` 声明的
+ * **长度就变了** —— 那测的就不是区间，是解码器。所以按 `CORPUS_ENCODINGS` 声明的
  * 编码解码，并用一条判据钉住"这份声明恰好覆盖 `corpus.json` 的每一份语料"：
  * 新增语料却忘了配编码，测试会**报出来**，而不是悄悄少测一份。
  *
@@ -61,59 +61,13 @@ import { blockTag, splitBlocks } from './block.ts';
 import { applyCallouts } from './callout.ts';
 import { renderDocument, renderDocumentParts } from './render.ts';
 import { applyTaskLists } from './tasklist.ts';
+import { CORPUS_ENCODINGS, CORPUS_SAMPLES, readCorpus } from './test-corpus.ts';
 
 // ---------------------------------------------------------------------------
 // 语料：编码声明 + 两种行尾口径
 // ---------------------------------------------------------------------------
 
-const CORPUS_DIR = new URL('../../../tests/roundtrip/corpus/', import.meta.url);
-
-/**
- * 每一份语料的解码口径。
- *
- * 这 5 份不是 UTF-8：`big5-lf` / `gbk-crlf` / `gb18030-lf` / `utf16le-bom-crlf` /
- * `utf16be-bom-lf`。其余是 UTF-8（两份带 BOM）。
- */
-const ENCODINGS: Readonly<Record<string, string>> = {
-  'annotated-lf.md': 'utf-8',
-  'big5-lf.md': 'big5',
-  'bom-crlf-utf8.md': 'utf-8',
-  'bom-lf-utf8.md': 'utf-8',
-  'cr-utf8.md': 'utf-8',
-  'crlf-utf8.md': 'utf-8',
-  'empty.md': 'utf-8',
-  'gb18030-lf.md': 'gb18030',
-  'gbk-crlf.md': 'gbk',
-  'gfm-table-lf.md': 'utf-8',
-  'lf-utf8.md': 'utf-8',
-  'long-lines.md': 'utf-8',
-  'mixed-eol-utf8.md': 'utf-8',
-  'no-trailing-newline.md': 'utf-8',
-  'only-newlines.md': 'utf-8',
-  'reference-links.md': 'utf-8',
-  'tabs-and-trailing-ws.md': 'utf-8',
-  'utf16be-bom-lf.md': 'utf-16be',
-  'utf16le-bom-crlf.md': 'utf-16le',
-};
-
-/** 一份语料 + 它的两种行尾口径。`label` 只用来写失败信息。 */
-interface Sample {
-  readonly label: string;
-  readonly markdown: string;
-}
-
-function corpusSamples(): readonly Sample[] {
-  const samples: Sample[] = [];
-  for (const [name, encoding] of Object.entries(ENCODINGS)) {
-    const bytes = readFileSync(fileURLToPath(new URL(name, CORPUS_DIR)));
-    const text = new TextDecoder(encoding).decode(bytes);
-    samples.push({ label: `${name}（原样）`, markdown: text });
-    samples.push({ label: `${name}（LF）`, markdown: text.replace(/\r\n?/g, '\n') });
-  }
-  return samples;
-}
-
-const SAMPLES = corpusSamples();
+// 语料的解码口径与两种行尾样本在 `test-corpus.ts`（区间与自包含性两份判据共用）。
 
 /** 行首判定：`\n` 之后、裸 `\r` 之后，或者文件开头。 */
 function isLineStart(markdown: string, offset: number): boolean {
@@ -129,7 +83,7 @@ function isLineStart(markdown: string, offset: number): boolean {
 // 判据
 // ---------------------------------------------------------------------------
 
-test('语料清单与解码口径对账：`corpus.json` 的每一份都在 `ENCODINGS` 里', () => {
+test('语料清单与解码口径对账：`corpus.json` 的每一份都在 `CORPUS_ENCODINGS` 里', () => {
   // 少了这一条，新增一份语料而忘了配编码时，上面那些循环会**少测一份**而且
   // 一声不响 —— "测试跑过了"与"这一份被测过了"是两件事。
   const manifest = JSON.parse(
@@ -137,12 +91,12 @@ test('语料清单与解码口径对账：`corpus.json` 的每一份都在 `ENCO
   ) as { readonly cases: readonly { readonly name: string }[] };
 
   const declared = manifest.cases.map((item) => item.name).sort();
-  const configured = Object.keys(ENCODINGS).sort();
-  assert.deepEqual(configured, declared, '`ENCODINGS` 与 `corpus.json` 必须逐份对齐');
+  const configured = Object.keys(CORPUS_ENCODINGS).sort();
+  assert.deepEqual(configured, declared, '`CORPUS_ENCODINGS` 与 `corpus.json` 必须逐份对齐');
 });
 
 test('19 份语料 × 两种行尾：`ranges` 与 `nodes` 永远等长', () => {
-  for (const { label, markdown } of SAMPLES) {
+  for (const { label, markdown } of CORPUS_SAMPLES) {
     const parts = renderDocumentParts(markdown);
     // 等长是"区间与节点一一对应"的全部基础：短一格就整体错位，
     // 而错位在调用方看起来只是"跳到了别的块"，不报错。
@@ -158,7 +112,7 @@ test('⚠️ 19 份语料 × 两种行尾：**一块 `null` 都没有**', () => 
   // 语料里**没有脚注**，所以合法的 `null` 一份都不该出现；脚注那一条另测。
   // 哪天某份语料真的出现了 `null`，测试会红 —— 那说明有个块的 `token.map`
   // 是 `null` 而区间没兜住，需要**逐个决定**它该不该有区间，而不是放宽这条。
-  for (const { label, markdown } of SAMPLES) {
+  for (const { label, markdown } of CORPUS_SAMPLES) {
     const parts = renderDocumentParts(markdown);
     const missing = parts.ranges
       .map((range, index) => (range === null ? index : -1))
@@ -168,7 +122,7 @@ test('⚠️ 19 份语料 × 两种行尾：**一块 `null` 都没有**', () => 
 });
 
 test('19 份语料：区间按文档顺序、不重叠、两端都落在行首', () => {
-  for (const { label, markdown } of SAMPLES) {
+  for (const { label, markdown } of CORPUS_SAMPLES) {
     const parts = renderDocumentParts(markdown);
     let previousTo = -1;
 
@@ -208,7 +162,7 @@ test('19 份语料：从 `from` 切下去重渲染，第一块还是原来那一
   // 只比块类型、不比文字 —— 链接引用定义可能落在**前面的**块里
   // （`reference-links.md` 就是），切下去之后那个引用会退化成字面文本，
   // 文字必然不同；但块类型不受影响，而"跳错块"一定会先改变块类型。
-  for (const { label, markdown } of SAMPLES) {
+  for (const { label, markdown } of CORPUS_SAMPLES) {
     const parts = renderDocumentParts(markdown);
     const blocks = splitBlocks(parts.nodes);
     assert.equal(blocks.length, parts.nodes.length, `${label}：前置自检，块数与节点数一致`);
@@ -230,7 +184,7 @@ test('19 份语料：从 `from` 切下去重渲染，第一块还是原来那一
 test('首块区间从 0 开始 —— 整体没有漂一格', () => {
   // "把区间挂到下一个块上"这类错位不会破坏等长、也不会破坏有序，
   // 唯一明显的症状就是首块不从 0 开始了。所以这条单独存在。
-  for (const { label, markdown } of SAMPLES) {
+  for (const { label, markdown } of CORPUS_SAMPLES) {
     const first = renderDocument(markdown).blockRanges[0];
     if (first === undefined || first === null) {
       continue;
@@ -326,8 +280,7 @@ test('⚠️ 纯 CR 换行：每一块都有区间（三种行尾都要切）', 
   // 修复前实测：18 个顶层块里 17 个 `null`，唯一非 null 的那个从 0 覆盖到全文
   // （因为 `to` 也退到了 `length`）。这条判据同时钉住"没有 null"与
   // "表格起点还在"。
-  const bytes = readFileSync(fileURLToPath(new URL('cr-utf8.md', CORPUS_DIR)));
-  const markdown = new TextDecoder('utf-8').decode(bytes);
+  const markdown = readCorpus('cr-utf8.md');
   assert.ok(markdown.includes('\r') && !markdown.includes('\r\n'), '前置自检：这份语料是纯 CR 行尾');
 
   const { nodes, ranges, tableStarts } = renderDocumentParts(markdown);
@@ -368,7 +321,7 @@ test('两道工序 1:1：提示框与任务列表都不改节点数', () => {
 test('`renderDocument` 的 `blockRanges` 与 `renderDocumentParts().ranges` 逐项相同', () => {
   // 长度一旦不等就整列退化成 `null`。这条判据证明"退化分支没被走到"——
   // 上面那道 1:1 判据是**原因**，这条是**结果**，两条都要。
-  for (const { label, markdown } of SAMPLES) {
+  for (const { label, markdown } of CORPUS_SAMPLES) {
     const parts = renderDocumentParts(markdown);
     const { blockRanges } = renderDocument(markdown);
 
