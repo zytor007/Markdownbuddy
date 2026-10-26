@@ -162,7 +162,7 @@ test('交叉判据：同一个块 codeChrome 也读得出，且两边源码一�
   // 两个插件根本不会 match 同一个块，优先级永远不起作用。
   const node = blockOf('mermaid');
   const graph = readGraphBlock(node);
-  const chrome = codeChrome({ id: 'b0', index: 0, node });
+  const chrome = codeChrome({ id: 'b0', index: 0, node, range: null });
 
   assert.ok(graph !== null, 'readGraphBlock 没认出来');
   assert.ok(chrome !== null, 'codeChrome 没认出来 —— 交叉判据分叉了');

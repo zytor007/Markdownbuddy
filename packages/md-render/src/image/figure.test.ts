@@ -642,7 +642,7 @@ test('mounter 收到读不出图片的节点时当场抛错（`match` 与 mounte
   // 分叉的那个形状。
   const fake = createFakeDom();
   const mounter = createImageMounter(LIGHTBOX);
-  const notAnImage: Block = { id: 'b0', index: 0, node: element('p', {}, [text('没有图')]) };
+  const notAnImage: Block = { id: 'b0', index: 0, node: element('p', {}, [text('没有图')]), range: null };
 
   assert.throws(
     () => mounter(asElement(fakeElement(fake, 'p')), { block: notAnImage }),
@@ -672,5 +672,5 @@ function imageParagraph(src: string, title?: string): RenderNode {
 
 /** 一个**真的**是图片块的 `Block`（`match` 与 mounter 的判据都能认下来）。 */
 function imageBlock(): Block {
-  return { id: 'b0', index: 0, node: imageParagraph('a.png') };
+  return { id: 'b0', index: 0, node: imageParagraph('a.png'), range: null };
 }

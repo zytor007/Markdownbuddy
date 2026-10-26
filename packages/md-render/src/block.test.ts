@@ -31,6 +31,47 @@ test('每个顶层节点成为一个块，序号与 id 对齐', () => {
   assert.equal(blocks[0]?.node, nodes[0]);
 });
 
+test('⚠️ 不传区间时，每一块的 `range` 都是 `null`（不是 0，也不是上一块的值）', () => {
+  // `null` 的语义是"**不知道**"。把它写成 `{ from: 0, to: 0 }` 或"沿用上一块的"，
+  // 症状都是"点这个块、跳到文档开头（或跳到上一块）"，而且**不报错** ——
+  // 所以"没区间"必须是一个能表达、也测得到的状态。
+  const blocks = splitBlocks([text('a'), element('p'), element('table')]);
+  assert.equal(blocks.length, 3);
+  assert.deepEqual(
+    blocks.map((block) => block.range),
+    [null, null, null],
+  );
+});
+
+test('传了区间：逐项对应；短了多出来的块是 `null`；长了多出来的项被忽略', () => {
+  // 三种长度关系都要有定义，否则调用方传错一格时只会得到"某一块的位置不对"，
+  // 而看不出是"这一列短了"。
+  const nodes = [text('a'), element('p'), element('table')];
+  const first = { from: 0, to: 2 };
+  const second = { from: 2, to: 5 };
+
+  const exact = splitBlocks(nodes, [first, second, null]);
+  assert.deepEqual(
+    exact.map((block) => block.range),
+    [first, second, null],
+    '等长时逐项对应（第三项本来就是 null，不该被补成别的）',
+  );
+
+  const short = splitBlocks(nodes, [first]);
+  assert.deepEqual(
+    short.map((block) => block.range),
+    [first, null, null],
+    '区间短了 ⇒ 多出来的块是 null（宁可没有，也不要错位）',
+  );
+
+  const long = splitBlocks(nodes, [first, second, null, { from: 99, to: 100 }]);
+  assert.deepEqual(
+    long.map((block) => block.range),
+    [first, second, null],
+    '区间长了 ⇒ 多出来的项被忽略（块数由 nodes 决定，不是由区间决定）',
+  );
+});
+
 test('空文档切成零个块', () => {
   assert.deepEqual(splitBlocks([]), []);
 });

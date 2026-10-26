@@ -9,20 +9,46 @@
  *
  * ## 刻意**没有**的字段
  *
- * 实施方案 §4.1 给块画的是 `{ id, type, range, hash, node }`。这里只有三个，
- * 另外三个是**有意留白**的：
+ * 实施方案 §4.1 给块画的是 `{ id, type, range, hash, node }`。这里**四个**
+ * （2026-10-26 起 `range` 落地了），另外两个仍然是**有意留白**的：
  *
  * * **`type`（块类型）** —— 由注册表 `resolve(block)` 解析得出。写进 `Block`
  *   就成了第二份真源：注册表换了插件、`Block.type` 还是旧值，两边会悄悄分叉。
  *   要类型就现算：`registry.resolve(block).name`。
- * * **`range` / `hash`** —— 属于 M2 的增量解析（§4.1 那张管线图）。它们需要
- *   markdown-it 的 `token.map` 一路传上来，而现在的 `render.ts` 不跟踪源码范围。
- *   在没有消费者之前加这两个字段，只会得到两个永远填不对的值。
+ * * **`hash`** —— 属于 M2 的增量解析（§4.1 那张管线图）。它要等"变更检测"
+ *   真的存在才有意义：今天没有任何东西会读它，加进来只会得到一个永远填不对的值。
  *
  * 判据：**加字段要连着加它的守卫。** 加不出来的，先别加。
+ *
+ * ## `range` 为什么可能为 `null`
+ *
+ * 区间**不是块自己算出来的**，它来自 `render.ts` 的 `renderDocumentParts`
+ * （markdown-it 的 `token.map` → 字符偏移）。所以 `splitBlocks` 要调用方把
+ * 那一列传进来；**不传就全是 `null`**。
+ *
+ * `null` 的语义是"**不知道**"，不是"从 0 开始"，也不是"空区间"。三种状态必须
+ * 分得开：
+ *
+ * * `null` —— 这次切块没拿到区间（调用方没传，或那一步本来就给不出，例如脚注区）
+ * * `{ from: 0, to: 0 }` —— 一个真实的零长区间（今天产不出来，但类型上允许）
+ * * `{ from, to }` —— 可信的区间
+ *
+ * 把 `null` 当成 0 的症状是"点这个块、跳到文档开头"，**不报错**。
  */
 
 import { type RenderNode, flattenText, isElement } from './node.ts';
+
+/**
+ * 一个顶层块的源码区间（半开：`to` 指向块之后那一行的行首）。
+ *
+ * 定义放在这里而不是 `render.ts`：它是**块的**属性，而 `render.ts` 只是
+ * 生产它的那一侧。反过来让 `block.ts` 去 import `render.ts`，等于让最底层的
+ * 数据形状依赖最上层的管线 —— 那种反向依赖迟早会绕成环。
+ */
+export interface BlockRange {
+  readonly from: number;
+  readonly to: number;
+}
 
 /** 渲染树里的一个顶层节点。 */
 export interface Block {
@@ -38,6 +64,16 @@ export interface Block {
   readonly index: number;
   /** 这一块的渲染树节点。 */
   readonly node: RenderNode;
+  /**
+   * 这一块在源码里的区间；`null` = **不知道**（见文件头"为什么可能为 null"）。
+   *
+   * ⚠️ 今天**只有两条生产路径**会把它填上：`apps/desktop` 的 `renderOf`
+   * （阅读态）与 `port.ts` 的块级端口（编辑态装饰）。它们都从**同一次**
+   * `renderDocument` 的 `blockRanges` 取，所以区间与节点不会错位。
+   * 其余调用方（虚拟化控制器、各块插件的判据）传的是裸 `nodes`，这里就是 `null`
+   * —— 它们不需要区间，而"假装有一个"比 `null` 坏得多。
+   */
+  readonly range: BlockRange | null;
 }
 
 /**
@@ -48,9 +84,28 @@ export interface Block {
  * "不会"。丢掉它等于**内容凭空消失**，而这正是这个项目最看重的一类事故
  * （`render.ts` 头注：宁可表格丑，也不能让内容不见）。
  * 裸文本由兜底块接住 —— 于是那条兜底路径是**可达的**，不是一句空话。
+ *
+ * ## 第二个参数为什么是**可选**的
+ *
+ * `ranges` 来自 `renderDocument` 的 `blockRanges`（与 `nodes` 等长、同一次解析）。
+ * 可选是因为大多数调用方只要"块"、不要"位置"：虚拟化按块挂载、插件按块解析，
+ * 一个偏移都用不上。要求所有人多传一个数组，只会让那 30 处多一行噪音，
+ * 还多一次"传错了也没人发现"的机会。
+ *
+ * ⚠️ **传了就必须与 `nodes` 等长**。短了：多出来的块是 `null`（宁可没有）；
+ * 长了：多出来的那几项被**忽略**。两种都不错位 —— 错位的症状是"点这个块、
+ * 跳到那个块"，不报错。
  */
-export function splitBlocks(nodes: readonly RenderNode[]): Block[] {
-  return nodes.map((node, index) => ({ id: `b${index}`, index, node }));
+export function splitBlocks(
+  nodes: readonly RenderNode[],
+  ranges?: readonly (BlockRange | null)[],
+): Block[] {
+  return nodes.map((node, index) => ({
+    id: `b${index}`,
+    index,
+    node,
+    range: ranges?.[index] ?? null,
+  }));
 }
 
 /**

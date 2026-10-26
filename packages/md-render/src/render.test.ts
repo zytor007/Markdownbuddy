@@ -370,21 +370,45 @@ test('slugify：标点被去掉，汉字与数字保留，空白折叠成连字�
 });
 
 // ---------------------------------------------------------------------------
-// 顶层表格的源码起点（`RenderedDocument.tableStarts`，T9c 第五批）
+// 顶层表格的源码区间（T14 第三批：`tableStarts` 已删，改由 `Block.range` 承载）
+//
+// ## 为什么这一节还在 `render.test.ts`
+//
+// 它测的是"**表格这一块的源码位置对不对**"，而位置现在是 `Block.range` 的一部分。
+// 没有把它整段搬去 `block-range.test.ts` 的理由：这五条里有三条（自证 / 只收顶层 /
+// CRLF 行首）是 T9c 第五批为"点击定位"写的，改动它们的人多半正在动表格通道；
+// 而 `block-range.test.ts` 讲的是"区间这一列本身"的通用性质。两处的读者不同。
+//
+// ## 与 T9c 那一版的差别
+//
+// 旧版只钉 `from`（`tableStarts` 就只有一个数）。现在自证那一条拿**整个区间**
+// 切下去重渲染，于是 `to` 也被钉住了一部分 —— 但**只钉住一部分**，别读成"全钉住"：
+//
+// * `to` **太短**（切到表中间）⇒ 切出来是段落不是表 ⇒ 红；
+// * `to` **越过下一块**（吞进下一个块的首行）⇒ 切出两块 ⇒ 红；
+// * `to` **多吞一行空行** ⇒ **不红**，因为渲染结果不变。这是实测过的等价差法
+//   （T14 第三批的突变脚本里记着），不是漏测。
+//
+// 换句话说：这条判据钉的是"**切出来的东西**对不对"，不是"`to` 那个数对不对"。
 // ---------------------------------------------------------------------------
 
-/** 取数组里第 `index` 个；没有就抛（前置自检失败要直指问题，别让断言空转）。 */
-function at<T>(items: readonly T[], index: number, why: string): T {
-  const value = items[index];
-  if (value === undefined) {
-    throw new Error(`前置自检失败：${why}`);
-  }
-  return value;
+/** 一次渲染 + 切块：区间与节点出自**同一次**解析，不重渲一遍。 */
+function blocksWithRanges(markdown: string): readonly Block[] {
+  const rendered = renderDocument(markdown);
+  return splitBlocks(rendered.nodes, rendered.blockRanges);
 }
 
 /** 顶层表格块 —— 阅读态会给**这些**表装排序装具，所以"哪几张表可点"就是这一批。 */
 function topLevelTableBlocks(markdown: string): readonly Block[] {
-  return splitBlocks(renderDocument(markdown).nodes).filter((block) => blockTag(block) === 'table');
+  return blocksWithRanges(markdown).filter((block) => blockTag(block) === 'table');
+}
+
+/** 一块的区间；`null` 直接抛（前置自检失败要直指问题，别让断言空转）。 */
+function rangeOf(block: Block, why: string): { readonly from: number; readonly to: number } {
+  if (block.range === null) {
+    throw new Error(`前置自检失败：${why} 没有区间`);
+  }
+  return block.range;
 }
 
 /** 一张表模型的行数（表头算一行）。 */
@@ -392,7 +416,7 @@ function rowsOf(model: TableModel): number {
   return (model.header === null ? 0 : 1) + model.body.length;
 }
 
-test('顶层表格的源码起点：与顶层表块一一对应，且每个都落在**行首**', () => {
+test('顶层表格的源码区间：与顶层表块一一对应，`from` 落在行首且指向 `|`', () => {
   const markdown = [
     '开头一段',
     '',
@@ -408,87 +432,88 @@ test('顶层表格的源码起点：与顶层表块一一对应，且每个都�
     '',
   ].join('\n');
 
-  const { nodes, tableStarts } = renderDocument(markdown);
-  // 用**同一次**渲染的 `nodes` 数表块，不重渲一遍：起点与树必须出自同一次解析，
-  // 否则这条对账断言比的就不是"同一次的结果"了。
-  const blocks = splitBlocks(nodes).filter((block) => blockTag(block) === 'table');
+  const blocks = topLevelTableBlocks(markdown);
   assert.equal(blocks.length, 2, '前置自检：这份语料有两张顶层表');
 
-  // **数量对账**（`tableStarts` 的头注里那条判据）：数量不等就说明"这一步真的
-  // 产出了一张表"这个前提坏了 —— 那时宁可少一个起点（定位失效），不要错一个。
-  assert.equal(tableStarts.length, blocks.length);
-
+  const starts = blocks.map((block) => rangeOf(block, '顶层表块').from);
   // 按**文档顺序**：不是"找得到就算"。
-  assert.ok(
-    at(tableStarts, 0, '第一张表') < at(tableStarts, 1, '第二张表'),
-    '起点必须按文档顺序排',
-  );
+  assert.ok(starts[0]! < starts[1]!, '区间必须按文档顺序排');
 
-  for (const [index, start] of tableStarts.entries()) {
-    // ⚠️ 起点必须落在**行首**：它是这一行的第一个字符。这条能抓住"把行号直接
+  for (const [index, block] of blocks.entries()) {
+    const range = rangeOf(block, `第 ${index} 张表`);
+    // ⚠️ `from` 必须落在**行首**：它是这一行的第一个字符。这条能抓住"把行号直接
     // 当字符偏移用"那种错法 —— 那种实现给出的数**偏小**、照样"指向表附近"，
     // 而且不报错。
     assert.ok(
-      start === 0 || markdown[start - 1] === '\n',
-      `第 ${index} 个起点（${start}）应当落在行首`,
+      range.from === 0 || markdown[range.from - 1] === '\n',
+      `第 ${index} 张表的 from（${range.from}）应当落在行首`,
     );
-    assert.equal(markdown[start], '|', `第 ${index} 个起点应当指向表格那一行`);
+    assert.equal(markdown[range.from], '|', `第 ${index} 张表的 from 应当指向表格那一行`);
 
-    // **自证**：从起点切下去重新渲染，第一块就是一张表，而且形状与内容都与
-    // 第 index 张表块一致。这一条把"起点与表块的对应关系"钉死 ——
-    // 光看"落在行首 + 是竖线开头"还不够，它可能指向**另一张**表。
-    const replayed = topLevelTableBlocks(markdown.slice(start));
-    const mine = at(replayed, 0, `从第 ${index} 个起点切下去应当还有一张表`);
-    const fromStart = readTable(mine);
-    const fromBlock = readTable(at(blocks, index, `第 ${index} 张表块`));
-    assert.ok(fromStart !== null && fromBlock !== null, '前置自检：两边都读得出模型');
+    // **自证**：拿**整个区间**切下去重新渲染，得到的必须是**恰好一张表**，
+    // 且形状与内容都与第 index 张表块一致。
+    //
+    // 这一条钉的是"**切出来的东西**"：
+    // * `from` 错（切进块内 / 切到下一块）⇒ 切出来不是表，或者不是这一张；
+    // * `to` 太短（切到表中间）⇒ 切出来是段落，不是表；
+    // * `to` 越过下一块 ⇒ 切出**两块**。
+    // （`to` 多吞一行空行不会红 —— 渲染结果不变，那种差法是等价的，见文件头。）
+    const replayed = topLevelTableBlocks(markdown.slice(range.from, range.to));
+    assert.equal(replayed.length, 1, `第 ${index} 张表的区间应当**只**切出一张表`);
+    const fromRange = readTable(replayed[0]!);
+    const fromBlock = readTable(block);
+    assert.ok(fromRange !== null && fromBlock !== null, '前置自检：两边都读得出模型');
 
-    assert.equal(rowsOf(fromStart), rowsOf(fromBlock), `第 ${index} 张表的行数`);
-    assert.equal(fromStart.columnCount, fromBlock.columnCount, `第 ${index} 张表的列数`);
+    assert.equal(rowsOf(fromRange), rowsOf(fromBlock), `第 ${index} 张表的行数`);
+    assert.equal(fromRange.columnCount, fromBlock.columnCount, `第 ${index} 张表的列数`);
     assert.deepEqual(
-      fromStart.header?.cells.map((cell) => cell.text) ?? [],
+      fromRange.header?.cells.map((cell) => cell.text) ?? [],
       fromBlock.header?.cells.map((cell) => cell.text) ?? [],
       `第 ${index} 张表的表头文字（形状相同还不够，内容也得对得上）`,
     );
   }
 });
 
-test('表在文档最开头时起点是 0（`start === 0` 那一支要有语料走到）', () => {
+test('表在文档最开头时区间从 0 开始（`from === 0` 那一支要有语料走到）', () => {
   const markdown = '| a |\n| --- |\n| 1 |\n';
-  const { tableStarts } = renderDocument(markdown);
-  assert.deepEqual(tableStarts, [0]);
+  const [block] = topLevelTableBlocks(markdown);
+  assert.ok(block !== undefined, '前置自检：有一张顶层表');
+  assert.equal(rangeOf(block, '唯一那张表').from, 0);
 });
 
-test('⚠️ 引用块 / 列表项里的表**不记起点** —— 它们不是顶层块，也不可点', () => {
+test('⚠️ 引用块 / 列表项里的表**没有顶层块** —— 它们不是顶层块，也不可点', () => {
   // 这条是本模块最容易写错的一处：`renderDocument` 的顶层循环只走顶层 token，
   // 所以"只收顶层的表"是**结构上**成立的。要是哪天有人改成"在整棵树上找
-  // `table_open`"，嵌套的表也会被记进来 —— 那时起点数 > 表块数，阅读态根本没有
-  // 那几格可点，定位通道就从"少一个"变成"整体错位"。所以这里连**前提**一起断言。
-  const quoted = renderDocument('> | a | b |\n> | --- | --- |\n> | 1 | 2 |\n');
-  assert.equal(count(quoted.nodes, 'table'), 1, '前置自检：树里确实有一张表');
-  assert.equal(countDirect(quoted.nodes, 'table'), 0, '前置自检：但它不在顶层');
-  assert.deepEqual(quoted.tableStarts, []);
+  // `table_open`"，嵌套的表也会被算进来 —— 那时表块数 > 可点的表格数，阅读态
+  // 根本没有那几格可点，定位通道就从"少一个"变成"整体错位"。所以这里连**前提**
+  // 一起断言：树里确实有表，但它不在顶层。
+  const quoted = '> | a | b |\n> | --- | --- |\n> | 1 | 2 |\n';
+  assert.equal(count(renderDocument(quoted).nodes, 'table'), 1, '前置自检：树里确实有一张表');
+  assert.equal(countDirect(renderDocument(quoted).nodes, 'table'), 0, '前置自检：但它不在顶层');
+  assert.deepEqual(topLevelTableBlocks(quoted), [], '引用块里的表不该有顶层表块');
 
-  const itemized = renderDocument('- | a | b |\n  | --- | --- |\n  | 1 | 2 |\n');
-  assert.equal(count(itemized.nodes, 'table'), 1, '前置自检：树里确实有一张表');
-  assert.equal(countDirect(itemized.nodes, 'table'), 0, '前置自检：但它不在顶层');
-  assert.deepEqual(itemized.tableStarts, []);
+  const itemized = '- | a | b |\n  | --- | --- |\n  | 1 | 2 |\n';
+  assert.equal(count(renderDocument(itemized).nodes, 'table'), 1, '前置自检：树里确实有一张表');
+  assert.equal(countDirect(renderDocument(itemized).nodes, 'table'), 0, '前置自检：但它不在顶层');
+  assert.deepEqual(topLevelTableBlocks(itemized), [], '列表项里的表不该有顶层表块');
 });
 
-test('没有表格的文档交回空数组（不是 `undefined`，也不是全零）', () => {
-  const { tableStarts } = renderDocument('# 标题\n\n一段话。\n\n```js\nconst a = 1;\n```\n');
-  assert.deepEqual(tableStarts, []);
+test('没有表格的文档：一张顶层表块都没有（不是"空区间"，是没有块）', () => {
+  const blocks = topLevelTableBlocks('# 标题\n\n一段话。\n\n```js\nconst a = 1;\n```\n');
+  assert.deepEqual(blocks, []);
+  // 反过来也断言一句：块本身是有的，只是没有表 —— 否则上一条会被"切块坏了"骗过。
+  assert.equal(blocksWithRanges('# 标题\n\n一段话。\n').length, 2, '前置自检：文档本身有两块');
 });
 
-test('CRLF 文档里的起点照样落在行首（`\\r` 在上一行末尾，不影响行首）', () => {
+test('CRLF 文档里的 `from` 照样落在行首（`\\r` 在上一行末尾，不影响行首）', () => {
   // `lineOffsets` 只按 `\n` 切，所以 `\r\n` 不会把行首偏移算偏。这条钉住它 ——
   // 顺便记一笔：markdown-it **认** CRLF 的表格，而 `@lezer/markdown` 不认
   // （见 `细节-架构红线.md`）。两侧的差别在本仓不可达（`md-fs` 交给前端的
   // 正文已经是 `\n` 口径），所以这里不会因此分叉。
   const markdown = '前言\r\n\r\n| a |\r\n| --- |\r\n| 1 |\r\n';
-  const { tableStarts } = renderDocument(markdown);
-  assert.equal(tableStarts.length, 1, '前置自检：CRLF 也认得出表格');
-  const start = at(tableStarts, 0, '唯一那张表');
+  const [block] = topLevelTableBlocks(markdown);
+  assert.ok(block !== undefined, '前置自检：CRLF 也认得出表格');
+  const start = rangeOf(block, '唯一那张表').from;
   assert.equal(markdown[start], '|');
   assert.equal(markdown[start - 1], '\n', '起点前面必须是换行 —— 它得落在行首');
 });

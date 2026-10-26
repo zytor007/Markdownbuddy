@@ -92,7 +92,7 @@ function blockOf(
   attrs: Record<string, string> = {},
   children: readonly RenderNode[] = [],
 ): Block {
-  return { id: 'b0', index: 0, node: element(tag, attrs, children) };
+  return { id: 'b0', index: 0, node: element(tag, attrs, children), range: null };
 }
 
 /** 把一段 Markdown 渲染出来，按块解析，返回每块的插件名。 */
@@ -1169,7 +1169,7 @@ function tableFixture(markdown: string): {
   const fake = createFakeDom();
   const node = renderDocument(markdown).nodes[0];
   assert.ok(node !== undefined, `前置自检：这段 Markdown 应当渲染出第一块：${markdown}`);
-  const block: Block = { id: 'b0', index: 0, node };
+  const block: Block = { id: 'b0', index: 0, node, range: null };
   const el = createNode(node, fake.document) as unknown as FakeElement;
   assert.equal(el.tag, 'table', '前置自检：第一块应当是一张表');
   return { fake, block, el };

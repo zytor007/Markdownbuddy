@@ -7,7 +7,7 @@
  * 增量解析（T14）必须知道"用户改了第 3 行，哪些块受影响"。没有区间时唯一的
  * 办法是"两侧各自数这是第几块、按下标对上"—— 那种约定把 markdown-it 与
  * lezer **两套解析器**耦合在一起，谁哪天多认/少认一块，症状是"点这个块、
- * 跳到那个块"，而且**不报错**。这与 `tableStarts` 当初要解决的是同一个问题。
+ * 跳到那个块"，而且**不报错**。这与 T9c 的表格起点当初要解决的是同一个问题（那个字段 2026-10-26 已被本列取代）。
  *
  * ## 为什么判据分这么多条，而不是一条"区间都对"
  *
@@ -156,7 +156,7 @@ test('19 份语料：区间按文档顺序、不重叠、两端都落在行首',
 
 test('19 份语料：从 `from` 切下去重渲染，第一块还是原来那一块', () => {
   // 上面那条只能证明"边界长得像边界"，证明不了"这一格对应的是**这一块**"。
-  // 自证的做法与 `tableStarts` 那条判据同源：从区间起点切下去重新渲染，
+  // 自证的做法与 T9c 那条表格起点判据同源：从区间起点切下去重新渲染，
   // 产出的第一块必须与原块**同类型**。
   //
   // 只比块类型、不比文字 —— 链接引用定义可能落在**前面的**块里
@@ -217,44 +217,6 @@ test('⚠️ 文档以"不产出节点的块"开头时，首块区间**不从 0 
   assert.deepEqual(ranges.map((range) => range?.from), [0, 16]);
 });
 
-test('顶层表格：`blockRanges` 里的 `from` 与 `tableStarts` 逐项相等', () => {
-  // `tableStarts` 是这张表的特例（T9c 第五批），两者同源同一次计算。
-  // 这条判据把"同源"钉成可执行的：哪天有人改了其中一条路径，这里会红。
-  const markdown = [
-    '| a |',
-    '| --- |',
-    '| 1 |',
-    '',
-    '中间一段',
-    '',
-    '| b |',
-    '| --- |',
-    '| 2 |',
-    '',
-    '| c |',
-    '| --- |',
-    '| 3 |',
-    '',
-  ].join('\n');
-
-  const { nodes, ranges, tableStarts } = renderDocumentParts(markdown);
-  assert.equal(tableStarts.length, 3, '前置自检：三张顶层表');
-
-  const tableFroms = ranges
-    .map((range, index) => {
-      const node = nodes[index];
-      return range !== null && node?.kind === 'element' && node.tag === 'table' ? range.from : -1;
-    })
-    .filter((value) => value >= 0);
-
-  assert.deepEqual(tableFroms, tableStarts, '表格块区间的 from 必须与 tableStarts 逐项相等');
-
-  // 也顺带钉住"起点指向表格那一行"这个更弱但更直观的事实。
-  for (const start of tableStarts) {
-    assert.equal(markdown[start], '|', `起点 ${start} 应当指向表格那一行`);
-  }
-});
-
 test('⚠️ 脚注区那一步给 `null` —— `token.map` 为 `null` 的真实分支', () => {
   // 脚注区（`footnote_block_open`）是 `footnote.ts` **在 token 流末尾拼出来的**
   // 结构，它没有对应的源码行，`token.map` 是 `null`。这是今天唯一真实可达的
@@ -274,7 +236,7 @@ test('⚠️ 脚注区那一步给 `null` —— `token.map` 为 `null` 的真�
 
 test('⚠️ 纯 CR 换行：每一块都有区间（三种行尾都要切）', () => {
   // `lineOffsets` 漏掉裸 `\r` 的症状是**静默的**：`lineStarts[行号]` 取到
-  // `undefined` ⇒ 区间给 `null`、`tableStarts` 少一项 ⇒ 一份 CR 文档既拿不到
+  // `undefined` ⇒ 区间给 `null` ⇒ 一份 CR 文档既拿不到
   // 块区间、也点不动表格，而没有任何一处报错。
   //
   // 修复前实测：18 个顶层块里 17 个 `null`，唯一非 null 的那个从 0 覆盖到全文
@@ -283,17 +245,20 @@ test('⚠️ 纯 CR 换行：每一块都有区间（三种行尾都要切）', 
   const markdown = readCorpus('cr-utf8.md');
   assert.ok(markdown.includes('\r') && !markdown.includes('\r\n'), '前置自检：这份语料是纯 CR 行尾');
 
-  const { nodes, ranges, tableStarts } = renderDocumentParts(markdown);
+  const { nodes, ranges } = renderDocumentParts(markdown);
   assert.ok(nodes.length > 1, '前置自检：这份语料不止一块');
   assert.deepEqual(
     ranges.filter((range) => range === null),
     [],
     'CR 文档不该有任何 null 区间',
   );
-  assert.equal(tableStarts.length, 1, 'CR 文档里的表格起点照样要记');
-  const start = tableStarts[0];
-  assert.ok(start !== undefined, '前置自检：起点取得到');
-  assert.equal(markdown.slice(start, start + 1), '|');
+
+  // 表格那一块的区间也要在。`tableStarts` 自 2026-10-26 起已删（它是本列的
+  // 特例），所以这里钉的是**块区间**：找得到那张表、它有区间、`from` 指向 `|`。
+  const table = splitBlocks(nodes, ranges).find((block) => blockTag(block) === 'table');
+  assert.ok(table !== undefined, '前置自检：CR 文档里有一张表');
+  assert.ok(table.range !== null, 'CR 文档里的表格块照样要拿到区间');
+  assert.equal(markdown.slice(table.range.from, table.range.from + 1), '|');
 });
 
 test('两道工序 1:1：提示框与任务列表都不改节点数', () => {

@@ -99,7 +99,7 @@ export { slugify, Slugger } from './slug.ts';
 export type { Heading } from './slug.ts';
 
 export { blockTag, blockText, isElementBlock, lineCount, splitBlocks, visualWidth } from './block.ts';
-export type { Block } from './block.ts';
+export type { Block, BlockRange } from './block.ts';
 
 export {
   BlockRegistryError,

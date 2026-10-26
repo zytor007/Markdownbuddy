@@ -1455,7 +1455,12 @@ test('渲染树里带着顶层表的源码起点（少带这一项的症状是"�
   const rendered = useAppStore.getState().rendered;
   assert.ok(rendered);
   // ⚠️ 这一条验的是 `store` 那份 `RenderedDocument` **没有把这一项落下** ——
-  // 它是 `md-render` 的产物，正文组件拿不到那一层，只能从这里过一手。
+  // 正文组件拿不到 `md-render` 那一层，只能从这里过一手。
+  //
+  // 自 2026-10-26 起它是**从块区间派生**的（`md-render` 不再单独给这一列）：
+  // 顶层 `table` 块 + 有区间 ⇒ 取 `range.from`。所以这条同时钉住三件事：
+  // 块区间在这条链路上真的是**有值**的（不是 `null`）、`table` 那个筛选还在、
+  // 派生没把顺序搞反。
   assert.deepEqual(rendered.tableStarts, [0]);
 
   // 反向：没有表的文档交空数组（不能靠"永远有一项"蒙过去）。

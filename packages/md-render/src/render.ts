@@ -43,7 +43,8 @@
 
 import MarkdownIt, { type Token } from 'markdown-it';
 
-import { element, flattenText, isElement, type ElementNode, type RenderNode, text } from './node.ts';
+import type { BlockRange } from './block.ts';
+import { element, flattenText, type ElementNode, type RenderNode, text } from './node.ts';
 import { type Heading, Slugger } from './slug.ts';
 import { applyCallouts } from './callout.ts';
 import { stripCommentNodes, stripInlineComments } from './comment.ts';
@@ -56,6 +57,8 @@ import {
 import { displaySource, MATH_FENCE_LANGUAGE, mathElement, mathPlugin } from './math/syntax.ts';
 import { ALIGN_ATTR } from './table/model.ts';
 import { applyTaskLists } from './tasklist.ts';
+
+export type { BlockRange };
 
 /** 渲染选项。 */
 export interface RenderOptions {
@@ -112,44 +115,6 @@ export interface RenderedDocument {
   /** 按文档顺序抽取出的标题树，供大纲侧栏使用。 */
   readonly headings: readonly Heading[];
   /**
-   * **每一个顶层表格**在源码里的起始偏移，按文档顺序。T9c 第五批加的。
-   *
-   * ## 它解决什么问题
-   *
-   * "点阅读态表格里的一格 → 切到编辑态、把光标落到那一格的源码位置"这条通道
-   * 需要一个**源码位置**，而渲染树里一个位置都没有（`block.ts` 头注讲过为什么
-   * 当初刻意不加）。表格有 `token.map`，于是位置在这里就能**精确**拿到 ——
-   * 比"两侧各自数一数这是第几张表、按下标对上"强得多：那种约定把
-   * markdown-it 与 lezer **两套解析器**耦合在一起，谁哪天多认/少认一张表，
-   * 症状是"光标跳到了另一张表上"，而且**不报错**。
-   *
-   * ## 为什么只有一个 `from`，没有 `to`
-   *
-   * 用得上"这是哪张表"的那个动作（`md-editor` 的 `tableAt(root, offset)`）
-   * 只吃一个偏移。而"表格到哪儿结束"两侧口径**本来就差一位**：
-   * 这里按行算到下一行行首（含最后一个 `\n`），lezer 的 `Table.to` 正好落在
-   * 那个 `\n` 上。给一个用不上的 `to` 只会多一个迟早被人当成"应该相等"的坑。
-   *
-   * ## 判据与守卫
-   *
-   * * **只收顶层的表**：嵌套在引用块 / 列表项里的表**不收**（它们也不是独立的
-   *   块，阅读态根本不会给它们装表格装具）。`renderDocument` 的顶层循环本来
-   *   就只走顶层 token，所以这一点是结构上成立的，不是筛出来的。
-   * * **只在"这个 token 真的产出了一张表"时才记**：`table_open` 走的是通用
-   *   容器分支，理论上可能被改成产出别的节点。记之前先确认 `step.nodes`
-   *   恰好是**一个** `table` 元素 —— 不满足就不记（位置少一个 ⇒ 点击时定位
-   *   失效，而不是**定位到错的地方**）。
-   * * **与顶层表格块的数量对账**是一条断言（`render.test.ts`）：数量不等就说明
-   *   上面那条前提坏了。顺序不需要另证 —— 顶层循环天然按文档顺序走。
-   *
-   * ## ⚠️ 它是 M2 的临时替代品
-   *
-   * §4.1 给块画的是 `{ id, type, range, hash, node }`，`range` 要等
-   * `token.map` 一路传到 `Block` 上。那一天到来时，这一列应当**被删掉**
-   * （换成 `block.range.from`），而不是留成第二份"源码位置"的口径。
-   */
-  readonly tableStarts: readonly number[];
-  /**
    * 与 `nodes` **等长**的顶层块源码区间（半开），2026-10-26 加的。
    *
    * ## 为什么是"可能为 null"的数组，而不是"有的块多一个字段"
@@ -159,12 +124,12 @@ export interface RenderedDocument {
    * 硬塞给第一个节点等于撒谎。所以这里如实给 `null`，由调用方决定要不要用
    * —— **"没有区间"必须是一个能表达的状态**，不是缺字段。
    *
-   * ## ⚠️ 与 `tableStarts` 的关系
+   * ## 与 `Block.range` 的关系
    *
-   * `tableStarts` 是这张表的**特例**（顶层表格的 `from`）。两者同源、同一次
-   * 计算，`render.test.ts` 有一条判据逐项对账。等 `Block.range` 真的落到
-   * `block.ts` 上时，`tableStarts` 应当**被删掉**（换成 `blockRanges[i].from`），
-   * 而不是留成第二份口径。
+   * 这一列是**唯一**的"源码位置"真源。`Block.range`（`block.ts`）就是它按块
+   * 摊开的那一份 —— `splitBlocks(nodes, blockRanges)` 两处取自同一次解析。
+   * 2026-10-26 起 `RenderedDocument.tableStarts` **已删**（它是本列的一个特例：
+   * 顶层表格块的 `from`）。留一个"只收表"的平行数组，就是留第二份口径。
    *
    * ## ⚠️ 两道工序之后才对得上
    *
@@ -176,12 +141,6 @@ export interface RenderedDocument {
   readonly blockRanges: readonly (BlockRange | null)[];
 }
 
-/** 一个顶层块的源码区间（半开，`to` 指向块之后那一行的行首）。 */
-export interface BlockRange {
-  readonly from: number;
-  readonly to: number;
-}
-
 /** 顶层渲染的结果，**两道工序之前**。见 `renderDocumentParts`。 */
 export interface RenderedParts {
   /** 渲染树，未跑提示框 / 任务列表两道工序。 */
@@ -190,8 +149,6 @@ export interface RenderedParts {
   readonly headings: readonly Heading[];
   /** 与 `nodes` 等长；`null` = 这一步给不出可信区间（见 `blockRanges`）。 */
   readonly ranges: readonly (BlockRange | null)[];
-  /** 顶层表格的源码起点，口径与 `RenderedDocument.tableStarts` 逐字相同。 */
-  readonly tableStarts: readonly number[];
 }
 
 /**
@@ -818,8 +775,8 @@ function renderBlock(
  *
  * * `\r\n` —— 只在 `\n` 那一支切（`\r` 落在上一行**末尾**，行首不受影响）
  * * 裸 `\r` —— 必须自己切。**漏了它的症状是静默的**：`lineStarts[map[0]]`
- *   取到 `undefined` ⇒ 区间给 `null`、`tableStarts` 少一项 ⇒ 一份 CR 文档
- *   既拿不到块区间、也点不动表格，而**没有任何一处报错**
+ *   取到 `undefined` ⇒ 区间给 `null` ⇒ 一份 CR 文档既拿不到块区间、
+ *   也点不动表格（表格起点是从区间派生的），而**没有任何一处报错**
  * * `\n` —— 常规
  *
  * ⚠️ 裸 `\r` 这一支是 2026-10-26 补的（T14 第一批的探针抓出来的）：
@@ -869,8 +826,6 @@ export function renderDocumentParts(
   const nodes: RenderNode[] = [];
   /** 与 `nodes` 等长：这一步的源码区间，或 `null`。 */
   const ranges: (BlockRange | null)[] = [];
-  /** 顶层表格的源码起点（见 `RenderedDocument.tableStarts`）。 */
-  const tableStarts: number[] = [];
   /** 行首偏移表。**用到才建** —— 没有表格的文档不该为它多走一遍正文。 */
   let lineStarts: number[] | null = null;
 
@@ -892,18 +847,6 @@ export function renderDocumentParts(
       }
     }
 
-    if (token?.type === 'table_open' && token.map !== null) {
-      const only = step.nodes.length === 1 ? step.nodes[0] : undefined;
-      // 见 `tableStarts` 的判据：**确认这一步真的产出了一张表**才记。
-      if (only !== undefined && isElement(only) && only.tag === 'table') {
-        lineStarts ??= lineOffsets(markdown);
-        const start = lineStarts[token.map[0]];
-        if (start !== undefined) {
-          tableStarts.push(start);
-        }
-      }
-    }
-
     for (const node of step.nodes) {
       nodes.push(node);
       ranges.push(range);
@@ -912,7 +855,7 @@ export function renderDocumentParts(
     index = step.next > index ? step.next : index + 1;
   }
 
-  return { nodes, headings: context.headings, ranges, tableStarts };
+  return { nodes, headings: context.headings, ranges };
 }
 
 /**
@@ -949,7 +892,6 @@ export function renderDocument(
   return {
     nodes,
     headings: parts.headings,
-    tableStarts: parts.tableStarts,
     blockRanges:
       nodes.length === parts.ranges.length ? parts.ranges : nodes.map(() => null),
   };

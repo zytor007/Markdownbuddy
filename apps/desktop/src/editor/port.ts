@@ -310,7 +310,10 @@ export function widgetPlan(input: WidgetPlanInput): WidgetPlan {
   // 列举的代价是这条清单要跟着 `DECORATION_SCOPES` 手动走，而那是**有判据兜着的**：
   // `port.test.ts` 有一条穷尽性用例把"形态表说 widget 的种类"与端口的档位对账。
   if (input.kind === 'code-fence' || input.kind === 'graph-fence' || input.kind === 'math-block') {
-    const blocks = splitBlocks(renderDocument(input.text).nodes);
+    // 区间一并带上：这里切出来的块会被当成"这一块的渲染结果"交回去，
+    // 而调用方（装饰计划）迟早要问"这块在源码的哪儿"。
+    const doc = renderDocument(input.text);
+    const blocks = splitBlocks(doc.nodes, doc.blockRanges);
     const only = blocks[0];
     return blocks.length === 1 && only !== undefined
       ? { kind: 'block', block: only }

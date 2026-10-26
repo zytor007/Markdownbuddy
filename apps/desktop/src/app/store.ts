@@ -44,7 +44,15 @@
  * 某一档判定 —— 而它的症状是"那条横幅该出现的时候不出现"。
  */
 
-import { MESSAGE_KEYS, blockText, renderDocument, splitBlocks, type Heading, type RenderNode } from '@markdownbuddy/md-render';
+import {
+  MESSAGE_KEYS,
+  blockTag,
+  blockText,
+  renderDocument,
+  splitBlocks,
+  type Heading,
+  type RenderNode,
+} from '@markdownbuddy/md-render';
 import { create } from 'zustand';
 
 import { detectLanguage, normalizeLanguage, t, type LanguageChoice } from '../locales/i18n.ts';
@@ -117,11 +125,17 @@ interface RenderedDocument {
   readonly nodes: readonly RenderNode[];
   readonly headings: readonly Heading[];
   /**
-   * **顶层**表在源码里的起点（`RenderedDocument.tableStarts` 原样带过来）。
+   * **顶层**表在源码里的起点，**从块区间派生**（`md-render` 自 2026-10-26 起
+   * 不再单独给这一列 —— 它是 `blockRanges` 的一个特例）。
    *
    * 它是"点了哪张表"这条通道的载荷来源（T9c 第六批）。**必须从这里过一手** ——
    * 正文组件拿不到 `md-render` 的 `RenderedDocument`，只拿得到 store 里这份。
    * 少带这一项的症状很安静：`tableStarts` 恒为空数组 ⇒ 点表格**什么都不发生**。
+   *
+   * ⚠️ 派生条件是"**顶层**的 `table` 块**且**有区间"。两个条件缺一不可：
+   * 嵌套在引用块 / 列表项里的表本来就不是顶层块（`nodes` 顶层根本没有它），
+   * 而"有区间"这一条挡的是 `blockRanges` 整列退化的情况 —— 那时宁可点不动，
+   * 也不要拿 `null` 当 0（那会**跳到文档开头**，不报错）。
    */
   readonly tableStarts: readonly number[];
   /**
@@ -149,13 +163,22 @@ function renderOf(snapshot: DocumentSnapshot): RenderedDocument {
     resolveImage: (src) => assetUrl(src, snapshot.directory),
   });
 
+  // ⚠️ 切一次块，三样东西都从这**同一批**块上取：`tableStarts`、`blockTexts`、
+  // 以及将来任何按块问的问题。切两次就是给"两处口径分叉"开门。
+  const blocks = splitBlocks(rendered.nodes, rendered.blockRanges);
+
   return {
     nodes: rendered.nodes,
     headings: rendered.headings,
-    tableStarts: rendered.tableStarts,
+    tableStarts: blocks.flatMap((block) =>
+      // 三元而不是 `filter` + `map`：这样 `block.range` 在分支里是**窄化过的**，
+      // 不需要写 `as`（一个 `as` 就等于把"这里不会为 null"这句话交给编译器闭嘴，
+      // 而它恰恰是这条派生唯一会错的地方）。
+      blockTag(block) === 'table' && block.range !== null ? [block.range.from] : [],
+    ),
     // ⚠️ 与 `nodes` 必须用**同一次** `splitBlocks` 的口径（见 `RenderedDocument`
     // 里 `blockTexts` 的注）。这里顺手摊平，比正文组件每次现算便宜得多。
-    blockTexts: splitBlocks(rendered.nodes).map((block) => blockText(block)),
+    blockTexts: blocks.map((block) => blockText(block)),
   };
 }
 

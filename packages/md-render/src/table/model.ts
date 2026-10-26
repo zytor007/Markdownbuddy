@@ -209,5 +209,6 @@ export function rowCount(table: TableModel): number {
 
 /** 便利：把节点直接当表格读（测试与将来的别的来源用）。 */
 export function readTableNode(node: RenderNode): TableModel | null {
-  return readTable({ id: 'table', index: 0, node });
+  // 手搭的块没有源码位置 —— range: null 表示【不知道】，不是【从 0 开始】。
+  return readTable({ id: 'table', index: 0, node, range: null });
 }

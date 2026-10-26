@@ -69,14 +69,14 @@ test('裸 pre（没有 data-block="code"）不算代码块', () => {
   // `data-block="code"`，所以"这条判据有没有用"从真实输出里**看不出来** ——
   // 去掉它测试照样全绿（T1 的裸 `pre` 那条同款坑）。
   // 而它是未来退化点：M2 的 Mermaid 宿主、T4 的公式块都可能用 `pre`。
-  const bare = { id: 'b0', index: 0, node: element('pre', {}, [element('code', { 'data-language': 'rust' }, [text('x')])]) };
-  const proper = { id: 'b0', index: 0, node: element('pre', { 'data-block': 'code' }, [element('code', {}, [text('x')])]) };
+  const bare = { id: 'b0', index: 0, node: element('pre', {}, [element('code', { 'data-language': 'rust' }, [text('x')])]), range: null };
+  const proper = { id: 'b0', index: 0, node: element('pre', { 'data-block': 'code' }, [element('code', {}, [text('x')])]), range: null };
 
   assert.equal(readCodeBlock(bare), null, '裸 pre 不许被当成代码块');
   assert.notEqual(readCodeBlock(proper), null);
 
   // 也确认另一个方向：`data-block` 的值必须是 `code`。
-  const wrongValue = { id: 'b0', index: 0, node: element('pre', { 'data-block': 'chart' }, [text('x')]) };
+  const wrongValue = { id: 'b0', index: 0, node: element('pre', { 'data-block': 'chart' }, [text('x')]), range: null };
   assert.equal(readCodeBlock(wrongValue), null);
 });
 

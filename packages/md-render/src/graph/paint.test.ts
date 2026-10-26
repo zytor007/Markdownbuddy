@@ -150,7 +150,7 @@ async function mountGraph(
 
   const source = sourceOf(...outcomes);
   const mount = createGraphMounter({ render: source.render, parseSvg, translate });
-  const block: Block = { id: 'b0', index: 0, node };
+  const block: Block = { id: 'b0', index: 0, node, range: null };
   const handle = mount(pre as unknown as HTMLElement, { block });
 
   await settle();
@@ -203,7 +203,7 @@ test('成功：引擎拿到的 id 带前缀、源码是块里的源码', async (
 
   const source = sourceOf(ok());
   const mount = createGraphMounter({ render: source.render, parseSvg, translate });
-  mount(pre as unknown as HTMLElement, { block: { id: 'b7', index: 7, node } });
+  mount(pre as unknown as HTMLElement, { block: { id: 'b7', index: 7, node, range: null } });
   await settle();
 
   assert.equal(source.calls.length, 1, '引擎被调了不止一次');
@@ -374,7 +374,7 @@ test('降级：适配器违约 reject 时按 engine-threw 记（不静默）', a
     parseSvg,
     translate,
   });
-  mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node } });
+  mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node, range: null } });
   await settle();
 
   const figure = (fake.document.body as unknown as FakeElement).children.at(-1);
@@ -397,7 +397,7 @@ test('destroy 之后在途的渲染结果**不改 DOM**（虚拟化会复用下�
   bodyOf(fake).append(pre);
 
   const mount = createGraphMounter({ render: sourceOf(ok()).render, parseSvg, translate });
-  const handle = mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node } });
+  const handle = mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node, range: null } });
 
   // 还没等异步结算就销毁 —— 这正是"滚出视口被拆掉"的样子。
   handle.destroy();
@@ -422,7 +422,7 @@ test('判据分叉：mounter 拿到不是图块的节点，当场抛', () => {
 
   const mount = createGraphMounter({ render: sourceOf(ok()).render, parseSvg, translate });
   assert.throws(
-    () => mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node } }),
+    () => mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node, range: null } }),
     /读不出图块/,
     '判据分叉没有当场炸',
   );
@@ -437,7 +437,7 @@ test('元素没有父节点时当场抛（换标签的前提）', () => {
 
   const mount = createGraphMounter({ render: sourceOf(ok()).render, parseSvg, translate });
   assert.throws(
-    () => mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node } }),
+    () => mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node, range: null } }),
     /没有父节点/,
   );
 });
@@ -543,7 +543,7 @@ function harness(
 
       handles.push(
         mount(element as unknown as HTMLElement, {
-          block: { id, index: 0, node },
+          block: { id, index: 0, node, range: null },
           onHeightChange: () => {
             heightChanges += 1;
           },
@@ -819,7 +819,7 @@ test('产物**自带**名字时一个字都不动（mermaid 用 `aria-labelledby
     translate,
     contentLabel: '图形',
   });
-  mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node } });
+  mount(pre as unknown as HTMLElement, { block: { id: 'b0', index: 0, node, range: null } });
   await settle();
 
   const children = bodyOf(fake).children;

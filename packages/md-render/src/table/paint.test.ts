@@ -198,7 +198,7 @@ function tableOf(markdown: string): Fixture {
     renderDocument(markdown).nodes[0],
     `这段 Markdown 应当渲染出第一块：${markdown}`,
   );
-  const block: Block = { id: 'b0', index: 0, node };
+  const block: Block = { id: 'b0', index: 0, node, range: null };
   const table = createNode(node, fake.document) as unknown as FakeElement;
   assert.equal(table.tag, 'table', '前置自检：第一块应当是一张表');
 
@@ -214,7 +214,7 @@ function handMade(children: readonly ElementNode[]): Fixture {
   const tree = element('table', {}, children);
   const table = createNode(tree, fake.document) as unknown as FakeElement;
   const model = required(
-    readTable({ id: 'b0', index: 0, node: tree }),
+    readTable({ id: 'b0', index: 0, node: tree, range: null }),
     '前置自检：手造的树应当读得出表格模型',
   );
   fake.log.length = 0;

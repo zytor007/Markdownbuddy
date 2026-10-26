@@ -1479,7 +1479,7 @@ test('夹具自检：图片块与公式块都是"有 mounter 的重块"', () => 
   // 少任何一个条件这一组用例都会**因为错误的原因**通过：没有 mounter 就不会
   // 推迟（`mount === undefined` 那条提前返回），不重就不会被观察。
   for (const markdown of [IMAGE, FORMULA]) {
-    const block = { id: 'b0', index: 0, node: firstNode(markdown) };
+    const block = { id: 'b0', index: 0, node: firstNode(markdown), range: null };
     assert.notEqual(BLOCKS.resolve(block).mount, undefined, `${markdown} 应当有 mounter`);
     assert.equal(BLOCKS.isHeavy(block), true, `${markdown} 应当是重块`);
   }
@@ -1546,7 +1546,7 @@ test('骨架**占住估算高度**（不占的话它会按源码的身高被回�
   controller.sync(0, WHOLE_DOCUMENT);
 
   const skeleton = firstBlockOf(host);
-  const expected = `${BLOCKS.estimateHeight({ id: 'b0', index: 0, node: firstNode(FORMULA) })}px`;
+  const expected = `${BLOCKS.estimateHeight({ id: 'b0', index: 0, node: firstNode(FORMULA), range: null })}px`;
   assert.equal(skeleton.style.minHeight, expected, '骨架必须按估算高度占位');
 });
 
@@ -1621,12 +1621,12 @@ test('【T8d】没有生产者的块型不推迟、不观察（`chart` 摘掉之
   // 那半条判据今天没有输入这件事，由上一条不变量用例守着。
   const chart = element('div', { 'data-block': 'chart' });
   assert.equal(
-    BLOCKS.isHeavy({ id: 'b0', index: 0, node: chart }),
+    BLOCKS.isHeavy({ id: 'b0', index: 0, node: chart, range: null }),
     false,
     '前置自检：T8d 之后 chart 走 fallback，不该再是重块（是的话上面那条不变量该红了）',
   );
   assert.equal(
-    BLOCKS.resolve({ id: 'b0', index: 0, node: chart }).mount,
+    BLOCKS.resolve({ id: 'b0', index: 0, node: chart, range: null }).mount,
     undefined,
     '前置自检：chart 今天没有生产者',
   );
@@ -1681,7 +1681,7 @@ test('有 mounter 但**不重**的块不推迟（判据是两个都要）', () =
   controller.sync(0, WHOLE_DOCUMENT);
 
   const code = firstBlockOf(host);
-  assert.notEqual(BLOCKS.resolve({ id: 'b0', index: 0, node: firstNode('```js\nx\n```\n') }).mount, undefined,
+  assert.notEqual(BLOCKS.resolve({ id: 'b0', index: 0, node: firstNode('```js\nx\n```\n'), range: null }).mount, undefined,
     '前置自检：代码块应当有 mounter（否则这条用例验的是别的东西）');
   assert.equal(proximity.watched.length, 0, '代码块被观察了 —— 推迟的判据放宽成了"有 mounter 就行"');
   assert.equal(code.attrs[SKELETON_ATTR], undefined, '代码块不该是骨架');

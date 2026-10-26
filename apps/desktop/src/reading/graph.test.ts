@@ -43,7 +43,7 @@ function mermaidNode(language = 'mermaid'): RenderNode {
   ]);
 }
 
-const blockOf = (node: RenderNode) => ({ id: 'b0', index: 0, node });
+const blockOf = (node: RenderNode) => ({ id: 'b0', index: 0, node, range: null });
 
 // ---------------------------------------------------------------------------
 // 接线通了

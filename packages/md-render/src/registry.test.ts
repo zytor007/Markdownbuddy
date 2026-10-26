@@ -25,12 +25,12 @@ import {
 
 /** 造一个块。默认是 `p`，需要别的标签时传进来。 */
 function blockOf(tag: string, attrs: Record<string, string> = {}): Block {
-  return { id: 'b0', index: 0, node: element(tag, attrs) };
+  return { id: 'b0', index: 0, node: element(tag, attrs), range: null };
 }
 
 /** 造一个块（节点直接给）。 */
 function blockWithNode(node: RenderNode): Block {
-  return { id: 'b0', index: 0, node };
+  return { id: 'b0', index: 0, node, range: null };
 }
 
 const FALLBACK: BlockPlugin = {
