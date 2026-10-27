@@ -51,7 +51,7 @@
  *   cache-key.ts        结果缓存的键（源码 + 主题 + 宽高 + 引擎版本）
  *   fallback.ts         失败 → 源码块 + 一行小字（可翻译的键 + 参数）
  *   zoom.ts             缩放 / 平移状态机（夹取 + 非有限值挡在入口）
- * incremental/ T14 增量解析地基（**只到位置，没到树**）← 纯数据
+ * incremental/ T14 增量解析地基（位置映射 + 全局输入指纹）← 纯数据
  *   change.ts           一次编辑 → 每个旧块挪到哪 / 谁被碰到 / 有没有洞
  * mount.ts    渲染树 → DOM（**建**节点树）       ← 平台适配层
  * fake-dom.ts 录制式 DOM 替身（只给测试用）      ← 不在运行时链路上
@@ -112,6 +112,19 @@ export type { Block, BlockRange } from './block.ts';
 // 谁把 `touched` 当缓存键用，症状就是"改了正文、别处的链接停在旧地址"，不报错。
 export { mapChange, shiftPosition, SourceChangeError } from './incremental/change.ts';
 export type { ChangeMap, SourceChange } from './incremental/change.ts';
+export {
+  differingInputs,
+  EMPTY_GLOBAL_INPUTS,
+  globalInputsOf,
+  planReuse,
+  sameGlobalInputs,
+} from './incremental/globals.ts';
+export type {
+  GlobalInputName,
+  GlobalInputs,
+  ReferenceEntry,
+  ReusePlan,
+} from './incremental/globals.ts';
 
 export {
   BlockRegistryError,

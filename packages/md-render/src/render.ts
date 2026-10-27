@@ -44,6 +44,7 @@
 import MarkdownIt, { type Token } from 'markdown-it';
 
 import type { BlockRange } from './block.ts';
+import { type GlobalInputs, globalInputsOf } from './incremental/globals.ts';
 import { element, flattenText, type ElementNode, type RenderNode, text } from './node.ts';
 import { type Heading, Slugger } from './slug.ts';
 import { applyCallouts } from './callout.ts';
@@ -139,6 +140,18 @@ export interface RenderedDocument {
    * 错位的症状是"点这个块、跳到那个块"，不报错）。
    */
   readonly blockRanges: readonly (BlockRange | null)[];
+  /**
+   * 这次解析里**跨块的状态**（T14 第五批）。四样：引用定义、脚注定义集合、
+   * 脚注引用顺序、标题 id 序列。
+   *
+   * 它是增量渲染的**缓存键**：两份文档的 `globalInputs` 相等 + 某块的字节没变
+   * ⇒ 那个块的树可以照搬（`incremental/globals.ts` 的头注里有完整论证与实测）。
+   *
+   * ⚠️ 它**不**包含脚注定义的**正文** —— 那一样由"脚注区的区间是 `null`"兜住。
+   * 改 `blockRanges` 那条"一步多节点就给 `null`"的规矩之前先读
+   * `incremental/globals.ts` 的头注。
+   */
+  readonly globalInputs: GlobalInputs;
 }
 
 /** 顶层渲染的结果，**两道工序之前**。见 `renderDocumentParts`。 */
@@ -149,6 +162,8 @@ export interface RenderedParts {
   readonly headings: readonly Heading[];
   /** 与 `nodes` 等长；`null` = 这一步给不出可信区间（见 `blockRanges`）。 */
   readonly ranges: readonly (BlockRange | null)[];
+  /** 跨块状态。与 `renderDocument` 交回的同一份。 */
+  readonly globalInputs: GlobalInputs;
 }
 
 /**
@@ -821,7 +836,12 @@ export function renderDocumentParts(
     options,
   };
 
-  const tokens = engineFor(options.linkify !== false).parse(markdown, {});
+  // ⚠️ 这个 `env` **必须**传下去：`env.references`（引用定义）与
+  // `env.markdownbuddyFootnotes`（脚注状态）都写在它上面，而它们是
+  // `globalInputs` 的唯一来源。传 `{}` 字面量的写法在 2026-10-27 之前
+  // 一直是这样 —— 那时没人读 `env`，所以看不出问题。
+  const env: Record<string, unknown> = {};
+  const tokens = engineFor(options.linkify !== false).parse(markdown, env);
 
   const nodes: RenderNode[] = [];
   /** 与 `nodes` 等长：这一步的源码区间，或 `null`。 */
@@ -855,7 +875,17 @@ export function renderDocumentParts(
     index = step.next > index ? step.next : index + 1;
   }
 
-  return { nodes, headings: context.headings, ranges };
+  return {
+    nodes,
+    headings: context.headings,
+    ranges,
+    // ⚠️ 从 `context.headings` 取 id 序列，**不重新 slug 一遍**：
+    // 重算就是第二份口径，而 `Slugger` 的去重是有状态的 —— 两份迟早分叉。
+    globalInputs: globalInputsOf(
+      env,
+      context.headings.map((heading) => heading.id),
+    ),
+  };
 }
 
 /**
@@ -894,5 +924,7 @@ export function renderDocument(
     headings: parts.headings,
     blockRanges:
       nodes.length === parts.ranges.length ? parts.ranges : nodes.map(() => null),
+    // 与 `blockRanges` **同一次解析**：`globalInputs` 也是那一趟的产物。
+    globalInputs: parts.globalInputs,
   };
 }

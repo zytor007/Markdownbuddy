@@ -216,6 +216,41 @@ function stateOrUndefined(env: Env): FootnoteState | undefined {
   return env[STATE_KEY] as FootnoteState | undefined;
 }
 
+/**
+ * 脚注这一路**对别的块**的全部影响，摊成两个数组（T14 第五批）。
+ *
+ * 为什么必须是两个、不能合成一个"标签集合"：
+ *
+ * * `defs` **顺序无关** —— 它只回答"这个 `[^x]` 算不算数"。
+ * * `refs` **顺序有关** —— 编号与脚注区顺序都取自首次引用顺序
+ *   （规则 1）。`甲[^b] 乙[^a]` 与 `甲[^a] 乙[^b]` 的 `defs` 一模一样，
+ *   而正文里的数字 `1` / `2` 与脚注区的顺序**整个对调**。
+ *
+ * 合成一个集合就等于把"顺序变了但集合没变"压成"什么都没变"，症状是
+ * "改了引用顺序、编号没跟着换"，**不报错**。
+ *
+ * ⚠️ 这两个数组**不包含定义体**。改 `[^a]: 旧` → `[^a]: 新` 时两个数组
+ * 一个字都不变，而文末脚注区的内容真的变了 —— 那一块由"脚注区的区间是
+ * `null`"兜住（`render.ts` 里 `footnote_tail` 一步产出多个节点 ⇒ 区间为
+ * `null` ⇒ 永远进 `unknown`，永远不参与复用）。这条依赖写在
+ * `incremental/globals.ts` 的头注里，改那边之前先读这里。
+ */
+export function footnoteInputsOf(env: Env): {
+  readonly defs: readonly string[];
+  readonly refs: readonly string[];
+} {
+  const state = stateOrUndefined(env);
+  if (state === undefined) {
+    return { defs: [], refs: [] };
+  }
+  return {
+    // 排序：`Set` 的迭代顺序是**插入顺序**（= 定义出现的顺序），
+    // 而"两条定义换个位置"不该算全局输入变了。
+    defs: [...state.defined].sort(),
+    refs: state.order.map((entry) => entry.label),
+  };
+}
+
 function metaOf(token: Token): FootnoteMeta {
   return token.meta as FootnoteMeta;
 }
