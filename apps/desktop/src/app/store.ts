@@ -1216,7 +1216,33 @@ function runRender(
   }
 
   const next = renderOf(document, rendered);
-  const spot = get().findSpot;
+  const state = get();
+  const hadSpot = state.findSpot !== null;
+  const moved = moveSpot(state.findSpot, next.reuse.sources);
+  // ⚠️ `findIndex` 与 `findSpot` 是**两份真源**（"第几处" vs "哪一处"）。重解析
+  // 之后前者是旧数字、后者是新坐标 —— 只搬后者的话，栏里写"第 2 / 共 4 处"
+  // 而正文亮着第 4 处，"下一处"又从第 2 处往后走（第九批）。
+  //
+  // 反查用的是**新**结果表：`hits` 是现算的（结果不进状态），所以它永远与
+  // `next.blockTexts` 同源。
+  //
+  // ⚠️ 这一遍扫描只在"确实有当前命中"时发生。`findSpot === null`（栏关着）
+  // 就整段跳过 —— 否则它会把上一批省下来的 `blockTexts` 那一遍**吃回去**
+  // （`findInBlocks` 是 O(全部块文字)）。空查询由 `findResultsOf` 自己早退。
+  const at = moved === null ? -1 : indexOfHit(moved, state.findQuery, next.blockTexts);
+
+  // 三档，**不能合并成两档**：
+  //  ① 认回来且表里有它 ⇒ 两样都更新
+  //  ② 本来有命中、现在认不回来（含"认回来了但表里没有"）⇒ 两样**一起**收
+  //  ③ 本来就没有命中（栏关着）⇒ `findIndex` 是"上次走到第几处"的记忆，**不许动**
+  // ⚠️ ② 与 ③ 在 `moved === null` 上是同一件事，只看它就必然把 ③ 也归零 ——
+  // 而那是**静默丢状态**（重开栏回不到第 5 处）。
+  const spotPatch =
+    moved !== null && at >= 0
+      ? { findSpot: moved, findIndex: at }
+      : hadSpot
+        ? { findSpot: null, findIndex: 0 }
+        : { findSpot: null };
 
   set({
     // ⚠️ 把上一份传下去：这是增量唯一的输入。传 `null` 会退回全量（正确但更贵），
@@ -1236,12 +1262,29 @@ function runRender(
     // ⚠️ `start` / `end` 不用动：它们是**块内**码点下标，而"认得回来"的前提是
     // 那一块的字节一个字没变 ⇒ 可见文字也没变 ⇒ 区间仍然落在同一个词上。
     //
-    // 用户自己打的那个查询词与第几处（`findQuery` / `findIndex`）**不清**：
-    // 与"换文档必清"那两处同一个口径 —— 它们是用户的输入，不是坐标。
-    // 按一下"下一处"就能在新的正文上重新定位。
+    // 用户自己打的那个查询词（`findQuery`）**不清**：它是用户的输入，不是坐标。
+    ...spotPatch,
     pendingFindTarget: null,
-    findSpot: moveSpot(spot, next.reuse.sources),
   });
+}
+
+/**
+ * 这一处命中在新结果表里是**第几处**（0 基）；不在表里交 `-1`。
+ *
+ * ⚠️ 用"块号 + 块内区间"三样全等来认，而不是"块号相同就算"。同一个块里可能
+ * 有两处命中（`'甲甲'` 查 `'甲'`），只比块号会把当前这一处挪到**块里另一处**上。
+ */
+function indexOfHit(
+  hit: FindHit,
+  query: string,
+  blockTexts: readonly string[],
+): number {
+  return findResultsOf(query, blockTexts).hits.findIndex(
+    (candidate) =>
+      candidate.block === hit.block &&
+      candidate.start === hit.start &&
+      candidate.end === hit.end,
+  );
 }
 
 /**

@@ -3703,3 +3703,97 @@ test('⚠️ 改到**命中那一块自己** ⇒ `findSpot` 清掉（认不回�
 
   assert.equal(useAppStore.getState().findSpot, null, '那一块自己变了 ⇒ 区间已经没有意义');
 });
+
+test('⚠️ 重解析时 `findIndex` 跟着 `findSpot` 走（两份真源不许分家）', async () => {
+  // `findIndex` 是"第几处"，`findSpot` 是"哪一处"。重解析之后前者是旧数字、
+  // 后者是新坐标 —— 只搬后者的话，栏里写"第 2 / 共 4 处"而正文亮着第 4 处。
+  reset();
+  wire.text = '甲\n\n乙\n\n甲\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+  useAppStore.getState().setFindQuery('甲');
+  useAppStore.getState().stepFind(1);
+  assert.equal(useAppStore.getState().findIndex, 1, '前置：走到第二处');
+  assert.deepEqual(useAppStore.getState().findSpot, { block: 2, start: 0, end: 1 });
+
+  // 开头插一段**含"甲"**的文字：命中从 2 处变成 4 处，原来那处从第 2 处变第 4 处。
+  useAppStore.getState().setDocumentText('甲甲\n\n甲\n\n乙\n\n甲\n');
+  await flushDebounced();
+
+  assert.deepEqual(
+    useAppStore.getState().findSpot,
+    { block: 3, start: 0, end: 1 },
+    '前置：块号先搬对（第八批）',
+  );
+  assert.equal(
+    useAppStore.getState().findIndex,
+    3,
+    '第 4 处（0 基 3）—— 不修的话它仍是 1，栏里写"第 2 处"而亮的是第 4 处',
+  );
+});
+
+test('⚠️ 认不回来时 `findIndex` 与 `findSpot` **一起**收（一半对一半不对比全收更糟）', async () => {
+  reset();
+  wire.text = '甲\n\n乙\n\n甲\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+  useAppStore.getState().setFindQuery('甲');
+  useAppStore.getState().stepFind(1);
+  assert.equal(useAppStore.getState().findIndex, 1, '前置：走到第二处');
+
+  // 改掉的正是命中那一块。
+  useAppStore.getState().setDocumentText('甲\n\n乙\n\n丙\n');
+  await flushDebounced();
+
+  assert.equal(useAppStore.getState().findSpot, null);
+  assert.equal(
+    useAppStore.getState().findIndex,
+    0,
+    '高亮没了还留着"第 2 处"，下次按"下一处"就从半路开始',
+  );
+});
+
+test('⚠️ 栏关着时重解析**不许动** `findIndex`（那是"上次走到第几处"的记忆）', async () => {
+  // `closeFind` 刻意留着 `findQuery` 与 `findIndex`（"查询词与当前处都留着"），
+  // 于是重开栏能回到第 5 处。重解析顺手把它归零 = **静默丢状态**。
+  reset();
+  wire.text = '甲\n\n乙\n\n甲\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+  useAppStore.getState().setFindQuery('甲');
+  useAppStore.getState().stepFind(1);
+  useAppStore.getState().closeFind();
+  assert.equal(useAppStore.getState().findSpot, null, '前置：关栏清掉当前命中');
+
+  useAppStore.getState().setDocumentText('甲\n\n乙\n\n甲\n\n丙\n');
+  await flushDebounced();
+
+  assert.equal(useAppStore.getState().findSpot, null);
+  assert.equal(
+    useAppStore.getState().findIndex,
+    1,
+    '没有当前命中就没有"该跟着谁走"这回事 —— 记忆要原样留着',
+  );
+});
+
+test('⚠️ 同一块里的**两处**命中：`findIndex` 要认准那一处，不是那个块', async () => {
+  // `indexOfHit` 拿"块号 + 块内区间"三样全等来认。只比块号的话，`'甲甲'` 里
+  // 第二处"甲"会被认成第一处 —— 栏里写"第 1 处"而亮的是第 2 处。
+  reset();
+  wire.text = '甲甲\n\n乙\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+  useAppStore.getState().setFindQuery('甲');
+  useAppStore.getState().stepFind(1);
+  assert.deepEqual(
+    useAppStore.getState().findSpot,
+    { block: 0, start: 1, end: 2 },
+    '前置：同一块里的第二处',
+  );
+
+  useAppStore.getState().setDocumentText('甲甲\n\n乙\n\n丙\n');
+  await flushDebounced();
+
+  assert.deepEqual(useAppStore.getState().findSpot, { block: 0, start: 1, end: 2 });
+  assert.equal(
+    useAppStore.getState().findIndex,
+    1,
+    '只比块号会认成第一处（0）—— 块号相同不代表是同一处',
+  );
+});
