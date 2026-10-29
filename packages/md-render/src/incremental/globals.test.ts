@@ -30,6 +30,7 @@ import { test } from 'node:test';
 import { blockTag, splitBlocks } from '../block.ts';
 import { renderDocument } from '../render.ts';
 import { CORPUS_SAMPLES } from '../test-corpus.ts';
+import { mapChange } from './change.ts';
 import {
   differingInputs,
   EMPTY_GLOBAL_INPUTS,
@@ -244,6 +245,48 @@ test('`planReuse`：区间为 `null` 的块**永远**不参与复用（全局没
 
   assert.deepEqual(plan.unknown, [1], '脚注区');
   assert.deepEqual(plan.reusable, [], '没有区间的块连"字节变没变"都问不出来');
+});
+
+test('`planReuse.shifted` 原样转交 `mapChange.shifted`（不许自己再算一遍）', () => {
+  const markdown = '甲\n\n乙\n\n丙\n';
+  const doc = renderDocument(markdown);
+  // 改第一块的第一个字 ⇒ 第一块被碰到，后两块整体后移 4 格。
+  const change = { from: 0, to: 1, insertedLength: 5 };
+
+  const plan = planReuse(doc.blockRanges, change, doc.globalInputs, doc.globalInputs);
+  const map = mapChange(doc.blockRanges, change);
+
+  // 逐项相同（`delta === 0` 时 `mapChange` 原样返回同一个对象，这里比的是**值**，
+  // 不是引用 —— 引用相等是实现细节，写进判据就把它钉死了）。
+  assert.deepEqual(plan.shifted, map.shifted);
+  assert.equal(plan.shifted.length, doc.blockRanges.length, '与旧块区间等长');
+  assert.equal(plan.shifted[0], null, '被碰到的块给不出新区间');
+  assert.deepEqual(plan.shifted[1], { from: 7, to: 9 }, '没碰到的块整体平移 +4');
+});
+
+test('⚠️ `planReuse.shifted`：中间插一块 ⇒ 后面那些块**字节没变但序号变了**', () => {
+  // 这条判据存在的唯一理由：给"按序号照搬"这个错法留一份**反例**。
+  // 第七批接线的第一个消费者就是被它挡住的（见 `apps/desktop/src/app/reparse.ts`）。
+  const before = '甲\n\n乙\n\n丙\n';
+  const doc = renderDocument(before);
+  // 在"甲"之后插一整个新段落（连同它前后的空行）。
+  const inserted = '\n新段落\n';
+  const after = before.slice(0, 2) + inserted + before.slice(2);
+  const next = renderDocument(after);
+  const change = { from: 2, to: 2, insertedLength: inserted.length };
+
+  const plan = planReuse(doc.blockRanges, change, doc.globalInputs, next.globalInputs);
+
+  assert.deepEqual(plan.touched, [0], '只有第一块被碰到');
+  assert.deepEqual(plan.reusable, [1, 2], '后两块字节没变、指纹没变 ⇒ 树可以照搬');
+  // 而"乙"在新文档里是**第 2 块**，不是第 1 块 —— 区间是唯一可靠的认法：
+  assert.deepEqual(plan.shifted[1], { from: 8, to: 10 }, '第二块的新区间');
+  assert.deepEqual(next.blockRanges[2], plan.shifted[1], '新文档里第 2 块的区间正是它');
+  assert.notDeepEqual(
+    next.blockRanges[1],
+    plan.shifted[1],
+    '按序号取第 1 块会拿到"新段落" —— 这就是"树能复用 ≠ 位置能复用"',
+  );
 });
 
 /**

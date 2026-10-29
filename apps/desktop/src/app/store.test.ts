@@ -43,6 +43,7 @@ import { test } from 'node:test';
 import {
   MESSAGE_KEYS,
   createNode,
+  blockText,
   findAll,
   flattenText,
   renderDocument,
@@ -1866,6 +1867,36 @@ test('连着打字只排一次重解析（否则等于没去抖）', async () =>
 
   assert.equal(useAppStore.getState().document?.text, '# 一二三\n');
   assert.equal(useAppStore.getState().rendered?.headings[0]?.text, '一二三');
+});
+
+test('⚠️ 重解析走增量：沿用的块文字与**全量重算**逐项相同（T14 第七批）', async () => {
+  // 这一条钉的是"接线真的接上了"，而不是"函数本身对"（那在 `reparse.test.ts`）。
+  // 三件事必须一起断言，少一件就会让这条判据空转：
+  //   ① 这一轮**真的**走了 `planned`（不是退回全量）；
+  //   ② 至少有一块被沿用（`reused` 非空 —— 否则"两边相等"是白给的）；
+  //   ③ 最终那一列与全量重算逐项相同。
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+
+  const before = useAppStore.getState().rendered;
+  assert.ok(before !== null);
+  assert.equal(before.reuse.kind, 'fresh', '第一次渲染没有上一份 ⇒ 全量');
+
+  // 只改最后一块里的一个字：前面的块字节没变 ⇒ 应当沿用。
+  useAppStore.getState().setDocumentText('# 标题\n\n正文改了\n');
+  await flushDebounced();
+
+  const after = useAppStore.getState().rendered;
+  assert.ok(after !== null);
+  assert.equal(after.reuse.kind, 'planned', '有上一份、文本变了 ⇒ 必须走增量');
+  assert.ok(after.reuse.reused.length > 0, '至少要有一块被沿用，否则这条判据什么都没测');
+
+  const blocks = splitBlocks(after.nodes, after.ranges);
+  assert.deepEqual(
+    after.blockTexts,
+    blocks.map((block) => blockText(block)),
+    '沿用的那一格必须与现算的一模一样（沿用错了 = 复用了别人的文字）',
+  );
 });
 
 test('⚠️ 打字**不动** byteLen / modifiedMs —— 它们是保存闸门的令牌', async () => {

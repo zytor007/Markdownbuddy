@@ -234,6 +234,29 @@ export interface ReusePlan {
   readonly touched: readonly number[];
   /** 区间是 `null`，连"字节变没变"都问不出来（`mapChange.unknown`）。 */
   readonly unknown: readonly number[];
+  /**
+   * 每个**旧块**挪到新源码的哪儿，与 `previous` 等长（原样转交 `mapChange.shifted`）。
+   *
+   * ## 为什么它必须在返回值里（2026-10-27 第七批补的）
+   *
+   * 前四列说的都是**旧块号**，而"树能照搬"之后紧接着要问的是"**挂到新文档的哪个
+   * 位置**"。那件事**不能**按序号推：
+   *
+   * | 编辑 | 旧块号 | 新块号 |
+   * |---|---|---|
+   * | 中间插一个段落 | 4、5、6 | **5、6、7** |
+   * | 删掉中间一个段落 | 4、5、6 | **3、4、5** |
+   *
+   * 两种情况下那些块的**字节一个字都没变**（`touched` 里没有它们），但序号整体
+   * 平移了。按序号照搬的症状是"复用了**别人**的树" —— 而且它不报错，因为两边
+   * 都是合法的树。
+   *
+   * 唯一可靠的认法就是**按区间认**：`shifted[i]` 是旧块 `i` 的新区间，拿它到新
+   * 文档的区间列里找，找到的那一格才是它。找不到（块被合并 / 劈开）就不复用。
+   *
+   * 碰到的块是 `null`（新长度要等重解析才知道），原本是 `null` 的还是 `null`。
+   */
+  readonly shifted: readonly (BlockRange | null)[];
 }
 
 /**
@@ -279,5 +302,6 @@ export function planReuse(
     staleByGlobals,
     touched: map.touched,
     unknown: map.unknown,
+    shifted: map.shifted,
   };
 }
