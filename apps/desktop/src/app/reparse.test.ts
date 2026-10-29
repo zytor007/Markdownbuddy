@@ -31,7 +31,7 @@ import {
   type BlockRange,
 } from '@markdownbuddy/md-render';
 
-import { carryBlockTexts, changeBetween, type NextRender, type RenderSnapshot } from './reparse.ts';
+import { carryBlockTexts, changeBetween, moveBlockIndex, type NextRender, type RenderSnapshot } from './reparse.ts';
 
 // ---------------------------------------------------------------------------
 // 夹具
@@ -250,4 +250,82 @@ test('⚠️ `carryBlockTexts`：脚注编号变了 ⇒ **字节没变的那一�
   assert.ok(!decision.carried.includes('乙2'), '照搬旧文字就是"乙2" —— 那是个错的编号');
   assert.equal(decision.carried[0], null, '它在新文档里是第 0 块，必须重算');
   assert.deepEqual(resolve(decision.carried, after), texts);
+});
+
+// ---------------------------------------------------------------------------
+// 15–18：`sources` / `moveBlockIndex`（T14 第八批）
+// ---------------------------------------------------------------------------
+//
+// 这一组钉的是"装块号的字段跟着重解析换坐标系"。`carried` 只回答"文字能不能
+// 照搬"，而**查找命中**记的是块号 —— 中间插一段之后旧块号在新文档里仍然是
+// 合法下标，只是指向了别的块。
+
+test('`sources` 与 `carried` **同口径**（三种来源各一次，外加逐格交叉断言）', () => {
+  // ① 没有上一份
+  const fresh = carryBlockTexts(null, nextOf('甲\n\n乙\n'));
+  assert.equal(fresh.kind, 'fresh');
+  assert.deepEqual(fresh.sources, [null, null]);
+
+  // ② 逐字节相同 ⇒ 第 at 块还是第 at 块
+  const same = carryBlockTexts(snapshotOf('甲\n\n乙\n'), nextOf('甲\n\n乙\n'));
+  assert.equal(same.kind, 'identical');
+  assert.deepEqual(same.sources, [0, 1]);
+
+  // ③ 算过映射
+  const planned = carryBlockTexts(snapshotOf('甲\n\n乙\n'), nextOf('甲\n\n丙\n'));
+  assert.equal(planned.kind, 'planned');
+
+  // ⚠️ 两列**不许分家**：`sources[at] !== null` 必须 ⟺ `carried[at] !== null`。
+  // 分开算的症状是"文字沿用了、块号没跟过去" —— 高亮画在别的块上，不报错。
+  for (const decision of [fresh, same, planned]) {
+    assert.equal(
+      decision.sources.length,
+      decision.carried.length,
+      '两列必须等长（都与新块数一致）',
+    );
+    decision.carried.forEach((text, at) => {
+      assert.equal(
+        decision.sources[at] === null,
+        text === null,
+        `第 ${String(at)} 格：sources 与 carried 必须同时为 null 或同时非 null`,
+      );
+    });
+  }
+});
+
+test('⚠️ `moveBlockIndex`：中间插一块 ⇒ 按**区间**搬到新块号（按序号会错）', () => {
+  // 与第 11 条同一份夹具：旧块 2（丙）在新文档里是**第 3 块**。
+  const before = '甲\n\n乙\n\n丙\n';
+  const after = '甲\n\n新段落\n\n乙\n\n丙\n';
+  const decision = carryBlockTexts(snapshotOf(before), nextOf(after));
+
+  assert.equal(moveBlockIndex(2, decision.sources), 3, '丙从旧第 2 块搬到新第 3 块');
+  // ⚠️ 按序号照搬会得到 2 —— 而新文档的第 2 块是"新段落"。这一句是这条判据的
+  // 全部价值：**结果对**与"按序号会**错**"必须一起断言。
+  assert.notEqual(moveBlockIndex(2, decision.sources), 2, '按序号搬就是搬到"新段落"上');
+  // "乙"被零长插入保守地算作碰到 ⇒ 认不回来（第 11 条实测过）。
+  assert.equal(moveBlockIndex(1, decision.sources), null);
+});
+
+test('`moveBlockIndex`：那一块自己变了 ⇒ 认不回来（不许拿别人的块顶替）', () => {
+  const before = '甲\n\n乙\n\n丙\n';
+  const after = '甲\n\n乙\n\n丁\n'; // 只改第三块
+  const decision = carryBlockTexts(snapshotOf(before), nextOf(after));
+
+  assert.equal(moveBlockIndex(0, decision.sources), 0, '前两块没动');
+  assert.equal(moveBlockIndex(1, decision.sources), 1);
+  assert.equal(moveBlockIndex(2, decision.sources), null, '被改到的那一块自己认不回来');
+  // 越界的旧块号也只是"认不回来"，不抛 —— 调用方拿到的永远是 `number | null`。
+  assert.equal(moveBlockIndex(9, decision.sources), null);
+});
+
+test('`moveBlockIndex`：文本逐字节相同 ⇒ 恒等（去抖窗口里"打字又撤销"）', () => {
+  const markdown = '甲\n\n乙\n\n丙\n';
+  const decision = carryBlockTexts(snapshotOf(markdown), nextOf(markdown));
+
+  assert.equal(decision.kind, 'identical');
+  assert.deepEqual(decision.sources, [0, 1, 2]);
+  assert.equal(moveBlockIndex(2, decision.sources), 2);
+  // 第一次渲染没有上一份 ⇒ 谁都不认，`sources` 全是 `null`。
+  assert.equal(moveBlockIndex(0, carryBlockTexts(null, nextOf(markdown)).sources), null);
 });

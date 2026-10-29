@@ -704,9 +704,18 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#突变验证8-处捕获-8-逃逸-0" data-target="突变验证8-处捕获-8-逃逸-0">突变验证：8 处、捕获 8 / 逃逸 0</a>
 <a class="toc-link lvl-3" href="#计数" data-target="计数">计数</a>
 <a class="toc-link lvl-3" href="#仍是未验证-仍欠-5" data-target="仍是未验证-仍欠-5">仍是未验证 / 仍欠</a>
+<a class="toc-link lvl-2" href="#t14-第八批-sources-的第二个消费者查找命中的块号跟着重解析走" data-target="t14-第八批-sources-的第二个消费者查找命中的块号跟着重解析走">T14 · 第八批 · sources 的第二个消费者：查找命中的块号跟着重解析走</a>
+<a class="toc-link lvl-3" href="#修的是什么一个看得见的缺陷而且它一条判据都没有" data-target="修的是什么一个看得见的缺陷而且它一条判据都没有">修的是什么：一个看得见的缺陷，而且它一条判据都没有</a>
+<a class="toc-link lvl-3" href="#两个看起来能省的错法" data-target="两个看起来能省的错法">两个&quot;看起来能省&quot;的错法</a>
+<a class="toc-link lvl-3" href="#两列不许分家" data-target="两列不许分家">两列不许分家</a>
+<a class="toc-link lvl-3" href="#start-end-为什么不用动" data-target="start-end-为什么不用动">start / end 为什么不用动</a>
+<a class="toc-link lvl-3" href="#第七批下一批建议里那句话的前提是错的" data-target="第七批下一批建议里那句话的前提是错的">⚠️ 第七批&quot;下一批建议&quot;里那句话的前提是错的</a>
+<a class="toc-link lvl-3" href="#突变验证7-处捕获-7-逃逸-0" data-target="突变验证7-处捕获-7-逃逸-0">突变验证：7 处、捕获 7 / 逃逸 0</a>
+<a class="toc-link lvl-3" href="#计数-1" data-target="计数-1">计数</a>
+<a class="toc-link lvl-3" href="#仍是未验证-仍欠-6" data-target="仍是未验证-仍欠-6">仍是未验证 / 仍欠</a>
     </nav>
     <div class="rail-meta">
-      <b>178,659</b> 字 · 约 <b>447</b> 分钟<br>
+      <b>180,257</b> 字 · 约 <b>451</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -907,7 +916,7 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 194 · TS 1236</td>
+<td class="num">Rust 194 · TS 1242</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>、<strong>T10b 交互条七件事（属性名与 <code>paint.ts</code> 一致 / 钉在表格上方且左对齐 / 面板自带 <code>[hidden]</code> 覆盖 / 摘要条不写死 <code>display</code> / 展开按钮 reset 且与高度估算绑定 / “只剩一列”那颗复选框要说清按不动 / 面板控件随正文字号且不写死宽度、<strong>T10c 复制那一组四件事（三颗排成一行且字号随正文 / 两个反馈态的配色只从状态属性来 / 反馈文字不许出现在 CSS 里 / “按格式分样式”这条口子被钉住）</strong>）<strong>的跨文件门禁，以及 <strong><code>app/store.test.ts</code> 里那条 T10c 不落盘门禁</strong>（排序 + 筛选 + 藏列 + 复制之后正文</strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变、并钉住“只有那一段变”））<strong>，以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），<strong>T8d 起 <code>reading/graph.ts</code> 还多了一层按引擎分发的 <code>renderGraph</code>（<code>Object.assign</code> 把 <code>version</code> 挂在函数自己身上 —— T8c 那个&quot;缓存从来没生效过&quot;的静默故障就是这里漏挂的）与 <code>ENGINE_VERSIONS</code> 表</strong>，以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与</strong>订阅版** —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong>T8d 的 <code>reading/graphExport.ts</code></strong>（Viewer 工具条那三项<strong>要宿主能力</strong>的动作：全屏 / 导出（SVG 直存、PNG 2x 走 canvas + <code>toBlob</code>）/ 复制源码 —— 三项的宿主能力都可注入，于是&quot;没给剪贴板就不出按钮&quot;这条反向断言验得到；<code>rasterizeGraph</code> 是<strong>全批唯一没有自动化判据</strong>的一段，见 §2.3）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>，T8d 又加了 <code>stubDownload</code> —— <code>document</code> + <code>URL</code> 的下载桩；不叫 <code>.test.</code> 所以不进产物）<strong>，以及 T9a 的 <code>editor/</code> 三件（<code>mapping.ts</code>：装饰种类 → 渲染形态与 CSS 类的</strong>两张穷尽表** + 标题档位&quot;按行问语法树&quot; / <code>livePreview.ts</code>：CM6 接线的五个可裸 Node 测的导出 —— <code>decorationsFor</code> 形态映射、<code>MarkdownWidget</code> 的 <code>eq()</code> 与 <code>destroy()</code>、<code>stepLivePreview</code> 门控、<code>livePreviewStateField</code> + <code>setLivePreviewDecorations</code>、<code>createLivePreviewCoordinator</code>（<strong>自己</strong>听 <code>pointerdown</code>/<code>pointerup</code> 的那个鼠标冻结守卫）/ <code>test-doc.ts</code>：本目录共用的夹具工厂，不叫 <code>.test.</code> 所以不进产物），以及 <strong>T9b 的七件</strong>（<code>app/accelerator.ts</code>：<code>Mod</code> 抽象层 —— <code>SHORTCUTS</code> 一张表同时喂判定与提示、平台探测<strong>先判 mac</strong>（<code>/win/i</code> 会匹配 <code>darwin</code>）、穷尽性开关（<code>unwired(shortcut: never)</code> 让漏接线变成编译错）；<code>app/save.ts</code>：保存通路的纯数据三件（派生 <code>isDirty</code> / <code>applySaveReport</code> 的并发令牌刷新 / 按 <code>code</code> 查人话的 <code>KNOWN_SAVE_FAILURE_CODES</code>，<strong>绝不解析 <code>message</code></strong>）；<code>editor/modes.ts</code>：三档循环的 <code>nextViewMode</code> / <code>previousViewMode</code> + <code>shortcutForMode</code>（档位 → 键位名的唯一映射）；<code>editor/session.ts</code>：<code>EditorView</code> 的生命周期决策（<code>createEditorSession</code> / <code>initialStateFor</code> / <code>reconfigureFor</code> / <code>replaceDocumentFor</code> / <code>documentSyncExtension</code> —— 三处<strong>点一下看不出来</strong>的判断全搬出组件）；<code>editor/port.ts</code>：<code>WidgetPort</code> 的<strong>真生产者</strong>（零 DOM 的 <code>widgetPlan</code> + 组装 <code>createEditorPort</code>）；<code>editor/EditorPane.tsx</code>：React 侧只剩&quot;建 view / 派事务 / 清理&quot;；<code>shell/ModeSwitch.tsx</code>：三档切换器，键位提示由 <code>resolveAccelerator</code> 渲染出来而不是写死 <code>⌘E</code><strong>），以及 <strong>T9c 第六批的六件</strong>（坐标通道 ②③）：<code>app/table-selection.ts</code>（②的</strong>纯数据<strong>那一半 —— 三个解析 + <code>cellSelectionFrom</code>，<strong>刻意严格</strong>：<code>^\d+$</code> 是唯一写法，因为 <code>Number('')</code> 是 0、<code>parseInt('1.5')</code> 是 1 ⇒ 不设闸就会把空属性当成&quot;表头第一格&quot;）；<code>reading/table/click.ts</code>（②的 <strong>DOM</strong> 那一半 —— 事件委托 + 一条循环往上走，<strong>刻意只用替身 DOM 真实现的 API</strong>（<code>parentNode</code> / <code>tagName</code> / <code>getAttribute</code> / <code>children</code> / 冒泡），<code>closest</code> / <code>querySelectorAll</code> / <code>matches</code> / <code>dataset</code> 一个都不用 ⇒ 整段判据能在裸 Node 里跑）；<code>editor/tableReveal.ts</code>（③的</strong>决策层** —— <code>resolveReveal</code> 把&quot;一行 + 一格坐标&quot;翻成&quot;源码区间&quot;或四种 <code>miss</code>）；以及 <code>store</code> 的 <code>pendingSelection</code> / <code>selectCell</code> / <code>settleSelection</code>（一次性消费 + 换文档必清，并记下结论）、<code>DocumentBody.tsx</code> 的委托接线、<code>EditorPane.tsx</code> 的消费 effect**）**，以及 <strong>T9c 第八批的两件</strong>（<code>no-cell</code> 那句提示）：<code>editor/tableReveal.ts</code> 加 <code>revealMissCopy</code>（<strong>按 <code>reason</code> 查表</strong>的两段文案 —— 状态栏短标签 + <code>title</code> 长解释，<strong>只有 <code>no-cell</code> 有</strong>，与 <code>app/save.ts</code> 的 <code>saveFailureMessage</code> 同一条纪律：查不到就不渲染、绝不兜底）与 <code>revealOutcome</code>（<code>RevealTarget</code> → `RevealMiss</td>
 </tr>
 <tr>
@@ -937,10 +946,10 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 325 / 前端 3370 / 工具 233 / 性能 138 / 分发 113 断言</strong>
+<p>合计 <strong>Rust 325 / 前端 3376 / 工具 233 / 性能 138 / 分发 113 断言</strong>
 （Rust 325 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 60</strong> + 外壳 Rust 194 —— T11b 新开第二个 crate，
 所以这一行第一次出现&quot;三个加数&quot;；
-前端 3370 = <code>md-tokens</code> 30 + <code>md-render</code> 1536 + <code>md-editor</code> 331 + <strong><code>md-export</code> 237</strong> + 外壳 TS 1236 —— 顺手把口径写在这里，
+前端 3376 = <code>md-tokens</code> 30 + <code>md-render</code> 1536 + <code>md-editor</code> 331 + <strong><code>md-export</code> 237</strong> + 外壳 TS 1242 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ <strong>2026-10-25 这一轮量出来的数与上一版差 49，其中只有 9 条是本批的</strong>（<code>md-editor</code> 268 → 277）；
 剩下 40 条是 2026-10-13 ～ 10-16 那几批<strong>只改了代码、没回填这里</strong>留下的漂移
@@ -977,6 +986,9 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 （+2）+ <code>store.test.ts</code> 的接线判据（+1），见 §3 T14 第七批。三处仍然是一起改的。
 ⚠️ 中间隔着的<strong>第六批是 +0</strong> —— 它交付的是<strong>语料</strong>（<code>global-state-lf.md</code>），
 一条判据都没加，所以那一批三处计数<strong>刻意不动</strong>（改了才是错的）。
+⚠️ <strong>同日第八批再 +6</strong>（外壳 TS 1236 → <strong>1242</strong>，其余五个包未动，合计 3370 → <strong>3376</strong>）——
+<code>sources</code> 的第二个消费者：查找命中的块号跟着重解析换坐标系
+（<code>reparse.test.ts</code> +4、<code>store.test.ts</code> +2），见 §3 T14 第八批。三处仍然是一起改的。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
 <strong>T9b 这一轮两处是同一批改的</strong>：外壳 <code>371 → 490</code> 与合计 <code>1726 → 1845</code>，没有留下第二次修正。
@@ -10255,6 +10267,161 @@ DOM 复用，不承诺&quot;只重渲染几块&quot;），或者<strong>先补 <
 <code>key</code> 到整棵树，<code>carried</code> 只省了字符串拼接），或者<strong>先补 <code>Block.hash</code></strong>
 （<code>changeBetween</code> 现在是 O(总长) 的公共前后缀扫描，&quot;字节没变&quot;这件事完全可以
 降到 O(块数) 再谈 DOM 复用）。</p>
+<h3 id="t14-第八批-sources-的第二个消费者查找命中的块号跟着重解析走" class="h-3"><a class="anchor" href="#t14-第八批-sources-的第二个消费者查找命中的块号跟着重解析走" aria-label="本节链接">#</a>T14 · 第八批 · <code>sources</code> 的第二个消费者：查找命中的块号跟着重解析走</h3>
+<p><strong>2026-10-27。</strong> 第七批的 <code>carried</code> 只回答&quot;文字能不能照搬&quot;，而<strong>装块号的字段</strong>
+要的是另一件事 —— 中间插一段之后，旧块号在新文档里<strong>仍然是合法下标</strong>，只是指向
+了别的块。这一批给 <code>reuse</code> 加一列 <code>sources</code>（新块号 → 旧块号），并把它接到
+<code>store.findSpot</code> 上。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>件</th>
+<th>路径</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sources</code></td>
+<td><code>apps/desktop/src/app/reparse.ts</code> 的 <code>ReuseDecision</code></td>
+<td>三种 kind 各带一列，与 <code>carried</code> <strong>同长同口径</strong>；<code>moveBlockIndex(oldAt, sources)</code> 是它的逆表</td>
+</tr>
+<tr>
+<td>接线</td>
+<td><code>apps/desktop/src/app/store.ts</code> 的 <code>runRender</code> + <code>moveSpot</code></td>
+<td><code>findSpot</code> 不再<strong>一律清掉</strong>，先试着平移，认不回来才清</td>
+</tr>
+<tr>
+<td>判据</td>
+<td><code>reparse.test.ts</code> <strong>+4</strong>（14 → 18）、<code>store.test.ts</code> <strong>+2</strong>（160 → 162）</td>
+<td>其中一条是&quot;结果对 <strong>与</strong> 按序号会错&quot;一起断言</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="修的是什么一个看得见的缺陷而且它一条判据都没有" class="h-4"><a class="anchor" href="#修的是什么一个看得见的缺陷而且它一条判据都没有" aria-label="本节链接">#</a>修的是什么：一个<strong>看得见</strong>的缺陷，而且它一条判据都没有</h4>
+<p>旧口径（<code>runRender</code> 里 <code>findSpot: null</code>）是<strong>保守且正确</strong>的，注释也写清了理由
+（&quot;旧块号在新文档里仍然是一个合法下标，所以它跳得成、也画得出&quot;）。代价是：
+<strong>编辑一个字，屏幕上的查找高亮就没了</strong>，而查找栏还写着&quot;第 1 / 共 1 处&quot;。</p>
+<p>⚠️ 更要紧的是：<strong>这件事一条判据都没有。</strong> <code>store.test.ts</code> 里 12 条碰 <code>findSpot</code>
+的判据全是&quot;换文档 / 切标签 / 关标签 / 关栏&quot;那几条路，没有一条测&quot;重解析之后
+它怎么了&quot; —— 也就是说，改掉旧口径<strong>不会让任何判据变红</strong>。这一批顺手把它补上。</p>
+<h4 id="两个看起来能省的错法" class="h-4"><a class="anchor" href="#两个看起来能省的错法" aria-label="本节链接">#</a>两个&quot;看起来能省&quot;的错法</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>错法</th>
+<th>症状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>拿 <code>findIndex</code> 重算（<code>findResultsOf(query, 新 blockTexts)[findIndex]</code>）</td>
+<td>正文一改命中总数就变，&quot;第 3 处&quot;于是指向<strong>另一个词</strong>。用户盯的是那一块，不是&quot;第 3 处&quot;</td>
+</tr>
+<tr>
+<td>只搬块号、不查那一块还在不在</td>
+<td>块号是合法的，画出来的是<strong>别人的文字</strong>（不报错）</td>
+</tr>
+</tbody>
+</table></div>
+<p>⇒ 所以是&quot;认不回来才清&quot;，而不是&quot;重算一个&quot;也不是&quot;照搬&quot;。</p>
+<h4 id="两列不许分家" class="h-4"><a class="anchor" href="#两列不许分家" aria-label="本节链接">#</a>两列<strong>不许分家</strong></h4>
+<p><code>sources[at] !== null</code> 必须 ⟺ <code>carried[at] !== null</code>。分开算的症状是&quot;文字沿用了、
+块号没跟过去&quot;—— 高亮画在别的块上，不报错。判据第 15 条对三种 kind 逐格交叉断言
+（不是只看长度）。</p>
+<h4 id="start-end-为什么不用动" class="h-4"><a class="anchor" href="#start-end-为什么不用动" aria-label="本节链接">#</a><code>start</code> / <code>end</code> 为什么不用动</h4>
+<p>它们是<strong>块内</strong>码点下标。而&quot;认得回来&quot;的前提是那一块的字节一个字没变（<code>planReuse</code>
+的三条件之一）⇒ 可见文字也没变 ⇒ 区间仍然落在同一个词上。这一句是这一批唯一
+<strong>不需要</strong>额外判据的地方，但要说出来 —— 否则下一个人会以为漏了一件事。</p>
+<h4 id="第七批下一批建议里那句话的前提是错的" class="h-4"><a class="anchor" href="#第七批下一批建议里那句话的前提是错的" aria-label="本节链接">#</a>⚠️ 第七批&quot;下一批建议&quot;里那句话的<strong>前提是错的</strong></h4>
+<p>第七批写的是&quot;<code>DocumentBody</code> 那一层已经有 <code>blockKey</code> 的位置可以挂'这块没变'的信号，
+但先量一遍：今天 React 仍然 <code>key</code> 到整棵树&quot;。<strong>量下来：正文根本不走 React 协调器。</strong></p>
+<p><code>DocumentBody</code> 只渲染一个空 <code>&lt;article ref&gt;</code>，<code>mountVirtualDocument</code> 直接操作 DOM
+（那个文件的头注第 1 条就是这件事：块级虚拟化要由渲染器自己决定挂载时机，
+正文一旦进了 React 协调器那件事就做不成）。所以&quot;引用相等让 React bail out&quot;这条路
+<strong>没有收益</strong> —— 真要省，得让 <code>mountVirtualDocument</code> 按块保留 DOM，而它的
+effect 依赖是 <code>[nodes]</code>（每次重解析都 <code>destroy</code> + 重建）。</p>
+<p>⇒ <strong><code>Block.hash</code> 也一样</strong>：<code>block.ts</code> 的头注早就写着&quot;今天没有任何东西会读它&quot;。
+这两条都不是&quot;接一下&quot;，是<strong>各立一批</strong>，而且都得先量。</p>
+<h4 id="突变验证7-处捕获-7-逃逸-0" class="h-4"><a class="anchor" href="#突变验证7-处捕获-7-逃逸-0" aria-label="本节链接">#</a>突变验证：7 处、捕获 7 / 逃逸 0</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>突变</th>
+<th>红在哪</th>
+<th>证明什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1</td>
+<td><code>identical</code> 分支把 <code>sources</code> 填成全 <code>null</code></td>
+<td>判据 15</td>
+<td>文本逐字节相同时反而一格都认不回来</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>填表时 <code>sources[at] = at</code>（用<strong>新</strong>块号当来源）</td>
+<td>判据 16</td>
+<td>查表退化成按序号</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>查表时返回 <code>oldAt</code></td>
+<td>判据 16</td>
+<td>与&quot;不平移&quot;是同一件事，只是绕了一圈</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>认不回来时返回 <code>oldAt</code> 而不是 <code>null</code></td>
+<td>判据 17</td>
+<td>旧块号照样合法，高亮画在别人身上</td>
+</tr>
+<tr>
+<td>M5</td>
+<td><code>moveSpot</code> 不平移</td>
+<td>外壳判据 161</td>
+<td>开头插一段之后高亮留在&quot;甲&quot;上</td>
+</tr>
+<tr>
+<td>M6</td>
+<td><code>moveSpot</code> 认不回来时留着旧命中</td>
+<td>外壳判据 162</td>
+<td>区间指向了别的字</td>
+</tr>
+<tr>
+<td>M7</td>
+<td><code>findSpot: null</code>（退回旧口径）</td>
+<td>外壳判据 161</td>
+<td>&quot;编辑一个字，高亮就没了&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>--selfcheck</code> 两个告警分支各触发一次、退出码 0；<strong>四个文件</strong>还原后 <code>sha256</code> 逐字节一致。</p>
+<p>⚠️ <strong>一条&quot;看起来能突变、其实分不开&quot;的如实记在脚本头注里</strong>：把 <code>moveBlockIndex</code>
+的&quot;取第一个匹配&quot;改成&quot;取最后一个匹配&quot;（循环倒序）。今天 <code>sources</code> 里旧块号<strong>唯一</strong>
+（一个旧块最多认回一个新块，<code>carried[at] !== null</code> 那道闸挡着），正序倒序给的是
+同一个答案 ⇒ 改了照样全绿。它防的是&quot;上游坏了&quot;的兜底，<strong>没有判据能分开</strong>。</p>
+<h4 id="计数-1" class="h-4"><a class="anchor" href="#计数-1" aria-label="本节链接">#</a>计数</h4>
+<p>外壳 TS <code>1236 → 1242</code>（+6：<code>reparse</code> 4 + 接线 2），其余五个包<strong>一个字没改</strong>；
+前端合计 <code>3370 → 3376</code>。</p>
+<h4 id="仍是未验证-仍欠-6" class="h-4"><a class="anchor" href="#仍是未验证-仍欠-6" aria-label="本节链接">#</a>仍是未验证 / 仍欠</h4>
+<ul>
+<li><strong>只接了 <code>findSpot</code> 一个字段。</strong> 滚动锚点（<code>restoreTo</code>）仍是<strong>按比例</strong>恢复 ——
+而&quot;按比例&quot;在&quot;前面插了一段&quot;时会跳到别处。</li>
+<li><strong><code>findIndex</code> / <code>findResults</code> 没有跟着重算。</strong> <code>findSpot</code> 平移了，但它可能已经
+不是第 <code>findIndex</code> 处了 ⇒ 查找栏那行&quot;第 3 / 共 12 处&quot;在重解析后<strong>可能过时</strong>。
+这是<strong>如实留下的</strong>：修它要么重算（会指到别的词），要么把 <code>findIndex</code> 也搬一遍
+（那是另一件事，<code>findResults</code> 不进状态，现算）。</li>
+<li><strong><code>moveBlockIndex</code> 是 O(块数)</strong>：60000 块时 6 万次比较。重解析那一趟本来就是
+O(块数)，所以不差这一遍 —— 但&quot;不差&quot;是判断，不是测量。</li>
+<li>证据等级 <strong>L1</strong>（纯数据 + 假宿主）。真 WebView 里&quot;高亮确实画在平移后的块上&quot;
+<strong>没有</strong>验证过。</li>
+</ul>
+<p><strong>下一批建议</strong>：<strong>滚动锚点</strong>（<code>sources</code> 已经能回答&quot;旧块 → 新块&quot;，而
+<code>shiftPosition</code> 能回答&quot;旧源码偏移 → 新源码偏移&quot;，两条路选一条），或者
+<strong>把查找栏那行计数收掉</strong>（<code>findIndex</code> 与 <code>findSpot</code> 现在会分家）。</p>
 
     </article>
   </main>

@@ -60,7 +60,7 @@ import { create } from 'zustand';
 import { detectLanguage, normalizeLanguage, t, type LanguageChoice } from '../locales/i18n.ts';
 import { type RevealMiss } from '../editor/tableReveal.ts';
 import { type AnnotationMiss } from '../editor/annotation-placement.ts';
-import { carryBlockTexts, type ReuseDecision } from './reparse.ts';
+import { carryBlockTexts, moveBlockIndex, type ReuseDecision } from './reparse.ts';
 import { findInBlocks, type FindHit, type FindResults } from '../shell/find.ts';
 import { clampSelection, moveSelection } from '../shell/selection.ts';
 import {
@@ -1215,22 +1215,54 @@ function runRender(
     return;
   }
 
+  const next = renderOf(document, rendered);
+  const spot = get().findSpot;
+
   set({
     // ⚠️ 把上一份传下去：这是增量唯一的输入。传 `null` 会退回全量（正确但更贵），
     // 所以这里**不许**写成 `renderOf(document)` 省事 —— 那样 `reuse.kind` 永远是
     // `fresh`，而"一个都没复用"与"复用对了"在结果上分不出来（判据会红）。
-    rendered: renderOf(document, rendered),
-    // ⚠️ **块号跟着 `rendered` 一起换坐标系**，所以那两个装块号的字段必须一起清。
-    // 留着的症状是"编辑完切回阅读态，屏幕自己跳了一下 / 某个块上亮着一段不属于
-    // 它的高亮"—— 旧块号在新文档里仍然是一个合法下标，所以它跳得成、也画得出，
-    // 只是跳到了 / 画在了没人要的位置上。
+    rendered: next,
+    // ⚠️ **块号跟着 `rendered` 一起换坐标系**，所以那个装块号的字段要一起处理。
+    // 留着一个没跟过去的旧块号，症状是"编辑完切回阅读态，某个块上亮着一段不属于
+    // 它的高亮"—— 旧块号在新文档里仍然是一个合法下标，所以它画得出，只是画在了
+    // 没人要的位置上。
+    //
+    // 第八批起**先试着平移**（`moveBlockIndex`：旧块号 → 新块号）。认得回来就留着，
+    // 认不回来（那一块被改到了 / 被删了 / 被合并了）才清掉。
+    // ⚠️ 旧口径是**一律清掉**，症状是"编辑一个字，查找高亮就没了" —— 而用户眼睛
+    // 还盯着那一处，查找栏还写着"第 3 / 共 12 处"。
+    //
+    // ⚠️ `start` / `end` 不用动：它们是**块内**码点下标，而"认得回来"的前提是
+    // 那一块的字节一个字没变 ⇒ 可见文字也没变 ⇒ 区间仍然落在同一个词上。
     //
     // 用户自己打的那个查询词与第几处（`findQuery` / `findIndex`）**不清**：
     // 与"换文档必清"那两处同一个口径 —— 它们是用户的输入，不是坐标。
     // 按一下"下一处"就能在新的正文上重新定位。
     pendingFindTarget: null,
-    findSpot: null,
+    findSpot: moveSpot(spot, next.reuse.sources),
   });
+}
+
+/**
+ * 把当前这一处查找命中搬到新坐标系。**认不回来就交 `null`**（清掉）。
+ *
+ * 抽出来是因为它有两个"看起来能省"的错法，而两个都**不报错**：
+ *
+ * * **拿 `findIndex` 重算**（`findResultsOf(query, 新 blockTexts)[findIndex]`）：
+ *   正文一改，命中总数就变了，"第 3 处"于是指向**另一个词**。用户盯的是那一块，
+ *   不是"第 3 处"。
+ * * **只搬块号、不查那一块还在不在**：块号是合法的，画出来的是**别人的文字**。
+ */
+function moveSpot(
+  spot: FindHit | null,
+  sources: readonly (number | null)[],
+): FindHit | null {
+  if (spot === null) {
+    return null;
+  }
+  const at = moveBlockIndex(spot.block, sources);
+  return at === null ? null : { block: at, start: spot.start, end: spot.end };
 }
 
 function scheduleRender(

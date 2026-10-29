@@ -44,6 +44,16 @@
  * 一遍没意义的路（而 `hole` 那一列还会给出"什么都没碰到"这种半真半假的结论）。
  *
  * ## 判据在 `reparse.test.ts`（纯数据，零 DOM），接线在 `store.ts` 的 `renderOf`
+ *
+ * ## 第八批：`sources` 让"装块号的字段"跟着重解析换坐标系
+ *
+ * `carried` 只回答"文字能不能照搬"。而**查找命中**（`store.findSpot`）记的是一个
+ * **块号** —— 中间插一段之后，那个块号在新文档里仍然是合法下标，只是指向了别的块。
+ * 旧代码在重解析时把它**一律清掉**（保守、正确），症状是"编辑一个字，屏幕上的
+ * 查找高亮就没了"，而查找栏还写着"第 3 / 共 12 处"。
+ *
+ * 现在多给一列 `sources`（新块号 → 旧块号），`moveBlockIndex` 是它的逆表。
+ * 认得回来就平移，认不回来才清 —— 与旧口径的区别只在"认得回来"那一半。
  */
 
 import {
@@ -132,17 +142,36 @@ export interface NextRender {
  *
  * ⚠️ `carried` 与**新**块等长，`null` = 这一块要重算。它是"半成品"而不是最终
  * 那一列 —— 填空由调用方做（它才拿得到 `Block`）。
+ *
+ * ## `sources`：新块号 → 旧块号（T14 第八批）
+ *
+ * `carried` 只回答"文字能不能照搬"，而"**这一块是从上一份的第几块来的**"是
+ * 另一件事 —— 装块号的字段（查找命中 `findSpot`、将来的滚动锚点）要跟着重解析
+ * 换坐标系，它们问的正是这件事。
+ *
+ * 两列**必须同步**：`sources[at] !== null` ⟺ `carried[at] !== null`。分开算的话，
+ * 迟早出现"文字沿用了、块号没跟过去"（高亮画在别的块上，**不报错**）。
  */
 export type ReuseDecision =
-  /** 没有上一份（第一次渲染、或换了一份文档）。`carried` 全是 `null`。 */
-  | { readonly kind: 'fresh'; readonly carried: readonly (string | null)[] }
+  /** 没有上一份（第一次渲染、或换了一份文档）。`carried` / `sources` 全是 `null`。 */
+  | {
+      readonly kind: 'fresh';
+      readonly carried: readonly (string | null)[];
+      readonly sources: readonly (number | null)[];
+    }
   /** 两份源码逐字节相同 ⇒ 整列照搬（判据 3）。 */
-  | { readonly kind: 'identical'; readonly carried: readonly (string | null)[]; readonly reused: readonly number[] }
+  | {
+      readonly kind: 'identical';
+      readonly carried: readonly (string | null)[];
+      readonly sources: readonly (number | null)[];
+      readonly reused: readonly number[];
+    }
   /** 算过位置映射与指纹。`plan.reusable` 里认得回来的那些才进 `carried`。 */
   | {
       readonly kind: 'planned';
       readonly plan: ReusePlan;
       readonly carried: readonly (string | null)[];
+      readonly sources: readonly (number | null)[];
       readonly reused: readonly number[];
     };
 
@@ -186,28 +215,33 @@ export function carryBlockTexts(
   next: NextRender,
 ): ReuseDecision {
   const empty: (string | null)[] = Array.from({ length: next.blockCount }, () => null);
+  const noSource: (number | null)[] = Array.from({ length: next.blockCount }, () => null);
 
   if (previous === null) {
-    return { kind: 'fresh', carried: empty };
+    return { kind: 'fresh', carried: empty, sources: noSource };
   }
 
   if (previous.text === next.text) {
     // 块数也一定相同（同一份源码 ⇒ 同一棵树），但这里**不假设**：
     // 按较短的那一截照搬，多出来的块留 `null`（会重算）。
     const carried = empty.map((_, at) => previous.blockTexts[at] ?? null);
+    // 同一份源码 ⇒ 第 `at` 块还是第 `at` 块。⚠️ 与 `carried` 同一个口径：
+    // 那一格是 `null` 的块这里也必须 `null`（两列不许分家）。
+    const sources = carried.map((text, at) => (text === null ? null : at));
     const reused = carried.flatMap((text, at) => (text === null ? [] : [at]));
-    return { kind: 'identical', carried, reused };
+    return { kind: 'identical', carried, sources, reused };
   }
 
   const change = changeBetween(previous.text, next.text);
   /* c8 ignore next 3 -- 上面那条 `previous.text === next.text` 已经把 null 那一支挡掉了 */
   if (change === null) {
-    return { kind: 'fresh', carried: empty };
+    return { kind: 'fresh', carried: empty, sources: noSource };
   }
 
   const plan = planReuse(previous.ranges, change, previous.globals, next.globals);
   const index = indexByRange(next.ranges);
   const carried = [...empty];
+  const sources = [...noSource];
   const reused: number[] = [];
 
   for (const oldAt of plan.reusable) {
@@ -225,9 +259,35 @@ export function carryBlockTexts(
       continue;
     }
     carried[at] = text;
+    sources[at] = oldAt;
     reused.push(at);
   }
 
   reused.sort((a, b) => a - b);
-  return { kind: 'planned', plan, carried, reused };
+  return { kind: 'planned', plan, carried, sources, reused };
+}
+
+/**
+ * 旧块号 → 新块号；认不回来交 `null`。
+ *
+ * 装块号的字段（查找命中）在重解析之后要换坐标系，问的就是这一句。**它是
+ * `sources` 的逆表**，而 `sources` 是"新 → 旧"（因为 `carried` 是按新块号填的）。
+ *
+ * ⚠️ 这里**不假设** `sources` 里旧块号唯一。它今天确实唯一（一个旧块最多认回
+ * 一个新块），但"取第一个匹配"这个写法在出现重复时不会静默给错答案 ——
+ * 它给的是"第一个"，而调用方拿到的仍然是一个**合法**块号。真正危险的是反过来
+ * （把两个旧块都指到同一个新块上），那种事由 `carried[at] !== null` 那道闸挡着。
+ *
+ * 代价是 O(块数)：重解析那一趟本来就是 O(块数)，不差这一遍。
+ */
+export function moveBlockIndex(
+  oldAt: number,
+  sources: readonly (number | null)[],
+): number | null {
+  for (let at = 0; at < sources.length; at += 1) {
+    if (sources[at] === oldAt) {
+      return at;
+    }
+  }
+  return null;
 }

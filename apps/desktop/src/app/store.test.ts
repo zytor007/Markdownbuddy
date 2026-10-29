@@ -3661,3 +3661,45 @@ test('T12e：自定义同步目录从会话里读回来，并过一遍 normalize
   // 一个 5000 条的清单会原样进到每次标签变化都要跑的那个判定循环里。
   assert.deepEqual(useAppStore.getState().preferences.syncDirs, ['/data/cloud', '/srv/team']);
 });
+
+test('⚠️ 重解析时 `findSpot` 的块号**跟着走**（编辑一个字，高亮不该消失）', async () => {
+  // 旧口径是"重解析一律清掉" —— 保守、正确，但症状是"编辑一个字，屏幕上的
+  // 查找高亮就没了"，而查找栏还写着"第 1 / 共 1 处"。
+  // 第八批起先试着平移：`reuse.sources` 认得回来就留着。
+  reset();
+  wire.text = '甲。\n\n乙。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+  useAppStore.getState().setFindQuery('乙');
+  assert.deepEqual(
+    useAppStore.getState().findSpot,
+    { block: 1, start: 0, end: 1 },
+    '前置：乙在第 1 块',
+  );
+
+  // 在**开头**插一段：乙的字节一个字没动，但它从第 1 块变成第 2 块。
+  useAppStore.getState().setDocumentText('新段落\n\n甲。\n\n乙。\n');
+  await flushDebounced();
+
+  assert.deepEqual(
+    useAppStore.getState().findSpot,
+    { block: 2, start: 0, end: 1 },
+    '块号要跟着换坐标系 —— 留着 1 会在"甲"上亮一段属于"乙"的区间',
+  );
+  // 重解析**不是**一次跳转：视口不该自己动一下。
+  assert.equal(useAppStore.getState().pendingFindTarget, null, '重解析不许排跳转');
+});
+
+test('⚠️ 改到**命中那一块自己** ⇒ `findSpot` 清掉（认不回来就别猜）', async () => {
+  // 平移的前提是"那一块的字节没变"。自己变了就认不回来 —— 此时留着块号
+  // 会画出一段**指向别的字**的高亮，而那不报错。
+  reset();
+  wire.text = '甲。\n\n乙。\n';
+  await useAppStore.getState().openPath('/doc/find.md');
+  useAppStore.getState().setFindQuery('乙');
+  assert.notEqual(useAppStore.getState().findSpot, null, '前置：先亮着一处');
+
+  useAppStore.getState().setDocumentText('甲。\n\n丙。\n');
+  await flushDebounced();
+
+  assert.equal(useAppStore.getState().findSpot, null, '那一块自己变了 ⇒ 区间已经没有意义');
+});
