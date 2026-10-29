@@ -504,6 +504,10 @@ export function App() {
                   findTarget={pendingFindTarget}
                   findSpot={findSpot}
                   onFindConsumed={consumeFindTarget}
+                  // 重解析之后把视口摆回"同一块"（T14 第十批）。传的是**裸数组**
+                  // 而不是整个复用决策：组件只需要"新块号 → 旧块号"这一列，
+                  // 它不该知道决策有几种 `kind`（换文档那一列全 null ⇒ 锚点自动作废）。
+                  sources={rendered.reuse.sources}
                 />
               ) : null}
             </>

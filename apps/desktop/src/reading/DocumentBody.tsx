@@ -46,6 +46,17 @@
  *    （只遍历命中那一块），而**缓存"上次画的还是同一个节点"是错的** ——
  *    见 `reading/find-paint.ts` 里"刻意不做短路"那段。
  *
+ * 8. **重解析之后把视口摆回"同一块"**（T14 第十批）。`scrollTop` 是**像素**，
+ *    而它是上一份正文的像素 —— 前面插入一段，那个像素没动，用户看到的内容就
+ *    整体挪了。锚点是"第几块 + 块内多少像素"，块号跟着 `sources` 换坐标系
+ *    （见 `reading/scroll-anchor.ts`）。
+ *
+ *    ⚠️ 采集点在 **effect 1 的 cleanup**，不是在 `drive()` 里。理由是顺序：
+ *    重解析时 effect 1 cleanup → effect 1 body（建**新**控制器）→ effect 2
+ *    （`drive()` 按**旧** `scrollTop` 挂一次块）。在 `drive()` 里采集拿到的是
+ *    "新文档的像素位置"，那正是要修的东西；cleanup 那一刻 `scrollTop` 与
+ *    `controller` 都还是旧的，才是"用户原来在看哪儿"。
+ *
  * ## 虚拟化改了这里的哪三个前提
  *
  * 这三条都是"改完不报错、只是行为不对"，所以逐条写在明处：
@@ -73,6 +84,12 @@ import {
   scrollToHeading,
   setHeadingLocator,
 } from './scroll.ts';
+import {
+  contentTopOfAnchor,
+  resolveScrollRestore,
+  scrollAnchorAt,
+  type ScrollAnchor,
+} from './scroll-anchor.ts';
 import { watchGraphTheme } from './graph.ts';
 import { createProximityWatcher } from './proximity.ts';
 import { mountVirtualDocument, type VirtualDocument, type VirtualDocumentOptions } from './virtual.ts';
@@ -165,6 +182,19 @@ interface DocumentBodyProps {
    */
   readonly findSpot: FindHit | null;
   readonly onFindConsumed: () => void;
+  /**
+   * 这一轮"新块号 → 旧块号"（`RenderedDocument.reuse.sources`，T14 第十批）。
+   *
+   * 只有一处用处：重解析之后把**视口锚点**的块号换到新坐标系（见
+   * `reading/scroll-anchor.ts`）。所以这里传的是**裸数组**，不是整个
+   * `ReuseDecision` —— 组件不该知道复用决策有几种 `kind`。
+   *
+   * ⚠️ 换文档时这一列全是 `null`（`kind: 'fresh'`），于是 `moveScrollAnchor`
+   * 恒交 `null`、锚点自动作废。这条不是巧合：它省掉了"这是不是同一份文档"
+   * 那个额外判断，而那种判断在"切回标签（stash 里那份 `rendered` 带着旧的
+   * `sources`）"这条路上**一定会漏**。
+   */
+  readonly sources: readonly (number | null)[];
 }
 
 export function DocumentBody({
@@ -180,6 +210,7 @@ export function DocumentBody({
   findTarget,
   findSpot,
   onFindConsumed,
+  sources,
 }: DocumentBodyProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const articleRef = useRef<HTMLElement>(null);
@@ -222,6 +253,19 @@ export function DocumentBody({
    * 随节点一起消失的属性。
    */
   const paintedRef = useRef<FindHit | null>(null);
+  /**
+   * 上一份正文的**视口锚点**（T14 第十批）。由 effect 1 的 cleanup 采集、
+   * 由 effect 3.5 消费一次。
+   *
+   * ⚠️ 它**不进 state**：滚动时每帧都在变，写 store 会让整棵树反复重渲染
+   * （`setProgress` 靠 0.002 的阈值才活下来，而锚点没有可用的阈值 ——
+   * 一个像素的差别对"用户在看哪一行"是真实的差别）。这里只需要"重解析那一刻
+   * 它是什么"，而那个时刻是 cleanup，读 ref 就够了。
+   *
+   * 消费即清空：留着它，下一次 `nodes` 变化（切语言、切标签）会把用户拽回
+   * 上一份正文的位置。
+   */
+  const anchorRef = useRef<ScrollAnchor | null>(null);
   progressRef.current = onProgress;
   activeRef.current = onActive;
   consumedRef.current = onRestoreConsumed;
@@ -296,6 +340,17 @@ export function DocumentBody({
     return () => {
       setHeadingLocator(null);
       controllerRef.current = null;
+
+      // ⚠️ **采集视口锚点必须排在 `destroy()` 之前**，而且这是唯一正确的时机：
+      // 此刻 `root.scrollTop` 还是旧正文的位置、`controller` 还是旧模型、
+      // `<article>` 的盒子也还在（`contentOrigin` 要读它的矩形，`destroy()`
+      // 之后它塌成 0）。放在 `drive()` 里是错的 —— 那一帧跑在**新**控制器上，
+      // 读到的是"新正文的像素位置"，正是这一批要修的东西。
+      //
+      // 读失败（空文档 / 容器没量过尺寸）时 `scrollAnchorAt` 交 `null`，
+      // 于是下游什么都不做 —— 与"没有锚点"同一个口径。
+      const origin = contentOrigin(root, host);
+      anchorRef.current = scrollAnchorAt(controller.model, root.scrollTop - origin);
 
       // 画在正文上的高亮也要跟着这一份文档一起走。⚠️ `CSS.highlights` 是**全局**
       // 注册表，而 `destroy()` 只拆 DOM —— 不擦的话，切到编辑态之后那个 `Highlight`
@@ -508,6 +563,52 @@ export function DocumentBody({
     }
     consumedRef.current();
   }, [restoreTo, nodes]);
+
+  // ── 3.5 重解析之后把视口摆回"同一块"（T14 第十批） ──────────────────
+  //
+  // 排在 effect 2 之后是**必须**的：新控制器由 effect 1 建、窗口由 effect 2 的
+  // 首次 `drive()` 撑起来，在那之前 `blockTop` 问不出位置（占位高还是 0）。
+  //
+  // ⚠️ "该不该恢复、恢复到哪儿"两条判断都在 `resolveScrollRestore` 里 ——
+  // 本仓没有 `.test.tsx`，留在组件里的判断就是没有判据的判断。这里只剩三行：
+  // 取 ref、清 ref（消费即清空）、调函数。
+  //
+  // 依赖里带 `restoreTo` 只是为了拿到当轮的真值：它被 effect 3 清空之后这个
+  // effect 会再跑一次，而那时 `anchorRef` 已经空了，`resolveScrollRestore`
+  // 交 `null`，什么都不做。
+  //
+  // ⚠️ 认不回来时**什么都不做**（让 `scrollTop` 按像素留着）而不是滚到顶部：
+  // 那一块被合并 / 劈开了，块内偏移确实没有意义，但"停在原地"比"送回开头"损失小。
+  useEffect(() => {
+    const anchor = anchorRef.current;
+    anchorRef.current = null;
+
+    const root = scrollRef.current;
+    const host = articleRef.current;
+    const controller = controllerRef.current;
+    if (!root || !host || !controller) {
+      return;
+    }
+
+    // 块号换坐标系，块内偏移原样带过去 —— 依据见 `reading/scroll-anchor.ts`
+    // 头注（"认得回来 ⇒ 那一块字节没变 ⇒ 高度与内容都没变"）。
+    const moved = resolveScrollRestore(anchor, sources, restoreTo);
+    if (moved === null) {
+      return;
+    }
+
+    const top = contentTopOfAnchor(controller.model, moved);
+    if (top === null) {
+      return;
+    }
+
+    revealModelTop(root, host, controller, top);
+
+    // 与 effect 6（跳到查找命中）同一个理由：`revealModelTop` 里那次 `sync`
+    // 已经把块挂上了，而它顺手排的那一帧要等到下一次 rAF —— 中间那一帧屏幕上
+    // 就是"滚到位置了、但高亮不在"。这里同步画，视觉上是一次完成。
+    paintFind();
+  }, [nodes, sources, restoreTo, paintFind]);
 
   // ── 4. 链接处理 ─────────────────────────────────────────────────────
   useEffect(() => {
