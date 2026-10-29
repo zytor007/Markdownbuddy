@@ -112,6 +112,17 @@
       "autoSaveAllowed": true
     },
     {
+      "name": "global-state-lf.md",
+      "bytes": 768,
+      "encoding": "UTF-8",
+      "legacy": false,
+      "hasBom": false,
+      "eol": "LF",
+      "mixed": false,
+      "lossless": true,
+      "autoSaveAllowed": true
+    },
+    {
       "name": "lf-utf8.md",
       "bytes": 977,
       "encoding": "UTF-8",

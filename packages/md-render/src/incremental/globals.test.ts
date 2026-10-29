@@ -8,8 +8,8 @@
  *
  * 1. **指纹本身**（第 1–13 条）：四样输入各自什么时候变、什么时候不该变。
  * 2. **决定**（第 14–17 条）：`planReuse` 那四列必须互不重叠、并起来是全部旧块。
- * 3. **健全性**（第 18 条）：19 份语料 × 2 种行尾 × 6 种编辑，逐块比对
- *    **2341 次、0 个反例**。反例 = "指纹相同、字节相同、树却不同"。
+ * 3. **健全性**（第 18 条）：20 份语料 × 2 种行尾 × 8 种编辑，逐块比对
+ *    **2943 次、0 个反例**。反例 = "指纹相同、字节相同、树却不同"。
  *
  * ## 第 5 条与第 10 条是本文件的脑子
  *
@@ -255,7 +255,7 @@ test('`planReuse`：区间为 `null` 的块**永远**不参与复用（全局没
  * ⚠️ 比对的是**旧块在新文档里的同字节块**：按源码切片找，不按序号找 ——
  * 序号会因为插入整体错位，按序号比对就成了"比两个不相干的块"。
  */
-test('健全性：19 份语料 × 6 种编辑，2341 次块比对，0 个反例', () => {
+test('健全性：20 份语料 × 8 种编辑，2943 次块比对，0 个反例', () => {
   const edits: readonly (readonly [string, (source: string) => string])[] = [
     ['追加段落', (source) => `${source}\n\n新增段落。\n`],
     ['前置标题', (source) => `# 新标题\n\n${source}`],
@@ -268,12 +268,30 @@ test('健全性：19 份语料 × 6 种编辑，2341 次块比对，0 个反例'
     // （不写成"把 http 换成 https"：语料里的定义本来就是 `https://`，
     //  那样一条都改不到 —— 跑完才发现，所以这里的口径是"换成任意新地址"。）
     ['改已有定义的目标', (source) => source.replace(/^(\[[^\]\n]+\]:[ \t]*)\S+/gm, '$1https://example.invalid/x')],
+    // ⚠️ 下面两条是 2026-10-27 补语料时加的，各自瞄着指纹里的**一样**输入。
+    // 它们改的是**别处的块**，而被影响的块字节一个字都没变：
+    //   * 改第一个同名标题 ⇒ 后面同名标题的 `id` 从 `参数-1` 变回 `参数`
+    //   * 在前面插一条脚注引用 ⇒ 后面那些引用的**显示序号**整体后移
+    ['改首个同名标题', (source) => source.replace(/^## 参数$/m, '## 参数改')],
+    // ⚠️ 这里**只插引用、不插定义**，标签取语料里已有的 `[^a]`：
+    // 插一条新定义会同时改动 `footnoteDefs`，于是"指纹变了"被归到另一样输入上，
+    // `footnoteRefs` 少了也照样绿（第一版就是这么写的，M12 当场逃逸）。
+    // 只有"引用顺序变了、定义集合没变"才单独指向 `footnoteRefs`。
+    ['前置脚注引用', (source) => `引 [^a] 一下\n\n${source}`],
   ];
 
-  /** 源码切片 → 树（同一个切片在文档里出现多次时只留第一次）。 */
-  const blocksOf = (markdown: string): Map<string, string> => {
+  /**
+   * 源码切片 → **全部**出现过的树（按文档顺序，不合并）。
+   *
+   * ⚠️ 这里**必须**留全部，不能"同一个切片只留第一次"。2026-10-27 补
+   * `global-state-lf.md`（三个 `## 参数`）时实测：只留第一次的话，
+   * `改首个同名标题` 之后两次出现的树**恰好对齐**（先 `参数`、再 `参数-1`，
+   * 而改之前也是 `参数`、`参数-1`），反例一个都不出现 —— 突变 M11
+   * （`headingIds` 整样不比）当场逃逸。这条判据当时是**假绿**的。
+   */
+  const blocksOf = (markdown: string): Map<string, string[]> => {
     const doc = renderDocument(markdown);
-    const map = new Map<string, string>();
+    const map = new Map<string, string[]>();
     doc.nodes.forEach((node, index) => {
       const range = doc.blockRanges[index];
       // 长度不等是另一条不变量（`block-range.test.ts` 钉着），这里不静默吞掉：
@@ -285,7 +303,10 @@ test('健全性：19 份语料 × 6 种编辑，2341 次块比对，0 个反例'
       // 而它是否可复用由 `planReuse` 的 `unknown` 那一列回答（见第 17 条）。
       if (range === null) return;
       const slice = markdown.slice(range.from, range.to);
-      if (!map.has(slice)) map.set(slice, JSON.stringify(node));
+      const tree = JSON.stringify(node);
+      const trees = map.get(slice);
+      if (trees === undefined) map.set(slice, [tree]);
+      else trees.push(tree);
     });
     return map;
   };
@@ -305,17 +326,23 @@ test('健全性：19 份语料 × 6 种编辑，2341 次块比对，0 个反例'
       const afterBlocks = blocksOf(after);
       const globalsEqual = sameGlobalInputs(beforeGlobals, globals(after));
 
-      for (const [slice, tree] of beforeBlocks) {
-        const nextTree = afterBlocks.get(slice);
-        if (nextTree === undefined) continue;
-        compared += 1;
-        if (globalsEqual && nextTree !== tree) {
-          counterexamples.push(`${sample.label} / ${label} / ${JSON.stringify(slice.slice(0, 40))}`);
+      for (const [slice, trees] of beforeBlocks) {
+        const nextTrees = afterBlocks.get(slice);
+        if (nextTrees === undefined) continue;
+        // ⚠️ 判"这一块的树还在不在"，用的是**存在匹配**而不是按出现次序配对：
+        // 同名块在编辑前后各出现几次可以不同（前面少一个同名标题，后面的就
+        // 整体前移），按次序配对会把两个**错位**的块对得严丝合缝 ——
+        // 那是 M11 逃逸的第二个原因，别改回去。
+        for (const tree of trees) {
+          compared += 1;
+          if (globalsEqual && !nextTrees.includes(tree)) {
+            counterexamples.push(`${sample.label} / ${label} / ${JSON.stringify(slice.slice(0, 40))}`);
+          }
         }
       }
     }
   }
 
   assert.deepEqual(counterexamples, [], '指纹相同却树不同 ⇒ 指纹漏了一样东西');
-  assert.equal(compared, 2341, '比对次数本身也是一条判据：它变了说明编辑集或语料变了');
+  assert.equal(compared, 2943, '比对次数本身也是一条判据：它变了说明编辑集或语料变了');
 });

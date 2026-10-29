@@ -10,7 +10,7 @@
  *
  * ## 三件容易做错的事（这个文件存在的理由）
  *
- * 1. ⚠️ **不能一律按 UTF-8 硬读。** 19 份里有 5 份不是 UTF-8（Big5 / GBK /
+ * 1. ⚠️ **不能一律按 UTF-8 硬读。** 20 份里有 5 份不是 UTF-8（Big5 / GBK /
  *    GB18030 / UTF-16LE / UTF-16BE）。硬读会得到替换字符 U+FFFD，**长度就变了**
  *    —— 那测的就不是区间，是解码器。
  * 2. ⚠️ **BOM 是剥掉的。** `TextDecoder` 默认 `ignoreBOM: false`，即把开头的
@@ -54,6 +54,7 @@ export const CORPUS_ENCODINGS: Readonly<Record<string, string>> = {
   'gb18030-lf.md': 'gb18030',
   'gbk-crlf.md': 'gbk',
   'gfm-table-lf.md': 'utf-8',
+  'global-state-lf.md': 'utf-8',
   'lf-utf8.md': 'utf-8',
   'long-lines.md': 'utf-8',
   'mixed-eol-utf8.md': 'utf-8',
@@ -88,7 +89,7 @@ export function readCorpus(name: string): string {
   return new TextDecoder(encoding).decode(readFileSync(fileURLToPath(new URL(name, CORPUS_DIR))));
 }
 
-/** 19 份 × 2 种行尾口径 = 38 份样本。 */
+/** 20 份 × 2 种行尾口径 = 40 份样本。 */
 export const CORPUS_SAMPLES: readonly CorpusSample[] = Object.keys(CORPUS_ENCODINGS).flatMap(
   (name) => {
     const text = readCorpus(name);

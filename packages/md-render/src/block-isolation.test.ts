@@ -10,13 +10,15 @@
  *
  * | # | 机制 | 谁在做 | 语料里有没有 |
  * |---|---|---|---|
- * | 1 | **引用式链接的定义**（`[k]: http://…`）在**别的块**里 | markdown-it 的 `reference` 规则，先把全文的定义收进 `env.references`，再解析行内 | **有**：10 份语料、22 个块 |
- * | 2 | **脚注编号按首次引用顺序**，回链 id 也是全局的 | `footnote.ts` | 没有（语料里一份脚注都没有） |
- * | 3 | **标题锚点要去重**（第二个同名标题变 `a-1`） | `slug.ts` 的 `Slugger`，`#seen` 是一份**跨块**的状态 | 没有（语料里没有重名标题） |
+ * | 1 | **引用式链接的定义**（`[k]: http://…`）在**别的块**里 | markdown-it 的 `reference` 规则，先把全文的定义收进 `env.references`，再解析行内 | **有**：11 份语料、**24** 个块 |
+ * | 2 | **脚注编号按首次引用顺序**，回链 id 也是全局的 | `footnote.ts` | **有**：`global-state-lf.md`、**2** 个块 |
+ * | 3 | **标题锚点要去重**（第二个同名标题变 `a-1`） | `slug.ts` 的 `Slugger`，`#seen` 是一份**跨块**的状态 | **有**：`global-state-lf.md`、**4** 个块 |
  *
- * 2 与 3 只有**合成用例**能钉住 —— 这一点必须写清楚，否则"语料全绿"会被
- * 读成"三种都测过了"。语料覆盖的只有第 1 种，而第 1 种恰好是最容易漏的：
- * 它让**文字都变了**（链接变成字面文本），却一声不响。
+ * ⚠️ **2 与 3 是 2026-10-27 才升到语料级的**（第五批补的 `global-state-lf.md`）。
+ * 在那之前这份表上写的是"没有（语料里一份脚注都没有）"，而当时的第 4 条判据
+ * 断言的是"**不同 ⟺ 含 `][`**"—— 那句话在只有机制 1 的语料上**碰巧成立**。
+ * 补了语料之后它当场红了（22 → 30），红得正是地方：**`][` 不是"跨块"的同义词，
+ * 它只是三种触发条件里的一种**。现在那两条判据按**三种触发条件**分开报。
  *
  * ## 结论（给下一个做 ② 变更检测的人）
  *
@@ -30,7 +32,7 @@
  *   （第 9 条判据）。**块级 diff 永远看不见它。**
  * * 于是 ③ 的答案只能是"全局输入变了 ⇒ 消费它的块全部重算"，而不是
  *   "按块形状列一张不可缓存名单"。原计划里那张"不可缓存名单"是**错的方向**：
- *   今天 412 个块切片之后**没有一个**切出 0 块或 2 块（第 1 条判据），
+ *   今天 436 个块切片之后**没有一个**切出 0 块或 2 块（第 1 条判据），
  *   结构上块块自包含；不自包含的是**内容对全局状态的依赖**。
  *
  * ## 为什么判据分成这么多条
@@ -39,10 +41,16 @@
  * 锚点错了 / 只是链接退化了。四件事的修法完全不同。所以按"能分开报"拆，
  * 并且**两条方向都要**：
  *
- * * 含 `][` 的块**允许**不同（正向）
- * * 不含 `][` 的块**必须**相同（反向 —— 这条才有牙）
+ * * 有跨块触发的块**允许**不同（正向）
+ * * 没有跨块触发的块**必须**相同（反向 —— 这条才有牙）
  *
  * 只有正向的话，"全都不同"也能让它绿。
+ *
+ * ⚠️ 2026-10-27 之前"跨块触发"被写成了单一的 `][`。补上 `global-state-lf.md`
+ * 之后那两条判据从 22 变成 30，多出来的 8 个块里 **4 个是重名标题**（切片里
+ * 拿到的是 `参数` 而不是 `参数-1`）、**2 个是脚注引用**（切片里没有定义 ⇒ 退化成
+ * 字面文本）、另有 2 个是 `global-state-lf.md` 自己的引用式链接块。
+ * 所以触发条件现在是**三种**，判据也按三种分开报。
  *
  * ## ⚠️ 这一批**没有生产代码**
  *
@@ -62,7 +70,7 @@ import { renderDocument, type RenderOptions } from './render.ts';
 import { CORPUS_SAMPLES } from './test-corpus.ts';
 
 // ---------------------------------------------------------------------------
-// 扫描：19 份语料 × 2 种行尾 × 每一块，切下来重渲染
+// 扫描：20 份语料 × 2 种行尾 × 每一块，切下来重渲染
 // ---------------------------------------------------------------------------
 
 /** 一个块的切片结果。`blockCount` 不是 1 时，`identical` 一定是 `false`。 */
@@ -70,9 +78,13 @@ interface BlockScan {
   readonly label: string;
   readonly index: number;
   readonly tag: string | undefined;
+  /** 全文里那一块的节点 —— 判"标题锚点有没有变"要拿它比 `id`。 */
+  readonly node: RenderNode;
   readonly slice: string;
   /** 切片自己渲染出几个顶层块。 */
   readonly blockCount: number;
+  /** 切片恰好一个块时，那一个节点。用来比 `id`，省一次重渲染。 */
+  readonly replayed: RenderNode | undefined;
   /** 与全文里那一块**逐字段**相同（含标题 id / 脚注编号这些跨块状态）。 */
   readonly identical: boolean;
 }
@@ -99,8 +111,10 @@ function scanAll(options: RenderOptions = {}): readonly BlockScan[] {
         label,
         index,
         tag: blockTag(block),
+        node: block.node,
         slice,
         blockCount: replayed.length,
+        replayed: replayed.length === 1 ? replayed[0]?.node : undefined,
         identical:
           replayed.length === 1 && isDeepStrictEqual(replayed[0]?.node, block.node),
       });
@@ -116,6 +130,60 @@ function hasReferenceLink(slice: string): boolean {
   // 只认全引用式（`][`）。折叠式 `[k][]` 与简写式 `[k]` 语料里没有 ——
   // 这是**针对语料的探测器**，不是一条 Markdown 谓词。真要泛化得先有语料。
   return slice.includes('][');
+}
+
+/**
+ * 切片里**可能**有脚注引用（`[^x]`）。
+ *
+ * 同样是针对语料的探测器：`[^x]` 只有在**有定义**时才是脚注，否则是字面文本。
+ * 而"切片里没有定义"正是这一条要抓的 —— 所以按**语法形状**判，不按渲染结果判。
+ */
+function hasFootnoteRef(slice: string): boolean {
+  return slice.includes('[^');
+}
+
+/**
+ * 这一块的**切片**拿到的标题 `id` 与全文里不一样。
+ *
+ * 这是机制 3 的精确判据：重名标题在切片里是**第一个**，于是拿到 `参数`；
+ * 而全文里它是第二个，拿到 `参数-1`。**块里的字一个都没变**。
+ */
+function headingIdDiffers(entry: BlockScan): boolean {
+  if (!isElement(entry.node)) return false;
+  if (!/^h[1-6]$/.test(entry.node.tag)) return false;
+  const replayed = entry.replayed;
+  if (replayed === undefined || !isElement(replayed)) return true;
+  return (replayed.attrs.id ?? '') !== (entry.node.attrs.id ?? '');
+}
+
+/** 三种跨块触发条件。**顺序固定**，判据按这个顺序报。 */
+type CrossBlockReason = 'reference-link' | 'footnote-ref' | 'heading-anchor';
+
+/**
+ * 这一块**为什么**可能与全文不同（空数组 = 没有理由，它必须逐字段相同）。
+ *
+ * ⚠️ 写成"返回**全部**命中的理由"而不是"第一个命中的理由"：一块可以同时
+ * 引用式链接 + 重名标题，只报一个会让"另一个也命中了"这件事消失。
+ */
+function crossBlockReasons(entry: BlockScan): readonly CrossBlockReason[] {
+  const reasons: CrossBlockReason[] = [];
+  if (hasReferenceLink(entry.slice)) reasons.push('reference-link');
+  if (hasFootnoteRef(entry.slice)) reasons.push('footnote-ref');
+  if (headingIdDiffers(entry)) reasons.push('heading-anchor');
+  return reasons;
+}
+
+/** 按理由分组计数，写失败信息用。 */
+function countByReason(entries: readonly BlockScan[]): Readonly<Record<CrossBlockReason, number>> {
+  const counts: Record<CrossBlockReason, number> = {
+    'reference-link': 0,
+    'footnote-ref': 0,
+    'heading-anchor': 0,
+  };
+  for (const entry of entries) {
+    for (const reason of crossBlockReasons(entry)) counts[reason] += 1;
+  }
+  return counts;
 }
 
 /** 一次渲染的顶层块，`index` 那一块（越界就炸，别用 `!` 糊过去）。 */
@@ -146,13 +214,13 @@ function attrsOf(node: RenderNode): Readonly<Record<string, string>> {
 // 判据
 // ---------------------------------------------------------------------------
 
-test('语料全量：每一块的切片都**恰好**产出一个块（412 块）', () => {
+test('语料全量：每一块的切片都**恰好**产出一个块（436 块）', () => {
   // 这是"块级缓存"这件事的结构前提。它一旦不成立（切出 0 块 / 2 块），
   // 谈"复用这一块的渲染树"就没有意义了 —— 所以先钉住它，再谈内容。
   //
-  // 实测 412 块（19 份 × 2 种行尾）里 **0 个**不满足。这条断言同时钉住规模：
+  // 实测 436 块（20 份 × 2 种行尾）里 **0 个**不满足。这条断言同时钉住规模：
   // 语料一改，这个数会变，**逼着人重新量一遍**，而不是让后面的比例悄悄失效。
-  assert.equal(SCAN.length, 412, '语料变了就重新量一遍（19 份 × 2 行尾 = 412 块）');
+  assert.equal(SCAN.length, 436, '语料变了就重新量一遍（20 份 × 2 行尾 = 436 块）');
 
   const broken = SCAN.filter((entry) => entry.blockCount !== 1).map(
     (entry) => `${entry.label} 第 ${entry.index} 块（${entry.tag ?? '#text'}）切出 ${entry.blockCount} 块：${JSON.stringify(entry.slice.slice(0, 60))}`,
@@ -173,35 +241,51 @@ test('语料全量：切片重渲染后，**块标签**与全文那一块一致'
   );
 });
 
-test('⚠️ 语料全量：**不含** `][` 的块，切片重渲染必须与全文逐字段相同（390 块）', () => {
-  // 反向那条，也是唯一有牙的一条：正向"含 `][` 的可以不同"在"全都不同"时
-  // 照样绿。390 = 412 − 22。
+test('语料全量：**没有**跨块触发的块，切片重渲染必须与全文逐字段相同（406 块）', () => {
+  // 反向那条，也是唯一有牙的一条：正向"有触发的可以不同"在"全都不同"时
+  // 照样绿。406 = 436 − 30。
   //
   // ⚠️ 先钉住**被检查的块数**：只写"没有一个不合格"的话，探测器哪天退化成
-  // `return true`（"全都算引用式链接"），这一条会**空转着变绿** —— 0 个待检项，
+  // `return true`（"全都算跨块"），这一条会**空转着变绿** —— 0 个待检项，
   // 当然一个都不不合格。这类"判据恒真"是 `细节-工作约定.md` §二十 那一类。
-  const checked = SCAN.filter((entry) => !hasReferenceLink(entry.slice));
-  assert.equal(checked.length, 390, '不含 `][` 的块应当是 390 个（412 − 22）');
+  const checked = SCAN.filter((entry) => crossBlockReasons(entry).length === 0);
+  assert.equal(checked.length, 406, '没有跨块触发的块应当是 406 个（436 − 30）');
   const suspicious = checked.filter((entry) => !entry.identical);
   assert.deepEqual(
-    suspicious.map((entry) => `${entry.label} 第 ${entry.index} 块 ${entry.tag ?? '#text'}：${JSON.stringify(entry.slice.slice(0, 80))}`),
+    suspicious.map(
+      (entry) => `${entry.label} 第 ${entry.index} 块 ${entry.tag ?? '#text'}：${JSON.stringify(entry.slice.slice(0, 80))}`,
+    ),
     [],
-    '不含引用式链接的块，切片必须与全文逐字段相同（否则有第四种跨块机制没被记账）',
+    '没有三种触发条件的块，切片必须与全文逐字段相同（否则有第四种跨块机制没被记账）',
   );
 });
 
-test('语料全量：与全文不同的块恰好 **22** 个，且每一个都含 `][`', () => {
-  // 上一条证明"不含 `][` 的都相同"；这一条证明"不同的**只有**含 `][` 的"。
-  // 两条合起来才是"不同 ⟺ 含 `][`"。数量钉死是为了让**第四种机制**无处藏身：
-  // 哪天有人加了一份带脚注的语料，这里会从 22 变成 24，报错信息里能直接看见。
+test('⚠️ 语料全量：与全文不同的块恰好 **30** 个，且每一个都能说出理由', () => {
+  // 上一条证明"没理由的都相同"；这一条证明"不同的**都有**理由"。
+  // 两条合起来才是"不同 ⟺ 命中至少一种触发条件"。
+  //
+  // 数量钉死是为了让**第四种机制**无处藏身：2026-10-27 补上 `global-state-lf.md`
+  // 时这个数从 22 变成 30，红得正是地方 —— 多出来的 8 个块里 4 个是重名标题、
+  // 2 个是脚注引用、2 个是新语料自己的引用式链接。
   const differing = SCAN.filter((entry) => !entry.identical);
-  assert.equal(differing.length, 22, '语料里"切片与全文不同"的块数变了 —— 先查是不是多了新的跨块机制');
+  assert.equal(differing.length, 30, '语料里"切片与全文不同"的块数变了 —— 先查是不是多了新的跨块机制');
 
-  const unexplained = differing.filter((entry) => !hasReferenceLink(entry.slice));
+  const unexplained = differing.filter((entry) => crossBlockReasons(entry).length === 0);
   assert.deepEqual(
-    unexplained.map((entry) => `${entry.label} 第 ${entry.index} 块：${JSON.stringify(entry.slice.slice(0, 80))}`),
+    unexplained.map(
+      (entry) => `${entry.label} 第 ${entry.index} 块 ${entry.tag ?? '#text'}：${JSON.stringify(entry.slice.slice(0, 80))}`,
+    ),
     [],
-    '这些块与全文不同，但切片里没有引用式链接 —— 有别的东西在跨块',
+    '这些块与全文不同，但三种触发条件一个都不命中 —— 有别的东西在跨块',
+  );
+
+  // 三种机制各自命中多少块。**分开报**是这一条的重点：合成一个"30 个都有理由"
+  // 会让"某一种机制其实一个块都没命中"看不出来（例如脚注那条如果是 0，
+  // 说明 `[^` 探测器坏了，而总数仍然是 30）。
+  assert.deepEqual(
+    countByReason(differing),
+    { 'reference-link': 24, 'footnote-ref': 2, 'heading-anchor': 4 },
+    '三种触发条件各自的命中数 —— 任何一个变成 0 都说明那个探测器退化了',
   );
 });
 

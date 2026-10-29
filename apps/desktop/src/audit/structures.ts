@@ -500,10 +500,11 @@ export const STRUCTURES: readonly StructureRow[] = [
 // ---------------------------------------------------------------------------
 
 /**
- * ⚠️ 这十族合起来必须**恰好**覆盖 `tests/roundtrip/corpus.json` 的每一份语料 ——
+ * ⚠️ 这十一族合起来必须**恰好**覆盖 `tests/roundtrip/corpus.json` 的每一份语料 ——
  * 多一份没归属的语料要红，引用一份不存在的语料也要红。
  * 前五族对上了 `docs/06` 点名的五个词（混合行尾 / BOM / 非 UTF-8 / 长行 / 异常输入），
- * 后五族是语料里剩下的、文档没有点名的那些（行尾基准 / 空白 / 引用式链接 / 排不齐的表 / 带批注的正文）。
+ * 后六族是语料里剩下的、文档没有点名的那些（行尾基准 / 空白 / 引用式链接 / 排不齐的表 /
+ * 带批注的正文 / 跨块状态）。
  */
 export const CORPUS_FAMILIES: readonly CorpusFamily[] = [
   {
@@ -575,6 +576,17 @@ export const CORPUS_FAMILIES: readonly CorpusFamily[] = [
     docNames: [],
     cases: ['annotated-lf.md'],
     what: '六种批注形态（行内 / 段末 / 标题里 / 列表项 / 引用块 / 表格格）+ 未闭合 + 代码块里的注释。',
+  },
+  {
+    id: 'global-state',
+    name: '跨块状态',
+    docNames: [],
+    cases: ['global-state-lf.md'],
+    what:
+      '三样跨块输入各占一段：**同名标题的锚点去重**（三个 `## 参数`）、' +
+      '**脚注首次引用顺序**（先 `[^b]` 再 `[^a]`，定义却是 `a` 在前）、' +
+      '**引用定义集合**（`[规格][spec]` / `[方案][plan]`）。' +
+      '它考的不是"能不能渲染"，而是"改一处、别处会不会跟着变" —— 三种症状全都**不报错**。',
   },
 ];
 

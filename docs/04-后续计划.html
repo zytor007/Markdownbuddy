@@ -690,9 +690,16 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#突变验证-10-处捕获-10-逃逸-0-锚点失效-0-1" data-target="突变验证-10-处捕获-10-逃逸-0-锚点失效-0-1">突变验证 10 处：捕获 10 / 逃逸 0 / 锚点失效 0</a>
 <a class="toc-link lvl-3" href="#计数先量后写全部本机实测-3" data-target="计数先量后写全部本机实测-3">计数（先量后写，全部本机实测）</a>
 <a class="toc-link lvl-3" href="#仍是未验证-仍欠-3" data-target="仍是未验证-仍欠-3">仍是未验证 / 仍欠</a>
+<a class="toc-link lvl-2" href="#t14-第六批-跨块状态升到语料级global-state-lfmd-三种触发条件" data-target="t14-第六批-跨块状态升到语料级global-state-lfmd-三种触发条件">T14 · 第六批 · 跨块状态升到语料级（global-state-lf.md + 三种触发条件）</a>
+<a class="toc-link lvl-3" href="#为什么必须补这份语料" data-target="为什么必须补这份语料">为什么必须补这份语料</a>
+<a class="toc-link lvl-3" href="#假绿之一blocksof-只留第一次出现的切片" data-target="假绿之一blocksof-只留第一次出现的切片">假绿之一：blocksOf 只留第一次出现的切片</a>
+<a class="toc-link lvl-3" href="#假绿之二那条编辑连定义一起插" data-target="假绿之二那条编辑连定义一起插">假绿之二：那条编辑连定义一起插</a>
+<a class="toc-link lvl-3" href="#计数判据一条没加比对次数变了" data-target="计数判据一条没加比对次数变了">计数：判据一条没加，比对次数变了</a>
+<a class="toc-link lvl-3" href="#突变验证两套脚本20-处捕获-20-逃逸-0" data-target="突变验证两套脚本20-处捕获-20-逃逸-0">突变验证：两套脚本、20 处、捕获 20 / 逃逸 0</a>
+<a class="toc-link lvl-3" href="#仍是未验证-仍欠-4" data-target="仍是未验证-仍欠-4">仍是未验证 / 仍欠</a>
     </nav>
     <div class="rail-meta">
-      <b>174,800</b> 字 · 约 <b>437</b> 分钟<br>
+      <b>176,658</b> 字 · 约 <b>442</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -9328,6 +9335,11 @@ C 组六条第一轮全报&quot;未声明等价&quot;，真因是<strong>差分�
 </tbody>
 </table></div>
 <p>两种 <code>linkify</code> 取值（引擎按它缓存<strong>两个实例</strong>）下结论逐项一致。</p>
+<p>⚠️ <strong>上面这张表是 2026-10-26 的测量，不是现值。</strong> 第六批（同日）补了
+<code>global-state-lf.md</code> 之后：块总数 <strong>436</strong>、切片与全文不同的 <strong>30</strong> 个
+（引用式链接 24 / 脚注引用 2 / 重名标题 4）、剩下的 <strong>406</strong> 个逐字段相同，
+而&quot;语料里的重名标题 / 脚注&quot;从 <code>0 / 0</code> 变成 <strong>3 / 2</strong>。
+判据也从&quot;不同 ⟺ 含 <code>][</code>&quot;改成&quot;不同 ⟺ 命中三种触发条件之一&quot; —— 详见本节之后的第六批。</p>
 <h4 id="三种跨块机制都不是-bug是-markdown-的语义" class="h-4"><a class="anchor" href="#三种跨块机制都不是-bug是-markdown-的语义" aria-label="本节链接">#</a>三种跨块机制（都不是 bug，是 Markdown 的语义）</h4>
 <div class="table-wrap"><table>
 <thead class="num">
@@ -9885,6 +9897,163 @@ M8 不排 <code>unknown</code> / M9 不把 <code>env</code> 传下去）。</p>
 <p><strong>下一批建议</strong>：<strong>把指纹接进 <code>store.ts</code></strong>（先只用 <code>planReuse</code> 保住滚动锚点与
 DOM 复用，不承诺&quot;只重渲染几块&quot;），或者<strong>先补 <code>Block.hash</code></strong> 把&quot;字节没变&quot;
 从 O(总长) 降到 O(块数)，再谈接线。</p>
+<h3 id="t14-第六批-跨块状态升到语料级global-state-lfmd-三种触发条件" class="h-3"><a class="anchor" href="#t14-第六批-跨块状态升到语料级global-state-lfmd-三种触发条件" aria-label="本节链接">#</a>T14 · 第六批 · 跨块状态升到<strong>语料级</strong>（<code>global-state-lf.md</code> + 三种触发条件）</h3>
+<p><strong>2026-10-27。这一批也没有生产代码</strong> —— 交付的是<strong>一份语料</strong>、把&quot;跨块&quot;从单一
+<code>][</code> 探测改成<strong>三种触发条件</strong>，以及<strong>修掉一条假绿的判据</strong>。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>件</th>
+<th>路径</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新语料</td>
+<td><code>tests/roundtrip/corpus/global-state-lf.md</code>（768 B / UTF-8 / LF）</td>
+<td>三样跨块输入各占一段：<strong>三个 <code>## 参数</code></strong> · <strong>先 <code>[^b]</code> 再 <code>[^a]</code> 而定义是 <code>a</code> 在前</strong> · <strong><code>[规格][spec]</code> / <code>[方案][plan]</code></strong></td>
+</tr>
+<tr>
+<td>生成器</td>
+<td><code>tools/gen-roundtrip-corpus.py</code> 的 <code>body_global_state()</code></td>
+<td>语料是<strong>生成</strong>的，不手写；<code>tools/gen-roundtrip-corpus.test.py</code> 的名单与编码表同步（35 条全过）</td>
+</tr>
+<tr>
+<td>解码表</td>
+<td><code>packages/md-render/src/test-corpus.ts</code></td>
+<td>登记一行 ⇒ <strong>20 份 × 2 种行尾 = 40 份样本</strong></td>
+</tr>
+<tr>
+<td>审计分族</td>
+<td><code>apps/desktop/src/audit/structures.ts</code></td>
+<td>第 <strong>11</strong> 族 <code>global-state</code>；<code>docs/07</code> 由工具重生成（21 行 + <strong>11 族</strong> + 12 条不变量）</td>
+</tr>
+<tr>
+<td>三向分类器</td>
+<td><code>block-isolation.test.ts</code> 的 <code>crossBlockReasons()</code></td>
+<td><code>reference-link</code> / <code>footnote-ref</code> / <code>heading-anchor</code>，<strong>命中的全部理由都报</strong>（不是只报第一个）</td>
+</tr>
+<tr>
+<td>健全性判据改法</td>
+<td><code>incremental/globals.test.ts</code> 的 <code>blocksOf</code></td>
+<td>同名切片<strong>留全部</strong> + 判&quot;还在不在&quot;用<strong>存在匹配</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="为什么必须补这份语料" class="h-4"><a class="anchor" href="#为什么必须补这份语料" aria-label="本节链接">#</a>为什么必须补这份语料</h4>
+<p>第二批那张表上写着&quot;机制 2 / 3 只有<strong>合成用例</strong>能钉住&quot;。合成用例的形状是<strong>我挑的</strong>，
+语料是别人写的（19 份里还有 5 份不是 UTF-8）。补上之后<strong>当天就抓到三件事</strong>：</p>
+<ol>
+<li><strong>&quot;不同 ⟺ 含 <code>][</code>&quot;这句话是错的。</strong> 它在&quot;只有机制 1&quot;的语料上<strong>碰巧成立</strong>。
+补语料后 <code>22 → 30</code>，多出来的 8 个块里 <strong>4 个是重名标题</strong>、<strong>2 个是脚注引用</strong>、
+<strong>2 个是新语料自己的引用式链接</strong>。判据改成三种触发条件，并且<strong>分开报命中数</strong>
+（24 / 2 / 4）—— 合成一个&quot;30 个都有理由&quot;会让&quot;某一种其实一个都没命中&quot;看不出来。</li>
+<li><strong>健全性判据当时是假绿的。</strong> 见下一节 —— 这是这一批最值钱的东西。</li>
+<li><strong><code>block-range.test.ts</code> 有一条判据的</strong>口径<strong>过期了</strong>：&quot;一块 <code>null</code> 都没有&quot;，
+理由是&quot;语料里没有脚注&quot;。带脚注的语料一进来它当场红 —— 因为 <code>footnote_tail</code>
+一步产出多个节点，那一步<strong>给不出</strong>可信区间。改法不是删掉它，而是把口径写准
+（&quot;<code>null</code> <strong>只</strong>出现在脚注区&quot;）<strong>再加一条反向计数</strong>（今天恰好 <strong>2</strong> 个，
+两种行尾各一个）—— 只改前半句的话，那个循环在&quot;一个 <code>null</code> 都没有&quot;时会
+<strong>空转着变绿</strong>。</li>
+</ol>
+<h4 id="假绿之一blocksof-只留第一次出现的切片" class="h-4"><a class="anchor" href="#假绿之一blocksof-只留第一次出现的切片" aria-label="本节链接">#</a>假绿之一：<code>blocksOf</code> 只留第一次出现的切片</h4>
+<p><code>blocksOf</code> 原本&quot;同一个源码切片只留第一次&quot;。三个 <code>## 参数</code> 在编辑前后的树<strong>恰好对齐</strong>
+（改之前是 <code>参数</code> / <code>参数-1</code>，改之后也是），于是&quot;第二个标题的 <code>id</code> 从 <code>参数-1</code> 变回
+<code>参数</code>&quot;这件事被自己抵消了 —— <strong>错位自己抵消了错位</strong>。</p>
+<p>突变 M11（<code>headingIds</code> 整样不比）第一次跑就<strong>逃逸</strong>：健全性那条一声不响，
+红的是 <code>differingInputs</code> 的合成判据。修法两条，都写进判据注释：</p>
+<ul>
+<li><code>blocksOf</code> 改成 <code>Map&lt;string, string[]&gt;</code>，留<strong>全部</strong>出现过的树；</li>
+<li>判&quot;这一块还在不在&quot;用<strong>存在匹配</strong>（<code>nextTrees.includes(tree)</code>），<strong>不按出现次序配对</strong>
+—— 次序配对在&quot;前面少一个同名块&quot;时会把两个<strong>错位</strong>的块对得严丝合缝。</li>
+</ul>
+<h4 id="假绿之二那条编辑连定义一起插" class="h-4"><a class="anchor" href="#假绿之二那条编辑连定义一起插" aria-label="本节链接">#</a>假绿之二：那条编辑连定义一起插</h4>
+<p><code>前置脚注引用</code> 原来写成 <code>引 [^zz] 一下\n\n&lt;全文&gt;\n[^zz]: 新注\n</code> —— 它<strong>同时</strong>改了
+<code>footnoteDefs</code>，于是&quot;指纹变了&quot;被归到另一样输入上，<code>footnoteRefs</code> 整样不比也照样绿
+（M12 逃逸）。改成<strong>只插引用</strong>、用语料里<strong>已有</strong>的 <code>[^a]</code>。</p>
+<p>⇒ 两条合起来的教训：<strong>&quot;指纹变了&quot;这件事有四个可能的来源，编辑必须只碰一个</strong>，
+否则反例归因错了，判据看起来在钉 <code>footnoteRefs</code>，其实在钉 <code>footnoteDefs</code>。</p>
+<h4 id="计数判据一条没加比对次数变了" class="h-4"><a class="anchor" href="#计数判据一条没加比对次数变了" aria-label="本节链接">#</a>计数：判据一条没加，比对次数变了</h4>
+<p><code>block-isolation.test.ts</code> 仍 <strong>11</strong> 条（改写 3 条）、<code>globals.test.ts</code> 仍 <strong>18</strong> 条（改 1 条）
+⇒ <code>md-render</code> 仍 <strong>1534</strong>、前端合计仍 <strong>3353</strong>。<strong>这一批一条判据都没加</strong> ——
+加的是<strong>语料的覆盖面</strong>，判据条数不是这一批的产物，所以三处计数与 <code>docs/06</code> §2.3
+这一批<strong>不用动</strong>（改了才是错的）。</p>
+<p>⚠️ 但健全性的<strong>比对次数</strong>变了：<code>2341</code>（19 份 × 6 编辑）→ <strong><code>2943</code></strong>
+（20 份 × 8 编辑，且同名切片按全部出现计）。那个数本身就是判据 —— 它一变就说明
+编辑集或语料变了，<strong>逼着人重新量一遍</strong>。</p>
+<h4 id="突变验证两套脚本20-处捕获-20-逃逸-0" class="h-4"><a class="anchor" href="#突变验证两套脚本20-处捕获-20-逃逸-0" aria-label="本节链接">#</a>突变验证：两套脚本、20 处、捕获 20 / 逃逸 0</h4>
+<ul>
+<li><strong>指纹层 12 处</strong>（M1–M12，M11 / M12 是本批新加的两条）：捕获 12 / 逃逸 0。</li>
+<li><strong>语料层 8 处</strong>（C1–C8，新脚本）：捕获 8 / 逃逸 0。</li>
+</ul>
+<p>两套都 <code>--selfcheck</code> 两个告警分支各触发一次、退出码 0；<strong>九个文件</strong>还原后
+<code>sha256</code> 逐字节一致。</p>
+<p>语料层那 8 处问的是四个问题（这一批它们比实现层更重要）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>突变</th>
+<th>红在哪</th>
+<th>证明什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td>不登记语料（留着文件）</td>
+<td><code>436</code> 断言</td>
+<td><strong>文件在磁盘上但没进解码表 = 加了等于没加，不报错</strong></td>
+</tr>
+<tr>
+<td>C2 / C3</td>
+<td>少一种触发条件</td>
+<td><code>30</code> 断言</td>
+<td>那两个块变成&quot;说不出理由却不同&quot;</td>
+</tr>
+<tr>
+<td>C4 / C5</td>
+<td>探测器退化成恒假</td>
+<td><code>30</code> 断言</td>
+<td>探测器退化就等于没查（<code>细节-工作约定.md</code> §二十）</td>
+</tr>
+<tr>
+<td>C6</td>
+<td>改掉一个同名标题</td>
+<td><code>30</code> 断言</td>
+<td>语料是<strong>载体</strong>不是装饰（锚点命中 4 → 2）</td>
+</tr>
+<tr>
+<td>C7</td>
+<td>删掉两行脚注定义</td>
+<td><code>30</code> 断言</td>
+<td>机制 2 的载体就是那两行（命中 2 → 0）</td>
+</tr>
+<tr>
+<td>C8</td>
+<td>审计里不给这份语料归属</td>
+<td>语料族<strong>两向</strong>核对</td>
+<td>第 11 族真的被核对到，不是加了个名字</td>
+</tr>
+</tbody>
+</table></div>
+<p>⚠️ <strong>一条&quot;看起来能突变、其实等价&quot;的如实没写进脚本</strong>：把 <code>crossBlockReasons</code>
+里三行的<strong>顺序</strong>调换。它只改 <code>reasons</code> 数组的顺序，而两个用它的地方一个是
+<code>length === 0</code> 判空、一个是 <code>countByReason</code> 计数 —— <strong>没有判据能分开</strong>。
+写进来只会让&quot;捕获 20/20&quot;这个数字说谎。</p>
+<h4 id="仍是未验证-仍欠-4" class="h-4"><a class="anchor" href="#仍是未验证-仍欠-4" aria-label="本节链接">#</a>仍是未验证 / 仍欠</h4>
+<ul>
+<li>语料只覆盖<strong>三样全局输入</strong>。<strong>没覆盖</strong>：<code>linkify</code> 与引用定义的交互、
+嵌套块（列表 / 引用块里的引用式链接）、表格单元格里的脚注。</li>
+<li><code>global-state-lf.md</code> 是<strong>生成</strong>的（手改会被 <code>--check</code> 抓），字节与元数据
+（768 B / LF / UTF-8 / 无 BOM / 无混合行尾）是一起钉的。</li>
+<li>三样机制的<strong>症状全都静默</strong> —— 这一批钉的是&quot;别处会不会跟着变&quot;，不是&quot;用户看不看得见&quot;。</li>
+<li>证据等级 <strong>L1</strong>（裸 Node + 真 markdown-it）；接线仍未做（<code>store.ts</code> 整篇重渲染）。</li>
+</ul>
+<p><strong>下一批建议</strong>：<strong>把 <code>planReuse</code> 接进 <code>store.ts</code></strong>（输入齐了、正确性也被语料钉住了，
+可以先只用来保住滚动锚点与 DOM 复用，不承诺&quot;只重渲染几块&quot;），或者<strong>先补
+<code>Block.hash</code></strong> 把&quot;字节没变&quot;从 O(总长) 降到 O(块数) 再谈接线。</p>
 
     </article>
   </main>

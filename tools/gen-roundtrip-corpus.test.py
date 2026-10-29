@@ -84,6 +84,7 @@ EXPECTED_NAMES = frozenset(
         "reference-links.md",
         "gfm-table-lf.md",
         "annotated-lf.md",
+        "global-state-lf.md",
     }
 )
 
@@ -121,6 +122,7 @@ CODECS = {
     "reference-links.md": "utf-8",
     "gfm-table-lf.md": "utf-8",
     "annotated-lf.md": "utf-8",
+    "global-state-lf.md": "utf-8",
 }
 
 

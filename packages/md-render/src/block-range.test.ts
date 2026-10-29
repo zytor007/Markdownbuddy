@@ -17,7 +17,7 @@
  *
  * ## 语料怎么读（这一节很重要，别改成"全都 utf8 硬读"）
  *
- * 语料在 `tests/roundtrip/corpus/`，19 份里有 5 份**不是 UTF-8**（Big5 / GBK /
+ * 语料在 `tests/roundtrip/corpus/`，20 份里有 5 份**不是 UTF-8**（Big5 / GBK /
  * GB18030 / UTF-16LE / UTF-16BE）。用 UTF-8 硬读会得到替换字符 U+FFFD，
  * **长度就变了** —— 那测的就不是区间，是解码器。所以按 `CORPUS_ENCODINGS` 声明的
  * 编码解码，并用一条判据钉住"这份声明恰好覆盖 `corpus.json` 的每一份语料"：
@@ -59,6 +59,7 @@ import { fileURLToPath } from 'node:url';
 
 import { blockTag, splitBlocks } from './block.ts';
 import { applyCallouts } from './callout.ts';
+import { FOOTNOTE_SECTION_ATTR } from './footnote.ts';
 import { renderDocument, renderDocumentParts } from './render.ts';
 import { applyTaskLists } from './tasklist.ts';
 import { CORPUS_ENCODINGS, CORPUS_SAMPLES, readCorpus } from './test-corpus.ts';
@@ -95,7 +96,7 @@ test('语料清单与解码口径对账：`corpus.json` 的每一份都在 `CORP
   assert.deepEqual(configured, declared, '`CORPUS_ENCODINGS` 与 `corpus.json` 必须逐份对齐');
 });
 
-test('19 份语料 × 两种行尾：`ranges` 与 `nodes` 永远等长', () => {
+test('20 份语料 × 两种行尾：`ranges` 与 `nodes` 永远等长', () => {
   for (const { label, markdown } of CORPUS_SAMPLES) {
     const parts = renderDocumentParts(markdown);
     // 等长是"区间与节点一一对应"的全部基础：短一格就整体错位，
@@ -104,24 +105,46 @@ test('19 份语料 × 两种行尾：`ranges` 与 `nodes` 永远等长', () => {
   }
 });
 
-test('⚠️ 19 份语料 × 两种行尾：**一块 `null` 都没有**', () => {
+test('⚠️ 20 份语料 × 两种行尾：`null` **只**出现在脚注区', () => {
   // 这一条与下面几条判据的分工：那几条都**跳过 `null`**（"一旦有区间就得可信"），
   // 所以"干脆全给 `null`"能让它们全绿 —— 那是最坏的情况（区间这一列白加了），
   // 却一声不响。这里把"算得出来"本身钉住。
   //
-  // 语料里**没有脚注**，所以合法的 `null` 一份都不该出现；脚注那一条另测。
-  // 哪天某份语料真的出现了 `null`，测试会红 —— 那说明有个块的 `token.map`
-  // 是 `null` 而区间没兜住，需要**逐个决定**它该不该有区间，而不是放宽这条。
+  // ⚠️ 2026-10-27 之前这一条写的是"**一块 `null` 都没有**"，理由是"语料里没有脚注"。
+  // 补上 `global-state-lf.md`（它带脚注）之后这条当场红了 —— 红得正是地方，
+  // 因为 `footnote_tail` 一步产出多个节点，那一步**给不出**可信区间（`render.ts`
+  // 里那条"一步多节点就给 null"的规矩）。所以口径改成"**只有**脚注区可以是 null"：
+  // 脚注区之外再出现 null，仍然是"有个块的 `token.map` 是 `null` 而区间没兜住"。
+  let nullBlocks = 0;
   for (const { label, markdown } of CORPUS_SAMPLES) {
     const parts = renderDocumentParts(markdown);
     const missing = parts.ranges
       .map((range, index) => (range === null ? index : -1))
       .filter((index) => index >= 0);
-    assert.deepEqual(missing, [], `${label}：这些块给不出区间 ${JSON.stringify(missing)}`);
+    nullBlocks += missing.length;
+
+    const notFootnote = missing.filter((index) => {
+      const node = parts.nodes[index];
+      return !(
+        node !== undefined &&
+        node.kind === 'element' &&
+        node.tag === 'section' &&
+        node.attrs[FOOTNOTE_SECTION_ATTR] !== undefined
+      );
+    });
+    assert.deepEqual(
+      notFootnote,
+      [],
+      `${label}：这些块给不出区间，而且不是脚注区 ${JSON.stringify(notFootnote)}`,
+    );
   }
+
+  // 反向那一半：上面那个循环在"一个 null 都没有"时**空转着变绿**。
+  // 今天恰好 2 个（`global-state-lf.md` 的两种行尾各一个），钉住它。
+  assert.equal(nullBlocks, 2, '`null` 的块数变了 —— 先查是不是有新的块给不出区间');
 });
 
-test('19 份语料：区间按文档顺序、不重叠、两端都落在行首', () => {
+test('20 份语料：区间按文档顺序、不重叠、两端都落在行首', () => {
   for (const { label, markdown } of CORPUS_SAMPLES) {
     const parts = renderDocumentParts(markdown);
     let previousTo = -1;
@@ -154,7 +177,7 @@ test('19 份语料：区间按文档顺序、不重叠、两端都落在行首',
   }
 });
 
-test('19 份语料：从 `from` 切下去重渲染，第一块还是原来那一块', () => {
+test('20 份语料：从 `from` 切下去重渲染，第一块还是原来那一块', () => {
   // 上面那条只能证明"边界长得像边界"，证明不了"这一格对应的是**这一块**"。
   // 自证的做法与 T9c 那条表格起点判据同源：从区间起点切下去重新渲染，
   // 产出的第一块必须与原块**同类型**。
