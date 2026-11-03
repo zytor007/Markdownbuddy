@@ -29,6 +29,7 @@ import {
   TABLE_ROW_GUARD,
   TEMPLATE_TIERS,
   buildPreamble,
+  parSpacingEm,
 } from './template.ts';
 
 /** 好档与精档的产物（技术文档版式，无元信息）。 */
@@ -219,7 +220,36 @@ test('字体角色决定字体栈的第一位（随包字体优先）', () => {
 test('论文的段首缩进写全了 `all: true`（否则段首那一段不缩进）', () => {
   const src = buildPreamble('good', LAYOUTS.paper);
   assert.equal(src.includes('first-line-indent: (amount: 2em, all: true)'), true);
-  assert.equal(src.includes('spacing: 0em'), true, '论文靠缩进分段，段间不加空');
+  // 段距为零 ⇒ 段间与行间**同距**（spacing = leading），而不是 `spacing: 0em` ——
+  // 后者让相邻两段叠成一行，见下一条。
+  assert.equal(src.includes('leading: 0.8em, spacing: 0.8em'), true, '论文靠缩进分段，段间与行间同距');
+});
+
+test('⚠️ 任何一档都**不许**发射 `spacing: 0em`（相邻两段会叠在一起）', () => {
+  // 实测 Typst 0.15.1：`par.spacing` 在段落边界上**取代** leading。
+  // `spacing: 0em` 时下一段首行压在上一段末行上 —— 编译、分页、导出全绿，只有
+  // 打开 PDF 才看得见。论文档曾经就是这样出货的。
+  for (const tier of TEMPLATE_TIERS) {
+    for (const id of LAYOUT_IDS) {
+      assert.equal(buildPreamble(tier, LAYOUTS[id]).includes('spacing: 0em'), false, `${tier}/${id}`);
+    }
+  }
+});
+
+test('段距 → `par.spacing` 的换算是 `leading + 段距`（四档逐档钉住）', () => {
+  const expected: Record<string, number> = { technical: 1.65, report: 1.5, paper: 0.8, letter: 1.3 };
+  for (const id of LAYOUT_IDS) {
+    const tokens = LAYOUTS[id];
+    assert.equal(Number(parSpacingEm(tokens).toFixed(4)), expected[id], id);
+    // 产物里写的是两位小数去尾零（`1.3em` 不是 `1.2999999999999998em`）。
+    assert.equal(
+      buildPreamble('good', tokens).includes(`spacing: ${String(expected[id])}em`),
+      true,
+      `${id} 的产物里没有 spacing: ${String(expected[id])}em`,
+    );
+    // 不变量：段间**不会比行间近**（等于是"靠缩进分段"，大于是"靠空行分段"）。
+    assert.equal(parSpacingEm(tokens) >= tokens.leadingEm, true, `${id} 的段间比行间还近`);
+  }
 });
 
 test('不缩进的档位**不出现** `first-line-indent`', () => {

@@ -6,6 +6,8 @@
  * * **T11a** 渲染树 → Typst 正文（`typst.ts` + `escape.ts` / `math.ts` / `figure.ts`）；
  * * **T11c** 模板与版式 → Typst 前导（`template.ts` + `layout.ts`）；
  * * **T11d** 正文 + CSS → **自包含单文件 HTML**（`html.ts`）—— 资源内联、零外链、体积报告；
+ * * **T11f** 同一组版式的 **CSS 出口**（`css.ts`）—— 导出的 HTML 从此吃 `layout`，
+ *   在此之前那一份 CSS 是写死的、四档只对 PDF 生效；
  * * 真正去 `spawn typst` 出 PDF 的是 `crates/md-typst`（T11b），不在这里。
  *
  * 这里的出口全部是**纯数据进出**：不吃全局状态、不碰文件系统。
@@ -30,6 +32,16 @@ export {
   MARGIN_TOP_MM,
 } from './export/layout.ts';
 export type { FontRole, LayoutId, LayoutTokens } from './export/layout.ts';
+
+export {
+  CSS_LAYOUTS,
+  CSS_LAYOUT_IDS,
+  EXPORT_BASE_CSS,
+  exportCssFor,
+  layoutCssVars,
+  pageMarginMm,
+} from './export/css.ts';
+export type { CssLayoutTokens } from './export/css.ts';
 
 export {
   buildPreamble,

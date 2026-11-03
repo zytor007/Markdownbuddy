@@ -18,6 +18,7 @@ import {
   type DesktopExportResult,
   type ExportProgress,
 } from '../export/service.ts';
+import { exportOptionsFor } from '../export/options.ts';
 import { exportReportGroups, reportCountMessage, severityLabel } from '../export/report.ts';
 import { activeElementOf, focusStack, restoreFocus } from './focus.ts';
 import { IconClose } from './icons.tsx';
@@ -113,6 +114,7 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
 
   const running = state.kind === 'running';
   const completed = state.kind === 'success' ? state.result : null;
+  const formatOptions = exportOptionsFor(format);
   // ⚠️ 报告**只在这里算一次**：分组、排序、计数全在 `export/report.ts` 的纯函数里
   // （那个文件解释了为什么"缺失资源"要按 `where` 分 `跳过` 与 `失败` 两档，以及
   // 为什么 40 条一模一样的字要合并成一行）。组件这一侧只负责画。
@@ -248,23 +250,27 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
             ) : null}
           </fieldset>
 
-          {format === 'typst' || format === 'pdf' ? (
+          {formatOptions.layout || formatOptions.tier ? (
             <div className="app-export-options">
-              <label className="app-field">
-                <span className="app-field-label">{t(MESSAGE_KEYS.exportLayout)}</span>
-                <select className="app-select" value={layout} disabled={running} onChange={(event) => setLayout(event.currentTarget.value as LayoutId)}>
-                  {LAYOUT_IDS.map((id) => (
-                    <option key={id} value={id}>{t(LAYOUT_MESSAGE_KEYS[id])}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="app-field">
-                <span className="app-field-label">{t(MESSAGE_KEYS.exportTier)}</span>
-                <select className="app-select" value={tier} disabled={running} onChange={(event) => setTier(event.currentTarget.value as TemplateTier)}>
-                  <option value="good">{t(MESSAGE_KEYS.exportTierGood)}</option>
-                  <option value="fine">{t(MESSAGE_KEYS.exportTierFine)}</option>
-                </select>
-              </label>
+              {formatOptions.layout ? (
+                <label className="app-field">
+                  <span className="app-field-label">{t(MESSAGE_KEYS.exportLayout)}</span>
+                  <select className="app-select" value={layout} disabled={running} onChange={(event) => setLayout(event.currentTarget.value as LayoutId)}>
+                    {LAYOUT_IDS.map((id) => (
+                      <option key={id} value={id}>{t(LAYOUT_MESSAGE_KEYS[id])}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              {formatOptions.tier ? (
+                <label className="app-field">
+                  <span className="app-field-label">{t(MESSAGE_KEYS.exportTier)}</span>
+                  <select className="app-select" value={tier} disabled={running} onChange={(event) => setTier(event.currentTarget.value as TemplateTier)}>
+                    <option value="good">{t(MESSAGE_KEYS.exportTierGood)}</option>
+                    <option value="fine">{t(MESSAGE_KEYS.exportTierFine)}</option>
+                  </select>
+                </label>
+              ) : null}
             </div>
           ) : null}
 

@@ -240,7 +240,7 @@ test('模板那一层：全部格通过、且数量没被悄悄改小', () => {
   assert.deepEqual(facts.templates.bad, []);
   // 数量写死是有意的：删掉一格（比如"不封会被切开"那个对照）会让**别的**断言
   // 照样绿，而那条判据其实已经没了。改数量必须是一次显式的动作。
-  assert.equal(facts.templates.ok.length, 27);
+  assert.equal(facts.templates.ok.length, 29);
 });
 
 test('几格**关键的**模板事实必须在清单里（删掉它们等于那几条判据没了）', () => {
@@ -263,6 +263,10 @@ test('几格**关键的**模板事实必须在清单里（删掉它们等于那�
     '字体 · 随包字体真的被嵌入（判据是 PDF 里的 /BaseFont，不是「抽到了中文」）',
     // 行距：`layout.ts` 里存 leading 而不是"倍数"的理由就在这一格。
     '行距 · 实测 `行距 = 自然行高 + leading`',
+    // 段距：`template.ts` 的 `parSpacingEm` 写成 `leading + 段距` 的理由就在这两格
+    // （T11f 实测：论文档原先发射 `spacing: 0em`，相邻两段叠成一行）。
+    '段距 · 陷阱：`spacing: 0em` 让相邻两段**叠在一起**（段间比行间还近）',
+    '段距 · `spacing` 取代 leading：`spacing = leading` 时段间与行间同距',
   ]) {
     assert.equal(labels.has(label), true, `模板事实里少了「${label}」`);
   }

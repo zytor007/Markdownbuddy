@@ -338,6 +338,8 @@
       "字体 · 字体名不存在时只有 warning、退出码仍是 0、文本照抽（静默回退）",
       "字体 · 随包字体真的被嵌入（判据是 PDF 里的 /BaseFont，不是「抽到了中文」）",
       "行距 · 实测 `行距 = 自然行高 + leading`",
+      "段距 · 陷阱：`spacing: 0em` 让相邻两段**叠在一起**（段间比行间还近）",
+      "段距 · `spacing` 取代 leading：`spacing = leading` 时段间与行间同距",
       "真产物 · good/technical",
       "真产物 · good/report",
       "真产物 · good/paper",

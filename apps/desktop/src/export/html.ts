@@ -8,37 +8,16 @@ import {
 } from '@markdownbuddy/md-render';
 import {
   buildHtmlDocument,
+  exportCssFor,
   externalRefs,
   type DegradedItem as ExportDegradedItem,
   type HtmlExport,
+  type LayoutId,
 } from '@markdownbuddy/md-export';
 
 import { MATH } from '../reading/math.ts';
 import { nativePathToFileUrl, resolveLocalPath } from './paths.ts';
 import { yieldToUi } from './yield.ts';
-
-export const EXPORT_CSS = `
-:root { color-scheme: light; }
-html { background: #fff; }
-body { margin: 0; color: #202526; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-.mb-export { max-width: 52rem; margin: 0 auto; padding: 3rem 2rem 5rem; font-size: 16px; line-height: 1.75; overflow-wrap: anywhere; }
-.mb-export h1, .mb-export h2, .mb-export h3, .mb-export h4, .mb-export h5, .mb-export h6 { line-height: 1.3; color: #172322; }
-.mb-export h1 { margin: 0 0 1.5rem; font-size: 2rem; }
-.mb-export h2 { margin-top: 2.2rem; padding-bottom: .35rem; border-bottom: 1px solid #d7dfdc; font-size: 1.55rem; }
-.mb-export h3 { margin-top: 1.8rem; font-size: 1.25rem; }
-.mb-export a { color: #087e70; text-underline-offset: .16em; }
-.mb-export img { max-width: 100%; height: auto; }
-.mb-export blockquote { margin: 1.2rem 0; padding: .25rem 1rem; border-inline-start: 3px solid #78a99d; color: #465553; background: #f4f8f6; }
-.mb-export pre { overflow: auto; padding: 1rem 1.15rem; border: 1px solid #dce3e0; border-radius: 4px; background: #f5f7f6; color: #202526; font:  .9rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
-.mb-export code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .92em; }
-.mb-export pre code { font-size: 1em; }
-.mb-export table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
-.mb-export th, .mb-export td { padding: .5rem .7rem; border: 1px solid #cfd9d5; text-align: start; }
-.mb-export th { background: #edf3f0; font-weight: 650; }
-.mb-export hr { margin: 2rem 0; border: 0; border-top: 1px solid #cfd9d5; }
-.mb-export [data-math='block'] { overflow-x: auto; text-align: center; }
-@media print { .mb-export { max-width: none; padding: 0; } .mb-export pre, .mb-export table { break-inside: avoid; } }
-`;
 
 export interface HtmlBodyResult {
   readonly body: string;
@@ -56,6 +35,15 @@ export interface HtmlBodyOptions {
 export interface HtmlAssetsInput {
   readonly body: string;
   readonly title: string;
+  /**
+   * 版式（T11f）。导出的 HTML 从此与 PDF 吃**同一个选项** ——
+   * 在此之前这个值只在 PDF 那条路上被读，HTML 用的是写死的一份 CSS，
+   * 于是"面板里选了论文、导出的 HTML 还是技术文档的样子"，**不报错**。
+   *
+   * ⚠️ 类型来自 `md-export` 的 `LayoutId`，不是这里另定义一份 ——
+   * 两份的话，加一档时只有一边知道，而症状是"选得到、导出时是 `undefined`"。
+   */
+  readonly layout: LayoutId;
   readonly signal: AbortSignal;
   readonly onProgress?: (completed: number, total: number) => void;
   readonly readLocalAsset: (reference: string, signal: AbortSignal) => Promise<{ uri: string; bytes: number } | null>;
@@ -150,7 +138,11 @@ export async function renderHtmlBody(
 }
 
 export async function inlineHtmlAssets(input: HtmlAssetsInput): Promise<HtmlExportResult> {
-  const scan = `<style>${EXPORT_CSS}\n${katexCss}</style>${input.body}`;
+  // 版式的 CSS 只算一次：它同时要拼进"找外链"的那段扫描文本与最终产物 ——
+  // 两次各算一遍的话，`Math.max` / `toFixed` 这类写法一旦不是纯函数，
+  // 扫描与产物就会看到两份不同的 CSS（今天不会，但那是运气不是保证）。
+  const css = exportCssFor(input.layout);
+  const scan = `<style>${css}\n${katexCss}</style>${input.body}`;
   const references = new Map<string, 'css' | 'body'>();
   for (const reference of externalRefs(scan)) {
     references.set(reference.value, reference.kind === 'css' ? 'css' : 'body');
@@ -176,7 +168,7 @@ export async function inlineHtmlAssets(input: HtmlAssetsInput): Promise<HtmlExpo
 
   const built = buildHtmlDocument({
     body: input.body,
-    css: `${EXPORT_CSS}\n${katexCss}`,
+    css: `${css}\n${katexCss}`,
     meta: { title: input.title, lang: 'zh-CN' },
     resolveAsset: (reference) => assets.get(reference) ?? null,
   });

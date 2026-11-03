@@ -308,6 +308,11 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
     const packaged = await inlineHtmlAssets({
       body: rendered.body,
       title,
+      // ⚠️ T11f：在此之前 HTML 那条路**不读** `options.layout`，
+      // 于是面板里选"论文"只对 PDF 生效，导出的 HTML 还是技术文档的样子 ——
+      // 两个出口对同一个选项给出不同结果，而且不报错。面板那一半（HTML 也要
+      // 露出版式选择器）在 `options.ts`；`tier` 这条路**不读**，面板也就不露。
+      layout: options.layout,
       signal: options.signal,
       readLocalAsset: async (reference, signal) => {
         const bytes = await readLocalResource(reference, options.sourceDirectory, options.sourcePath, signal);

@@ -151,16 +151,33 @@ function textClause(tokens: LayoutTokens): string {
 }
 
 /**
+ * 令牌的"段距"（段与段之间**额外**多出来的空）→ Typst 的 `par.spacing`。
+ *
+ * ⚠️ 两者**不是同一个量**。Typst 的 `spacing` 在段落边界上**取代** `leading`，
+ * 而不是加在它上面 —— 实测（11pt、`leading: 0.8em`）：`spacing: 0em` 时两段比
+ * 两行**近 8.8pt**，`spacing: 0.8em` 时与两行**一样**，`1.7em` 时多 9.9pt。
+ * 也就是说 `spacing: 0em` 不是"段间不加空"，而是**相邻两段叠在一起**：上一段的
+ * 末行与下一段的首行压成一条。论文档曾经就是这样出 PDF 的，编译、分页、导出全绿。
+ *
+ * 所以 `段距 0` 必须翻译成 `spacing = leading`（与行间同距），一般地
+ * `spacing = leading + 段距`。这也让两个出口的"段距"是同一个意思：CSS 那边的
+ * `margin` 本来就是加在行高之外的。
+ */
+export function parSpacingEm(tokens: LayoutTokens): number {
+  return tokens.leadingEm + tokens.paragraphSpacingEm;
+}
+
+/**
  * `#set par(...)`。
  *
  * ⚠️ 三个参数都**显式写出来**，哪怕值等于 Typst 的默认值：
- * `spacing` 的默认是 `1.2em`，论文档要的是 `0em`；不显式写就得不到论文的版式。
+ * `spacing` 的默认是 `1.2em`，与任何一档的 `leading + 段距` 都对不上。
  */
 function parClause(tokens: LayoutTokens): string {
   const parts = [
     `justify: ${tokens.justify}`,
     `leading: ${num(tokens.leadingEm)}em`,
-    `spacing: ${num(tokens.paragraphSpacingEm)}em`,
+    `spacing: ${num(parSpacingEm(tokens))}em`,
   ];
   if (tokens.textIndentEm > 0) {
     // `all: true` 让**每一段**都缩进（含段首那一行）。默认的 `all: false` 只缩

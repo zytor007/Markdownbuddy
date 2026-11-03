@@ -70,7 +70,13 @@ export interface LayoutTokens {
    * 论文 138 与信纸 130 明显更窄），绝对值另立。
    */
   readonly measureMm: number;
-  /** 段间距（em）。0 表示段落之间不加空 —— 那种版式靠段首缩进分段。 */
+  /**
+   * 段间距（em）：段与段之间比行与行之间**多出来**的那部分。0 表示段间与行间
+   * 同距 —— 那种版式靠段首缩进分段。
+   *
+   * ⚠️ 不是 Typst 的 `par.spacing`：那个量在段落边界上**取代** leading，直接填 0
+   * 会让相邻两段叠在一起。换算在 `template.ts` 的 `parSpacingEm`。
+   */
   readonly paragraphSpacingEm: number;
   /** 段首缩进（em）。0 表示不缩进。 */
   readonly textIndentEm: number;

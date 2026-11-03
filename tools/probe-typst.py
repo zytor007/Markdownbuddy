@@ -676,6 +676,39 @@ def probe_templates(t: Typst) -> dict[str, list[dict]]:
     detail = "量不到 diff" if not match else f"leading 0.75em + 11pt 字号 ⇒ 行距 {match.group(1)}pt"
     record("行距 · 实测 `行距 = 自然行高 + leading`", ok and match is not None, f"{detail}；{err}")
 
+    # ── 上游行为：段距取代行距 ─────────────────────────────────────────────
+    #
+    # `par.spacing` 在段落边界上**取代** leading，不是加在它上面。所以令牌里的
+    # "段距 0"（靠缩进分段）不能直接填 `spacing: 0em` —— 那会让相邻两段叠在一起，
+    # 编译、分页、导出全绿。`template.ts` 的 `parSpacingEm` 就是靠这两格才敢写成
+    # `leading + 段距`。
+    def para_minus_lines(spacing: str) -> float | None:
+        src = (
+            "#set text(size: 11pt)\n"
+            f"#set par(leading: 0.8em, spacing: {spacing})\n"
+            "#context {\n"
+            "  let lines = measure(block(width: 300pt)[甲#linebreak()乙]).height\n"
+            "  let paras = measure(block(width: 300pt)[甲\n\n乙]).height\n"
+            "  [diff=#((paras - lines).pt())]\n"
+            "}\n"
+        )
+        ok, _err, pages, _ = t.pdf(src)
+        found = re.search(r"diff=([−-]?[\d.]+)", "".join(pages)) if ok else None
+        return None if found is None else float(found.group(1).replace("−", "-"))
+
+    zero = para_minus_lines("0em")
+    same = para_minus_lines("0.8em")
+    record(
+        "段距 · 陷阱：`spacing: 0em` 让相邻两段**叠在一起**（段间比行间还近）",
+        zero is not None and zero < -1,
+        f"两段 − 两行 = {zero}pt",
+    )
+    record(
+        "段距 · `spacing` 取代 leading：`spacing = leading` 时段间与行间同距",
+        same is not None and abs(same) < 0.01,
+        f"两段 − 两行 = {same}pt",
+    )
+
     # ── 我们自己的真产物：2 档 × 4 版式 ────────────────────────────────────
     raw = subprocess.run(
         ["node", "-e", TEMPLATE_NODE_EXPRS], cwd=REPO_ROOT, capture_output=True, text=True
