@@ -5,6 +5,7 @@
   "hardBreak": "上行  \n下行\n",
   "list": "- 甲\n- 乙\n  - 乙一\n\n3. 丙\n4. 丁\n",
   "looseList": "- 甲\n\n- 乙\n",
+  "looseListItemParagraphs": "- 第一段\n\n  第二段，带 **粗体**。\n\n  - 嵌套项\n\n- 另一项\n",
   "taskList": "- [x] 甲\n- [ ] 乙\n",
   "codeBlock": "```js\nlet a = 1;\n\nconsole.log(a);\n```\n\n```\n无语言\n```\n",
   "quote": "> 普通引用\n",

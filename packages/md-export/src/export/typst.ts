@@ -455,6 +455,12 @@ function renderList(node: ElementNode, ctx: Ctx, depth: number): string {
  * **首段要摊平**：紧凑列表里渲染器直接给行内子节点；松散列表给的是 `li > p`。
  * 两种形态都必须在标记同一行开始，否则紧凑列表会被排成松散的样子。
  * 第一个块级子节点之后的（嵌套列表、代码块…）另起行、再缩进一级。
+ *
+ * ⚠️ **后续段落要空行分隔**：Typst 里单换行等价于空格，`p` 接单换行会并进
+ * 上一块那一行（实测：第二段排在第一段行内，编译、分页全绿）。空行 + 缩进到
+ * 内容列才是项内新段落；缩进不能省 —— 省了段落逃出列表项，有序列表会断成
+ * 两截重新编号。其余块（嵌套列表 / `#raw` / `#quote` / 标题 / 显示公式）
+ * 自己就是块级构造，单换行即可。三格实测留证在探针的"列表段距"那几格。
  */
 function renderListItem(item: ElementNode, ctx: Ctx, depth: number): string {
   const head: RenderNode[] = [];
@@ -476,7 +482,8 @@ function renderListItem(item: ElementNode, ctx: Ctx, depth: number): string {
     absorbedFirstBlock = true;
     const text = renderBlock(child, ctx, depth);
     if (text !== '') {
-      rest.push(`${indent(depth)}${text}`);
+      const separator = child.tag === 'p' ? '\n\n' : '\n';
+      rest.push(`${separator}${indent(depth)}${text}`);
     }
   }
 
@@ -484,7 +491,7 @@ function renderListItem(item: ElementNode, ctx: Ctx, depth: number): string {
   if (rest.length === 0) {
     return headText;
   }
-  return `${headText}\n${rest.join('\n')}`;
+  return `${headText}${rest.join('')}`;
 }
 
 /** 引用块；带 `data-callout` 的引用走提示框形态。 */

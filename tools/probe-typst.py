@@ -254,6 +254,33 @@ class Typst:
                 fonts.append(embedded_fonts(page))
         return proc.returncode == 0, (notes[0] if notes else ""), pages, fonts
 
+    def pdf_lines(self, source: str) -> tuple[bool, list[tuple[str, float, float]]]:
+        """编译成 PDF，读回第一页里每个文本片段的 `(文字, x, y)`。
+
+        列表项的段落分隔在 HTML 产物与纯文本抽取里**都看不见**（字都一样），
+        只有 baseline 坐标能区分"排在同一行"与"另起一段"。位置要做 cm×tm
+        复合 —— Typst 把位移放在 cm 里，裸 tm 全是 0。
+        """
+        self.counter += 1
+        name = f"p{self.counter}"
+        typ = self.work / f"{name}.typ"
+        out = self.work / f"{name}.pdf"
+        typ.write_text(source, encoding="utf-8")
+        proc = subprocess.run(
+            [self.binary, "compile", "-f", "pdf", str(typ), str(out)],
+            capture_output=True, text=True,
+        )
+        lines: list[tuple[str, float, float]] = []
+        if out.exists():
+            def visitor(text, cm, tm, _font, _size) -> None:  # noqa: ANN001
+                t = text.strip()
+                if t:
+                    x = cm[0] * tm[4] + cm[2] * tm[5] + cm[4]
+                    y = cm[1] * tm[4] + cm[3] * tm[5] + cm[5]
+                    lines.append((t, x, y))
+            PdfReader(str(out)).pages[0].extract_text(visitor_text=visitor)  # type: ignore[misc]
+        return proc.returncode == 0, lines
+
 
 def probe_escape(t: Typst) -> dict:
     report: dict[str, dict] = {}
@@ -707,6 +734,57 @@ def probe_templates(t: Typst) -> dict[str, list[dict]]:
         "段距 · `spacing` 取代 leading：`spacing = leading` 时段间与行间同距",
         same is not None and abs(same) < 0.01,
         f"两段 − 两行 = {same}pt",
+    )
+
+    # ── 上游行为：列表项里的段落分隔（T11g）─────────────────────────────────
+    #
+    # `renderListItem` 曾把后续块用单换行接上 —— Typst 里单换行等价于空格，
+    # 第二段直接排在第一段**同一行**（编译、分页、导出全绿）。这三格钉住正确
+    # 形态：空行 + 缩进到内容列才是项内新段落；缩进不能省（省了段落逃出列表项，
+    # 有序列表断成两截重新编号）。量法走 PDF 坐标 —— `measure()` 那种手法对列表
+    # **不适用**：代码模式内容块会规范化缩进，续行语义跟着变（实测与真 PDF 矛盾）。
+    list_pre = "#set text(size: 11pt)\n#set par(leading: 0.8em, spacing: 1.7em)\n"
+
+    def pos_of(lines: list[tuple[str, float, float]]) -> dict[str, tuple[float, float]]:
+        return {text: (x, y) for text, x, y in lines}
+
+    ok, lines = t.pdf_lines(list_pre + "- 甲段\n  乙段\n")
+    pos = pos_of(lines)
+    merged = (
+        ok and "甲段" in pos and "乙段" in pos
+        and abs(pos["甲段"][1] - pos["乙段"][1]) < 0.01
+        and pos["乙段"][0] > pos["甲段"][0]
+    )
+    record(
+        "列表 · 陷阱：单换行把第二段并进第一段那一行（不是新段落）",
+        merged,
+        f"甲段={pos.get('甲段')} 乙段={pos.get('乙段')}（同 y 且乙在甲右边 ⇒ 并成一行）",
+    )
+
+    ok, lines = t.pdf_lines(list_pre + "- 甲段\n\n  乙段\n")
+    pos = pos_of(lines)
+    ok_ref, ref_lines = t.pdf_lines(list_pre + "甲段\n\n乙段\n")
+    ref = pos_of(ref_lines)
+    list_gap = pos["甲段"][1] - pos["乙段"][1] if "甲段" in pos and "乙段" in pos else None
+    ref_gap = ref["甲段"][1] - ref["乙段"][1] if "甲段" in ref and "乙段" in ref else None
+    separated = (
+        ok and ok_ref and list_gap is not None and ref_gap is not None
+        and abs(list_gap - ref_gap) < 0.01
+        and pos["乙段"][0] == pos["甲段"][0]  # 仍在内容列（没逃出列表项）
+    )
+    record(
+        "列表 · 空行 + 缩进到内容列 ⇒ 项内新段落（段距与顶级段落一致）",
+        separated,
+        f"项内段距={list_gap}pt 顶级段距={ref_gap}pt；乙段 x={pos.get('乙段', ('?',))[0]}"
+        f" 甲段 x={pos.get('甲段', ('?',))[0]}",
+    )
+
+    ok, lines = t.pdf_lines(list_pre + "+ 甲段\n\n乙段\n+ 丙段\n")
+    numbers = [text for text, _, _ in lines if re.fullmatch(r"\d+\.", text)]
+    record(
+        "列表 · 陷阱：空行不缩进 ⇒ 段落逃出列表项（有序列表断成两截重新编号）",
+        ok and numbers == ["1.", "1."],
+        f"编号={numbers}（期望两个 1. —— 列表断了；缩进 kept 时是 1. 2.）",
     )
 
     # ── 我们自己的真产物：2 档 × 4 版式 ────────────────────────────────────

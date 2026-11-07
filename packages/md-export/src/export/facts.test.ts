@@ -210,6 +210,7 @@ test('语料里有几篇**必须在**的难例子', () => {
     'footnoteOrphan', // 没人引用的定义不能消失
     'rawHtml', // 原始 HTML ⇒ 可见降级
     'thematicBreak', // 分隔线（`---` 那个坑）
+    'looseListItemParagraphs', // 松散列表项多段（第二段并段那个坑）
     'empty', // 空文档
   ]) {
     assert.equal(fixtureNames.includes(name), true, `语料里少了 ${name}`);
@@ -240,7 +241,7 @@ test('模板那一层：全部格通过、且数量没被悄悄改小', () => {
   assert.deepEqual(facts.templates.bad, []);
   // 数量写死是有意的：删掉一格（比如"不封会被切开"那个对照）会让**别的**断言
   // 照样绿，而那条判据其实已经没了。改数量必须是一次显式的动作。
-  assert.equal(facts.templates.ok.length, 29);
+  assert.equal(facts.templates.ok.length, 32);
 });
 
 test('几格**关键的**模板事实必须在清单里（删掉它们等于那几条判据没了）', () => {
@@ -267,6 +268,11 @@ test('几格**关键的**模板事实必须在清单里（删掉它们等于那�
     // （T11f 实测：论文档原先发射 `spacing: 0em`，相邻两段叠成一行）。
     '段距 · 陷阱：`spacing: 0em` 让相邻两段**叠在一起**（段间比行间还近）',
     '段距 · `spacing` 取代 leading：`spacing = leading` 时段间与行间同距',
+    // 列表段距：`typst.ts` 的 `renderListItem` 给后续段落空行分隔的理由就在这三格
+    // （T11g 实测：单换行把第二段并进第一段那一行；缩进省不得，省了列表断成两截）。
+    '列表 · 陷阱：单换行把第二段并进第一段那一行（不是新段落）',
+    '列表 · 空行 + 缩进到内容列 ⇒ 项内新段落（段距与顶级段落一致）',
+    '列表 · 陷阱：空行不缩进 ⇒ 段落逃出列表项（有序列表断成两截重新编号）',
   ]) {
     assert.equal(labels.has(label), true, `模板事实里少了「${label}」`);
   }
