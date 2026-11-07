@@ -733,7 +733,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#仍是未验证-仍欠-8" data-target="仍是未验证-仍欠-8">仍是未验证 / 仍欠</a>
     </nav>
     <div class="rail-meta">
-      <b>186,925</b> 字 · 约 <b>467</b> 分钟<br>
+      <b>187,258</b> 字 · 约 <b>468</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -909,7 +909,7 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 </tr>
 <tr>
 <td><code>crates/md-typst</code> 导出引擎<strong>取件层</strong>（<strong>T11b 新开</strong>）</td>
-<td class="num">60</td>
+<td class="num">64</td>
 <td>按需下载的整条链路：清单（<code>vendor.json</code>，<strong>唯一真源</strong>，编译期 <code>include_str!</code> 嵌进二进制）→ 选平台三元组 → 下载归档 → 校验<strong>归档</strong> sha256 → 解包取出成员 → 校验<strong>可执行文件</strong> sha256 → 原子落位。六个模块：<code>manifest.rs</code>（八条不变量逐条配会红的输入；<code>deny_unknown_fields</code> <strong>两层都要写</strong> —— 顶层的挡不住目标里的键）/ <code>target.rs</code>（<code>triple_for</code> 是<strong>纯函数</strong>，六个平台一次跑全；<code>host_triple</code> 只把 <code>consts</code> 递进去、自己<strong>一条判断都没有</strong>）/ <code>archive.rs</code>（<strong>取出字节而不是解包到目录</strong> ⇒ 成员名只用来匹配、一个字符都不进文件系统 ⇒ zip-slip <strong>结构上不存在</strong>，不靠一段过滤代码去守）/ <code>verify.rs</code>（sha256 → 64 位<strong>小写</strong> hex）/ <code>engine.rs</code>（<strong>两次独立</strong>的哈希比较 + 归属文件先写、可执行文件<strong>最后</strong>写）/ <code>fetch.rs</code>（<code>Fetcher</code> trait 是整条链路上<strong>唯一</strong>需要真网络的接口）。用例四件：archive 11 / engine 18 / error 5 / manifest 26 —— engine 那 18 条起一个<strong>真的 <code>TcpListener</code></strong> 当取件源（走的是真 <code>HttpFetcher</code>），不联网、不依赖外网、不需要 Tauri；另有 <code>src/bin/typst-fetch.rs</code> 一个 CLI（<code>--check</code> 用&quot;一定失败&quot;的取件源 ⇒ <strong>&quot;没联网也过了&quot;本身就是判据</strong>）</td>
 </tr>
 <tr>
@@ -934,13 +934,13 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 </tr>
 <tr>
 <td><code>apps/desktop</code> 外壳</td>
-<td class="num">Rust 194 · TS 1263</td>
+<td class="num">Rust 205 · TS 1263</td>
 <td>类型检查（含<strong>视口虚拟化的应用层接线</strong>：<code>reading/virtual.ts</code> 控制器 + <code>DocumentBody.tsx</code> 驱动 + <code>scroll.ts</code> 的锚点定位与坐标换算，以及<strong>块自报高度变化</strong>那条通道：折叠代码块 / 表格排序 → <code>model.forget</code> → 通知调用方再驱动一帧；以及 <strong>Worker 池的应用层接线</strong>：<code>reading/prism.ts</code> 的装载清单 + <code>reading/highlight.ts</code> 的 <code>spawn</code> / 状态快照 / 饿汉单例 + <code>reading/highlight.worker.ts</code> 入口 + <code>StatusBar</code> 的降级徽标与重试；以及 T2c 的 <strong><code>reading/clipboard.ts</code></strong>（宿主剪贴板接线）与 <strong><code>styles/app.test.ts</code></strong>（CSS 与 <code>FOLD_THRESHOLD</code> / 装具属性名 / <strong>表格 sticky 四件事、按钮 reset、卡片降级守卫</strong>、<strong>T10b 交互条七件事（属性名与 <code>paint.ts</code> 一致 / 钉在表格上方且左对齐 / 面板自带 <code>[hidden]</code> 覆盖 / 摘要条不写死 <code>display</code> / 展开按钮 reset 且与高度估算绑定 / “只剩一列”那颗复选框要说清按不动 / 面板控件随正文字号且不写死宽度、<strong>T10c 复制那一组四件事（三颗排成一行且字号随正文 / 两个反馈态的配色只从状态属性来 / 反馈文字不许出现在 CSS 里 / “按格式分样式”这条口子被钉住）</strong>）<strong>的跨文件门禁，以及 <strong><code>app/store.test.ts</code> 里那条 T10c 不落盘门禁</strong>（排序 + 筛选 + 藏列 + 复制之后正文</strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变、并钉住“只有那一段变”））<strong>，以及 T8c 的 <strong><code>reading/graph.ts</code></strong>（图块渲染链路的注入点：mermaid <strong>懒加载</strong> + <code>DOMParser</code> + <code>importNode</code> + 写死的中文文案表，以及 <code>reading/graph.test.ts</code> 的&quot;接线真的生效&quot;断言），<strong>T8d 起 <code>reading/graph.ts</code> 还多了一层按引擎分发的 <code>renderGraph</code>（<code>Object.assign</code> 把 <code>version</code> 挂在函数自己身上 —— T8c 那个&quot;缓存从来没生效过&quot;的静默故障就是这里漏挂的）与 <code>ENGINE_VERSIONS</code> 表</strong>，以及 T8c 尾巴的 <strong><code>reading/media.ts</code></strong>（<code>matchMedia</code> 的安全读法与</strong>订阅版** —— 三个消费者都可能跑在没有 <code>window</code> 的环境里）、<strong><code>reading/proximity.ts</code></strong>（视口优先的观察器：提前 200px、命中即退订、没有 <code>IntersectionObserver</code> 时交回 <code>null</code> 走降级）、<strong><code>reading/graphViewer.ts</code></strong>（Viewer 的应用层接线，与 <code>lightbox.ts</code> 同源）、<strong><code>reading/svg.ts</code></strong>（第八条边界的<strong>真实现</strong>，正文与 Viewer 共用一份）、<strong>T8d 的 <code>reading/graphExport.ts</code></strong>（Viewer 工具条那三项<strong>要宿主能力</strong>的动作：全屏 / 导出（SVG 直存、PNG 2x 走 canvas + <code>toBlob</code>）/ 复制源码 —— 三项的宿主能力都可注入，于是&quot;没给剪贴板就不出按钮&quot;这条反向断言验得到；<code>rasterizeGraph</code> 是<strong>全批唯一没有自动化判据</strong>的一段，见 §2.3）、<strong><code>reading/test-globals.ts</code></strong>（本目录共用的全局桩：<code>matchMedia</code> / <code>DOMParser</code> / <code>MutationObserver</code>，T8d 又加了 <code>stubDownload</code> —— <code>document</code> + <code>URL</code> 的下载桩；不叫 <code>.test.</code> 所以不进产物）<strong>，以及 T9a 的 <code>editor/</code> 三件（<code>mapping.ts</code>：装饰种类 → 渲染形态与 CSS 类的</strong>两张穷尽表** + 标题档位&quot;按行问语法树&quot; / <code>livePreview.ts</code>：CM6 接线的五个可裸 Node 测的导出 —— <code>decorationsFor</code> 形态映射、<code>MarkdownWidget</code> 的 <code>eq()</code> 与 <code>destroy()</code>、<code>stepLivePreview</code> 门控、<code>livePreviewStateField</code> + <code>setLivePreviewDecorations</code>、<code>createLivePreviewCoordinator</code>（<strong>自己</strong>听 <code>pointerdown</code>/<code>pointerup</code> 的那个鼠标冻结守卫）/ <code>test-doc.ts</code>：本目录共用的夹具工厂，不叫 <code>.test.</code> 所以不进产物），以及 <strong>T9b 的七件</strong>（<code>app/accelerator.ts</code>：<code>Mod</code> 抽象层 —— <code>SHORTCUTS</code> 一张表同时喂判定与提示、平台探测<strong>先判 mac</strong>（<code>/win/i</code> 会匹配 <code>darwin</code>）、穷尽性开关（<code>unwired(shortcut: never)</code> 让漏接线变成编译错）；<code>app/save.ts</code>：保存通路的纯数据三件（派生 <code>isDirty</code> / <code>applySaveReport</code> 的并发令牌刷新 / 按 <code>code</code> 查人话的 <code>KNOWN_SAVE_FAILURE_CODES</code>，<strong>绝不解析 <code>message</code></strong>）；<code>editor/modes.ts</code>：三档循环的 <code>nextViewMode</code> / <code>previousViewMode</code> + <code>shortcutForMode</code>（档位 → 键位名的唯一映射）；<code>editor/session.ts</code>：<code>EditorView</code> 的生命周期决策（<code>createEditorSession</code> / <code>initialStateFor</code> / <code>reconfigureFor</code> / <code>replaceDocumentFor</code> / <code>documentSyncExtension</code> —— 三处<strong>点一下看不出来</strong>的判断全搬出组件）；<code>editor/port.ts</code>：<code>WidgetPort</code> 的<strong>真生产者</strong>（零 DOM 的 <code>widgetPlan</code> + 组装 <code>createEditorPort</code>）；<code>editor/EditorPane.tsx</code>：React 侧只剩&quot;建 view / 派事务 / 清理&quot;；<code>shell/ModeSwitch.tsx</code>：三档切换器，键位提示由 <code>resolveAccelerator</code> 渲染出来而不是写死 <code>⌘E</code><strong>），以及 <strong>T9c 第六批的六件</strong>（坐标通道 ②③）：<code>app/table-selection.ts</code>（②的</strong>纯数据<strong>那一半 —— 三个解析 + <code>cellSelectionFrom</code>，<strong>刻意严格</strong>：<code>^\d+$</code> 是唯一写法，因为 <code>Number('')</code> 是 0、<code>parseInt('1.5')</code> 是 1 ⇒ 不设闸就会把空属性当成&quot;表头第一格&quot;）；<code>reading/table/click.ts</code>（②的 <strong>DOM</strong> 那一半 —— 事件委托 + 一条循环往上走，<strong>刻意只用替身 DOM 真实现的 API</strong>（<code>parentNode</code> / <code>tagName</code> / <code>getAttribute</code> / <code>children</code> / 冒泡），<code>closest</code> / <code>querySelectorAll</code> / <code>matches</code> / <code>dataset</code> 一个都不用 ⇒ 整段判据能在裸 Node 里跑）；<code>editor/tableReveal.ts</code>（③的</strong>决策层** —— <code>resolveReveal</code> 把&quot;一行 + 一格坐标&quot;翻成&quot;源码区间&quot;或四种 <code>miss</code>）；以及 <code>store</code> 的 <code>pendingSelection</code> / <code>selectCell</code> / <code>settleSelection</code>（一次性消费 + 换文档必清，并记下结论）、<code>DocumentBody.tsx</code> 的委托接线、<code>EditorPane.tsx</code> 的消费 effect**）**，以及 <strong>T9c 第八批的两件</strong>（<code>no-cell</code> 那句提示）：<code>editor/tableReveal.ts</code> 加 <code>revealMissCopy</code>（<strong>按 <code>reason</code> 查表</strong>的两段文案 —— 状态栏短标签 + <code>title</code> 长解释，<strong>只有 <code>no-cell</code> 有</strong>，与 <code>app/save.ts</code> 的 <code>saveFailureMessage</code> 同一条纪律：查不到就不渲染、绝不兜底）与 <code>revealOutcome</code>（<code>RevealTarget</code> → `RevealMiss</td>
 </tr>
 <tr>
-<td><code>tools/</code> 六道 CI 门禁</td>
-<td class="num">120</td>
-<td>语料哈希 ×2 + JS 许可证 + <strong>DOM 注入白名单（T8c 新增：<code>innerHTML</code> / <code>outerHTML</code> / <code>insertAdjacentHTML</code> 只认写入、只放行 <code>math/paint.ts</code>，带 stale 自检）</strong> + <strong>懒加载 chunk（T8d 新增：判别串不许是包名、四条腿 —— 入口不含 / 产物里有 / 入口有 <code>import()</code> 接缝 / 入口不是空文件，落在</strong>产物<strong>上而不是源码上）</strong> + <strong>NOTICE 义务（T8d 新增：从依赖树反推谁自带 <code>NOTICE</code>，再核对根 <code>NOTICE</code> 有没有照录）</strong></td>
+<td><code>tools/</code> CI 门禁与规格语料（JS，原&quot;六道门禁&quot;）</td>
+<td class="num">163</td>
+<td>语料哈希 ×2 + JS 许可证 + <strong>DOM 注入白名单（T8c 新增：<code>innerHTML</code> / <code>outerHTML</code> / <code>insertAdjacentHTML</code> 只认写入、只放行 <code>math/paint.ts</code>，带 stale 自检）</strong> + <strong>懒加载 chunk（T8d 新增：判别串不许是包名、四条腿 —— 入口不含 / 产物里有 / 入口有 <code>import()</code> 接缝 / 入口不是空文件，落在</strong>产物<strong>上而不是源码上）</strong> + <strong>NOTICE 义务（T8d 新增：从依赖树反推谁自带 <code>NOTICE</code>，再核对根 <code>NOTICE</code> 有没有照录）</strong>。⚠️ <strong>对数批实测 120 → 163</strong>：T12/T13 起又加了 <code>check-locale-keys</code>（14）/ <code>check-ci-workflow</code>（1）/ <code>check-privacy-baseline</code>（2）/ <code>check-release-evidence</code>（9）/ <code>check-release-manifests</code>（8）/ <code>check-release-workflow</code>（9）共 +43；这一格含 <code>fetch-spec</code>（32）/ <code>gen-gfm-spec</code>（22）两份规格语料生成器，<strong>不含</strong>结构对照矩阵那 29（单列下一行）。<code>node --test tools/*.test.mjs</code> 全量 192 = 163 + 29</td>
 </tr>
 <tr>
 <td><code>tools/</code> 两个 Python 测试运行器（含运行器自身）</td>
@@ -954,7 +954,7 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 </tr>
 <tr>
 <td><code>tests/perf</code> 性能基线语料与基准自身（<strong>T12a 起加四份门禁判据</strong>，<strong>T12b 再加 10MB 档与它的基准</strong>）</td>
-<td class="num">138</td>
+<td class="num">140</td>
 <td>语料真的压到 1MB / 2 万行；表格语料真的造出 1000 行、真的带千分位与空值；<strong>T12b 起还压到 10MB / 20 万行 / 6 万块</strong>（且与大档<strong>严格成十倍</strong> —— 缩放判据全靠这个等式）。<strong>T12a 新增 102 条</strong>：<code>metrics.test.mjs</code> <strong>17</strong>（§6.3 九项门槛的<strong>唯一真源</strong>逐字冻结 —— 场景名 / 门槛 / 单位 / 方向 / 测量方式 / 门槛限定语 / <code>where</code> / <code>proxy</code> 归属 / <strong>每项的 <code>bounds</code> 值</strong> / 代理的跑间重现性，含&quot;九项删成八项&quot;与&quot;帧率方向反过来&quot;这两种<strong>没有症状</strong>的错法）+ <code>baseline.test.mjs</code> <strong>35</strong>（三档判定与九个判定值：同机比值 / 不可比 / 噪声地板，外加存档往返、&quot;手改基线抹平回归&quot;那条闸、<code>nodeMajor</code> 必须是<strong>裸大版本号</strong>、<code>staleEntries</code> 的 <code>no-baseline</code> 那一支）+ <code>bundle-size.test.mjs</code> <strong>22</strong>（前端资源体积的秤，含&quot;<code>frontendDist</code> 指向别处&quot;那道结构闸）+ <code>regression.test.mjs</code> <strong>28</strong>（门禁 CLI 的假仓库测试：三条出口 / 基准自身失败 / <strong>基准的 JSON 缺了它该产出的那一项</strong> / <code>--write</code> 的<strong>先查后写</strong>与<strong>只许写进自己守的仓库</strong> / 符号链接下的 <code>invokedDirectly</code> / <strong>&quot;不许手写名单&quot;可测</strong>）。<strong>T12b 新增 16 条</strong>：<code>corpus.test.mjs</code> <strong>17 → 19</strong> + <code>metrics.test.mjs</code> <strong>17 → 18</strong>（每个基准代理的 id 都真的写在它那个脚本里）+ <code>regression.test.mjs</code> <strong>28 → 29</strong>（假仓库夹具先自检：每个基准都有默认值、同一脚本的指标写在<strong>一次</strong>输出里）+ <code>ten-mb.bench.test.mjs</code> <strong>12</strong>（源码文本判据：<code>sync()</code> 的调用序列<strong>逐字冻结</strong> / 重放那一侧也钉住 / <code>isMeasured</code> 守卫必须照抄 / 十个阈值逐字冻结 / <code>TARGET_MS</code> 必须等于 §6.3 的门槛 / 帧预算断言必须落在<strong>一帧之内</strong> / <strong>两个噪声地板都不许把容差吞掉</strong> / 它得真的被 <code>pnpm perf</code> 跑到且<strong>排在门禁之前</strong>；⚠️ <strong>其中 2 条是突变验证逼出来的</strong> —— &quot;两档速度都在&quot;与&quot;进存档的是最坏那一档&quot;，见 §3 T12b）</td>
 </tr>
 <tr>
@@ -964,8 +964,8 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 325 / 前端 3419 / 工具 233 / 性能 138 / 分发 113 断言</strong>
-（Rust 325 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 60</strong> + 外壳 Rust 194 —— T11b 新开第二个 crate，
+<p>合计 <strong>Rust 340 / 前端 3419 / 工具 262 / 性能 140 / 分发 113 断言</strong>
+（Rust 340 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 64</strong> + 外壳 Rust 205 —— T11b 新开第二个 crate，
 所以这一行第一次出现&quot;三个加数&quot;；
 前端 3419 = <code>md-tokens</code> 30 + <code>md-render</code> 1536 + <code>md-editor</code> 331 + <strong><code>md-export</code> 259</strong> + 外壳 TS 1263 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
@@ -1021,11 +1021,18 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 三处仍然是一起改的。
 ⚠️ <strong>本批顺带量到的旧漂移（不是本批造成的，本批不改）</strong>：Rust 实测 <strong>340</strong>（<code>md-typst</code> 60 → 64、
 外壳 Rust 194 → 205），性能实测 <strong>140</strong>（138）—— <code>git log</code> 指向 10-01 ～ 10-13 那几批（<code>bundle-size.test.mjs</code> / <code>ipc/pdf.rs</code> 等）只改代码、没回填。
-留给下一次专门对数的那一批，按同一次测量三处一起改。
+留给下一次专门对数的那一批，按同一次测量三处一起改。✅ <strong>已由 2026-11-07 对数批回填</strong>（见下方对数批注记）。
 ⚠️ <strong>2026-11-07 T11g 再 +3</strong>（<strong><code>md-export</code> 256 → 259</strong>，其余五个包未动，合计 3416 → <strong>3419</strong>）——
 修 T11f 渲染时看到的那个正文错：Typst 出口的<strong>松散列表项第二段并进第一段</strong>（<code>renderListItem</code>
 用单换行接后续块，而 Typst 里单换行等价于空格）。改成空行 + 缩进到内容列；探针模板段 +3 格
 （29 → <strong>32</strong>，走 PDF 坐标）、语料 +1 篇（28 → <strong>29</strong>）。突变 9 处全捕获。见 §3 T11g。三处仍然是一起改的。
+⚠️ <strong>2026-11-07 对数批（回填，零新增断言）</strong>：把 T11f 起挂在表下的旧漂移按<strong>同一次测量</strong>三处一起改准 ——
+<strong>Rust 325 → 340</strong>（<code>md-typst</code> 60 → <strong>64</strong>、外壳 Rust 194 → <strong>205</strong>，<code>md-fs</code> 71 不动；<code>cargo test --workspace</code> 实测）、
+<strong>性能 138 → 140</strong>（<code>pnpm test:perf</code> 连跑两次一致）、<strong>工具 233 → 262</strong>（JS 门禁+规格 120 → <strong>163</strong> + Python <strong>70</strong> + 矩阵 <strong>29</strong>；
+<code>node --test tools/*.test.mjs</code> 全量 192 = 163 + 29，Python 35 + 8 + 27 = 70）。前端 3419 / 分发 113 未动。
+⚠️ 这些数字<strong>早就存在</strong>（10-01 ～ 10-13 那几批只改代码没回填），本批一条断言都没加 —— 改的是<strong>现状格 + 算式 + 合计行</strong>，
+<strong>历史批次注记里那些当时的数字一律冻结不动</strong>（改掉历史数字就是篡改验收证据，见 §3 T12e 那条纪律）。
+工具那格的内部构成（&quot;六道门禁&quot;→ 多道 check-*）也按实测改准并加了来源注记。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
 <strong>T9b 这一轮两处是同一批改的</strong>：外壳 <code>371 → 490</code> 与合计 <code>1726 → 1845</code>，没有留下第二次修正。
