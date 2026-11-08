@@ -732,9 +732,10 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#突变验证10-处捕获-10-逃逸-0" data-target="突变验证10-处捕获-10-逃逸-0">突变验证：10 处、捕获 10 / 逃逸 0</a>
 <a class="toc-link lvl-3" href="#计数-3" data-target="计数-3">计数</a>
 <a class="toc-link lvl-3" href="#仍是未验证-仍欠-8" data-target="仍是未验证-仍欠-8">仍是未验证 / 仍欠</a>
+<a class="toc-link lvl-2" href="#2026-11-07-收口注记本机可自动化的批次已全部完成" data-target="2026-11-07-收口注记本机可自动化的批次已全部完成">2026-11-07 · 收口注记：本机可自动化的批次已全部完成</a>
     </nav>
     <div class="rail-meta">
-      <b>188,043</b> 字 · 约 <b>470</b> 分钟<br>
+      <b>188,687</b> 字 · 约 <b>472</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -10979,6 +10980,31 @@ stash 里存的是一个 <code>planned</code> 决策，它的 <code>sources</cod
 <strong>图片策略</strong>、<strong>下载通道受阻</strong>、<strong>NOTICE 解包回读 → M6 开源发布</strong>）。
 所以下一步建议 <strong>T12（M5 性能 / 无障碍 / i18n）</strong>，或把两条&quot;只有测试在调&quot;的
 接线批（导出 / 批注）先做完。</p>
+<h3 id="2026-11-07-收口注记本机可自动化的批次已全部完成" class="h-3"><a class="anchor" href="#2026-11-07-收口注记本机可自动化的批次已全部完成" aria-label="本节链接">#</a>2026-11-07 · 收口注记：本机可自动化的批次已全部完成</h3>
+<p><strong>范围（用户拍板）</strong>：goal 模式&quot;完成后续所有任务&quot;收窄为&quot;<strong>对数批 + 版式缩进后收口</strong>&quot;——
+T14 剩余开放研究与 T13 外部受阻项<strong>如实记录，不当作完成</strong>。</p>
+<p><strong>当天完成的三批</strong>：T11g 列表项段落分隔（<code>893e379</code>）→ 对数批回填（<code>9a7c6f5</code>）→
+T11h 列表项缩进统一（<code>90f7c23</code>）。现状计数：<strong>Rust 340 / 前端 3421 / 工具 262 / 性能 140 / 分发 113</strong>，
+九道门禁全绿（见 §3 T11h）。</p>
+<p><strong>剩下的只有两类，都不是本机能自动化推进的</strong>：</p>
+<ol>
+<li><strong>T14 开放研究 —— 增量解析 O(变更) 这根支柱本身仍未落地</strong>。第一～十批把地基与接线做完了：
+块源码区间 / 位置映射 / 全局指纹都有生产消费者（<code>reparse.ts</code> / 查找 / 视口锚点），
+但 <code>renderDocument</code> 每次仍是<strong>整篇解析 + 整篇建树</strong> —— 指纹保住的是派生列、坐标与锚点，
+<strong>不是&quot;只重解析变更块&quot;</strong>（<code>reparse.ts</code> 文件头原话：&quot;它不省解析……真正的解析开销一分没少&quot;）。
+且 <code>block-isolation.test.ts</code> 已实测证伪&quot;块是它自己源码的函数&quot;（412 块里 22 块切片重渲染后与全文不同、
+字节却一个字没变）⇒ <strong>块级解析 / DOM 复用是语义问题，要先有答案、先测量，再谈落地</strong>；
+同类的还有 <code>Block.hash</code>（O(总长) → O(块数)）与&quot;复用的块挂在新文档哪个位置&quot;。
+见 §3 T14 各批&quot;仍是未验证 / 仍欠&quot;（尤其第五、第十批）与 <code>docs/05-T14-交接提示词.md</code>。
+⚠️ §2.3 那条增量解析项（2026-09-22）的描述是 T14 开工前的状态（&quot;<code>incremental</code> 0 命中&quot;）——
+地基今天已有，但&quot;O(变更) 未落地&quot;的结论仍成立；下次开 T14 批时一并重判那一条。</li>
+<li><strong>§2.3 外部受阻项（现 69 条）</strong>：真机验收（M0–M3 的观感 / 性能 / 无障碍走查等）与
+T13 发布证据 —— <strong>正式 CI 制品、全新机器安装、updater 端到端、正式托管上游与发布授权</strong>，
+解除条件逐条写在 §2.3.6 / §2.3.7；本地构建与夹具一律不能替代。</li>
+</ol>
+<p><strong>下一批入口</strong>：要么从 T14 仍欠里挑一件&quot;<strong>先量再改</strong>&quot;（块级解析的语义答案 / <code>Block.hash</code> 的成本测量），
+要么等外部条件具备后逐条核销 §2.3。上面第十批末尾那段&quot;下一批建议&quot;是 2026-10-27 的旧话
+（T12 早已完成、导出与批注也已接线），按纪律冻结不改，以本注记为准。</p>
 
     </article>
   </main>
