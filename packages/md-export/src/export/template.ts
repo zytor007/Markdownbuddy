@@ -122,6 +122,19 @@ const FONT_STACKS: Readonly<Record<FontRole, readonly string[]>> = {
  */
 export const TABLE_ROW_GUARD = '#show table.cell: it => block(breakable: false, it)';
 
+/**
+ * 列表项段落不首行缩进 —— 与 CSS 出口的 `li > p { text-indent: 0 }` 同口径。
+ *
+ * ⚠️ 论文档的 `first-line-indent: (amount: 2em, all: true)` 会落到**每一个**段落上，
+ * 包括列表项的续段。T11g 把第二段修成真段落后这件事才显形：续段首行缩进 2em，而首段
+ * 摊在标记后面不缩 ⇒ 同一个列表项里两段长得不一样。CSS 出口（T11f）给 `li > p` 设了
+ * `text-indent: 0`，Typst 出口这边用 show rule 豁免列表项，两个出口对齐。
+ * 实测（Typst 0.15.1）：`#show list.item` 对 markup 列表（`- …`）生效 —— 续段回到
+ * 内容列、正文段落仍缩进；嵌套列表项也是 `list.item`，递归生效。只在有首行缩进的档
+ * （论文）里加，别的档没有缩进可豁免。
+ */
+export const LIST_INDENT_GUARD = '#show list.item: it => { set par(first-line-indent: 0em); it }';
+
 /** 缺省封面标题。**不猜用户的标题**，只保证语法完整。 */
 const FALLBACK_TITLE = '未命名文档';
 
@@ -268,6 +281,10 @@ export function buildPreamble(
 
   lines.push(textClause(tokens));
   lines.push(parClause(tokens));
+  if (tokens.textIndentEm > 0) {
+    // 列表项段落豁免首行缩进（与 CSS 出口 li > p 同口径）。理由见 LIST_INDENT_GUARD。
+    lines.push(LIST_INDENT_GUARD);
+  }
 
   if (fine) {
     // 「编号」是精档的第五件事（`docs/02` §4.7）。目录要靠它才有编号可显示。

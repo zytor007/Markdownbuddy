@@ -241,7 +241,7 @@ test('模板那一层：全部格通过、且数量没被悄悄改小', () => {
   assert.deepEqual(facts.templates.bad, []);
   // 数量写死是有意的：删掉一格（比如"不封会被切开"那个对照）会让**别的**断言
   // 照样绿，而那条判据其实已经没了。改数量必须是一次显式的动作。
-  assert.equal(facts.templates.ok.length, 32);
+  assert.equal(facts.templates.ok.length, 33);
 });
 
 test('几格**关键的**模板事实必须在清单里（删掉它们等于那几条判据没了）', () => {
@@ -273,6 +273,9 @@ test('几格**关键的**模板事实必须在清单里（删掉它们等于那�
     '列表 · 陷阱：单换行把第二段并进第一段那一行（不是新段落）',
     '列表 · 空行 + 缩进到内容列 ⇒ 项内新段落（段距与顶级段落一致）',
     '列表 · 陷阱：空行不缩进 ⇒ 段落逃出列表项（有序列表断成两截重新编号）',
+    // 列表缩进：`template.ts` 的 LIST_INDENT_GUARD 用 #show list.item 豁免首行缩进，
+    // 与 CSS 出口 li > p 同口径（T11h 实测：续段不缩、正文仍缩）。
+    '列表缩进 · #show list.item 豁免首行缩进（续段不缩、正文仍缩）',
   ]) {
     assert.equal(labels.has(label), true, `模板事实里少了「${label}」`);
   }

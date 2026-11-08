@@ -26,6 +26,7 @@ import { test } from 'node:test';
 import { LAYOUTS, LAYOUT_IDS } from './layout.ts';
 import {
   DEFAULT_TIER,
+  LIST_INDENT_GUARD,
   TABLE_ROW_GUARD,
   TEMPLATE_TIERS,
   buildPreamble,
@@ -58,6 +59,33 @@ test('**两档都必须有**表格行封块那一行（这是"表格行不跨页
   }
   // 顺带钉住那一行本身没被写歪（show rule 的箭头与参数位置都不能变）。
   assert.equal(TABLE_ROW_GUARD, '#show table.cell: it => block(breakable: false, it)');
+});
+
+test('论文档两档都有列表项不缩进封块（与 CSS 出口 li > p 同口径）', () => {
+  // 论文档的 first-line-indent (all: true) 会落到列表项续段上（T11g 把第二段修成
+  // 真段落后才显形）。CSS 出口给 li > p 设了 text-indent: 0，Typst 出口用这条对齐。
+  for (const tier of TEMPLATE_TIERS) {
+    assert.equal(
+      buildPreamble(tier, LAYOUTS.paper).includes(LIST_INDENT_GUARD),
+      true,
+      `${tier} 档论文少了列表项不缩进封块`,
+    );
+  }
+  // 钉住常量本身（show rule 的目标与参数不能写歪）。
+  assert.equal(LIST_INDENT_GUARD, '#show list.item: it => { set par(first-line-indent: 0em); it }');
+});
+
+test('没有首行缩进的档位不加列表项封块（没有缩进可豁免）', () => {
+  for (const id of LAYOUT_IDS) {
+    if (LAYOUTS[id].textIndentEm > 0) continue;
+    for (const tier of TEMPLATE_TIERS) {
+      assert.equal(
+        buildPreamble(tier, LAYOUTS[id]).includes(LIST_INDENT_GUARD),
+        false,
+        `${tier}/${id} 不该有列表项封块`,
+      );
+    }
+  }
 });
 
 test('两档都设了纸张、页边距、字体、字号、行距与页码', () => {

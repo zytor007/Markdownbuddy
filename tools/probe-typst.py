@@ -787,6 +787,30 @@ def probe_templates(t: Typst) -> dict[str, list[dict]]:
         f"编号={numbers}（期望两个 1. —— 列表断了；缩进 kept 时是 1. 2.）",
     )
 
+    # ── 上游行为：列表项段落豁免首行缩进（T11h）─────────────────────────────
+    #
+    # 论文档的 first-line-indent (all: true) 会落到列表项续段上（T11g 把第二段修成
+    # 真段落后才显形）。CSS 出口给 li > p 设了 text-indent: 0，Typst 出口用
+    # `#show list.item` 豁免（template.ts 的 LIST_INDENT_GUARD）。这一格证明该 show rule
+    # 对 markup 列表（`- …`）生效：续段回到内容列（不缩进），正文段落仍缩进 2em。
+    indent_pre = (
+        "#set text(size: 11pt)\n"
+        "#set par(first-line-indent: (amount: 2em, all: true), leading: 0.8em, spacing: 1.5em)\n"
+        "#show list.item: it => { set par(first-line-indent: 0em); it }\n"
+    )
+    ok, lines = t.pdf_lines(indent_pre + "正文段落\n\n- 列表首段\n\n  列表续段\n")
+    pos = pos_of(lines)
+    exempt = (
+        ok and "列表首段" in pos and "列表续段" in pos and "正文段落" in pos
+        and abs(pos["列表首段"][0] - pos["列表续段"][0]) < 0.01  # 续段不缩进
+        and pos["正文段落"][0] > pos["列表首段"][0] + 1  # 正文仍缩进
+    )
+    record(
+        "列表缩进 · #show list.item 豁免首行缩进（续段不缩、正文仍缩）",
+        exempt,
+        f"列表首段 x={pos.get('列表首段')} 续段 x={pos.get('列表续段')} 正文 x={pos.get('正文段落')}",
+    )
+
     # ── 我们自己的真产物：2 档 × 4 版式 ────────────────────────────────────
     raw = subprocess.run(
         ["node", "-e", TEMPLATE_NODE_EXPRS], cwd=REPO_ROOT, capture_output=True, text=True
