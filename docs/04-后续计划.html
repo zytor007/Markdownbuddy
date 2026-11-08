@@ -733,9 +733,10 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#计数-3" data-target="计数-3">计数</a>
 <a class="toc-link lvl-3" href="#仍是未验证-仍欠-8" data-target="仍是未验证-仍欠-8">仍是未验证 / 仍欠</a>
 <a class="toc-link lvl-2" href="#2026-11-07-收口注记本机可自动化的批次已全部完成" data-target="2026-11-07-收口注记本机可自动化的批次已全部完成">2026-11-07 · 收口注记：本机可自动化的批次已全部完成</a>
+<a class="toc-link lvl-2" href="#t14-第十一批-解析成本分相测量先量再改-证据批-已完成2026-11-08" data-target="t14-第十一批-解析成本分相测量先量再改-证据批-已完成2026-11-08">T14 · 第十一批 · 解析成本分相测量（先量再改 · 证据批）✅ 已完成（2026-11-08）</a>
     </nav>
     <div class="rail-meta">
-      <b>188,687</b> 字 · 约 <b>472</b> 分钟<br>
+      <b>190,272</b> 字 · 约 <b>476</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -955,9 +956,9 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 <td><code>gen-structure-matrix.mjs</code> 的 <code>--check</code>（产物与现拼的字节<strong>逐字节</strong>比对）+ <code>gen-structure-matrix.test.mjs</code>（29 条，2026-10-09 起多一条&quot;§5 的条数由产物两头取数比出来&quot;）。⚠️ 它<strong>不是</strong>靠改 <code>test:tools</code> 的命令挂上去的 —— <code>node --test tools/*.test.mjs</code> 的 glob 自动收进来（与 <code>subset-fonts.test.py</code> 同一个道理）。⚠️ 该文件<strong>只开 2 个子进程</strong>（真 CLI <code>--check</code> + 裸 <code>import</code> 探针），用法错那三条用<strong>进程内</strong> <code>main()</code> 断言 —— 本机 <code>import</code> 一次约 12 s（<code>buildMatrix()</code> 只要 134 ms），4 个 spawn 会把这条门禁拖到 93 s</td>
 </tr>
 <tr>
-<td><code>tests/perf</code> 性能基线语料与基准自身（<strong>T12a 起加四份门禁判据</strong>，<strong>T12b 再加 10MB 档与它的基准</strong>）</td>
-<td class="num">140</td>
-<td>语料真的压到 1MB / 2 万行；表格语料真的造出 1000 行、真的带千分位与空值；<strong>T12b 起还压到 10MB / 20 万行 / 6 万块</strong>（且与大档<strong>严格成十倍</strong> —— 缩放判据全靠这个等式）。<strong>T12a 新增 102 条</strong>：<code>metrics.test.mjs</code> <strong>17</strong>（§6.3 九项门槛的<strong>唯一真源</strong>逐字冻结 —— 场景名 / 门槛 / 单位 / 方向 / 测量方式 / 门槛限定语 / <code>where</code> / <code>proxy</code> 归属 / <strong>每项的 <code>bounds</code> 值</strong> / 代理的跑间重现性，含&quot;九项删成八项&quot;与&quot;帧率方向反过来&quot;这两种<strong>没有症状</strong>的错法）+ <code>baseline.test.mjs</code> <strong>35</strong>（三档判定与九个判定值：同机比值 / 不可比 / 噪声地板，外加存档往返、&quot;手改基线抹平回归&quot;那条闸、<code>nodeMajor</code> 必须是<strong>裸大版本号</strong>、<code>staleEntries</code> 的 <code>no-baseline</code> 那一支）+ <code>bundle-size.test.mjs</code> <strong>22</strong>（前端资源体积的秤，含&quot;<code>frontendDist</code> 指向别处&quot;那道结构闸）+ <code>regression.test.mjs</code> <strong>28</strong>（门禁 CLI 的假仓库测试：三条出口 / 基准自身失败 / <strong>基准的 JSON 缺了它该产出的那一项</strong> / <code>--write</code> 的<strong>先查后写</strong>与<strong>只许写进自己守的仓库</strong> / 符号链接下的 <code>invokedDirectly</code> / <strong>&quot;不许手写名单&quot;可测</strong>）。<strong>T12b 新增 16 条</strong>：<code>corpus.test.mjs</code> <strong>17 → 19</strong> + <code>metrics.test.mjs</code> <strong>17 → 18</strong>（每个基准代理的 id 都真的写在它那个脚本里）+ <code>regression.test.mjs</code> <strong>28 → 29</strong>（假仓库夹具先自检：每个基准都有默认值、同一脚本的指标写在<strong>一次</strong>输出里）+ <code>ten-mb.bench.test.mjs</code> <strong>12</strong>（源码文本判据：<code>sync()</code> 的调用序列<strong>逐字冻结</strong> / 重放那一侧也钉住 / <code>isMeasured</code> 守卫必须照抄 / 十个阈值逐字冻结 / <code>TARGET_MS</code> 必须等于 §6.3 的门槛 / 帧预算断言必须落在<strong>一帧之内</strong> / <strong>两个噪声地板都不许把容差吞掉</strong> / 它得真的被 <code>pnpm perf</code> 跑到且<strong>排在门禁之前</strong>；⚠️ <strong>其中 2 条是突变验证逼出来的</strong> —— &quot;两档速度都在&quot;与&quot;进存档的是最坏那一档&quot;，见 §3 T12b）</td>
+<td><code>tests/perf</code> 性能基线语料与基准自身（<strong>T12a 起加四份门禁判据</strong>，<strong>T12b 再加 10MB 档与它的基准</strong>，<strong>T14 第十一批再加解析成本分相的证据基准</strong>）</td>
+<td class="num">148</td>
+<td>语料真的压到 1MB / 2 万行；表格语料真的造出 1000 行、真的带千分位与空值；<strong>T12b 起还压到 10MB / 20 万行 / 6 万块</strong>（且与大档<strong>严格成十倍</strong> —— 缩放判据全靠这个等式）。<strong>T12a 新增 102 条</strong>：<code>metrics.test.mjs</code> <strong>17</strong>（§6.3 九项门槛的<strong>唯一真源</strong>逐字冻结 —— 场景名 / 门槛 / 单位 / 方向 / 测量方式 / 门槛限定语 / <code>where</code> / <code>proxy</code> 归属 / <strong>每项的 <code>bounds</code> 值</strong> / 代理的跑间重现性，含&quot;九项删成八项&quot;与&quot;帧率方向反过来&quot;这两种<strong>没有症状</strong>的错法）+ <code>baseline.test.mjs</code> <strong>35</strong>（三档判定与九个判定值：同机比值 / 不可比 / 噪声地板，外加存档往返、&quot;手改基线抹平回归&quot;那条闸、<code>nodeMajor</code> 必须是<strong>裸大版本号</strong>、<code>staleEntries</code> 的 <code>no-baseline</code> 那一支）+ <code>bundle-size.test.mjs</code> <strong>22</strong>（前端资源体积的秤，含&quot;<code>frontendDist</code> 指向别处&quot;那道结构闸）+ <code>regression.test.mjs</code> <strong>28</strong>（门禁 CLI 的假仓库测试：三条出口 / 基准自身失败 / <strong>基准的 JSON 缺了它该产出的那一项</strong> / <code>--write</code> 的<strong>先查后写</strong>与<strong>只许写进自己守的仓库</strong> / 符号链接下的 <code>invokedDirectly</code> / <strong>&quot;不许手写名单&quot;可测</strong>）。<strong>T12b 新增 16 条</strong>：<code>corpus.test.mjs</code> <strong>17 → 19</strong> + <code>metrics.test.mjs</code> <strong>17 → 18</strong>（每个基准代理的 id 都真的写在它那个脚本里）+ <code>regression.test.mjs</code> <strong>28 → 29</strong>（假仓库夹具先自检：每个基准都有默认值、同一脚本的指标写在<strong>一次</strong>输出里）+ <code>ten-mb.bench.test.mjs</code> <strong>12</strong>（源码文本判据：<code>sync()</code> 的调用序列<strong>逐字冻结</strong> / 重放那一侧也钉住 / <code>isMeasured</code> 守卫必须照抄 / 十个阈值逐字冻结 / <code>TARGET_MS</code> 必须等于 §6.3 的门槛 / 帧预算断言必须落在<strong>一帧之内</strong> / <strong>两个噪声地板都不许把容差吞掉</strong> / 它得真的被 <code>pnpm perf</code> 跑到且<strong>排在门禁之前</strong>；⚠️ <strong>其中 2 条是突变验证逼出来的</strong> —— &quot;两档速度都在&quot;与&quot;进存档的是最坏那一档&quot;，见 §3 T12b）。<strong>T14 第十一批新增 8 条</strong>：<code>render-phases.bench.test.mjs</code> <strong>8</strong>（源码文本判据：<code>engineFor</code> 的引擎配置与基准复现<strong>两边一起钉</strong> / 相位分解&quot;量 parse、量 renderDocument、两者相减&quot;三件事都在 / 四个阈值逐字冻结 / 脚注·公式 token 保真核对在基准里 / <strong>它是研究证据不进 §6.3 存档</strong>（PROXIES 没有它、不 emit <code>--json</code>）/ 它得真的被 <code>pnpm perf</code> 跑到；⚠️ 全部 8 条突变验证逐条捕获，见 §3 T14 第十一批）</td>
 </tr>
 <tr>
 <td><code>packaging/</code> 五通道</td>
@@ -966,7 +967,7 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 340 / 前端 3421 / 工具 262 / 性能 140 / 分发 113 断言</strong>
+<p>合计 <strong>Rust 340 / 前端 3421 / 工具 262 / 性能 148 / 分发 113 断言</strong>
 （Rust 340 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 64</strong> + 外壳 Rust 205 —— T11b 新开第二个 crate，
 所以这一行第一次出现&quot;三个加数&quot;；
 前端 3421 = <code>md-tokens</code> 30 + <code>md-render</code> 1536 + <code>md-editor</code> 331 + <strong><code>md-export</code> 261</strong> + 外壳 TS 1263 —— 顺手把口径写在这里，
@@ -1040,6 +1041,15 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 （T11g 把第二段修成真段落后才显形），Typst 出口用 <code>LIST_INDENT_GUARD</code>（<code>#show list.item</code>）豁免，
 与 CSS 出口 <code>li &gt; p { text-indent: 0 }</code> 同口径，只写在有首行缩进的档（论文，两档）。
 探针模板段 +1 格（32 → <strong>33</strong>，PDF 坐标：续段不缩、正文仍缩）。突变 6 处全捕获。见 §3 T11h。三处仍然是一起改的。
+⚠️ <strong>2026-11-08 T14 第十一批 再 +8</strong>（<strong>性能 140 → 148</strong>，Rust / 前端 / 工具 / 分发四套未动）——
+用户重开 goal&quot;继续完成后续所有任务&quot;，拍板&quot;<strong>先量再改·证据批先行</strong>&quot;。本批是 T14 增量解析的第一个证据批：
+把 <code>renderDocument</code> 的成本拆成两相 —— <strong>A · markdown-it 分词</strong>（整篇收全局定义，块复用跳不过的地板）
+与 <strong>B · 建树</strong>（= 总量 − A，块树复用能省的<strong>上界</strong>）。新增 <code>render-phases.bench.mjs</code>（报告型，
+<strong>不进 §6.3 存档</strong> —— 它是研究证据不是门槛代理）+ <code>render-phases.bench.test.mjs</code> <strong>8</strong> 条源码文本判据
+（<code>engineFor</code> 配置与基准复现两边一起钉防漂），接进 <code>pnpm perf</code>。<strong>实测结论（连跑三次）：10MB 分词占
+~83–92%（典型 ~90%），块树复用上界仅 ~8–17%（典型 ~10%）</strong> ⇒ 增量树复用不是高价值杠杆，
+真瓶颈是 markdown-it 分词本身。突变 8 处全捕获。见 §3 T14 第十一批。<strong>零生产代码改动</strong>
+（<code>packages/</code> / <code>apps/</code> / <code>crates/</code> 一个字节没动）。性能那格 + 算式 + 合计行三处一起改。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
 <strong>T9b 这一轮两处是同一批改的</strong>：外壳 <code>371 → 490</code> 与合计 <code>1726 → 1845</code>，没有留下第二次修正。
@@ -11005,6 +11015,86 @@ T13 发布证据 —— <strong>正式 CI 制品、全新机器安装、updater 
 <p><strong>下一批入口</strong>：要么从 T14 仍欠里挑一件&quot;<strong>先量再改</strong>&quot;（块级解析的语义答案 / <code>Block.hash</code> 的成本测量），
 要么等外部条件具备后逐条核销 §2.3。上面第十批末尾那段&quot;下一批建议&quot;是 2026-10-27 的旧话
 （T12 早已完成、导出与批注也已接线），按纪律冻结不改，以本注记为准。</p>
+<h3 id="t14-第十一批-解析成本分相测量先量再改-证据批-已完成2026-11-08" class="h-3"><a class="anchor" href="#t14-第十一批-解析成本分相测量先量再改-证据批-已完成2026-11-08" aria-label="本节链接">#</a>T14 · 第十一批 · 解析成本分相测量（先量再改 · 证据批）✅ 已完成（2026-11-08）</h3>
+<p><strong>为什么是这件</strong>：上面那条收口注记（2026-11-07）说&quot;本机可自动化的批次已全部完成&quot;。用户随后
+<strong>重开 goal</strong>&quot;继续完成后续所有任务&quot;，并经 AskUserQuestion 拍板&quot;<strong>先量再改·证据批先行</strong>&quot;（零生产改动，
+用证据决定下一步）。注记里&quot;T14 剩余是开放研究、要先测量&quot;那句是对的 —— 本批就是那个&quot;先测量&quot;：
+在啃&quot;块级解析&quot;这个语义问题之前，先量一件更便宜的事 —— <strong>就算块树复用做成了，到底能省多少？</strong></p>
+<p><strong>它量的是什么</strong>：<code>renderDocument</code> 的成本分两相 ——</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>相</th>
+<th>是什么</th>
+<th>块树复用能不能跳过</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A · 分词</strong></td>
+<td>markdown-it 的 <code>.parse()</code>（含脚注 / 公式规则）</td>
+<td><strong>不能</strong> —— 整篇收引用定义 / 脚注 / 标题去重状态，是全局的</td>
+</tr>
+<tr>
+<td><strong>B · 建树</strong></td>
+<td><code>renderBlock</code> 循环 + 区间 + 指纹 + 两道工序</td>
+<td><strong>能</strong>（对可复用块）—— 但只是上界</td>
+</tr>
+</tbody>
+</table></div>
+<p>量法：A 单独量（复现 <code>engineFor(true)</code> 的引擎只调 <code>.parse()</code>），总量量 <code>renderDocument</code>，<strong>B = 总量 − A</strong>。
+A / 总量 = 复用做到完美也省不掉的<strong>地板</strong>；B / 总量 = 块树复用能省的<strong>上界</strong>（假设所有块可复用；
+真实编辑里被碰的块与全局指纹失效的块都不能复用，实际收益比上界还小）。</p>
+<p><strong>实测结论（连跑三次，Apple M4 / Node 22）</strong>：10MB 档 <strong>分词占 ~83–92%（典型 ~90%），
+建树仅 ~8–17%（典型 ~10%）</strong>；1MB 档同形态（分词 ~85–91%）。分词相稳定（~770–790ms），
+建树相是小数、抖动按比例放大。<strong>⇒ 增量树复用不是高价值杠杆</strong>：把语义问题啃下来、管线改对，
+最多省 ~10%；真瓶颈是 markdown-it 的分词本身（整篇、全局），那不是&quot;按块复用&quot;能动的 ——
+要动得换增量<strong>分词</strong>（另一个数量级的工程，且不在当前架构内）。这条结论<strong>如实记录，不写成&quot;增量解析已完成&quot;</strong>。</p>
+<p><strong>交付物</strong>（性能 140 → <strong>148</strong>，Rust / 前端 / 工具 / 分发四套未动；<strong>零生产代码改动</strong>）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>产出</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tests/perf/render-phases.bench.mjs</code></td>
+<td>分相计时（1MB + 10MB）+ 结构 / 空测量 / 相位和 / 缩放硬断言；占比<strong>只报不断</strong>（机器相关）；<strong>不 emit <code>--json</code>、不进 §6.3 存档</strong>（研究证据不是门槛代理）</td>
+</tr>
+<tr>
+<td><code>tests/perf/render-phases.bench.test.mjs</code> +8</td>
+<td>源码文本判据：<code>engineFor</code> 配置与基准复现<strong>两边一起钉</strong> / 相位分解三件事都在 / 四阈值冻结 / 脚注·公式 token 保真核对在 / 不进存档 / 真的被 <code>pnpm perf</code> 跑到</td>
+</tr>
+<tr>
+<td><code>package.json</code></td>
+<td><code>perf</code> 串接进 <code>render-phases.bench.mjs</code>（排在 <code>regression.mjs</code> 之前）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>两处方法论</strong>：① markdown-it 在 pnpm 严格隔离下从 <code>tests/perf</code> 解析不到（它是 <code>md-render</code> 的依赖）⇒
+用 <code>createRequire</code> 锚定 <code>md-render/src/index.ts</code> 的上下文解析，<strong>不写死 <code>.pnpm/markdown-it@x.y.z</code> 版本路径</strong>。
+② 复现引擎就有漂的风险 ⇒ 源码文本判据把 <code>engineFor</code> 与复现两边一起钉，外加运行时拿探针验证
+脚注 / 公式 token 真的产出来（⚠️ 探针输入要真能触发规则：行内公式按 <code>tex_math_dollars</code> 开 <code>$</code> 后一位
+不能是空白，第一版写 <code>$ x $</code> 一个 math token 都没产，判据当场红 —— 那是探针写错不是插件没装）。</p>
+<p><strong>突变验证</strong>（<code>/tmp/mutate-t14b.mjs</code>，多文件 harness）：<strong>8 处全捕获，零逃逸、零锚点失效</strong>，源码逐字节还原。
+M1 engineFor 删 mathPlugin / M2 typographer false→true / M3 复现删 footnotePlugin / M4 相位公式减→加 /
+M5 空测量地板 100→50 / M6 perf 串删基准 / M7 保真核对 math→code / M8 基准 emit PERF-JSON。</p>
+<p><strong>门禁</strong>：九道全绿 —— <code>pnpm test</code>（<strong>3421</strong>：30 / 1536 / 331 / 261 / 1263）/ <code>pnpm check</code> /
+<code>cargo test --workspace</code>（<strong>340</strong> 通过 0 失败）/ <code>pnpm test:tools</code> / <code>pnpm test:perf</code>（<strong>148</strong>）/
+<code>pnpm perf</code> / <code>pnpm tokens</code> / <code>pnpm licenses:js</code> / <code>pnpm test:packaging</code>。
+⚠️ cargo 首跑 <code>watch::tests::set_paths_uses_the_production_debounce_window</code> 红（生产 250ms 去抖窗口
+连写五次期望合并成一批，系统负载下五次写跨了窗口分成两批）—— <strong>计时 flake，与本批无关</strong>（没动 Rust），
+按&quot;先重跑一次&quot;协议重跑即 340/0 全绿。</p>
+<p><strong>仍欠 / 下一步</strong>：</p>
+<ul>
+<li>本批<strong>只测量、没解决</strong>那个语义问题（块的渲染树不是它自己源码的函数）。增量解析 O(变更) 仍未落地。</li>
+<li>证据指向：<strong>若还要推进性能，杠杆在 markdown-it 分词</strong>（增量分词 / 换解析器），不在块树复用。
+那是另一个数量级的工程，<strong>要不要做是用户的决策</strong>，不在本批擅自开工。</li>
+<li><code>Block.hash</code> / DOM 复用 / 复用块位置这几件仍挂在第五、第十批的&quot;仍欠&quot;里；本批的分相结论
+给它们的优先级提供了证据（块树复用最多 ~10%，先掂量值不值）。</li>
+</ul>
 
     </article>
   </main>
