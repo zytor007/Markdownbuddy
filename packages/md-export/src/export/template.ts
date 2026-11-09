@@ -135,6 +135,24 @@ export const TABLE_ROW_GUARD = '#show table.cell: it => block(breakable: false, 
  */
 export const LIST_INDENT_GUARD = '#show list.item: it => { set par(first-line-indent: 0em); it }';
 
+/**
+ * **围栏代码块不被拦腰切开的唯一保证**（`docs/02` 验收"代码块不被截断"）。
+ *
+ * 实测（Typst 0.15.1，`typst-facts.json` 模板段）：`typst.ts` 把代码块渲染成
+ * `#raw("…", block: true)`，而它**默认是可以跨页的** —— 把一段 30 行的代码推到
+ * 页边界附近，首行留在上一页、其余掉到下一页（PDF 逐页抽文本：LINE01 与 LINE30
+ * 落在两页）。加上这个 show rule 后，整块移到下一页，不再被切。
+ *
+ * 与 [`TABLE_ROW_GUARD`] 同款理由用 show rule 而不是逐块封：代码块由 `renderCodeBlock`
+ * 产出，逐块封要在每个产出点记得这件事；放 preamble 里"一次写对，处处生效"，且两档都要
+ * （"代码块不被截断"不是 Typst 的默认行为）。`raw.where(block: true)` 只命中块级 raw
+ * （即代码块）；行内代码是 `block: false` 不受影响。
+ *
+ * ⚠️ 高于一页的代码块：实测 `breakable: false` 不报错、内容齐全（100 行逐标记核对都在），
+ * 与表格行围栏同口径 —— 宁可整块占位也不拦腰切。
+ */
+export const CODE_BLOCK_GUARD = '#show raw.where(block: true): it => block(breakable: false, it)';
+
 /** 缺省封面标题。**不猜用户的标题**，只保证语法完整。 */
 const FALLBACK_TITLE = '未命名文档';
 
@@ -295,6 +313,9 @@ export function buildPreamble(
   lines.push('// 表格行不被拦腰切开的**唯一**保证 —— 两档都要，缺了"好"档就兑现不了');
   lines.push('// `docs/02` §4.7 那句"分页正确（表格行不跨页）"。理由见 template.ts 文件头。');
   lines.push(TABLE_ROW_GUARD);
+  lines.push('// 围栏代码块不被拦腰切开 —— 两档都要。`docs/02` 验收"代码块不被截断"。');
+  lines.push('// `#raw(block: true)` 默认可跨页，理由与实测见 CODE_BLOCK_GUARD。');
+  lines.push(CODE_BLOCK_GUARD);
 
   if (fine) {
     const headerText = escapeTypst(

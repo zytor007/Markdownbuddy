@@ -811,6 +811,46 @@ def probe_templates(t: Typst) -> dict[str, list[dict]]:
         f"列表首段 x={pos.get('列表首段')} 续段 x={pos.get('列表续段')} 正文 x={pos.get('正文段落')}",
     )
 
+    # ── 上游行为：围栏代码块不被拦腰切开（T11i）─────────────────────────────
+    #
+    # `typst.ts` 把代码块渲染成 `#raw("…", block: true)`，而它**默认可以跨页**：
+    # 把一段 30 行代码推到页边界附近，首行留在上一页、其余掉到下一页。template.ts 的
+    # CODE_BLOCK_GUARD（`#show raw.where(block: true): it => block(breakable: false, it)`）
+    # 把整块封住。这两格走 **PDF 逐页文本**（看 LINE01 / LINE30 落在哪页）——
+    # 跨页与否在单页坐标里看不见。填充档扫 8–18 而不押单一边界落点（边界随字体微调漂）。
+    code_pre = '#set page(paper: "a4", margin: 2cm)\n#set text(size: 11pt)\n'
+    code_lines = "\n".join(f"LINE{i:02d} xxxxxxxx yyyyyyyy zzzzzzzz" for i in range(1, 31))
+
+    def code_split_fillers(guard: bool) -> list[int]:
+        fillers = []
+        for n in range(8, 19):
+            filler = "\n\n".join(
+                f"Filler {i}. " + "push the code block toward the page boundary. " * 3
+                for i in range(n)
+            )
+            show = "#show raw.where(block: true): it => block(breakable: false, it)\n" if guard else ""
+            ok, _err, pages, _fonts = t.pdf(
+                code_pre + show + filler + f'\n\n#raw("{code_lines}", block: true)\n'
+            )
+            first = next((i for i, txt in enumerate(pages) if "LINE01" in txt), None)
+            last = next((i for i, txt in enumerate(pages) if "LINE30" in txt), None)
+            if ok and first is not None and last is not None and first != last:
+                fillers.append(n)
+        return fillers
+
+    bad_fillers = code_split_fillers(False)
+    record(
+        "代码块 · 陷阱：#raw(block: true) 默认可跨页（首行与末行落在两页）",
+        len(bad_fillers) > 0,
+        f"无守卫观察到切开的填充档={bad_fillers}（期望非空）",
+    )
+    good_fillers = code_split_fillers(True)
+    record(
+        "代码块 · #show raw.where(block: true) 封 breakable: false ⇒ 整块不跨页",
+        len(good_fillers) == 0,
+        f"有守卫观察到切开的填充档={good_fillers}（期望空）",
+    )
+
     # ── 我们自己的真产物：2 档 × 4 版式 ────────────────────────────────────
     raw = subprocess.run(
         ["node", "-e", TEMPLATE_NODE_EXPRS], cwd=REPO_ROOT, capture_output=True, text=True

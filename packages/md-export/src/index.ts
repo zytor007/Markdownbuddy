@@ -45,6 +45,7 @@ export type { CssLayoutTokens } from './export/css.ts';
 
 export {
   buildPreamble,
+  CODE_BLOCK_GUARD,
   DEFAULT_TIER,
   LIST_INDENT_GUARD,
   TABLE_ROW_GUARD,

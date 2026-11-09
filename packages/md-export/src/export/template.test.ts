@@ -25,6 +25,7 @@ import { test } from 'node:test';
 
 import { LAYOUTS, LAYOUT_IDS } from './layout.ts';
 import {
+  CODE_BLOCK_GUARD,
   DEFAULT_TIER,
   LIST_INDENT_GUARD,
   TABLE_ROW_GUARD,
@@ -59,6 +60,23 @@ test('**两档都必须有**表格行封块那一行（这是"表格行不跨页
   }
   // 顺带钉住那一行本身没被写歪（show rule 的箭头与参数位置都不能变）。
   assert.equal(TABLE_ROW_GUARD, '#show table.cell: it => block(breakable: false, it)');
+});
+
+test('**两档四种版式都必须有**代码块封块（这是"代码块不被截断"的唯一保证）', () => {
+  // 实测：`#raw(block: true)` 默认**可跨页** —— 30 行代码推到页边界附近，首行留在
+  // 上一页、其余掉到下一页。所以这条与表格行封块同理，是好档的最低保证，不是精档
+  // 的锦上添花；且与版式无关（四种版式都要）。缺了它，`docs/02`"代码块不被截断"就是假的。
+  for (const id of LAYOUT_IDS) {
+    for (const tier of TEMPLATE_TIERS) {
+      assert.equal(
+        buildPreamble(tier, LAYOUTS[id]).includes(CODE_BLOCK_GUARD),
+        true,
+        `${tier}/${id} 少了代码块封块`,
+      );
+    }
+  }
+  // 钉住常量本身（show rule 的 where 筛选与参数都不能写歪）。
+  assert.equal(CODE_BLOCK_GUARD, '#show raw.where(block: true): it => block(breakable: false, it)');
 });
 
 test('论文档两档都有列表项不缩进封块（与 CSS 出口 li > p 同口径）', () => {
