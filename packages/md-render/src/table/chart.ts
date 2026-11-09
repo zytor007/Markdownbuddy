@@ -143,3 +143,30 @@ export function tableChartOption(
 export function chartFenceSource(option: TableChartOption): string {
   return `\`\`\`echarts\n${JSON.stringify(option, null, 2)}\n\`\`\``;
 }
+
+/**
+ * 把围栏插到表格块**之后**，交回新源码（落盘插入的纯数据一半）。
+ *
+ * `range` 是表格块的源码区间（`Block.range`，半开，`to` 指向表格后那一行的行首）。
+ * 插入点在 `to`：**表格本身的字节一个不动**，前后缀原样保留，只在中间塞围栏。
+ *
+ * 分隔口径：围栏要**独立成块** —— 前面留一个空行、后面终止围栏行再留一个空行。
+ * 已有空行就不重复加（`before` 以 `\n\n` 结尾 / `after` 以 `\n` 开头时少补），
+ * 免得插一次图表多出三四行空白。区间不合法（越界 / 反序）交回 `null`，不静默插错地方。
+ */
+export function insertChartFence(
+  source: string,
+  range: { readonly from: number; readonly to: number },
+  fence: string,
+): string | null {
+  const { from, to } = range;
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < from || to > source.length) {
+    return null;
+  }
+  const before = source.slice(0, to);
+  const after = source.slice(to);
+  const preSep =
+    before === '' ? '' : before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+  const postSep = after === '' ? '\n' : after.startsWith('\n') ? '\n' : '\n\n';
+  return before + preSep + fence + postSep + after;
+}

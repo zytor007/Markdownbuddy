@@ -289,7 +289,7 @@ export type { SortDirection, SortKey, SortState } from './table/sort.ts';
 export { tablePlan } from './table/plan.ts';
 export type { TablePlan, TablePlanOptions } from './table/plan.ts';
 
-export { CHART_TYPES, chartFenceSource, tableChartOption } from './table/chart.ts';
+export { CHART_TYPES, chartFenceSource, insertChartFence, tableChartOption } from './table/chart.ts';
 export type {
   ChartFailureReason,
   ChartSeries,

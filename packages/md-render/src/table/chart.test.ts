@@ -11,6 +11,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { element, text } from '../node.ts';
+import { blockTag, splitBlocks } from '../block.ts';
+import { renderDocument } from '../render.ts';
 import { parseGraphConfig } from '../graph/config.ts';
 import { createEChartsAdapter } from '../graph/echarts.ts';
 import { readTableNode, type TableModel } from './model.ts';
@@ -18,6 +20,7 @@ import { allColumnsVisible, type ColumnVisibility } from './visibility.ts';
 import {
   CHART_TYPES,
   chartFenceSource,
+  insertChartFence,
   tableChartOption,
 } from './chart.ts';
 
@@ -200,4 +203,79 @@ test('⚠️ 真 echarts SSR：生成的 option 真的渲染成 SVG（引擎吃�
   if (!outcome.ok) return;
   assert.ok(outcome.svg.trimStart().startsWith('<svg'));
   assert.ok(outcome.svg.includes('viewBox'));
+});
+
+// ---------------------------------------------------------------------------
+// 落盘插入（insertChartFence）
+// ---------------------------------------------------------------------------
+
+const TABLE_DOC = '前置段落\n\n| 月份 | 销量 |\n| --- | --- |\n| 一月 | 10 |\n| 二月 | 20 |\n\n后置段落\n';
+
+function tableRangeOf(source: string): { from: number; to: number } {
+  const rendered = renderDocument(source);
+  const blocks = splitBlocks(rendered.nodes, rendered.blockRanges);
+  const table = blocks.find((b) => blockTag(b) === 'table');
+  assert.ok(table !== undefined && table.range !== null, '前置：应有一个带区间的表格块');
+  return table.range;
+}
+
+test('插入只动中间：表格字节 / 前缀 / 后缀原样，围栏恰好一次', () => {
+  const range = tableRangeOf(TABLE_DOC);
+  const fence = chartFenceSource({ xAxis: { type: 'category', data: ['一月'] }, yAxis: { type: 'value' }, series: [] });
+  const next = insertChartFence(TABLE_DOC, range, fence);
+  assert.ok(next !== null);
+  const before = TABLE_DOC.slice(0, range.to);
+  const after = TABLE_DOC.slice(range.to);
+  assert.ok(next.startsWith(before), '表格及其之前的字节必须原样');
+  assert.ok(next.endsWith(after), '表格之后的字节必须原样');
+  assert.equal(next.split(fence).length - 1, 1, '围栏恰好插一次');
+  assert.ok(next.includes(TABLE_DOC.slice(range.from, range.to)), '表格本体字节不变');
+  // 中间插入段 = next 去掉前后缀剩下的部分。它必须是"分隔+围栏+分隔"，
+  // 以换行结尾（围栏行被终止）。若实现偷偷 trim 了后缀开头空白，这一段就会
+  // 缺尾换行 —— 单看 endsWith(后缀) 抓不到（postSep 会补出同样的尾巴）。
+  const middle = next.slice(before.length, next.length - after.length);
+  assert.ok(middle.includes(fence), '中间段带着围栏');
+  assert.ok(middle.endsWith('\n'), '中间段以换行结尾（后缀开头字节没被吞）');
+});
+
+test('围栏独立成块：前后各留一个空行，不堆叠多余空白', () => {
+  const range = tableRangeOf(TABLE_DOC);
+  const fence = '```echarts\n{}\n```';
+  const next = insertChartFence(TABLE_DOC, range, fence);
+  assert.ok(next !== null);
+  assert.ok(next.includes(`\n\n${fence}\n\n`), '围栏前后各一个空行');
+  assert.ok(!next.includes('\n\n\n'), '不堆叠三个换行');
+});
+
+test('坏区间（越界 / 反序 / 非整数）⇒ null，不静默插错', () => {
+  const fence = '```echarts\n{}\n```';
+  assert.equal(insertChartFence(TABLE_DOC, { from: -1, to: 5 }, fence), null);
+  assert.equal(insertChartFence(TABLE_DOC, { from: 9, to: 4 }, fence), null);
+  assert.equal(insertChartFence(TABLE_DOC, { from: 0, to: TABLE_DOC.length + 1 }, fence), null);
+  assert.equal(insertChartFence(TABLE_DOC, { from: 0.5, to: 5 }, fence), null);
+});
+
+test('往返：插完重解析恰好多一个块，且新块带着 option 的 JSON', () => {
+  const range = tableRangeOf(TABLE_DOC);
+  const out = tableChartOption(
+    (() => {
+      const blocks = splitBlocks(renderDocument(TABLE_DOC).nodes);
+      const table = blocks.find((b) => blockTag(b) === 'table');
+      assert.ok(table !== undefined);
+      const m = readTableNode(table.node);
+      assert.ok(m !== null);
+      return m;
+    })(),
+    [true, true],
+  );
+  assert.equal(out.ok, true);
+  if (!out.ok) return;
+  const fence = chartFenceSource(out.option);
+  const next = insertChartFence(TABLE_DOC, range, fence);
+  assert.ok(next !== null);
+  const beforeCount = renderDocument(TABLE_DOC).nodes.length;
+  const afterNodes = renderDocument(next).nodes;
+  assert.equal(afterNodes.length, beforeCount + 1, '恰好多一个围栏块');
+  const added = afterNodes.find((n) => JSON.stringify(n).includes('xAxis'));
+  assert.ok(added !== undefined, '新块里带着 option 的 JSON');
 });
