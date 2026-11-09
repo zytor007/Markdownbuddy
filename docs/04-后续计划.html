@@ -627,6 +627,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-3" href="#t10a-表格交互的纯数据层筛选-列显隐-三种导出文本-已完成2026-09-19" data-target="t10a-表格交互的纯数据层筛选-列显隐-三种导出文本-已完成2026-09-19">T10a · 表格交互的纯数据层（筛选 / 列显隐 / 三种导出文本）✅ 已完成（2026-09-19）</a>
 <a class="toc-link lvl-3" href="#t10b-表格交互的界面接线筛选框-列显隐复选框-摘要条-已完成2026-09-20" data-target="t10b-表格交互的界面接线筛选框-列显隐复选框-摘要条-已完成2026-09-20">T10b · 表格交互的界面接线（筛选框 / 列显隐复选框 / 摘要条）✅ 已完成（2026-09-20）</a>
 <a class="toc-link lvl-3" href="#t10c-三种格式的复制按钮-不落盘门禁-已完成2026-09-20" data-target="t10c-三种格式的复制按钮-不落盘门禁-已完成2026-09-20">T10c · 三种格式的复制按钮 + 不落盘门禁 ✅ 已完成（2026-09-20）</a>
+<a class="toc-link lvl-3" href="#t10d-表格转图表的纯数据层选中列-echarts-option-已完成2026-11-09" data-target="t10d-表格转图表的纯数据层选中列-echarts-option-已完成2026-11-09">T10d · 表格转图表的纯数据层（选中列 → ECharts option）✅ 已完成（2026-11-09）</a>
 <a class="toc-link lvl-2" href="#t11-m4-b-导出-t11a纯函数地基-t11b二进制取件与许可-t11c两档模板-四种版式-t11d自包含单文件-html-t11f版式的-css-出口-t11g列表项段落分隔-t11h列表项缩进统一-t11i代码块不被截断已完成" data-target="t11-m4-b-导出-t11a纯函数地基-t11b二进制取件与许可-t11c两档模板-四种版式-t11d自包含单文件-html-t11f版式的-css-出口-t11g列表项段落分隔-t11h列表项缩进统一-t11i代码块不被截断已完成">T11 · M4-b 导出 🟡 T11a（纯函数地基）+ T11b（二进制取件与许可）+ T11c（两档模板 + 四种版式）+ T11d（自包含单文件 HTML）+ T11f（版式的 CSS 出口）+ T11g（列表项段落分隔）+ T11h（列表项缩进统一）+ T11i（代码块不被截断）已完成</a>
 <a class="toc-link lvl-3" href="#t11a-渲染树-typst-源码纯函数地基-已完成2026-09-20" data-target="t11a-渲染树-typst-源码纯函数地基-已完成2026-09-20">T11a · 渲染树 → Typst 源码（纯函数地基）✅ 已完成（2026-09-20）</a>
 <a class="toc-link lvl-3" href="#t11b-typst-二进制取件内核与许可-已完成2026-09-20" data-target="t11b-typst-二进制取件内核与许可-已完成2026-09-20">T11b · Typst 二进制取件内核与许可 ✅ 已完成（2026-09-20）</a>
@@ -737,7 +738,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-2" href="#t14-第十一批-解析成本分相测量先量再改-证据批-已完成2026-11-08" data-target="t14-第十一批-解析成本分相测量先量再改-证据批-已完成2026-11-08">T14 · 第十一批 · 解析成本分相测量（先量再改 · 证据批）✅ 已完成（2026-11-08）</a>
     </nav>
     <div class="rail-meta">
-      <b>191,169</b> 字 · 约 <b>478</b> 分钟<br>
+      <b>192,083</b> 字 · 约 <b>480</b> 分钟<br>
       中文行高 1.75 · 单行约 42 字 · 字号可调
     </div>
   </aside>
@@ -837,7 +838,7 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 <tr>
 <td><strong>M4</strong> 表格交互 · 导出 · 版式</td>
 <td>🟡 <strong>进行中</strong></td>
-<td>a <strong>表格交互</strong>：排序 T3b 已完成；<strong>筛选 / 列显隐 / 三种导出文本的纯数据层已完成</strong>（§3 T10a，四件产出全在 <code>packages/md-render/src/table/</code>，+87 条断言，<code>md-editor</code> / 外壳 / Rust / 工具一个字没改）；<strong>界面接线（交互条）已完成</strong>（§3 T10b：表头装具里那条<strong>交互条</strong> —— 展开按钮 + 逐列筛选框 / 列显隐复选框 / 摘要条；跨 <code>md-render</code> 四件 + 外壳 <code>app.css</code>，+100 条断言；⚠️ 抓到并修掉“监听器只记账、没装上”这个全绿静默故障）；<strong>不落盘端到端门禁已完成</strong>（§3 T10c，+28 条：排序 + 筛选 + 藏列 + 复制走完之后正文<strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变）；出图（T10d）依赖 T8，<strong>未开始</strong>。b 导出：<strong>T11a（纯函数地基：渲染树 → Typst 源码）已完成</strong>（§3 T11a，新开 <code>packages/md-export</code>，131 条断言 + 36 处突变全捕获；<code>md-editor</code> / 外壳 / Rust / 工具<strong>一个字没改</strong>）；<strong>T11b（Typst 二进制取件内核与许可）已完成</strong>（§3 T11b，新开 <code>crates/md-typst</code> —— workspace 第 7 个成员、第二个 Rust crate；60 条 + 56 处突变）；<strong>T11c（两档模板 + 四种版式）已完成</strong>（§3 T11c，<code>md-export</code> 131 → 186，四种版式的语义令牌 + 两档 preamble；顺带把中文字体<strong>真正落地</strong>：四个子集文件 5.56MB + OFL 全文 + NOTICE 条目，<strong>进仓库</strong>）；<strong>T11d（自包含单文件 HTML）已完成</strong>（§3 T11d，<code>md-export</code> 186 → 235：<code>inlineCss</code> / <code>inlineBody</code> / <code>buildHtmlDocument</code> / <strong>独立写的零外链读回器 <code>externalRefs</code></strong> + 体积报告；⚠️ 正文是<strong>调用方传入的字符串</strong> —— 公式 / 高亮 / 图块都是 DOM 侧挂载出来的；⚠️ <strong>突变 39 处抓出 5 个真缺口</strong>并补了判据 —— 都是&quot;看起来有判据、其实那一支一次都没走到&quot;的地方）；<strong>T11e（行内批注）已完成</strong>（§3 T11e —— 本批是 T11 里<strong>第一处横跨三个地方</strong>的：<code>md-render</code> 新增<strong>注释识别工序</strong>（<code>comment.ts</code>，1370 → 1434）、<code>md-editor</code> 新增<strong>批注纯逻辑</strong>（<code>annotate.ts</code>，226 → 242）、外壳新增<strong>跨包端到端判据</strong>（879 → 885）；往返语料加一份 <code>annotated-lf.md</code>。⚠️ <strong>突变 44 处（三个套件）首提逃逸 5 条</strong>，逐条查清后补了判据：两条判据真缺（<strong>定界符常量自己的值</strong>没人看 —— 改 <code>COMMENT_OPEN</code> 全套 63 条不红；闭合符搜索起点 —— <code>'&lt;!----&gt;'</code> 抓不住、要 <code>'&lt;!--&gt;'</code> 才抓得住）、一条判据缺（<code>removeAnnotations</code> 那道闸的注释把&quot;重复&quot;与&quot;包含&quot;混成一件，实测改准）、两条等价（差分探针三跑 sha256 相同））。⚠️ <strong>今天&quot;批注不改变渲染结果&quot;这条判据在改造前是不成立的</strong> —— <code>MarkdownIt({html:false})</code> 把 <code>&lt;!-- 批注 --&gt;</code> 渲染成<strong>可见文本</strong>；⚠️ 更关键的实测是<strong>注释内容会被当 markdown 解析</strong>（<code>&lt;!-- *强调* --&gt;</code> 里真的出现一个 <code>em</code>）⇒ 必须做<strong>跨节点的状态机</strong>，不能在 <code>text</code> 分支逐个剥）。c 版式已完成（⚠️ 「快」档是浏览器 Print CSS，<strong>另立一批</strong>，本批只做 Typst 侧两档）</td>
+<td>a <strong>表格交互</strong>：排序 T3b 已完成；<strong>筛选 / 列显隐 / 三种导出文本的纯数据层已完成</strong>（§3 T10a，四件产出全在 <code>packages/md-render/src/table/</code>，+87 条断言，<code>md-editor</code> / 外壳 / Rust / 工具一个字没改）；<strong>界面接线（交互条）已完成</strong>（§3 T10b：表头装具里那条<strong>交互条</strong> —— 展开按钮 + 逐列筛选框 / 列显隐复选框 / 摘要条；跨 <code>md-render</code> 四件 + 外壳 <code>app.css</code>，+100 条断言；⚠️ 抓到并修掉“监听器只记账、没装上”这个全绿静默故障）；<strong>不落盘端到端门禁已完成</strong>（§3 T10c，+28 条：排序 + 筛选 + 藏列 + 复制走完之后正文<strong>逐字节</strong>未变、且<strong>一条 <code>save_document</code> 都没发</strong>；只改一格则字节<strong>必须</strong>变）；出图（T10d）<strong>纯数据层已完成</strong>（§3 T10d：表格+列显隐+类型 → ECharts option + <code>```echarts</code> 围栏源，+11 条含真 SSR；界面接线 / 落盘插入 / PNG 出图仍欠）。b 导出：<strong>T11a（纯函数地基：渲染树 → Typst 源码）已完成</strong>（§3 T11a，新开 <code>packages/md-export</code>，131 条断言 + 36 处突变全捕获；<code>md-editor</code> / 外壳 / Rust / 工具<strong>一个字没改</strong>）；<strong>T11b（Typst 二进制取件内核与许可）已完成</strong>（§3 T11b，新开 <code>crates/md-typst</code> —— workspace 第 7 个成员、第二个 Rust crate；60 条 + 56 处突变）；<strong>T11c（两档模板 + 四种版式）已完成</strong>（§3 T11c，<code>md-export</code> 131 → 186，四种版式的语义令牌 + 两档 preamble；顺带把中文字体<strong>真正落地</strong>：四个子集文件 5.56MB + OFL 全文 + NOTICE 条目，<strong>进仓库</strong>）；<strong>T11d（自包含单文件 HTML）已完成</strong>（§3 T11d，<code>md-export</code> 186 → 235：<code>inlineCss</code> / <code>inlineBody</code> / <code>buildHtmlDocument</code> / <strong>独立写的零外链读回器 <code>externalRefs</code></strong> + 体积报告；⚠️ 正文是<strong>调用方传入的字符串</strong> —— 公式 / 高亮 / 图块都是 DOM 侧挂载出来的；⚠️ <strong>突变 39 处抓出 5 个真缺口</strong>并补了判据 —— 都是&quot;看起来有判据、其实那一支一次都没走到&quot;的地方）；<strong>T11e（行内批注）已完成</strong>（§3 T11e —— 本批是 T11 里<strong>第一处横跨三个地方</strong>的：<code>md-render</code> 新增<strong>注释识别工序</strong>（<code>comment.ts</code>，1370 → 1434）、<code>md-editor</code> 新增<strong>批注纯逻辑</strong>（<code>annotate.ts</code>，226 → 242）、外壳新增<strong>跨包端到端判据</strong>（879 → 885）；往返语料加一份 <code>annotated-lf.md</code>。⚠️ <strong>突变 44 处（三个套件）首提逃逸 5 条</strong>，逐条查清后补了判据：两条判据真缺（<strong>定界符常量自己的值</strong>没人看 —— 改 <code>COMMENT_OPEN</code> 全套 63 条不红；闭合符搜索起点 —— <code>'&lt;!----&gt;'</code> 抓不住、要 <code>'&lt;!--&gt;'</code> 才抓得住）、一条判据缺（<code>removeAnnotations</code> 那道闸的注释把&quot;重复&quot;与&quot;包含&quot;混成一件，实测改准）、两条等价（差分探针三跑 sha256 相同））。⚠️ <strong>今天&quot;批注不改变渲染结果&quot;这条判据在改造前是不成立的</strong> —— <code>MarkdownIt({html:false})</code> 把 <code>&lt;!-- 批注 --&gt;</code> 渲染成<strong>可见文本</strong>；⚠️ 更关键的实测是<strong>注释内容会被当 markdown 解析</strong>（<code>&lt;!-- *强调* --&gt;</code> 里真的出现一个 <code>em</code>）⇒ 必须做<strong>跨节点的状态机</strong>，不能在 <code>text</code> 分支逐个剥）。c 版式已完成（⚠️ 「快」档是浏览器 Print CSS，<strong>另立一批</strong>，本批只做 Typst 侧两档）</td>
 </tr>
 <tr>
 <td><strong>M5</strong> 性能 · 无障碍 · i18n</td>
@@ -922,8 +923,8 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 <td>44 项规范检查，不通过则不产物</td>
 </tr>
 <tr>
-<td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池 + 图形块</td>
-<td class="num">1536</td>
+<td><code>packages/md-render</code> 渲染树 + 虚拟化核心 + Worker 池 + 图形块 + 表格转图表</td>
+<td class="num">1547</td>
 <td>CommonMark 652 + GFM 672 全量一致；块注册表 / 代码块契约层（含 T2c 的<strong>装具</strong>：语言标签 / 复制按钮 / 折叠条与折叠状态 —— <strong>T10c 起复制那套词汇（状态值域 / 三个词的文案 / 复位时长 / <code>ClipboardWriter</code>）抽到 <code>copy.ts</code>，两处装具共用一份</strong>）/ Prism 适配器 / 表格契约层与<strong>它的界面层</strong>（T10b 起多了那条<strong>交互条</strong>：展开按钮 / 逐列筛选框 / 列显隐复选框 / 摘要条 / <strong>T10c 的三颗复制按钮（TSV / CSV / Markdown）</strong> —— 判断全在 <code>table/menu.ts</code>，DOM 侧那 49 条只管“节点建对没有、监听装上没有、写回对不对”）/ 公式契约层与 KaTeX、MathJax 两个适配器 / 图片块的图注判据 / <strong>块级虚拟化的四个纯数据模块 + <code>plan.ts</code> 最小拆装计划 + <code>spacerHeights</code> 占位高单一真源</strong> / <strong>Worker 池的三层（熔断状态机 + 池 + 组装）与协议三面（客户端 / Worker 侧入口 / 主线程就地算） / <strong>图块的四个纯数据模块（围栏 → 引擎 / 结果缓存键 / 失败降级模型 / 缩放平移状态机，T8a）+ Mermaid 适配器（T8b：注入式，<strong>不</strong> import mermaid；抛异常与&quot;不抛但产物是 mermaid 自己的错误图&quot;两类都判成失败，返回值是判别联合而不是抛错）+ <strong>T8d 的四个新模块：严格 JSON 配置解析（<code>graph/config.ts</code>，一组反向用例证明&quot;函数 / 注释 / 尾逗号 / 单引号键一律不收&quot;）、ECharts SSR 适配器（<code>graph/echarts.ts</code> —— 它</strong>能在裸 Node 里真跑</strong>，所以&quot;什么算失败&quot;是实测的而不是读源码猜的：结构写错抛异常归 <code>engine-threw</code>，它</strong>没有** mermaid 那种&quot;合法错误 SVG&quot;路径，那一道闸刻意留空）、导出纯数据层（<code>graph/export.ts</code>：文件名 / MIME / 倍率 / 画布尺寸 —— 导出这条路上唯一可确定断言的东西）、视口兜底（<code>graph/viewport.ts</code>：先取整再判可用）<strong>均为纯数据（DOM 侧</strong>九<strong>条边界 —— T8c 新增第八条 <code>graph/paint.ts</code>，T8c 尾巴新增第九条 <code>graph/viewer.ts</code>（缩放 / 平移 / 全屏遮罩；<code>transform</code> 写在</strong>产物<strong>上而不是舞台上 —— 舞台同时是&quot;量可见区尺寸&quot;与&quot;量手势原点&quot;的对象，而 <code>getBoundingClientRect()</code> 返回的是</strong>变换之后<strong>的矩形，写在它身上会让&quot;适应窗口&quot;变成正反馈），见 §3 T8c；T8b <strong>没有</strong>新增边界，它一个 DOM 类型都不出现，容器参数是透传的 <code>unknown</code>：<code>mount.ts</code> <strong>建</strong>节点树、<code>math/paint.ts</code> <strong>换</strong>子树内容、<code>code/paint.ts</code> <strong>换</strong>代码子树（高亮 token → 节点，<strong>不拼 HTML</strong>）、<code>code/chrome.ts</code> <strong>建装具</strong>（头部条 / 折叠条 / 按钮 —— 全是新节点，T2c 新增的第六条）、<code>table/paint.ts</code> <strong>建表头排序按钮 + 写六个属性（T9c 第五批把四个加成了六个：多了 <code>data-row</code> / <code>data-column</code> 这对</strong>源码坐标</strong>）+ 按模型重排行序**（T3c 新增的第七条）、<code>image/figure.ts</code> <strong>换标签</strong> + <code>image/lightbox.ts</code> 的遮罩 + <strong>T8c 的 <code>graph/paint.ts</code></strong>（第八条：<code>DOMParser</code> + <code>importNode</code> 换 SVG 子树，<strong>不是</strong> <code>innerHTML</code> —— 那条规矩仍是全包唯一一处，且 T8c 起有脚本守着）+ <strong>T8c 尾巴的 <code>graph/viewer.ts</code></strong>（第九条），全部只吃传进来的元素），Prism / KaTeX / MathJax 只在测试里出现（devDependency）；<strong>T9d 第三批新增的 <code>onContentChange</code> 通道</strong>（<code>registry.ts</code> 的 <code>BlockMountExtras</code> 第四项，语义是&quot;这一块<strong>自己换了内容</strong>、而<strong>高度不一定变</strong>&quot;：代码块的语法高亮是异步的，结果回来时 <code>paintHighlight</code> 会 <code>code.replaceChildren(...)</code> 把文本节点整批换掉，而叠在块上的<strong>装饰</strong>拿着指向具体文本节点的 <code>Range</code>，节点一换那些 <code>Range</code> 就指着游离节点、高亮<strong>静默</strong>消失 —— 并进 <code>onHeightChange</code> 的代价不是&quot;多量一次&quot;：那一条会 <code>model.forget</code>，于是每画完一块代码就作废一次实测高度、再走一遍滚动补偿，表现成&quot;高亮画完的瞬间视口自己挪一下&quot;），以及 <strong><code>fake-dom.ts</code> 补上的三项真 DOM 语义</strong>（<code>nodeType</code>（元素 1 / 文本 3 / 碎片 11）、<code>data</code>（与 <code>text</code> 同一个串）、<code>childNodes</code>（与 <code>children</code> 同一个数组）—— ⚠️ 后两项是<strong>别名</strong>、不是新状态：替身的 <code>children</code> 建模的正是真 DOM 的 <code>childNodes</code>（<strong>含文本节点</strong>），而真 DOM 的 <code>Element.children</code> <strong>只有元素</strong>，这是替身与真机唯一一处<strong>语义分叉</strong> ⇒ &quot;用 <code>children</code> 遍历子树&quot;在替身上<strong>永远是对的</strong>、在真机上会漏掉全部文本）；<code>katex</code> / <code>mathjax-full</code> / <code>prismjs</code> 作为<strong>运行时</strong>依赖装在应用层。<strong>T11e 新增第三个&quot;渲染树工序&quot; <code>comment.ts</code>（+64 条）</strong>：把 HTML 注释（批注）从行内节点流里剥掉，让&quot;带批注的文档&quot;与&quot;去掉批注的同一份文档&quot;渲染出<strong>逐字节相同</strong>的树。它与 <code>callout.ts</code> / <code>task.ts</code> 同属一类 —— <strong>不占 markdown-it 的 token 流</strong>（红线 10），只对已建好的树做一次改写；⚠️ 但它比前两道<strong>难得多</strong>，因为<strong>注释内容会被 markdown 解析</strong>（<code>&lt;!-- *强调* --&gt;</code> 的 token 流是 <code>text | em | text</code>）⇒ 必须是<strong>跨节点状态机</strong>而不是&quot;在 <code>text</code> 分支逐个剥&quot;。落在 <code>renderInline</code> 出口 ⇒ <strong>标题锚点 / 大纲条目 / <code>flattenText</code> 一并修好</strong>（批注不再污染 <code>id</code>）</td>
 </tr>
 <tr>
@@ -968,10 +969,10 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 </tr>
 </tbody>
 </table></div>
-<p>合计 <strong>Rust 340 / 前端 3422 / 工具 262 / 性能 148 / 分发 113 断言</strong>
+<p>合计 <strong>Rust 340 / 前端 3433 / 工具 262 / 性能 148 / 分发 113 断言</strong>
 （Rust 340 = <code>md-fs</code> 71 + <strong><code>md-typst</code> 64</strong> + 外壳 Rust 205 —— T11b 新开第二个 crate，
 所以这一行第一次出现&quot;三个加数&quot;；
-前端 3422 = <code>md-tokens</code> 30 + <code>md-render</code> 1536 + <code>md-editor</code> 331 + <strong><code>md-export</code> 262</strong> + 外壳 TS 1263 —— 顺手把口径写在这里，
+前端 3433 = <code>md-tokens</code> 30 + <code>md-render</code> 1547 + <code>md-editor</code> 331 + <strong><code>md-export</code> 262</strong> + 外壳 TS 1263 —— 顺手把口径写在这里，
 免得像 T4a–c 那三轮一样：上面那张表更新了、这一行没人想起。
 ⚠️ <strong>2026-10-25 这一轮量出来的数与上一版差 49，其中只有 9 条是本批的</strong>（<code>md-editor</code> 268 → 277）；
 剩下 40 条是 2026-10-13 ～ 10-16 那几批<strong>只改了代码、没回填这里</strong>留下的漂移
@@ -1056,6 +1057,12 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 其余掉下一页），用 <code>CODE_BLOCK_GUARD</code>（<code>#show raw.where(block: true)</code> 封 <code>block(breakable: false)</code>）
 整块封住，两档四版式都写（与 <code>TABLE_ROW_GUARD</code> 同款）。探针模板段 +2 格（33 → <strong>35</strong>，PDF 逐页文本：
 无守卫切 / 有守卫不切）。突变 5 处全捕获。见 §3 T11i。三处仍然是一起改的。
+⚠️ <strong>2026-11-09 T10d 再 +11</strong>（<strong><code>md-render</code> 1536 → 1547</strong>，其余五个包未动，合计 3422 → <strong>3433</strong>）——
+M4-a 的 L2&quot;选中列生成图表&quot;<strong>纯数据层</strong>：<code>table/chart.ts</code> 把&quot;表 + 列显隐 + 类型&quot;翻译成 ECharts option</p>
+<ul>
+<li><code>```echarts</code> 围栏源（首可见列作类目轴、其余可见数值列作系列；空单元格=null）。三个决策开工前
+与用户确认（复用列显隐 / 插入围栏落盘 / 本批纯数据层）。+11 条含<strong>真 echarts SSR 出 SVG</strong>。突变 7 处
+全捕获。界面接线 / 落盘插入 / PNG 出图仍欠（另立批 / 真机）。见 §3 T10d。三处仍然是一起改的。
 ⚠️ T9a 那一轮<strong>又</strong>差点漏：新加的 <code>md-editor</code> 是一整行新表，而&quot;合计&quot;那行连着 <code>外壳 TS 299 → 371</code>
 两处都要动 —— 那次是突变验证的基线守卫先炸（<code>desktop-all</code> 期望 366 实测 369），才回头把两处一起改的。
 <strong>T9b 这一轮两处是同一批改的</strong>：外壳 <code>371 → 490</code> 与合计 <code>1726 → 1845</code>，没有留下第二次修正。
@@ -1088,8 +1095,7 @@ tag、Release、<code>latest.json</code>、<code>.sig</code> 或 <code>SHA256SUM
 理由：这一批的<strong>全部</strong>内容就是&quot;把一个已经判出来的结论送到界面上&quot;，
 而结论本身（四种 <code>miss</code>）第六批就定完了。
 <strong>T9d 第一批（命令面板）也只动外壳一个包</strong>（<code>外壳 546 → 588</code>，合计 <code>1967 → 2009</code>）
-—— 六件全在 <code>apps/desktop</code>：<code>shell/fuzzy.ts</code>（新，19 条）+ <code>shell/commands.ts</code>（新，17 条）</p>
-<ul>
+—— 六件全在 <code>apps/desktop</code>：<code>shell/fuzzy.ts</code>（新，19 条）+ <code>shell/commands.ts</code>（新，17 条）</li>
 <li><code>shell/CommandPalette.tsx</code>（新，无自己的用例 —— 见下）+ <code>app/accelerator.ts</code> 加 <code>openPalette</code>
 （<code>accelerator.test.ts</code> 24 → 25）+ <code>App.tsx</code> / <code>Toolbar.tsx</code> / <code>icons.tsx</code> 接线</li>
 <li><code>styles/app.css</code> 新增一节（<code>app.test.ts</code> 23 → 28）。
@@ -5957,7 +5963,8 @@ A 组 4 文件监听接线 / C 组 1 层级阶梯）
 <strong>验收</strong>：排序筛选<strong>绝不落盘</strong>（红线：文件里永远是一张普通 GFM 表格）。</p>
 <p>排序 T3b 已完成；<strong>筛选 / 列显隐 / 三种导出文本的纯数据层</strong>见下面的 T10a；
 <strong>界面接线</strong>（交互条：展开按钮 + 逐列筛选框 / 列显隐复选框 / 摘要条）见 T10b；
-<strong>三种格式的复制按钮 + 不落盘门禁</strong>（本批的验收核心）见 T10c；出图（T10d）依赖 T8，且是唯一会改文件的表格交互。</p>
+<strong>三种格式的复制按钮 + 不落盘门禁</strong>（本批的验收核心）见 T10c；出图（T10d）的<strong>纯数据层</strong>见下面 T10d
+（它是唯一会改文件的表格交互 —— 落盘形态=插入 <code>```echarts</code> 围栏，开工前与用户确认过）。</p>
 <h4 id="t10a-表格交互的纯数据层筛选-列显隐-三种导出文本-已完成2026-09-19" class="h-4"><a class="anchor" href="#t10a-表格交互的纯数据层筛选-列显隐-三种导出文本-已完成2026-09-19" aria-label="本节链接">#</a>T10a · 表格交互的<strong>纯数据层</strong>（筛选 / 列显隐 / 三种导出文本）✅ 已完成（2026-09-19）</h4>
 <p><strong>这一批回答的问题</strong>：排序已经有了（T3b），但表格还缺三件 —— <strong>筛掉一些行</strong>、
 <strong>藏掉一些列</strong>、<strong>把表复制出去</strong>。三件都只在<strong>屏幕上</strong>生效（红线 3：文件里永远是
@@ -6210,6 +6217,56 @@ MathJax 的 <code>BaseConfiguration</code> 一看见就调 <code>document.getEle
 的既有顺序（静态 import 被提升到最前）。<strong>先把顺序对齐，再想补全局</strong> —— 补 <code>Element</code>
 只是把下一个库的崩溃往后推一格。</li>
 </ol>
+<h4 id="t10d-表格转图表的纯数据层选中列-echarts-option-已完成2026-11-09" class="h-4"><a class="anchor" href="#t10d-表格转图表的纯数据层选中列-echarts-option-已完成2026-11-09" aria-label="本节链接">#</a>T10d · 表格转图表的<strong>纯数据层</strong>（选中列 → ECharts option）✅ 已完成（2026-11-09）</h4>
+<p><strong>它是什么</strong>：M4-a 的 L2&quot;选中列生成图表&quot;（docs/02 §4.4：柱状/折线，ECharts）的第一层。
+把&quot;一张表 + 当前列显隐 + 图表类型&quot;翻译成 <strong>ECharts option</strong>（纯 JSON）+ 包成 <code>```echarts</code>
+围栏的源码串。<strong>不</strong> import echarts、<strong>不</strong>碰 DOM、<strong>不</strong>写盘 —— 真渲染交给已有图块管线
+（<code>graph/echarts.ts</code> SSR），落盘插入交给界面接线批。</p>
+<p><strong>三个开工前与用户确认过的决策</strong>（下一批不需要再问）：① <strong>选列口径 = 复用列显隐</strong>（可见列即
+图表列，<strong>首个可见列作类目轴 X</strong>，其余可见<strong>数值列</strong>作系列 Y）；② <strong>落盘形态 = 插入 <code>```echarts</code>
+围栏</strong>（生成图表是独立显式动作，不受&quot;排序/筛选绝不落盘&quot;红线约束 —— 那条只管视图操作）；
+③ <strong>本批终点 = 纯数据层 + SVG 判据</strong>，界面接线另立一批。</p>
+<p><strong>交付物</strong>（<code>md-render</code> 1536 → <strong>1547</strong>，其余五个包未动）：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>产出</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>table/chart.ts</code></td>
+<td><code>tableChartOption(table, visibility, type)</code> → 判别联合（option+sourceColumns / no-rows / no-numeric-series）；<code>chartFenceSource(option)</code> → <code>```echarts</code> 围栏；<code>CHART_TYPES</code>=['bar','line']</td>
+</tr>
+<tr>
+<td><code>table/chart.test.ts</code> +11</td>
+<td>类目轴/系列搬列、藏列跟投影、文本列排除、空单元格=null、三种失败、line 生效、围栏 JSON 往返进 <code>parseGraphConfig</code>、<strong>真 echarts SSR 渲染成 SVG</strong></td>
+</tr>
+<tr>
+<td><code>index.ts</code></td>
+<td>导出 chart 模块</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>两处刻意的口径</strong>：① 系列只收<strong>数值列</strong>，复用 <code>columns.ts</code> 的 <code>detectColumnKind</code>（与数字右对齐
+同一份判定），不另写&quot;什么算数字&quot;。② 空单元格给 <strong>null</strong>（ECharts 断点/留空）而不是 0 —— 画成 0
+会凭空造一个不存在的谷值误导读图。③ <strong>不设&quot;没有可见列&quot;失败支</strong>：<code>normalizeVisibility</code> 有
+&quot;至少留一列&quot;兜底，投影后不可能一列不剩；全藏时首列仍可见 ⇒ 只剩类目轴 ⇒ <code>no-numeric-series</code>
+（多一支不可达的失败原因只会让调用方多查一个永远不出现的文案）。</p>
+<p><strong>突变验证</strong>（<code>/tmp/mutate-t10d.mjs</code>）：<strong>7 处全捕获，零逃逸、零锚点失效</strong>，源码逐字节还原。
+M1 类目轴搬错列 / M2 系列收文本列 / M3 空单元格画成 0 / M4 忽略列显隐 / M5 类型写死 bar /
+M6 围栏语言错 / M7 删 no-rows 闸。</p>
+<p><strong>门禁</strong>：九道全绿 —— <code>pnpm test</code>（<strong>3433</strong>：<code>md-tokens</code> 30 / <code>md-render</code> <strong>1547</strong> / <code>md-editor</code> 331 /
+<code>md-export</code> 262 / 外壳 1263）/ <code>pnpm check</code> / <code>cargo test --workspace</code>（340/0）/ <code>pnpm test:tools</code> /
+<code>pnpm test:perf</code>（148）/ <code>pnpm perf</code> / <code>pnpm tokens</code> / <code>pnpm licenses:js</code> / <code>pnpm test:packaging</code>。
+⚠️ 本批<strong>没动一行 Rust</strong>。</p>
+<p><strong>仍欠</strong>（如实记录，另立批 / 真机）：</p>
+<ul>
+<li><strong>界面接线</strong>：交互条加&quot;生成图表&quot;按钮 / 预览面板（.tsx 无 DOM 级判据，本仓没有 .test.tsx）。</li>
+<li><strong>落盘插入</strong>：把 <code>chartFenceSource</code> 插到表格后的源码位置（源编辑，接线批）。</li>
+<li><strong>PNG 出图</strong>：栅格化需 canvas / 真机（SVG 已由 SSR 验证）；T8d 的 <code>rasterizeGraph</code> 本就无自动化判据。</li>
+</ul>
 <h3 id="t11-m4-b-导出-t11a纯函数地基-t11b二进制取件与许可-t11c两档模板-四种版式-t11d自包含单文件-html-t11f版式的-css-出口-t11g列表项段落分隔-t11h列表项缩进统一-t11i代码块不被截断已完成" class="h-3"><a class="anchor" href="#t11-m4-b-导出-t11a纯函数地基-t11b二进制取件与许可-t11c两档模板-四种版式-t11d自包含单文件-html-t11f版式的-css-出口-t11g列表项段落分隔-t11h列表项缩进统一-t11i代码块不被截断已完成" aria-label="本节链接">#</a>T11 · M4-b 导出 🟡 T11a（纯函数地基）+ T11b（二进制取件与许可）+ T11c（两档模板 + 四种版式）+ T11d（自包含单文件 HTML）+ T11f（版式的 CSS 出口）+ T11g（列表项段落分隔）+ T11h（列表项缩进统一）+ T11i（代码块不被截断）已完成</h3>
 <p>Markdown → Typst 生成器（<strong>纯函数，可单测</strong>）→ 三档模板 + 内置二进制 + NOTICE 校验
 → HTML 单文件导出 → 四种版式 → 行内批注。
