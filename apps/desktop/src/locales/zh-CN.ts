@@ -89,6 +89,7 @@ export const ZH_CN: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.tableCopyTsv]: '复制 TSV',
   [MESSAGE_KEYS.tableCopyCsv]: '复制 CSV',
   [MESSAGE_KEYS.tableCopyMarkdown]: '复制 Markdown',
+  [MESSAGE_KEYS.tableChart]: '生成图表',
 
   // ── 表格摘要条 ────────────────────────────────────────────────────────
   [MESSAGE_KEYS.tableSummaryFiltered]: '已筛选：显示 {shown} / {total} 行',

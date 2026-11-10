@@ -1944,6 +1944,55 @@ test('⚠️ 刚打开是"已保存"，改了就是"未保存"，存完又回"�
   assert.equal(state().savedText, '改过\n');
 });
 
+test('⚠️ insertChart 把围栏插到区间之后，走 setDocumentText（标 dirty、不自动保存）', async () => {
+  // 接线判据：store 这一环把 `insertChartFence` 的结果交给 `setDocumentText`，
+  // 而不是自己另写一份正文 / 直接保存。忘了委托 `setDocumentText` 的话，
+  // 正文变了却不标 dirty、也不排重解析 —— 界面上"插了图但保存按钮不亮"。
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  const before = useAppStore.getState().document;
+  assert.ok(before);
+  assert.equal(before.text, OPENED_TEXT);
+
+  const fence = '```echarts\n{"xAxis":{"type":"category","data":[]}}\n```';
+  useAppStore.getState().insertChart(fence, { from: 0, to: OPENED_TEXT.length });
+
+  const state = useAppStore.getState();
+  const after = state.document;
+  assert.ok(after);
+  // 表格字节一个不动，围栏插在 `to` 之后（`insertChartFence` 的分隔口径）。
+  assert.equal(after.text, `${OPENED_TEXT}\n${fence}\n`);
+  assert.equal(isDirty(after, state.savedText), true, '插了图就是未保存');
+  assert.equal(state.savedText, OPENED_TEXT, '不自动保存 —— savedText 仍是打开时那份');
+  // 走的是 setDocumentText：磁盘令牌不动（与打字同一条，见上一条用例）。
+  assert.equal(after.byteLen, before.byteLen);
+  assert.equal(after.modifiedMs, before.modifiedMs);
+});
+
+test('insertChart 没有打开的文档时静默不动（不抛、不造一份空文档）', () => {
+  reset();
+  assert.equal(useAppStore.getState().document, null, '前置自检：还没开文档');
+  assert.doesNotThrow(() => {
+    useAppStore.getState().insertChart('```echarts\n{}\n```', { from: 0, to: 0 });
+  });
+  assert.equal(useAppStore.getState().document, null);
+});
+
+test('insertChart 区间不合法时静默不动（宁可不做也不插错地方）', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  const before = useAppStore.getState().document;
+  assert.ok(before);
+
+  // 越界区间 ⇒ insertChartFence 交回 null ⇒ store 不该改正文。
+  useAppStore.getState().insertChart('```echarts\n{}\n```', { from: 0, to: OPENED_TEXT.length + 999 });
+
+  const after = useAppStore.getState().document;
+  assert.ok(after);
+  assert.equal(after.text, OPENED_TEXT, '正文一字不动');
+  assert.equal(isDirty(after, useAppStore.getState().savedText), false, '没改就不脏');
+});
+
 test('保存写的是当前正文，并带上打开时的字节数与修改时间', async () => {
   reset();
   await useAppStore.getState().openPath('/doc/a.md');

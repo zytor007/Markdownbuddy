@@ -66,6 +66,7 @@ export const EN_US: Readonly<Record<MessageKey | GraphNoteKey, string>> = {
   [MESSAGE_KEYS.tableCopyTsv]: 'Copy TSV',
   [MESSAGE_KEYS.tableCopyCsv]: 'Copy CSV',
   [MESSAGE_KEYS.tableCopyMarkdown]: 'Copy Markdown',
+  [MESSAGE_KEYS.tableChart]: 'Create chart',
 
   // ── 表格摘要条 ─────────────────────────────────────────────────────────
   [MESSAGE_KEYS.tableSummaryFiltered]: 'Filtered: showing {shown} of {total} rows',

@@ -64,6 +64,7 @@ import { type MathRegistry } from './math/tex.ts';
 import { flattenText, type RenderNode, isElement } from './node.ts';
 import { FALLBACK_BLOCK_NAME, type BlockPlugin } from './registry.ts';
 import { readTable } from './table/model.ts';
+import { chartFenceSource, tableChartOption } from './table/chart.ts';
 import { buildTableChrome } from './table/paint.ts';
 import { nextSortDirection } from './table/sort.ts';
 import {
@@ -520,6 +521,22 @@ function makeTableMounter(
       chrome.apply(model, view);
     };
 
+    // 生成图表（T10d）：只有"注入落盘通路 + 这一块有源码区间"才建按钮。
+    // 区间为 null（阅读态没穿 ranges）时不建 —— 拿不到插入点，建了也是颗死按钮。
+    const insertChart = context.onInsertChart;
+    const tableRange = context.block.range;
+    const chartHook =
+      insertChart !== undefined && tableRange !== null
+        ? {
+            onChart: (): void => {
+              const out = tableChartOption(model, view.visibility);
+              if (out.ok) {
+                insertChart(chartFenceSource(out.option), tableRange);
+              }
+            },
+          }
+        : {};
+
     const chrome = buildTableChrome(el, model, {
       onSort(column) {
         // 三态循环在 `sort.ts`：无 → 升 → 降 → 无；换一列从升序重来。
@@ -543,6 +560,7 @@ function makeTableMounter(
       ...(clipboard === undefined ? {} : { clipboard }),
       // 文案查表器（T12d）：交互条的标签 / 占位符 / 复制按钮 / 摘要都要它。
       ...(translate === undefined ? {} : { translate }),
+      ...chartHook,
     });
 
     redraw();

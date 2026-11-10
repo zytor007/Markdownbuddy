@@ -48,6 +48,7 @@ import {
   MESSAGE_KEYS,
   blockTag,
   blockText,
+  insertChartFence,
   renderDocument,
   splitBlocks,
   type BlockRange,
@@ -628,6 +629,12 @@ interface AppState {
    * 将来还会有别的生产者（T9c 的表格原地编辑）。
    */
   setDocumentText: (text: string) => void;
+  /**
+   * 表格"生成图表"的落盘（T10d）：把围栏插到该表格源码区间之后，走 `setDocumentText`
+   * （标 dirty、重解析去抖），**不自动保存** —— 与编辑态同一条"用户显式保存"口径。
+   * 区间不合法 / 没有文档时静默不动（插入点算不出来，宁可不做也不插错地方）。
+   */
+  insertChart: (fence: string, range: BlockRange) => void;
   /**
    * 把当前正文写回磁盘。**只在用户显式按下保存键时调用。**
    *
@@ -1894,6 +1901,18 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
     // 立刻落盘，不走 600ms 去抖：与 `setMode` 同一条理由。
     saveViewNow(get);
+  },
+
+  insertChart(fence, range) {
+    const document = get().document;
+    if (document === null) {
+      return;
+    }
+    const next = insertChartFence(document.text, range, fence);
+    if (next === null) {
+      return;
+    }
+    get().setDocumentText(next);
   },
 
   setDocumentText(text) {

@@ -148,6 +148,8 @@ export const MESSAGE_KEYS = {
   tableCopyCsv: 'table.copy.csv',
   /** 复制按钮：Markdown。 */
   tableCopyMarkdown: 'table.copy.markdown',
+  /** 交互条"生成图表"按钮（T10d）：把选中列转成 echarts 围栏插到表格后。 */
+  tableChart: 'table.chart',
 
   // ── 表格摘要条（`table/menu.ts` 的 `noticeFor`）────────────────────────
   /** 筛掉了行。参数 `{ shown }` / `{ total }`。 */

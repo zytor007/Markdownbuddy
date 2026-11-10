@@ -83,6 +83,7 @@ export function App() {
   const status = useAppStore((state) => state.status);
   const document = useAppStore((state) => state.document);
   const rendered = useAppStore((state) => state.rendered);
+  const insertChart = useAppStore((state) => state.insertChart);
   const outlineOpen = useAppStore((state) => state.outlineOpen);
   const progress = useAppStore((state) => state.progress);
   const activeHeading = useAppStore((state) => state.activeHeading);
@@ -494,6 +495,8 @@ export function App() {
                   key={languageEpoch}
                   nodes={rendered.nodes}
                   headings={rendered.headings}
+                  blockRanges={rendered.ranges}
+                  onInsertChart={insertChart}
                   tableStarts={rendered.tableStarts}
                   blockTexts={rendered.blockTexts}
                   restoreTo={pendingScrollRestore}

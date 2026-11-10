@@ -52,8 +52,10 @@ import {
   renderDocument,
   SORT_ASCENDING,
   spacerHeights,
+  TABLE_CHART_ATTR,
   TABLE_SORT_ATTR,
   text,
+  type BlockRange,
   type RenderNode,
   type ViewportWindow,
 } from '@markdownbuddy/md-render';
@@ -139,6 +141,26 @@ function liveBlocks(host: FakeElement): FakeElement[] {
     (child): child is FakeElement =>
       child.kind === 'element' && child.attrs[SPACER_ATTR] === undefined,
   );
+}
+
+/** 子树里的"生成图表"按钮（T10d）；没建出来则 `null`。走 `childNodes`（含文本）。 */
+function chartButtonIn(root: FakeElement): FakeElement | null {
+  const walk = (node: FakeNode): FakeElement | null => {
+    if (node.kind !== 'element') {
+      return null;
+    }
+    if (node.attrs[TABLE_CHART_ATTR] !== undefined) {
+      return node;
+    }
+    for (const child of node.childNodes) {
+      const found = walk(child);
+      if (found !== null) {
+        return found;
+      }
+    }
+    return null;
+  };
+  return walk(root);
 }
 
 /** 从元素的文字里认出它是第几块 —— 独立于生产代码的观测。 */
@@ -444,6 +466,72 @@ test('块级公式：虚拟化的挂载路径上真的有人调了 `registry.mou
     /katex|mjx-container/,
     '块级公式必须被渲染成产物（仍是源码 = 没人调 mount）',
   );
+});
+
+// ---------------------------------------------------------------------------
+// 表格"生成图表"的接线（T10d）：区间与落盘通路真的穿过了虚拟化
+// ---------------------------------------------------------------------------
+
+const CHART_TABLE = ['| 名 | 数 |', '| --- | --- |', '| 甲 | 1 |', '| 乙 | 20 |'].join('\n');
+
+test('⚠️ 阅读态全链路：blockRanges + onInsertChart 穿过虚拟化 → 按钮点击交回围栏与区间', () => {
+  // 走 DocumentBody 那条真路（`mountVirtualDocument` 的第 5 参），而不是直接调
+  // `registry.mount`。`virtual.ts` 忘了把 `blockRanges` 穿进 `splitBlocks`、或忘了把
+  // `onInsertChart` 放进 mount extras，`blocks.test.ts` 都看不见（它绕过虚拟化）。
+  const fake = createFakeDom();
+  const host = fakeElement(fake, 'article');
+  const { nodes, blockRanges } = renderDocument(CHART_TABLE, {});
+  const seen: { readonly fence: string; readonly range: BlockRange }[] = [];
+  const controller = mountVirtualDocument(
+    asElement(host),
+    nodes,
+    fake.document,
+    { buffer: 1, maxLive: 8 },
+    {
+      blockRanges,
+      onInsertChart: (fence, range) => {
+        seen.push({ fence, range });
+      },
+    },
+  );
+  controller.sync(0, 3000);
+
+  const blocks = liveBlocks(host);
+  assert.equal(blocks.length, 1, '前置自检：样例只有一张表');
+  const button = chartButtonIn(blocks[0]!);
+  assert.ok(button !== null, '穿了区间与通路，阅读态就该建出那颗按钮');
+  assert.equal(seen.length, 0, '前置自检：挂载本身不落盘');
+
+  fake.click(button);
+  assert.equal(seen.length, 1, '点一下落一次盘');
+  const first = seen[0];
+  assert.ok(first !== undefined);
+  assert.deepEqual(first.range, blockRanges[0], '交回的区间就是 renderDocument 给那一块的');
+  assert.ok(first.fence.startsWith('```echarts\n'), '交回的是 echarts 围栏');
+});
+
+test('阅读态没穿 blockRanges → 即便给了通路也不建按钮（range=null 的合法降级）', () => {
+  const fake = createFakeDom();
+  const host = fakeElement(fake, 'article');
+  const { nodes } = renderDocument(CHART_TABLE, {});
+  let called = 0;
+  const controller = mountVirtualDocument(
+    asElement(host),
+    nodes,
+    fake.document,
+    { buffer: 1, maxLive: 8 },
+    {
+      onInsertChart: () => {
+        called += 1;
+      },
+    },
+  );
+  controller.sync(0, 3000);
+
+  const blocks = liveBlocks(host);
+  assert.equal(blocks.length, 1, '前置自检：样例只有一张表');
+  assert.equal(chartButtonIn(blocks[0]!), null, '没有区间 ⇒ 拿不到插入点 ⇒ 不建死按钮');
+  assert.equal(called, 0);
 });
 
 test('非有限的滚动位置 / 视口高不抛，且占位高始终有限非负', () => {

@@ -70,7 +70,7 @@
  *   还是 0。所以恢复阅读位置那一步必须排在首次驱动之后（effect 顺序即依赖）。
  */
 
-import { type Heading, type RenderNode } from '@markdownbuddy/md-render';
+import { type BlockRange, type Heading, type RenderNode } from '@markdownbuddy/md-render';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useCallback, useEffect, useRef } from 'react';
 
@@ -142,6 +142,10 @@ function revealModelTop(
 interface DocumentBodyProps {
   readonly nodes: readonly RenderNode[];
   readonly headings: readonly Heading[];
+  /** 顶层块源码区间（T10d 生成图表的插入点）。与 nodes 等长。 */
+  readonly blockRanges: readonly (BlockRange | null)[];
+  /** 表格"生成图表"落盘通路（T10d）。store 的 insertChart。 */
+  readonly onInsertChart: (fence: string, range: BlockRange) => void;
   /**
    * 顶层表格在源码里的起点（`RenderedDocument.tableStarts`）。
    *
@@ -200,6 +204,8 @@ interface DocumentBodyProps {
 export function DocumentBody({
   nodes,
   headings,
+  blockRanges,
+  onInsertChart,
   tableStarts,
   blockTexts,
   restoreTo,
@@ -312,7 +318,11 @@ export function DocumentBody({
     // 内边距与滚动位置，拿浏览器窗口当根会让"提前 200px"变成另一件事。
     // 环境里没有 `IntersectionObserver` 时它交回 `null`，那一路退回"进窗口就挂"。
     const proximity = createProximityWatcher(root);
-    const virtual: VirtualDocumentOptions = proximity === null ? {} : { proximity };
+    const virtual: VirtualDocumentOptions = {
+      ...(proximity === null ? {} : { proximity }),
+      blockRanges,
+      onInsertChart,
+    };
     const controller = mountVirtualDocument(host, nodes, host.ownerDocument, {}, virtual);
     controllerRef.current = controller;
 
@@ -362,7 +372,7 @@ export function DocumentBody({
 
       controller.destroy();
     };
-  }, [nodes]);
+  }, [nodes, blockRanges, onInsertChart]);
 
   // ── 2. 驱动虚拟化 + 测量 + 滚动上报 ──────────────────────────────────
   useEffect(() => {

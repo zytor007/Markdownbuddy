@@ -90,6 +90,7 @@ import {
   splitBlocks,
   type Block,
   type BlockHandle,
+  type BlockRange,
   type HeightModel,
   type LiveRange,
   type RenderNode,
@@ -137,6 +138,14 @@ export interface VirtualDocumentOptions {
    * 能用的行为，而不是错误。
    */
   readonly proximity?: ProximityWatcher;
+  /**
+   * 顶层块源码区间（与 `nodes` 等长）。省略 = 块不带区间（`range: null`）。
+   *
+   * T10d 的"生成图表"要靠它拿表格的插入点；不传则那颗按钮不建（拿不到插入点）。
+   */
+  readonly blockRanges?: readonly (BlockRange | null)[];
+  /** 表格"生成图表"的落盘通路（T10d）。省略 = 不建那颗按钮。 */
+  readonly onInsertChart?: (fence: string, range: BlockRange) => void;
 }
 
 
@@ -306,7 +315,7 @@ export function mountVirtualDocument(
   options: ViewportOptions = {},
   virtual: VirtualDocumentOptions = {},
 ): VirtualDocument {
-  const blocks = splitBlocks(nodes);
+  const blocks = splitBlocks(nodes, virtual.blockRanges);
   const model = createHeightModel(blocks.map((block) => BLOCKS.estimateHeight(block)));
   const proximity = virtual.proximity ?? null;
 
@@ -497,6 +506,7 @@ export function mountVirtualDocument(
             listener();
           }
         },
+        ...(virtual.onInsertChart === undefined ? {} : { onInsertChart: virtual.onInsertChart }),
       }),
     );
   };

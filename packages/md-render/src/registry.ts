@@ -26,7 +26,7 @@
  *    所以估算结果在**唯一出口**处过 `Number.isFinite`。
  */
 
-import { type Block } from './block.ts';
+import { type Block, type BlockRange } from './block.ts';
 import { type RenderNode } from './node.ts';
 
 /** 兜底插件的固定名字。注册表必须恰好含有一个。 */
@@ -90,6 +90,14 @@ export interface BlockMountExtras {
    * 没注入就是"没人需要知道"（裸 Node 里单测这一层时就是这样），插件照旧工作。
    */
   readonly onContentChange?: () => void;
+  /**
+   * 表格"生成图表"（T10d）：把算好的 ` ```echarts ` 围栏插到该表格源码区间之后。
+   *
+   * 参数是**围栏串 + 表格源码区间**；算 option / 包围栏在 md-render（`table/chart.ts`），
+   * 而"插进哪份源码 / 怎么标 dirty / 怎么保存"是应用层的事，故由调用方注入。
+   * 没注入就是"没有落盘通路"（裸 Node 单测），表格 mounter 不建那颗按钮。
+   */
+  readonly onInsertChart?: (fence: string, range: BlockRange) => void;
 }
 
 /** 挂载时给的上下文。 */

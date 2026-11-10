@@ -14,7 +14,7 @@ import { test } from 'node:test';
 
 import katex from 'katex';
 
-import { type Block, splitBlocks } from './block.ts';
+import { type Block, type BlockRange, splitBlocks } from './block.ts';
 import {
   BUILTIN_PLUGINS,
   DEFAULT_BLOCK_METRICS,
@@ -47,6 +47,7 @@ import {
   SORT_ASCENDING,
   SORT_DESCENDING,
   SORT_NONE,
+  TABLE_CHART_ATTR,
   TABLE_COPY_ATTR,
   TABLE_COPY_FORMAT_ATTR,
   TABLE_FILTER_ATTR,
@@ -1483,6 +1484,89 @@ test('把表格块挂到不是表格的元素上会当场抛 —— 树与 DOM �
   const { fake, block } = tableFixture(TABLE_MARKDOWN);
 
   assert.throws(() => registry.mount(block, asElement(fakeElement(fake, 'div'))), /判据分叉/);
+});
+
+// ---------------------------------------------------------------------------
+// 表格"生成图表"的接线（T10d）
+// ---------------------------------------------------------------------------
+
+/** 交互条里的"生成图表"按钮（T10d）；没建出来则 `null`。 */
+function chartButtonOf(table: FakeElement): FakeElement | null {
+  return allIn(table).find((node) => node.attrs[TABLE_CHART_ATTR] !== undefined) ?? null;
+}
+
+test('⚠️ 注入落盘通路 + 块有区间 → 建出图表按钮，点击交回 echarts 围栏与该区间', () => {
+  // 走生产路径：`registry.mount` → `makeTableMounter` 的 chartHook → `buildTableChrome`。
+  // `paint.test.ts` 直接调 `buildTableChrome`，看不见 mounter 这一环有没有把 `onChart`
+  // 接上、有没有把算好的围栏与区间交出去 —— 那几环忘了传，界面上只是"点了没反应"。
+  const { fake, block, el } = tableFixture(TABLE_MARKDOWN);
+  const range: BlockRange = { from: 7, to: 7 + TABLE_MARKDOWN.length };
+  const ranged: Block = { ...block, range };
+
+  const seen: { readonly fence: string; readonly range: BlockRange }[] = [];
+  registry.mount(ranged, asElement(el), {
+    onInsertChart: (fence, at) => {
+      seen.push({ fence, range: at });
+    },
+  });
+
+  const button = chartButtonOf(el);
+  assert.ok(button !== null, '注入了通路又有区间，就该建出那颗按钮');
+  assert.equal(seen.length, 0, '前置自检：挂载本身不落盘');
+
+  fake.click(button);
+  assert.equal(seen.length, 1, '点一下落一次盘');
+  const first = seen[0];
+  assert.ok(first !== undefined);
+  assert.deepEqual(first.range, range, '区间原样交回 —— 插到哪由应用层按它算');
+  assert.ok(first.fence.startsWith('```echarts\n'), '交回的是 echarts 围栏');
+  assert.ok(first.fence.endsWith('\n```'), '围栏有终止行');
+  // 首列类目、第二列数值系列（决策 1）：option 里就该有这两样。
+  assert.ok(first.fence.includes('"xAxis"'), 'option 含类目轴');
+  assert.ok(first.fence.includes('甲') && first.fence.includes('乙'), '类目轴喂的是首列正文');
+});
+
+test('没注入落盘通路 → 不建图表按钮（裸 Node / 没接 store 的合法降级）', () => {
+  const { block, el } = tableFixture(TABLE_MARKDOWN);
+  const ranged: Block = { ...block, range: { from: 0, to: TABLE_MARKDOWN.length } };
+  registry.mount(ranged, asElement(el));
+  assert.equal(chartButtonOf(el), null, '没有通路就不该给一颗按不动的按钮');
+});
+
+test('块没有源码区间（range=null）→ 即便注入通路也不建按钮（拿不到插入点）', () => {
+  // `tableFixture` 的块 range 就是 null —— 阅读态没穿 ranges 时的真实形态。
+  const { block, el } = tableFixture(TABLE_MARKDOWN);
+  let called = 0;
+  registry.mount(block, asElement(el), {
+    onInsertChart: () => {
+      called += 1;
+    },
+  });
+  assert.equal(chartButtonOf(el), null, '区间为 null 建了也是颗死按钮');
+  assert.equal(called, 0);
+});
+
+test('⚠️ 图表喂的是**当前可见列**：藏掉数值列后点击 → 画不出图 → 不落盘', () => {
+  // 钉的是 mounter 把 `view.visibility`（而非原始 model）喂给 `tableChartOption`。
+  // 喂原始表的话，藏了列也照旧出图 —— 与"可见列即图表列"的决策相悖。
+  const { fake, block, el } = tableFixture(TABLE_MARKDOWN);
+  const ranged: Block = { ...block, range: { from: 0, to: TABLE_MARKDOWN.length } };
+  let called = 0;
+  registry.mount(ranged, asElement(el), {
+    onInsertChart: () => {
+      called += 1;
+    },
+  });
+
+  const box = menuControlsOf(el, 1).box;
+  assert.ok(box !== null, '前置自检：第 1 列（数值列）有复选框');
+  fake.toggle(box, false);
+  assert.deepEqual(tableBodyTexts(el), ['甲', '乙'], '前置自检：数值列真的藏了');
+
+  const button = chartButtonOf(el);
+  assert.ok(button !== null, '按钮仍在（建不建只看通路 + 区间，与此刻能不能画出图无关）');
+  fake.click(button);
+  assert.equal(called, 0, '只剩类目列、没有数值系列 ⇒ 画不出 ⇒ 不落盘');
 });
 
 // ---------------------------------------------------------------------------

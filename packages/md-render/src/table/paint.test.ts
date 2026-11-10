@@ -56,6 +56,7 @@ import {
   SORT_ASCENDING,
   SORT_DESCENDING,
   SORT_NONE,
+  TABLE_CHART_ATTR,
   TABLE_COPY_ATTR,
   TABLE_COPY_FORMAT_ATTR,
   TABLE_COPY_GROUP_ATTR,
@@ -1719,4 +1720,32 @@ test('⚠️ 表头没字时列标签走**兜底那条键**（两层消息嵌套
     owning(groupOf(table, 1), TABLE_VISIBLE_ATTR).map((box) => textOf(box.parentNode as FakeNode)),
     ['table.menu.visibility[column=量]'],
   );
+});
+
+// ── 生成图表那颗按钮（T10d）─────────────────────────────────────────────
+//
+// 与复制按钮同一条立场：**没注入 onChart 就不建**（裸 Node 单测 / 没有落盘通路
+// 的环境不该多一颗点了没用的按钮）。注入了才建，点了把点击交出去（算 option /
+// 插源码 / 保存都在调用方，这一层不管）。
+
+test('没注入 onChart ⇒ 不建生成图表按钮', () => {
+  const { table, model } = tableOf(THREE);
+  chromeOf(table, model, { onToggleColumn: () => undefined });
+  assert.equal(owning(table, TABLE_CHART_ATTR).length, 0);
+});
+
+test('注入 onChart ⇒ 建一颗生成图表按钮，点了通知调用方', () => {
+  const { fake, table, model } = tableOf(THREE);
+  let clicks = 0;
+  chromeOf(table, model, { onToggleColumn: () => undefined, onChart: () => { clicks += 1; } });
+  const buttons = owning(table, TABLE_CHART_ATTR);
+  assert.equal(buttons.length, 1);
+  fake.click(required(buttons[0], '图表按钮'));
+  assert.equal(clicks, 1);
+});
+
+test('只注入 onChart（无筛选/显隐/剪贴板）也建交互条与图表按钮', () => {
+  const { table, model } = tableOf(THREE);
+  chromeOf(table, model, { onChart: () => undefined });
+  assert.equal(owning(table, TABLE_CHART_ATTR).length, 1);
 });

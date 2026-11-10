@@ -42,6 +42,7 @@ test('⚠️ `MESSAGE_KEYS` 的**每一个取值**都逐字写死', () => {
     tableCopyTsv: 'table.copy.tsv',
     tableCopyCsv: 'table.copy.csv',
     tableCopyMarkdown: 'table.copy.markdown',
+    tableChart: 'table.chart',
     tableSummaryFiltered: 'table.summary.filtered',
     tableSummaryHiddenColumns: 'table.summary.hiddenColumns',
     tableSummarySortedHidden: 'table.summary.sortedHidden',

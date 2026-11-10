@@ -228,6 +228,9 @@ export const TABLE_VALUE_ATTR = 'data-table-value';
 export const TABLE_SUMMARY_ATTR = 'data-table-summary';
 /** 复制按钮那一组（面板里最后一段）。**没注入剪贴板时整组不存在**。 */
 export const TABLE_COPY_GROUP_ATTR = 'data-table-copy-group';
+
+/** "生成图表"按钮（T10d）。属性 presence 即"这颗是图表按钮"。 */
+export const TABLE_CHART_ATTR = 'data-table-chart';
 /**
  * 一颗复制按钮。**属性值是状态**（`copy.ts` 的 `COPY_IDLE` / `COPY_DONE` /
  * `COPY_FAILED`），不是格式 —— 格式在 `TABLE_COPY_FORMAT_ATTR` 上。
@@ -286,6 +289,13 @@ export interface TableChromeHooks {
   readonly onFilter?: (column: number, filter: Filter | null) => void;
   /** 某一列的显隐被切换：参数是**源码列号**。 */
   readonly onToggleColumn?: (column: number) => void;
+  /**
+   * "生成图表"被点（T10d）。**没注入就不建那颗按钮**。
+   *
+   * 这一层不管"点了之后插到哪 / 怎么落盘" —— 它只把点击交出去；算 option、包围栏、
+   * 插源码、走保存，都在调用方（`blocks.ts` 的 table mounter + 应用 store）。
+   */
+  readonly onChart?: () => void;
   /**
    * 剪贴板写手。**没注入就不建复制按钮**（与 `code/chrome.ts` 的 `clipboard`
    * 同一条立场，见文件头）。
@@ -857,8 +867,14 @@ function buildTableMenu(
   onToggleColumn: ((column: number) => void) | undefined,
   clipboard: ClipboardWriter | undefined,
   translate: Translator | undefined,
+  onChart: (() => void) | undefined,
 ): MenuHandle | null {
-  if (onFilter === undefined && onToggleColumn === undefined && clipboard === undefined) {
+  if (
+    onFilter === undefined &&
+    onToggleColumn === undefined &&
+    clipboard === undefined &&
+    onChart === undefined
+  ) {
     return null;
   }
 
@@ -1096,6 +1112,19 @@ function buildTableMenu(
     panel.append(group);
   }
 
+  // 生成图表那颗（T10d）。排在复制组之后：复制是"把表带走"，图表是"把表变成另一种
+  // 东西插回文档" —— 一件作用于内容、一件作用于文档，混排会误以为图表用的是筛选结果。
+  if (onChart !== undefined) {
+    const chartButton = doc.createElement('button');
+    chartButton.setAttribute('type', 'button');
+    chartButton.setAttribute(TABLE_CHART_ATTR, '');
+    chartButton.append(doc.createTextNode(t(message(MESSAGE_KEYS.tableChart))));
+    wire(chartButton, 'click', () => {
+      onChart();
+    });
+    panel.append(chartButton);
+  }
+
   caption.append(toggle, summary, panel);
   // `caption` 按规范该是表格的第一个孩子（浏览器对"位置不对的 caption"照样
   // 渲染成表题，但没必要留一个不规范的结构）。
@@ -1224,6 +1253,7 @@ export function buildTableChrome(
     hooks.onToggleColumn,
     hooks.clipboard,
     hooks.translate,
+    hooks.onChart,
   );
   if (menu !== null) {
     wired.push(...menu.wired);
