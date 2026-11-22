@@ -14,7 +14,6 @@ import {
 } from '../ipc/index.ts';
 
 import { currentPlatform } from '../app/accelerator.ts';
-import { inlineHtmlAssets, renderHtmlBody } from './html.ts';
 import { exportNodes, htmlSourceDegradations, localImageReferences, typstSource } from './prepare.ts';
 import { nativePathToFileUrl, resolveLocalPath } from './paths.ts';
 import { pdfTerminalOutcome } from './pdf-state.ts';
@@ -328,6 +327,8 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
   }
 
   report('render', 10, 0, nodes.length);
+  const { inlineHtmlAssets, renderHtmlBody } = await import('./html.ts');
+  assertNotCancelled(options.signal);
   const rendered = await renderHtmlBody(nodes, {
     // Resolve images before the article ever enters a live browsing context.
     document: document.implementation.createHTMLDocument(),

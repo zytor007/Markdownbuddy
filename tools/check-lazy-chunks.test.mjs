@@ -23,7 +23,7 @@ import { test } from 'node:test';
 import { ENGINES, MIN_ENTRY_LENGTH, inspectChunks, readEntryName } from './check-lazy-chunks.mjs';
 
 /** 一段足够长的填充（让入口 chunk 过前置自检），且不含任何判别串。 */
-const FILLER = 'x'.repeat(MIN_ENTRY_LENGTH + 16);
+const FILLER = '/*' + 'x'.repeat(MIN_ENTRY_LENGTH + 16) + '*/\n';
 
 const ENTRY = 'index-entry.js';
 const MERMAID_CHUNK = 'mermaid.core.js';
@@ -52,6 +52,29 @@ function healthyDist() {
     [ECHARTS_CHUNK, `const ${signatureOf('echarts')} = {};`],
   ]);
 }
+
+test('文档分块可通过静态共享模块按需加载图引擎', () => {
+  const files = healthyDist();
+  const loader = files.get(ENTRY);
+  files.set(ENTRY, FILLER + 'import("./document.js")');
+  files.set('document.js', 'import "./blocks.js"');
+  files.set('blocks.js', 'export * from "./document.js";' + loader);
+  assert.deepEqual(inspectChunks(ENTRY, files).problems, []);
+});
+
+test('文档模块静态加载图引擎时失败，即使另有动态入口', () => {
+  const files = healthyDist();
+  files.set(ENTRY, files.get(ENTRY) + 'import("./document.js")');
+  files.set('document.js', `import "./${MERMAID_CHUNK}"`);
+  assert.ok(inspectChunks(ENTRY, files).problems.some(problem => problem.includes('mermaid')));
+});
+
+test('孤立文件及字符串中的导入不能证明用户能加载引擎', () => {
+  const files = healthyDist();
+  files.set('orphan.js', files.get(ENTRY));
+  files.set(ENTRY, FILLER + `const example = 'import("./${MERMAID_CHUNK}")'`);
+  assert.equal(inspectChunks(ENTRY, files).engines.find(engine => engine.name === 'mermaid').seam, false);
+});
 
 // ── readEntryName ─────────────────────────────────────────────────────────
 

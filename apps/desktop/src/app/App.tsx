@@ -30,20 +30,18 @@
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 
 import { assetUrl, isTauri, onDocumentChanged } from '../ipc/index.ts';
 import { currentPlatform, matchShortcut, type ShortcutName } from './accelerator.ts';
 import { useAppStore } from './store.ts';
 import { useT } from '../locales/useT.ts';
-import { EditorPane } from '../editor/EditorPane.tsx';
 import {
   isEditorMode,
   mountedEditorMode,
   nextViewMode,
   previousViewMode,
 } from '../editor/modes.ts';
-import { DocumentBody } from '../reading/DocumentBody.tsx';
 import { DraftRecovery } from '../shell/DraftRecovery.tsx';
 import { Banners } from '../shell/Banners.tsx';
 import { CommandPalette } from '../shell/CommandPalette.tsx';
@@ -59,6 +57,10 @@ import { TabStrip } from '../shell/TabStrip.tsx';
 import { tabNumberOf } from '../shell/tabs.ts';
 import { Toolbar } from '../shell/Toolbar.tsx';
 import { ExportDialog } from '../shell/ExportDialog.tsx';
+
+// The welcome screen can open files without evaluating the rendering and editing engines.
+const EditorPane = lazy(() => import('../editor/EditorPane.tsx').then(module => ({ default: module.EditorPane })));
+const DocumentBody = lazy(() => import('../reading/DocumentBody.tsx').then(module => ({ default: module.DocumentBody })));
 
 /**
  * 穷尽检查：`SHORTCUTS` 里加了新键而这里没接上时，**`pnpm check` 会在这里报错**。
@@ -455,7 +457,7 @@ export function App() {
           {ready && mode === 'read' ? <FindBar /> : null}
 
           {ready ? (
-            <>
+            <Suspense fallback={null}>
               {/* 编辑 / 源码两档共用**同一个** `EditorPane`：切档走
                  `Compartment` 重配，不重建 view —— 重建会丢掉撤销历史、
                  滚动位置与输入法组合态（见 `EditorPane.tsx` 头注第 3 条）。
@@ -514,7 +516,7 @@ export function App() {
                   sources={rendered.reuse.sources}
                 />
               ) : null}
-            </>
+            </Suspense>
           ) : (
             <EmptyState />
           )}

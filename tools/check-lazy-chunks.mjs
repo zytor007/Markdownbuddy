@@ -27,7 +27,7 @@
  * 1. **反向**：入口 chunk 里**不含**这个引擎的特征串 ⇒ 本体没被打进入口；
  * 2. **正向**：产物里**存在**含该特征串的 chunk ⇒ 本体确实在产物里（不是被摇掉了）。
  *    少了这一条，第 1 条会因为"引擎根本没打进来"而**假绿**；
- * 3. **接缝**：入口 chunk 里有 `import("./<那个 chunk>")` ⇒ 它是**动态**引进去的。
+ * 3. **接缝**：沿入口可达的模块依赖，检查图引擎由 `import()` 载入。
  *    少了这一条，"有人改成静态 import 但 vite 恰好还是拆了 chunk"会漏过去。
  * 4. **前置自检**：入口 chunk 读出来不能是空的 —— 读空文件会让第 1 条对**每个**
  *    特征串都成立，于是整道门禁静默变绿。
@@ -37,8 +37,7 @@
  * * **mermaid** → `themeVariables`：mermaid 的配置项名，引擎 chunk 里 62 处、
  *   入口里 0 处。⚠️ **不能**用 `mermaid` 这个词 —— 入口里有 18 处（语言别名表、
  *   `GRAPH_ENGINES`、适配器里的错误文案），也不能用 `flowchart` / `sequenceDiagram`
- *   —— 那些在 Prism 的 mermaid **语法高亮**定义里（我们用它高亮降级后的源码块），
- *   而 Prism 本来就该在入口。
+ *   —— Prism 的 mermaid 语法高亮定义也使用这些词。
  * * **echarts** → `zrender`：它的渲染层，引擎 chunk 里 2 处、入口里 0 处。
  *
  * ## 它**不**在 `pnpm test` 里
@@ -50,6 +49,7 @@
 
 import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import ts from 'typescript';
 import { fileURLToPath } from 'node:url';
 
 /** 产物目录（相对本文件）。 */
@@ -73,6 +73,42 @@ export const ENGINES = [
   { name: 'mermaid', signature: 'themeVariables' },
   { name: 'echarts', signature: 'zrender' },
 ];
+
+// Stop at engine code. Its own import of a diagram type cannot establish
+// that the application can load the engine in the first place.
+function traceApplicationImports(entry, files, engines) {
+  const pending = [entry];
+  const visited = new Set();
+  const eagerEngines = new Set();
+  const lazyEngines = new Set();
+
+  while (pending.length > 0) {
+    const name = pending.pop();
+    if (visited.has(name)) continue;
+    visited.add(name);
+    const source = ts.createSourceFile(name, files.get(name), ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+    function visit(node) {
+      const dynamic = ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword;
+      let specifier;
+      if (dynamic) {
+        specifier = node.arguments[0];
+      } else if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+        specifier = node.moduleSpecifier;
+      }
+      if (specifier && ts.isStringLiteralLike(specifier) && specifier.text.startsWith('./')) {
+        const target = specifier.text.slice(2);
+        if (engines.has(target)) {
+          (dynamic ? lazyEngines : eagerEngines).add(target);
+        } else if (files.has(target)) {
+          pending.push(target);
+        }
+      }
+      ts.forEachChild(node, visit);
+    }
+    ts.forEachChild(source, visit);
+  }
+  return { eagerEngines, lazyEngines };
+}
 
 /**
  * 核心判据（**纯数据**，不碰文件系统）。
@@ -101,15 +137,19 @@ export function inspectChunks(entryName, files) {
     );
   }
 
-  const engines = ENGINES.map((engine) => {
-    const holders = [...files.keys()].filter(
-      (name) => name !== entryName && files.get(name).includes(engine.signature),
-    );
-    const inEntry = entry.includes(engine.signature);
+  const candidates = ENGINES.map(engine => ({
+    ...engine,
+    holders: [...files.keys()].filter(name => name !== entryName && files.get(name).includes(engine.signature)),
+  }));
+  const targets = new Set(candidates.flatMap(engine => engine.holders));
+  const { eagerEngines, lazyEngines } = traceApplicationImports(entryName, files, targets);
+  const engines = candidates.map((engine) => {
+    const { holders } = engine;
+    const inEntry = entry.includes(engine.signature) || holders.some(holder => eagerEngines.has(holder));
 
     if (inEntry) {
       problems.push(
-        `${engine.name} 的引擎本体被打进了**入口 chunk** —— 首屏要背它的体积。` +
+        `${engine.name} 的引擎本体被打进入口 chunk 或被应用模块静态引用。` +
           `（多半是源码里从动态 \`import()\` 改成了静态 \`import\`。）`,
       );
     }
@@ -119,13 +159,10 @@ export function inspectChunks(entryName, files) {
           `\`${engine.signature}\`。要么它没被打进来，要么判别串失效了（先复核判别串）。`,
       );
     }
-    // 接缝：入口 chunk 里必须有指向它的动态 import。
-    const seam = holders.some(
-      (holder) => entry.includes(`import("./${holder}")`) || entry.includes(`import('./${holder}')`),
-    );
+    const seam = holders.some(holder => lazyEngines.has(holder));
     if (holders.length > 0 && !seam) {
       problems.push(
-        `入口 chunk 里没有指向 ${engine.name} 那几个 chunk 的 \`import()\` —— ` +
+        `入口可达的应用模块没有指向 ${engine.name} 引擎的 \`import()\` —— ` +
           `本体在产物里，但入口没有动态引用它（它成了死 chunk，或者引用方式变了）。`,
       );
     }
@@ -197,7 +234,7 @@ export function main(argv = process.argv.slice(2)) {
     const where = engine.holders.length === 0 ? '**不在产物里**' : `${shown}${rest}`;
     console.log(
       `${engine.name.padEnd(8)} 判别串 \`${engine.signature}\` → ` +
-        `${engine.inEntry ? '❌ 出现在入口' : '✅ 不在入口'}；chunk：${where}；` +
+        `${engine.inEntry ? '❌ 被提前加载' : '✅ 按需加载'}；chunk：${where}；` +
         `接缝 ${engine.seam ? '✅' : '❌'}`,
     );
   }
