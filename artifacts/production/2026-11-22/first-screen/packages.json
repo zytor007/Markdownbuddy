@@ -1,0 +1,34 @@
+{
+  "source_commit": "87c76d2475fcd0b2aa7c996358006c4409d83921",
+  "linux_deb": {
+    "workspace_path": ".workbuddy/artifacts/2026-11-22/87c76d2/MarkdownBuddy_0.1.0_arm64-linux-local.deb",
+    "bytes": 11638044,
+    "sha256": "18c94c12c3dd88d673cef4f15dc0b5b3f8ef04e56512b75e629e934a7084655a"
+  },
+  "linux_installed_executable_sha256": "93d71b53ea371b57af1a45d71d5e48d79bfe1782fb68f392219de1acdf9ce162",
+  "baseline_deb_sha256": "36b35bf61218fca976c9447422b2f713d62e1f14af61fe7a874eb8cd06309443",
+  "exported_html": {
+    "workspace_path": ".workbuddy/artifacts/2026-11-22/87c76d2/reading.html",
+    "bytes": 1467055,
+    "sha256": "b59e7a488754aaa01b8804653c20f55622904926fa926380d9868dddf8424ec6"
+  },
+  "macos_archive": {
+    "workspace_path": ".workbuddy/artifacts/2026-11-22/87c76d2/MarkdownBuddy_0.1.0_arm64-macos-local.tar.gz",
+    "bytes": 11371551,
+    "sha256": "fb4957cde9c14a7e102d30860c301215f5b8f38367c0ded2013dd5231958e8d0",
+    "architecture": "arm64",
+    "bundle_id": "com.markdownbuddy.app",
+    "signature": "ad hoc, verified after tar extraction"
+  },
+  "macos_idle_qa_binary_sha256": "b6689a280e8532c7bf7fd692ab53b215e954c04d0e132f7dd68729d648688a0f",
+  "verified_resources_in_both_packages": {
+    "NOTICE": "cdd70f60d235c7cf0ccd6ab5aeaeaa3d8d0681cc6982b5f986a5e5c594982769",
+    "LICENSES/CDLA-Permissive-2.0.txt": "e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
+    "LICENSES/EPL-2.0.txt": "89591d4578fb1ebd91501312a3d25f021bd865a2e436641c1cf7b1bc7e3c1617",
+    "LICENSES/SIL-OFL-1.1.txt": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+    "fonts/NotoSansSC-Bold.otf": "a50dced5536cb308f3d2d162a1d95c4b39afc68c45188b855ad94b45c3275f75",
+    "fonts/NotoSansSC-Regular.otf": "29efb3b463dbce299ac6a0385ff1b3b89a237780ce10352a07f06f48c7624dc8",
+    "fonts/NotoSerifSC-Bold.otf": "4bbd887c85ede77da9fd2acc440bcfd553b2f7c0da565a39189510540a97f68d",
+    "fonts/NotoSerifSC-Regular.otf": "b148134b86c4dd3aff995f653480daec36f6cbefa5e468ede606d38c2cf17ca9"
+  }
+}

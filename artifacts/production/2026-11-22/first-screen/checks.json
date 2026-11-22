@@ -1,0 +1,31 @@
+{
+  "source_commit": "87c76d2475fcd0b2aa7c996358006c4409d83921",
+  "frontend": {
+    "packages/md-tokens": 30,
+    "packages/md-editor": 331,
+    "packages/md-render": 1561,
+    "packages/md-export": 266,
+    "apps/desktop": 1296
+  },
+  "rust": 346,
+  "performance_unit": 148,
+  "tools": {
+    "javascript": 201,
+    "python": 71
+  },
+  "packaging_assertions": 126,
+  "commands_passed": [
+    "pnpm test",
+    "pnpm check",
+    "pnpm build:desktop",
+    "pnpm test:tools",
+    "pnpm test:perf",
+    "pnpm test:packaging",
+    "cargo test --workspace",
+    "pnpm chunks:check",
+    "pnpm perf:size",
+    "pnpm check:privacy",
+    "pnpm check:release-version"
+  ],
+  "remote_ci_candidate": false
+}

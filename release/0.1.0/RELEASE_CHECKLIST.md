@@ -100,9 +100,10 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 ## Desktop performance
 
 - [x] The installed Debian arm64 build displayed a test document during a four-second system font scan. The welcome screen appeared within 500 ms on five fresh-profile launches. [Measurements and package hashes](../../artifacts/production/2026-11-22/startup/README.md)
-- [ ] Verify the 1.5 s large-document target on the official candidate. Eight of ten fresh Linux launches met it in the latest local build. The slowest took 1.686 s. [Both series and first paint](../../artifacts/production/2026-11-22/document-loading/README.md)
-- [x] On a physical Apple M4, five fresh processes with the release frontend and a separate QA bundle identifier used 103.4–113.2 MB at the welcome screen after ten seconds. [Per-process physical footprint](../../artifacts/production/2026-11-22/document-loading/macos-idle.json)
-- [ ] Meet the 120 MB idle target on Linux. The local Debian software-rendered app used 258.8–264.0 MiB total PSS in five isolated runs. [Raw readings](../../artifacts/production/2026-11-22/document-loading/linux-isolated-idle.json)
+- [ ] Verify the 1.5 s large-document target on the official candidate. Nineteen of twenty fresh Linux launches met it at `87c76d2`. The median was 1.202 s and the slowest took 2.153 s. [Crossover, individual samples and first paint](../../artifacts/production/2026-11-22/first-screen/README.md)
+- [x] On a physical Apple M4, five fresh processes with the release frontend and a separate QA bundle identifier used 103.5–109.2 MB at the welcome screen after ten seconds. [Per-process physical footprint](../../artifacts/production/2026-11-22/first-screen/macos-idle.json)
+- [ ] Verify the 300 ms first screen for the 1 MB document in a CI Playwright trace. Local Debian recent-file clicks met it six times in ten. [Trusted clicks and document counts](../../artifacts/production/2026-11-22/first-screen/timings.json)
+- [ ] Meet the 120 MB idle target on Linux. The local Debian software-rendered app used 259.2–263.5 MiB total PSS in five isolated runs. [Raw readings](../../artifacts/production/2026-11-22/first-screen/linux-idle.json)
 
 - [ ] Resolve the 15 MB Linux AppImage target. The self-contained WebKitGTK build was 90.0 MB. An alternative at 12.2 MB passed desktop launch on a system with WebKitGTK 4.1 installed. [Measurements and compatibility test](../../artifacts/production/2026-11-22/platform-packages/size/comparison.json)
 

@@ -1,0 +1,78 @@
+{
+  "source_sha256": "de5e80d9f195e41b21587a42ad8f1a8992f5ff1523f863381936f6a960483b98",
+  "welcome_scripts": [
+    "index-BFLWK-EL.js"
+  ],
+  "reading_scripts": [
+    "DocumentBody-C6TZfMMz.js",
+    "DocumentNotices-CQTrlLK7.js",
+    "EditorPane-CPkGeCMI.js",
+    "_baseUniq-CHc60b6y.js",
+    "blocks-CVr0qOQE.js",
+    "channel-CLPh9hTz.js",
+    "chunk-3FUC2YCW-D8tWQVcc.js",
+    "chunk-5VM5RSS4-CenDnGqn.js",
+    "chunk-GWA4HPMP-DEgKHFej.js",
+    "chunk-NETBCI7D-DDT6bKGP.js",
+    "chunk-WEXAMYUT-C9XCQ-lh.js",
+    "chunk-XXDRQBXY-CHPMWX2P.js",
+    "elk-276RUBZZ-CUG7CMhx.js",
+    "flowDiagram-KWPJA3E3-BwDA9TUQ.js",
+    "graph-C2De1HlQ.js",
+    "highlight-uyeoOjTz.js",
+    "index-BFLWK-EL.js",
+    "math-BD2k5lHt.js",
+    "mermaid.core-BBjNpUJn.js",
+    "tableReveal-AHVwb0od.js"
+  ],
+  "rendered": {
+    "diagram": true,
+    "filename": "live-modules.md",
+    "title": "Arithmetic",
+    "math": 2,
+    "code": "const rendered = 42;\n"
+  },
+  "export_scripts": [
+    "DocumentBody-C6TZfMMz.js",
+    "DocumentNotices-CQTrlLK7.js",
+    "EditorPane-CPkGeCMI.js",
+    "_baseUniq-CHc60b6y.js",
+    "blocks-CVr0qOQE.js",
+    "channel-CLPh9hTz.js",
+    "chunk-3FUC2YCW-D8tWQVcc.js",
+    "chunk-5VM5RSS4-CenDnGqn.js",
+    "chunk-GWA4HPMP-DEgKHFej.js",
+    "chunk-NETBCI7D-DDT6bKGP.js",
+    "chunk-WEXAMYUT-C9XCQ-lh.js",
+    "chunk-XXDRQBXY-CHPMWX2P.js",
+    "elk-276RUBZZ-CUG7CMhx.js",
+    "flowDiagram-KWPJA3E3-BwDA9TUQ.js",
+    "graph-C2De1HlQ.js",
+    "highlight-uyeoOjTz.js",
+    "html-CiK14zRW.js",
+    "index-BFLWK-EL.js",
+    "math-BD2k5lHt.js",
+    "mermaid.core-BBjNpUJn.js",
+    "tableReveal-AHVwb0od.js"
+  ],
+  "export": {
+    "bytes": 1467055,
+    "sha256": "b59e7a488754aaa01b8804653c20f55622904926fa926380d9868dddf8424ec6",
+    "rendered_math": 2
+  },
+  "after_sha256": "de5e80d9f195e41b21587a42ad8f1a8992f5ff1523f863381936f6a960483b98",
+  "last_state": {
+    "graph": "rendered",
+    "buttons": [
+      "",
+      "HTML",
+      "Typst source",
+      "PDF",
+      "Open file",
+      "Show in folder",
+      "Export again"
+    ],
+    "title": "MarkdownBuddy",
+    "math": 2
+  }
+}

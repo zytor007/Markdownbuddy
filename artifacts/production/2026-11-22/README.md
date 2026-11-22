@@ -53,6 +53,8 @@ Debian Orca 已通过两份文档的名称播报、查找返回及切标签。ma
 
 `e5c9e1f` 的欢迎页只加载入口脚本。Apple M4 五次空闲物理内存均低于 120 MB。Debian 独占五轮欢迎页为 196.5–213.0 ms，PSS 为 258.8–264.0 MiB。安装包从最近文件打开正文、公式和 Mermaid，导出了可回读的单文件 HTML。折叠代码和三种表格格式已通过系统剪贴板逐字节校验。[分阶段加载、内存、截图与制品](document-loading/README.md)
 
+`87c76d2` 在本机 20 轮直接启动 10 MB 文档时有 19 轮低于 1.5 秒，最慢 2.153 秒。修正数字后缀锚点冲突后，四个大纲目标均定位到各自正文段落。Apple M4 的五轮欢迎页内存均低于 120 MB。[对照测量、原生截图与制品](first-screen/README.md)
+
 ## 安装与卸载
 
 使用 Debian 13 arm64 基础镜像、APT 的 `--no-install-recommends` 和全新普通用户。第一次安装缺少系统根证书，下载失败，应用打开系统打印窗口。增加 deb / rpm 的 `ca-certificates` 依赖后，在第二个全新容器安装本地 deb，完成首次启动、打开 Markdown、在线获取引擎和导出五页 PDF。逐字节核对了安装目录中的 NOTICE 和三份第三方许可证，卸载后的 Markdown 和 session.json 的 SHA-256 均保持一致。[安装包与资源哈希](install/installed.txt) · [首次导出](install/first-export.png) · [PDF](export/linux/typst-installed.pdf) · [卸载回读](install/uninstall.txt) · [修正前系统回退](install/before-certificates.png)

@@ -12,11 +12,16 @@ from pathlib import Path
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("output", type=Path)
 parser.add_argument("--distant", action="store_true")
+parser.add_argument("--anchors", action="store_true", help="exercise colliding heading slugs across viewports")
 options = parser.parse_args()
 out = options.output.resolve()
 out.mkdir(parents=True, exist_ok=True)
 file = out / "table.md"
 prefix = "# First editor\n\n"
+anchors = [("Plan", "plan"), ("Plan-1", "plan-1"), ("Plan", "plan-2"), ("Plan-2", "plan-2-1")]
+if options.anchors:
+    for index, (title, _) in enumerate(anchors):
+        prefix += f"## {title}\n\nDestination {index}\n\n" + "Spacer paragraph.\n\n" * 50
 if options.distant:
     prefix += "| A | B |\n|---|---|\n| first | OTHER |\n\n"
     prefix += "".join(
@@ -105,6 +110,27 @@ try:
     assert js("return document.querySelectorAll('.cm-editor').length") == 0
     shot("read-annotation.png")
     record["read_annotation_without_editor"] = True
+    if options.anchors:
+        record["outline_targets"] = []
+        for index in [3, 0, 2, 1]:
+            title, expected_id = anchors[index]
+            button = js("return document.querySelectorAll('.app-outline-item')[arguments[0]]", index + 1)
+            key_id = button["element-6066-11e4-a52e-4f735466cecf"]
+            request("POST", route + "/element/" + key_id + "/click", {})
+            def at_target():
+                return js("""
+                    const heading = document.getElementById(arguments[0]);
+                    const frame = document.querySelector('.app-doc-scroll').getBoundingClientRect();
+                    const bounds = heading?.getBoundingClientRect();
+                    return bounds && bounds.top >= frame.top - 1 && bounds.top < frame.top + 90
+                        && heading.textContent === arguments[1]
+                        && heading.nextElementSibling?.textContent === arguments[2]
+                        && document.querySelectorAll('.app-outline-item')[arguments[3]]
+                            .getAttribute('aria-current') === 'location';
+                """, expected_id, title, f"Destination {index}", index + 1)
+            wait(at_target, f"Outline button {index + 1} did not reveal {expected_id}")
+            record["outline_targets"].append({"label": title, "id": expected_id, "text": f"Destination {index}"})
+        shot("outline-target.png")
     if options.distant:
         js(
             "Array.from(document.querySelectorAll('.app-outline-item')).find(b => b.textContent === 'Last table').click()"

@@ -1,0 +1,30 @@
+{
+  "read_annotation_without_editor": true,
+  "outline_targets": [
+    {
+      "label": "Plan-2",
+      "id": "plan-2-1",
+      "text": "Destination 3"
+    },
+    {
+      "label": "Plan",
+      "id": "plan",
+      "text": "Destination 0"
+    },
+    {
+      "label": "Plan",
+      "id": "plan-2",
+      "text": "Destination 2"
+    },
+    {
+      "label": "Plan-1",
+      "id": "plan-1",
+      "text": "Destination 1"
+    }
+  ],
+  "selected_on_first_edit": "NEEDLE",
+  "editor_count": 1,
+  "undo_redo_after_mode_switch": true,
+  "explicit_save": true,
+  "saved_sha256": "7982d9a5135e6314f1335fd6bc37699e458c2607630bf7a8a0f72c8cfabc3483"
+}
