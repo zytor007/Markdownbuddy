@@ -8,6 +8,8 @@
 
 Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均有桌面证据。Debian 全新安装后可以在线取得引擎，卸载后原文与会话均保留。macOS arm64 本地产物已解包验签，已将包内的 NOTICE 和三份许可证与源码逐字节比对。[验收索引](../../artifacts/production/2026-11-22/README.md)
 
+`ef458b9` 的本地 release 优化包已完成核验。Linux arm64 deb 在全新 Debian 上通过首次导出、草稿恢复和卸载后两份文档及各自会话的哈希校验。macOS arm64 压缩包解包通过 ad-hoc 验签及许可文件比对。[Linux 安装记录](../../artifacts/production/2026-11-22/install/linux-release-local.txt) · [macOS 验签记录](../../artifacts/production/2026-11-22/install/macos-release-local.txt)
+
 正式发布仍等待 GitHub Actions 解锁、仓库写权限、同一提交的签名候选和干净设备验收。Windows WebView2 系统打印、两版签名更新与回滚仍待执行。[首发清单](RELEASE_CHECKLIST.md) · [远端运行](https://github.com/zytor007/Markdownbuddy/actions/runs/37565942045)
 
 ## 10 月 16 日历史基线

@@ -33,9 +33,10 @@ documents remain pleasant to read.
   A local arm64 Debian package passed installation, first launch and removal.
 - GitHub run 37565942045 stopped before any job step because of an account
   billing lock. Publication awaits a successful build for the candidate commit.
-- The 10 MB WebKitGTK benchmark varied between 27 and 60 FPS during ordinary
-  scrolling. Cold scrolling and jumps across the full document remain below
-  the 55 FPS target. Windows WebView2 print acceptance is pending.
+- The 10 MB WebKitGTK benchmark reached 56–62 FPS in three ordinary scrolling runs.
+  Repeated jumps across the full document ran at 40–46 FPS against a 55 FPS
+  target. One launch took 6.70 s to display the first readable content. Windows
+  WebView2 print acceptance is pending.
 - The updater has local signature tests, but no clean-machine cross-version
   update has been completed yet.
 - Clean-machine installation acceptance on Windows and macOS is still open.

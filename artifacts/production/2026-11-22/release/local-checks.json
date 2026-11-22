@@ -1,13 +1,13 @@
 {
-  "tested_commit": "535c538928b9835c7fc6f11acd3495eebb5deeb3",
+  "tested_commit": "ef458b99e1a0f8cd6bd9e72227e10342870fc0ba",
   "frontend_tests": {
     "packages/md-tokens": 30,
     "packages/md-editor": 331,
-    "packages/md-render": 1558,
+    "packages/md-render": 1559,
     "packages/md-export": 266,
     "apps/desktop": 1292
   },
-  "frontend_passed": 3477,
+  "frontend_passed": 3478,
   "rust_passed": 346,
   "tool_tests": {
     "js": 192,
@@ -51,5 +51,8 @@
       "RUSTSEC-2026-0372"
     ]
   },
-  "production_frontend_size": "10.27 MiB, 0 source maps"
+  "production_frontend_size": "10.27 MiB, 0 source maps",
+  "source_maps": 0,
+  "viewport_mutations_detected": 3,
+  "draft_mutations_detected": 4
 }

@@ -1,0 +1,33 @@
+13.7
+aarch64
+/tmp/markdownbuddy.deb 11625658 bytes
+Package: markdown-buddy
+Version: 0.1.0
+Architecture: arm64
+Depends: ca-certificates, libwebkit2gtk-4.1-0, libgtk-3-0
+ca-certificates	20250419+deb13u1
+libwebkit2gtk-4.1-0:arm64	2.54.0-1~deb13u3
+markdown-buddy	0.1.0
+68065ed6d0895c53d886e22b81dba9a88fa8e68bd84109115fca53a85e410c50  /tmp/markdownbuddy.deb
+cdd70f60d235c7cf0ccd6ab5aeaeaa3d8d0681cc6982b5f986a5e5c594982769  /usr/lib/MarkdownBuddy/NOTICE
+e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8  /usr/lib/MarkdownBuddy/LICENSES/CDLA-Permissive-2.0.txt
+89591d4578fb1ebd91501312a3d25f021bd865a2e436641c1cf7b1bc7e3c1617  /usr/lib/MarkdownBuddy/LICENSES/EPL-2.0.txt
+6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2  /usr/lib/MarkdownBuddy/LICENSES/SIL-OFL-1.1.txt
+3088dd985a891d804a98c69db24dfca77a35878e45d40e38c79cf36d72bcd4c1  /qa/fault-installed/data/com.markdownbuddy.app/typst/typst-0.15.1/typst-aarch64-unknown-linux-gnu
+c91459f3e75e3128666e4704f705bda6209adc3d0d5148e52503f59587724397  /qa/fault-installed/fast-print-paper.md
+eb7f6b960c1c6a4cb195297d6b21aa4a316eac579e8da941526a40b39a1379ef  /qa/fault-installed/fast-print-paper.pdf
+Before crash 57a0f8489fcf1b4d0300882076df597cc89315b83b220d03f225f0225bf38338
+After restoration, before Save 57a0f8489fcf1b4d0300882076df597cc89315b83b220d03f225f0225bf38338
+After explicit Save e9b2d7809aea99aef923bcac9f20374da6bf97689f76088e0b1ec4e182dcb283
+After discard and restart b5f70424bdecd9f688d2a5c3c060ed09f1ed9d08a6dc86d991915b6459297dae
+c91459f3e75e3128666e4704f705bda6209adc3d0d5148e52503f59587724397  fault-installed/fast-print-paper.md
+57b42effbab5b0de4eaa3abb79cd811230a9bb846d891f9335cdc6e7d0c04aa9  fault-installed/config/com.markdownbuddy.app/session.json
+b5f70424bdecd9f688d2a5c3c060ed09f1ed9d08a6dc86d991915b6459297dae  release-recovery/recover.md
+c851b97a5098c33658abeebc2d72401cf83ec596f8fc8d5839f3f35f3381835c  release-recovery/config/com.markdownbuddy.app/session.json
+(Reading database ... 16678 files and directories currently installed.)
+Removing markdown-buddy (0.1.0) ...
+Processing triggers for hicolor-icon-theme (0.18-2) ...
+fault-installed/fast-print-paper.md: OK
+fault-installed/config/com.markdownbuddy.app/session.json: OK
+release-recovery/recover.md: OK
+release-recovery/config/com.markdownbuddy.app/session.json: OK

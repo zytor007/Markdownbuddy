@@ -14,7 +14,7 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 - [x] Third-party workflow actions are pinned to immutable commit SHAs.
 - [x] Source maps are disabled and the bundle-size gate sees zero `.map` files.
 - [x] Local `cargo deny check` passes with CDLA exceptions limited to the exact
-      `webpki-root-certs@1.0.9` and `webpki-roots@1.0.9` packages.
+      `webpki-root-certs@1.0.12` package.
 - [x] Production dependency audit is wired to CI and currently reports no
       known high or critical vulnerabilities against the npm registry.
 - [x] `PRIVACY.md` and `SUPPORT.md` document local data handling, network
@@ -93,9 +93,9 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 - [ ] Clean macOS 15+ machine: `install.sh`, first launch, and opening a file.
 - [ ] Clean macOS browser download: expected Gatekeeper behavior is documented.
 - [x] Local arm64 deb installed on clean Debian, opened the document and completed
-      first use. Removal preserved the source and session. [Package evidence](../../artifacts/production/2026-11-22/install/installed.txt)
+      first use with the optimized build. Removal preserved both test documents and their sessions. [Package evidence](../../artifacts/production/2026-11-22/install/linux-release-local.txt)
 - [ ] Clean install of the official Linux x86_64 candidate and its signed updater.
-- [x] Local macOS arm64 archive passed unpacked ad-hoc verification and byte-for-byte license checks. [Readback](../../artifacts/production/2026-11-22/install/macos-local.txt)
+- [x] Local macOS arm64 archive passed unpacked ad-hoc verification and byte-for-byte license checks. [Optimized archive readback](../../artifacts/production/2026-11-22/install/macos-release-local.txt)
 - [ ] CI readback confirms `NOTICE` and all three third-party license texts in
       the macOS updater tarball and Windows portable ZIP.
 - [ ] Maintainer unpacks the actual NSIS / MSI / AppImage candidate artifacts and
