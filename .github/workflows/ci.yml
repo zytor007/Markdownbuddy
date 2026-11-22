@@ -365,6 +365,7 @@ jobs:
             libayatana-appindicator3-dev \
             librsvg2-dev \
             libxdo-dev \
+            webkit2gtk-driver xvfb xauth openbox xdotool dbus-daemon \
             libssl-dev \
             build-essential \
             file \
@@ -435,3 +436,19 @@ jobs:
         working-directory: apps/desktop
         shell: bash
         run: pnpm tauri build --no-bundle
+
+      - name: Exercise live block decorations in the native Linux editor
+        if: runner.os == 'Linux'
+        id: native_editor
+        run: |
+          xvfb-run -a -s '-screen 0 1440x1024x24' dbus-run-session -- \
+            sh apps/desktop/tests/linux-editor-smoke.sh \
+            target/release/markdownbuddy-desktop tests/perf/results/native-editor
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ runner.os == 'Linux' && !cancelled() && steps.native_editor.outcome != 'skipped' }}
+        with:
+          name: linux-native-editor
+          path: tests/perf/results/native-editor/
+          if-no-files-found: error
+          retention-days: 7

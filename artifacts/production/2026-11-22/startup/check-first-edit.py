@@ -13,6 +13,9 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("output", type=Path)
 parser.add_argument("--distant", action="store_true")
 parser.add_argument("--anchors", action="store_true", help="exercise colliding heading slugs across viewports")
+parser.add_argument("--widgets", action="store_true", help="exercise live code and math block decorations")
+parser.add_argument("--binary", default="/usr/bin/markdownbuddy-desktop")
+parser.add_argument("--driver-url", default="http://127.0.0.1:4444")
 options = parser.parse_args()
 out = options.output.resolve()
 out.mkdir(parents=True, exist_ok=True)
@@ -28,6 +31,8 @@ if options.distant:
         f"## Heading {i}\n\nParagraph {i} " + "around the table " * 8 + "\n\n"
         for i in range(70)
     )
+if options.widgets:
+    prefix += "```js\nconst widgetProof = 42;\nconsole.log(widgetProof);\n```\n\n$$\nx^2 + 42\n$$\n\n"
 prefix += "## Last table\n\n"
 original = prefix + "| A | B |\n|---|---|\n| last | NEEDLE |\n"
 file.write_text(original)
@@ -36,7 +41,7 @@ file.write_text(original)
 def request(method, path, payload=None):
     body = None if payload is None else json.dumps(payload).encode()
     req = urllib.request.Request(
-        "http://127.0.0.1:4444" + path,
+        options.driver_url + path,
         data=body,
         method=method,
         headers={"Content-Type": "application/json"},
@@ -47,7 +52,7 @@ def request(method, path, payload=None):
 
 caps = {
     "webkitgtk:browserOptions": {
-        "binary": "/usr/bin/markdownbuddy-desktop",
+        "binary": options.binary,
         "args": [str(file)],
     }
 }
@@ -95,6 +100,16 @@ try:
         lambda: js("return !!document.querySelector('.app-prose h1')"),
         "Reading body did not open",
     )
+    if options.widgets:
+        js("""
+            window.editorErrors = [];
+            window.addEventListener('error', event => window.editorErrors.push(event.message));
+            const original = console.error.bind(console);
+            console.error = (...args) => {
+                window.editorErrors.push(args.map(String).join(' '));
+                original(...args);
+            };
+        """)
     assert js("return document.querySelectorAll('.cm-editor').length") == 0
     win = subprocess.check_output(
         ["xdotool", "search", "--onlyvisible", "--name", "^MarkdownBuddy$"], text=True
@@ -177,6 +192,27 @@ try:
     assert js(
         "return document.querySelectorAll('.cm-editor').length===1 && document.querySelector('.cm-editor')===window.firstEditor"
     )
+    if options.widgets:
+        def live_blocks(number="42"):
+            return js("""
+                const editor = document.querySelector('.cm-content');
+                const code = editor.querySelector('pre code');
+                const math = editor.querySelector('.katex-display annotation');
+                return code?.textContent.includes('const widgetProof = ' + arguments[0] + ';')
+                    && math?.textContent === 'x^2 + ' + arguments[0];
+            """, number)
+
+        wait(live_blocks, "Code or display math did not become a live block decoration")
+        shot("live-blocks.png")
+        click_mode("Source")
+        wait(lambda: js("""
+            const editor = document.querySelector('.cm-content');
+            return !editor.querySelector('.katex-display') && editor.innerText.includes('```js')
+                && editor.innerText.includes('x^2 + 42');
+        """), "Source mode did not restore the original block text")
+        click_mode("Edit")
+        wait(live_blocks, "Live block decorations did not return on the same editor")
+        record["block_decorations"] = ["fenced code", "display math", "source", "live preview"]
     key("ctrl+z")
     wait(
         lambda: js(
@@ -203,6 +239,27 @@ try:
         explicit_save=True,
         saved_sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
     )
+    if options.widgets:
+        key("ctrl+Home")
+        wait(live_blocks, "Blocks disappeared when moving the cursor to the start")
+        disk_text = file.read_text().replace("42", "73")
+        file.write_text(disk_text)
+        accept_script = """return Array.from(document.querySelectorAll('.app-banner button'))
+            .find(b => b.textContent.trim() === 'Take the disk version')"""
+        wait(lambda: js(accept_script), "The disk change was not offered")
+        button = js(accept_script)["element-6066-11e4-a52e-4f735466cecf"]
+        request("POST", route + "/element/" + button + "/click", {})
+        wait(lambda: live_blocks("73"), "Same-length external changes did not refresh both widgets")
+        assert file.read_text() == disk_text
+        record["external_sha256"] = hashlib.sha256(file.read_bytes()).hexdigest()
+        record["page_errors"] = js("return window.editorErrors")
+        assert record["page_errors"] == [], record
+except Exception:
+    if options.widgets:
+        record["page_errors"] = js("return window.editorErrors || []")
+    shot("failure.png")
+    (out / "editor-on-failure.html").write_text(js("return document.querySelector('.cm-editor')?.outerHTML || ''"))
+    raise
 finally:
     (out / "result.json").write_text(json.dumps(record, indent=2) + "\n")
     print(json.dumps(record), flush=True)

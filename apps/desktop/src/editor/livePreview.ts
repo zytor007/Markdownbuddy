@@ -88,6 +88,7 @@ import {
   type EditorState,
   type Extension,
   type Range,
+  RangeSet,
   StateEffect,
   StateField,
 } from '@codemirror/state';
@@ -326,6 +327,8 @@ export interface LivePreviewStepInput {
   readonly selection: SourceRange | null;
   /** 鼠标是否按着（§4.3 约束④ 的鼠标冻结守卫）。 */
   readonly pointerDown: boolean;
+  /** Current field after a document edit mapped (or removed) previous decorations. */
+  readonly mappedDecorations?: DecorationSet;
 }
 
 export interface LivePreviewStep {
@@ -334,7 +337,7 @@ export interface LivePreviewStep {
   /**
    * 要派发的那份 `DecorationSet`。`null` = **这一帧什么都不用做**。
    *
-   * 这一条就是 §4.3 约束③"窄失效"在接线层的落点：计划没变就**不派发**，
+   * §4.3 约束③：区间计划和当前文档的装饰都没变就不派发，
    * 于是 CM 连一次 `viewState` 重建都不会做。判据用 `plansEqual`（逐项比较），
    * 不用"条数相等" —— 后者会把"改了一处、条数没变"误判成没变。
    */
@@ -368,22 +371,15 @@ export function stepLivePreview(
   const next = planGate(gate, plan, input.pointerDown);
   const applied = next.applied;
 
-  // 门控之后 applied 没变 ⇒ 不派发。比的是 `applied` 而不是 `plan`：
-  // 鼠标按着时计划可能一直在变，但**已经应用的那份**没变，就不该重建。
-  if (plansEqual(gate.applied, applied)) {
+  // Equal source ranges can contain new text after a same-length replacement.
+  if (input.pointerDown || (!input.mappedDecorations && plansEqual(gate.applied, applied))) {
     return { gate: next, dispatch: null, plan };
   }
-
-  return {
-    gate: next,
-    dispatch: decorationsFor({
-      source: input.source,
-      root: input.root,
-      specs: applied.decorations,
-      port,
-    }),
-    plan,
-  };
+  const decorations = decorationsFor({
+    source: input.source, root: input.root, specs: applied.decorations, port,
+  });
+  const unchanged = input.mappedDecorations && RangeSet.eq([input.mappedDecorations], [decorations]);
+  return { gate: next, dispatch: unchanged ? null : decorations, plan };
 }
 
 // ---------------------------------------------------------------------------
@@ -426,6 +422,33 @@ export const livePreviewStateField = StateField.define<DecorationSet>({
 /** 读当前装饰集。测试与协调者都用它。 */
 export function decorationsOf(state: EditorState): DecorationSet {
   return state.field(livePreviewStateField, false) ?? Decoration.none;
+}
+
+/** CM excludes replacement widgets from visibleRanges. Keep their source in
+ * the plan while they are on screen, preserving gaps for folds and long lines. */
+export function previewSourceRanges(
+  visible: readonly SourceRange[],
+  viewport: SourceRange,
+  applied: DecorationSet,
+): readonly SourceRange[] {
+  const replacements: SourceRange[] = [];
+  applied.between(viewport.from, viewport.to, (from, to, decoration) => {
+    const start = Math.max(from, viewport.from);
+    const end = Math.min(to, viewport.to);
+    if (decoration.point && start < end) replacements.push({ from: start, to: end });
+  });
+  if (replacements.length === 0) return visible;
+
+  const merged: SourceRange[] = [];
+  for (const range of [...visible, ...replacements].sort((a, b) => a.from - b.from)) {
+    const last = merged[merged.length - 1];
+    if (last && range.from <= last.to) {
+      merged[merged.length - 1] = { from: last.from, to: Math.max(last.to, range.to) };
+    } else {
+      merged.push(range);
+    }
+  }
+  return merged;
 }
 
 // ---------------------------------------------------------------------------
@@ -473,6 +496,7 @@ export function createLivePreviewCoordinator(options: {
       private gate: GateState = initialGateState();
       private scheduled = false;
       private destroyed = false;
+      private documentChanged = false;
       /** 自己听来的"鼠标是否按着"。 */
       private pointerDown = false;
       /**
@@ -503,10 +527,13 @@ export function createLivePreviewCoordinator(options: {
         view.dom.addEventListener('pointerdown', this.onPointerDown, true);
         window.addEventListener('pointerup', this.onPointerUp, true);
         window.addEventListener('pointercancel', this.onPointerUp, true);
-        this.apply();
+        // A mode change constructs this plugin inside an EditorView update.
+        // Dispatch the first decoration set after that transaction finishes.
+        this.schedule();
       }
 
       update(update: ViewUpdate): void {
+        if (update.docChanged) this.documentChanged = true;
         if (
           !update.docChanged &&
           !update.viewportChanged &&
@@ -541,6 +568,7 @@ export function createLivePreviewCoordinator(options: {
         const pointerDown =
           probePointer === null ? this.pointerDown : probePointer(this.view);
         const main = this.view.state.selection.main;
+        const current = decorationsOf(this.view.state);
         const step = stepLivePreview(
           this.gate,
           {
@@ -548,16 +576,17 @@ export function createLivePreviewCoordinator(options: {
             // ⚠️ `syntaxTree(state)` 拿到的是 Lezer 树，`md-editor` 不认识它 ——
             // 转换在 `adapt.ts` 的 `fromLezerTree` 里（只走 firstChild/nextSibling）。
             root: fromEditorState(this.view.state),
-            visibleRanges: this.view.visibleRanges.map((range) => ({
-              from: range.from,
-              to: range.to,
-            })),
+            visibleRanges: previewSourceRanges(
+              this.view.visibleRanges, this.view.viewport, current,
+            ),
             selection: { from: main.from, to: main.to },
             pointerDown,
+            ...(this.documentChanged ? { mappedDecorations: current } : {}),
           },
           options.port,
         );
         this.gate = step.gate;
+        if (!pointerDown) this.documentChanged = false;
         if (step.dispatch !== null) {
           this.view.dispatch({ effects: setLivePreviewDecorations.of(step.dispatch) });
         }

@@ -52,12 +52,27 @@ import {
   decorationsFor,
   decorationsOf,
   livePreviewStateField,
+  previewSourceRanges,
   setLivePreviewDecorations,
   stepLivePreview,
   type LivePreviewStepInput,
   type WidgetPort,
 } from './livePreview.ts';
 import { docState, fullViewport, stubPort, treeOf } from './test-doc.ts';
+
+test('visible live replacements retain their source without reopening unrelated viewport gaps', () => {
+  const decorations = Decoration.set([
+    Decoration.replace({ block: true }).range(0, 30),
+    Decoration.mark({ class: 'emphasis' }).range(32, 90),
+    Decoration.replace({}).range(80, 120),
+  ], true);
+  const visible = [{ from: 30, to: 50 }, { from: 67, to: 80 }];
+  const viewport = { from: 10, to: 100 };
+  assert.deepEqual(previewSourceRanges(visible, viewport, decorations), [
+    { from: 10, to: 50 }, { from: 67, to: 100 },
+  ]);
+  assert.equal(previewSourceRanges(visible, viewport, Decoration.none), visible);
+});
 
 /** 读一份 `DecorationSet` 里的全部区间（含 `spec`），按 `from` 排序。 */
 interface CollectedRange {
@@ -456,6 +471,25 @@ test('第一次：计划变了 → 派发', () => {
   assert.ok(step.plan.decorations.length > 0);
   assert.deepEqual(step.gate.applied, step.plan);
   assert.equal(step.gate.pending, null);
+});
+
+test('same-length disk edits rebuild changed widgets and keep identical mapped decorations', () => {
+  const port = stubPort();
+  const input = (n: number) => {
+    const source = `\`\`\`js\nconst n = ${n};\n\`\`\`\n`;
+    return stepInput({ source, root: treeOf(source), visibleRanges: fullViewport(source) });
+  };
+  const initial = stepLivePreview(initialGateState(), input(42), port);
+  assert.ok(initial.dispatch);
+  const changed = { ...input(73), mappedDecorations: initial.dispatch };
+  const held = stepLivePreview(initial.gate, { ...changed, pointerDown: true }, port);
+  assert.equal(held.dispatch, null);
+  const refreshed = stepLivePreview(held.gate, changed, port);
+  assert.ok(refreshed.dispatch);
+  assert.match(refreshed.dispatch.iter().value?.spec.widget.text, /const n = 73/);
+  assert.equal(stepLivePreview(refreshed.gate, {
+    ...changed, mappedDecorations: refreshed.dispatch,
+  }, port).dispatch, null);
 });
 
 test('第二次同样的输入 → 不派发（窄失效在接线层的落点）', () => {
