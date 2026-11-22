@@ -507,7 +507,8 @@ jobs:
                 \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \
                    -o -name '*.AppImage.tar.gz' -o -name '*-setup.exe' \
                    -o -name '*.exe.zip' -o -name '*.msi.zip' \
-                   -o -name '*.msi' -o -name '*.sig' \) \
+                   -o -name '*.msi' -o -name '*.AppImage.tar.gz.sig' \
+                   -o -name '*.exe.zip.sig' -o -name '*.msi.zip.sig' \) \
                 -exec cp {} dist/ \;
               if [ "${{ matrix.os }}" = "windows-latest" ]; then
                 cp "MarkdownBuddy_${VERSION}_x64-portable.zip" dist/
@@ -567,6 +568,7 @@ jobs:
         working-directory: dist
         run: |
           set -euo pipefail
+          cp ../apps/desktop/src-tauri/icons/icon.png MarkdownBuddy.png
           # Signatures are not artifacts in their own right - keep them out of
           # the checksum list so the file only describes real deliverables.
           #

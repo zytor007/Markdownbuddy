@@ -103,7 +103,7 @@ function escapedRegExp(value) {
  * extensions collected by the workflow.
  */
 function isAllowedReleaseFile(name, version, updater) {
-  if (RELEASE_META_FILES.has(name)) return true;
+  if (RELEASE_META_FILES.has(name) || name === 'MarkdownBuddy.png') return true;
   const exactArtifacts = [
     ...updater.values(),
     ...Object.values(REQUIRED_CHANNEL_ASSETS).map((make) => make(version)),

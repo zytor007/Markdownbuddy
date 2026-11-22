@@ -157,6 +157,20 @@ detect_platform() {
 
 # ------------------------------------------------------------- download -----
 
+expected_checksum() {
+    awk -v f="$1" '{ n=$2; sub(/^\*/, "", n); if (n==f) { print $1; exit } }' "$TMP_DIR/SHA256SUMS"
+}
+
+file_checksum() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | awk '{print $1}'
+    elif command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 "$1" | awk '{print $1}'
+    else
+        die "no sha256sum or shasum is available; refusing to install an unverifiable download"
+    fi
+}
+
 download_and_verify() {
     BASE_URL="https://github.com/$REPO/releases/download/v$VERSION"
 
@@ -173,17 +187,9 @@ download_and_verify() {
         die "this release has no SHA256SUMS file; refusing to install an unverifiable download"
     fi
 
-    WANT=$(awk -v f="$ASSET" '{ n=$2; sub(/^\*/, "", n); if (n==f) { print $1; exit } }' \
-        "$TMP_DIR/SHA256SUMS")
+    WANT=$(expected_checksum "$ASSET")
     [ -n "$WANT" ] || die "SHA256SUMS has no entry for $ASSET"
-
-    if command -v sha256sum >/dev/null 2>&1; then
-        GOT=$(sha256sum "$TMP_DIR/$ASSET" | awk '{print $1}')
-    elif command -v shasum >/dev/null 2>&1; then
-        GOT=$(shasum -a 256 "$TMP_DIR/$ASSET" | awk '{print $1}')
-    else
-        die "no sha256sum or shasum is available; refusing to install an unverifiable download"
-    fi
+    GOT=$(file_checksum "$TMP_DIR/$ASSET")
 
     [ "$GOT" = "$WANT" ] || die "checksum mismatch, refusing to install
   expected: $WANT
@@ -355,10 +361,15 @@ EOF
     info "Desktop entry written"
 
     # Optional icon. Missing icon is not fatal - the entry still works.
-    if http_download "https://github.com/$REPO/releases/download/v$VERSION/$APP_NAME.png" \
-        "$TMP_DIR/icon.png" 2>/dev/null; then
-        if ! (mkdir -p "$ICON_DIR" && cp "$TMP_DIR/icon.png" "$ICON_DIR/$BIN_NAME.png"); then
-            warn "could not install the optional desktop icon"
+    icon_sum=''
+    if [ "$SKIP_VERIFY" != "1" ]; then icon_sum=$(expected_checksum "$APP_NAME.png"); fi
+    if [ "$SKIP_VERIFY" = "1" ] || [ -n "$icon_sum" ]; then
+        if http_download "$BASE_URL/$APP_NAME.png" "$TMP_DIR/icon.png" 2>/dev/null; then
+            if [ "$SKIP_VERIFY" != "1" ] && [ "$(file_checksum "$TMP_DIR/icon.png")" != "$icon_sum" ]; then
+                warn "desktop icon checksum mismatch; skipping the icon"
+            elif ! (mkdir -p "$ICON_DIR" && cp "$TMP_DIR/icon.png" "$ICON_DIR/$BIN_NAME.png"); then
+                warn "could not install the optional desktop icon"
+            fi
         fi
     fi
 

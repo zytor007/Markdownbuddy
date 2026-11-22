@@ -449,6 +449,30 @@ else
 fi
 
 if [ "$PLATFORM" = linux ]; then
+    section "desktop icon"
+    icon_release="$TMPROOT/release-with-icon"
+    build_release "$icon_release"
+    printf 'reviewed icon\n' > "$icon_release/$APP.png"
+    icon_hash=$(sha256_of "$icon_release/$APP.png")
+    printf '%s  %s\n' "$icon_hash" "$APP.png" >> "$icon_release/SHA256SUMS"
+    icon_data="$TMPROOT/icon-data"
+    icon_path="$icon_data/icons/hicolor/512x512/apps/$BIN_NAME.png"
+    run_install "$icon_release" adhoc "$_d" "$VER" "XDG_DATA_HOME=$icon_data"
+    assert_status "an install with a listed icon succeeds" 0 $RC
+    if [ -f "$icon_path" ] && [ "$(sha256_of "$icon_path")" = "$icon_hash" ]; then
+        ok "the reviewed icon reaches the desktop icon directory"
+    else
+        bad "the reviewed icon was not installed"
+    fi
+    printf 'changed icon\n' > "$icon_release/$APP.png"
+    run_install "$icon_release" adhoc "$_d" "$VER" "XDG_DATA_HOME=$icon_data"
+    assert_status "a bad optional icon keeps the application usable" 0 $RC
+    assert_contains "reports the icon mismatch" "desktop icon checksum mismatch" "$OUT"
+    if [ -f "$icon_path" ] && [ "$(sha256_of "$icon_path")" = "$icon_hash" ]; then
+        ok "a mismatched icon preserves the previously reviewed bytes"
+    else
+        bad "the mismatched icon replaced the previous icon"
+    fi
     section "desktop file association"
     _d=$(new_dir desktop)
     data_dir="$SANDBOX_HOME/"'资料 50% "QA" $cache `markers` a=b\目录

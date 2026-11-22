@@ -58,6 +58,7 @@ function fixture(signedVersion = VERSION) {
   const wingetAsset = `MarkdownBuddy_${VERSION}_x64-setup.exe`;
   writeFileSync(join(artifacts, scoopAsset), 'portable');
   writeFileSync(join(artifacts, wingetAsset), 'installer');
+  writeFileSync(join(artifacts, 'MarkdownBuddy.png'), readFileSync(join(REPO_ROOT, 'apps/desktop/src-tauri/icons/icon.png')));
 
   const latest = {
     version: `v${VERSION}`,
@@ -108,7 +109,7 @@ test('verifies a complete candidate with updater signatures and channel manifest
     repository: REPOSITORY,
     publicKey: f.publicKey,
   });
-  assert.equal(result.artifactCount, 8);
+  assert.equal(result.artifactCount, 9);
   assert.deepEqual(result.updaterPlatforms.sort(), Object.keys(UPDATER_ARTIFACTS).sort());
 });
 
@@ -186,7 +187,7 @@ test('accepts workflow-collected Linux package files with product and version na
     repository: REPOSITORY,
     publicKey: f.publicKey,
   });
-  assert.equal(result.artifactCount, 10);
+  assert.equal(result.artifactCount, 11);
 });
 
 test('rejects an updater entry whose signature file is missing or empty', () => {

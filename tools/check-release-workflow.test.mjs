@@ -105,6 +105,14 @@ test('macOS packages and collects the version-bound updater archive for its matr
   assert.ok(collect.includes('mv "$TARBALL" "$TARBALL.sig" dist/'));
 });
 
+test('collection ships signatures for the archives named in latest.json', () => {
+  const collect = workflow.slice(workflow.indexOf('name: Collect artifacts'), workflow.indexOf('name: dist-${{ matrix.triple }}'));
+  for (const suffix of ['AppImage.tar.gz.sig', 'exe.zip.sig', 'msi.zip.sig']) {
+    assert.ok(collect.includes(`-name '*.${suffix}'`));
+  }
+  assert.ok(!collect.includes("-name '*.sig'"));
+});
+
 test('release archives include licenses and the portable PDF font resources', () => {
   assert.equal(tauriConfig.bundle.resources['../../../NOTICE'], 'NOTICE');
   const licenseNames = ['EPL-2.0.txt', 'SIL-OFL-1.1.txt', 'CDLA-Permissive-2.0.txt'];
