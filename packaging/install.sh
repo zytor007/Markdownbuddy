@@ -244,19 +244,6 @@ adhoc_sign() {
 }
 
 install_macos() {
-    info "Extracting"
-    # tar, never ditto - see the header comment.
-    tar -xzf "$TMP_DIR/$ASSET" -C "$TMP_DIR"
-
-    SRC_APP="$TMP_DIR/$APP_NAME.app"
-    [ -d "$SRC_APP" ] || die "the archive did not contain $APP_NAME.app"
-
-    # Defensive: covers the case where the user had already downloaded this
-    # same archive with a browser before running the script.
-    xattr -cr "$SRC_APP" 2>/dev/null || true
-
-    adhoc_sign "$SRC_APP"
-
     DEST_DIR="${INSTALL_DIR:-/Applications}"
 
     # 显式指定的目录不存在就建出来。以前这里把"不存在"和"不可写"并成同一个
@@ -270,13 +257,61 @@ install_macos() {
         mkdir -p "$DEST_DIR"
     fi
 
-    rm -rf "$DEST_DIR/$APP_NAME.app"
-    mv "$SRC_APP" "$DEST_DIR/$APP_NAME.app"
+    STAGE_DIR=$(mktemp -d "$DEST_DIR/.markdownbuddy.XXXXXX")
+    info "Extracting"
+    tar -xzf "$TMP_DIR/$ASSET" -C "$STAGE_DIR"
+    SRC_APP="$STAGE_DIR/$APP_NAME.app"
+    [ -d "$SRC_APP" ] || die "the archive did not contain $APP_NAME.app"
+    xattr -cr "$SRC_APP" 2>/dev/null || true
+    adhoc_sign "$SRC_APP"
+
+    # Both bundles are on the destination volume. Exchange them without a
+    # moment when the installed app is missing, even if the process is killed.
+    # On volumes without exchange support use Foundation's replacement API.
+    osascript -l JavaScript - "$SRC_APP" "$DEST_DIR/$APP_NAME.app" <<'REPLACE'
+ObjC.import('Foundation')
+ObjC.bindFunction('renamex_np', ['int', ['string', 'string', 'unsigned int']])
+function run([source, destination]) {
+    const files = $.NSFileManager.defaultManager
+    const renameExclusive = 4  // RENAME_EXCL
+    const renameSwap = 2       // RENAME_SWAP
+    if ($.renamex_np(source, destination, renameExclusive) === 0 ||
+        $.renamex_np(source, destination, renameSwap) === 0) return
+
+    if (!files.fileExistsAtPath(destination)) {
+        if (files.moveItemAtPathToPathError(source, destination, Ref())) return
+    } else if (files.replaceItemAtURLWithItemAtURLBackupItemNameOptionsResultingItemURLError(
+        $.NSURL.fileURLWithPath(destination), $.NSURL.fileURLWithPath(source),
+        $(), $.NSFileManagerItemReplacementUsingNewMetadataOnly, Ref(), Ref())) return
+    throw Error('Could not install the application at ' + destination)
+}
+REPLACE
     info "Installed to $DEST_DIR/$APP_NAME.app"
     printf '\n  Open it with:\n    open "%s/%s.app"\n\n' "$DEST_DIR" "$APP_NAME" >&2
 }
 
 # ----------------------------------------------------------- linux side -----
+
+# Escape key-file values before writing an XDG desktop entry. Quoted Exec
+# arguments also have a command-line quoting layer and literal field codes.
+desktop_string() {
+    awk 'NR > 1 { printf "\\n" }
+         {
+             for (i = 1; i <= length($0); i++) {
+                 c = substr($0, i, 1)
+                 if (c == "\\") printf "\\\\"
+                 else if (c == "\r") printf "\\r"
+                 else if (c == "\t") printf "\\t"
+                 else printf "%s", c
+             }
+         }'
+}
+
+desktop_exec_arg() {
+    printf '"'
+    printf '%s\n' "$1" | sed 's/[\\"`$]/\\&/g; s/%/%%/g' | desktop_string
+    printf '"'
+}
 
 install_linux() {
     BIN_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
@@ -284,23 +319,25 @@ install_linux() {
     DESKTOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
     ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/512x512/apps"
 
-    mkdir -p "$BIN_DIR" "$APP_HOME"
-    mv "$TMP_DIR/$ASSET" "$APP_HOME/$BIN_NAME.AppImage"
-    chmod +x "$APP_HOME/$BIN_NAME.AppImage"
-    ln -sf "$APP_HOME/$BIN_NAME.AppImage" "$BIN_DIR/$BIN_NAME"
-    info "Installed to $APP_HOME/$BIN_NAME.AppImage"
-    info "Linked $BIN_DIR/$BIN_NAME"
-
+    mkdir -p "$BIN_DIR" "$APP_HOME" "$DESKTOP_DIR"
+    STAGE_DIR=$(mktemp -d "$APP_HOME/.markdownbuddy.XXXXXX")
+    mv "$TMP_DIR/$ASSET" "$STAGE_DIR/$BIN_NAME.AppImage"
+    chmod +x "$STAGE_DIR/$BIN_NAME.AppImage"
     # Desktop entry - this is also what registers the file association for
     # text/markdown, so double-clicking a .md offers MarkdownBuddy.
-    mkdir -p "$DESKTOP_DIR"
-    cat > "$DESKTOP_DIR/$BIN_NAME.desktop" <<EOF
+    # GLib resolves argv[0] before expanding field codes. Use a fixed command
+    # so even a literal percent in the payload path works. The path and %F
+    # become positional arguments, never shell source.
+    launch=$(desktop_exec_arg 'exec "$0" "$@"')
+    image_arg=$(desktop_exec_arg "$APP_HOME/$BIN_NAME.AppImage")
+    try_exec=$(printf '%s\n' "$APP_HOME/$BIN_NAME.AppImage" | desktop_string)
+    cat > "$STAGE_DIR/$BIN_NAME.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=$APP_NAME
 Comment=Read and edit Markdown with first-class tables and diagrams
-Exec=$APP_HOME/$BIN_NAME.AppImage %F
-TryExec=$APP_HOME/$BIN_NAME.AppImage
+Exec=/bin/sh -c $launch $image_arg %F
+TryExec=$try_exec
 Icon=$BIN_NAME
 Terminal=false
 Categories=Utility;TextEditor;Office;
@@ -308,13 +345,21 @@ MimeType=text/markdown;
 Keywords=markdown;editor;reader;
 StartupWMClass=markdownbuddy
 EOF
+    # Link/desktop registration may fail in an existing read-only directory.
+    # Keep the previously installed executable live until registration succeeds.
+    ln -sfT "$APP_HOME/$BIN_NAME.AppImage" "$BIN_DIR/$BIN_NAME"
+    mv -fT "$STAGE_DIR/$BIN_NAME.desktop" "$DESKTOP_DIR/$BIN_NAME.desktop"
+    mv -fT "$STAGE_DIR/$BIN_NAME.AppImage" "$APP_HOME/$BIN_NAME.AppImage"
+    info "Installed to $APP_HOME/$BIN_NAME.AppImage"
+    info "Linked $BIN_DIR/$BIN_NAME"
     info "Desktop entry written"
 
     # Optional icon. Missing icon is not fatal - the entry still works.
     if http_download "https://github.com/$REPO/releases/download/v$VERSION/$APP_NAME.png" \
         "$TMP_DIR/icon.png" 2>/dev/null; then
-        mkdir -p "$ICON_DIR"
-        cp "$TMP_DIR/icon.png" "$ICON_DIR/$BIN_NAME.png"
+        if ! (mkdir -p "$ICON_DIR" && cp "$TMP_DIR/icon.png" "$ICON_DIR/$BIN_NAME.png"); then
+            warn "could not install the optional desktop icon"
+        fi
     fi
 
     command -v update-desktop-database >/dev/null 2>&1 \
@@ -340,7 +385,13 @@ fi
 [ -n "$VERSION" ] || die "could not determine the version; pass MB_VERSION=x.y.z"
 
 TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/markdownbuddy.XXXXXX")
-trap 'rm -rf "$TMP_DIR"' EXIT INT TERM
+STAGE_DIR=''
+cleanup() {
+    rm -rf "$TMP_DIR"
+    if [ -n "$STAGE_DIR" ]; then rm -rf "$STAGE_DIR"; fi
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 
 detect_platform
 download_and_verify

@@ -172,12 +172,10 @@ function verifyLatest({ artifactsDir, version, repository, publicKey }) {
     if (signature !== entry.signature.trim()) {
       fail(`${platform}: latest.json signature does not match ${artifact}.sig`);
     }
-    if (publicKey !== undefined) {
-      try {
-        verifyMinisign(readFileSync(join(artifactsDir, artifact)), signature, publicKey);
-      } catch (error) {
-        fail(`${platform}: updater signature does not verify: ${error.message}`);
-      }
+    try {
+      verifyMinisign(readFileSync(join(artifactsDir, artifact)), signature, publicKey, version);
+    } catch (error) {
+      fail(`${platform}: updater signature does not verify: ${error.message}`);
     }
   }
   return expected;
@@ -307,7 +305,7 @@ export function verifyReleaseEvidence({
   if (!VERSION_PATTERN.test(expectedVersion ?? '')) fail(`invalid release version: ${String(expectedVersion)}`);
   if (!/^[^/]+\/[^/]+$/.test(repository)) fail(`repository must be owner/name: ${repository}`);
   const artifacts = realpathSync(artifactsDir);
-  const configuredPublicKey = publicKey ?? (repoRoot === undefined ? undefined : readUpdaterPublicKey(repoRoot));
+  const configuredPublicKey = publicKey ?? readUpdaterPublicKey(repoRoot ?? REPO_ROOT);
   const updater = verifyLatest({
     artifactsDir: artifacts,
     version: expectedVersion,

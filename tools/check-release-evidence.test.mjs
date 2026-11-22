@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 
 import {
   UPDATER_ARTIFACTS,
@@ -20,8 +20,14 @@ function sha256(value) {
   return createHash('sha256').update(value).digest('hex');
 }
 
-function fixture() {
+const temporaryRoots = [];
+afterEach(() => {
+  for (const root of temporaryRoots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+function fixture(signedVersion = VERSION) {
   const root = mkdtempSync(join(tmpdir(), 'markdownbuddy-release-evidence-'));
+  temporaryRoots.push(root);
   const artifacts = join(root, 'dist');
   const meta = join(root, 'release-meta');
   mkdirSync(artifacts, { recursive: true });
@@ -40,7 +46,8 @@ function fixture() {
     const name = make(VERSION);
     const bytes = `artifact-${index}`;
     writeFileSync(join(artifacts, name), bytes);
-    execFileSync(process.execPath, [tauriCli, 'signer', 'sign', '--private-key-path', keyPath, '--password', '', join(artifacts, name)], {
+    const versionArgs = signedVersion === null ? [] : ['--app-version', signedVersion];
+    execFileSync(process.execPath, [tauriCli, 'signer', 'sign', '--private-key-path', keyPath, '--password', '', ...versionArgs, join(artifacts, name)], {
       cwd: REPO_ROOT,
       stdio: 'ignore',
     });
@@ -105,6 +112,29 @@ test('verifies a complete candidate with updater signatures and channel manifest
   assert.deepEqual(result.updaterPlatforms.sort(), Object.keys(UPDATER_ARTIFACTS).sort());
 });
 
+test('uses the application key when the caller omits a verification key', () => {
+  const f = fixture();
+  assert.throws(() => verifyReleaseEvidence({
+    artifactsDir: f.artifacts,
+    releaseMetaDir: f.meta,
+    expectedVersion: VERSION,
+    repository: REPOSITORY,
+  }), /signature key id must match public key/);
+});
+
+for (const [signedVersion, error] of [[null, /missing a signed version/], ['0.0.9', /signed version must match/]]) {
+  test(`rejects a valid signature carrying ${signedVersion ?? 'no version'} for release ${VERSION}`, () => {
+    const f = fixture(signedVersion);
+    assert.throws(() => verifyReleaseEvidence({
+      artifactsDir: f.artifacts,
+      releaseMetaDir: f.meta,
+      expectedVersion: VERSION,
+      repository: REPOSITORY,
+      publicKey: f.publicKey,
+    }), error);
+  });
+}
+
 test('rejects a changed artifact even when SHA256SUMS is present', () => {
   const f = fixture();
   writeFileSync(join(f.artifacts, `MarkdownBuddy_${VERSION}_x64-setup.exe`), 'changed');
@@ -113,6 +143,7 @@ test('rejects a changed artifact even when SHA256SUMS is present', () => {
     releaseMetaDir: f.meta,
     expectedVersion: VERSION,
     repository: REPOSITORY,
+    publicKey: f.publicKey,
   }), /SHA256SUMS mismatch/);
 });
 
@@ -130,6 +161,7 @@ test('rejects an unregistered release file even when it is checksummed', () => {
     releaseMetaDir: f.meta,
     expectedVersion: VERSION,
     repository: REPOSITORY,
+    publicKey: f.publicKey,
   }), /unregistered release files/);
 });
 
@@ -152,6 +184,7 @@ test('accepts workflow-collected Linux package files with product and version na
     releaseMetaDir: f.meta,
     expectedVersion: VERSION,
     repository: REPOSITORY,
+    publicKey: f.publicKey,
   });
   assert.equal(result.artifactCount, 10);
 });
@@ -165,6 +198,7 @@ test('rejects an updater entry whose signature file is missing or empty', () => 
     releaseMetaDir: f.meta,
     expectedVersion: VERSION,
     repository: REPOSITORY,
+    publicKey: f.publicKey,
   }), /signature file is empty/);
 });
 
@@ -189,6 +223,7 @@ test('rejects an unregistered signature or release-meta file', () => {
     releaseMetaDir: f.meta,
     expectedVersion: VERSION,
     repository: REPOSITORY,
+    publicKey: f.publicKey,
   }), /exactly one signature/);
 
   const second = fixture();
@@ -198,6 +233,7 @@ test('rejects an unregistered signature or release-meta file', () => {
     releaseMetaDir: second.meta,
     expectedVersion: VERSION,
     repository: REPOSITORY,
+    publicKey: second.publicKey,
   }), /release-meta has unexpected top-level entries/);
 });
 
@@ -211,5 +247,6 @@ test('rejects a checksum list that omits a release file', () => {
     releaseMetaDir: f.meta,
     expectedVersion: VERSION,
     repository: REPOSITORY,
+    publicKey: f.publicKey,
   }), /exactly the release files/);
 });

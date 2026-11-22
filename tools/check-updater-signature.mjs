@@ -62,7 +62,7 @@ export function parseSignature(signatureText) {
   };
 }
 
-export function verifyMinisign(payload, signatureText, publicKeyText) {
+export function verifyMinisign(payload, signatureText, publicKeyText, expectedVersion) {
   const publicKey = parsePublicKey(publicKeyText);
   const signature = parseSignature(signatureText);
   assert.deepEqual(signature.keyId, publicKey.keyId, 'signature key id must match public key');
@@ -95,6 +95,13 @@ export function verifyMinisign(payload, signatureText, publicKeyText) {
     ),
     'trusted comment signature must verify',
   );
+  if (expectedVersion !== undefined) {
+    const field = signature.trustedComment.toString('utf8').split('\t')
+      .find((entry) => entry.startsWith('version:'));
+    assert(field, 'updater signature is missing a signed version');
+    const signedVersion = field.slice('version:'.length).replace(/^v/, '');
+    assert.equal(signedVersion, expectedVersion, 'signed version must match the release version');
+  }
   return true;
 }
 

@@ -96,6 +96,15 @@ test('latest.json uses Tauri updater archives instead of ordinary installers', (
   assert.doesNotMatch(manifest, /win_nsis="[^"]*-setup\.exe"/);
 });
 
+test('macOS packages and collects the version-bound updater archive for its matrix target', () => {
+  const pack = workflow.slice(workflow.indexOf('name: Package distributable tarball'), workflow.indexOf('name: Verify the published tarball'));
+  const collect = workflow.slice(workflow.indexOf('name: Collect artifacts'), workflow.indexOf('name: dist-${{ matrix.triple }}'));
+  assert.ok(pack.includes('OUT="${APP_NAME}_${VERSION}_${{ matrix.triple }}.tar.gz"'));
+  assert.ok(pack.includes('TARBALL=$(pwd)/$OUT'));
+  assert.ok(pack.includes('tauri signer sign --app-version "$VERSION" "$(pwd)/$OUT"'));
+  assert.ok(collect.includes('mv "$TARBALL" "$TARBALL.sig" dist/'));
+});
+
 test('NOTICE and full third-party licenses are included and read back from release archives', () => {
   assert.equal(tauriConfig.bundle.resources['../../../NOTICE'], 'NOTICE');
   const licenseNames = ['EPL-2.0.txt', 'SIL-OFL-1.1.txt', 'CDLA-Permissive-2.0.txt'];

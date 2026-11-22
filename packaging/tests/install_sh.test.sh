@@ -45,7 +45,8 @@ esac
 if [ "$PLATFORM" = macos ]; then
     ASSET="${APP}_${VER}_${CPU}-apple-darwin.tar.gz"
 else
-    ASSET="${APP}_${VER}_${CPU}.AppImage"
+    case "$CPU" in x86_64) package_arch=amd64 ;; *) package_arch=$CPU ;; esac
+    ASSET="${APP}_${VER}_${package_arch}.AppImage"
 fi
 
 # --------------------------------------------------------------- harness ----
@@ -190,10 +191,10 @@ chmod +x "$FAKEBIN/curl" "$FAKEBIN/codesign"
 NOHASHBIN="$TMPROOT/nohash-bin"
 mkdir -p "$NOHASHBIN"
 for tool in sh curl codesign awk cat chmod cp grep id mkdir mktemp mv rm tar uname; do
-    source=$(command -v "$tool") || { printf 'missing test dependency: %s\n' "$tool" >&2; exit 1; }
     case "$tool" in
         curl) source="$FAKEBIN/curl" ;;
         codesign) source="$FAKEBIN/codesign" ;;
+        *) source=$(command -v "$tool") || { printf 'missing test dependency: %s\n' "$tool" >&2; exit 1; } ;;
     esac
     ln -s "$source" "$NOHASHBIN/$tool"
 done
@@ -275,6 +276,8 @@ run_install() { # <fake_root> <sig_mode> <install_dir> <version> [extra env...]
     OUT=$(env \
         "PATH=$FAKEBIN:$PATH" \
         "HOME=$SANDBOX_HOME" \
+        "XDG_DATA_HOME=$SANDBOX_HOME/.local/share" \
+        "MB_SKIP_VERIFY=0" \
         "TMPDIR=$TMPROOT" \
         "MB_REPO=$REPO" \
         "MB_VERSION=$_ver" \
@@ -293,6 +296,8 @@ run_install_without_hash_tool() { # <fake_root> <install_dir> <version>
     OUT=$(env \
         "PATH=$NOHASHBIN" \
         "HOME=$SANDBOX_HOME" \
+        "XDG_DATA_HOME=$SANDBOX_HOME/.local/share" \
+        "MB_SKIP_VERIFY=0" \
         "TMPDIR=$TMPROOT" \
         "MB_REPO=$REPO" \
         "MB_VERSION=$_ver" \
@@ -389,10 +394,99 @@ if [ "$(id -u)" -ne 0 ]; then
     mkdir -p "$TMPROOT/readonly"
     chmod 500 "$TMPROOT/readonly"
     run_install "$GOOD" adhoc "$TMPROOT/readonly/sub" "$VER"
-    assert_status "an unwritable install dir still installs" 0 $RC
-    assert_contains "after warning about the fallback" "is not writable" "$OUT"
-    assert_exists "under \$HOME/Applications" "$(installed_path "$SANDBOX_HOME/Applications")"
+    if [ "$PLATFORM" = macos ]; then
+        assert_status "an unwritable install dir still installs" 0 $RC
+        assert_contains "after warning about the fallback" "is not writable" "$OUT"
+        assert_exists "under \$HOME/Applications" "$(installed_path "$SANDBOX_HOME/Applications")"
+    else
+        assert_status "an unwritable Linux launcher directory is refused" 1 $RC
+        assert_absent_path "no launcher appeared in the unwritable directory" "$(installed_path "$TMPROOT/readonly/sub")"
+    fi
     chmod 700 "$TMPROOT/readonly"
+fi
+
+section "replacing an existing installation"
+
+_d=$(new_dir replace)
+if [ "$PLATFORM" = macos ]; then
+    installed="$_d/$APP.app/Contents/MacOS/$BIN_NAME"
+    mkdir -p "$(dirname "$installed")"
+else
+    installed="$SANDBOX_HOME/.local/share/markdownbuddy/$BIN_NAME.AppImage"
+    ln -s "$installed" "$_d/$BIN_NAME"
+fi
+printf 'previous application\n' > "$installed"
+old_hash=$(sha256_of "$installed")
+run_install "$BADCSUM" adhoc "$_d" "$VER"
+assert_status "a corrupt update is refused" 1 $RC
+assert_contains "the previous payload survives a corrupt update" "$old_hash" "$(sha256_of "$installed")"
+
+# Fail the final placement after the new payload passed its checksum. On
+# macOS also intercept the previous installer's direct mv to the live bundle.
+mkdir -p "$TMPROOT/fault-bin"
+cat > "$TMPROOT/fault-bin/mv" <<'FAULT'
+#!/bin/sh
+for arg do last=$arg; done
+[ "$last" != "$MB_TEST_LIVE" ] || exit 1
+exec /bin/mv "$@"
+FAULT
+printf '#!/bin/sh\nexit 1\n' > "$TMPROOT/fault-bin/osascript"
+chmod +x "$TMPROOT/fault-bin/mv" "$TMPROOT/fault-bin/osascript"
+if [ "$PLATFORM" = macos ]; then live="$_d/$APP.app"; else live="$installed"; fi
+run_install "$GOOD" adhoc "$_d" "$VER" "MB_TEST_LIVE=$live" "PATH=$TMPROOT/fault-bin:$FAKEBIN:$PATH"
+assert_status "a failed final replacement is reported" 1 $RC
+if [ -f "$installed" ] && [ "$(sha256_of "$installed")" = "$old_hash" ]; then
+    ok "the previous payload survives a failed replacement"
+else
+    bad "the previous payload was lost during a failed replacement"
+fi
+run_install "$GOOD" adhoc "$_d" "$VER"
+assert_status "retrying the replacement succeeds" 0 $RC
+if [ -x "$installed" ] && [ "$(sha256_of "$installed")" != "$old_hash" ]; then
+    ok "the retry installed the new executable"
+else
+    bad "the retry did not install the new executable"
+fi
+
+if [ "$PLATFORM" = linux ]; then
+    section "desktop file association"
+    _d=$(new_dir desktop)
+    data_dir="$SANDBOX_HOME/"'资料 50% "QA" $cache `markers` a=b\目录
+continued'
+    probe="$TMPROOT/release-desktop"
+    mkdir "$probe"
+    cat > "$probe/$ASSET" <<'PROBE'
+#!/bin/sh
+printf '%s\n' "$@" > "$MB_TEST_LAUNCHED"
+PROBE
+    make_sums "$probe" "$ASSET"
+    run_install "$probe" adhoc "$_d" "$VER" "XDG_DATA_HOME=$data_dir"
+    assert_status "a data path containing desktop-entry metacharacters installs" 0 $RC
+    entry="$data_dir/applications/$BIN_NAME.desktop"
+    assert_exists "desktop entry exists in the requested profile" "$entry"
+    if command -v python3 >/dev/null 2>&1 && python3 -c 'from gi.repository import Gio' 2>/dev/null; then
+        doc="$TMPROOT/中文 document.md"
+        touch "$doc"
+        if MB_TEST_LAUNCHED="$TMPROOT/received" python3 - "$entry" "$doc" <<'GIO'
+from gi.repository import Gio
+from pathlib import Path
+import os
+import sys
+import time
+entry, doc = sys.argv[1:]
+app = Gio.DesktopAppInfo.new_from_filename(entry)
+assert app.launch([Gio.File.new_for_path(doc)], None)
+target = Path(os.environ['MB_TEST_LAUNCHED'])
+for attempt in range(100):
+    if target.is_file() and target.read_text() == doc + '\n':
+        break
+    time.sleep(0.02)
+else:
+    raise SystemExit('desktop launcher failed to pass the document as one argument')
+GIO
+        then ok "GIO launched the installed image with the exact document argument"
+        else bad "GIO could not open the document through the installed desktop entry"; fi
+    fi
 fi
 
 section "version resolution"

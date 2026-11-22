@@ -9,6 +9,7 @@
 # before it uninstalls, so this is only needed for scripted removal.
 #
 # Environment variables:
+#   MB_INSTALL_DIR=DIR   directory used when installing
 #   MB_PURGE=1   also delete settings and cached data
 
 set -eu
@@ -16,6 +17,7 @@ set -eu
 APP_NAME="MarkdownBuddy"
 BIN_NAME="markdownbuddy"
 PURGE="${MB_PURGE:-0}"
+INSTALL_DIR="${MB_INSTALL_DIR:-}"
 
 if [ -t 2 ]; then
     C_INFO=$(printf '\033[36m'); C_WARN=$(printf '\033[33m'); C_OFF=$(printf '\033[0m')
@@ -26,7 +28,7 @@ info() { printf '%s==>%s %s\n' "$C_INFO" "$C_OFF" "$*" >&2; }
 warn() { printf '%swarning:%s %s\n' "$C_WARN" "$C_OFF" "$*" >&2; }
 
 remove() {
-    [ -e "$1" ] || return 0
+    [ -e "$1" ] || [ -L "$1" ] || return 0
     rm -rf "$1"
     info "Removed $1"
 }
@@ -44,16 +46,23 @@ MarkdownBuddy uninstaller - macOS and Linux
 By default user data (settings, session, cache) is preserved.
 
 Environment variables:
+  MB_INSTALL_DIR=DIR   directory used when installing
   MB_PURGE=1   also delete settings and cached data
 USAGE
         exit 0
         ;;
+    '') ;;
+    *) warn "unexpected argument: $1 (see --help)"; exit 1 ;;
 esac
 
 case "$(uname -s)" in
     Darwin)
-        remove "/Applications/$APP_NAME.app"
-        remove "$HOME/Applications/$APP_NAME.app"
+        if [ -n "$INSTALL_DIR" ]; then
+            remove "$INSTALL_DIR/$APP_NAME.app"
+        else
+            remove "/Applications/$APP_NAME.app"
+            remove "$HOME/Applications/$APP_NAME.app"
+        fi
 
         if [ "$PURGE" = "1" ]; then
             remove "$HOME/Library/Application Support/com.markdownbuddy.app"
@@ -63,8 +72,15 @@ case "$(uname -s)" in
         fi
         ;;
     Linux)
-        remove "$HOME/.local/bin/$BIN_NAME"
-        remove "${XDG_DATA_HOME:-$HOME/.local/share}/markdownbuddy"
+        APP_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/markdownbuddy"
+        LAUNCHER="${INSTALL_DIR:-$HOME/.local/bin}/$BIN_NAME"
+        if [ -L "$LAUNCHER" ] && [ "$(readlink "$LAUNCHER")" = "$APP_HOME/$BIN_NAME.AppImage" ]; then
+            remove "$LAUNCHER"
+        fi
+        if [ -f "$APP_HOME/$BIN_NAME.AppImage" ] || [ -L "$APP_HOME/$BIN_NAME.AppImage" ]; then
+            remove "$APP_HOME/$BIN_NAME.AppImage"
+        fi
+        rmdir "$APP_HOME" 2>/dev/null || true
         remove "${XDG_DATA_HOME:-$HOME/.local/share}/applications/$BIN_NAME.desktop"
         remove "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/512x512/apps/$BIN_NAME.png"
 

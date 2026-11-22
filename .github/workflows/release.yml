@@ -347,7 +347,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          OUT="${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz"
+          OUT="${APP_NAME}_${VERSION}_${{ matrix.triple }}.tar.gz"
           BUNDLE_DIR="$(dirname "$BUNDLE")"
 
           # 下一步要回读这个文件，而每个 `run:` 块是独立的 shell，所以路径要显式
@@ -367,7 +367,7 @@ jobs:
 
           # 最小签名（minisign），给更新器验包用。install.sh 只校验
           # SHA256SUMS，不读 .sig；同一份归档同时服务应用内更新。
-          ./apps/desktop/node_modules/.bin/tauri signer sign "$(pwd)/$OUT"
+          ./apps/desktop/node_modules/.bin/tauri signer sign --app-version "$VERSION" "$(pwd)/$OUT"
           ls -l "$OUT" "$OUT.sig"
 
       # -----------------------------------------------------------------------
@@ -475,8 +475,7 @@ jobs:
           mkdir -p dist
           case "${{ matrix.os }}" in
             macos-*)
-              mv "${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz" dist/
-              mv "${APP_NAME}_${VERSION}_${matrix.triple}.tar.gz.sig" dist/
+              mv "$TARBALL" "$TARBALL.sig" dist/
               ;;
             ubuntu-*|windows-*)
               # BUNDLE_ROOT 由 "Resolve output layout" 精确算出，不做通配猜测。

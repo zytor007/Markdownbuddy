@@ -124,7 +124,7 @@ make_minbin() { # <dir> <tool>...
 
 MINBIN="$TMPROOT/minbin"
 NOTARBIN="$TMPROOT/notarbin"
-make_minbin "$MINBIN" sh mktemp ls sed rm cat dirname grep tar
+make_minbin "$MINBIN" sh mktemp ls sed rm cat dirname grep tar gzip
 make_minbin "$NOTARBIN" sh mktemp ls sed rm cat dirname grep
 
 OUT=''
