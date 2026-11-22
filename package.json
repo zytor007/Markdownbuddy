@@ -33,6 +33,7 @@
     "test:packaging": "sh -c 'set -e; n=0; for f in packaging/tests/*.test.sh; do n=$((n+1)); echo \"== $f\"; sh \"$f\"; done; echo \"$n 个分发通道测试脚本全绿\"'",
     "perf": "node tests/perf/parse.bench.mjs && node tests/perf/sort.bench.mjs && node tests/perf/ten-mb.bench.mjs && node tests/perf/render-phases.bench.mjs && node tests/perf/regression.mjs && node tests/perf/bundle-size.mjs",
     "perf:regression": "node tests/perf/regression.mjs",
+    "perf:first-screen": "node apps/desktop/tests/first-screen.mjs",
     "perf:size": "node tests/perf/bundle-size.mjs",
     "spec:check": "node tools/fetch-spec.mjs --check",
     "spec:update": "node tools/fetch-spec.mjs --update",
@@ -50,6 +51,7 @@
   },
   "devDependencies": {
     "@types/node": "22.18.6",
+    "playwright": "1.65.1",
     "typescript": "5.9.3"
   }
 }

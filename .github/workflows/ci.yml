@@ -176,9 +176,7 @@ jobs:
       - name: Frontend tests
         run: pnpm test
 
-      # 性能基线。M0 验收里的"1MB / 2 万行首屏 < 300ms"**唯一能自动化的一部分**
-      # 就是这里：裸 Node 里量解析 + 建树。浏览器里的样式计算 / 布局 / 绘制
-      # 必须在真机的渲染进程里量，本文件不声称覆盖了那半（见 `parse.bench.mjs` 头注）。
+      # 裸 Node 基准量解析与建树。构建完成后另用 Chromium 量首段实际绘制。
       #
       # 它**刻意不因为 runner 忙就随机红**：300ms 那个真实预算只打印、只判定、
       # 不抛错（随机红的门禁最后会被绕过）。会抛错的是两条机器无关/大余量的断言 ——
@@ -217,6 +215,21 @@ jobs:
       # CSS 处理、以及 Vite 的 target 降级都只在打包时才会暴露。
       - name: Build desktop frontend
         run: pnpm build:desktop
+
+      - name: Install Chromium for the document rendering trace
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Trace the first paragraph of the 1 MB and 10 MB documents
+        id: first_screen
+        run: pnpm perf:first-screen
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() && steps.first_screen.outcome != 'skipped' }}
+        with:
+          name: desktop-first-screen
+          path: tests/perf/results/first-screen/
+          if-no-files-found: error
+          retention-days: 7
 
       # 生成物是构建产物（走 .gitignore），但样张是给别人看的。
       # 传上去，评审 PR 时可以直接下载打开，不用本地跑一遍。

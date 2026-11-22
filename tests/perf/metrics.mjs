@@ -113,7 +113,7 @@ export const METRICS = [
     budgetNote: null,
     where: WHERE.BROWSER,
     proxy: 'parse-1mb',
-    blockedBy: '缺 Playwright trace 采集脚本（要真渲染进程；本仓无 .test.tsx、无 e2e 目录）',
+    blockedBy: '需要 Chromium 的首段绘制时间；pnpm perf:first-screen 采集，正式 CI 运行待核验',
   },
   {
     id: 'open-10mb',
@@ -125,8 +125,7 @@ export const METRICS = [
     budgetNote: null,
     where: WHERE.BROWSER,
     proxy: 'parse-10mb',
-    blockedBy: '缺 Playwright trace 采集脚本（要真渲染进程；本仓无 .test.tsx、无 e2e 目录）。' +
-      '10MB 语料已不再是缺口 —— T12b 补了 `corpus.mjs` 的 `makeTenMbDocument()`',
+    blockedBy: '需要 Chromium 的首段绘制时间；pnpm perf:first-screen 复用 10MB 语料，安装包冷启动另行实测',
   },
   {
     id: 'scroll-fps-10mb',
