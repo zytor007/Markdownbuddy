@@ -23,6 +23,8 @@ use core::fmt;
 /// 变体是给日志看的，分类是给用户看的。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reason {
+    /// 调用方取消了取件。
+    Cancelled,
     /// 网络那一段出了问题。**用户能修**：联网、换网络、稍后重试。
     Network,
     /// 清单本身不合规，或上游的产物形态与清单不符。**我们能修**，用户不能。
@@ -39,6 +41,7 @@ impl Reason {
     #[must_use]
     pub const fn code(self) -> &'static str {
         match self {
+            Self::Cancelled => "cancelled",
             Self::Network => "network",
             Self::Manifest => "manifest",
             Self::Integrity => "integrity",
@@ -68,6 +71,10 @@ impl fmt::Display for Reason {
 /// 而不是一句"失败了" —— 这一类错误一旦发生，日志里往往只剩这一行。
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    /// 在发出请求或读取响应时收到取消。
+    #[error("Typst 下载已取消")]
+    Cancelled,
+
     /// 清单不合规。`detail` 是**具体哪一条**不满足，不是"格式错误"。
     #[error("清单不合规：{detail}")]
     Manifest {
@@ -139,6 +146,7 @@ impl Error {
     #[must_use]
     pub fn reason(&self) -> Reason {
         match self {
+            Self::Cancelled => Reason::Cancelled,
             Self::Download { .. } => Reason::Network,
             Self::Manifest { .. } | Self::UnknownTarget { .. } | Self::MemberMissing { .. } => {
                 Reason::Manifest

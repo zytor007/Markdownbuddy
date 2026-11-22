@@ -25,6 +25,7 @@ md-typst.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+tempfile.workspace = true
 
 tauri.workspace = true
 # 原生文件选择框。M0 的"打开文件"如果没有它，就只能靠命令行参数和拖拽，
@@ -41,6 +42,10 @@ tauri-plugin-process.workspace = true
 # 典型场景是 AI 代理在后台写同一个文件。见 workspace Cargo.toml 里的说明。
 notify.workspace = true
 notify-debouncer-mini.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+webkit2gtk = "2"
 
 [dev-dependencies]
 # 复用 md-fs 的临时目录实现，而不是在应用里再抄一份。

@@ -17,7 +17,7 @@
 
 use md_typst::{Error, Reason};
 
-/// 四个分类各自的短码。**写死一次**，不从 `code()` 自己推 ——
+/// 五个分类各自的短码。**写死一次**，不从 `code()` 自己推 ——
 /// 从实现推的话，"有人把 `network` 改成 `net`"这件事永远看不出来。
 ///
 /// 这些字符串进日志、进 IPC。外壳一旦按它们分支，改名就是一个静默故障：
@@ -26,6 +26,7 @@ use md_typst::{Error, Reason};
 #[test]
 fn every_reason_has_its_own_stable_code() {
     let cases = [
+        (Reason::Cancelled, "cancelled"),
         (Reason::Network, "network"),
         (Reason::Manifest, "manifest"),
         (Reason::Integrity, "integrity"),
@@ -41,7 +42,7 @@ fn every_reason_has_its_own_stable_code() {
         );
         seen.push(code);
     }
-    assert_eq!(seen.len(), 4, "分类只有四个，写死的那份也得是四个");
+    assert_eq!(seen.len(), 5);
 }
 
 /// `Display` 必须就是短码本身。
@@ -51,6 +52,7 @@ fn every_reason_has_its_own_stable_code() {
 #[test]
 fn display_is_the_code() {
     for reason in [
+        Reason::Cancelled,
         Reason::Network,
         Reason::Manifest,
         Reason::Integrity,
@@ -67,19 +69,25 @@ fn display_is_the_code() {
 #[test]
 fn only_network_is_worth_retrying() {
     assert!(Reason::Network.is_retryable());
-    for reason in [Reason::Manifest, Reason::Integrity, Reason::Io] {
+    for reason in [
+        Reason::Cancelled,
+        Reason::Manifest,
+        Reason::Integrity,
+        Reason::Io,
+    ] {
         assert!(!reason.is_retryable(), "{reason} 不该给重试");
     }
 }
 
-/// 七个变体各自落在哪一类。**逐条写出来**，而不是"抽一个代表"。
+/// 各个变体各自落在哪一类。**逐条写出来**，而不是"抽一个代表"。
 ///
 /// `Io` 这一格尤其要紧：它在整份测试里**没有别的地方覆盖**，
 /// 而它是最容易被顺手归错的一条 —— 磁盘写不下去看起来像"我们的 bug"，
 /// 但用户换台机器就好了，说"请反馈"是错的。
 #[test]
 fn every_error_variant_lands_in_the_class_its_doc_claims() {
-    let cases: [(Error, Reason); 7] = [
+    let cases: [(Error, Reason); 8] = [
+        (Error::Cancelled, Reason::Cancelled),
         (
             Error::Manifest {
                 detail: "版本号不是 x.y.z".into(),

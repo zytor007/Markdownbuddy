@@ -139,7 +139,10 @@ fn list_members(archive: &[u8], format: ArchiveFormat) -> Vec<String> {
 }
 
 fn zip_names(zip: &mut zip::ZipArchive<Cursor<&[u8]>>) -> Vec<String> {
-    zip.file_names().map(ToOwned::to_owned).collect()
+    zip.file_names()
+        .filter_map(std::result::Result::ok)
+        .map(std::borrow::Cow::into_owned)
+        .collect()
 }
 
 fn missing(member: &str, available: &[String]) -> Error {

@@ -322,11 +322,12 @@ body { margin: 0; color: #202526; font-family: var(--mb-font-body); }
  * 顺序是**变量在前**：CSS 变量按使用处解析，理论上顺序无所谓，但把 `:root`
  * 放在前面让产物读起来像"先声明后使用"，而产物是要被人打开看的。
  */
-export function exportCssFor(layout: LayoutId, media: 'all' | 'print' = 'all'): string {
-  if (media === 'print') {
+export function exportCssFor(layout: LayoutId, media: 'all' | 'print' | 'native-print' = 'all'): string {
+  if (media !== 'all') {
     // AppKit asks WebKit for a page count before switching to print media.
     // The paper margins must already be present for that first measurement.
-    return `${pageRule(layout)}\n@media print {\n${rootVariables(layout)}\n${EXPORT_BASE_CSS}\n}`;
+    const page = media === 'print' ? pageRule(layout) + '\n' : '';
+    return `${page}@media print {\n${rootVariables(layout)}\n${EXPORT_BASE_CSS}\n}`;
   }
   return `${layoutCssVars(layout)}\n${EXPORT_BASE_CSS}`;
 }

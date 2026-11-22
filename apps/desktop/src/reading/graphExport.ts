@@ -14,21 +14,13 @@
  * 后四项要由应用层回答"这台机器能不能做"。做不到就**不出按钮** ——
  * 一个点了没反应的按钮在界面上与"功能坏了"分不开。
  *
- * ## ⚠️ PNG 2x 这一条**本机没有自动化判据**
- *
- * 真实现要 `new Image()` + `canvas.getContext('2d')` + `canvas.toBlob()`，而
- * 裸 Node 里一个都没有。所以：
- *
- * * 可以自动测的那部分已经**抽走**了 —— 画布尺寸在 `graph/export.ts` 的
- *   `graphRasterSize` 里（纯函数，"忘乘倍率"是它的判据）；
- * * 这一层的两个宿主能力（`rasterize` / `download`）**都是注入的**，于是测试能
- *   注入替身断言"PNG 走的是光栅化那条路、拿到的尺寸是 2x"；
- * * **剩下唯一没被测的就是 `rasterizeGraph` 自己**（真 `Image` + 真 canvas）。
- *   它列在 `docs/04` §2.3 的"真机验收项"里，**不算完成**。
+ * The desktop host saves through a native file picker. Browser preview uses a download link.
  */
 
 import { MESSAGE_KEYS, GRAPH_EXPORT_FORMATS, GRAPH_EXPORT_MIME, type ClipboardWriter, type GraphExportRequest, type GraphSize, type GraphViewerActions } from '@markdownbuddy/md-render';
 
+import { message } from '@tauri-apps/plugin-dialog';
+import { isTauri, saveGraphExport } from '../ipc/index.ts';
 import { CLIPBOARD } from './clipboard.ts';
 
 import { t } from '../locales/i18n.ts';
@@ -57,47 +49,19 @@ export function downloadGraphBlob(blob: Blob, filename: string): void {
   }, 0);
 }
 
-/**
- * 把 SVG 光栅化成 PNG。**这是本批唯一没有自动化判据的一段代码**（见文件头）。
- *
- * 尺寸由调用方给（`GraphExportRequest.raster`，已经按倍率算好）——
- * 这个函数**不做乘法**：那是第二份口径，而"忘乘 2"的表现只是图发虚。
- */
+/** Decode the SVG through the data: image source allowed by the desktop CSP. */
 export async function rasterizeGraph(svg: string, size: GraphSize): Promise<Blob | null> {
-  const source = new Blob([svg], { type: GRAPH_EXPORT_MIME.svg });
-  const url = URL.createObjectURL(source);
-  try {
-    const image = new Image();
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => {
-        resolve();
-      };
-      image.onerror = () => {
-        // 产物解析不了（比如里面有外部引用）。这条 reject 由调用方接住并记一句，
-        // **不**冒成 unhandled rejection —— 那是一个没人认领的报错。
-        reject(new Error('SVG 解码失败'));
-      };
-      image.src = url;
-    });
+  const image = new Image();
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await image.decode();
 
-    const canvas = document.createElement('canvas');
-    canvas.width = size.width;
-    canvas.height = size.height;
-    const context = canvas.getContext('2d');
-    if (context === null) {
-      return null;
-    }
-    context.drawImage(image, 0, 0, size.width, size.height);
-
-    return await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob((blob) => {
-        resolve(blob);
-      }, GRAPH_EXPORT_MIME.png);
-    });
-  } finally {
-    // 解码完就收，不等下载 —— 这一份 URL 只给 `Image` 用。
-    URL.revokeObjectURL(url);
-  }
+  const canvas = document.createElement('canvas');
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const context = canvas.getContext('2d');
+  if (context === null) return null;
+  context.drawImage(image, 0, 0, size.width, size.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, GRAPH_EXPORT_MIME.png));
 }
 
 /**
@@ -111,7 +75,7 @@ export interface GraphExportHost {
   /** 光栅化。默认 `rasterizeGraph`。 */
   readonly rasterize?: (svg: string, size: GraphSize) => Promise<Blob | null>;
   /** 存盘。默认 `downloadGraphBlob`。 */
-  readonly download?: (blob: Blob, filename: string) => void;
+  readonly download?: (blob: Blob, filename: string) => void | Promise<void>;
   /**
    * 剪贴板写手。默认是应用唯一的那一份（`clipboard.ts` 的 `CLIPBOARD`）。
    *
@@ -122,26 +86,22 @@ export interface GraphExportHost {
   readonly clipboard?: ClipboardWriter;
 }
 
-/**
- * PNG 那条路。**永远不抛**（`void` 调用它，没有调用方接得住）。
- *
- * 失败时只 `console.warn` 一句：导出这条路上没有可用的状态栏，而"点了没反应"
- * 与"静默失败"在用户眼里是同一件事 —— 至少让开发者能在控制台看到。
- */
-async function exportPng(
+async function exportGraph(
   request: GraphExportRequest,
-  rasterize: (svg: string, size: GraphSize) => Promise<Blob | null>,
-  download: (blob: Blob, filename: string) => void,
+  rasterize: NonNullable<GraphExportHost['rasterize']>,
+  download: NonNullable<GraphExportHost['download']>,
 ): Promise<void> {
   try {
-    const blob = await rasterize(request.svg, request.raster);
-    if (blob === null) {
-      console.warn('导出 PNG 失败：这个环境没有可用的画布（真机上不该发生）');
-      return;
-    }
-    download(blob, request.filename);
+    const image = request.format === 'svg'
+      ? new Blob([request.svg], { type: GRAPH_EXPORT_MIME.svg })
+      : await rasterize(request.svg, request.raster);
+    if (image === null) throw new Error('Canvas unavailable');
+    await download(image, request.filename);
   } catch (error) {
-    console.warn('导出 PNG 失败：', error);
+    console.warn('Graph export failed', error);
+    if (isTauri()) {
+      await message(t(MESSAGE_KEYS.viewerExportFailed), { kind: 'error' }).catch(console.warn);
+    }
   }
 }
 
@@ -152,7 +112,7 @@ async function exportPng(
  */
 export function graphViewerActions(host: GraphExportHost): GraphViewerActions {
   const rasterize = host.rasterize ?? rasterizeGraph;
-  const download = host.download ?? downloadGraphBlob;
+  const download = host.download ?? (isTauri() ? saveGraphExport : downloadGraphBlob);
   /**
    * ⚠️ 必须先落到一个**局部常量**上，不能在三处各自写 `host.clipboard ?? CLIPBOARD`。
    *
@@ -184,13 +144,7 @@ export function graphViewerActions(host: GraphExportHost): GraphViewerActions {
       formats: GRAPH_EXPORT_FORMATS,
       labels: { png: t(MESSAGE_KEYS.viewerExportPng), svg: t(MESSAGE_KEYS.viewerExportSvg) },
       run: (request) => {
-        if (request.format === 'svg') {
-          // SVG 是**直接把产物字符串存下来**，不过 canvas —— 矢量图走位图那条路
-          // 只会损失精度，而且多一次解码。
-          download(new Blob([request.svg], { type: GRAPH_EXPORT_MIME.svg }), request.filename);
-          return;
-        }
-        void exportPng(request, rasterize, download);
+        void exportGraph(request, rasterize, download);
       },
     },
     // 条件展开而不是"给一个总是失败的实现"：`CLIPBOARD` 是 `undefined` 时

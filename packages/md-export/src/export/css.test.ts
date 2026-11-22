@@ -325,3 +325,12 @@ test('`exportCssFor`：变量块在前、基础样式在后，且不同版式给
   assert.ok(paper.includes('--mb-measure: 38rem;'));
   assert.ok(paper.includes('margin-left: 36mm;'));
 });
+
+test('GTK 提供纸张边距时保留版式，用同一个原生页面区域分页和绘制', () => {
+  for (const layout of LAYOUT_IDS) {
+    const css = exportCssFor(layout, 'native-print');
+    assert.ok(css.startsWith('@media print {'));
+    assert.doesNotMatch(css, /@page\s*\{/);
+    assert.equal(css, exportCssFor(layout, 'print').slice(exportCssFor(layout, 'print').indexOf('@media print')));
+  }
+});

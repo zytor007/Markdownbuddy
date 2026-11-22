@@ -31,7 +31,7 @@ import {
 
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 
-import { t } from '../locales/i18n.ts';
+import { currentLanguage, t } from '../locales/i18n.ts';
 import { mediaQueryMatches } from './media.ts';
 import { graphViewerActions } from './graphExport.ts';
 import { parseSvg } from './svg.ts';
@@ -76,7 +76,7 @@ export function contentLabel(): string {
 }
 
 /** 每个文档一个 Viewer。用 `WeakMap` 而不是普通 `Map`：文档换掉了就该被回收。 */
-const viewers = new WeakMap<Document, GraphViewer>();
+const viewers = new WeakMap<Document, { language: string; viewer: GraphViewer }>();
 
 /**
  * 取这个文档的 Viewer（没有就造一个）。
@@ -87,9 +87,9 @@ const viewers = new WeakMap<Document, GraphViewer>();
  */
 export function appGraphViewer(doc: Document): GraphViewer {
   const existing = viewers.get(doc);
-  if (existing !== undefined) {
-    return existing;
-  }
+  const language = currentLanguage();
+  if (existing?.language === language) return existing.viewer;
+  existing?.viewer.close();
 
   const created = createGraphViewer(doc.body, {
     parseSvg,
@@ -100,7 +100,7 @@ export function appGraphViewer(doc: Document): GraphViewer {
     actions: graphViewerActions({}),
     prefersReducedMotion: () => mediaQueryMatches('(prefers-reduced-motion: reduce)'),
   });
-  viewers.set(doc, created);
+  viewers.set(doc, { language, viewer: created });
   return created;
 }
 
@@ -127,5 +127,5 @@ export function openGraphViewer(request: GraphViewerRequest): void {
  * 不收掉它就会留在屏幕上挡着新文档。
  */
 export function closeGraphViewer(doc: Document): void {
-  viewers.get(doc)?.close();
+  viewers.get(doc)?.viewer.close();
 }

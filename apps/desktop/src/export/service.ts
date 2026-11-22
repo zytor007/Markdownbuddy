@@ -1,4 +1,4 @@
-import { dataUri, type DegradedItem, type HtmlExport, type LayoutId, type MissingAsset } from '@markdownbuddy/md-export';
+import { dataUri, MARGIN_TOP_MM, MARGIN_BOTTOM_MM, pageMarginMm, type DegradedItem, type HtmlExport, type LayoutId, type MissingAsset } from '@markdownbuddy/md-export';
 import type { ExportFormat, ExportWriteReport, PdfAsset, PdfExportStatus } from '../ipc/types.ts';
 import {
   MarkdownBuddyError,
@@ -7,11 +7,13 @@ import {
   forgetPdfExport,
   isTauri,
   pdfExportStatus,
+  printWithPageSetup,
   readExportAsset,
   startPdfExport,
   writeExport,
 } from '../ipc/index.ts';
 
+import { currentPlatform } from '../app/accelerator.ts';
 import { inlineHtmlAssets, renderHtmlBody } from './html.ts';
 import { exportNodes, htmlSourceDegradations, localImageReferences, typstSource } from './prepare.ts';
 import { nativePathToFileUrl, resolveLocalPath } from './paths.ts';
@@ -29,6 +31,7 @@ export interface ExportProgress {
   readonly percent: number;
   readonly completed?: number;
   readonly total?: number;
+  readonly printFallback?: boolean;
 }
 
 export interface DesktopExportOptions {
@@ -56,7 +59,7 @@ interface ExportedFile extends ExportNotes {
   readonly pdfEngineFromCache: boolean | null;
 }
 
-export type DesktopExportResult = ExportedFile | (ExportNotes & { readonly kind: 'print' });
+export type DesktopExportResult = ExportedFile | (ExportNotes & { readonly kind: 'print'; readonly fallback: boolean });
 
 function titleFromName(name: string): string {
   return name.replace(/\.(?:md|markdown|mdown|mkd)$/i, '') || name;
@@ -200,7 +203,7 @@ async function compilePdfExport(
   source: string,
   assets: readonly PdfAsset[],
   degraded: readonly DegradedItem[],
-): Promise<ExportedFile> {
+): Promise<ExportedFile | null> {
   const started = await startPdfExport({
     sourcePath: options.sourcePath,
     outputPath,
@@ -219,9 +222,12 @@ async function compilePdfExport(
       options.onProgress({ phase: pdfPhase(status.phase), percent: status.percent });
       if (status.done) {
         terminal = true;
-        const outcome = pdfTerminalOutcome(status, cancelRequested);
+        const outcome = pdfTerminalOutcome(status, options.signal.aborted);
         if (outcome === 'cancelled') {
           throw abortError();
+        }
+        if (outcome === 'print') {
+          return null;
         }
         if (outcome !== 'complete' || status.outputPath === null || status.bytesWritten === null) {
           throw new MarkdownBuddyError({
@@ -256,9 +262,26 @@ async function compilePdfExport(
 }
 
 export async function exportDocument(options: DesktopExportOptions): Promise<DesktopExportResult> {
+  let printFallback = false;
   const report = (phase: ExportPhase, percent: number, completed?: number, total?: number): void => {
-    options.onProgress({ phase, percent, ...(completed === undefined ? {} : { completed }), ...(total === undefined ? {} : { total }) });
+    options.onProgress({ phase, percent, printFallback, ...(completed === undefined ? {} : { completed }), ...(total === undefined ? {} : { total }) });
   };
+
+  async function saveFile(
+    format: 'html' | 'typst', outputPath: string, contents: string, notes: ExportNotes,
+    htmlSize: HtmlExport['size'] | null,
+  ): Promise<ExportedFile> {
+    assertNotCancelled(options.signal);
+    report('write', 90);
+    await yieldToUi();
+    assertNotCancelled(options.signal);
+    const written: ExportWriteReport = await writeExport(outputPath, options.sourcePath, format, contents);
+    report('write', 100);
+    return {
+      kind: 'file', format, outputPath: written.path, bytesWritten: written.bytesWritten,
+      ...notes, htmlSize, pdfEngineFromCache: null,
+    };
+  }
 
   report('prepare', 3);
   await yieldToUi();
@@ -266,10 +289,6 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
   const nodes = exportNodes(options.markdown);
   const title = titleFromName(options.sourceName);
   const target = options.target;
-  let contents: string;
-  let degraded: readonly DegradedItem[];
-  let missingAssets: readonly MissingAsset[] = [];
-  let htmlSize: HtmlExport['size'] | null = null;
 
   if (target.kind === 'typst') {
     const images = localImageReferences(nodes);
@@ -296,69 +315,62 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
     }
     assertNotCancelled(options.signal);
     const prepared = typstSource(nodes, { layout: options.layout, tier: target.tier, title }, available);
-    contents = prepared.source;
-    degraded = prepared.degraded;
-    if (target.pdf) {
-      return compilePdfExport(options, target.outputPath, contents, pdfAssets, degraded);
+    if (!target.pdf) {
+      return saveFile('typst', target.outputPath, prepared.source, { degraded: prepared.degraded, missingAssets: [] }, null);
     }
-  } else {
-    report('render', 10, 0, nodes.length);
-    const rendered = await renderHtmlBody(nodes, {
-      // Resolve images before the article ever enters a live browsing context.
-      document: document.implementation.createHTMLDocument(),
-      sourcePath: options.sourcePath,
-      signal: options.signal,
-      onProgress: (completed, total) => report('render', 10 + (total === 0 ? 34 : 34 * completed / total), completed, total),
-    });
-    degraded = [...htmlSourceDegradations(nodes), ...rendered.degraded];
+    const file = await compilePdfExport(options, target.outputPath, prepared.source, pdfAssets, prepared.degraded);
+    if (file !== null) {
+      return file;
+    }
+    // A cancellation can arrive while the completed job is being forgotten.
     assertNotCancelled(options.signal);
-    const packaged = await inlineHtmlAssets({
-      body: rendered.body,
-      title,
-      standalone: target.kind === 'html',
-      // ⚠️ T11f：在此之前 HTML 那条路**不读** `options.layout`，
-      // 于是面板里选"论文"只对 PDF 生效，导出的 HTML 还是技术文档的样子 ——
-      // 两个出口对同一个选项给出不同结果，而且不报错。面板那一半（HTML 也要
-      // 露出版式选择器）在 `options.ts`；`tier` 这条路**不读**，面板也就不露。
-      layout: options.layout,
-      signal: options.signal,
-      readLocalAsset: async (reference, signal) => {
-        const bytes = await readLocalResource(reference, options.sourceDirectory, options.sourcePath, signal);
-        return bytes === null ? null : dataUri(bytes.mimeType, bytes.bytes);
-      },
-      readApplicationAsset: async (reference, signal) => {
-        const bytes = await readApplicationResource(reference, signal);
-        return bytes === null ? null : dataUri(bytes.mimeType, bytes.bytes);
-      },
-      onProgress: (completed, total) => report('assets', 45 + (total === 0 ? 32 : 32 * completed / total), completed, total),
-    });
-    contents = packaged.html;
-    missingAssets = packaged.assets.missing;
-    if (target.kind === 'print') {
-      assertNotCancelled(options.signal);
-      report('print', 90);
-      await printHtmlDocument(contents, options.signal);
-      return { kind: 'print', degraded, missingAssets };
-    }
-    htmlSize = packaged.size;
+    printFallback = true;
+  }
+
+  report('render', 10, 0, nodes.length);
+  const rendered = await renderHtmlBody(nodes, {
+    // Resolve images before the article ever enters a live browsing context.
+    document: document.implementation.createHTMLDocument(),
+    sourcePath: options.sourcePath,
+    signal: options.signal,
+    onProgress: (completed, total) => report('render', 10 + (total === 0 ? 34 : 34 * completed / total), completed, total),
+  });
+  const degraded = [...htmlSourceDegradations(nodes), ...rendered.degraded];
+  assertNotCancelled(options.signal);
+  const gtkPrint = target.kind !== 'html' && isTauri() && currentPlatform() === 'linux';
+  const packaged = await inlineHtmlAssets({
+    nativePrintMargins: gtkPrint,
+    body: rendered.body,
+    title,
+    standalone: target.kind === 'html',
+    // ⚠️ T11f：在此之前 HTML 那条路**不读** `options.layout`，
+    // 于是面板里选"论文"只对 PDF 生效，导出的 HTML 还是技术文档的样子 ——
+    // 两个出口对同一个选项给出不同结果，而且不报错。面板那一半（HTML 也要
+    // 露出版式选择器）在 `options.ts`；`tier` 这条路**不读**，面板也就不露。
+    layout: options.layout,
+    signal: options.signal,
+    readLocalAsset: async (reference, signal) => {
+      const bytes = await readLocalResource(reference, options.sourceDirectory, options.sourcePath, signal);
+      return bytes === null ? null : dataUri(bytes.mimeType, bytes.bytes);
+    },
+    readApplicationAsset: async (reference, signal) => {
+      const bytes = await readApplicationResource(reference, signal);
+      return bytes === null ? null : dataUri(bytes.mimeType, bytes.bytes);
+    },
+    onProgress: (completed, total) => report('assets', 45 + (total === 0 ? 32 : 32 * completed / total), completed, total),
+  });
+  const notes = { degraded, missingAssets: packaged.assets.missing };
+  if (target.kind === 'html') {
+    return saveFile('html', target.outputPath, packaged.html, notes, packaged.size);
   }
 
   assertNotCancelled(options.signal);
-  report('write', 90);
-  await yieldToUi();
-  assertNotCancelled(options.signal);
-  const written: ExportWriteReport = await writeExport(target.outputPath, options.sourcePath, target.kind, contents);
-  report('write', 100);
-  return {
-    kind: 'file',
-    format: target.kind,
-    outputPath: written.path,
-    bytesWritten: written.bytesWritten,
-    degraded,
-    missingAssets,
-    htmlSize,
-    pdfEngineFromCache: null,
-  };
+  report('print', 90);
+  const printWithMargins = gtkPrint ? () => printWithPageSetup({
+    top: MARGIN_TOP_MM, bottom: MARGIN_BOTTOM_MM, side: pageMarginMm(options.layout),
+  }) : undefined;
+  await printHtmlDocument(packaged.html, options.signal, window, printWithMargins);
+  return { kind: 'print', fallback: printFallback, ...notes };
 }
 
 export async function openExportResult(path: string): Promise<void> {

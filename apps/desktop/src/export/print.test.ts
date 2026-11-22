@@ -102,3 +102,25 @@ test('宿主未发 afterprint 时，关闭面板也会释放打印正文', async
   assert.equal(page.classes.size, 0);
   assert.equal(page.style.remove.mock.callCount(), 1);
 });
+
+test('GTK 在打印完成前保留正文，系统取消通过 AbortError 返回', async () => {
+  for (const accepted of [true, false]) {
+    const page = printHost();
+    let finish!: (accepted: boolean) => void;
+    const dialog = new Promise<boolean>((resolve) => { finish = resolve; });
+    page.finishFonts();
+    const printing = printHtmlDocument('export', page.controller.signal, page.host as unknown as typeof window, () => dialog);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    page.host.dispatchEvent(new Event('afterprint'));
+    assert.equal(page.article.isConnected, true);
+    finish(accepted);
+    if (accepted) {
+      await printing;
+    } else {
+      await assert.rejects(printing, { name: 'AbortError' });
+    }
+    assert.equal(page.host.print.mock.callCount(), 0);
+    assert.equal(page.article.isConnected, false);
+    assert.equal(page.document.title, 'MarkdownBuddy');
+  }
+});

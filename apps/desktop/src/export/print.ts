@@ -1,5 +1,7 @@
 /** Print the complete export in the main WebView, including blocks outside the reading viewport. */
-export async function printHtmlDocument(html: string, signal: AbortSignal, host = window): Promise<void> {
+export async function printHtmlDocument(
+  html: string, signal: AbortSignal, host = window, printWithMargins?: () => Promise<boolean>,
+): Promise<void> {
   signal.throwIfAborted();
   const { document } = host;
   const source = new host.DOMParser().parseFromString(html, 'text/html');
@@ -26,7 +28,9 @@ export async function printHtmlDocument(html: string, signal: AbortSignal, host 
   document.head.append(style);
   document.body.append(article);
   document.documentElement.classList.add('app-print-active');
-  host.addEventListener('afterprint', dispose);
+  if (!printWithMargins) {
+    host.addEventListener('afterprint', dispose);
+  }
   signal.addEventListener('abort', dispose);
   try {
     const images = Array.from(article.querySelectorAll('img'), (image) => {
@@ -47,7 +51,15 @@ export async function printHtmlDocument(html: string, signal: AbortSignal, host 
     document.title = source.title;
     // macOS Tauri returns a promise as soon as it hands off to AppKit. Keep the
     // article mounted until afterprint, or until the owner dismisses/retries.
-    await host.print();
+    if (printWithMargins) {
+      const printed = await printWithMargins();
+      dispose();
+      if (!printed) {
+        throw new DOMException('Print cancelled', 'AbortError');
+      }
+    } else {
+      await host.print();
+    }
   } catch (error) {
     dispose();
     throw error;

@@ -1,100 +1,160 @@
-//! 取件的那一步 —— 以及它为什么是一个 trait。
-//!
-//! 整条取件链路上，只有这一步**没法在单元测试里断言**：它要么真的联网，
-//! 要么什么都不做。于是这里把它压到最薄：一个方法、一次 `GET`、返回字节。
-//! 所有判断（哈希对不对、成员在不在、落哪儿）都在 trait 之外。
-//!
-//! [`Fetcher`] 是那道缝：生产用 [`HttpFetcher`]，测试用"本地起一个 HTTP 服务"
-//! 或"直接返回夹具字节"的替身。缝开在这里而不是更里面，是因为**再往里就没有
-//! 可断言的东西了** —— `engine` 那一层的每一步都能在裸进程里验，唯独"字节从网上来"
-//! 这件事不能。
-//!
-//! ## 超时必须显式设，因为 ureq 的默认是"永不超时"
-//!
-//! `timeout_global` 的默认值是 `None` —— 意思是端到端**没有上限**。
-//! 一个卡住的连接会让"正在下载导出引擎…"这个进度条一直转下去，
-//! 而用户没有任何办法知道它已经死了。所以两个超时都在这里写死：
-//!
-//! * `timeout_connect` 短（30 秒）—— "连不上"要**快**失败，让用户早点看到
-//!   "网络不通"，而不是等十五分钟；
-//! * `timeout_global` 长（15 分钟）—— 它是端到端上限，要容得下一条慢速但
-//!   在推进的线路（最大的归档 21.4MB，按 30KB/s 算约 12 分钟）。
+//! Fetch the pinned archive on the PDF worker or CLI thread. Cancelling drops the
+//! pending HTTP future, including while waiting for response headers or bytes.
 
-use core::fmt;
-use core::time::Duration;
+use std::pin::pin;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use crate::error::{Error, Result};
 
-/// 响应体的上限。最大的归档是 21.4MB，这里留了约三倍余量。
-///
-/// ⚠️ 这个上限**必须显式设**：ureq 的 `read_to_vec()` 默认只读 10MB，
-/// 而我们的归档有 21.4MB —— 用默认值的话，Windows 上取件会稳定失败，
-/// 报的还是一句看不懂的 "body exceeds limit"。
-const MAX_BODY_BYTES: u64 = 64 * 1024 * 1024;
-
-/// 连接超时。
+const MAX_BODY_BYTES: usize = 64 * 1024 * 1024;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
-
-/// 端到端超时（含读完响应体）。
 const GLOBAL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+const CANCEL_INTERVAL: Duration = Duration::from_millis(50);
 
-/// 取件源。**整条链路上唯一需要真实网络的接口**。
+/// The transport used to fetch the archive selected by the manifest.
 pub trait Fetcher {
-    /// 取回 `url` 的全部字节。
-    ///
-    /// # 错误
-    ///
-    /// 一律返回 [`Error::Download`]（分类是 [`crate::Reason::Network`]）——
-    /// 传输层的失败对调用方来说只有一种处置：告诉用户网络有问题。
-    /// 具体的 HTTP 状态码进 `detail`，给人看。
+    /// Read the complete archive. Integrity checks run in the engine layer.
     fn fetch(&self, url: &str) -> Result<Vec<u8>>;
 }
 
-/// 真的去网上取。
-pub struct HttpFetcher {
-    agent: ureq::Agent,
+/// HTTP transport shared by the desktop worker and the standalone fetch tool.
+#[derive(Debug, Default)]
+pub struct HttpFetcher<'a> {
+    cancel: Option<&'a AtomicBool>,
 }
 
-impl HttpFetcher {
-    /// 建一个取件器。连接会复用（同一个 agent 内部的连接池）。
+impl<'a> HttpFetcher<'a> {
+    /// An uncancellable transfer for the standalone CLI.
     #[must_use]
     pub fn new() -> Self {
-        let config = ureq::Agent::config_builder()
-            .timeout_connect(Some(CONNECT_TIMEOUT))
-            .timeout_global(Some(GLOBAL_TIMEOUT))
-            .build();
+        Self::default()
+    }
+
+    /// Observe the same cancellation flag as the PDF compiler.
+    #[must_use]
+    pub const fn with_cancellation(cancel: &'a AtomicBool) -> Self {
         Self {
-            agent: ureq::Agent::new_with_config(config),
+            cancel: Some(cancel),
         }
     }
 }
 
-impl Default for HttpFetcher {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl fmt::Debug for HttpFetcher {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("HttpFetcher")
-    }
-}
-
-impl Fetcher for HttpFetcher {
-    fn fetch(&self, url: &str) -> Result<Vec<u8>> {
-        let mut response = self.agent.get(url).call().map_err(|e| Error::Download {
-            url: url.to_owned(),
-            detail: e.to_string(),
-        })?;
-        response
-            .body_mut()
-            .with_config()
-            .limit(MAX_BODY_BYTES)
-            .read_to_vec()
-            .map_err(|e| Error::Download {
+async fn download(url: &str, client: reqwest::ClientBuilder) -> Result<Vec<u8>> {
+    let network_error = |error: reqwest::Error| Error::Download {
+        url: url.to_owned(),
+        detail: error.to_string(),
+    };
+    // The updater and CLI use ring on all supported targets.
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let client = client
+        .connect_timeout(CONNECT_TIMEOUT)
+        .timeout(GLOBAL_TIMEOUT)
+        .build()
+        .map_err(network_error)?;
+    let mut response = client
+        .get(url)
+        .send()
+        .await
+        .map_err(network_error)?
+        .error_for_status()
+        .map_err(network_error)?;
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(network_error)? {
+        if chunk.len() > MAX_BODY_BYTES - bytes.len() {
+            return Err(Error::Download {
                 url: url.to_owned(),
-                detail: e.to_string(),
-            })
+                detail: String::from("archive exceeds 64 MiB"),
+            });
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
+}
+
+impl HttpFetcher<'_> {
+    fn fetch_with_client(&self, url: &str, client: reqwest::ClientBuilder) -> Result<Vec<u8>> {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|error| Error::io(std::path::Path::new("Typst download runtime"), &error))?;
+        runtime.block_on(async {
+            let Some(cancel) = self.cancel else {
+                return download(url, client).await;
+            };
+            let mut request = pin!(download(url, client));
+            while !cancel.load(Ordering::Acquire) {
+                if let Ok(result) = tokio::time::timeout(CANCEL_INTERVAL, request.as_mut()).await {
+                    return result;
+                }
+            }
+            Err(Error::Cancelled)
+        })
+    }
+}
+
+impl Fetcher for HttpFetcher<'_> {
+    fn fetch(&self, url: &str) -> Result<Vec<u8>> {
+        self.fetch_with_client(url, reqwest::Client::builder())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::thread;
+    #[test]
+    fn cancelling_a_stalled_response_closes_the_connection() {
+        use std::sync::atomic::AtomicBool;
+        use std::sync::mpsc;
+        use std::time::Duration;
+
+        for headers_sent in [false, true] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://{}/archive", listener.local_addr().unwrap());
+            let cancel = AtomicBool::new(false);
+            let (started, ready) = mpsc::channel();
+            thread::scope(|scope| {
+                let server = scope.spawn(move || {
+                    use std::io::{BufRead, BufReader};
+                    let (mut stream, _) = listener.accept().unwrap();
+                    stream
+                        .set_read_timeout(Some(Duration::from_secs(3)))
+                        .unwrap();
+                    let mut reader = BufReader::new(&mut stream);
+                    let mut line = String::new();
+                    loop {
+                        line.clear();
+                        assert_ne!(reader.read_line(&mut line).unwrap(), 0);
+                        if line == "\r\n" {
+                            break;
+                        }
+                    }
+                    if headers_sent {
+                        stream
+                            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 8192\r\n\r\npartial")
+                            .unwrap();
+                    }
+                    started.send(()).unwrap();
+                    let mut buffer = [0; 1];
+                    assert_eq!(
+                        stream.read(&mut buffer).unwrap(),
+                        0,
+                        "cancel must close the connection"
+                    );
+                });
+                let fetch = scope.spawn(|| {
+                    HttpFetcher::with_cancellation(&cancel)
+                        .fetch_with_client(&url, reqwest::Client::builder().no_proxy())
+                });
+                ready.recv_timeout(Duration::from_secs(3)).unwrap();
+                cancel.store(true, Ordering::Release);
+                assert!(matches!(fetch.join().unwrap(), Err(Error::Cancelled)));
+                server.join().unwrap();
+            });
+        }
     }
 }

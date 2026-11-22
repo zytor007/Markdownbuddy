@@ -165,6 +165,14 @@ export async function saveAsUtf8(path: string, target: string): Promise<SaveRepo
   return invoke<SaveReport>('save_as_utf8', { path, target });
 }
 
+/** Keep graph pixels in a binary IPC body. Rust opens the native save dialog. */
+export async function saveGraphExport(blob: Blob, filename: string): Promise<void> {
+  requireTauri('save_graph_export');
+  await invoke('save_graph_export', await blob.arrayBuffer(), {
+    headers: { 'x-graph-filename': filename },
+  });
+}
+
 /** 原子写入生成的 HTML 或 Typst 源码。Rust 侧会拒绝覆盖源 Markdown。 */
 export async function writeExport(
   targetPath: string,
@@ -181,6 +189,12 @@ export async function readExportAsset(targetPath: string, sourcePath: string): P
   requireTauri('read_export_asset');
   const bytes = await invoke<readonly number[]>('read_export_asset', { targetPath, sourcePath });
   return bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
+}
+
+/** GTK returns after the print operation completes or the user cancels its dialog. */
+export async function printWithPageSetup(margins: { top: number; bottom: number; side: number }): Promise<boolean> {
+  requireTauri('print_with_page_setup');
+  return invoke<boolean>('print_with_page_setup', { margins });
 }
 
 /** 启动受校验 Typst 引擎的异步 PDF 编译。 */

@@ -1,7 +1,7 @@
 //! 端到端：**下载 → 校验 → 解包 → 落位**，走的是生产那条逐字相同的路径。
 //!
 //! 唯一被替换掉的是"字节从哪儿来"：真清单指向 github.com，这里指向一个
-//! 起在 `127.0.0.1` 上的极简 HTTP 服务。于是整条链路（含 `ureq` 那个
+//! 起在 `127.0.0.1` 上的极简 HTTP 服务。于是整条链路（含生产使用的
 //! [`md_typst::HttpFetcher`]）都在测试里真的跑了一遍 —— 不联网、不依赖外网，
 //! 也不需要 Tauri。
 //!
@@ -638,4 +638,14 @@ fn the_default_options_use_the_host_platform() {
             assert_eq!(server.hits(), 0);
         }
     }
+}
+
+#[test]
+fn cancelling_before_fetch_does_not_start_a_request() {
+    let server = Server::serving(Vec::new(), 200);
+    let cancel = std::sync::atomic::AtomicBool::new(true);
+    let result = HttpFetcher::with_cancellation(&cancel)
+        .fetch(&format!("http://127.0.0.1:{}/archive", server.port));
+    assert!(matches!(result, Err(Error::Cancelled)));
+    assert_eq!(server.hits(), 0);
 }

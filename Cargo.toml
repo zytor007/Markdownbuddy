@@ -15,20 +15,9 @@ members = ["crates/*", "apps/desktop/src-tauri"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-# 1.88 而不是 edition 2024 要求的 1.85 —— 这个地板是被一个安全修复抬上去的。
-#
-# `time` 有个栈耗尽的 DoS 通告（RUSTSEC-2026-0009），修复版本是 0.3.47，
-# 而 0.3.47 的 rust-version 是 1.88。Cargo 的 MSRV 感知解析器看到这里写 1.85
-# 就会**拒绝**升上去，于是"声明的地板"反过来把安全修复挡在门外。
-#
-# 两条路：要么留 1.85 并把一条**可修复的**漏洞写进豁免名单，要么把地板抬到真话。
-# 选后者 —— 理由是我们本来就没人用 1.85 构建：
-# `rust-toolchain.toml` 把工具链钉在 1.92.0，CI、贡献者、发布产物体感一致。
-# 一个不成立的地板不但没保护任何人，还在暗中做了上面那个决定。
-#
-# 这个值必须与实际会用到的最低版本保持一致，否则 MSRV 感知解析器会持续
-# 把依赖钉在旧版本上，而失败现象只是"某个 crate 莫名其妙升不上去"。
-rust-version = "1.88"
+# The updater release with the fixed Windows ZIP dependency requires Rust 1.90.
+# CI and contributor builds use the pinned 1.92 toolchain.
+rust-version = "1.90"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/zytor007/Markdownbuddy"
 homepage = "https://github.com/zytor007/Markdownbuddy"
@@ -58,6 +47,7 @@ chardetng = "0.1"
 
 # 错误类型。MIT OR Apache-2.0。
 thiserror = "2"
+tempfile = "3"
 
 # 序列化。IPC 契约与会话文件都靠它。
 serde = { version = "1", features = ["derive"] }
@@ -76,7 +66,7 @@ tauri-plugin-dialog = "2"
 
 # 应用内更新（Tauri updater + minisign）。公钥固定在 tauri.conf.json，
 # 私钥只存在 CI secret；更新器在下载后才验签，失败不会进入安装器。
-tauri-plugin-updater = "2"
+tauri-plugin-updater = "2.14.1"
 
 # 更新成功后重启应用，让新版本替换当前进程。
 tauri-plugin-process = "2"
@@ -89,7 +79,7 @@ tauri-plugin-opener = "2"
 # AI 代理在后台写同一个文件（docs/01 把它列为 P0）。
 #
 # 许可是 **CC0-1.0**（公有领域奉献，无署名/无 NOTICE 义务），已在 deny.toml 的
-# allow 名单里。rust-version 1.77，低于我们的 1.88 地板。
+# allow 名单里。rust-version 1.77，低于工作区的最低版本。
 notify = "8"
 
 # 去抖。**刻意引库而不是在外壳里手写**：一次保存会触发一串事件
@@ -120,18 +110,12 @@ tar = "0.4"
 # zip 的读取（Windows 那两个归档是 zip）。
 # 只开 `deflate`：默认 features 里还带着 bzip2 / zstd / aes 那一串，
 # 而 GitHub 的 typst 归档只用了 deflate。少一个 feature 就少一串供应链。
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 
-# HTTP。选它而不是 reqwest：**它是阻塞式的**，于是取件这件事不需要把
-# tokio 运行时拖进一个本来只用它的 Tauri 应用里；体积也小得多。
-#
-# `default-features = false` 去掉 gzip —— GitHub 的 release 资源是原样字节，
-# 不会带 `Content-Encoding`，留着它只是白背一个 flate2。
-#
-# TLS 走 rustls 的 **ring** provider（`rustls` feature 映射到 `_ring`）而不是
-# 默认的 aws-lc-rs：aws-lc-rs 在 Windows 上要 cmake + NASM，那是给
-# "三平台都要能构建"这件事凭空加一个前置条件。ring 只需要一个 C 编译器。
-ureq = { version = "3", default-features = false, features = ["rustls"] }
+# Reuse the updater's async HTTP stack so a PDF job can drop a stalled request.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23.46", default-features = false, features = ["ring"] }
+tokio = { version = "1.53.3", features = ["rt", "net", "time"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

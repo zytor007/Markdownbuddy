@@ -83,21 +83,12 @@ ignore = [
   # 意思是"以后不会再有安全修复"，而不是"现在有问题"。
   { id = "RUSTSEC-2024-0370", reason = "构建期 proc-macro 辅助库，不链接进产物，只影响我们自己编译的那几分钟。unmaintained 指上游停更，不是已知漏洞。等依赖它的上游宏换用 syn 原生报错后复查。" },
 
-  # ── unic-* 一族：Tauri 拖进来的未维护依赖 ────────────────────────────
-  #
-  # 依赖路径：unic-* ← unic-ucd-ident ← urlpattern ← tauri-utils ← tauri。
-  # （urlpattern 用于 WebView 的 URL 匹配，输入是我们自己的配置，不是用户数据。）
-  #
-  # 这几条是同一个通告：open-i18n/rust-unic 整个组织停止维护。
-  # 同样**不是已知漏洞**，而且 cargo-deny 明确写着 "No safe upgrade is available"。
-  # 我们既改不动也不该改 —— 唯一的出路是 Tauri 弃用 urlpattern。
-  #
-  # 复查触发：Tauri 移除 urlpattern 依赖之后。
-  { id = "RUSTSEC-2025-0075", reason = "unic-char-range 未维护（rust-unic 组织整体停更）。经由 urlpattern ← tauri-utils 引入，无可用升级版本。Tauri 弃用 urlpattern 后复查。" },
-  { id = "RUSTSEC-2025-0080", reason = "unic-common 未维护。同上，Tauri 传递依赖。" },
-  { id = "RUSTSEC-2025-0081", reason = "unic-char-property 未维护。同上，Tauri 传递依赖。" },
-  { id = "RUSTSEC-2025-0098", reason = "unic-ucd-version 未维护。同上，Tauri 传递依赖。" },
-  { id = "RUSTSEC-2025-0100", reason = "unic-ucd-ident 未维护。同上，Tauri 传递依赖。" },
+  # tauri-plugin-opener uses zbus 5 to reveal files in the Linux file manager.
+  # These three maintenance notices cover crates merged into zbus 6. The
+  # latest stable opener (2.7.3) still requires zbus 5.9. Recheck on upgrade.
+  { id = "RUSTSEC-2026-0370", reason = "zvariant merged into zbus 6. Remove once tauri-plugin-opener supports zbus 6." },
+  { id = "RUSTSEC-2026-0371", reason = "zbus_names merged into zbus 6. Remove once tauri-plugin-opener supports zbus 6." },
+  { id = "RUSTSEC-2026-0372", reason = "zvariant_derive merged into zbus 6. Remove once tauri-plugin-opener supports zbus 6." },
 ]
 
 [licenses]
@@ -152,8 +143,7 @@ confidence-threshold = 0.8
 # Mozilla 根证书数据的 CDLA-Permissive-2.0 只对当前锁定版本逐 crate 放行。
 # 版本变化时精确约束不再匹配，必须重新审阅上游数据与随包许可文本。
 exceptions = [
-  { name = "webpki-root-certs", version = "=1.0.9", allow = ["CDLA-Permissive-2.0"] },
-  { name = "webpki-roots", version = "=1.0.9", allow = ["CDLA-Permissive-2.0"] },
+  { name = "webpki-root-certs", version = "=1.0.12", allow = ["CDLA-Permissive-2.0"] },
 ]
 
 [bans]

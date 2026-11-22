@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 
 use md_fs::write_bytes;
 use serde::Serialize;
+use tauri::ipc::{InvokeBody, Request};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::error::IpcError;
 
@@ -124,6 +126,73 @@ pub fn write_export(
     )
 }
 
+/// Save the viewer's image at the location selected in the native dialog.
+#[tauri::command(async)]
+pub fn save_graph_export(
+    window: tauri::WebviewWindow,
+    request: Request<'_>,
+) -> Result<(), IpcError> {
+    let filename = request
+        .headers()
+        .get("x-graph-filename")
+        .and_then(|value| value.to_str().ok())
+        .ok_or_else(|| IpcError::new("export_target_invalid", "missing graph filename"))?;
+    let extension = match Path::new(filename).extension().and_then(|s| s.to_str()) {
+        Some("png") => "png",
+        Some("svg") => "svg",
+        _ => {
+            return Err(IpcError::new(
+                "export_target_invalid",
+                "unknown graph format",
+            ));
+        }
+    };
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err(IpcError::new(
+            "export_content_invalid",
+            "expected image bytes",
+        ));
+    };
+    // A suggested name cannot select a destination or supply a directory.
+    let name = Path::new(filename)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| IpcError::new("export_target_invalid", "invalid graph filename"))?;
+    let picker = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_file_name(name)
+        .add_filter(extension.to_uppercase(), &[extension]);
+    let Some(file) = picker.blocking_save_file() else {
+        return Ok(());
+    };
+    let path = file
+        .into_path()
+        .map_err(|e| IpcError::new("export_target_invalid", e.to_string()))?;
+    write_graph_image(&path, extension, bytes)
+}
+
+fn write_graph_image(path: &Path, extension: &str, bytes: &[u8]) -> Result<(), IpcError> {
+    let invalid = || {
+        IpcError::new(
+            "export_target_invalid",
+            "choose the selected image extension",
+        )
+    };
+    let target = comparison_path(path).ok_or_else(invalid)?;
+    for name in [path, target.as_path()] {
+        if !name
+            .extension()
+            .and_then(|s| s.to_str())
+            .is_some_and(|s| s.eq_ignore_ascii_case(extension))
+        {
+            return Err(invalid());
+        }
+    }
+    write_bytes(target, bytes).map_err(IpcError::from)
+}
+
 /// Read one document-relative export asset without relying on WebView `fetch(asset:)`.
 ///
 /// The renderer still resolves the reference, but the command repeats the security boundary:
@@ -150,6 +219,21 @@ mod tests {
         ));
         std::fs::create_dir_all(&path).unwrap();
         path
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn graph_export_never_follows_an_image_alias_to_markdown() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source.md");
+        let alias = dir.path().join("plot.png");
+        std::fs::write(&source, b"original").unwrap();
+        std::os::unix::fs::symlink(&source, &alias).unwrap();
+        assert_eq!(
+            write_graph_image(&alias, "png", b"image").unwrap_err().code,
+            "export_target_invalid"
+        );
+        assert_eq!(std::fs::read(source).unwrap(), b"original");
     }
 
     #[test]

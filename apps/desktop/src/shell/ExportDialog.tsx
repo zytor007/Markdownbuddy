@@ -291,6 +291,7 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
                 <span>{Math.floor(state.progress.percent)}%</span>
               </div>
               <progress value={state.progress.percent} max={100} aria-label={t(phaseKey(state.progress.phase))} />
+              {state.progress.printFallback ? <p className="app-field-hint">{t(MESSAGE_KEYS.exportPrintFallback)}</p> : null}
               {state.cancelling ? <p className="app-field-hint">{t(MESSAGE_KEYS.exportCancelled)}</p> : null}
             </div>
           ) : null}
@@ -305,6 +306,7 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
           {completed !== null ? (
             <div className="app-export-result" role="status">
               <strong>{t(completed.kind === 'print' ? MESSAGE_KEYS.exportPrintRequested : MESSAGE_KEYS.exportComplete)}</strong>
+              {completed.kind === 'print' && completed.fallback ? <p>{t(MESSAGE_KEYS.exportPrintFallback)}</p> : null}
               {file === null ? null : (
                 <>
                   <p className="app-export-file" title={file.outputPath}>{file.outputPath}</p>

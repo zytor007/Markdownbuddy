@@ -16,7 +16,7 @@
     "check": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "markdown-it": "15.0.2"
+    "markdown-it": "15.0.3"
   },
   "devDependencies": {
     "echarts": "6.1.0",

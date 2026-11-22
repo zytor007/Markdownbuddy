@@ -20,7 +20,9 @@ sha2.workspace = true
 lzma-rs.workspace = true
 tar.workspace = true
 zip.workspace = true
-ureq.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
 # `TempDir` 只有一份（md-fs 的 `testutil`）。与其在这里再抄一份临时目录实现，

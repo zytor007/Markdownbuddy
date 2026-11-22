@@ -86,6 +86,7 @@ test('latest.json uses Tauri updater archives instead of ordinary installers', (
   const manifest = workflow.slice(workflow.indexOf('Generate latest.json'), workflow.indexOf('actions/upload-artifact', workflow.indexOf('Generate latest.json')));
   assert.match(manifest, /darwin-aarch64-app/);
   assert.match(manifest, /darwin-x86_64-app/);
+  assert.equal(tauriConfig.bundle.createUpdaterArtifacts, 'v1Compatible');
   assert.match(manifest, /windows-x86_64-nsis/);
   assert.match(manifest, /windows-x86_64-msi/);
   assert.match(manifest, /linux-x86_64-appimage/);

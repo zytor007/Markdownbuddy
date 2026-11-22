@@ -520,9 +520,9 @@ export const GRAPH: GraphRenderOptions = {
   // 正文那块图的**无障碍名**（T12c）：ECharts 的 SSR 产物一个名字都没有，
   // 由 `md-render` 的 `nameGraph()` 补上；mermaid 自带 `aria-labelledby`，它不覆盖。
   // 与 Viewer 里那份共用同一个串 —— 真源在 `graphViewer.ts`。
-  contentLabel: contentLabel(),
+  get contentLabel() { return contentLabel(); },
   openViewer: {
-    label: t(MESSAGE_KEYS.viewerOpen),
+    get label() { return t(MESSAGE_KEYS.viewerOpen); },
     open: openGraphViewer,
   },
 };
