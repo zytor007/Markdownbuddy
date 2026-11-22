@@ -108,7 +108,7 @@ export function StatusBar() {
 
   return (
     <footer className="app-statusbar">
-      <span className="app-status-item app-status-path" title={document.path}>
+      <span id="mb:current-file" className="app-status-item app-status-path" title={document.path}>
         {document.fileName}
       </span>
 

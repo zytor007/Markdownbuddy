@@ -284,13 +284,16 @@ export function EditorPane({
       phrases: searchPhrasesFor(languageRef.current),
       // 文档同步是**接线**，不是某一档的特性 ⇒ 走 `extra`（在 `Compartment` 之外）。
       // 两档都要它，否则切到源码态之后打字就不上报了。
-      extra: documentSyncExtension((next) => {
-        // ⚠️ 顺序要紧：先记下"我们报了什么"，再通知出去。
-        // 反过来的话，父组件同步写 store、同步重渲染、同步跑到 effect 3 时，
-        // `reportedRef` 还是旧的 —— 那一帧的判据就用错了数。
-        reportedRef.current = next;
-        onChangeRef.current(next);
-      }),
+      extra: [
+        EditorView.contentAttributes.of({ 'aria-labelledby': 'mb:current-file' }),
+        documentSyncExtension((next) => {
+          // ⚠️ 顺序要紧：先记下"我们报了什么"，再通知出去。
+          // 反过来的话，父组件同步写 store、同步重渲染、同步跑到 effect 3 时，
+          // `reportedRef` 还是旧的 —— 那一帧的判据就用错了数。
+          reportedRef.current = next;
+          onChangeRef.current(next);
+        }),
+      ],
     });
 
     const view = new EditorView({
