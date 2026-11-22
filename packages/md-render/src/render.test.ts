@@ -148,6 +148,28 @@ test('分割线：hr 是空元素', () => {
   assert.deepEqual(rule.children, []);
 });
 
+test('自动链接预筛保留无点主机、协议相对 URL、裸域名和邮件', () => {
+  const source = [
+    '这一段有中文句号。第二段有标点！',
+    'http://localhost/path',
+    '//example.com/path',
+    'example.org',
+    'foo@example.org',
+    'ftp://localhost/file',
+    'mailto:user@localhost',
+  ].join('\n\n');
+  const hrefs = findAll(render(source), (node) => node.tag === 'a').map((link) => link.attrs.href);
+  assert.deepEqual(hrefs, [
+    'http://localhost/path',
+    '//example.com/path',
+    'http://example.org',
+    'mailto:foo@example.org',
+    'ftp://localhost/file',
+    'mailto:user@localhost',
+  ]);
+  assert.equal(count(render(source, { linkify: false }), 'a'), 0);
+});
+
 test('链接：内部链接不加外链标记', () => {
   const nodes = render('[文档](./docs/a.md)\n');
 

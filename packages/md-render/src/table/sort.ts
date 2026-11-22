@@ -12,7 +12,7 @@
  *    `'10' < '9'`（码点）→ 排序结果看起来就是坏的。所以**按格**判，
  *    两边都能解析成数就按数值比。这也让"混了占位符的数字列"排得对。
  *    再加一条**排名**（数在前、非数在后），否则比较器不满足传递性 ——
- *    详见 `compareKeys()` 里那段反例，这条是"结果不许依赖引擎"的一部分。
+ *    见 `compareValues()` 的混合列排序，这条是"结果不许依赖引擎"的一部分。
  * 2. **空值永远排最后，不随方向翻转。** 天真的写法是"降序就把整段反向"，
  *    于是空值跑到最前面。空值是"没有"，不是"最小"。
  * 3. **并列必须保持文档顺序（稳定），降序时也不能反。** 同样地，
@@ -31,7 +31,7 @@
  */
 
 import { cellAt, type TableModel, type TableRow } from './model.ts';
-import { numericValue } from './number.ts';
+import { classifyCell } from './number.ts';
 
 /** 排序方向。 */
 export type SortDirection = 'asc' | 'desc';
@@ -45,7 +45,7 @@ export interface SortState {
 /**
  * 一个单元格的排序依据。
  *
- * `numeric` 是 `null` 表示"不是数值"。**判定用的就是 `numericValue()`** ——
+ * `numeric` 是 `null` 表示"不是数值"。**判定共用 `classifyCell()`** ——
  * 与"列要不要右对齐"共用同一份解析，所以不会出现"右对齐了但按字符串排"这种半对。
  */
 export interface SortKey {
@@ -54,25 +54,19 @@ export interface SortKey {
   readonly text: string;
 }
 
-/** 一个待排的行（装饰-排序-去装饰，见 `sortRows`）。 */
+type SortValue = number | string | null;
+
 interface Entry {
   readonly row: TableRow;
-  /** 在文档里的原始位置 —— 并列时的兜底，也是"稳定"的唯一依据。 */
   readonly position: number;
-  readonly key: SortKey;
+  readonly value: SortValue;
 }
 
-/** 从一格的**可见文字**造排序键。 */
-function keyOfText(text: string): SortKey {
-  return {
-    blank: text.trim() === '',
-    numeric: numericValue(text),
-    text,
-  };
-}
-
-function keyOf(row: TableRow, column: number): SortKey {
-  return keyOfText(cellAt(row, column)?.text ?? '');
+/** Keep the original text for string comparison, and parse each numeric cell once. */
+function sortValue(text: string): SortValue {
+  const cell = classifyCell(text);
+  if (cell.kind === 'number') return cell.value;
+  return cell.kind === 'blank' ? null : cell.text;
 }
 
 /**
@@ -82,7 +76,11 @@ function keyOf(row: TableRow, column: number): SortKey {
  * ② 视图要判断"这一列能不能按数字排"（例如表头显示排序箭头）时不必自己再解析。
  */
 export function columnSortKeys(table: TableModel, column: number): readonly SortKey[] {
-  return table.body.map((row) => keyOf(row, column));
+  return table.body.map((row) => {
+    const text = cellAt(row, column)?.text ?? '';
+    const value = sortValue(text);
+    return { blank: value === null, numeric: typeof value === 'number' ? value : null, text };
+  });
 }
 
 /**
@@ -98,82 +96,23 @@ export function columnSortKeys(table: TableModel, column: number): readonly Sort
  * 视图也可能需要它（例如"这一列已经有序了吗"）。
  */
 export function compareCellText(left: string, right: string): number {
-  const a = keyOfText(left);
-  const b = keyOfText(right);
-
-  if (a.blank !== b.blank) {
-    return a.blank ? 1 : -1;
-  }
-
-  return compareKeys(a, b);
+  return compareValues(sortValue(left), sortValue(right), 'asc');
 }
 
-/**
- * 按 (排名, 值) 的字典序比两个键。返回负数 / 0 / 正数。
- *
- * 三种情形的排名：空 = 最后、数字 = 最前、文本 = 中间。
- * 同一个排名内比自己的那个量。**这种"先分排名再比值"的写法才是全序** ——
- * 见下面那段关于传递性的注释。
- */
-function compareKeys(a: SortKey, b: SortKey): number {
-  // 空就是空：`'   '` 与 `'\t'` 是同一个意思，比它们的空白字符码点毫无意义。
-  // 判成并列后由原始位置兜底，所以仍然确定，而且"空值多少不影响先后"更合直觉。
-  if (a.blank && b.blank) {
-    return 0;
+/** Empty cells always come last. Direction only affects nonempty values. */
+function compareValues(a: SortValue, b: SortValue, direction: SortDirection): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+
+  // Group numbers together so mixed values (e.g. '2', '10', '1a') stay transitive.
+  let order: number;
+  if (typeof a === 'number') {
+    order = typeof b === 'string' || a < b ? -1 : 1;
+  } else {
+    order = typeof b === 'number' || a > b ? 1 : -1;
   }
-
-  const aNumeric = a.numeric !== null;
-  const bNumeric = b.numeric !== null;
-
-  // ⚠️ 一边是数、一边不是时，**必须**有一个明确的先后，不能落到字符串比较上。
-  //
-  // 否则比较器会**不满足传递性**，排序结果就依赖引擎内部实现（同一份输入在不同
-  // V8 版本里可能排出不同顺序）。反例（把"数字"和"看起来像数字的文本"混在一列）：
-  //
-  //     `'2'` vs `'10'` → 两边都是数 → 按数值：`'2' < '10'`
-  //     `'10'` vs `'1a'` → 落到字符串 → `'10' < '1a'`
-  //     `'1a'` vs `'2'` → 落到字符串 → `'1a' < '2'`
-  //
-  //   → `'2' < '10' < '1a' < '2'`，成环。`Array.prototype.sort` 拿到这种比较器
-  //   时结果是实现定义的 —— 而"排出来的顺序取决于引擎"正是本项目最忌讳的那类
-  //   "不报错但结果不对"。
-  //
-  // 加一条排名（数在前、非数在后）后，(排名, 值) 的字典序是个**全序**：
-  // 同排名内比自己的那个量，跨排名比排名。这也符合直觉 ——
-  // 一列里混着 `9` / `10` / `N/A` 时，用户期望两个数按大小排在一起。
-  if (aNumeric !== bNumeric) {
-    return aNumeric ? -1 : 1;
-  }
-
-  if (aNumeric && bNumeric) {
-    const left = a.numeric as number;
-    const right = b.numeric as number;
-    return left < right ? -1 : left > right ? 1 : 0;
-  }
-
-  // 都不是数 → 码点比较（见文件头）。`<` / `>` 就是码点序，不经过 locale。
-  return a.text < b.text ? -1 : a.text > b.text ? 1 : 0;
-}
-
-/**
- * 两个条目比大小。
- *
- * 结构刻意分成三段，因为三段的"要不要看方向"不一样：
- * 空值段**不看**方向（永远在后），数值段**看**方向，并列兜底也**不看**方向。
- * 写成"先算一个基准值再统一取反"是最容易把后两条写错的写法 ——
- * 统一取反会让空值跑到最前、并列倒序。
- */
-function compareEntries(a: Entry, b: Entry, direction: SortDirection): number {
-  if (a.key.blank !== b.key.blank) {
-    return a.key.blank ? 1 : -1;
-  }
-
-  const base = compareKeys(a.key, b.key);
-  if (base !== 0) {
-    return direction === 'desc' ? -base : base;
-  }
-
-  return a.position - b.position;
+  return direction === 'asc' ? order : -order;
 }
 
 /**
@@ -193,16 +132,16 @@ export function sortRows(table: TableModel, sort: SortState | null): TableModel 
     return table;
   }
 
-  // 装饰-排序-去装饰：每行只解析一次。把 `numericValue()` 塞进比较函数会在
+  // 装饰-排序-去装饰：每行只解析一次。把 `classifyCell()` 塞进比较函数会在
   // O(n log n) 次比较里重复解析同一格（1000 行约两万次而非一千次），
-  // 而 `numericValue()` 每次要跑两条正则。
+  // 数值分类还需要处理千分位与货币符号。
   const entries: Entry[] = table.body.map((row, position) => ({
     row,
     position,
-    key: keyOf(row, sort.column),
+    value: sortValue(cellAt(row, sort.column)?.text ?? ''),
   }));
 
-  entries.sort((a, b) => compareEntries(a, b, sort.direction));
+  entries.sort((a, b) => compareValues(a.value, b.value, sort.direction) || a.position - b.position);
 
   return {
     header: table.header,

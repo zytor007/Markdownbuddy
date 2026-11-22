@@ -66,6 +66,7 @@
  * （一个没人跑的基准与不存在没有区别），跑的是它的结构 / 缩放 / 空测量断言。
  */
 
+import { configureAutolinks } from '../../packages/md-render/src/render.ts';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -130,7 +131,7 @@ function replicatedEngine() {
   });
   footnotePlugin(md);
   mathPlugin(md);
-  md.linkify.set({ fuzzyLink: true });
+  configureAutolinks(md.linkify);
   return md;
 }
 

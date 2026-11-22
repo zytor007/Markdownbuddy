@@ -183,6 +183,15 @@ export interface RenderedParts {
  */
 type MarkdownItInstance = InstanceType<typeof MarkdownIt>;
 
+/** Configure the same GFM link recognizer for the reader and the tokenizer benchmark. */
+export function configureAutolinks(linkifier: MarkdownItInstance['linkify']): void {
+  linkifier.set({ fuzzyLink: true });
+  const test = linkifier.test.bind(linkifier);
+  // The default schemas contain ':' or '/', bare domains require '.', and emails require '@'.
+  // Markdown-it calls this on individual inline tokens, including every ordinary paragraph.
+  linkifier.test = (text) => /[.:/@]/.test(text) && test(text);
+}
+
 const engines = new Map<boolean, MarkdownItInstance>();
 
 function engineFor(linkify: boolean): MarkdownItInstance {
@@ -215,7 +224,7 @@ function engineFor(linkify: boolean): MarkdownItInstance {
   // 而 GFM 的 autolink 扩展要认它（spec「Autolinks (extension)」11 个用例里 8 个在测裸域名）。
   // 打开它才是"阅读器该有的样子"：一个不认裸链接的阅读器是反直觉的。
   if (linkify) {
-    created.linkify.set({ fuzzyLink: true });
+    configureAutolinks(created.linkify);
   }
 
   engines.set(linkify, created);

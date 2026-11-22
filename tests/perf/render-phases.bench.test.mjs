@@ -180,7 +180,7 @@ test('⚠️ 生产侧 `engineFor` 的引擎配置逐字冻结', () => {
   // 两条引擎规则（脚注 / 公式）与 fuzzyLink。
   assert.ok(body.includes('footnotePlugin('), 'engineFor 没装 footnotePlugin —— A 相会少算脚注规则');
   assert.ok(body.includes('mathPlugin('), 'engineFor 没装 mathPlugin —— A 相会少算公式规则');
-  assert.ok(body.includes('fuzzyLink: true'), 'engineFor 的 fuzzyLink 变了 —— 复现要跟着改');
+  assert.ok(body.includes('configureAutolinks(created.linkify)'), 'engineFor 的 fuzzyLink 变了 —— 复现要跟着改');
 });
 
 test('⚠️ 基准侧 `replicatedEngine` 与 engineFor 同口径', () => {
@@ -190,7 +190,7 @@ test('⚠️ 基准侧 `replicatedEngine` 与 engineFor 同口径', () => {
   }
   assert.ok(body.includes('footnotePlugin('), '复现引擎没装 footnotePlugin');
   assert.ok(body.includes('mathPlugin('), '复现引擎没装 mathPlugin');
-  assert.ok(body.includes('fuzzyLink: true'), '复现引擎的 fuzzyLink 与 engineFor 对不上');
+  assert.ok(body.includes('configureAutolinks(md.linkify)'), '复现引擎的 fuzzyLink 与 engineFor 对不上');
 });
 
 test('⚠️ 复现引擎的保真核对在基准里（脚注 / 公式 token 真的产出来）', () => {
