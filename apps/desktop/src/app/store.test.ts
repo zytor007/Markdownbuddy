@@ -1228,8 +1228,17 @@ test('没有命令行参数时续上上次打开的文件', async () => {
 test('两样都没有时停在空态，而不是报错', async () => {
   reset();
 
-  await useAppStore.getState().bootstrap();
+  const transitions: string[] = [];
+  const unsubscribe = useAppStore.subscribe((state, previous) => {
+    if (state.status !== previous.status) transitions.push(state.status);
+  });
+  try {
+    await useAppStore.getState().bootstrap();
+  } finally {
+    unsubscribe();
+  }
 
+  assert.deepEqual(transitions, ['starting', 'idle'], '空会话不应触发正文模块加载');
   assert.equal(useAppStore.getState().status, 'idle');
   assert.equal(useAppStore.getState().error, null);
   assert.deepEqual(openedPaths(), []);

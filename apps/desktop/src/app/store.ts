@@ -230,7 +230,7 @@ function renderOf(
 }
 
 /** 加载状态。 */
-export type Status = 'idle' | 'loading' | 'ready' | 'error';
+export type Status = 'idle' | 'starting' | 'loading' | 'ready' | 'error';
 
 /**
  * 当前的查找结果 —— **唯一的计算入口**（组件与动作都从这里取）。
@@ -1382,7 +1382,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   watchPlan: null,
 
   async bootstrap() {
-    set({ status: 'loading' });
+    set({ status: 'starting' });
 
     // ⚠️ 一次运行的开始：标签缓存必须从零开始。
     //

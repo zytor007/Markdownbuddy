@@ -30,9 +30,9 @@
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import { assetUrl, isTauri, onDocumentChanged } from '../ipc/index.ts';
+import { assetUrl, isTauri, onDocumentChanged, toError } from '../ipc/index.ts';
 import { currentPlatform, matchShortcut, type ShortcutName } from './accelerator.ts';
 import { useAppStore } from './store.ts';
 import { useT } from '../locales/useT.ts';
@@ -58,9 +58,14 @@ import { tabNumberOf } from '../shell/tabs.ts';
 import { Toolbar } from '../shell/Toolbar.tsx';
 import { ExportDialog } from '../shell/ExportDialog.tsx';
 
-// The welcome screen can open files without evaluating the rendering and editing engines.
-const EditorPane = lazy(() => import('../editor/EditorPane.tsx').then(module => ({ default: module.EditorPane })));
-const DocumentBody = lazy(() => import('../reading/DocumentBody.tsx').then(module => ({ default: module.DocumentBody })));
+// The reading and editing modules share their math and block renderers.
+async function loadDocumentPanes() {
+  const [{ DocumentBody }, { EditorPane }] = await Promise.all([
+    import('../reading/DocumentBody.tsx'),
+    import('../editor/EditorPane.tsx'),
+  ]);
+  return { DocumentBody, EditorPane };
+}
 
 /**
  * 穷尽检查：`SHORTCUTS` 里加了新键而这里没接上时，**`pnpm check` 会在这里报错**。
@@ -84,6 +89,28 @@ export function App() {
   const [exportOpen, setExportOpen] = useState(false);
 
   const status = useAppStore((state) => state.status);
+  const [panes, setPanes] = useState<Awaited<ReturnType<typeof loadDocumentPanes>> | null>(null);
+  const EditorPane = panes?.EditorPane;
+  const DocumentBody = panes?.DocumentBody;
+  useEffect(() => {
+    if (panes || (status !== 'loading' && status !== 'ready')) return;
+
+    let current = true;
+    // The native read and module imports can start together. The welcome screen only restores the session.
+    void loadDocumentPanes().then(
+      (loaded) => {
+        if (current) setPanes(loaded);
+      },
+      (reason: unknown) => {
+        // A file open can still fail in its own right. Report a missing UI module once the file is ready.
+        if (current && status === 'ready' && useAppStore.getState().status === 'ready') {
+          useAppStore.setState({ status: 'error', error: toError(reason) });
+        }
+      },
+    );
+    return () => { current = false; };
+  }, [status, panes]);
+
   const document = useAppStore((state) => state.document);
   const rendered = useAppStore((state) => state.rendered);
   const insertChart = useAppStore((state) => state.insertChart);
@@ -446,7 +473,7 @@ export function App() {
           <Outline headings={rendered.headings} activeId={activeHeading} />
         ) : null}
 
-        <main className="app-main" data-loading={status === 'loading' ? 'true' : undefined}>
+        <main className="app-main" data-loading={status === 'starting' || status === 'loading' ? 'true' : undefined}>
           {/* 阅读进度只在阅读态有意义：`progress` 是正文面板的滚动回调写的，
               编辑态没人更新它 —— 留在那儿就是一根冻住的进度条。 */}
           {ready && mode === 'read' ? <ReadingProgress ratio={progress} /> : null}
@@ -456,8 +483,8 @@ export function App() {
               里的 `@codemirror/search` 面板接管 `Mod+F`。 */}
           {ready && mode === 'read' ? <FindBar /> : null}
 
-          {ready ? (
-            <Suspense fallback={null}>
+          {ready && EditorPane && DocumentBody ? (
+            <>
               {/* 编辑 / 源码两档共用**同一个** `EditorPane`：切档走
                  `Compartment` 重配，不重建 view —— 重建会丢掉撤销历史、
                  滚动位置与输入法组合态（见 `EditorPane.tsx` 头注第 3 条）。
@@ -516,10 +543,9 @@ export function App() {
                   sources={rendered.reuse.sources}
                 />
               ) : null}
-            </Suspense>
-          ) : (
-            <EmptyState />
-          )}
+            </>
+          ) : null}
+          {!ready ? <EmptyState /> : null}
         </main>
       </div>
 
