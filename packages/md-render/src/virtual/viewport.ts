@@ -79,9 +79,10 @@ export interface ViewportWindow {
 export interface ViewportOptions {
   /**
    * 视口外上下各多挂几块。`0` 是**合法**的（"只挂视口"）；
+   * 'viewport' 按可见块数在上下各预挂一屏，上限仍为 60 块。
    * 非整数或负数回落默认值。
    */
-  readonly buffer?: number;
+  readonly buffer?: number | 'viewport';
   /**
    * 最多同时挂几块。必须 ≥ 1 —— `0` 会让窗口永远为空（屏幕上什么都没有），
    * 所以它是非法值，回落默认值。
@@ -170,7 +171,6 @@ export function computeViewport(
   viewportHeight: number,
   options: ViewportOptions = {},
 ): ViewportWindow {
-  const buffer = safeCount(options.buffer, DEFAULT_VIEWPORT_BUFFER);
   const maxLive = safeLive(options.maxLive, DEFAULT_MAX_LIVE);
   const top = safeMeasure(scrollTop);
   const height = safeMeasure(viewportHeight);
@@ -190,6 +190,11 @@ export function computeViewport(
   const anchorStart = Math.min(model.blockAt(top), count);
   const anchorEnd = Math.min(model.blockAt(top + height) + 1, count);
   const viewportSpan = anchorEnd - anchorStart;
+  // The desktop reader only needs nearby blocks to be ready after a jump.
+  // Keep the last block mounted even when the incoming offset exceeds total().
+  const buffer = options.buffer === 'viewport'
+    ? Math.min(DEFAULT_VIEWPORT_BUFFER, Math.max(1, viewportSpan))
+    : safeCount(options.buffer, DEFAULT_VIEWPORT_BUFFER);
 
   // 预算：`maxLive` 与"视口本身占的块数"取大者 —— 视口优先，见头注。
   const budget = Math.max(maxLive, viewportSpan);

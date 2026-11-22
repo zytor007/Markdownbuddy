@@ -323,7 +323,7 @@ export function DocumentBody({
       blockRanges,
       onInsertChart,
     };
-    const controller = mountVirtualDocument(host, nodes, host.ownerDocument, {}, virtual);
+    const controller = mountVirtualDocument(host, nodes, host.ownerDocument, { buffer: 'viewport' }, virtual);
     controllerRef.current = controller;
 
     // 窗口外的标题不在 DOM 里，`getElementById` 找不到它 —— 点大纲会**静默**

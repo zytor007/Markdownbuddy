@@ -171,6 +171,17 @@ test('buffer = 0 是合法值（"只挂视口"），窗口恰好是视口覆盖�
   assert.equal(window.end, 3);
 });
 
+test('按视口预挂时上下各留一屏，密集短块最多预挂默认上限', () => {
+  const model = createHeightModel(Array.from({ length: 400 }, () => 20));
+  const options = { buffer: 'viewport' } as const;
+  const narrow = computeViewport(model, 2000, 40, options);
+  assert.deepEqual([narrow.start, narrow.end], [97, 106]);
+  const many = computeViewport(model, 2000, 1400, options);
+  assert.deepEqual([many.start, many.end], [40, 231]);
+  const pastEnd = computeViewport(model, 8100, 300, options);
+  assert.deepEqual([pastEnd.start, pastEnd.end], [399, 400]);
+});
+
 test('buffer 非法（负数 / 非整数 / 非有限）→ 回落默认值', () => {
   const model = createHeightModel(Array.from({ length: 200 }, () => 20));
   const expected = computeViewport(model, 1000, 400, { buffer: DEFAULT_VIEWPORT_BUFFER });
