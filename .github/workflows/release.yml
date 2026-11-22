@@ -434,6 +434,15 @@ jobs:
           # 全都按 `markdownbuddy.exe` 引用。单文件 exe 改名不影响运行，
           # Tauri 也不靠自己的文件名去找资源。
           Copy-Item $src "$out\markdownbuddy.exe"
+          # Tauri emits a separate WebView2 loader for GNU-linked Windows builds.
+          $loader = Join-Path $exeRoot "WebView2Loader.dll"
+          if (Test-Path -LiteralPath $loader -PathType Leaf) {
+            Copy-Item -LiteralPath $loader -Destination $out
+          }
+          # Typst reads the bundled CJK fonts next to the portable executable.
+          $fonts = Get-ChildItem -LiteralPath "apps/desktop/src-tauri/fonts" -File -Filter "*.otf"
+          $fontDir = New-Item -ItemType Directory -Force -Path "$out\fonts"
+          Copy-Item -LiteralPath $fonts.FullName -Destination $fontDir
 
           # 许可证与第三方声明必须随包分发。
           # THIRD-PARTY.md 目前**并不存在**，所以不要写进列表里假装有 —— 
@@ -464,6 +473,18 @@ jobs:
             $packedLicense = Join-Path $check "MarkdownBuddy\LICENSES\$licenseName"
             if ((Get-FileHash $packedLicense -Algorithm SHA256).Hash -ne (Get-FileHash $sourceLicense -Algorithm SHA256).Hash) {
               throw "portable archive license differs: $licenseName"
+            }
+          }
+          foreach ($font in $fonts) {
+            $packedFont = Join-Path $check "MarkdownBuddy\fonts\$($font.Name)"
+            if ((Get-FileHash -LiteralPath $packedFont).Hash -ne (Get-FileHash -LiteralPath $font.FullName).Hash) {
+              throw "portable archive font differs: $($font.Name)"
+            }
+          }
+          if (Test-Path -LiteralPath $loader -PathType Leaf) {
+            $packedLoader = Join-Path $check "MarkdownBuddy\WebView2Loader.dll"
+            if ((Get-FileHash -LiteralPath $packedLoader).Hash -ne (Get-FileHash -LiteralPath $loader).Hash) {
+              throw "portable archive WebView2 loader differs"
             }
           }
           Remove-Item -LiteralPath $check -Recurse -Force

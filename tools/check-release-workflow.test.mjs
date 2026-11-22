@@ -105,7 +105,7 @@ test('macOS packages and collects the version-bound updater archive for its matr
   assert.ok(collect.includes('mv "$TARBALL" "$TARBALL.sig" dist/'));
 });
 
-test('NOTICE and full third-party licenses are included and read back from release archives', () => {
+test('release archives include licenses and the portable PDF font resources', () => {
   assert.equal(tauriConfig.bundle.resources['../../../NOTICE'], 'NOTICE');
   const licenseNames = ['EPL-2.0.txt', 'SIL-OFL-1.1.txt', 'CDLA-Permissive-2.0.txt'];
   for (const licenseName of licenseNames) {
@@ -137,4 +137,9 @@ test('NOTICE and full third-party licenses are included and read back from relea
   assert.match(windows, /Get-FileHash/);
   assert.match(windows, /portable archive license differs/);
   for (const licenseName of licenseNames) assert.ok(windows.includes(licenseName));
+  assert.equal(tauriConfig.bundle.resources.fonts, 'fonts');
+  assert.ok(windows.includes('Get-ChildItem -LiteralPath "apps/desktop/src-tauri/fonts"'));
+  assert.ok(windows.includes('Copy-Item -LiteralPath $fonts.FullName -Destination $fontDir'));
+  assert.ok(windows.includes('Join-Path $check "MarkdownBuddy\\fonts\\$($font.Name)"'));
+  assert.match(windows, /portable archive font differs/);
 });
