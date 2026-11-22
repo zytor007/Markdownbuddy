@@ -163,3 +163,13 @@ copyleft 不传染本项目的代码。
     模板与版式，碰不到打包链路）。
   * **MathJax**（Apache-2.0）—— 上游**不带** `NOTICE` 文件，因此只需保留
     许可声明，不触发 §4(d)。
+
+--------------------------------------------------------------------------------
+ Playwright browser acceptance tests (playwright and playwright-core)
+--------------------------------------------------------------------------------
+
+Playwright
+Copyright (c) Microsoft Corporation
+
+This software contains code derived from the Puppeteer project (https://github.com/puppeteer/puppeteer),
+available under the Apache 2.0 license (https://github.com/puppeteer/puppeteer/blob/master/LICENSE).
