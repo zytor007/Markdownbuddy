@@ -1,0 +1,157 @@
+[
+  {
+    "run": 1,
+    "toolbar_ms": 385.4,
+    "welcome_ms": 387.7,
+    "idle_10s": {
+      "processes": {
+        "4791": {
+          "name": "markdownbuddy-d",
+          "Rss": 181008,
+          "Pss": 102584,
+          "Private_Clean": 12948,
+          "Private_Dirty": 44792
+        },
+        "4818": {
+          "name": "WebKitWebProces",
+          "Rss": 218288,
+          "Pss": 170537,
+          "Private_Clean": 45640,
+          "Private_Dirty": 97568
+        },
+        "4814": {
+          "name": "WebKitNetworkPr",
+          "Rss": 77264,
+          "Pss": 43336,
+          "Private_Clean": 3460,
+          "Private_Dirty": 25204
+        }
+      },
+      "total_pss_kib": 316457
+    }
+  },
+  {
+    "run": 2,
+    "toolbar_ms": 372.9,
+    "welcome_ms": 373.7,
+    "idle_10s": {
+      "processes": {
+        "4867": {
+          "name": "markdownbuddy-d",
+          "Rss": 181076,
+          "Pss": 102687,
+          "Private_Clean": 12948,
+          "Private_Dirty": 44956
+        },
+        "4881": {
+          "name": "WebKitWebProces",
+          "Rss": 219272,
+          "Pss": 171540,
+          "Private_Clean": 45640,
+          "Private_Dirty": 98600
+        },
+        "4877": {
+          "name": "WebKitNetworkPr",
+          "Rss": 77276,
+          "Pss": 43345,
+          "Private_Clean": 3460,
+          "Private_Dirty": 25208
+        }
+      },
+      "total_pss_kib": 317572
+    }
+  },
+  {
+    "run": 3,
+    "toolbar_ms": 296.9,
+    "welcome_ms": 297.5,
+    "idle_10s": {
+      "processes": {
+        "4930": {
+          "name": "markdownbuddy-d",
+          "Rss": 181076,
+          "Pss": 102687,
+          "Private_Clean": 12980,
+          "Private_Dirty": 44828
+        },
+        "4944": {
+          "name": "WebKitWebProces",
+          "Rss": 219424,
+          "Pss": 171972,
+          "Private_Clean": 45640,
+          "Private_Dirty": 99056
+        },
+        "4940": {
+          "name": "WebKitNetworkPr",
+          "Rss": 76936,
+          "Pss": 43297,
+          "Private_Clean": 3460,
+          "Private_Dirty": 25236
+        }
+      },
+      "total_pss_kib": 317956
+    }
+  },
+  {
+    "run": 4,
+    "toolbar_ms": 309.5,
+    "welcome_ms": 310.2,
+    "idle_10s": {
+      "processes": {
+        "5002": {
+          "name": "markdownbuddy-d",
+          "Rss": 181140,
+          "Pss": 102711,
+          "Private_Clean": 12948,
+          "Private_Dirty": 44924
+        },
+        "5016": {
+          "name": "WebKitWebProces",
+          "Rss": 221320,
+          "Pss": 173564,
+          "Private_Clean": 45640,
+          "Private_Dirty": 100600
+        },
+        "5012": {
+          "name": "WebKitNetworkPr",
+          "Rss": 77304,
+          "Pss": 43370,
+          "Private_Clean": 3460,
+          "Private_Dirty": 25236
+        }
+      },
+      "total_pss_kib": 319645
+    }
+  },
+  {
+    "run": 5,
+    "toolbar_ms": 290.7,
+    "welcome_ms": 291.2,
+    "idle_10s": {
+      "processes": {
+        "5065": {
+          "name": "markdownbuddy-d",
+          "Rss": 181508,
+          "Pss": 103115,
+          "Private_Clean": 12980,
+          "Private_Dirty": 45308
+        },
+        "5079": {
+          "name": "WebKitWebProces",
+          "Rss": 223476,
+          "Pss": 175699,
+          "Private_Clean": 45648,
+          "Private_Dirty": 102716
+        },
+        "5075": {
+          "name": "WebKitNetworkPr",
+          "Rss": 77304,
+          "Pss": 43371,
+          "Private_Clean": 3460,
+          "Private_Dirty": 25236
+        }
+      },
+      "total_pss_kib": 322185
+    }
+  }
+]

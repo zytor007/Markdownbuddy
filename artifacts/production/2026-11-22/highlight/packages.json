@@ -1,0 +1,35 @@
+{
+  "source_commit": "52ad9d7077f635f34f117bea3e94f6935b432448",
+  "version": "0.1.0",
+  "profile": "local arm64 release",
+  "frontend_entry": "index-CX3V6kgT.js",
+  "highlight_worker": "highlight.worker-n6UjCke5.js",
+  "packages": {
+    "MarkdownBuddy_0.1.0_arm64-linux-local.deb": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/52ad9d7/MarkdownBuddy_0.1.0_arm64-linux-local.deb",
+      "bytes": 11628946,
+      "sha256": "e80e9a57cae89c359778e43ccd0cb01d82887a9088b27982aaf701b7691d0949"
+    },
+    "MarkdownBuddy_0.1.0_arm64-macos-local.tar.gz": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/52ad9d7/MarkdownBuddy_0.1.0_arm64-macos-local.tar.gz",
+      "bytes": 11363386,
+      "sha256": "dd11f160305c74d42a491436802102a5513e5d754dbf36d9f738034595fd47b4"
+    }
+  },
+  "binary_sha256": {
+    "debian_installed": "828e0a0cc1b826570064e1f4c87a494ad2816b801925d198f1429072cd272b6a",
+    "macos_extracted": "d513161f4da20cfa2c32ad4f037ce4becec896cbae99aa4957e2ff86feaeb310",
+    "macos_idle_qa": "4c851bf5c2c91de242d2ccd4bb5515e8db582013508049ea7f8912e4ec77e4e9"
+  },
+  "macos_signature": "ad hoc, verified after archive extraction",
+  "resources_sha256": {
+    "NOTICE": "cdd70f60d235c7cf0ccd6ab5aeaeaa3d8d0681cc6982b5f986a5e5c594982769",
+    "LICENSES/CDLA-Permissive-2.0.txt": "e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
+    "LICENSES/EPL-2.0.txt": "89591d4578fb1ebd91501312a3d25f021bd865a2e436641c1cf7b1bc7e3c1617",
+    "LICENSES/SIL-OFL-1.1.txt": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+    "fonts/NotoSansSC-Bold.otf": "a50dced5536cb308f3d2d162a1d95c4b39afc68c45188b855ad94b45c3275f75",
+    "fonts/NotoSansSC-Regular.otf": "29efb3b463dbce299ac6a0385ff1b3b89a237780ce10352a07f06f48c7624dc8",
+    "fonts/NotoSerifSC-Bold.otf": "4bbd887c85ede77da9fd2acc440bcfd553b2f7c0da565a39189510540a97f68d",
+    "fonts/NotoSerifSC-Regular.otf": "b148134b86c4dd3aff995f653480daec36f6cbefa5e468ede606d38c2cf17ca9"
+  }
+}

@@ -89,11 +89,15 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 - [x] macOS VoiceOver announced the active filename on return from Find and after opening the second document. [Caption screenshots and recorded speech](../../artifacts/production/2026-11-22/accessibility/README.md)
 - [ ] Exercise Windows input methods and Windows screen-reader workflows.
 
+## Syntax highlighting
+
+- [x] On installed Debian arm64, terminating all four in-flight Workers triggered main-thread highlighting. Retrying in the status bar restored real Worker replies, with no Worker errors or change to the file hash. [Failure controls, screenshot and successful retry](../../artifacts/production/2026-11-22/highlight/README.md)
+
 ## Desktop performance
 
 - [x] The installed Debian arm64 build displayed a test document during a four-second system font scan. The welcome screen appeared within 500 ms on five fresh-profile launches. [Measurements and package hashes](../../artifacts/production/2026-11-22/startup/README.md)
 - [ ] Verify the 1.5 s large-document target on the official candidate. Ten of eleven local process launches met it. The slowest took 1.700 s. [Individual launches](../../artifacts/production/2026-11-22/startup/9d81c96-timings.json)
-- [ ] Verify the 120 MB idle-memory target on a physical desktop. The local Linux software-rendered application used 362–369 MiB PSS including its two WebKit child processes. [Minimal-page control and application readings](../../artifacts/production/2026-11-22/startup/9d81c96-idle.json)
+- [ ] Meet the 120 MB idle-memory target. With on-demand Workers, five Linux launches used 309.0–314.6 MiB total PSS. On a physical Apple M4, five QA launches used 152.8–158.1 MiB total physical footprint. [Per-process readings, runtime controls and package hashes](../../artifacts/production/2026-11-22/highlight/README.md)
 
 ## Installation acceptance
 

@@ -49,6 +49,8 @@ Debian Orca 已通过两份文档的名称播报、查找返回及切标签。ma
 
 无文档启动至欢迎页五次为 269–296 ms。空闲 10 秒后，以 PSS 合计应用和两个 WebKit 子进程，占用 362–369 MiB。临时替换为仅一段 HTML 的对照构建占用 216–221 MiB。两组均超过 120 MB 的计划值。[逐进程测量](startup/9d81c96-idle.json)
 
+`52ad9d7` 修复了高亮 Worker 收到结构化消息时的解析错误。Debian 安装包在四个 Worker 被终止后完成回退，点击重试后收到了真实高亮回包。按需建池让 Debian 空闲 PSS 中位数减少 54.8 MiB。Apple M4 欢迎页五轮合计物理内存为 152.8–158.1 MiB。[故障对照、进程读数与截图](highlight/README.md) · [本地安装包](highlight/packages.json)
+
 ## 安装与卸载
 
 使用 Debian 13 arm64 基础镜像、APT 的 `--no-install-recommends` 和全新普通用户。第一次安装缺少系统根证书，下载失败，应用打开系统打印窗口。增加 deb / rpm 的 `ca-certificates` 依赖后，在第二个全新容器安装本地 deb，完成首次启动、打开 Markdown、在线获取引擎和导出五页 PDF。逐字节核对了安装目录中的 NOTICE 和三份第三方许可证，卸载后的 Markdown 和 session.json 的 SHA-256 均保持一致。[安装包与资源哈希](install/installed.txt) · [首次导出](install/first-export.png) · [PDF](export/linux/typst-installed.pdf) · [卸载回读](install/uninstall.txt) · [修正前系统回退](install/before-certificates.png)
