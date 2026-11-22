@@ -1,0 +1,9 @@
+b357532b319834c9bd07b772f092ded62cdcaa19763ebbc1872b3acef68cd543  tauri-technical-fast.pdf  9 pages, 85 sections
+166b59ebb9f0a84a40f58cac0b6fb68c6a4b612c52d0ce8cd27804560af2a99f  tauri-report-fast.pdf  9 pages, 85 sections
+ca0d6b350a202547a01c428b9c3d4a009f92e534d58f8607fab59819c63f32d2  tauri-paper-fast.pdf  7 pages, 85 sections
+40bafc1c887a34c59d0cd3e57a30b5f5897c6a569dac564b6f4cd863b14f9834  tauri-letter-fast.pdf  8 pages, 85 sections
+2fa67e9190031dfb358e66de2df9ab8f829efc2781f51a22649f6ce737c00ee9  tauri-paper-fallback.pdf  7 pages, 85 sections
+a21fbdb30c82eaaad6de61eba1495285cd144c435b6cd5a5ad9a1a58f65992ee  typst-cached.pdf  Typst, 5 pages, 85 sections
+7c57ce0362cb722ef334d538ddcf8b1abac29b55f43d5ab7f63715bacd86e204  typst-first-online.pdf  Typst, 5 pages, 85 sections
+cebf0e3f17234be3af9f141c4e6501039585eb1d2965bcc90ead45326d2ab488  typst-installed.pdf  Typst, 5 pages, 85 sections
+Reproduced the 12 missing sections in the pre-fix paper PDF.

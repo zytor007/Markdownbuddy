@@ -1,0 +1,40 @@
+MarkdownBuddy
+MarkdownBuddy
+Export document
+Export document
+Export document
+/qa/fault-installed/fast-print-paper.md
+fast-print-paper.md
+Close export panel
+FORMAT
+￼
+￼￼￼
+First use downloads and verifies Typst. If the download fails, the system print dialog opens.
+
+FORMAT
+Format
+￼￼￼
+HTML
+Typst source
+PDF
+First use downloads and verifies Typst. If the download fails, the system print dialog opens.
+LAYOUT￼
+
+LAYOUT
+Technical
+Report
+Paper
+Letter
+TEMPLATE TIER￼
+
+TEMPLATE TIER
+Good
+Fine
+Fast
+Export complete
+/qa/fault-installed/fast-print-paper.pdf
+/qa/fault-installed/fast-print-paper.pdf
+66149 bytes
+Open file
+Show in folder
+Export again

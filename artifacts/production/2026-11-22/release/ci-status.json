@@ -1,0 +1,57 @@
+{
+  "repository": "zytor007/Markdownbuddy",
+  "run": 37565942045,
+  "head_sha": "b07b4ea93933a2db601dbeaca1302183b9eef592",
+  "jobs": [
+    {
+      "name": "Licenses (Rust)",
+      "id": 112613547138,
+      "conclusion": "failure",
+      "steps": 0
+    },
+    {
+      "name": "Frontend (tokens + renderer + shell)",
+      "id": 112613547197,
+      "conclusion": "failure",
+      "steps": 0
+    },
+    {
+      "name": "Packaging scripts (ubuntu-latest)",
+      "id": 112613547231,
+      "conclusion": "failure",
+      "steps": 0
+    },
+    {
+      "name": "Packaging scripts (macos-latest)",
+      "id": 112613547274,
+      "conclusion": "failure",
+      "steps": 0
+    },
+    {
+      "name": "File layer (md-fs)",
+      "id": 112613547349,
+      "conclusion": "failure",
+      "steps": 0
+    },
+    {
+      "name": "Desktop shell (windows-latest)",
+      "id": 112613547351,
+      "conclusion": "failure",
+      "steps": 0
+    },
+    {
+      "name": "Desktop shell (macos-latest)",
+      "id": 112613547449,
+      "conclusion": "failure",
+      "steps": 0
+    },
+    {
+      "name": "Desktop shell (ubuntu-latest)",
+      "id": 112613547504,
+      "conclusion": "failure",
+      "steps": 0
+    }
+  ],
+  "annotation": "The job was not started because your account is locked due to a billing issue.",
+  "push_dry_run": "fatal: could not read Username for 'https://github.com': terminal prompts disabled"
+}

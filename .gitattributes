@@ -38,3 +38,4 @@ apps/desktop/src-tauri/icons/** -text -diff
 *.icns -text -diff
 *.ico -text -diff
 *.png -text -diff
+*.pdf -text -diff

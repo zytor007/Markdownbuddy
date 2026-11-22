@@ -12,6 +12,10 @@ documents remain pleasant to read.
   highlighting with readable fallbacks.
 - Outline navigation, document find, multiple tabs, themes, layouts, font
   scale, and English / Simplified Chinese UI strings.
+- Single-file HTML, Typst source and PDF export. Fast PDF opens the system print
+  dialog. Good and Fine use a verified compiler and fall back to printing when
+  its download fails. Diagrams can be saved as SVG or 2× PNG.
+- Local recovery for unsaved edits. Reopening the file offers the recovered text for review and explicit save.
 - Signed in-app updates with an embedded Minisign public key.
 - Scoop, `curl` installer, winget discovery manifests, and direct release
   assets with `SHA256SUMS`.
@@ -25,7 +29,13 @@ documents remain pleasant to read.
   and Windows portable ZIP, together with the EPL-2.0, SIL OFL 1.1, and
   CDLA-Permissive-2.0 license texts. The final CI artifacts still need
   maintainer review, including NSIS / MSI / AppImage package contents,
-  `SHA256SUMS`, and a clean Linux install smoke test.
+  `SHA256SUMS`, and a clean installation of the official Linux candidate.
+  A local arm64 Debian package passed installation, first launch and removal.
+- GitHub run 37565942045 stopped before any job step because of an account
+  billing lock. Publication awaits a successful build for the candidate commit.
+- The 10 MB WebKitGTK benchmark varied between 27 and 60 FPS during ordinary
+  scrolling. Cold scrolling and jumps across the full document remain below
+  the 55 FPS target. Windows WebView2 print acceptance is pending.
 - The updater has local signature tests, but no clean-machine cross-version
   update has been completed yet.
 - Clean-machine installation acceptance on Windows and macOS is still open.
@@ -41,6 +51,6 @@ documents remain pleasant to read.
 
 ## Verification in this checkout
 
-The candidate was checked with the focused updater, workflow, locale, package,
+The local checkout was checked with the focused updater, workflow, locale, package,
 type, release-manifest, and Rust license gates. Full clean-machine and CI
 artifact checks remain publication gates listed in `RELEASE_CHECKLIST.md`.

@@ -1,6 +1,6 @@
 # MarkdownBuddy 0.1.0 release checklist
 
-Status: review draft. No external release has been created.
+Status: local acceptance updated 2026-11-22. The signed CI candidate and external release are pending.
 
 ## Candidate and workflow
 
@@ -61,17 +61,29 @@ Status: review draft. No external release has been created.
 - [x] Typst source was saved through the native Save panel, an existing file was
       replaced through the native confirmation, and completion showed `3,833`
       bytes with a real image path in the source.
-- [ ] A real Typst engine version and successful fetch log are available; the
-      current attempt is blocked by GitHub `timeout: connect`.
-- [ ] A real PDF byte artifact exists from the Tauri WebView.
-- [x] PDF entered the real WebView job and showed the `准备内容 1%` progress
-      state; clicking `取消导出` produced the visible `导出已取消` state.
-- [ ] PDF compilation completion, timeout, overwrite, atomic replacement,
-      failure rollback, and post-completion open / reveal are verified in the
-      real WebView; IPC and pure-function tests do not satisfy this item.
+- [x] A real Typst 0.15.1 compiler produced a two-page tagged PDF through
+      the macOS Tauri WebView. [Saved PDF](../../artifacts/production/2026-10-06/export/sample.pdf)
+- [x] A clean Debian arm64 install launched, downloaded and verified Typst 0.15.1,
+      and exported five pages. [Installed application evidence](../../artifacts/production/2026-11-22/install/first-export.png)
+- [x] macOS WebView compilation, native overwrite confirmation, opening the
+      completed PDF and revealing it in Finder were verified.
+      [October acceptance](../../artifacts/production/2026-10-16/export/evidence-index.md)
+- [x] Cancelling a PDF job produced the visible cancelled state in the app.
+- [x] Cancelling a stalled initial download closed the connection in 0.226 s.
+- [x] The native timeout after 120 s and failed output replacement both retained
+      the previous file hash. [Fault logs](../../artifacts/production/2026-11-22/export/linux/faults.log)
+- [x] Four Linux GTK print layouts preserved all 85 sections. System cancellation
+      and download fallback were exercised. [PDF matrix](../../artifacts/production/2026-11-22/README.md)
+- [ ] Validate system PDF print and layout on Windows WebView2.
 - [x] The final HTML / Typst files, screenshots, logs, environment, and hashes
       are indexed in
       `artifacts/production/2026-10-06/export/evidence-index.md`.
+
+## Editor acceptance
+
+- [x] Installed Debian arm64 application restored an unsaved draft after force-quit, preserved disk bytes before Save, showed a conflict after an external edit, and persisted a discard across restart. [Readback](../../artifacts/production/2026-11-22/editor/draft-recovery.log)
+- [x] Linux IBus Pinyin committed Chinese text, then round-tripped it through reading, source, undo, redo and explicit save. [Event log](../../artifacts/production/2026-11-22/editor/pinyin.json)
+- [ ] Exercise Windows and macOS input methods and assistive technology.
 
 ## Installation acceptance
 
@@ -80,7 +92,10 @@ Status: review draft. No external release has been created.
       continuation path.
 - [ ] Clean macOS 15+ machine: `install.sh`, first launch, and opening a file.
 - [ ] Clean macOS browser download: expected Gatekeeper behavior is documented.
-- [ ] Clean Linux machine: install script or package and first launch.
+- [x] Local arm64 deb installed on clean Debian, opened the document and completed
+      first use. Removal preserved the source and session. [Package evidence](../../artifacts/production/2026-11-22/install/installed.txt)
+- [ ] Clean install of the official Linux x86_64 candidate and its signed updater.
+- [x] Local macOS arm64 archive passed unpacked ad-hoc verification and byte-for-byte license checks. [Readback](../../artifacts/production/2026-11-22/install/macos-local.txt)
 - [ ] CI readback confirms `NOTICE` and all three third-party license texts in
       the macOS updater tarball and Windows portable ZIP.
 - [ ] Maintainer unpacks the actual NSIS / MSI / AppImage candidate artifacts and

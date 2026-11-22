@@ -1,0 +1,5 @@
+Viewer viewBox 0 0 672 57
+png 6223 fb2ef1b61a6954102bd1e065ba1d9241aac0dd9898a614c275bae6da25c744b3
+svg 3141 360e27477110df6ccad2962e2d773b03f57e96705c0554acd9412fbac65741ce
+PNG (1344, 114) matches SVG 672.0 57.0
+PNG readback: 261 distinct RGBA colours, non-empty alpha bounding box (170, 12, 1211, 114).

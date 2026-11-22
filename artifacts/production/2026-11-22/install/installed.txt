@@ -1,0 +1,19 @@
+ca-certificates	20250419+deb13u1
+libwebkit2gtk-4.1-0:arm64	2.54.0-1~deb13u3
+markdown-buddy	0.1.0
+Package: markdown-buddy
+Version: 0.1.0
+Architecture: arm64
+Depends: ca-certificates, libwebkit2gtk-4.1-0, libgtk-3-0
+6926e51dd8fab8a569991967c15fc180d3f5b06f8dbdaa85e8bbfd562b8dfc25  /tmp/markdownbuddy.deb
+cdd70f60d235c7cf0ccd6ab5aeaeaa3d8d0681cc6982b5f986a5e5c594982769  /usr/lib/MarkdownBuddy/NOTICE
+e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8  /usr/lib/MarkdownBuddy/LICENSES/CDLA-Permissive-2.0.txt
+89591d4578fb1ebd91501312a3d25f021bd865a2e436641c1cf7b1bc7e3c1617  /usr/lib/MarkdownBuddy/LICENSES/EPL-2.0.txt
+6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2  /usr/lib/MarkdownBuddy/LICENSES/SIL-OFL-1.1.txt
+62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a  /qa/fault-installed/data/com.markdownbuddy.app/typst/typst-0.15.1/LICENSE
+1778244777547c281b6f5fa9fc0c18ab21f8d4491c803f64e09046800f5fcb26  /qa/fault-installed/data/com.markdownbuddy.app/typst/typst-0.15.1/NOTICE
+3088dd985a891d804a98c69db24dfca77a35878e45d40e38c79cf36d72bcd4c1  /qa/fault-installed/data/com.markdownbuddy.app/typst/typst-0.15.1/typst-aarch64-unknown-linux-gnu
+c91459f3e75e3128666e4704f705bda6209adc3d0d5148e52503f59587724397  /qa/fault-installed/fast-print-paper.md
+cebf0e3f17234be3af9f141c4e6501039585eb1d2965bcc90ead45326d2ab488  /qa/fault-installed/fast-print-paper.pdf
+13.7
+aarch64

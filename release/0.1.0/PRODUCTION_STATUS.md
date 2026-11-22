@@ -1,6 +1,16 @@
 # MarkdownBuddy 0.1.0 生产收口状态
 
-更新时间：2026-10-16（上海时区）
+更新时间：2026-11-22（上海时区）
+
+## 11 月 22 日复核
+
+本地源码版本 `535c538` 已通过草稿恢复门禁。Debian 13 arm64 安装包在强制终止后恢复未保存文本，显式保存前原文的 SHA-256 保持一致。另一组实测通过真实 IBus 拼音选词、阅读与源码模式切换、撤销、重做及保存。[草稿回读](../../artifacts/production/2026-11-22/editor/draft-recovery.log) · [输入法事件](../../artifacts/production/2026-11-22/editor/pinyin.json)
+
+Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均有桌面证据。Debian 全新安装后可以在线取得引擎，卸载后原文与会话均保留。macOS arm64 本地产物已解包验签，已将包内的 NOTICE 和三份许可证与源码逐字节比对。[验收索引](../../artifacts/production/2026-11-22/README.md)
+
+正式发布仍等待 GitHub Actions 解锁、仓库写权限、同一提交的签名候选和干净设备验收。Windows WebView2 系统打印、两版签名更新与回滚仍待执行。[首发清单](RELEASE_CHECKLIST.md) · [远端运行](https://github.com/zytor007/Markdownbuddy/actions/runs/37565942045)
+
+## 10 月 16 日历史基线
 
 这张表只记录本 checkout 能被证实的事实。`已实现` 不等于 `已真实设备验证`，本机构建也不等于正式 CI 制品。
 

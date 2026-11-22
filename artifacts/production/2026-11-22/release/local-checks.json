@@ -1,0 +1,55 @@
+{
+  "tested_commit": "535c538928b9835c7fc6f11acd3495eebb5deeb3",
+  "frontend_tests": {
+    "packages/md-tokens": 30,
+    "packages/md-editor": 331,
+    "packages/md-render": 1558,
+    "packages/md-export": 266,
+    "apps/desktop": 1292
+  },
+  "frontend_passed": 3477,
+  "rust_passed": 346,
+  "tool_tests": {
+    "js": 192,
+    "python": [
+      35,
+      8,
+      27
+    ]
+  },
+  "performance_tests": 148,
+  "distribution_scripts_passed": [
+    15,
+    46,
+    19,
+    36
+  ],
+  "tokens_checks_passed": 44,
+  "typescript": "pass",
+  "desktop_frontend_build": "pass",
+  "clippy": "pass",
+  "npm_production": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0
+    },
+    "dependencies": 175,
+    "devDependencies": 0,
+    "optionalDependencies": 0,
+    "totalDependencies": 175
+  },
+  "cargo_deny": {
+    "result": "advisories ok, bans ok, licenses ok, sources ok",
+    "advisory_db": "55e1c3dfbd834237a05bbbf7b50ba3b5be27b662",
+    "duplicate_version_warnings": 60,
+    "maintenance_exceptions_added": [
+      "RUSTSEC-2026-0370",
+      "RUSTSEC-2026-0371",
+      "RUSTSEC-2026-0372"
+    ]
+  },
+  "production_frontend_size": "10.27 MiB, 0 source maps"
+}

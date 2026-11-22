@@ -1,0 +1,7 @@
+(Reading database ... 15687 files and directories currently installed.)
+Removing markdown-buddy (0.1.0) ...
+Processing triggers for hicolor-icon-theme (0.18-2) ...
+fast-print-paper.md: OK
+config/com.markdownbuddy.app/session.json: OK
+c91459f3e75e3128666e4704f705bda6209adc3d0d5148e52503f59587724397  fast-print-paper.md
+66b7b3358b33cc3aee4e3aeb3d7f401ef51a45251267ccc1ca7af1ece880da7d  config/com.markdownbuddy.app/session.json

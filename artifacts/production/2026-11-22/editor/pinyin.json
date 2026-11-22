@@ -1,0 +1,27 @@
+{
+  "engine": "libpinyin",
+  "events": [
+    {
+      "type": "compositionend",
+      "trusted": true,
+      "data": "你好"
+    }
+  ],
+  "saved": "# Input method\n\nType here: 你好",
+  "sha256": "a0485045e0bcd2af5b051ac4e86f517fb9218747ab2070795477fccff98ecea8",
+  "read_source_undo_redo_save": true,
+  "ibus_engine_signals": {
+    "UpdatePreeditText": {
+      "count": 5,
+      "sample": "string \"你好\""
+    },
+    "UpdateLookupTable": {
+      "count": 5,
+      "sample": "string \"你好\""
+    },
+    "CommitText": {
+      "count": 1,
+      "sample": "string \"你好\""
+    }
+  }
+}

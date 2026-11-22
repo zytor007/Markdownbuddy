@@ -1,0 +1,4 @@
+Linux WebKitGTK 2.54.0, Tauri 2.12.7 and Wry 0.57.3.
+Opened graph/sample.md, chose Edit and verified focus in .cm-content.
+Ctrl+F focused .cm-search input[name=search]. Typed needle and pressed Return.
+Escape closed the search panel and returned focus to .cm-content.
