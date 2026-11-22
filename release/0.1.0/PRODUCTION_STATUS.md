@@ -4,6 +4,8 @@
 
 ## 11 月 22 日复核
 
+本地提交 `8840923` 修复了编辑预览切档崩溃和同长度外部修改后部件内容过时的问题。Debian 安装包验收通过。Playwright 首屏测量已接入 CI 并在 Mac 和 Ubuntu 本地执行，Ubuntu 的 1 MB 结果仍有超限轮次。3,486 项前端测试、346 项 Rust 测试通过。正式候选仍等待远端运行。[源码、trace、截图和制品](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
+
 Linux x86_64 本地 AppImage 已通过普通用户桌面启动、签名版本不匹配拒绝、0.1.0 → 0.1.1 更新、重启和固定版本回滚。macOS Intel 包在 M4 上通过 Rosetta 验收。Windows GNU 交叉构建的 ZIP 和 NSIS 已解包，原生 Windows 设备仍待验收。实物暴露的便携包字体、Linux 桌面图标及候选收集额外签名问题已修复。通用 AppImage 为 90.0 MB，依赖系统 WebKitGTK 的实验包为 12.2 MB。[制品、截图及体积测量](../../artifacts/production/2026-11-22/platform-packages/README.md)
 
 `06f1c9f` 修复安装替换失败时丢失旧包、自定义路径卸载和 macOS 更新归档签名缺少版本的问题。Apple M4 在设置页完成独立 QA 身份的 0.1.0 → 0.1.1 更新和手动回滚。生产签名候选与干净平台验收仍待完成。[回读记录与制品](../../artifacts/production/2026-11-22/installation-lifecycle/README.md)
@@ -18,7 +20,7 @@ Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均�
 
 `f5b16c7` 已修复长文表格源码选区。Linux 点击最近文件至 10 MB 正文可见为 793–818 ms。全新配置下，直接开进程到正文参考像素出现为 2.079–3.908 秒，1.5 秒目标仍未达成。macOS 原生拼音通过预编辑、选词、切档、撤销重做与保存前后字节校验。[可复测的打开记录](../../artifacts/production/2026-11-22/startup/README.md) · [macOS 拼音与哈希](../../artifacts/production/2026-11-22/editor/macos-pinyin.json)
 
-`c1d0633` 修复了编辑区缺少无障碍名称的问题。Debian Orca 在进入编辑、关闭查找、打开两份文档和切回标签时均读出了当前文件名。macOS 的原生 AX 名称与焦点读回通过，VoiceOver 播报仍待验收。[录音、截图与制品](../../artifacts/production/2026-11-22/accessibility/README.md)
+`c1d0633` 修复了编辑区缺少无障碍名称的问题。Debian Orca 在进入编辑、关闭查找、打开两份文档和切回标签时均读出了当前文件名。macOS 的原生 AX 名称与焦点读回通过，VoiceOver 后续复测已取得字幕和语音。[录音、截图与制品](../../artifacts/production/2026-11-22/accessibility/README.md)
 
 正式发布仍等待 GitHub Actions 解锁、仓库写权限、同一提交的签名候选和干净设备验收。Windows WebView2 系统打印、两版签名更新与回滚仍待执行。[首发清单](RELEASE_CHECKLIST.md) · [远端运行](https://github.com/zytor007/Markdownbuddy/actions/runs/37565942045)
 

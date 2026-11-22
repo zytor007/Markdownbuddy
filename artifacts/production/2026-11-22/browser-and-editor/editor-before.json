@@ -1,0 +1,7 @@
+{
+  "read_annotation_without_editor": true,
+  "selected_on_first_edit": "NEEDLE",
+  "page_errors": [
+    "CodeMirror plugin crashed: Error: Calls to EditorView.update are not allowed while an update is in progress"
+  ]
+}

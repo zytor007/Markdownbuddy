@@ -34,12 +34,14 @@ documents remain pleasant to read.
 - GitHub run 37565942045 stopped before any job step because of an account
   billing lock. The candidate commit still needs successful CI, including its
   production dependency and privacy checks, followed by maintainer review.
-- The local Linux arm64 build opened a 10 MB document within 1.5 seconds
-  on eight of ten fresh launches. The slowest took 1.686 seconds.
-- On a physical Apple M4, five launches with the release frontend used
-  103.4–113.2 MB total physical memory at the welcome screen. The local Debian
-  software-rendered build showed the welcome screen in 197–213 ms and used
-  258.8–264.0 MiB total PSS. [Local measurements](../../artifacts/production/2026-11-22/document-loading/README.md)
+- The local Debian build opened a 10 MB document within 1.5 seconds on
+  19 of 20 fresh launches. The slowest took 2.153 seconds. Five Mac launches
+  used 103.5–109.2 MB at the welcome screen. Debian software rendering used
+  259.2–263.5 MiB. [Native measurements](../../artifacts/production/2026-11-22/first-screen/README.md)
+- The installed Linux editor now restores code and math previews after mode
+  switches and refreshes them after accepting same-length disk edits. Browser
+  traces are available for both document sizes. The 1 MB Ubuntu test exceeded
+  its 300 ms budget under concurrent load. [Local traces and editor readback](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
 - A physical Mac running the dedicated QA app updated from 0.1.0 to 0.1.1,
   restarted, and rolled back to 0.1.0 with Markdown and session bytes preserved.
   The production-signed candidate still needs clean-machine acceptance.

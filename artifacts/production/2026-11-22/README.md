@@ -2,6 +2,8 @@
 
 PDF 与图表使用 `f559232`，大纲优化使用 `b0eb595`，安装包证书依赖使用 `af9bfa1`，草稿恢复使用 `535c538`，按视口预挂正文的优化使用 `ef458b9`，自动链接识别与排序优化使用 `61f8e39`。Linux 宿主运行 Debian 13 arm64、GTK 3.24.49 和 WebKitGTK 2.54.0，安装了 Noto CJK。生产前端嵌入 Tauri 2.12.7 调试二进制，Rust 1.92.0。系统打印由普通桌面进程通过 GTK “Print to File” 生成。图表与查找使用 WebKitWebDriver、真实 GTK 文件选择器和键盘。虚拟显示器由 Xvfb 提供。
 
+最新源码 `8840923` 的 Debian 安装包已验证代码围栏和块级公式在切档、显式保存及接受外部修改后正常显示。Mac 和 Ubuntu 的生产前端共记录了 30 份 Playwright trace，含 Ubuntu 1 MB 超过 300 ms 的失败样本。[浏览器与原生编辑验收](browser-and-editor/README.md)
+
 ## PDF
 
 源文档含 85 段、中文、数学公式、表格、相对路径图片和末尾标志。下表的页数由 Poppler 读回。四套快档和下载失败回退均包含 01–85 的有序段号、Noto 与 KaTeX 字体、1024 × 1024 图片和最后一页的结束标志。[源文档](export/fast-print-paper.md) · [复核脚本](export/linux/verify.py)

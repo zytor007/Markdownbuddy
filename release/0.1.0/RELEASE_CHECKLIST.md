@@ -93,6 +93,8 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 - [ ] Exercise Windows input methods and Windows screen-reader workflows.
 - [x] The installed Debian application copied all 35 lines of a folded code block and all three table formats into the native clipboard. Sorting the visible table preserved source order in each copied format. [Clipboard readback](../../artifacts/production/2026-11-22/document-loading/clipboard.json)
 
+- [x] On the installed Debian build, code and display math returned after source/edit switches and reflected a same-length disk replacement. Undo, redo and explicit save passed with the expected bytes. [Native editor regression](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
+
 ## Syntax highlighting
 
 - [x] On installed Debian arm64, terminating all four in-flight Workers triggered main-thread highlighting. Retrying in the status bar restored real Worker replies, with no Worker errors or change to the file hash. [Failure controls, screenshot and successful retry](../../artifacts/production/2026-11-22/highlight/README.md)
@@ -102,7 +104,8 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 - [x] The installed Debian arm64 build displayed a test document during a four-second system font scan. The welcome screen appeared within 500 ms on five fresh-profile launches. [Measurements and package hashes](../../artifacts/production/2026-11-22/startup/README.md)
 - [ ] Verify the 1.5 s large-document target on the official candidate. Nineteen of twenty fresh Linux launches met it at `87c76d2`. The median was 1.202 s and the slowest took 2.153 s. [Crossover, individual samples and first paint](../../artifacts/production/2026-11-22/first-screen/README.md)
 - [x] On a physical Apple M4, five fresh processes with the release frontend and a separate QA bundle identifier used 103.5–109.2 MB at the welcome screen after ten seconds. [Per-process physical footprint](../../artifacts/production/2026-11-22/first-screen/macos-idle.json)
-- [ ] Verify the 300 ms first screen for the 1 MB document in a CI Playwright trace. Local Debian recent-file clicks met it six times in ten. [Trusted clicks and document counts](../../artifacts/production/2026-11-22/first-screen/timings.json)
+- [x] Local Chromium traces record a trusted click and first-paragraph presentation for the 1 MB and 10 MB corpora. Five-trial medians on Mac were 223 / 763 ms. The isolated Ubuntu run recorded 281 / 827 ms. Under concurrent load its 1 MB run failed the budget at 334 ms. [Traces and individual samples](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
+- [ ] Obtain the same-commit `desktop-first-screen` CI artifact and review the 300 ms and 1.5 s results. The isolated local Ubuntu run met 300 ms in three of five clicks.
 - [ ] Meet the 120 MB idle target on Linux. The local Debian software-rendered app used 259.2–263.5 MiB total PSS in five isolated runs. [Raw readings](../../artifacts/production/2026-11-22/first-screen/linux-idle.json)
 
 - [ ] Resolve the 15 MB Linux AppImage target. The self-contained WebKitGTK build was 90.0 MB. An alternative at 12.2 MB passed desktop launch on a system with WebKitGTK 4.1 installed. [Measurements and compatibility test](../../artifacts/production/2026-11-22/platform-packages/size/comparison.json)

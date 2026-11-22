@@ -1,0 +1,498 @@
+{
+  "source_commit": "8840923fd3ba4754010dfefc2410140b76dadef4",
+  "packages": [
+    {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/8840923/MarkdownBuddy_0.1.0_arm64-macos-local.tar.gz",
+      "bytes": 11372898,
+      "sha256": "f488c661ce7494df5acbf40435cb0567d6939f6e89c7114652be5ae0f99a16a2"
+    },
+    {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/8840923/MarkdownBuddy_0.1.0_arm64.deb",
+      "bytes": 11646256,
+      "sha256": "d07f03c3aa0232056f6f38ca6f68038859f60f84568dba6075b7989a0fa9003e"
+    }
+  ],
+  "runs": {
+    "mac": {
+      "commit": "8840923fd3ba4754010dfefc2410140b76dadef4",
+      "platform": "darwin-arm64",
+      "browser": "159.0.8154.6",
+      "node": "v22.20.0",
+      "playwright": "1.65.1",
+      "source": "production frontend, fixture Tauri IPC, new browser context per click",
+      "measurement": "Trusted recent-file click to first paragraph Element Timing renderTime",
+      "cases": {
+        "first-screen-1mb": {
+          "bytes": 1002143,
+          "lines": 20000,
+          "chars": 536929,
+          "sha256": "7658cb6fccce7fa9b41e972c521f0259bc8eb8e4a5cd2da56af96dc04c735101",
+          "budget": 300,
+          "samples": [
+            {
+              "run": 1,
+              "trusted": true,
+              "clicked": 170.80000001192093,
+              "painted": 448,
+              "milliseconds": 277.2,
+              "width": 670,
+              "height": 199,
+              "headings": 1000,
+              "trace_sha256": "a3936f2dded8a8b5df3cb50cd9fc79e62db4e893cd78e487edaa9bfa59ba86ae",
+              "screenshot_sha256": "2423844112bdae8beb67177d9ae0abec71de07ad3dde782d569157ee30cda003"
+            },
+            {
+              "run": 2,
+              "trusted": true,
+              "clicked": 106.5,
+              "painted": 320,
+              "milliseconds": 213.5,
+              "width": 670,
+              "height": 199,
+              "headings": 1000,
+              "trace_sha256": "7eaaad42d4a1607112cebf3181113bae4fd9fc7ab6ac4db5b68506ce8db5ab76",
+              "screenshot_sha256": "2423844112bdae8beb67177d9ae0abec71de07ad3dde782d569157ee30cda003"
+            },
+            {
+              "run": 3,
+              "trusted": true,
+              "clicked": 112.60000002384186,
+              "painted": 336,
+              "milliseconds": 223.4,
+              "width": 670,
+              "height": 199,
+              "headings": 1000,
+              "trace_sha256": "b19e78f33175c1c798615dce8160c16bb4c8ee76a0f92041335c8c3ca6edc3c9",
+              "screenshot_sha256": "2423844112bdae8beb67177d9ae0abec71de07ad3dde782d569157ee30cda003"
+            },
+            {
+              "run": 4,
+              "trusted": true,
+              "clicked": 105.5,
+              "painted": 320,
+              "milliseconds": 214.5,
+              "width": 670,
+              "height": 199,
+              "headings": 1000,
+              "trace_sha256": "b8b2f2b48bbe28ac2a836625bf8fbdaa8d86d4bea4057e0b3d8f3fab7505b375",
+              "screenshot_sha256": "2423844112bdae8beb67177d9ae0abec71de07ad3dde782d569157ee30cda003"
+            },
+            {
+              "run": 5,
+              "trusted": true,
+              "clicked": 106.5,
+              "painted": 380,
+              "milliseconds": 273.5,
+              "width": 670,
+              "height": 199,
+              "headings": 1000,
+              "trace_sha256": "9be9f3a7786b967a951d9cb4fe31ba4fba9a7758091f998e5d5ba2f8ad16e3c1",
+              "screenshot_sha256": "2423844112bdae8beb67177d9ae0abec71de07ad3dde782d569157ee30cda003"
+            }
+          ],
+          "median": 223.4,
+          "underBudget": 5
+        },
+        "open-10mb": {
+          "bytes": 10101151,
+          "lines": 200000,
+          "chars": 5468939,
+          "sha256": "f43bac0e6c9ef2cff85e37bfe5435117508610513b464f03a3d321414dd49f61",
+          "budget": 1500,
+          "samples": [
+            {
+              "run": 1,
+              "trusted": true,
+              "clicked": 158.10000002384186,
+              "painted": 1036,
+              "milliseconds": 877.9,
+              "width": 670,
+              "height": 199,
+              "headings": 10000,
+              "trace_sha256": "e4ed19342daaada935df1206f6291ed234f671a9f25fcd0b1319bf4618c0eb11",
+              "screenshot_sha256": "94fd777547b4068cc2efb1e0e6dd4787a4478f962c7017633fa1c59b0adf7bca"
+            },
+            {
+              "run": 2,
+              "trusted": true,
+              "clicked": 109.90000003576279,
+              "painted": 820,
+              "milliseconds": 710.1,
+              "width": 670,
+              "height": 199,
+              "headings": 10000,
+              "trace_sha256": "38f615dacf88f70bf333be88ef60eb0622ee9c97662630af7ab5e392e5b42077",
+              "screenshot_sha256": "94fd777547b4068cc2efb1e0e6dd4787a4478f962c7017633fa1c59b0adf7bca"
+            },
+            {
+              "run": 3,
+              "trusted": true,
+              "clicked": 125.70000004768372,
+              "painted": 1000,
+              "milliseconds": 874.3,
+              "width": 670,
+              "height": 199,
+              "headings": 10000,
+              "trace_sha256": "cd19e05e4b8fcb946cf391d7a991885905eba5bed408567982d1a5fb83432e94",
+              "screenshot_sha256": "94fd777547b4068cc2efb1e0e6dd4787a4478f962c7017633fa1c59b0adf7bca"
+            },
+            {
+              "run": 4,
+              "trusted": true,
+              "clicked": 125,
+              "painted": 860,
+              "milliseconds": 735,
+              "width": 670,
+              "height": 199,
+              "headings": 10000,
+              "trace_sha256": "4031684de64682f2f6e5f8a090ac38428c9e1c910a1a69d72c6a8e6fd78ac05a",
+              "screenshot_sha256": "94fd777547b4068cc2efb1e0e6dd4787a4478f962c7017633fa1c59b0adf7bca"
+            },
+            {
+              "run": 5,
+              "trusted": true,
+              "clicked": 124.79999995231628,
+              "painted": 888,
+              "milliseconds": 763.2,
+              "width": 670,
+              "height": 199,
+              "headings": 10000,
+              "trace_sha256": "5494b872f97044b6e70c604bb60f4f5592be052b34d1a5c29b4dac5d1f00686e",
+              "screenshot_sha256": "94fd777547b4068cc2efb1e0e6dd4787a4478f962c7017633fa1c59b0adf7bca"
+            }
+          ],
+          "median": 763.2,
+          "underBudget": 5
+        }
+      },
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/8840923/playwright-mac/run-yoFhdv"
+    },
+    "ubuntu-isolated": {
+      "commit": "8840923fd3ba4754010dfefc2410140b76dadef4",
+      "platform": "linux-arm64",
+      "browser": "159.0.8154.6",
+      "node": "v26.13.1",
+      "playwright": "1.65.1",
+      "source": "production frontend, fixture Tauri IPC, new browser context per click",
+      "measurement": "Trusted recent-file click to first paragraph Element Timing renderTime",
+      "cases": {
+        "first-screen-1mb": {
+          "bytes": 1002143,
+          "lines": 20000,
+          "chars": 536929,
+          "sha256": "7658cb6fccce7fa9b41e972c521f0259bc8eb8e4a5cd2da56af96dc04c735101",
+          "budget": 300,
+          "samples": [
+            {
+              "run": 1,
+              "trusted": true,
+              "clicked": 170.60000000149012,
+              "painted": 452,
+              "milliseconds": 281.4,
+              "width": 668,
+              "height": 198,
+              "headings": 1000,
+              "trace_sha256": "6469a1031d229ae5b2df1b658dc3e35dbbff01e60d4246bcc96d31338eafbe3a",
+              "screenshot_sha256": "cdcff0b7a785255ed9a0d21b98db8d89f3f1f6acea34365ae542fe64df517207"
+            },
+            {
+              "run": 2,
+              "trusted": true,
+              "clicked": 130.39999999850988,
+              "painted": 588,
+              "milliseconds": 457.6,
+              "width": 668,
+              "height": 198,
+              "headings": 1000,
+              "trace_sha256": "cbdda21e226f12b6eea94e7249a167e5da1e98d301720eda4b4293bef95c9bc2",
+              "screenshot_sha256": "cdcff0b7a785255ed9a0d21b98db8d89f3f1f6acea34365ae542fe64df517207"
+            },
+            {
+              "run": 3,
+              "trusted": true,
+              "clicked": 117.59999999403954,
+              "painted": 428,
+              "milliseconds": 310.4,
+              "width": 668,
+              "height": 198,
+              "headings": 1000,
+              "trace_sha256": "3c0b9efea0834422df2abac13fb156ab871ddc9b667b4cdad1ebf93c00e39d94",
+              "screenshot_sha256": "cdcff0b7a785255ed9a0d21b98db8d89f3f1f6acea34365ae542fe64df517207"
+            },
+            {
+              "run": 4,
+              "trusted": true,
+              "clicked": 132.30000000447035,
+              "painted": 396,
+              "milliseconds": 263.7,
+              "width": 668,
+              "height": 198,
+              "headings": 1000,
+              "trace_sha256": "043fbfc892da50cbf0be347ef25a46d2074fc5635823aefc78cfbcf75e7f559a",
+              "screenshot_sha256": "cdcff0b7a785255ed9a0d21b98db8d89f3f1f6acea34365ae542fe64df517207"
+            },
+            {
+              "run": 5,
+              "trusted": true,
+              "clicked": 125.89999999850988,
+              "painted": 368,
+              "milliseconds": 242.1,
+              "width": 668,
+              "height": 198,
+              "headings": 1000,
+              "trace_sha256": "dfaa1ea917c101a3507332b728cff93f41a3dc6cc66e8f229126828bfd3f759a",
+              "screenshot_sha256": "cdcff0b7a785255ed9a0d21b98db8d89f3f1f6acea34365ae542fe64df517207"
+            }
+          ],
+          "median": 281.4,
+          "underBudget": 3
+        },
+        "open-10mb": {
+          "bytes": 10101151,
+          "lines": 200000,
+          "chars": 5468939,
+          "sha256": "f43bac0e6c9ef2cff85e37bfe5435117508610513b464f03a3d321414dd49f61",
+          "budget": 1500,
+          "samples": [
+            {
+              "run": 1,
+              "trusted": true,
+              "clicked": 121.39999999850988,
+              "painted": 948,
+              "milliseconds": 826.6,
+              "width": 668,
+              "height": 198,
+              "headings": 10000,
+              "trace_sha256": "73543b83fa962068b148d371a6604b6c4c76980c7f82953cb9e9566155229e48",
+              "screenshot_sha256": "d71e987ad961bcf7c58ee147f9d204e46c096b603af39c6fddcc265b8fd7930e"
+            },
+            {
+              "run": 2,
+              "trusted": true,
+              "clicked": 123.60000000149012,
+              "painted": 904,
+              "milliseconds": 780.4,
+              "width": 668,
+              "height": 198,
+              "headings": 10000,
+              "trace_sha256": "1452df7fae1a1602af24495e388f1a972350c319406c98990d4bd7c862e9242c",
+              "screenshot_sha256": "d71e987ad961bcf7c58ee147f9d204e46c096b603af39c6fddcc265b8fd7930e"
+            },
+            {
+              "run": 3,
+              "trusted": true,
+              "clicked": 127.39999999850988,
+              "painted": 1116,
+              "milliseconds": 988.6,
+              "width": 668,
+              "height": 198,
+              "headings": 10000,
+              "trace_sha256": "e1324013523290e952fa2c9f3451f610008f0bd73e1c03e44e8075fc0191bf33",
+              "screenshot_sha256": "d71e987ad961bcf7c58ee147f9d204e46c096b603af39c6fddcc265b8fd7930e"
+            },
+            {
+              "run": 4,
+              "trusted": true,
+              "clicked": 125.60000000149012,
+              "painted": 948,
+              "milliseconds": 822.4,
+              "width": 668,
+              "height": 198,
+              "headings": 10000,
+              "trace_sha256": "3b677882a28008a73c6687595d64eea8ba09aa0b86b8b923f24f93bee3aec096",
+              "screenshot_sha256": "d71e987ad961bcf7c58ee147f9d204e46c096b603af39c6fddcc265b8fd7930e"
+            },
+            {
+              "run": 5,
+              "trusted": true,
+              "clicked": 118.89999999850988,
+              "painted": 968,
+              "milliseconds": 849.1,
+              "width": 668,
+              "height": 198,
+              "headings": 10000,
+              "trace_sha256": "f9ae21d3b00c87d7dd255c70b80a31763dbf5035693a521bb3b1eec43b439322",
+              "screenshot_sha256": "d71e987ad961bcf7c58ee147f9d204e46c096b603af39c6fddcc265b8fd7930e"
+            }
+          ],
+          "median": 826.6,
+          "underBudget": 5
+        }
+      },
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/8840923/ubuntu-isolated"
+    },
+    "ubuntu-parallel": {
+      "commit": "8840923fd3ba4754010dfefc2410140b76dadef4",
+      "platform": "linux-arm64",
+      "browser": "159.0.8154.6",
+      "node": "v26.13.1",
+      "playwright": "1.65.1",
+      "source": "production frontend, fixture Tauri IPC, new browser context per click",
+      "measurement": "Trusted recent-file click to first paragraph Element Timing renderTime",
+      "cases": {
+        "first-screen-1mb": {
+          "bytes": 1002143,
+          "lines": 20000,
+          "chars": 536929,
+          "sha256": "7658cb6fccce7fa9b41e972c521f0259bc8eb8e4a5cd2da56af96dc04c735101",
+          "budget": 300,
+          "samples": [
+            {
+              "run": 1,
+              "trusted": true,
+              "clicked": 457.5,
+              "painted": 1272,
+              "milliseconds": 814.5,
+              "width": 668,
+              "height": 198,
+              "headings": 1000,
+              "trace_sha256": "05191ec347cfb2a8fbbe92782bcc62e440d4c82bf648dd357183aec5a6a5ad31",
+              "screenshot_sha256": "cdcff0b7a785255ed9a0d21b98db8d89f3f1f6acea34365ae542fe64df517207"
+            },
+            {
+              "run": 2,
+              "trusted": true,
+              "clicked": 138.19999999552965,
+              "painted": 472,
+              "milliseconds": 333.8,
+              "width": 668,
+              "height": 198,
+              "headings": 1000,
+              "trace_sha256": "aaae6d3f3be665b9679cae63caae6bb60d1907f1a4c4605d336fd97c3b0484d4",
+              "screenshot_sha256": "cdcff0b7a785255ed9a0d21b98db8d89f3f1f6acea34365ae542fe64df517207"
+            },
+            {
+              "run": 3,
+              "trusted": true,
+              "clicked": 146.80000000447035,
+              "painted": 500,
+              "milliseconds": 353.2,
+              "width": 668,
+              "height": 198,
+              "headings": 1000,
+              "trace_sha256": "56409ab61cb6dadbe481538b5c0d7a91ffda24ac085fda377969f59a3d063c33",
+              "screenshot_sha256": "cdcff0b7a785255ed9a0d21b98db8d89f3f1f6acea34365ae542fe64df517207"
+            },
+            {
+              "run": 4,
+              "trusted": true,
+              "clicked": 152.60000000149012,
+              "painted": 464,
+              "milliseconds": 311.4,
+              "width": 668,
+              "height": 198,
+              "headings": 1000,
+              "trace_sha256": "94d6f1e3ee3e9a80ed04d09d576a6edc24c235846977e7531c8cc431185f5b82",
+              "screenshot_sha256": "cdcff0b7a785255ed9a0d21b98db8d89f3f1f6acea34365ae542fe64df517207"
+            },
+            {
+              "run": 5,
+              "trusted": true,
+              "clicked": 152.80000000447035,
+              "painted": 472,
+              "milliseconds": 319.2,
+              "width": 668,
+              "height": 198,
+              "headings": 1000,
+              "trace_sha256": "fec729dd07c6095e1b82b1a527d075aacb2d375f4b3be02091ee3a747d315b56",
+              "screenshot_sha256": "cdcff0b7a785255ed9a0d21b98db8d89f3f1f6acea34365ae542fe64df517207"
+            }
+          ],
+          "median": 333.8,
+          "underBudget": 0
+        },
+        "open-10mb": {
+          "bytes": 10101151,
+          "lines": 200000,
+          "chars": 5468939,
+          "sha256": "f43bac0e6c9ef2cff85e37bfe5435117508610513b464f03a3d321414dd49f61",
+          "budget": 1500,
+          "samples": [
+            {
+              "run": 1,
+              "trusted": true,
+              "clicked": 146.20000000298023,
+              "painted": 1168,
+              "milliseconds": 1021.8,
+              "width": 668,
+              "height": 198,
+              "headings": 10000,
+              "trace_sha256": "5e2f3a4e1c1c8bbf99088b6d58c3da8d450bc26d23671851f087373b24c9de3e",
+              "screenshot_sha256": "d71e987ad961bcf7c58ee147f9d204e46c096b603af39c6fddcc265b8fd7930e"
+            },
+            {
+              "run": 2,
+              "trusted": true,
+              "clicked": 148.69999999552965,
+              "painted": 1240,
+              "milliseconds": 1091.3,
+              "width": 668,
+              "height": 198,
+              "headings": 10000,
+              "trace_sha256": "cafc263fcbd4276c9f544ff8694a812d40bbb9fee3e7e69238dd3ea8772dce28",
+              "screenshot_sha256": "d71e987ad961bcf7c58ee147f9d204e46c096b603af39c6fddcc265b8fd7930e"
+            },
+            {
+              "run": 3,
+              "trusted": true,
+              "clicked": 151.60000000149012,
+              "painted": 1568,
+              "milliseconds": 1416.4,
+              "width": 668,
+              "height": 198,
+              "headings": 10000,
+              "trace_sha256": "7c443f1bf022695338c1b2ff10786dfe3cadeb16b376b71f87453be142971b4d",
+              "screenshot_sha256": "d71e987ad961bcf7c58ee147f9d204e46c096b603af39c6fddcc265b8fd7930e"
+            },
+            {
+              "run": 4,
+              "trusted": true,
+              "clicked": 174.39999999850988,
+              "painted": 1228,
+              "milliseconds": 1053.6,
+              "width": 668,
+              "height": 198,
+              "headings": 10000,
+              "trace_sha256": "4d5eebdfb29dc07edb35dff6e8a8f9f9bf47f477b86a746d0f5fa6cee89102ee",
+              "screenshot_sha256": "d71e987ad961bcf7c58ee147f9d204e46c096b603af39c6fddcc265b8fd7930e"
+            },
+            {
+              "run": 5,
+              "trusted": true,
+              "clicked": 304.30000000447035,
+              "painted": 1680,
+              "milliseconds": 1375.7,
+              "width": 668,
+              "height": 198,
+              "headings": 10000,
+              "trace_sha256": "bfe793dc805612b923960989ee10aed7966871fc89cd5e13b71653c6a2c51c5f",
+              "screenshot_sha256": "d71e987ad961bcf7c58ee147f9d204e46c096b603af39c6fddcc265b8fd7930e"
+            }
+          ],
+          "median": 1091.3,
+          "underBudget": 5
+        }
+      },
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/8840923/ubuntu-parallel"
+    }
+  },
+  "automated_checks": {
+    "frontend": 3486,
+    "rust": 346,
+    "performance": 148,
+    "tool_js": 201,
+    "tool_python": 71,
+    "packaging": 126,
+    "passed": [
+      "pnpm check",
+      "pnpm build:desktop",
+      "pnpm chunks:check",
+      "pnpm check:privacy",
+      "pnpm check:release-version",
+      "pnpm licenses:js",
+      "actionlint .github/workflows/ci.yml",
+      "shellcheck apps/desktop/tests/linux-editor-smoke.sh"
+    ]
+  },
+  "linux_installed_binary_sha256": "af8bec305c6a941f96a037841da67e1e4678d71c1c1feafac6408f3feb6d3102"
+}

@@ -54,10 +54,11 @@
   ],
   "annotation": "The job was not started because your account is locked due to a billing issue.",
   "push_dry_run": "fatal: could not read Username for 'https://github.com': terminal prompts disabled",
-  "rechecked_at": "2026-11-22T18:00:01+08:00",
+  "rechecked_at": "2026-11-22T18:33:06+08:00",
   "latest_run_for_main": 37565942045,
   "public_releases_found": 0,
   "noninteractive_push_recheck": "fatal: unable to get password from user",
   "latest_push_attempt": "fatal: unable to get password from user",
-  "retained_workflow_artifacts": 0
+  "retained_workflow_artifacts": 0,
+  "ssh_push_dry_run": "git@github.com: Permission denied (publickey)."
 }

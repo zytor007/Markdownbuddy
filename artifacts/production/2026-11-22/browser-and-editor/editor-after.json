@@ -1,0 +1,16 @@
+{
+  "read_annotation_without_editor": true,
+  "selected_on_first_edit": "NEEDLE",
+  "block_decorations": [
+    "fenced code",
+    "display math",
+    "source",
+    "live preview"
+  ],
+  "editor_count": 1,
+  "undo_redo_after_mode_switch": true,
+  "explicit_save": true,
+  "saved_sha256": "db3468139262df0c190443fcdd67a98d3b740240c7423489e5213ddbd497b9bf",
+  "external_sha256": "a3827e7bb0a95fd75f162aff7b2663bb66b11044270fec8d6083980f7671230f",
+  "page_errors": []
+}
