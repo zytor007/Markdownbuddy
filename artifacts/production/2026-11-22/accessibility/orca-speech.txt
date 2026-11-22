@@ -1,0 +1,7 @@
+06:34:44.716891 - SPEECH OUTPUT: 'Screen reader on.'
+06:34:46.156095 - SPEECH OUTPUT: 'reader-one.md entry # First document'
+06:34:49.170357 - SPEECH OUTPUT: 'reader-one.md entry Clover in the meadow.'
+06:34:50.875457 - SPEECH OUTPUT: 'reader-two.md entry # Second document'
+06:34:51.168387 - SPEECH OUTPUT: 'reader-two.md entry # Second document'
+06:34:51.417140 - SPEECH OUTPUT: 'Find entry.'
+06:34:51.749584 - SPEECH OUTPUT: 'reader-one.md entry # First document'

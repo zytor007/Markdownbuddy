@@ -1,0 +1,75 @@
+{
+  "before_sha256": [
+    "95138969e62fa60e18bd3572cb0ac1fd1426e3a6ef978a8d79e09506db4dc96f",
+    "d9d63ce2f14a7cad36ccebadd2975276aea0696ec384ea5673bf75b0b07cdc61"
+  ],
+  "first_edit": {
+    "role": "entry",
+    "name": "reader-one.md",
+    "text": "# First document\n\nClover in the meadow.\n\n"
+  },
+  "first_utterances": [
+    "'main content' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'reader-one.md entry # First document",
+    "'Focus mode' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'# First document"
+  ],
+  "after_find": {
+    "role": "entry",
+    "name": "reader-one.md",
+    "text": "# First document\n\nClover in the meadow.\n\n"
+  },
+  "return_utterances": [
+    "'left shift' {'established': False}",
+    "'C' {'established': False, 'average-pitch': 7.0}",
+    "'l' {'established': False}",
+    "'o' {'established': False}",
+    "'v' {'established': False}",
+    "'e' {'established': False}",
+    "'r' {'established': False}",
+    "'return' {'established': False}",
+    "'escape' {'established': False}",
+    "'reader-one.md entry Clover in the meadow."
+  ],
+  "second_edit": {
+    "role": "entry",
+    "name": "reader-two.md",
+    "text": "# Second document\n\nIndigo on the page.\n\n"
+  },
+  "second_utterances": [
+    "'leaving main content.' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'banner' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'Read toggle button not pressed.' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'Browse mode' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'leaving banner.' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'main content' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'reader-two.md entry # Second document",
+    "'Focus mode' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}"
+  ],
+  "first_tab_again": {
+    "role": "entry",
+    "name": "reader-one.md",
+    "text": "# First document\n\nClover in the meadow.\n\n"
+  },
+  "tab_utterances": [
+    "'leaving main content.' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'banner' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'Source toggle button pressed.' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'Source (Ctrl+Shift+E)' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'Browse mode' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'left control' {'established': False}",
+    "'1' {'established': False}",
+    "'left control' {'established': False}",
+    "'f' {'established': False}",
+    "'leaving banner.' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'main content' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'Find entry.' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'Focus mode' {'established': False, 'family': {'name': None, 'gender': None, 'lang': None, 'dialect': None, 'variant': None}}",
+    "'escape' {'established': False}",
+    "'reader-one.md entry # First document"
+  ],
+  "after_sha256": [
+    "95138969e62fa60e18bd3572cb0ac1fd1426e3a6ef978a8d79e09506db4dc96f",
+    "d9d63ce2f14a7cad36ccebadd2975276aea0696ec384ea5673bf75b0b07cdc61"
+  ]
+}

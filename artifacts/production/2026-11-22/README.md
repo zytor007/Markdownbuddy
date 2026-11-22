@@ -43,6 +43,8 @@ macOS 26.5.1 arm64 的隔离 QA 构建通过系统简体拼音选词。编辑区
 
 `f5b16c7` 的 Linux 安装包从最近文件点击 10 MB 文档用时 793–818 ms。每轮全新用户配置，独立进程启动至正文像素出现为 2.079–3.908 秒。首次进入编辑态、第二张表的选择位置及跨模式撤销重做均已复测。[打开与表格验收](startup/README.md) · [两个本地制品](startup/packages.json)
 
+Debian Orca 已通过两份文档的名称播报、查找返回及切标签。macOS 原生 AX 验证了编辑区名称和查找焦点。[读屏录音、截图与校验](accessibility/README.md)
+
 ## 安装与卸载
 
 使用 Debian 13 arm64 基础镜像、APT 的 `--no-install-recommends` 和全新普通用户。第一次安装缺少系统根证书，下载失败，应用打开系统打印窗口。增加 deb / rpm 的 `ca-certificates` 依赖后，在第二个全新容器安装本地 deb，完成首次启动、打开 Markdown、在线获取引擎和导出五页 PDF。逐字节核对了安装目录中的 NOTICE 和三份第三方许可证，卸载后的 Markdown 和 session.json 的 SHA-256 均保持一致。[安装包与资源哈希](install/installed.txt) · [首次导出](install/first-export.png) · [PDF](export/linux/typst-installed.pdf) · [卸载回读](install/uninstall.txt) · [修正前系统回退](install/before-certificates.png)

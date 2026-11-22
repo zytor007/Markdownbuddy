@@ -14,6 +14,8 @@ Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均�
 
 `f5b16c7` 已修复长文表格源码选区。Linux 点击最近文件至 10 MB 正文可见为 793–818 ms。全新配置下，直接开进程到正文参考像素出现为 2.079–3.908 秒，1.5 秒目标仍未达成。macOS 原生拼音通过预编辑、选词、切档、撤销重做与保存前后字节校验。[可复测的打开记录](../../artifacts/production/2026-11-22/startup/README.md) · [macOS 拼音与哈希](../../artifacts/production/2026-11-22/editor/macos-pinyin.json)
 
+`c1d0633` 修复了编辑区缺少无障碍名称的问题。Debian Orca 在进入编辑、关闭查找、打开两份文档和切回标签时均读出了当前文件名。macOS 的原生 AX 名称与焦点读回通过，VoiceOver 播报仍待验收。[录音、截图与制品](../../artifacts/production/2026-11-22/accessibility/README.md)
+
 正式发布仍等待 GitHub Actions 解锁、仓库写权限、同一提交的签名候选和干净设备验收。Windows WebView2 系统打印、两版签名更新与回滚仍待执行。[首发清单](RELEASE_CHECKLIST.md) · [远端运行](https://github.com/zytor007/Markdownbuddy/actions/runs/37565942045)
 
 ## 10 月 16 日历史基线

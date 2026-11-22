@@ -1,0 +1,26 @@
+{
+  "commit": "c1d0633eaec336d7376200dff5e7d3aa35bcc419",
+  "system": "macOS 26.5.1 (25F80) arm64",
+  "bundle_identifier": "com.markdownbuddy.qa.editor1122",
+  "before_sha256": [
+    "25f6375a84b741be039b3f599b0842e2eae9bc481cacf51fe84fd6f247753cc0",
+    "1dbf76d8d1f110c160c65f0aa44d4e4e6cfd3ab71b28f0d60e856ad308fd752d"
+  ],
+  "first_document": {
+    "area": "AXTextArea | reader-one.md | reader-one.md | # Clover",
+    "focused_value": "AXTextArea | # Clover\n\nCheck editor focus.\n\n | (null)"
+  },
+  "find_focus": "AXTextField |  |",
+  "after_find": {
+    "area": "AXTextArea | reader-one.md | reader-one.md | # Clover",
+    "focused_value": "AXTextArea | # Clover\n\nCheck editor focus.\n\n | (null)"
+  },
+  "second_document": {
+    "area": "AXTextArea |  | reader-two.md | # Indigo",
+    "focused_value": "AXTextArea | # Indigo\n\nCheck editor focus.\n\n | (null)"
+  },
+  "after_sha256": [
+    "25f6375a84b741be039b3f599b0842e2eae9bc481cacf51fe84fd6f247753cc0",
+    "1dbf76d8d1f110c160c65f0aa44d4e4e6cfd3ab71b28f0d60e856ad308fd752d"
+  ]
+}

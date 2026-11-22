@@ -41,8 +41,9 @@ documents remain pleasant to read.
   WebView2 print acceptance remains open.
 - Clean-machine acceptance of a signed cross-version update and rollback is
   pending. The rollback check includes Markdown file bytes and user settings.
-- Chinese input and undo/redo passed on Linux and macOS. Windows input-method
-  and platform screen-reader checks remain open.
+- Chinese input and undo/redo passed on Linux and macOS. On Linux, Orca
+  announced the filename after returning from Find and switching documents.
+  Windows input methods, Windows screen readers and macOS VoiceOver remain open.
 - Clean-machine installation acceptance on Windows and macOS is still open.
 - winget is a discoverability entry point, not a warning-free channel. It may
   set Mark of the Web and SmartScreen may warn for an unsigned installer.
