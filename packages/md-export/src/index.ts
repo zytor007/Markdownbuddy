@@ -51,7 +51,7 @@ export {
   TABLE_ROW_GUARD,
   TEMPLATE_TIERS,
 } from './export/template.ts';
-export type { TemplateOptions, TemplateTier } from './export/template.ts';
+export type { TemplateOptions, TemplateTier, TypstTier } from './export/template.ts';
 
 export {
   convertTexMath,

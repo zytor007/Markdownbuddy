@@ -303,6 +303,17 @@ test('⚠️ 打印时屏幕栏宽让开（否则 `@page` 推出来的版心被 
   assert.ok(!print.includes('text-indent'), '打印块覆盖了段首缩进');
 });
 
+test('快档在屏幕阶段就提供分页边距，切换打印介质时才应用正文样式', () => {
+  for (const layout of LAYOUT_IDS) {
+    const css = exportCssFor(layout, 'print');
+    const page = layoutCssVars(layout).match(/@page \{[^}]+\}/)?.[0];
+    assert.ok(page);
+    assert.ok(css.startsWith(`${page}\n@media print {\n:root {`), layout);
+    assert.equal(css.match(/@page \{/g)?.length, 1);
+    assert.ok(css.includes(EXPORT_BASE_CSS));
+  }
+});
+
 test('`exportCssFor`：变量块在前、基础样式在后，且不同版式给出不同产物', () => {
   const technical = exportCssFor('technical');
   assert.ok(technical.startsWith(':root {'), '变量块不在最前面');

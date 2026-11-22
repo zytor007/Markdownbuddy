@@ -93,7 +93,7 @@ export interface SaveReport {
   readonly modifiedMs: number;
 }
 
-/** 桌面端支持的导出格式。Typst 是源码，PDF 由受校验的 Typst 引擎编译。 */
+/** 桌面端支持的导出格式。PDF 可通过 Typst 编译或系统打印生成。 */
 export type ExportFormat = 'html' | 'typst' | 'pdf';
 
 /** PDF 编译时复制到私有 Typst 工程根的图片。 */

@@ -9,13 +9,17 @@
  *    一个不起作用的选项。
  * 3. **面板真的照表显示**：`ExportDialog.tsx` 里不许再出现按格式字面量写死的
  *    条件 —— 那正是上次出错的写法。
+ * 4. **档位候选因格式而异**（快档那批）：PDF 三档全露，Typst 只露好 / 精
+ *    （快档没有 Typst 前导），HTML 一个都不露。候选与显隐表不许分叉。
  */
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { EXPORT_FORMAT_OPTIONS, exportOptionsFor } from './options.ts';
+import { TEMPLATE_TIERS } from '@markdownbuddy/md-export';
+
+import { EXPORT_FORMAT_OPTIONS, exportOptionsFor, tiersFor } from './options.ts';
 
 const FORMATS = ['html', 'typst', 'pdf'] as const;
 
@@ -33,6 +37,28 @@ test('模板档位只在分页产物（Typst / PDF）露出', () => {
 
 test('表的键与 `ExportFormat` 一一对应（多一个少一个都算）', () => {
   assert.deepEqual(Object.keys(EXPORT_FORMAT_OPTIONS).sort(), [...FORMATS].sort());
+});
+
+test('PDF 露出三档，顺序好 / 精 / 快（docs/02 §4.7）', () => {
+  assert.deepEqual(tiersFor('pdf'), ['good', 'fine', 'fast']);
+});
+
+test('Typst 只露已实现的两档 —— 快档没有 Typst 前导', () => {
+  assert.deepEqual(tiersFor('typst'), [...TEMPLATE_TIERS]);
+});
+
+test('HTML 不露档位候选 —— 那条路不读 tier', () => {
+  assert.deepEqual(tiersFor('html'), []);
+});
+
+test('档位候选与显隐表一致：露选择器必有候选，藏选择器必无候选', () => {
+  for (const format of FORMATS) {
+    assert.equal(
+      tiersFor(format).length > 0,
+      exportOptionsFor(format).tier,
+      `${format} 的档位候选与显隐分叉了`,
+    );
+  }
 });
 
 test('⚠️ 面板照表显示，不再按格式字面量写死条件', () => {

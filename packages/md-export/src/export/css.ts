@@ -212,8 +212,16 @@ function num(value: number): string {
  * 声明顺序，而两个文件拼起来时那个顺序没人保证。
  */
 export function layoutCssVars(layout: LayoutId): string {
-  const tokens = CSS_LAYOUTS[layout];
+  return `${rootVariables(layout)}\n${pageRule(layout)}`;
+}
+
+function pageRule(layout: LayoutId): string {
   const margin = num(pageMarginMm(layout));
+  return `@page { margin-top: ${num(MARGIN_TOP_MM)}mm; margin-right: ${margin}mm; margin-bottom: ${num(MARGIN_BOTTOM_MM)}mm; margin-left: ${margin}mm; }`;
+}
+
+function rootVariables(layout: LayoutId): string {
+  const tokens = CSS_LAYOUTS[layout];
 
   const lines = [
     `:root {`,
@@ -228,10 +236,6 @@ export function layoutCssVars(layout: LayoutId): string {
     // 定义成 `#fff` 会让"信纸"与"技术文档"的产物差不出一个字。
     ...(tokens.background === undefined ? [] : [`  --mb-bg: ${tokens.background};`]),
     `}`,
-    // 顺时针：上 / 右 / 下 / 左。上下是四档共用的那两个毫米数（与 Typst 的
-    // `MARGIN_TOP_MM` / `MARGIN_BOTTOM_MM` 是同一组值 —— 同一版式在 PDF 与
-    // HTML 打印里页边距应当一样，见文件头）。
-    `@page { margin-top: ${num(MARGIN_TOP_MM)}mm; margin-right: ${margin}mm; margin-bottom: ${num(MARGIN_BOTTOM_MM)}mm; margin-left: ${margin}mm; }`,
   ];
 
   return lines.join('\n');
@@ -318,7 +322,12 @@ body { margin: 0; color: #202526; font-family: var(--mb-font-body); }
  * 顺序是**变量在前**：CSS 变量按使用处解析，理论上顺序无所谓，但把 `:root`
  * 放在前面让产物读起来像"先声明后使用"，而产物是要被人打开看的。
  */
-export function exportCssFor(layout: LayoutId): string {
+export function exportCssFor(layout: LayoutId, media: 'all' | 'print' = 'all'): string {
+  if (media === 'print') {
+    // AppKit asks WebKit for a page count before switching to print media.
+    // The paper margins must already be present for that first measurement.
+    return `${pageRule(layout)}\n@media print {\n${rootVariables(layout)}\n${EXPORT_BASE_CSS}\n}`;
+  }
   return `${layoutCssVars(layout)}\n${EXPORT_BASE_CSS}`;
 }
 

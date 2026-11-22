@@ -77,7 +77,7 @@ import {
   DEFAULT_TIER,
   buildPreamble,
   type TemplateOptions,
-  type TemplateTier,
+  type TypstTier,
 } from './template.ts';
 
 /**
@@ -124,10 +124,12 @@ export interface ExportOptions {
   /**
    * 模板档位。默认 `'good'`（`docs/02` §4.7 说"好"是"默认推荐"）。
    *
+   * 只收 `TypstTier`（好 / 精）—— `'fast'` 走浏览器打印，类型上到不了这里。
+   *
    * 与 `layout` 是**两个正交维度** —— 别把它们合成一个枚举，那是 2 × 4 个名字，
    * 下一批加一档就翻倍（`docs/05-T11` 的 T11c 一节把这条写成了硬要求）。
    */
-  readonly tier?: TemplateTier;
+  readonly tier?: TypstTier;
 
   /** 文档版式。默认 `'technical'`（`docs/02` §5.3 的"技术文档（默认）"）。 */
   readonly layout?: LayoutId;

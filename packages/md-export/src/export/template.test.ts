@@ -21,6 +21,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { LAYOUTS, LAYOUT_IDS } from './layout.ts';
@@ -45,6 +46,27 @@ const fine = (): string => buildPreamble('fine', LAYOUTS.technical);
 test('默认档是「好」', () => {
   // `docs/02` §4.7 把"好"写成"默认推荐"。
   assert.equal(DEFAULT_TIER, 'good');
+});
+
+test('「快」档不在 TEMPLATE_TIERS 里 —— 它没有 preamble，探针矩阵不为它建格', () => {
+  // `docs/02` §4.7 是三档，但 Typst 只实现了两档。快档走浏览器打印（外壳
+  // route.ts），没有模板前导；TEMPLATE_TIERS 若混进 fast，facts.test.ts 的
+  // 2 × 4 探针格就会多出一个没有产物的格子。
+  assert.deepEqual([...TEMPLATE_TIERS], ['good', 'fine']);
+});
+
+test('⚠️ Typst 入口只收 TypstTier —— 放宽回 TemplateTier 会让 fast 静默落到好档', () => {
+  // 类型保证是快档那批的核心：fast 在编译期就到不了 Typst。若有人把参数放宽
+  // 回 TemplateTier，`tier === 'fine'` 对 fast 取 false，会**静默**产出好档
+  // preamble 而不报任何错 —— 运行时用例抓不到这种放宽，只有读源码能钉住。
+  const template = readFileSync(new URL('./template.ts', import.meta.url), 'utf8');
+  assert.match(
+    template,
+    /export function buildPreamble\(\s*tier: TypstTier,/,
+    'buildPreamble 的参数被放宽了',
+  );
+  const typst = readFileSync(new URL('./typst.ts', import.meta.url), 'utf8');
+  assert.match(typst, /readonly tier\?: TypstTier;/, 'ExportOptions.tier 被放宽了');
 });
 
 test('**两档都必须有**表格行封块那一行（这是"表格行不跨页"的唯一保证）', () => {

@@ -1,4 +1,4 @@
-import { dataUri, type DegradedItem, type HtmlExport, type LayoutId, type MissingAsset, type TemplateTier } from '@markdownbuddy/md-export';
+import { dataUri, type DegradedItem, type HtmlExport, type LayoutId, type MissingAsset } from '@markdownbuddy/md-export';
 import type { ExportFormat, ExportWriteReport, PdfAsset, PdfExportStatus } from '../ipc/types.ts';
 import {
   MarkdownBuddyError,
@@ -16,11 +16,13 @@ import { inlineHtmlAssets, renderHtmlBody } from './html.ts';
 import { exportNodes, htmlSourceDegradations, localImageReferences, typstSource } from './prepare.ts';
 import { nativePathToFileUrl, resolveLocalPath } from './paths.ts';
 import { pdfTerminalOutcome } from './pdf-state.ts';
+import { printHtmlDocument } from './print.ts';
+import type { ExportTarget } from './route.ts';
 import { yieldToUi } from './yield.ts';
 
 const MAX_RESOURCE_BYTES = 32 * 1024 * 1024;
 
-export type ExportPhase = 'prepare' | 'render' | 'assets' | 'write';
+export type ExportPhase = 'prepare' | 'render' | 'assets' | 'write' | 'print';
 
 export interface ExportProgress {
   readonly phase: ExportPhase;
@@ -30,27 +32,31 @@ export interface ExportProgress {
 }
 
 export interface DesktopExportOptions {
-  readonly format: ExportFormat;
+  readonly target: ExportTarget;
   readonly sourcePath: string;
   readonly sourceDirectory: string;
   readonly sourceName: string;
   readonly markdown: string;
-  readonly outputPath: string;
   readonly layout: LayoutId;
-  readonly tier: TemplateTier;
   readonly signal: AbortSignal;
   readonly onProgress: (progress: ExportProgress) => void;
 }
 
-export interface DesktopExportResult {
+interface ExportNotes {
+  readonly degraded: readonly DegradedItem[];
+  readonly missingAssets: readonly MissingAsset[];
+}
+
+interface ExportedFile extends ExportNotes {
+  readonly kind: 'file';
   readonly format: ExportFormat;
   readonly outputPath: string;
   readonly bytesWritten: number;
-  readonly degraded: readonly DegradedItem[];
-  readonly missingAssets: readonly MissingAsset[];
   readonly htmlSize: HtmlExport['size'] | null;
   readonly pdfEngineFromCache: boolean | null;
 }
+
+export type DesktopExportResult = ExportedFile | (ExportNotes & { readonly kind: 'print' });
 
 function titleFromName(name: string): string {
   return name.replace(/\.(?:md|markdown|mdown|mkd)$/i, '') || name;
@@ -190,13 +196,14 @@ async function sleep(ms: number): Promise<void> {
 
 async function compilePdfExport(
   options: DesktopExportOptions,
+  outputPath: string,
   source: string,
   assets: readonly PdfAsset[],
   degraded: readonly DegradedItem[],
-): Promise<DesktopExportResult> {
+): Promise<ExportedFile> {
   const started = await startPdfExport({
     sourcePath: options.sourcePath,
-    outputPath: options.outputPath,
+    outputPath,
     typstSource: source,
     assets,
   });
@@ -220,11 +227,12 @@ async function compilePdfExport(
           throw new MarkdownBuddyError({
             code: status.errorCode ?? 'pdf_compile_failed',
             message: status.errorMessage ?? 'PDF compilation failed without a diagnostic',
-            path: options.outputPath,
+            path: outputPath,
             detected: null,
           });
         }
         return {
+          kind: 'file',
           format: 'pdf',
           outputPath: status.outputPath,
           bytesWritten: status.bytesWritten,
@@ -257,13 +265,13 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
   assertNotCancelled(options.signal);
   const nodes = exportNodes(options.markdown);
   const title = titleFromName(options.sourceName);
+  const target = options.target;
   let contents: string;
   let degraded: readonly DegradedItem[];
   let missingAssets: readonly MissingAsset[] = [];
   let htmlSize: HtmlExport['size'] | null = null;
-  let pdfEngineFromCache: boolean | null = null;
 
-  if (options.format === 'typst' || options.format === 'pdf') {
+  if (target.kind === 'typst') {
     const images = localImageReferences(nodes);
     const available = new Map<string, string>();
     const pdfAssets: PdfAsset[] = [];
@@ -276,9 +284,9 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
         if (localPath !== null) {
           const bytes = await readLocalResource(reference, options.sourceDirectory, options.sourcePath, options.signal);
           if (bytes !== null) {
-            const relativePath = options.format === 'pdf' ? stagedAssetPath(reference, index) : localPath;
+            const relativePath = target.pdf ? stagedAssetPath(reference, index) : localPath;
             available.set(reference, relativePath);
-            if (options.format === 'pdf') {
+            if (target.pdf) {
               pdfAssets.push({ sourcePath: localPath, relativePath });
             }
           }
@@ -287,18 +295,17 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
       report('assets', 12 + (images.length === 0 ? 45 : 45 * (index + 1) / images.length), index + 1, images.length);
     }
     assertNotCancelled(options.signal);
-    const prepared = typstSource(nodes, { layout: options.layout, tier: options.tier, title }, available);
+    const prepared = typstSource(nodes, { layout: options.layout, tier: target.tier, title }, available);
     contents = prepared.source;
     degraded = prepared.degraded;
-    if (options.format === 'pdf') {
-      const result = await compilePdfExport(options, contents, pdfAssets, degraded);
-      pdfEngineFromCache = result.pdfEngineFromCache;
-      return result;
+    if (target.pdf) {
+      return compilePdfExport(options, target.outputPath, contents, pdfAssets, degraded);
     }
   } else {
     report('render', 10, 0, nodes.length);
     const rendered = await renderHtmlBody(nodes, {
-      document,
+      // Resolve images before the article ever enters a live browsing context.
+      document: document.implementation.createHTMLDocument(),
       sourcePath: options.sourcePath,
       signal: options.signal,
       onProgress: (completed, total) => report('render', 10 + (total === 0 ? 34 : 34 * completed / total), completed, total),
@@ -308,6 +315,7 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
     const packaged = await inlineHtmlAssets({
       body: rendered.body,
       title,
+      standalone: target.kind === 'html',
       // ⚠️ T11f：在此之前 HTML 那条路**不读** `options.layout`，
       // 于是面板里选"论文"只对 PDF 生效，导出的 HTML 还是技术文档的样子 ——
       // 两个出口对同一个选项给出不同结果，而且不报错。面板那一半（HTML 也要
@@ -326,6 +334,12 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
     });
     contents = packaged.html;
     missingAssets = packaged.assets.missing;
+    if (target.kind === 'print') {
+      assertNotCancelled(options.signal);
+      report('print', 90);
+      await printHtmlDocument(contents, options.signal);
+      return { kind: 'print', degraded, missingAssets };
+    }
     htmlSize = packaged.size;
   }
 
@@ -333,16 +347,17 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
   report('write', 90);
   await yieldToUi();
   assertNotCancelled(options.signal);
-  const written: ExportWriteReport = await writeExport(options.outputPath, options.sourcePath, options.format, contents);
+  const written: ExportWriteReport = await writeExport(target.outputPath, options.sourcePath, target.kind, contents);
   report('write', 100);
   return {
-    format: options.format,
+    kind: 'file',
+    format: target.kind,
     outputPath: written.path,
     bytesWritten: written.bytesWritten,
     degraded,
     missingAssets,
     htmlSize,
-    pdfEngineFromCache,
+    pdfEngineFromCache: null,
   };
 }
 

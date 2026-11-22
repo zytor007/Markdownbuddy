@@ -8,13 +8,13 @@ import {
   exportTypst,
   type DegradedItem,
   type LayoutId,
-  type TemplateTier,
+  type TypstTier,
   type TypstExport,
 } from '@markdownbuddy/md-export';
 
 export interface TypstOptions {
   readonly layout: LayoutId;
-  readonly tier: TemplateTier;
+  readonly tier: TypstTier;
   readonly title: string;
 }
 

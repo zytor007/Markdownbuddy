@@ -35,6 +35,8 @@ export interface HtmlBodyOptions {
 export interface HtmlAssetsInput {
   readonly body: string;
   readonly title: string;
+  /** 系统打印使用主窗口已加载的 KaTeX 字体。单文件 HTML 需要把字体一起带走。 */
+  readonly standalone: boolean;
   /**
    * 版式（T11f）。导出的 HTML 从此与 PDF 吃**同一个选项** ——
    * 在此之前这个值只在 PDF 那条路上被读，HTML 用的是写死的一份 CSS，
@@ -141,8 +143,9 @@ export async function inlineHtmlAssets(input: HtmlAssetsInput): Promise<HtmlExpo
   // 版式的 CSS 只算一次：它同时要拼进"找外链"的那段扫描文本与最终产物 ——
   // 两次各算一遍的话，`Math.max` / `toFixed` 这类写法一旦不是纯函数，
   // 扫描与产物就会看到两份不同的 CSS（今天不会，但那是运气不是保证）。
-  const css = exportCssFor(input.layout);
-  const scan = `<style>${css}\n${katexCss}</style>${input.body}`;
+  const layoutCss = exportCssFor(input.layout, input.standalone ? 'all' : 'print');
+  const css = input.standalone ? `${layoutCss}\n${katexCss}` : layoutCss;
+  const scan = `<style>${css}</style>${input.body}`;
   const references = new Map<string, 'css' | 'body'>();
   for (const reference of externalRefs(scan)) {
     references.set(reference.value, reference.kind === 'css' ? 'css' : 'body');
@@ -168,7 +171,7 @@ export async function inlineHtmlAssets(input: HtmlAssetsInput): Promise<HtmlExpo
 
   const built = buildHtmlDocument({
     body: input.body,
-    css: `${css}\n${katexCss}`,
+    css,
     meta: { title: input.title, lang: 'zh-CN' },
     resolveAsset: (reference) => assets.get(reference) ?? null,
   });

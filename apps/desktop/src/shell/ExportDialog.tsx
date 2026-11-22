@@ -18,7 +18,8 @@ import {
   type DesktopExportResult,
   type ExportProgress,
 } from '../export/service.ts';
-import { exportOptionsFor } from '../export/options.ts';
+import { exportOptionsFor, tiersFor } from '../export/options.ts';
+import { planExport, selectExportTarget } from '../export/route.ts';
 import { exportReportGroups, reportCountMessage, severityLabel } from '../export/report.ts';
 import { activeElementOf, focusStack, restoreFocus } from './focus.ts';
 import { IconClose } from './icons.tsx';
@@ -41,6 +42,7 @@ function phaseKey(phase: ExportProgress['phase']): (typeof MESSAGE_KEYS)[keyof t
     case 'render': return MESSAGE_KEYS.exportPhaseRender;
     case 'assets': return MESSAGE_KEYS.exportPhaseAssets;
     case 'write': return MESSAGE_KEYS.exportPhaseWrite;
+    case 'print': return MESSAGE_KEYS.exportPrintStart;
   }
 }
 
@@ -50,6 +52,12 @@ const LAYOUT_MESSAGE_KEYS: Readonly<Record<LayoutId, (typeof MESSAGE_KEYS)[keyof
   paper: MESSAGE_KEYS.exportLayoutPaper,
   letter: MESSAGE_KEYS.exportLayoutLetter,
 };
+
+const TIER_MESSAGE_KEYS = {
+  good: MESSAGE_KEYS.exportTierGood,
+  fine: MESSAGE_KEYS.exportTierFine,
+  fast: MESSAGE_KEYS.exportTierFast,
+} satisfies Record<TemplateTier, string>;
 
 export function ExportDialog({ open, document: snapshot, onClose }: ExportDialogProps) {
   const t = useT();
@@ -64,9 +72,9 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
 
   useEffect(() => {
     const dialog = dialogRef.current;
+    controllerRef.current?.abort();
+    controllerRef.current = null;
     if (!open || snapshot === null) {
-      controllerRef.current?.abort();
-      controllerRef.current = null;
       if (dialog?.open) {
         dialog.close();
       }
@@ -114,7 +122,10 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
 
   const running = state.kind === 'running';
   const completed = state.kind === 'success' ? state.result : null;
+  const file = completed?.kind === 'file' ? completed : null;
   const formatOptions = exportOptionsFor(format);
+  const plan = planExport(format, tier);
+  const pdfHint = plan.kind === 'print' ? MESSAGE_KEYS.exportPrintHint : MESSAGE_KEYS.exportPdfHint;
   // ⚠️ 报告**只在这里算一次**：分组、排序、计数全在 `export/report.ts` 的纯函数里
   // （那个文件解释了为什么"缺失资源"要按 `where` 分 `跳过` 与 `失败` 两档，以及
   // 为什么 40 条一模一样的字要合并成一行）。组件这一侧只负责画。
@@ -131,51 +142,49 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
     if (running || currentSnapshot === null) {
       return;
     }
+    controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
     setActionError(null);
     setState({ kind: 'running', cancelling: false, progress: { phase: 'prepare', percent: 0 } });
 
     try {
-      const outputPath = await pickExportTarget(
+      const target = await selectExportTarget(plan, () => pickExportTarget(
         defaultExportPath(currentSnapshot.directory, currentSnapshot.fileName, format),
         format,
-      );
-      if (controller.signal.aborted) {
-        return;
-      }
-      if (outputPath === null) {
+      ));
+      controller.signal.throwIfAborted();
+      if (target === null) {
         setState({ kind: 'idle' });
         return;
       }
 
       const result = await exportDocument({
-        format,
+        target,
         sourcePath: currentSnapshot.path,
         sourceDirectory: currentSnapshot.directory,
         sourceName: currentSnapshot.fileName,
         markdown: currentSnapshot.text,
-        outputPath,
         layout,
-        tier,
         signal: controller.signal,
         onProgress: (progress) => {
-          setState((current) => current.kind === 'running' ? { ...current, progress } : current);
+          if (controllerRef.current === controller) {
+            setState((current) => current.kind === 'running' ? { ...current, progress } : current);
+          }
         },
       });
-      if (!controller.signal.aborted) {
+      if (controllerRef.current === controller) {
         setState({ kind: 'success', result });
       }
     } catch (reason) {
+      if (controllerRef.current !== controller) {
+        return;
+      }
       if (controller.signal.aborted || (reason instanceof Error && reason.name === 'AbortError')) {
         setState({ kind: 'cancelled' });
       } else {
         const error = toError(reason);
         setState({ kind: 'error', code: error.code, message: error.message });
-      }
-    } finally {
-      if (controllerRef.current === controller) {
-        controllerRef.current = null;
       }
     }
   }
@@ -239,14 +248,14 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
                 aria-pressed={format === 'pdf'}
                 disabled={running}
                 aria-label={t(MESSAGE_KEYS.exportPdf)}
-                title={t(MESSAGE_KEYS.exportPdfHint)}
+                title={t(pdfHint)}
                 onClick={() => setFormat('pdf')}
               >
                 {t(MESSAGE_KEYS.exportPdf)}
               </button>
             </div>
             {format === 'pdf' ? (
-              <p className="app-field-hint">{t(MESSAGE_KEYS.exportPdfHint)}</p>
+              <p className="app-field-hint">{t(pdfHint)}</p>
             ) : null}
           </fieldset>
 
@@ -265,9 +274,10 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
               {formatOptions.tier ? (
                 <label className="app-field">
                   <span className="app-field-label">{t(MESSAGE_KEYS.exportTier)}</span>
-                  <select className="app-select" value={tier} disabled={running} onChange={(event) => setTier(event.currentTarget.value as TemplateTier)}>
-                    <option value="good">{t(MESSAGE_KEYS.exportTierGood)}</option>
-                    <option value="fine">{t(MESSAGE_KEYS.exportTierFine)}</option>
+                  <select className="app-select" value={plan.kind === 'typst' ? plan.tier : tier} disabled={running} onChange={(event) => setTier(event.currentTarget.value as TemplateTier)}>
+                    {tiersFor(format).map((id) => (
+                      <option key={id} value={id}>{t(TIER_MESSAGE_KEYS[id])}</option>
+                    ))}
                   </select>
                 </label>
               ) : null}
@@ -294,19 +304,23 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
           ) : null}
           {completed !== null ? (
             <div className="app-export-result" role="status">
-              <strong>{t(MESSAGE_KEYS.exportComplete)}</strong>
-              <p className="app-export-file" title={completed.outputPath}>{completed.outputPath}</p>
-              <p>{t(MESSAGE_KEYS.exportBytes, { bytes: String(completed.bytesWritten) })}</p>
-              <div className="app-export-actions">
-                <button type="button" className="app-button" onClick={() => void runOutputAction(() => openExportResult(completed.outputPath))}>
-                  {t(MESSAGE_KEYS.exportOpenFile)}
-                </button>
-                <button type="button" className="app-button" onClick={() => void runOutputAction(() => revealExportResult(completed.outputPath))}>
-                  {t(MESSAGE_KEYS.exportRevealFile)}
-                </button>
-              </div>
-              {completed.htmlSize === null ? null : (
-                <p className="app-field-hint">HTML {t(MESSAGE_KEYS.exportBytes, { bytes: String(completed.htmlSize.totalBytes) })}</p>
+              <strong>{t(completed.kind === 'print' ? MESSAGE_KEYS.exportPrintRequested : MESSAGE_KEYS.exportComplete)}</strong>
+              {file === null ? null : (
+                <>
+                  <p className="app-export-file" title={file.outputPath}>{file.outputPath}</p>
+                  <p>{t(MESSAGE_KEYS.exportBytes, { bytes: String(file.bytesWritten) })}</p>
+                  <div className="app-export-actions">
+                    <button type="button" className="app-button" onClick={() => void runOutputAction(() => openExportResult(file.outputPath))}>
+                      {t(MESSAGE_KEYS.exportOpenFile)}
+                    </button>
+                    <button type="button" className="app-button" onClick={() => void runOutputAction(() => revealExportResult(file.outputPath))}>
+                      {t(MESSAGE_KEYS.exportRevealFile)}
+                    </button>
+                  </div>
+                  {file.htmlSize === null ? null : (
+                    <p className="app-field-hint">HTML {t(MESSAGE_KEYS.exportBytes, { bytes: String(file.htmlSize.totalBytes) })}</p>
+                  )}
+                </>
               )}
               {/*
                 P1-06：默认只给**用户文案**（结果 / 影响 / 动作 + 一枚严重度徽标），
@@ -367,12 +381,15 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
                 {t(MESSAGE_KEYS.exportCancel)}
               </button>
             ) : completed !== null || state.kind === 'cancelled' || state.kind === 'error' ? (
-              <button type="button" className="app-button" onClick={() => setState({ kind: 'idle' })}>
+              <button type="button" className="app-button" onClick={() => {
+                controllerRef.current?.abort();
+                setState({ kind: 'idle' });
+              }}>
                 {t(MESSAGE_KEYS.exportAgain)}
               </button>
             ) : (
               <button type="button" className="app-button app-button--primary" onClick={() => void startExport()}>
-                {t(MESSAGE_KEYS.exportStart)}
+                {t(plan.kind === 'print' ? MESSAGE_KEYS.exportPrintStart : MESSAGE_KEYS.exportStart)}
               </button>
             )}
           </footer>

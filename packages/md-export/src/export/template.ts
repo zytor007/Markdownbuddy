@@ -13,14 +13,17 @@
  * 变成 12 个、再加一档 16 个 —— 指数爆炸。两个正交维度各给一个参数，
  * 组合由调用方现算（`docs/05-T11` 的 T11c 一节把这条写成了硬要求）。
  *
- * 本批只做 Typst 侧的两档：
+ * Typst 侧的两档（`TypstTier`）：
  *
  * * **好**（`good`，默认）= Typst 的默认外观 + **分页正确** + 页码。
  * * **精**（`fine`）= 好档再加封面 / 页眉 / 目录 / 标题编号。
  *
- * ⚠️ `docs/02` §4.7 的三档里还有一档 **快**（浏览器 Print CSS）。那一档**不在本批**，
- * 也**没有**出现在 `TemplateTier` 里 —— 留一个没有实现的枚举值，等于让调用方
- * 传进来一个会静默走错路的参数。等"快"档那批落地时再扩这个类型（那是加法）。
+ * ⚠️ `docs/02` §4.7 的三档里第三档 **快**（浏览器 Print CSS）已落地（快档批）：
+ * 它在 `TemplateTier` 里（`= TypstTier | 'fast'`），但**不在** `TypstTier` 里 ——
+ * `buildPreamble` / `exportTypst` 只收 `TypstTier`，于是 fast **类型上就到不了**
+ * Typst 生成器（不是靠运行时兜底）。快档走桌面的浏览器打印出口（`export/print.ts`），
+ * 由 `planExport` 把 `pdf + fast` 路由过去。`TEMPLATE_TIERS` 仍只有两档：快档没有
+ * preamble、也没有探针格，混进去会让"加一档忘了重跑探针"那道闸失效。
  *
  * ## 「好」档为什么不是"什么都不设"
  *
@@ -51,23 +54,29 @@ import {
 } from './layout.ts';
 
 /**
- * 模板档位。
- *
- * ⚠️ 只有 Typst 侧的两档。「快」（浏览器 Print CSS）不在这里，见文件头。
+ * Typst 侧真正实现了 preamble 的两档。`buildPreamble` / `exportTypst` 只收它 ——
+ * 「快」档（浏览器 Print CSS）走的是另一条出口，**类型上就到不了 Typst 生成器**。
  */
-export type TemplateTier = 'good' | 'fine';
-
-/** 默认档位。`docs/02` §4.7 说"好"是"默认推荐"。 */
-export const DEFAULT_TIER: TemplateTier = 'good';
+export type TypstTier = 'good' | 'fine';
 
 /**
- * 两个档位，顺序即"从简到繁"。
- *
- * 这个常量有三个用处，都不是装饰：界面的档位选择器按它排、`template.test.ts`
- * 遍历它做"两档都要 / 两档互相排除"的对称断言、`facts.test.ts` 拿它与探针
- * 跑过的 `真产物 · <档位>/<版式>` 那八格**双向对账**（加一档忘了重跑探针 ⇒ 红）。
+ * 模板档位（`docs/02` §4.7 的三档）。好 / 精是 Typst 出口（`TypstTier`），
+ * 快是浏览器 Print CSS 出口。快档落地时扩这个类型（加法）；Typst 那一侧仍只收
+ * `TypstTier`，于是"调用方传 fast 进 Typst 生成器"在编译期就不成立。
  */
-export const TEMPLATE_TIERS: readonly TemplateTier[] = ['good', 'fine'];
+export type TemplateTier = TypstTier | 'fast';
+
+/** 默认档位。`docs/02` §4.7 说"好"是"默认推荐"。它也是 Typst 侧的默认。 */
+export const DEFAULT_TIER: TypstTier = 'good';
+
+/**
+ * Typst 侧的两个档位，顺序即"从简到繁"。**不含 fast** —— 快档没有 Typst preamble，
+ * 也没有探针格。这个常量有两个用处，都不是装饰：`template.test.ts` 遍历它做
+ * "两档都要 / 两档互相排除"的对称断言、`facts.test.ts` 拿它与探针跑过的
+ * `真产物 · <档位>/<版式>` 那八格**双向对账**（加一档忘了重跑探针 ⇒ 红）。
+ * 面板的档位选择器按格式取桌面的 `tiersFor`，不是直接拿这份。
+ */
+export const TEMPLATE_TIERS: readonly TypstTier[] = ['good', 'fine'];
 
 /**
  * 模板的元信息。**只对"精"档有意义** —— 好档没有封面，也就没有标题可写。
@@ -276,7 +285,7 @@ function coverClause(options: TemplateOptions): string {
  * 也不会出现"最后一行紧跟正文第一个字"那种把语法粘坏的情况。
  */
 export function buildPreamble(
-  tier: TemplateTier,
+  tier: TypstTier,
   tokens: LayoutTokens,
   options: TemplateOptions = {},
 ): string {

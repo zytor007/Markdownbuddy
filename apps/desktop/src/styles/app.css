@@ -124,6 +124,35 @@ body {
   /* 设置面板使用原生 dialog，由浏览器管理 modal 层和背景失活。 */
 }
 
+@media screen {
+  .app-print-document {
+    position: fixed;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+    overflow: hidden;
+  }
+}
+
+@media print {
+  /* The system prints the top-level WebView on macOS. Restore normal pagination
+     and hide the modal top layer as well as the virtualised reading surface. */
+  html.app-print-active,
+  .app-print-active body {
+    height: auto;
+  }
+
+  .app-print-active body {
+    background: transparent;
+  }
+
+  .app-print-active body > :not(.app-print-document),
+  .app-print-active dialog,
+  .app-print-active dialog::backdrop {
+    display: none !important;
+  }
+}
+
 .app-body {
   display: flex;
   flex: 1;
