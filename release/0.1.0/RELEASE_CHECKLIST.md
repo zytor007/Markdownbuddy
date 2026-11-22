@@ -39,7 +39,9 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
       assets, and the default data-preserving uninstall path.
 - [ ] CI has produced and reviewed all official updater archives and `.sig`
       files.
-- [ ] A real update has completed on a clean machine.
+- [x] On a physical Mac, a dedicated QA app rejected signatures with a missing or mismatched version, updated from 0.1.0 to 0.1.1, restarted into the original document, and then reported that it was current. [UI, signed archives and measurements](../../artifacts/production/2026-11-22/installation-lifecycle/README.md)
+- [x] A fixed-version reinstall of QA 0.1.0 restored its original binary hash and retained Markdown and session bytes. [Rollback and subsequent update offer](../../artifacts/production/2026-11-22/installation-lifecycle/updater/rollback-offer.png)
+- [ ] A production-signed candidate update has completed on clean machines.
 - [ ] A real rollback has restored the previous verified version on a clean
       machine without changing Markdown bytes or user settings.
 - [ ] Scoop hash is copied from the reviewed CI portable ZIP.
@@ -106,7 +108,8 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 - [ ] Clean Windows machine: Scoop install, first launch, and opening a file.
 - [ ] Clean Windows machine: direct unsigned installer warning and documented
       continuation path.
-- [ ] Clean macOS 15+ machine: `install.sh`, first launch, and opening a file.
+- [x] On macOS 26.5.1, two local arm64 builds with the production identifier passed script install, launch, failed replacement, retry, rollback, and custom-directory uninstall. [Hashes and screenshots](../../artifacts/production/2026-11-22/installation-lifecycle/macos.json)
+- [ ] Clean macOS 15+ machine: `install.sh`, first launch, and opening a file from the official candidate.
 - [ ] Clean macOS browser download: expected Gatekeeper behavior is documented.
 - [x] Local arm64 deb installed on clean Debian, opened the document and completed
       first use with the optimized build. Removal preserved both test documents and their sessions. [Package evidence](../../artifacts/production/2026-11-22/install/61f8e39-uninstall.txt)

@@ -40,8 +40,8 @@ packaging/
 ├── check-adhoc-signature.sh      签名判据（release.yml 调用，见 §3 规则 2）
 ├── verify-release-tarball.sh     解包发布产物、把里面的 .app 交给上面那份判据
 ├── tests/
-│   ├── install_sh.test.sh                 install.sh 的替身式测试（46 条断言）
-│   ├── uninstall_sh.test.sh               uninstall.sh 的测试（19 条断言）
+│   ├── install_sh.test.sh                 安装、替换失败恢复及桌面入口测试
+│   ├── uninstall_sh.test.sh               自定义安装位置、保留数据及显式清理测试
 │   ├── check_adhoc_signature.test.sh      签名判据的测试（15 条断言）
 │   └── verify_release_tarball.test.sh     回读侧的测试（36 条断言）
 ├── scoop/
@@ -80,6 +80,8 @@ node tools/check-updater-signature.mjs
 
 仓库根的 `tools/check-updater-signature.mjs` 是 updater 的正向/反向测试与私钥扫描，
 不属于 `packaging/tests/` 的 shell 通道断言。
+
+自定义目录安装和卸载均接受 `MB_INSTALL_DIR`。macOS 传入安装日志所示的应用目录，Linux 传入启动链接所在目录。默认卸载保留文档和会话。macOS 安装、失败重试、签名更新及回滚均有本地验收记录。[制品和结果](../artifacts/production/2026-11-22/installation-lifecycle/README.md)
 
 CI 在 ubuntu 和 macos 两个 runner 上各跑一遍，因为安装路径本身分叉
 （macOS 是 `.app` 包，Linux 是 AppImage + `.desktop`）。

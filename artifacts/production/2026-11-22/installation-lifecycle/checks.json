@@ -1,0 +1,70 @@
+{
+  "baseline_commit": "585b14f",
+  "fixed_commit": "06f1c9fdd5a154ca927510dbc1f5bd9781771a60",
+  "macos_before": {
+    "installation": [
+      "FAIL the previous payload was lost during a failed replacement",
+      "51 passed, 1 failed"
+    ],
+    "uninstall": [
+      "FAIL help documents the install destination [output lacks: MB_INSTALL_DIR]",
+      "FAIL unknown arguments stop the uninstall [want exit 1, got 0]",
+      "FAIL the app itself is gone [/var/folders/hb/s2j0fv4n2d9c2fwz06mrrlvm0000gn/T//mb-uninstall-test.FKAR7y/home-keep/custom apps/MarkdownBuddy.app survived]",
+      "FAIL explicit uninstall touched a different copy",
+      "FAIL the app is gone [/var/folders/hb/s2j0fv4n2d9c2fwz06mrrlvm0000gn/T//mb-uninstall-test.FKAR7y/home-purge/custom apps/MarkdownBuddy.app survived]",
+      "18 passed, 5 failed"
+    ]
+  },
+  "linux_before": {
+    "first_failure": "missing test dependency: codesign",
+    "arm64_after_supplying_test_codesign": [
+      "FAIL an unwritable install dir still installs [want exit 0, got 1]",
+      "FAIL after warning about the fallback [output lacks: is not writable]",
+      "FAIL under $HOME/Applications [/tmp/mb-install-test.dg9wRc/home/Applications/markdownbuddy missing]",
+      "29 passed, 3 failed"
+    ],
+    "x86_64_after_supplying_test_http_and_codesign_commands": [
+      "FAIL and says so [output lacks: checksum mismatch, refusing to install]",
+      "FAIL and names the asset [output lacks: has no entry for MarkdownBuddy_9.9.9_x86_64.AppImage]",
+      "FAIL and explains that verification is required [output lacks: refusing to install an unverifiable download]",
+      "FAIL and explains that verification is required [output lacks: no sha256sum or shasum is available]",
+      "FAIL MB_SKIP_VERIFY=1 bypasses a bad checksum [want exit 0, got 1]",
+      "FAIL with a warning [output lacks: checksum verification skipped]",
+      "FAIL a normal install succeeds [want exit 0, got 1]",
+      "FAIL the checksum was verified [output lacks: Checksum verified]",
+      "FAIL the app is in the requested directory [/tmp/mb-install-test.vMIopo/dest-good/markdownbuddy missing]",
+      "FAIL an install dir that does not exist yet is fine [want exit 0, got 1]",
+      "FAIL and the app is exactly there [/tmp/mb-install-test.vMIopo/dest-not-yet/sub/markdownbuddy missing]",
+      "FAIL an unwritable install dir still installs [want exit 0, got 1]",
+      "FAIL after warning about the fallback [output lacks: is not writable]",
+      "FAIL under $HOME/Applications [/tmp/mb-install-test.vMIopo/home/Applications/markdownbuddy missing]",
+      "FAIL an empty MB_VERSION resolves the latest release [want exit 0, got 1]",
+      "17 passed, 15 failed"
+    ]
+  },
+  "after": {
+    "macos_26_arm64": 126,
+    "debian_13_arm64_with_gio": 118,
+    "debian_13_x86_64_emulated": 117
+  },
+  "test_tools": {
+    "javascript": 199,
+    "python": 71,
+    "updater_trust_test": "passed",
+    "subset_fonts_check": "passed"
+  },
+  "lint": {
+    "shellcheck": "shellcheck -s sh -S warning packaging/*.sh packaging/tests/*.sh",
+    "actionlint": "passed"
+  },
+  "frontend_passed": 3483,
+  "rust_passed": 346,
+  "performance_test_assertions": 148,
+  "typecheck": "passed for all five TypeScript workspaces",
+  "release_checks": [
+    "version consistency",
+    "privacy baseline",
+    "QA fixture archive and version signatures",
+    "three loopback signature modes delivered the expected bytes"
+  ]
+}

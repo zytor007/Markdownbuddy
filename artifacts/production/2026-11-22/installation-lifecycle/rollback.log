@@ -1,0 +1,10 @@
+==> Downloading MarkdownBuddy_0.1.0_aarch64-apple-darwin.tar.gz (v0.1.0, macos-aarch64)
+==> Checksum verified
+==> Extracting
+==> Ad-hoc signature applied and verified
+==> Installed to $FIXTURE/Test Applications/MarkdownBuddy.app
+
+  Open it with:
+    open "$FIXTURE/Test Applications/MarkdownBuddy.app"
+
+==> Done. MarkdownBuddy v0.1.0 is installed.

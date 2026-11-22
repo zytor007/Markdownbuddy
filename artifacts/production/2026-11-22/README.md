@@ -73,6 +73,10 @@ Debian Orca 已通过两份文档的名称播报、查找返回及切标签。ma
 xvfb-run -a -s '-screen 0 1440x1024x24' dbus-run-session -- python3 editor/recovery.py /tmp/mb-recovery-proof
 ```
 
+## 安装、更新与回滚
+
+macOS 真机使用独立 QA 标识在设置页完成 0.1.0 → 0.1.1 签名更新、重启和手动降级。生产标识安装包通过替换失败后重开、重试与自定义目录卸载。两种 Linux 架构的分发脚本通过，arm64 另经 GIO 打开文档。[完整步骤、截图与制品清单](installation-lifecycle/README.md)
+
 ## 发布条件
 
 本地前端与 Rust 测试、类型检查、构建、Clippy 和四套分发脚本通过。生产 npm 审计各严重级别均为 0。RustSec 在线审计四项通过。许可保留 CDLA 全文，Rust 策略记录 Linux opener 依赖 zbus 5 带来的三条停维护公告，待上游迁移到 zbus 6 时复查。[本地门禁结果](release/local-checks.json)

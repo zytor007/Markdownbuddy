@@ -1,0 +1,38 @@
+{
+  "application_source": "e5c9e1ffd7a3a2eae6229011bcb872791c9777bb",
+  "profile": "Local release builds with a dedicated updater QA identifier and public key.",
+  "identifier": "com.markdownbuddy.qa.updater1122",
+  "endpoint": "http://127.0.0.1:57928/latest.json",
+  "packages": {
+    "MarkdownBuddy_0.1.0_aarch64-apple-darwin.tar.gz": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/macos-updater-qa/MarkdownBuddy_0.1.0_aarch64-apple-darwin.tar.gz",
+      "bytes": 11373152,
+      "sha256": "c11caefa3430f9b8031b28faa70e677267238bbe711a4405c9945824613e84d9"
+    },
+    "MarkdownBuddy_0.1.0_aarch64-apple-darwin.tar.gz.sig": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/macos-updater-qa/MarkdownBuddy_0.1.0_aarch64-apple-darwin.tar.gz.sig",
+      "bytes": 464,
+      "sha256": "086834acfff96d80f8c7d70355dffd7f4acbf5839dfc740d883e086aeffcbdf2"
+    },
+    "MarkdownBuddy_0.1.1_aarch64-apple-darwin.tar.gz": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/macos-updater-qa/MarkdownBuddy_0.1.1_aarch64-apple-darwin.tar.gz",
+      "bytes": 11373131,
+      "sha256": "31b26625c995b4f24d19715026dad69471cd4d0c20f3a747778b2fe83eb14326"
+    },
+    "MarkdownBuddy_0.1.1_aarch64-apple-darwin.tar.gz.sig": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/macos-updater-qa/MarkdownBuddy_0.1.1_aarch64-apple-darwin.tar.gz.sig",
+      "bytes": 464,
+      "sha256": "2715a7a8face6c66122abb81f97b49f702a54ae24d8ab853d2e1bf89880a02c9"
+    },
+    "mismatch.sig": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/macos-updater-qa/mismatch.sig",
+      "bytes": 420,
+      "sha256": "a2b12ef94c32b0c5203ab47cb0f3fd166056a6622cf4afc07d7b6626b4ae9ae2"
+    },
+    "missing.sig": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/macos-updater-qa/missing.sig",
+      "bytes": 400,
+      "sha256": "3d76252b182c23796728d54fe3fcfc130404ee6372dad5d382d8910919904777"
+    }
+  }
+}

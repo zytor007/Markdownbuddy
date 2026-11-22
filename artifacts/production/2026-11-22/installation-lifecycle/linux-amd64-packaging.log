@@ -1,0 +1,176 @@
+x86_64
+packaging/check-adhoc-signature.sh - tests
+
+== a good signature
+  ok   a full ad-hoc signature passes [exit 0]
+  ok   the report is echoed for the log
+  ok   and the flags are visible
+
+== the linker-signed trap
+  ok   a linker-signed bundle is rejected [exit 1]
+  ok   and the report shows why
+  ok   and the consequence is spelled out
+
+== other bad signatures
+  ok   an unsigned bundle is rejected [exit 1]
+  ok   as not ad-hoc signed
+  ok   Signature=adhoc with a failing --verify is rejected [exit 1]
+  ok   naming the failing step
+
+== cannot check
+  ok   a missing path is exit 2, not 1 [exit 2]
+  ok   and says what was missing
+  ok   no argument is exit 2 [exit 2]
+  ok   with a usage line
+  ok   a clean run prints no error text
+
+15 passed, 0 failed
+packaging/install.sh - fixture tests (linux-x86_64, asset MarkdownBuddy_9.9.9_amd64.AppImage)
+
+== argument handling
+  ok   help exits 0 [exit 0]
+  ok   help prints the usage block
+  ok   help documents MB_INSTALL_DIR
+  ok   help does not echo the script header back
+  ok   help output has no comment markers
+  ok   an unexpected argument is refused [exit 1]
+  ok   and says what to do instead
+
+== checksum gate
+  ok   a mismatched checksum is fatal [exit 1]
+  ok   and says so
+  ok   nothing was installed
+  ok   a SHA256SUMS without our asset is fatal [exit 1]
+  ok   and names the asset
+  ok   nothing was installed
+  ok   a release with no SHA256SUMS is refused [exit 1]
+  ok   and explains that verification is required
+  ok   nothing was installed
+  ok   missing SHA-256 tools are refused [exit 1]
+  ok   and explains that verification is required
+  ok   nothing was installed
+  ok   MB_SKIP_VERIFY=1 bypasses a bad checksum [exit 0]
+  ok   with a warning
+
+== install destination
+  ok   a normal install succeeds [exit 0]
+  ok   the checksum was verified
+  ok   the app is in the requested directory
+  ok   an install dir that does not exist yet is fine [exit 0]
+  ok   no fallback warning
+  ok   and the app is exactly there
+  ok   an unwritable Linux launcher directory is refused [exit 1]
+  ok   no launcher appeared in the unwritable directory
+
+== replacing an existing installation
+  ok   a corrupt update is refused [exit 1]
+  ok   the previous payload survives a corrupt update
+  ok   a failed final replacement is reported [exit 1]
+  ok   the previous payload survives a failed replacement
+  ok   retrying the replacement succeeds [exit 0]
+  ok   the retry installed the new executable
+
+== desktop file association
+  ok   a data path containing desktop-entry metacharacters installs [exit 0]
+  ok   desktop entry exists in the requested profile
+
+== version resolution
+  ok   an empty MB_VERSION resolves the latest release [exit 0]
+  ok   and reports the resolved version
+
+== app bundle shape
+
+39 passed, 0 failed
+packaging/uninstall.sh - tests (linux)
+
+== argument handling
+  ok   help exits 0 [exit 0]
+  ok   help prints the usage block
+  ok   help documents the install destination
+  ok   help documents MB_PURGE
+  ok   help is not the header comment echoed back
+  ok   help output has no comment markers
+
+== unknown arguments
+  ok   unknown arguments stop the uninstall [exit 1]
+  ok   invalid invocation preserved the app
+
+== nothing installed
+  ok   removing nothing is not an error [exit 0]
+  ok   and nothing is reported as removed
+  ok   it still says it is done
+
+== default: data is preserved
+  ok   test fixture (keep) is fully seeded
+  ok   uninstall exits 0 [exit 0]
+  ok   the app itself is gone
+  ok   separate default copy survived
+  ok   and it says so
+  ok   the user is told their data survived
+  ok   every settings/cache path survived MB_PURGE being unset
+
+== MB_PURGE=1: data is removed
+  ok   test fixture (purge) is fully seeded
+  ok   purge uninstall exits 0 [exit 0]
+  ok   the app is gone
+  ok   every settings/cache path was removed
+  ok   and it does not claim the data was kept
+
+== a document beside the image and a dangling launcher
+  ok   removal with a sibling document succeeds [exit 0]
+  ok   the managed AppImage is removed
+  ok   the sibling Markdown survives
+  ok   a second uninstall removes a dangling managed link
+
+27 passed, 0 failed
+packaging/verify-release-tarball.sh - tests
+
+== a tarball whose app is properly signed
+  ok   a signed bundle inside the archive passes [exit 0]
+  ok   and the result is stated for the log
+  ok   a clean run prints no error text
+  ok   codesign is handed the extracted bundle
+  ok   and the path is the unpacked one, ending in /MarkdownBuddy.app
+  ok   the archive itself is never passed to codesign
+
+== the linker-signed trap, inside the archive
+  ok   a linker-signed bundle inside the archive is rejected [exit 1]
+  ok   and the archive is named in the failure
+  ok   and the inner report shows why
+  ok   and the consequence is spelled out
+  ok   and the ordering rule is pointed at
+
+== other bad signatures inside the archive
+  ok   an unsigned bundle inside the archive is rejected [exit 1]
+  ok   as not ad-hoc signed
+  ok   Signature=adhoc with a failing --verify is rejected [exit 1]
+  ok   naming the failing step
+
+== the archive itself
+  ok   an archive without the expected .app is rejected [exit 1]
+  ok   and says what it expected
+  ok   and lists what was actually in there
+  ok   an unreadable archive is rejected, not waved through [exit 1]
+  ok   and says it could not be unpacked
+  ok   a different bundle name can be checked [exit 0]
+  ok   and the default name does not match it [exit 1]
+
+== cannot check
+  ok   a missing tarball is exit 2, not 1 [exit 2]
+  ok   and says what was missing
+  ok   no argument is exit 2 [exit 2]
+  ok   with a usage line
+  ok   no codesign on the machine is exit 2, not 1 [exit 2]
+  ok   and is reported as an unperformable check
+  ok   not as a bad artifact
+  ok   and not as a good one
+  ok   no tar on the machine is exit 2, not 1 [exit 2]
+  ok   and says tar was what was missing
+  ok   a copy without its sibling judgement is exit 2 [exit 2]
+  ok   and names what it could not find
+  ok   an artifact failure stays a 1 [exit 1]
+
+== no traces left behind
+  ok   the extraction directory is removed on the way out
+
+36 passed, 0 failed

@@ -1,0 +1,85 @@
+{
+  "host": "26.5.1",
+  "architecture": "arm64",
+  "identifier": "com.markdownbuddy.qa.updater1122",
+  "new_archive_sha256": "31b26625c995b4f24d19715026dad69471cd4d0c20f3a747778b2fe83eb14326",
+  "old_executable_sha256": "6fb05f394e201177cc6397c1a516f6db4b8af13629fd1080d6620f916e1c0050",
+  "new_executable_sha256": "7a51967c0fc5dc952589f5dfac454a055f2a0e6a390d4807690ea3a3b6f6de91",
+  "doc_sha256": "6d10da8bac7f90872681e2a2c0ccb9336fccace7f593b6f217f74c6c2776bb75",
+  "steps": [
+    {
+      "mode": "missing",
+      "message": "AXStaticText |  |  | 更新失败：The update signature does not specify the version it was signed for, which `requireSignedVersion` requires. Re-sign and re-publish this release, or disable `requireSignedVersion`.",
+      "executable_sha256": "6fb05f394e201177cc6397c1a516f6db4b8af13629fd1080d6620f916e1c0050"
+    },
+    {
+      "mode": "mismatch",
+      "message": "AXStaticText |  |  | 更新失败：The update was signed for version 0.1.0 but the update endpoint announced version 0.1.1. The endpoint response may have been tampered with to force installing a different release.",
+      "executable_sha256": "6fb05f394e201177cc6397c1a516f6db4b8af13629fd1080d6620f916e1c0050"
+    },
+    {
+      "mode": "valid",
+      "message": "更新已安装，重启后生效",
+      "executable_sha256": "7a51967c0fc5dc952589f5dfac454a055f2a0e6a390d4807690ea3a3b6f6de91",
+      "version": "0.1.1"
+    },
+    {
+      "mode": "restart",
+      "from_pid": 84608,
+      "to_pid": 84689,
+      "message": "当前已是最新版本",
+      "file_reopened": true,
+      "doc_sha256": "6d10da8bac7f90872681e2a2c0ccb9336fccace7f593b6f217f74c6c2776bb75"
+    },
+    {
+      "mode": "manual rollback",
+      "version": "0.1.0",
+      "executable_sha256": "6fb05f394e201177cc6397c1a516f6db4b8af13629fd1080d6620f916e1c0050",
+      "session_before_and_after_install_sha256": "7624aae2ab0e7fedcc649603d6703bf0640d59569e4fa28111960bde448fb648",
+      "doc_sha256": "6d10da8bac7f90872681e2a2c0ccb9336fccace7f593b6f217f74c6c2776bb75",
+      "version_offered_after_rollback": "发现版本 0.1.1"
+    }
+  ],
+  "requests": [
+    {
+      "path": "/latest.json",
+      "mode": "missing"
+    },
+    {
+      "path": "/MarkdownBuddy_0.1.1_aarch64-apple-darwin.tar.gz",
+      "mode": "missing"
+    },
+    {
+      "path": "/latest.json",
+      "mode": "mismatch"
+    },
+    {
+      "path": "/MarkdownBuddy_0.1.1_aarch64-apple-darwin.tar.gz",
+      "mode": "mismatch"
+    },
+    {
+      "path": "/latest.json",
+      "mode": "valid"
+    },
+    {
+      "path": "/MarkdownBuddy_0.1.1_aarch64-apple-darwin.tar.gz",
+      "mode": "valid"
+    },
+    {
+      "path": "/latest.json",
+      "mode": "valid"
+    },
+    {
+      "path": "/rollback/MarkdownBuddy_0.1.0_aarch64-apple-darwin.tar.gz",
+      "mode": "rollback"
+    },
+    {
+      "path": "/rollback/SHA256SUMS",
+      "mode": "rollback"
+    },
+    {
+      "path": "/latest.json",
+      "mode": "rollback"
+    }
+  ]
+}

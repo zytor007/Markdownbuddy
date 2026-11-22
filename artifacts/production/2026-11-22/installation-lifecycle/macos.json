@@ -1,0 +1,81 @@
+{
+  "platform": "26.5.1",
+  "arch": "arm64",
+  "version": "0.1.0",
+  "markdown_sha256": "b9b8b7b66a1b783b2329d33f2d0d5270cae94b97ee9ce84e36b33df8e76f3a64",
+  "installer_sha256": "478c009c01d9146254648e0543b35d5aa93813b1cefcc82435ce00b4dad1209a",
+  "uninstaller_sha256": "1ef3d103004751e67a372a473e0f524031147d442f827dd5a041fb0e55978274",
+  "steps": [
+    {
+      "action": "install-old",
+      "build": "61f8e39",
+      "exit": 0,
+      "archive_sha256": "75c0eac63787d1b2035acd3460c3e6d9ce9fe1922da90c505b4a79135dfc51e5",
+      "installed_executable_sha256": "2c8d9db05183accd91f0a2cd71df4a449785e740001e7211a00b7bca27d4dbb4",
+      "session_before_and_after_sha256": null
+    },
+    {
+      "action": "open-old",
+      "visible_text": "MarkdownBuddy 安装与回滚验收",
+      "pid": 88439,
+      "screenshot": "open-old.png",
+      "markdown_sha256": "b9b8b7b66a1b783b2329d33f2d0d5270cae94b97ee9ce84e36b33df8e76f3a64",
+      "test_session_contains_document": true
+    },
+    {
+      "action": "refused-update",
+      "build": "e5c9e1f",
+      "exit": 1,
+      "archive_sha256": "986df7f1109e62b573d6d72719bee347bc2a877b9ac391c8b495ac4df3761319",
+      "installed_executable_sha256": "2c8d9db05183accd91f0a2cd71df4a449785e740001e7211a00b7bca27d4dbb4",
+      "session_before_and_after_sha256": "2ac7160648cff111048feb2ad5275767c4ded9dd5e5f90d4abed5fcfc50b7bf4"
+    },
+    {
+      "action": "open-after-refusal",
+      "visible_text": "MarkdownBuddy 安装与回滚验收",
+      "pid": 88747,
+      "screenshot": "open-after-refusal.png",
+      "markdown_sha256": "b9b8b7b66a1b783b2329d33f2d0d5270cae94b97ee9ce84e36b33df8e76f3a64",
+      "test_session_contains_document": true
+    },
+    {
+      "action": "install-new",
+      "build": "e5c9e1f",
+      "exit": 0,
+      "archive_sha256": "986df7f1109e62b573d6d72719bee347bc2a877b9ac391c8b495ac4df3761319",
+      "installed_executable_sha256": "d4108e726fbdd060d4ed508d980bfd4b5fa271cd4c457fbbbf3a6cd2def38f3b",
+      "session_before_and_after_sha256": "db0419bcd6439d26754f6db6199a99f1fba3dd91ebbf777c3b06413b3e3c2c1b"
+    },
+    {
+      "action": "open-new",
+      "visible_text": "MarkdownBuddy 安装与回滚验收",
+      "pid": 89096,
+      "screenshot": "open-new.png",
+      "markdown_sha256": "b9b8b7b66a1b783b2329d33f2d0d5270cae94b97ee9ce84e36b33df8e76f3a64",
+      "test_session_contains_document": true
+    },
+    {
+      "action": "rollback",
+      "build": "61f8e39",
+      "exit": 0,
+      "archive_sha256": "75c0eac63787d1b2035acd3460c3e6d9ce9fe1922da90c505b4a79135dfc51e5",
+      "installed_executable_sha256": "2c8d9db05183accd91f0a2cd71df4a449785e740001e7211a00b7bca27d4dbb4",
+      "session_before_and_after_sha256": "723c431a67c8944dd1d2982bfffd51c1d3962e417beb5a00c14df101c94fab54"
+    },
+    {
+      "action": "open-rollback",
+      "visible_text": "MarkdownBuddy 安装与回滚验收",
+      "pid": 89362,
+      "screenshot": "open-rollback.png",
+      "markdown_sha256": "b9b8b7b66a1b783b2329d33f2d0d5270cae94b97ee9ce84e36b33df8e76f3a64",
+      "test_session_contains_document": true
+    },
+    {
+      "action": "uninstall",
+      "bundle_removed": true,
+      "session_before_and_after_sha256": "ed402d9cef316823d321a1fc7006f19e90df293005c69592e8c6c25c052ee08f",
+      "markdown_sha256": "b9b8b7b66a1b783b2329d33f2d0d5270cae94b97ee9ce84e36b33df8e76f3a64"
+    }
+  ],
+  "existing_profile_session_preserved": true
+}

@@ -1,6 +1,6 @@
 # MarkdownBuddy 0.1.0 回滚运行手册
 
-状态：候选审阅材料。当前 checkout 没有正式 remote、Release 或可供回滚的 CI 制品。
+2026-11-22 已在 macOS 真机完成独立 QA 标识的 0.1.0 → 0.1.1 更新与手动回滚。正式仓库已配置，公开 Release 为零，签名候选等待 CI 恢复。[验收结果](../../artifacts/production/2026-11-22/installation-lifecycle/README.md) · [CI 状态](../../artifacts/production/2026-11-22/release/ci-status.json)
 
 ## 适用范围
 
@@ -38,10 +38,10 @@
 4. 重新打开原 Markdown 文件，确认内容、编码和行尾未改变。
 5. 若问题仍在，保留旧版本、文件哈希和日志，提交支持材料；不要删除用户文件来“清理安装”。
 
-macOS / Linux 示例：
+macOS / Linux 回滚到已发布的 0.1.0 时可运行以下命令。如果安装时指定了目录，传入相同的 `MB_INSTALL_DIR`。macOS 若曾回退到用户 Applications 目录，使用安装日志给出的实际目录。
 
 ```sh
-MB_VERSION=<previous-version> sh packaging/install.sh
+MB_VERSION=0.1.0 sh packaging/install.sh
 ```
 
 Windows 用户优先从 Scoop 固定到已验证版本；直接安装包仍需先核对发布页哈希，并遵循系统的未签名提示。
@@ -50,4 +50,5 @@ Windows 用户优先从 Scoop 固定到已验证版本；直接安装包仍需�
 
 - 本地已验证：发布证据门禁拒绝篡改载荷、错误签名、缺失 checksum、未登记文件和额外 metadata；卸载默认保留用户数据。
 - 真实回滚证据：在干净 Windows、macOS、Linux 设备上从问题版本恢复到上一版本，并保存前后版本、哈希、安装日志和文件字节抽样。
-- 当前阻塞：正式 remote、真实 Release 制品、签名 secret 和三平台设备尚未提供。
+- macOS 独立 QA 身份已验证缺少签名版本、版本不匹配、有效更新、重启与手动降级。回滚后显示 0.1.0 并再次发现 0.1.1，文档与替换期间的会话哈希均保留。[逐步记录](../../artifacts/production/2026-11-22/installation-lifecycle/updater/updater.json)
+- 正式候选仍需恢复 GitHub Actions 计费和仓库写入身份，在同一提交上完成 CI、生成签名制品，并在三平台干净环境复核。

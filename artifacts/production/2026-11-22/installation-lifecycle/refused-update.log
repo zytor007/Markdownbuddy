@@ -1,0 +1,5 @@
+==> Downloading MarkdownBuddy_0.1.0_aarch64-apple-darwin.tar.gz (v0.1.0, macos-aarch64)
+==> Checksum verified
+==> Extracting
+==> Ad-hoc signature applied and verified
+execution error: Error: Error: Could not install the application at $FIXTURE/Test Applications/MarkdownBuddy.app (-2700)

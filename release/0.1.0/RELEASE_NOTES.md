@@ -40,8 +40,10 @@ documents remain pleasant to read.
   103.4–113.2 MB total physical memory at the welcome screen. The local Debian
   software-rendered build showed the welcome screen in 197–213 ms and used
   258.8–264.0 MiB total PSS. [Local measurements](../../artifacts/production/2026-11-22/document-loading/README.md)
-- Clean-machine acceptance of a signed cross-version update and rollback is
-  pending. The rollback check includes Markdown file bytes and user settings.
+- A physical Mac running the dedicated QA app updated from 0.1.0 to 0.1.1,
+  restarted, and rolled back to 0.1.0 with Markdown and session bytes preserved.
+  The production-signed candidate still needs clean-machine acceptance.
+  [Signed update and rollback](../../artifacts/production/2026-11-22/installation-lifecycle/README.md)
 - Chinese input and undo/redo passed on Linux and macOS. Orca on Debian and
   VoiceOver on macOS announced the filename after returning from Find and
   changing documents. Windows input methods and screen readers still need

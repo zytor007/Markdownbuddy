@@ -4,6 +4,8 @@
 
 ## 11 月 22 日复核
 
+`06f1c9f` 修复安装替换失败时丢失旧包、自定义路径卸载和 macOS 更新归档签名缺少版本的问题。Apple M4 在设置页完成独立 QA 身份的 0.1.0 → 0.1.1 更新和手动回滚。生产签名候选与干净平台验收仍待完成。[回读记录与制品](../../artifacts/production/2026-11-22/installation-lifecycle/README.md)
+
 本地源码版本 `535c538` 已通过草稿恢复门禁。Debian 13 arm64 安装包在强制终止后恢复未保存文本，显式保存前原文的 SHA-256 保持一致。另一组实测通过真实 IBus 拼音选词、阅读与源码模式切换、撤销、重做及保存。[草稿回读](../../artifacts/production/2026-11-22/editor/draft-recovery.log) · [输入法事件](../../artifacts/production/2026-11-22/editor/pinyin.json)
 
 Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均有桌面证据。Debian 全新安装后可以在线取得引擎，卸载后原文与会话均保留。macOS arm64 本地产物已解包验签，已将包内的 NOTICE 和三份许可证与源码逐字节比对。[验收索引](../../artifacts/production/2026-11-22/README.md)
