@@ -1,0 +1,40 @@
+{
+  "source_commit": "e5c9e1ffd7a3a2eae6229011bcb872791c9777bb",
+  "version": "0.1.0",
+  "profile": "local arm64 release, macOS archive ad hoc signed and verified after extraction",
+  "frontend_entry": "index-BtkXKUw5.js",
+  "frontend_entry_bytes": 577615,
+  "packages": {
+    "MarkdownBuddy_0.1.0_arm64-linux-local.deb": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/e5c9e1f/MarkdownBuddy_0.1.0_arm64-linux-local.deb",
+      "bytes": 11637872,
+      "sha256": "36b35bf61218fca976c9447422b2f713d62e1f14af61fe7a874eb8cd06309443"
+    },
+    "MarkdownBuddy_0.1.0_arm64-macos-local.tar.gz": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/e5c9e1f/MarkdownBuddy_0.1.0_arm64-macos-local.tar.gz",
+      "bytes": 11372970,
+      "sha256": "986df7f1109e62b573d6d72719bee347bc2a877b9ac391c8b495ac4df3761319"
+    }
+  },
+  "html_export": {
+    "bytes": 1467055,
+    "sha256": "b59e7a488754aaa01b8804653c20f55622904926fa926380d9868dddf8424ec6",
+    "rendered_math": 2,
+    "workspace_path": ".workbuddy/artifacts/2026-11-22/e5c9e1f/reading.html"
+  },
+  "binary_sha256": {
+    "macos_extracted": "d4108e726fbdd060d4ed508d980bfd4b5fa271cd4c457fbbbf3a6cd2def38f3b",
+    "macos_idle_qa": "2a241c1d3fa40092aa61e6687acdbb4c2010743c8f298ff8b8f280dab64db501",
+    "debian_installed": "ed314d5791690e5671f1983277f5cc34cabcf8e180a2a82908e09109341b92ba"
+  },
+  "resources_sha256": {
+    "NOTICE": "cdd70f60d235c7cf0ccd6ab5aeaeaa3d8d0681cc6982b5f986a5e5c594982769",
+    "LICENSES/CDLA-Permissive-2.0.txt": "e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
+    "LICENSES/EPL-2.0.txt": "89591d4578fb1ebd91501312a3d25f021bd865a2e436641c1cf7b1bc7e3c1617",
+    "LICENSES/SIL-OFL-1.1.txt": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+    "fonts/NotoSansSC-Bold.otf": "a50dced5536cb308f3d2d162a1d95c4b39afc68c45188b855ad94b45c3275f75",
+    "fonts/NotoSansSC-Regular.otf": "29efb3b463dbce299ac6a0385ff1b3b89a237780ce10352a07f06f48c7624dc8",
+    "fonts/NotoSerifSC-Bold.otf": "4bbd887c85ede77da9fd2acc440bcfd553b2f7c0da565a39189510540a97f68d",
+    "fonts/NotoSerifSC-Regular.otf": "b148134b86c4dd3aff995f653480daec36f6cbefa5e468ede606d38c2cf17ca9"
+  }
+}

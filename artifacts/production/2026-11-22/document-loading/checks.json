@@ -1,0 +1,47 @@
+{
+  "source_commit": "e5c9e1ffd7a3a2eae6229011bcb872791c9777bb",
+  "frontend_passed": {
+    "packages/md-tokens": 30,
+    "packages/md-editor": 331,
+    "packages/md-render": 1560,
+    "packages/md-export": 266,
+    "apps/desktop": 1296
+  },
+  "typescript": [
+    "packages/md-tokens",
+    "packages/md-editor",
+    "packages/md-render",
+    "packages/md-export",
+    "apps/desktop"
+  ],
+  "rust_passed": 346,
+  "rust_fmt_clippy": "passed",
+  "build": [
+    "✓ built in 15.29s"
+  ],
+  "chunks": "✅ 2 个引擎都不在首屏入口 chunk 里，且都由 `import()` 懒加载。",
+  "bundle": [
+    "dist_status=PRESENT files=135 total=10.27 MB shippable=10.27 MB debug=0.00 MB budget_status=PASS maps_in_dist=0"
+  ],
+  "tools_node_and_perf_passed": [
+    195,
+    148
+  ],
+  "tools_python_passed": [
+    35,
+    8,
+    28
+  ],
+  "packaging_script_assertions": [
+    15,
+    46,
+    19,
+    36
+  ],
+  "privacy": [
+    "privacy baseline passed: updater=https://github.com/zytor007/Markdownbuddy/releases/latest/download/latest.json, raw-html=disabled, telemetry-dependencies=0"
+  ],
+  "release_version": [
+    "release version=0.1.0 sources=Cargo,package.json,tauri.conf.json,Scoop,winget"
+  ]
+}

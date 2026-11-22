@@ -1,0 +1,70 @@
+{
+  "before_sha256": "48663f280a15571e86bdf66899fddf84b71683c4ecfa1df9833bb62ba9a93fd7",
+  "fallback_ms": 5010,
+  "fallback": {
+    "poolSize": 4,
+    "fault": true,
+    "created": 4,
+    "posted": [
+      "const fault3 = 42;",
+      "const fault2 = 42;",
+      "const fault1 = 42;",
+      "const fault0 = 42;"
+    ],
+    "replies": [],
+    "killed": 4,
+    "errors": [],
+    "firstPost": 414,
+    "denied": 1
+  },
+  "fallback_code": [
+    "const fault0 = 42;",
+    "const fault1 = 42;",
+    "const fault2 = 42;",
+    "const fault3 = 42;"
+  ],
+  "retry_title": "Syntax highlighting is on the main thread for now (reason: circuit-open).Everything is fine \u2014 large blocks of code are just a little slower. Click to try the worker again.",
+  "recovered": {
+    "poolSize": 4,
+    "fault": false,
+    "created": 8,
+    "posted": [
+      "const fault3 = 42;",
+      "const fault2 = 42;",
+      "const fault1 = 42;",
+      "const fault0 = 42;",
+      "const resumed = 42;"
+    ],
+    "replies": [
+      "const resumed = 42;"
+    ],
+    "killed": 4,
+    "errors": [],
+    "firstPost": 414,
+    "denied": 1
+  },
+  "recovered_code": [
+    "const resumed = 42;"
+  ],
+  "returned_to_start": true,
+  "after_sha256": "48663f280a15571e86bdf66899fddf84b71683c4ecfa1df9833bb62ba9a93fd7",
+  "last_observation": {
+    "poolSize": 4,
+    "fault": false,
+    "created": 8,
+    "posted": [
+      "const fault3 = 42;",
+      "const fault2 = 42;",
+      "const fault1 = 42;",
+      "const fault0 = 42;",
+      "const resumed = 42;"
+    ],
+    "replies": [
+      "const resumed = 42;"
+    ],
+    "killed": 4,
+    "errors": [],
+    "firstPost": 414,
+    "denied": 1
+  }
+}

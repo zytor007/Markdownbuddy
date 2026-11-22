@@ -1,0 +1,215 @@
+{
+  "bundle_identifier" : "com.markdownbuddy.qa.idle1122",
+  "runs" : [
+    {
+      "app_pid" : 68671,
+      "processes" : [
+        {
+          "name" : "com.apple.audio.SandboxHelper",
+          "physical_footprint_bytes" : 3129848,
+          "pid" : 68677,
+          "responsible_pid" : 68671
+        },
+        {
+          "name" : "ThemeWidgetControlViewService",
+          "physical_footprint_bytes" : 9617984,
+          "pid" : 68676,
+          "responsible_pid" : 68671
+        },
+        {
+          "name" : "com.apple.WebKit.WebContent",
+          "physical_footprint_bytes" : 43942776,
+          "pid" : 68675,
+          "responsible_pid" : 68671
+        },
+        {
+          "name" : "com.apple.WebKit.Networking",
+          "physical_footprint_bytes" : 7111208,
+          "pid" : 68674,
+          "responsible_pid" : 68671
+        },
+        {
+          "name" : "com.apple.WebKit.GPU",
+          "physical_footprint_bytes" : 20595624,
+          "pid" : 68673,
+          "responsible_pid" : 68671
+        },
+        {
+          "name" : "markdownbuddy-desktop",
+          "physical_footprint_bytes" : 25756728,
+          "pid" : 68671,
+          "responsible_pid" : 68671
+        }
+      ],
+      "total_footprint_bytes" : 110154168
+    },
+    {
+      "app_pid" : 68771,
+      "processes" : [
+        {
+          "name" : "com.apple.audio.SandboxHelper",
+          "physical_footprint_bytes" : 3097080,
+          "pid" : 68776,
+          "responsible_pid" : 68771
+        },
+        {
+          "name" : "ThemeWidgetControlViewService",
+          "physical_footprint_bytes" : 9536064,
+          "pid" : 68775,
+          "responsible_pid" : 68771
+        },
+        {
+          "name" : "com.apple.WebKit.WebContent",
+          "physical_footprint_bytes" : 44155816,
+          "pid" : 68774,
+          "responsible_pid" : 68771
+        },
+        {
+          "name" : "com.apple.WebKit.Networking",
+          "physical_footprint_bytes" : 7193104,
+          "pid" : 68773,
+          "responsible_pid" : 68771
+        },
+        {
+          "name" : "com.apple.WebKit.GPU",
+          "physical_footprint_bytes" : 20611888,
+          "pid" : 68772,
+          "responsible_pid" : 68771
+        },
+        {
+          "name" : "markdownbuddy-desktop",
+          "physical_footprint_bytes" : 25936904,
+          "pid" : 68771,
+          "responsible_pid" : 68771
+        }
+      ],
+      "total_footprint_bytes" : 110530856
+    },
+    {
+      "app_pid" : 68895,
+      "processes" : [
+        {
+          "name" : "com.apple.audio.SandboxHelper",
+          "physical_footprint_bytes" : 3064336,
+          "pid" : 68900,
+          "responsible_pid" : 68895
+        },
+        {
+          "name" : "ThemeWidgetControlViewService",
+          "physical_footprint_bytes" : 8323624,
+          "pid" : 68899,
+          "responsible_pid" : 68895
+        },
+        {
+          "name" : "com.apple.WebKit.WebContent",
+          "physical_footprint_bytes" : 43533128,
+          "pid" : 68898,
+          "responsible_pid" : 68895
+        },
+        {
+          "name" : "com.apple.WebKit.Networking",
+          "physical_footprint_bytes" : 6881808,
+          "pid" : 68897,
+          "responsible_pid" : 68895
+        },
+        {
+          "name" : "com.apple.WebKit.GPU",
+          "physical_footprint_bytes" : 19645304,
+          "pid" : 68896,
+          "responsible_pid" : 68895
+        },
+        {
+          "name" : "markdownbuddy-desktop",
+          "physical_footprint_bytes" : 27411464,
+          "pid" : 68895,
+          "responsible_pid" : 68895
+        }
+      ],
+      "total_footprint_bytes" : 108859664
+    },
+    {
+      "app_pid" : 68958,
+      "processes" : [
+        {
+          "name" : "com.apple.audio.SandboxHelper",
+          "physical_footprint_bytes" : 3179024,
+          "pid" : 68963,
+          "responsible_pid" : 68958
+        },
+        {
+          "name" : "ThemeWidgetControlViewService",
+          "physical_footprint_bytes" : 7569984,
+          "pid" : 68962,
+          "responsible_pid" : 68958
+        },
+        {
+          "name" : "com.apple.WebKit.WebContent",
+          "physical_footprint_bytes" : 42206120,
+          "pid" : 68961,
+          "responsible_pid" : 68958
+        },
+        {
+          "name" : "com.apple.WebKit.Networking",
+          "physical_footprint_bytes" : 6046272,
+          "pid" : 68960,
+          "responsible_pid" : 68958
+        },
+        {
+          "name" : "com.apple.WebKit.GPU",
+          "physical_footprint_bytes" : 18629496,
+          "pid" : 68959,
+          "responsible_pid" : 68958
+        },
+        {
+          "name" : "markdownbuddy-desktop",
+          "physical_footprint_bytes" : 25740320,
+          "pid" : 68958,
+          "responsible_pid" : 68958
+        }
+      ],
+      "total_footprint_bytes" : 103371216
+    },
+    {
+      "app_pid" : 69029,
+      "processes" : [
+        {
+          "name" : "com.apple.audio.SandboxHelper",
+          "physical_footprint_bytes" : 3097080,
+          "pid" : 69034,
+          "responsible_pid" : 69029
+        },
+        {
+          "name" : "ThemeWidgetControlViewService",
+          "physical_footprint_bytes" : 9519680,
+          "pid" : 69033,
+          "responsible_pid" : 69029
+        },
+        {
+          "name" : "com.apple.WebKit.WebContent",
+          "physical_footprint_bytes" : 43746144,
+          "pid" : 69032,
+          "responsible_pid" : 69029
+        },
+        {
+          "name" : "com.apple.WebKit.Networking",
+          "physical_footprint_bytes" : 7111232,
+          "pid" : 69031,
+          "responsible_pid" : 69029
+        },
+        {
+          "name" : "com.apple.WebKit.GPU",
+          "physical_footprint_bytes" : 23855992,
+          "pid" : 69030,
+          "responsible_pid" : 69029
+        },
+        {
+          "name" : "markdownbuddy-desktop",
+          "physical_footprint_bytes" : 25904184,
+          "pid" : 69029,
+          "responsible_pid" : 69029
+        }
+      ],
+      "total_footprint_bytes" : 113234312
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "before_sha256": "288f83cd5ae3380295c609149e95cb7a3e7891ea06c674390c30bbbd1237b903",
+  "copies": {
+    "code": {
+      "bytes": 735,
+      "text": "const n00 = \"中00\";\nconst n01 = \"中01\";\nconst n02 = \"中02\";\nconst n03 = \"中03\";\nconst n04 = \"中04\";\nconst n05 = \"中05\";\nconst n06 = \"中06\";\nconst n07 = \"中07\";\nconst n08 = \"中08\";\nconst n09 = \"中09\";\nconst n10 = \"中10\";\nconst n11 = \"中11\";\nconst n12 = \"中12\";\nconst n13 = \"中13\";\nconst n14 = \"中14\";\nconst n15 = \"中15\";\nconst n16 = \"中16\";\nconst n17 = \"中17\";\nconst n18 = \"中18\";\nconst n19 = \"中19\";\nconst n20 = \"中20\";\nconst n21 = \"中21\";\nconst n22 = \"中22\";\nconst n23 = \"中23\";\nconst n24 = \"中24\";\nconst n25 = \"中25\";\nconst n26 = \"中26\";\nconst n27 = \"中27\";\nconst n28 = \"中28\";\nconst n29 = \"中29\";\nconst n30 = \"中30\";\nconst n31 = \"中31\";\nconst n32 = \"中32\";\nconst n33 = \"中33\";\nconst n34 = \"中34\";\n"
+    },
+    "tsv": {
+      "bytes": 26,
+      "text": "Name\tValue\nZeta\t2\nAlpha\t1\n"
+    },
+    "csv": {
+      "bytes": 29,
+      "text": "Name,Value\r\nZeta,2\r\nAlpha,1\r\n"
+    },
+    "markdown": {
+      "bytes": 59,
+      "text": "| Name | Value |\n| --- | ---: |\n| Zeta | 2 |\n| Alpha | 1 |\n"
+    }
+  },
+  "webview": {
+    "origin": "tauri://localhost",
+    "writeText": "function",
+    "secure": true,
+    "codeButtons": 1,
+    "tableButtons": 3
+  },
+  "onscreen_first_row": "Alpha",
+  "after_sha256": "288f83cd5ae3380295c609149e95cb7a3e7891ea06c674390c30bbbd1237b903"
+}

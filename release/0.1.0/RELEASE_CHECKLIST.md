@@ -88,6 +88,7 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 - [x] Debian Orca announced the active editor filename on first edit, on return from Find, and after changing tabs. macOS AX returned the focused editor with the current filename after document changes. [Speech, recording and AX readback](../../artifacts/production/2026-11-22/accessibility/README.md)
 - [x] macOS VoiceOver announced the active filename on return from Find and after opening the second document. [Caption screenshots and recorded speech](../../artifacts/production/2026-11-22/accessibility/README.md)
 - [ ] Exercise Windows input methods and Windows screen-reader workflows.
+- [x] The installed Debian application copied all 35 lines of a folded code block and all three table formats into the native clipboard. Sorting the visible table preserved source order in each copied format. [Clipboard readback](../../artifacts/production/2026-11-22/document-loading/clipboard.json)
 
 ## Syntax highlighting
 
@@ -96,8 +97,9 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 ## Desktop performance
 
 - [x] The installed Debian arm64 build displayed a test document during a four-second system font scan. The welcome screen appeared within 500 ms on five fresh-profile launches. [Measurements and package hashes](../../artifacts/production/2026-11-22/startup/README.md)
-- [ ] Verify the 1.5 s large-document target on the official candidate. Ten of eleven local process launches met it. The slowest took 1.700 s. [Individual launches](../../artifacts/production/2026-11-22/startup/9d81c96-timings.json)
-- [ ] Meet the 120 MB idle-memory target. With on-demand Workers, five Linux launches used 309.0–314.6 MiB total PSS. On a physical Apple M4, five QA launches used 152.8–158.1 MiB total physical footprint. [Per-process readings, runtime controls and package hashes](../../artifacts/production/2026-11-22/highlight/README.md)
+- [ ] Verify the 1.5 s large-document target on the official candidate. Eight of ten fresh Linux launches met it in the latest local build. The slowest took 1.686 s. [Both series and first paint](../../artifacts/production/2026-11-22/document-loading/README.md)
+- [x] On a physical Apple M4, five fresh processes with the release frontend and a separate QA bundle identifier used 103.4–113.2 MB at the welcome screen after ten seconds. [Per-process physical footprint](../../artifacts/production/2026-11-22/document-loading/macos-idle.json)
+- [ ] Meet the 120 MB idle target on Linux. The local Debian software-rendered app used 258.8–264.0 MiB total PSS in five isolated runs. [Raw readings](../../artifacts/production/2026-11-22/document-loading/linux-isolated-idle.json)
 
 ## Installation acceptance
 

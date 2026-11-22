@@ -1,0 +1,27 @@
+[
+  {
+    "run": 1,
+    "toolbar_ms": 177.5,
+    "document_ms": 1685.9
+  },
+  {
+    "run": 2,
+    "toolbar_ms": 174.7,
+    "document_ms": 1179.9
+  },
+  {
+    "run": 3,
+    "toolbar_ms": 161.8,
+    "document_ms": 1444.0
+  },
+  {
+    "run": 4,
+    "toolbar_ms": 177.9,
+    "document_ms": 1167.3
+  },
+  {
+    "run": 5,
+    "toolbar_ms": 171.4,
+    "document_ms": 1150.4
+  }
+]

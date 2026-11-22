@@ -34,15 +34,12 @@ documents remain pleasant to read.
 - GitHub run 37565942045 stopped before any job step because of an account
   billing lock. The candidate commit still needs successful CI, including its
   production dependency and privacy checks, followed by maintainer review.
-- The local Linux arm64 build measured 59–61 FPS across ordinary scrolling
-  and full-document jumps on the 10 MB fixture. Ten of eleven fresh-profile launches on
-  Debian arm64 reached readable text within 1.5 s. The full range was
-  1.108–1.700 s. Opening from Recent Files took 0.793–0.832 s. A slow system font scan can now continue while a
-  document opens. Windows WebView2 print acceptance remains open.
-- On Debian arm64 with Xvfb software rendering, the welcome screen appeared
-  in 269–296 ms. Idle memory across the app and its WebKit processes was
-  362–369 MiB PSS against the 120 MB target. A minimal HTML control using the
-  same runtime measured 216–221 MiB. [Memory readings](../../artifacts/production/2026-11-22/startup/9d81c96-idle.json)
+- The local Linux arm64 build opened a 10 MB document within 1.5 seconds
+  on eight of ten fresh launches. The slowest took 1.686 seconds.
+- On a physical Apple M4, five launches with the release frontend used
+  103.4–113.2 MB total physical memory at the welcome screen. The local Debian
+  software-rendered build showed the welcome screen in 197–213 ms and used
+  258.8–264.0 MiB total PSS. [Local measurements](../../artifacts/production/2026-11-22/document-loading/README.md)
 - Clean-machine acceptance of a signed cross-version update and rollback is
   pending. The rollback check includes Markdown file bytes and user settings.
 - Chinese input and undo/redo passed on Linux and macOS. Orca on Debian and
