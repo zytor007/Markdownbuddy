@@ -1,0 +1,17 @@
+{
+  "artificial_font_delay_seconds": 4,
+  "control": {
+    "commit": "c1d0633eaec336d7376200dff5e7d3aa35bcc419",
+    "probe_enter_ms": 378.9,
+    "probe_complete_ms": 4394.8,
+    "document_readable_ms": 4436.7,
+    "document_readable_during_probe": false
+  },
+  "fixed": {
+    "commit": "9d81c968bf6fe3b6409c52e375b58ce9e2b29761",
+    "probe_enter_ms": 323.6,
+    "probe_complete_ms": 4336.2,
+    "document_readable_ms": 340.1,
+    "document_readable_during_probe": true
+  }
+}

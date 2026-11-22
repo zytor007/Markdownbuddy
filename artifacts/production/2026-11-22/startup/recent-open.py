@@ -11,6 +11,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("document", type=Path)
 parser.add_argument("output", type=Path)
 parser.add_argument("--runs", type=int, default=5)
+parser.add_argument("--expected-headings", type=int, default=10000, help="1000 for the 1 MB fixture")
 opt = parser.parse_args()
 document = opt.document.resolve()
 
@@ -105,7 +106,7 @@ for run in range(1, opt.runs + 1):
         request("POST", route + "/element/" + button + "/click", {})
         sample = wait(route, "return window.openResult")
         assert (
-            sample["headings"] == 10000
+            sample["headings"] == opt.expected_headings
             and sample["mode"] == "read"
             and sample["trusted_click"]
         ), sample

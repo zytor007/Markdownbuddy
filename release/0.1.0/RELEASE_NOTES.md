@@ -35,15 +35,16 @@ documents remain pleasant to read.
   billing lock. The candidate commit still needs successful CI, including its
   production dependency and privacy checks, followed by maintainer review.
 - The local Linux arm64 build measured 59–61 FPS across ordinary scrolling
-  and full-document jumps on the 10 MB fixture. Window launch to readable
-  text on a fresh user profile took 2.08–3.91 s in a direct native launch.
-  Opening from Recent Files took 0.79–0.82 s. Windows
-  WebView2 print acceptance remains open.
+  and full-document jumps on the 10 MB fixture. Ten fresh-profile launches on
+  Debian arm64 reached readable text in 1.108–1.493 s. Opening from Recent
+  Files took 0.793–0.832 s. A slow system font scan can now continue while a
+  document opens. Windows WebView2 print acceptance remains open.
 - Clean-machine acceptance of a signed cross-version update and rollback is
   pending. The rollback check includes Markdown file bytes and user settings.
-- Chinese input and undo/redo passed on Linux and macOS. On Linux, Orca
-  announced the filename after returning from Find and switching documents.
-  Windows input methods, Windows screen readers and macOS VoiceOver remain open.
+- Chinese input and undo/redo passed on Linux and macOS. Orca on Debian and
+  VoiceOver on macOS announced the filename after returning from Find and
+  changing documents. Windows input methods and screen readers still need
+  acceptance on Windows.
 - Clean-machine installation acceptance on Windows and macOS is still open.
 - winget is a discoverability entry point, not a warning-free channel. It may
   set Mark of the Web and SmartScreen may warn for an unsigned installer.

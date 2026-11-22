@@ -1,0 +1,177 @@
+{
+  "fixture_sha256": "f43bac0e6c9ef2cff85e37bfe5435117508610513b464f03a3d321414dd49f61",
+  "fixed_commit": "9d81c968bf6fe3b6409c52e375b58ce9e2b29761",
+  "fixed_native_series": [
+    [
+      {
+        "run": 1,
+        "toolbar_ms": 291.3,
+        "document_ms": 1492.7
+      },
+      {
+        "run": 2,
+        "toolbar_ms": 308.0,
+        "document_ms": 1172.3
+      },
+      {
+        "run": 3,
+        "toolbar_ms": 274.8,
+        "document_ms": 1133.7
+      },
+      {
+        "run": 4,
+        "toolbar_ms": 307.6,
+        "document_ms": 1127.5
+      },
+      {
+        "run": 5,
+        "toolbar_ms": 298.0,
+        "document_ms": 1110.6
+      }
+    ],
+    [
+      {
+        "run": 1,
+        "toolbar_ms": 302.1,
+        "document_ms": 1481.9
+      },
+      {
+        "run": 2,
+        "toolbar_ms": 326.4,
+        "document_ms": 1189.7
+      },
+      {
+        "run": 3,
+        "toolbar_ms": 314.0,
+        "document_ms": 1108.3
+      },
+      {
+        "run": 4,
+        "toolbar_ms": 278.4,
+        "document_ms": 1158.4
+      },
+      {
+        "run": 5,
+        "toolbar_ms": 301.4,
+        "document_ms": 1139.4
+      }
+    ]
+  ],
+  "fixed_recent_files": [
+    {
+      "run": 1,
+      "mode": "read",
+      "click_to_readable_frame_ms": 832,
+      "trusted_click": true,
+      "editor": false,
+      "headings": 10000
+    },
+    {
+      "run": 2,
+      "mode": "read",
+      "click_to_readable_frame_ms": 818,
+      "trusted_click": true,
+      "editor": false,
+      "headings": 10000
+    },
+    {
+      "run": 3,
+      "mode": "read",
+      "click_to_readable_frame_ms": 793,
+      "trusted_click": true,
+      "editor": false,
+      "headings": 10000
+    },
+    {
+      "run": 4,
+      "mode": "read",
+      "click_to_readable_frame_ms": 796,
+      "trusted_click": true,
+      "editor": false,
+      "headings": 10000
+    },
+    {
+      "run": 5,
+      "mode": "read",
+      "click_to_readable_frame_ms": 800,
+      "trusted_click": true,
+      "editor": false,
+      "headings": 10000
+    }
+  ],
+  "control_commit": "c1d0633eaec336d7376200dff5e7d3aa35bcc419",
+  "control_native_series": [
+    {
+      "run": 1,
+      "toolbar_ms": 306.0,
+      "document_ms": 1389.1
+    },
+    {
+      "run": 2,
+      "toolbar_ms": 297.1,
+      "document_ms": 1105.4
+    },
+    {
+      "run": 3,
+      "toolbar_ms": 306.7,
+      "document_ms": 1117.0
+    },
+    {
+      "run": 4,
+      "toolbar_ms": 269.0,
+      "document_ms": 1121.9
+    },
+    {
+      "run": 5,
+      "toolbar_ms": 328.9,
+      "document_ms": 1163.6
+    }
+  ],
+  "one_mb_recent_files": {
+    "sha256": "7658cb6fccce7fa9b41e972c521f0259bc8eb8e4a5cd2da56af96dc04c735101",
+    "bytes": 1002143,
+    "lines": 20000,
+    "samples": [
+      {
+        "run": 1,
+        "mode": "read",
+        "click_to_readable_frame_ms": 199,
+        "trusted_click": true,
+        "editor": false,
+        "headings": 1000
+      },
+      {
+        "run": 2,
+        "mode": "read",
+        "click_to_readable_frame_ms": 204,
+        "trusted_click": true,
+        "editor": false,
+        "headings": 1000
+      },
+      {
+        "run": 3,
+        "mode": "read",
+        "click_to_readable_frame_ms": 207,
+        "trusted_click": true,
+        "editor": false,
+        "headings": 1000
+      },
+      {
+        "run": 4,
+        "mode": "read",
+        "click_to_readable_frame_ms": 218,
+        "trusted_click": true,
+        "editor": false,
+        "headings": 1000
+      },
+      {
+        "run": 5,
+        "mode": "read",
+        "click_to_readable_frame_ms": 199,
+        "trusted_click": true,
+        "editor": false,
+        "headings": 1000
+      }
+    ]
+  }
+}

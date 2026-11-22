@@ -1,0 +1,29 @@
+{
+  "source_commit": "9d81c968bf6fe3b6409c52e375b58ce9e2b29761",
+  "tier": "local release profile, arm64",
+  "frontend_entry": "index-VSQh1ZLi.js",
+  "packages": {
+    "MarkdownBuddy_0.1.0_arm64-linux-local.deb": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/9d81c96/MarkdownBuddy_0.1.0_arm64-linux-local.deb",
+      "bytes": 11629066,
+      "sha256": "2c0acc92ffc823f8d97ccc2fd225611f34354cf87c1ce24b3f32c82718c2107b"
+    },
+    "MarkdownBuddy_0.1.0_arm64-macos-local.tar.gz": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/9d81c96/MarkdownBuddy_0.1.0_arm64-macos-local.tar.gz",
+      "bytes": 11362113,
+      "sha256": "3b0fe2eb0907bc755642aa96cdf5165b57e48747545e4cce7d95eab6a43eda87"
+    }
+  },
+  "installed_debian_binary_sha256": "f8c98d9bff79fa28a9a280e4485401b079bc7aa6c4ada109ca110ddd2cff38a0",
+  "resources_sha256": {
+    "NOTICE": "cdd70f60d235c7cf0ccd6ab5aeaeaa3d8d0681cc6982b5f986a5e5c594982769",
+    "LICENSES/CDLA-Permissive-2.0.txt": "e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
+    "LICENSES/EPL-2.0.txt": "89591d4578fb1ebd91501312a3d25f021bd865a2e436641c1cf7b1bc7e3c1617",
+    "LICENSES/SIL-OFL-1.1.txt": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+    "fonts/NotoSansSC-Bold.otf": "a50dced5536cb308f3d2d162a1d95c4b39afc68c45188b855ad94b45c3275f75",
+    "fonts/NotoSansSC-Regular.otf": "29efb3b463dbce299ac6a0385ff1b3b89a237780ce10352a07f06f48c7624dc8",
+    "fonts/NotoSerifSC-Bold.otf": "4bbd887c85ede77da9fd2acc440bcfd553b2f7c0da565a39189510540a97f68d",
+    "fonts/NotoSerifSC-Regular.otf": "b148134b86c4dd3aff995f653480daec36f6cbefa5e468ede606d38c2cf17ca9"
+  },
+  "macos_signature": "ad-hoc verified after extracting the archive"
+}

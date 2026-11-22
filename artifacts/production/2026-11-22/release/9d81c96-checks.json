@@ -1,0 +1,83 @@
+{
+  "source_commit": "9d81c968bf6fe3b6409c52e375b58ce9e2b29761",
+  "frontend": {
+    "passed": 3480,
+    "package_results": [
+      "packages/md-tokens test: # pass 30",
+      "packages/md-editor test: # pass 331",
+      "packages/md-render test: # pass 1560",
+      "packages/md-export test: # pass 266",
+      "apps/desktop test: # pass 1293"
+    ]
+  },
+  "rust": {
+    "passed": 346,
+    "suite_results": [
+      "test result: ok. 209 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.52s",
+      "test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+      "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s",
+      "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s",
+      "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s",
+      "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    ]
+  },
+  "typescript": [
+    "packages/md-tokens check: Done",
+    "packages/md-editor check: Done",
+    "packages/md-render check: Done",
+    "packages/md-export check: Done",
+    "apps/desktop check: Done"
+  ],
+  "clippy": [
+    "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.54s"
+  ],
+  "frontend_build": [
+    "✓ built in 14.04s"
+  ],
+  "tools": {
+    "node": [
+      "# pass 192"
+    ],
+    "python": [
+      "Ran 35 tests in 0.025s",
+      "Ran 8 tests in 0.443s",
+      "Ran 28 tests in 0.248s"
+    ],
+    "font_subsets": [
+      "字体产物：4 个文件，合计 5.56MB，版权声明、许可声明与字重标记都在。",
+      "字体产物：4 个文件，合计 5.56MB，版权声明、许可声明与字重标记都在。"
+    ]
+  },
+  "distribution": [
+    "15 passed, 0 failed",
+    "46 passed, 0 failed",
+    "19 passed, 0 failed",
+    "36 passed, 0 failed"
+  ],
+  "performance_tests": [
+    "# pass 148"
+  ],
+  "frontend_size": [
+    "dist_status=PRESENT files=127 total=10.27 MB shippable=10.27 MB debug=0.00 MB budget_status=PASS maps_in_dist=0"
+  ],
+  "privacy": [
+    "privacy baseline passed: updater=https://github.com/zytor007/Markdownbuddy/releases/latest/download/latest.json, raw-html=disabled, telemetry-dependencies=0"
+  ],
+  "frontend_licenses": "✅ 生产依赖共 169 个，全部落在允许的许可证名单内。",
+  "rust_license_and_advisories": "advisories ok, bans ok, licenses ok, sources ok",
+  "production_dependency_audit": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0
+    },
+    "dependencies": 175,
+    "devDependencies": 0,
+    "optionalDependencies": 0,
+    "totalDependencies": 175
+  }
+}

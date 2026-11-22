@@ -43,7 +43,9 @@ macOS 26.5.1 arm64 的隔离 QA 构建通过系统简体拼音选词。编辑区
 
 `f5b16c7` 的 Linux 安装包从最近文件点击 10 MB 文档用时 793–818 ms。每轮全新用户配置，独立进程启动至正文像素出现为 2.079–3.908 秒。首次进入编辑态、第二张表的选择位置及跨模式撤销重做均已复测。[打开与表格验收](startup/README.md) · [两个本地制品](startup/packages.json)
 
-Debian Orca 已通过两份文档的名称播报、查找返回及切标签。macOS 原生 AX 验证了编辑区名称和查找焦点。[读屏录音、截图与校验](accessibility/README.md)
+Debian Orca 已通过两份文档的名称播报、查找返回及切标签。macOS VoiceOver 10 的字幕显示了两份文档的文件名和编辑区角色，返回编辑区时另行录得 5.34 秒语音。[两平台读屏录音、截图与校验](accessibility/README.md)
+
+`9d81c96` 将 Linux 字体检测移出窗口线程。使用 4 秒字体查询延迟，旧包在 4436.7 ms 显示测试段落，新包在 340.1 ms 已显示。正常配置下，10 MB 文档直接启动的两组共十次为 1108.3–1492.7 ms，最近文件点击为 793–832 ms。同机复装旧包也能在正常字体条件下达到 1.5 秒。[延迟对照与正常计时](startup/README.md) · [本地 arm64 制品校验](startup/9d81c96-packages.json)
 
 ## 安装与卸载
 
@@ -68,6 +70,8 @@ xvfb-run -a -s '-screen 0 1440x1024x24' dbus-run-session -- python3 editor/recov
 ## 发布条件
 
 本地前端与 Rust 测试、类型检查、构建、Clippy 和四套分发脚本通过。生产 npm 审计各严重级别均为 0。RustSec 在线审计四项通过。许可保留 CDLA 全文，Rust 策略记录 Linux opener 依赖 zbus 5 带来的三条停维护公告，待上游迁移到 zbus 6 时复查。[本地门禁结果](release/local-checks.json)
+
+`9d81c96` 复核通过 3,480 项前端测试、346 项 Rust 测试、148 项性能测试及 116 项分发脚本断言。类型检查、Clippy、前端分块、生产依赖审计、许可和隐私基线均通过。[本次提交的检查结果](release/9d81c96-checks.json)
 
 远端 `main` 的运行 37565942045 有 8 个作业，均在运行任何步骤前因账户计费锁定失败。当前环境的非交互 push dry-run 已抵达 GitHub 并因缺少仓库写凭据退出。恢复账户和写入权限后，需推送已复核提交，取得同一提交的 CI、签名候选制品与清单，再做 Windows、macOS、Linux 的干净更新和回滚，最后审阅并发布。[原始运行](https://github.com/zytor007/Markdownbuddy/actions/runs/37565942045) · [状态记录](release/ci-status.json) · [首发清单](../../../release/0.1.0/RELEASE_CHECKLIST.md)
 

@@ -1,0 +1,53 @@
+{
+  "source_commit": "9d81c968bf6fe3b6409c52e375b58ce9e2b29761",
+  "frontend_entry": "index-VSQh1ZLi.js",
+  "qa_bundle": "com.markdownbuddy.qa.editor1122",
+  "files_before": {
+    "Clover-notes.md": "396269b34737337ee7e0d670d895ea8ba1b6c8805390003ba61df53acea78de0",
+    "Indigo-notes.md": "c7e56e7dddc6bbb0e9a162e303cabfc23ca30f2eceebaf156d0a216959a32fba"
+  },
+  "system": "macOS 26.5.1 arm64",
+  "initial_voiceover_enabled": false,
+  "observations": {
+    "first_source": {
+      "vision_ocr": "X MarkdownBuddy QA, MarkdownBuddy，窗口，Clover-\nnotes.md, text entry area # First page",
+      "screenshot": "voiceover-first-source.png"
+    },
+    "find": {
+      "vision_ocr": "X 查找，search text field",
+      "screenshot": "voiceover-find.png"
+    },
+    "return_from_find": {
+      "vision_ocr": "X Clover-notes.md, text entry area # First page\nCheck editor focus.",
+      "screenshot": "voiceover-return-from-find.png"
+    },
+    "second_source": {
+      "vision_ocr": "X Indigo-notes.md, text entry area # Second page\nCheck editor focus.",
+      "screenshot": "voiceover-second-source.png"
+    }
+  },
+  "settings_enabled": "1",
+  "voiceover_enabled_after_start": true,
+  "voiceover_instances": 1,
+  "recording_exit": 0,
+  "settings_restored": "0",
+  "files_after": {
+    "Clover-notes.md": "396269b34737337ee7e0d670d895ea8ba1b6c8805390003ba61df53acea78de0",
+    "Indigo-notes.md": "c7e56e7dddc6bbb0e9a162e303cabfc23ca30f2eceebaf156d0a216959a32fba"
+  },
+  "voiceover_enabled_after_cleanup": false,
+  "voiceover_instances_after_cleanup": 0,
+  "audio": {
+    "file": "voiceover-find-return.wav",
+    "filtered_application": "com.apple.VoiceOver",
+    "microphone": false,
+    "action": "Escape from Find back to the first editor",
+    "channels": 1,
+    "sample_rate_hz": 16000,
+    "frames": 85440,
+    "duration_seconds": 5.34,
+    "rms_dbfs": -17.5,
+    "peak_dbfs": -3.58
+  },
+  "voiceover_version": "10"
+}

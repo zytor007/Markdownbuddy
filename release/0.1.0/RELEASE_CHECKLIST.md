@@ -85,8 +85,10 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 - [x] Linux IBus Pinyin committed Chinese text, then round-tripped it through reading, source, undo, redo and explicit save. [Event log](../../artifacts/production/2026-11-22/editor/pinyin.json)
 - [x] macOS Simplified Pinyin committed Chinese text. Read, Source, Undo, Redo and Save passed on the local arm64 QA build. [Native AX and byte readback](../../artifacts/production/2026-11-22/editor/macos-pinyin.json)
 - [x] Clicking a cell in a distant second table selected its own source cell on first editor activation, and changes survived mode switches and undo/redo. [Installed Debian test](../../artifacts/production/2026-11-22/startup/distant-table.json)
+- [x] The local Debian arm64 build opened a document during a four-second system font scan. Ten fresh-profile process launches displayed the 10 MB fixture within 1.5 s. [Measurements and package hashes](../../artifacts/production/2026-11-22/startup/README.md)
 - [x] Debian Orca announced the active editor filename on first edit, on return from Find, and after changing tabs. macOS AX returned the focused editor with the current filename after document changes. [Speech, recording and AX readback](../../artifacts/production/2026-11-22/accessibility/README.md)
-- [ ] Exercise Windows input methods, Windows screen-reader workflows and actual VoiceOver announcements on macOS.
+- [x] macOS VoiceOver announced the active filename on return from Find and after opening the second document. [Caption screenshots and recorded speech](../../artifacts/production/2026-11-22/accessibility/README.md)
+- [ ] Exercise Windows input methods and Windows screen-reader workflows.
 
 ## Installation acceptance
 
