@@ -1,31 +1,9 @@
-/**
- * 坐标通道 ② 的纯数据层测试（T9c 第六批）。
- *
- * ## 每条用例都对应一种**不报错**的错法
- *
- * 这一层只有三个小函数，但它们错了全都静默：
- *
- * | 错了 | 症状 |
- * |---|---|
- * | 坐标解析太宽松 | 点一格、切到编辑态，光标停在**另一格**上 |
- * | 下标 → 偏移取错一项 | 光标跳到**另一张表**上 |
- * | 三条件漏掉一条 | 点了没反应（最轻，但也最容易被当成"功能没做"） |
- *
- * ## ⚠️ 夹具值刻意两两不同
- *
- * `tableStarts` 用 `[10, 40]` 而不是 `[0, 1]`，行列用 `'2'` / `'3'` 而不是同一个数
- * —— 否则"取的是哪一项"在断言里长得一模一样（"取对了"与"取错了但碰巧相等"
- * 分不开），突变验证会把它们记成等价。
- */
-
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
   cellCoordFrom,
   cellRefFrom,
-  cellSelectionFrom,
-  tableStartOf,
 } from './table-selection.ts';
 
 // ---------------------------------------------------------------------------
@@ -82,48 +60,4 @@ test('任一个认不出来就**整格放弃**（不许拿 0 顶替缺的那一�
   assert.equal(cellRefFrom('2', null), null);
   assert.equal(cellRefFrom('2', ''), null);
   assert.equal(cellRefFrom('', ''), null);
-});
-
-// ---------------------------------------------------------------------------
-// tableStartOf
-// ---------------------------------------------------------------------------
-
-test('第 i 张顶层表的起点按原样取（两张表取出来的值必须不同）', () => {
-  const starts = [10, 40];
-  assert.equal(tableStartOf(0, starts), 10);
-  assert.equal(tableStartOf(1, starts), 40);
-  assert.notEqual(tableStartOf(0, starts), tableStartOf(1, starts), '取错一项在断言里必须看得出来');
-});
-
-test('⚠️ 越界交回 `null`（不是 `undefined`、也不是 0）', () => {
-  const starts = [10, 40];
-  assert.equal(tableStartOf(2, starts), null);
-  assert.equal(tableStartOf(-1, starts), null, '负数下标同样是"没有这一张"');
-  assert.equal(tableStartOf(0, []), null, '一张表都没有');
-  // 反向：`0` 是**合法偏移**（表在文首），所以"没有"不能落成 0。
-  assert.equal(tableStartOf(0, [0]), 0);
-});
-
-// ---------------------------------------------------------------------------
-// cellSelectionFrom
-// ---------------------------------------------------------------------------
-
-test('三个条件都成立 ⇒ 一次点击的结论', () => {
-  assert.deepEqual(cellSelectionFrom(1, '2', '3', [10, 40]), {
-    tableStart: 40,
-    ref: { row: 2, column: 3 },
-  });
-});
-
-test('⚠️ 三个条件缺一不可，每一种都单独验一遍', () => {
-  const starts = [10, 40];
-  // 1. 不在顶层表里（`click.ts` 数不出下标）。
-  assert.equal(cellSelectionFrom(null, '2', '3', starts), null);
-  // 2. 坐标认不出来。
-  assert.equal(cellSelectionFrom(1, '', '3', starts), null);
-  assert.equal(cellSelectionFrom(1, '2', null, starts), null);
-  // 3. `tableStarts` 里没有这一张。
-  assert.equal(cellSelectionFrom(2, '2', '3', starts), null);
-  // 反向：三样都齐了必须**真的**有结论（上面四条不能靠"永远返回 null"蒙过去）。
-  assert.notEqual(cellSelectionFrom(0, '0', '0', starts), null, '表头第一格是最常见的点击，必须能出结论');
 });

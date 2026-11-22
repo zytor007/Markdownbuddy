@@ -258,6 +258,8 @@ export interface VirtualDocument {
    * 会产出裸文本块）。需要量矩形的地方自己过 `measurable`。
    */
   blockElement(index: number): ChildNode | null;
+  /** Resolve a mounted node using its document-wide block index. */
+  sourceRangeOf(element: Element): BlockRange | null;
   /** 高度模型（诊断 / 测试）。**不要拿它自己算窗口** —— 那是 `sync` 的事。 */
   readonly model: HeightModel;
   /**
@@ -774,6 +776,12 @@ export function mountVirtualDocument(
     },
     blockTop,
     blockElement,
+    sourceRangeOf(element) {
+      for (const [index, mounted] of elements) {
+        if (mounted === element) return blocks[index]?.range ?? null;
+      }
+      return null;
+    },
     get model() {
       return model;
     },

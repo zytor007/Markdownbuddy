@@ -147,13 +147,6 @@ interface DocumentBodyProps {
   /** 表格"生成图表"落盘通路（T10d）。store 的 insertChart。 */
   readonly onInsertChart: (fence: string, range: BlockRange) => void;
   /**
-   * 顶层表格在源码里的起点（`RenderedDocument.tableStarts`）。
-   *
-   * 点表格里的一格时要靠它把"DOM 上第几张顶层表"翻成**源码偏移** ——
-   * 理由见 `app/table-selection.ts` 头注（跨解析器数表已经被实测证伪）。
-   */
-  readonly tableStarts: readonly number[];
-  /**
    * 渲染树算出来的**每块文字**（`RenderedDocument.blockTexts`）。
    *
    * 逐字高亮要拿它当坐标系：查找给出的 `start` / `end` 是**这一串**上的码点下标，
@@ -206,7 +199,6 @@ export function DocumentBody({
   headings,
   blockRanges,
   onInsertChart,
-  tableStarts,
   blockTexts,
   restoreTo,
   onRestoreConsumed,
@@ -231,14 +223,7 @@ export function DocumentBody({
   const cellSelectRef = useRef(onCellSelect);
   const findConsumedRef = useRef(onFindConsumed);
   /**
-   * ⚠️ `tableStarts` 也要过一手 ref，而且**理由与上面几条不同**：它是个数组，
-   * 每次解析都会换一个新的（新文档、或编辑态改了正文之后的重解析）。进依赖数组
-   * 会让点击监听反复拆装；而闭包捕获旧数组的症状是"换了文档之后点击跳到
-   * 上一份文档的偏移上" —— 不报错。
-   */
-  const tableStartsRef = useRef(tableStarts);
-  /**
-   * `blockTexts` 与 `tableStarts` 是同一个理由（数组每次解析换新引用），
+   * `blockTexts` 每次解析都会换新引用，
    * 但**代价不一样**：它进依赖数组会让 effect 2 整段拆了重建 ——
    * 那一条里建着观察器、订着主题、还驱动着虚拟化。换个文档就重建一次正文，
    * 屏幕会闪一下。
@@ -276,7 +261,6 @@ export function DocumentBody({
   activeRef.current = onActive;
   consumedRef.current = onRestoreConsumed;
   cellSelectRef.current = onCellSelect;
-  tableStartsRef.current = tableStarts;
   blockTextsRef.current = blockTexts;
   spotRef.current = findSpot;
   findConsumedRef.current = onFindConsumed;
@@ -630,7 +614,7 @@ export function DocumentBody({
   //
   // 委托在**滚动容器**上，不是逐格挂：正文是虚拟化的，格子随滚动反复挂上摘下
   // （见 `reading/table/click.ts` 的注）。挂载这个 effect 的依赖是 `[]` ——
-  // 它读的两个会变的东西（`article` / `tableStarts`）都过 ref。
+  // 点击时读取当前虚拟窗口中那张表对应的源码区间。
   //
   // ⚠️ 与 effect 4（链接）共用同一个 `click`：两者都靠冒泡走到 `root`，
   // 谁都不 `stopPropagation`。所以"链接优先"那条规则写在 `click.ts` 里
@@ -645,7 +629,7 @@ export function DocumentBody({
     return attachTableCellClicks({
       root,
       article,
-      tableStarts: () => tableStartsRef.current,
+      rangeOf: (table) => controllerRef.current?.sourceRangeOf(table) ?? null,
       onSelect: (selection) => cellSelectRef.current(selection),
     });
   }, []);

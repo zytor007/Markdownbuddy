@@ -31,6 +31,7 @@ import { type CellRef } from '@markdownbuddy/md-editor';
 import { docState, treeOf } from './test-doc.ts';
 import {
   resolveReveal,
+  revealInDocument,
   revealMissCopy,
   revealOutcome,
   type RevealMiss,
@@ -267,4 +268,19 @@ test('⚠️ `revealMissCopy` 查表：表里没有的交回 `null`，**不许**
   // 故意喂一个联合之外的字符串（不硬转就测不到这条兜底）。
   assert.equal(revealMissCopy('brand_new_reason' as RevealMiss), null);
   assert.equal(revealMissCopy('' as RevealMiss), null);
+});
+
+
+test('首次进入源码态也能定位到初始解析视口以后的缩进表格', () => {
+  const prefix = 'A paragraph.\n\n'.repeat(1200);
+  const source = prefix + INDENTED;
+  const { doc } = docState(source);
+  const selection = { table: { from: prefix.length, to: doc.length }, ref: { row: 1, column: 1 } };
+  const target = revealInDocument(doc, selection);
+  assert.equal(target.kind, 'cell');
+  if (target.kind === 'cell') {
+    assert.deepEqual(target.range, { from: source.indexOf('2'), to: source.indexOf('2') + 1 });
+  }
+  assert.deepEqual(revealInDocument(doc, { ...selection, table: { from: doc.length, to: doc.length + 1 } }),
+    { kind: 'miss', reason: 'no-table' });
 });

@@ -1,24 +1,4 @@
-/**
- * 坐标通道 ② 的 DOM 那一半测试（T9c 第六批）。
- *
- * ## 为什么这一层能在裸 Node 里测
- *
- * 因为 `reading/table/click.ts` 只用替身 DOM **真的实现**的那几个 API
- * （`parentNode` / `tagName` / `getAttribute` / `children` / 事件冒泡）。
- * `closest` / `querySelectorAll` / `dataset` 一个都没用 —— 用了就等于把这段判据
- * 挪回"只能靠真机点一下验"，而它恰恰是最容易错且**不报错**的一段。
- *
- * ## 语料按"会数错表"的几种情形铺开
- *
- * 这一层只有一个数字是有风险的：**第几张顶层表**。数错的症状是光标跳到
- * **另一张表**上（不报错），所以下面每一条都带一个**反向**断言 ——
- * 只断言"得到了一个结论"没有牙，`tableStarts` 取错一项它照样绿。
- *
- * ⚠️ 结构刻意**简化**（`table > tbody > tr > td`，没有 `thead`）：本模块只关心
- * "往上走到哪张表"和"读到了什么属性"，与表头 / 表体的区别无关 —— 那是
- * `md-render` 的 `table/paint.test.ts` 与 `md-editor` 的 `table.test.ts` 的事。
- */
-
+/** Click delegation preserves the row, column and original block through DOM changes. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -42,6 +22,7 @@ interface Doc {
   readonly scroll: FakeElement;
   /** 正文容器 —— 往上走的上界。 */
   readonly article: FakeElement;
+  readonly tables: FakeElement[];
   /** 造一张 `<table>` 并挂到 `article` 底下。 */
   table(parent?: FakeElement): FakeElement;
   /** 造一格并挂到 `row` 底下。 */
@@ -56,11 +37,13 @@ function makeDoc(): Doc {
   const article = fakeElement(fake, 'article');
   scroll.append(article);
 
+  const tables: FakeElement[] = [];
   const table = (parent: FakeElement = article): FakeElement => {
     const element = fakeElement(fake, 'table');
     const body = fakeElement(fake, 'tbody');
     element.append(body);
     parent.append(element);
+    if (parent === article) tables.push(element);
     return element;
   };
 
@@ -85,7 +68,7 @@ function makeDoc(): Doc {
     return element;
   };
 
-  return { fake, scroll, article, table, row, cell };
+  return { fake, scroll, article, tables, table, row, cell };
 }
 
 /** 生产代码只要求 `Element`，而替身是普通对象。 */
@@ -95,7 +78,10 @@ function asElement(element: FakeElement): Element {
 
 /** 一次点击的结论 —— 走生产那条入口。 */
 function selectionOf(doc: Doc, target: FakeElement, tableStarts: readonly number[]): unknown {
-  return cellSelectionAt(asElement(target), asElement(doc.article), tableStarts);
+  return cellSelectionAt(asElement(target), asElement(doc.article), (table) => {
+    const from = tableStarts[doc.tables.indexOf(table as unknown as FakeElement)];
+    return from === undefined ? null : { from, to: from + 9 };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -109,20 +95,21 @@ test('点一格 ⇒ 拿得到结论，行列与偏移都来自该来的地方', 
   doc.cell(row, '1', '2');
 
   assert.deepEqual(selectionOf(doc, doc.cell(row, '3', '4'), [10, 40]), {
-    tableStart: 10,
+    table: { from: 10, to: 19 },
     ref: { row: 3, column: 4 },
   });
 });
 
-test('⚠️ 点第二张顶层表的格 ⇒ 偏移取的是 `tableStarts[1]`（数错一项的症状是跳到另一张表上）', () => {
+test('⚠️ 首表退出视口后，第二张顶层表仍取自己的源码区间', () => {
   const doc = makeDoc();
   const first = doc.row(doc.table());
   const second = doc.row(doc.table());
   doc.cell(first, '0', '0');
   const target = doc.cell(second, '0', '0');
 
+  doc.tables[0]?.remove();
   const starts = [10, 40];
-  assert.deepEqual(selectionOf(doc, target, starts), { tableStart: 40, ref: { row: 0, column: 0 } });
+  assert.deepEqual(selectionOf(doc, target, starts), { table: { from: 40, to: 49 }, ref: { row: 0, column: 0 } });
   // 反向：两个偏移必须不同 —— 夹具要是写成 `[10, 10]`，上面那条断言分不出
   // "取对了"与"永远取第 0 项"。
   assert.notEqual(starts[0], starts[1]);
@@ -140,7 +127,7 @@ test('⚠️ 嵌套在引用块里的表**不算**顶层表：点它交回 `null
   // 反向：引用块**后面**那张顶层表仍然是第 0 张（嵌套表没有被算进下标）。
   const after = doc.row(doc.table());
   assert.deepEqual(selectionOf(doc, doc.cell(after, '0', '0'), [10, 40]), {
-    tableStart: 10,
+    table: { from: 10, to: 19 },
     ref: { row: 0, column: 0 },
   });
 });
@@ -161,7 +148,7 @@ test('⚠️ 嵌套表：内层那一格**不许**借外层那张表冒充顶层
 
   // 反向：外层那一格自己照旧有结论（上面那条不能靠"嵌套结构永远没结论"蒙过去）。
   assert.deepEqual(selectionOf(doc, outerCell, [10, 40]), {
-    tableStart: 10,
+    table: { from: 10, to: 19 },
     ref: { row: 9, column: 9 },
   });
 });
@@ -173,8 +160,8 @@ test('⚠️ 读的是**属性**，不是 DOM 里的第几行 —— 排序打�
   const late = doc.cell(doc.row(table), '5', '0');
   const early = doc.cell(doc.row(table), '1', '0');
 
-  assert.deepEqual(selectionOf(doc, late, [10]), { tableStart: 10, ref: { row: 5, column: 0 } });
-  assert.deepEqual(selectionOf(doc, early, [10]), { tableStart: 10, ref: { row: 1, column: 0 } });
+  assert.deepEqual(selectionOf(doc, late, [10]), { table: { from: 10, to: 19 }, ref: { row: 5, column: 0 } });
+  assert.deepEqual(selectionOf(doc, early, [10]), { table: { from: 10, to: 19 }, ref: { row: 1, column: 0 } });
 });
 
 test('⚠️ 点一格**里面的链接**：整格放弃（正文里那条链接处理器也在听同一个 click）', () => {
@@ -241,7 +228,7 @@ test('⚠️ 坐标属性认不出来 ⇒ `null`（**不**退成 0，那会变�
   assert.notEqual(selectionOf(doc, doc.cell(row, '0', '0'), [10]), null);
 });
 
-test('⚠️ `tableStarts` 里没有这一张 ⇒ `null`（一张表都没有 / 下标越界）', () => {
+test('读不到这张表的源码区间时交回 null', () => {
   const doc = makeDoc();
   const first = doc.row(doc.table());
   const second = doc.row(doc.table());
@@ -266,14 +253,14 @@ test('挂上之后点一格会回调一次；卸载之后不再回调', () => {
   const detach = attachTableCellClicks({
     root: asElement(doc.scroll),
     article: asElement(doc.article),
-    tableStarts: () => [10],
+    rangeOf: () => ({ from: 10, to: 19 }),
     onSelect: (selection) => seen.push(selection),
   });
 
   // 委托在 `scroll` 上，点在**格**上（靠冒泡走到 scroll）—— 这一条同时验了
   // "冒泡那条路通"与"委托的位置对"。
   doc.fake.click(cell);
-  assert.deepEqual(seen, [{ tableStart: 10, ref: { row: 1, column: 2 } }]);
+  assert.deepEqual(seen, [{ table: { from: 10, to: 19 }, ref: { row: 1, column: 2 } }]);
 
   // 点非格子不该产生回调。
   const paragraph = fakeElement(doc.fake, 'p');
@@ -287,29 +274,29 @@ test('挂上之后点一格会回调一次；卸载之后不再回调', () => {
   assert.equal(seen.length, 1);
 });
 
-test('⚠️ `tableStarts` 是**取值器**：换文档之后读到的是新的那一份', () => {
+test('换文档之后在点击时读取当前源码区间', () => {
   const doc = makeDoc();
   const row = doc.row(doc.table());
   const cell = doc.cell(row, '0', '0');
 
-  let starts: readonly number[] = [10];
+  let range = { from: 10, to: 19 };
   const seen: unknown[] = [];
   attachTableCellClicks({
     root: asElement(doc.scroll),
     article: asElement(doc.article),
-    tableStarts: () => starts,
+    rangeOf: () => range,
     onSelect: (selection) => seen.push(selection),
   });
 
   doc.fake.click(cell);
-  starts = [777];
+  range = { from: 777, to: 786 };
   doc.fake.click(cell);
 
   assert.deepEqual(
     seen,
     [
-      { tableStart: 10, ref: { row: 0, column: 0 } },
-      { tableStart: 777, ref: { row: 0, column: 0 } },
+      { table: { from: 10, to: 19 }, ref: { row: 0, column: 0 } },
+      { table: { from: 777, to: 786 }, ref: { row: 0, column: 0 } },
     ],
     '闭包捕获旧数组的症状是"换文档之后点到上一份文档的偏移上"',
   );

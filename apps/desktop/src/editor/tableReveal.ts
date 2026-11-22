@@ -17,7 +17,7 @@
  *
  * ## ⚠️ 为什么入参是"**一行**"而不是"表起点那个偏移"
  *
- * 因为 `tableAt(root, tableStart)` **实测不成立**：`tableStarts` 给的是行首，
+ * 因为 `tableAt(root, tableStart)` **实测不成立**：表格的块区间从行首开始，
  * 而 lezer 的 `Table.from` 在缩进**之后**，所以顶层表缩进 1–3 个空格时
  * `tableAt` 交回 `null` ⇒ 点了什么都不发生。实测数据与理由在
  * `md-editor/table.ts` 的 `tableOnLine` 头注里（7 条语料，4 条中招）。
@@ -56,12 +56,17 @@
  * 文案键在下面的 `REVEAL_MISS_KEYS` 里（按 `reason` 查键，字在语言表）。
  */
 
+import { markdownLanguage } from '@codemirror/lang-markdown';
+import type { Text } from '@codemirror/state';
+import type { CellSelection } from '../app/table-selection.ts';
+
 import { MESSAGE_KEYS, type MessageKey } from '@markdownbuddy/md-render';
 
 import {
   cellAt,
   readTableCells,
   tableOnLine,
+  fromLezerTree,
   type CellRef,
   type SourceRange,
   type SyntaxNode,
@@ -131,6 +136,27 @@ export function resolveReveal(input: RevealInput): RevealTarget {
 }
 
 /**
+ * 首次创建编辑器时，CodeMirror 的后台语法树可能只覆盖文首。阅读器已经给出了
+ * 所点顶层表的完整区间，直接用编辑器的 GFM 语法解析这张表即可取得格子的绝对偏移。
+ */
+export function revealInDocument(doc: Text, selection: CellSelection): RevealTarget {
+  const { from, to } = selection.table;
+  if (from < 0 || from >= to || to > doc.length || doc.lineAt(from).from !== from) {
+    return { kind: 'miss', reason: 'no-table' };
+  }
+
+  const source = doc.sliceString(from, to);
+  const root = fromLezerTree(markdownLanguage.parser.parse(source).topNode);
+  const target = resolveReveal({
+    root,
+    line: { from: 0, to: doc.lineAt(from).to - from },
+    ref: selection.ref,
+  });
+  if (target.kind === 'miss') return target;
+  return { kind: 'cell', range: { from: from + target.range.from, to: from + target.range.to } };
+}
+
+/**
  * 这次定位的**结论**，投影成"要不要说、说哪一种"：`null` = 成功。
  *
  * 为什么单开一个函数而不是在组件里写一行三元：本仓没有 `.test.tsx`，写在组件
@@ -163,7 +189,7 @@ export interface RevealMissCopy {
  * ⚠️ **只有 `no-cell` 有文案**，另外三种查出来是 `undefined`。
  *
  * 这不是漏了：那三种在构造上就到不了（见文件头那张表 —— 坐标全部来自
- * `paint.ts` 写下的合法整数，而 `tableStarts` 与点击那一侧都只认顶层表）。
+ * `paint.ts` 写下的合法整数，点击时只读取顶层表的块区间）。
  * 给一条**不可达**的分支编一句人话，等于把"这里应该什么都不发生"
  * 改写成"这里会显示一句话"，而下一个人会以为它真的会出现。
  *

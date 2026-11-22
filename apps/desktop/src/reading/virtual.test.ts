@@ -102,8 +102,8 @@ interface Harness {
 function mount(markdown: string, options = { buffer: 1, maxLive: 8 }): Harness {
   const fake = createFakeDom();
   const host = fakeElement(fake, 'article');
-  const { nodes } = renderDocument(markdown, {});
-  const controller = mountVirtualDocument(asElement(host), nodes, fake.document, options);
+  const { nodes, blockRanges } = renderDocument(markdown, {});
+  const controller = mountVirtualDocument(asElement(host), nodes, fake.document, options, { blockRanges });
   return { fake, host, controller };
 }
 
@@ -946,6 +946,23 @@ test('⚠️ blockElement：读的是**活的** DOM 表 —— 滚走之后原�
     blockIndexOf(controller.blockElement(after.window.start) as unknown as FakeElement),
     after.window.start,
   );
+});
+
+test('虚拟窗口移动后仅当前挂载的表能取回自己的源码区间', () => {
+  const first = '| H |\n|---|\n| first |\n';
+  const last = '| H |\n|---|\n| last |\n';
+  const markdown = first + '\n' + paragraphs(60) + '\n\n' + last;
+  const { controller, host } = mount(markdown);
+  controller.sync(0, 180);
+  const original = asElement(liveBlocks(host)[0]!);
+  assert.equal(controller.sourceRangeOf(original)?.from, 0);
+  controller.sync(100000, 180);
+  const lastTable = asElement(liveBlocks(host).at(-1)!);
+  assert.equal(lastTable.tagName, 'TABLE');
+  assert.equal(controller.sourceRangeOf(original), null);
+  assert.deepEqual(controller.sourceRangeOf(lastTable), {
+    from: markdown.indexOf(last), to: markdown.length,
+  });
 });
 
 test('blockElement：重块的**骨架**也算挂着 —— 它就在 DOM 里，只是还没填内容', () => {

@@ -106,7 +106,7 @@ import {
   reconfigurePhrasesFor,
   type EditorSession,
 } from './session.ts';
-import { resolveReveal, revealOutcome, type RevealMiss } from './tableReveal.ts';
+import { revealInDocument, revealOutcome, type RevealMiss } from './tableReveal.ts';
 
 export interface EditorPaneProps {
   /** 当前正文。外部换文档时从这里来（走 `replaceDocumentFor` 的判据）。 */
@@ -382,32 +382,14 @@ export function EditorPane({
 
   // ── 5. 阅读态点出来的那一格（T9c 第六批） ────────────────────────────
   //
-  // 决策全在 `resolveReveal` 里（裸 Node 可测）。这里只剩五行：
-  // 把偏移换成**行范围**（`md-editor` 零正文，行切分只能在这一侧做）、
-  // 问一次、把结论派发出去、消费掉。
-  //
-  // ⚠️ 依赖里**没有** `mode`：阅读 → 编辑只改变 `visible`，编辑 ⇄ 源码走
-  // `Compartment` 重配；`revealTo` 只由阅读态写入，所以这里监听它与可见性即可。
-  //
-  // ⚠️ 偏移要**夹取**。`tableStart` 来自同一份正文的行首，构造上不会越界；
-  // 但 `doc.lineAt` 越界是**抛**（不是交回 `null`），而这里抛出去会一路穿到
-  // React 的 effect 里。夹取只影响"光标停在哪儿"、不写任何字节 ——
-  // 与 `tableNavigation.ts` 的 `clampOffset` 同一个立场（那里解释了
-  // "只有写操作才配得上不夹取"）。
+  // 仅在编辑器可见时消费阅读态的选区。首次定位可能远在编辑器已解析的视口之外。
   useEffect(() => {
     const view = viewRef.current;
     if (view === null || revealTo === null || !visible) {
       return;
     }
 
-    const doc = view.state.doc;
-    const at = Math.min(Math.max(revealTo.tableStart, 0), doc.length);
-    const line = doc.lineAt(at);
-    const target = resolveReveal({
-      root: fromEditorState(view.state),
-      line: { from: line.from, to: line.to },
-      ref: revealTo.ref,
-    });
+    const target = revealInDocument(view.state.doc, revealTo);
 
     if (target.kind === 'cell') {
       // 选中整格内容（不是把光标放到格首）—— 理由见 `resolveReveal` 头注。

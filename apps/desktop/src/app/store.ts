@@ -46,7 +46,6 @@
 
 import {
   MESSAGE_KEYS,
-  blockTag,
   blockText,
   insertChartFence,
   renderDocument,
@@ -142,7 +141,6 @@ interface RenderedDocument {
    * 每一块的源码区间（与 `nodes` 等长），**下一轮算增量要用**。
    *
    * 它是 `md-render` 的 `blockRanges` 原样带过来的一列 —— 不派生、不加工。
-   * ⚠️ 别拿 `tableStarts` 当它用：那只是"顶层表格块"的一个特例。
    */
   readonly ranges: readonly (BlockRange | null)[];
   /**
@@ -160,20 +158,6 @@ interface RenderedDocument {
    * 与"全都复用对了"在结果上无法区分（工作约定 §二十）。
    */
   readonly reuse: ReuseDecision;
-  /**
-   * **顶层**表在源码里的起点，**从块区间派生**（`md-render` 自 2026-10-26 起
-   * 不再单独给这一列 —— 它是 `blockRanges` 的一个特例）。
-   *
-   * 它是"点了哪张表"这条通道的载荷来源（T9c 第六批）。**必须从这里过一手** ——
-   * 正文组件拿不到 `md-render` 的 `RenderedDocument`，只拿得到 store 里这份。
-   * 少带这一项的症状很安静：`tableStarts` 恒为空数组 ⇒ 点表格**什么都不发生**。
-   *
-   * ⚠️ 派生条件是"**顶层**的 `table` 块**且**有区间"。两个条件缺一不可：
-   * 嵌套在引用块 / 列表项里的表本来就不是顶层块（`nodes` 顶层根本没有它），
-   * 而"有区间"这一条挡的是 `blockRanges` 整列退化的情况 —— 那时宁可点不动，
-   * 也不要拿 `null` 当 0（那会**跳到文档开头**，不报错）。
-   */
-  readonly tableStarts: readonly number[];
   /**
    * 每一块的**可见文字**（T9d 第二批），下标与块号一致。
    *
@@ -212,8 +196,6 @@ function renderOf(
     resolveImage: (src) => assetUrl(src, snapshot.directory),
   });
 
-  // ⚠️ 切一次块，三样东西都从这**同一批**块上取：`tableStarts`、`blockTexts`、
-  // 以及将来任何按块问的问题。切两次就是给"两处口径分叉"开门。
   const blocks = splitBlocks(rendered.nodes, rendered.blockRanges);
 
   const reuse = carryBlockTexts(
@@ -240,12 +222,6 @@ function renderOf(
     ranges: rendered.blockRanges,
     globals: rendered.globalInputs,
     reuse,
-    tableStarts: blocks.flatMap((block) =>
-      // 三元而不是 `filter` + `map`：这样 `block.range` 在分支里是**窄化过的**，
-      // 不需要写 `as`（一个 `as` 就等于把"这里不会为 null"这句话交给编译器闭嘴，
-      // 而它恰恰是这条派生唯一会错的地方）。
-      blockTag(block) === 'table' && block.range !== null ? [block.range.from] : [],
-    ),
     // ⚠️ 与 `nodes` 必须用**同一次** `splitBlocks` 的口径（见 `RenderedDocument`
     // 里 `blockTexts` 的注）。沿用的那一格直接用上一轮的字符串，其余现算 ——
     // 两边**同源**是这条增量唯一的前提（`reparse.test.ts` 逐项对账）。
@@ -344,7 +320,7 @@ interface AppState {
    * 是同一个形状，理由也一样：写的时候目标 DOM 还不存在（阅读态的正文里没有
    * 编辑器），只有编辑面板挂载之后才谈得上"把光标放过去"。
    *
-   * ⚠️ 它装的是**源码坐标**（`tableStarts` 里的偏移 + 行列号），不是 DOM 引用、
+   * ⚠️ 它装的是**源码坐标**（表格的块区间 + 行列号），不是 DOM 引用、
    * 也不是"第几张表"。理由见 `app/table-selection.ts` 头注：跨解析器数表已经被
    * 实测证伪过同口径。
    *
@@ -1932,7 +1908,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 它们是下一次保存的乐观并发令牌，说的是"打开（或上次保存）时磁盘上的
     // 那一份长什么样"。跟着正文一起变的话，保存闸门就永远比不过，
     // 而用户看到的是一句"文件被别的程序改过了"。
-    set({ document: { ...document, text } });
+    set({ document: { ...document, text }, pendingSelection: null });
     scheduleRender(get, set);
   },
 
@@ -2110,7 +2086,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   selectCell(selection) {
-    set({ pendingSelection: selection });
+    const { document, rendered } = get();
+    // 接受外部修改或恢复草稿后，旧渲染树在去抖期间仍可收到点击。
+    set({ pendingSelection: rendered?.text === document?.text ? selection : null });
   },
 
   settleSelection(miss) {
@@ -2321,6 +2299,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 而那个提示此时毫无道理（磁盘上就是他刚接受的那一份）。
       document: external.snapshot,
       savedText: external.snapshot.text,
+      pendingSelection: null,
       external: null,
     });
 

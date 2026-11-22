@@ -499,7 +499,6 @@ export function App() {
                   headings={rendered.headings}
                   blockRanges={rendered.ranges}
                   onInsertChart={insertChart}
-                  tableStarts={rendered.tableStarts}
                   blockTexts={rendered.blockTexts}
                   restoreTo={pendingScrollRestore}
                   onRestoreConsumed={consumeScrollRestore}

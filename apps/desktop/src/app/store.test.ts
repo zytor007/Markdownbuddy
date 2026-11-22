@@ -1447,35 +1447,20 @@ test('没有记录过滚动位置时不去"恢复"到 0', async () => {
 // 阅读态点出来的那一格（T9c 第六批）
 // ---------------------------------------------------------------------------
 
-test('渲染树里带着顶层表的源码起点（少带这一项的症状是"点表格什么都不发生"）', async () => {
+test('打开表格后为阅读态提供完整源码区间', async () => {
   reset();
-  wire.text = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
-
+  const source = '| a | b |\n| --- | --- |\n| 1 | 2 |\n';
+  wire.text = source;
   await useAppStore.getState().openPath('/doc/table.md');
-
-  const rendered = useAppStore.getState().rendered;
-  assert.ok(rendered);
-  // ⚠️ 这一条验的是 `store` 那份 `RenderedDocument` **没有把这一项落下** ——
-  // 正文组件拿不到 `md-render` 那一层，只能从这里过一手。
-  //
-  // 自 2026-10-26 起它是**从块区间派生**的（`md-render` 不再单独给这一列）：
-  // 顶层 `table` 块 + 有区间 ⇒ 取 `range.from`。所以这条同时钉住三件事：
-  // 块区间在这条链路上真的是**有值**的（不是 `null`）、`table` 那个筛选还在、
-  // 派生没把顺序搞反。
-  assert.deepEqual(rendered.tableStarts, [0]);
-
-  // 反向：没有表的文档交空数组（不能靠"永远有一项"蒙过去）。
-  wire.text = '只有正文。\n';
-  await useAppStore.getState().openPath('/doc/plain.md');
-  assert.deepEqual(useAppStore.getState().rendered?.tableStarts, []);
+  assert.deepEqual(useAppStore.getState().rendered?.ranges, [{ from: 0, to: source.length }]);
 });
 
 test('点一格会写进 `pendingSelection`，了结一次后清空', () => {
   reset();
 
-  useAppStore.getState().selectCell({ tableStart: 40, ref: { row: 1, column: 2 } });
+  useAppStore.getState().selectCell({ table: { from: 40, to: 80 }, ref: { row: 1, column: 2 } });
   assert.deepEqual(useAppStore.getState().pendingSelection, {
-    tableStart: 40,
+    table: { from: 40, to: 80 },
     ref: { row: 1, column: 2 },
   });
 
@@ -1487,13 +1472,26 @@ test('点一格会写进 `pendingSelection`，了结一次后清空', () => {
   assert.equal(useAppStore.getState().pendingSelection, null);
 });
 
+test('正文变更后丢弃旧表格选区，去抖期间点击旧表也无法重新排队', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/table.md');
+  const selection = { table: { from: 0, to: 25 }, ref: { row: 1, column: 0 } };
+  const store = useAppStore.getState();
+  store.selectCell(selection);
+  assert.deepEqual(useAppStore.getState().pendingSelection, selection);
+  store.setDocumentText('changed text');
+  assert.equal(useAppStore.getState().pendingSelection, null);
+  store.selectCell(selection);
+  assert.equal(useAppStore.getState().pendingSelection, null);
+});
+
 test('⚠️ 定位失败要把结论记下来（只有 `no-cell` 查得到文案，但结论照记）', () => {
   reset();
   // 初值必须是 `null` —— 否则**一打开文档**状态栏就挂着一条定位失败，
   // 而用户这一次什么都没点。
   assert.equal(useAppStore.getState().revealMiss, null, '前置：初值没有结论');
 
-  useAppStore.getState().selectCell({ tableStart: 40, ref: { row: 1, column: 2 } });
+  useAppStore.getState().selectCell({ table: { from: 40, to: 80 }, ref: { row: 1, column: 2 } });
   useAppStore.getState().settleSelection('no-cell');
 
   assert.equal(useAppStore.getState().pendingSelection, null, '待办要清掉（一次性消费）');
@@ -1516,7 +1514,7 @@ test('⚠️ 换文档必须丢掉上一份的待定位坐标（它是源码偏�
   // 顺序有讲究：`settleSelection` 会顺手清掉待办，所以它必须在 `selectCell` **之前**
   // （两条前置要同时成立）。
   useAppStore.getState().settleSelection('no-cell');
-  useAppStore.getState().selectCell({ tableStart: 40, ref: { row: 1, column: 2 } });
+  useAppStore.getState().selectCell({ table: { from: 40, to: 80 }, ref: { row: 1, column: 2 } });
   assert.notEqual(useAppStore.getState().pendingSelection, null, '前置：先有一笔待办');
   assert.equal(useAppStore.getState().revealMiss, 'no-cell', '前置：先有一条定位结论');
 
