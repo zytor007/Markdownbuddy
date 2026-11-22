@@ -245,7 +245,7 @@ interface Backend {
   /** `watch_set` 的桩返回值；`null` = 按传入路径原样回一份"全走 watcher"。 */
   watchPlanReply: WatchPlan | null;
   /** `probe_fonts` 的桩返回值。 */
-  fontReply: FontReport;
+  fontReply: FontReport | Promise<FontReport>;
   argv: string | null;
   /** `open_document` 返回的正文。`null` 表示用默认的那份。 */
   text: string | null;
@@ -3621,6 +3621,29 @@ test('T12e：字体探测的结论进 store，重新检测会把"我知道了"�
   await useAppStore.getState().probeFonts();
   assert.equal(useAppStore.getState().fontNoticeDismissed, false);
 });
+
+for (const outcome of ['report', 'error'] as const) {
+  test(`较早的字体检测返回 ${outcome} 时，保留最近结果与横幅状态`, async () => {
+    reset();
+    const latest: FontReport = { verdict: 'available', reason: null, dirsScanned: 1, matches: 2, remedies: [] };
+    let finish!: () => void;
+    wire.fontReply = new Promise<FontReport>((resolve, reject) => {
+      finish = () => {
+        if (outcome === 'error') reject(new Error('old probe failed'));
+        else resolve({ ...latest, verdict: 'missing', matches: 0 });
+      };
+    });
+    const pending = useAppStore.getState().probeFonts();
+    await flushMicrotasks();
+    wire.fontReply = latest;
+    await useAppStore.getState().probeFonts();
+    useAppStore.getState().dismissFontNotice();
+    finish();
+    await pending;
+    assert.deepEqual(useAppStore.getState().font, latest);
+    assert.equal(useAppStore.getState().fontNoticeDismissed, true);
+  });
+}
 
 test('T12e：探测命令失败不写 error 横幅，也不编一个 unknown 出来', async () => {
   reset();

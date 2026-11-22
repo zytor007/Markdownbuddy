@@ -756,23 +756,20 @@ pub fn current_platform() -> Platform {
     }
 }
 
-/// 在**指定**平台上判定。
-///
-/// 非 Linux 一律答「说不清 · 不适用」，而且**连看都不看证据** ——
-/// 那些 `fc-list` / 字体目录全是 Linux 的形状，拿它们去猜别的平台
-/// 只会得到一条没有意义的结论。
-#[must_use]
-pub fn judge_on(platform: Platform, evidence: &FontEvidence) -> FontReport {
-    if platform != Platform::Linux {
-        return FontReport::bare(FontVerdict::Unknown, Some(FontUnknown::NotApplicable), 0, 0);
+/// 只在 Linux 收集字体证据，避免其它平台启动 fontconfig 或扫描字体目录。
+fn detect_on(platform: Platform, collect: impl FnOnce() -> FontEvidence) -> FontReport {
+    match platform {
+        Platform::Linux => judge(&collect()),
+        Platform::Other => {
+            FontReport::bare(FontVerdict::Unknown, Some(FontUnknown::NotApplicable), 0, 0)
+        }
     }
-    judge(evidence)
 }
 
-/// 一次到位的真机探测：读环境、收集证据、按当前平台判定。
+/// 根据当前平台检测中文字体。
 #[must_use]
 pub fn detect(env: &FontEnv) -> FontReport {
-    judge_on(current_platform(), &probe(env))
+    detect_on(current_platform(), || probe(env))
 }
 
 // ── 小工具 ──────────────────────────────────────────────────────────────
@@ -1399,33 +1396,20 @@ mod tests {
         }
     }
 
-    // ── judge_on：平台那一支 ────────────────────────────────────────────
-
     #[test]
-    fn judge_on_answers_not_applicable_off_linux_and_ignores_the_evidence() {
-        // 注入的平台让这一支在 macOS / Windows 上也能测。注意它**同时**喂了
-        // 一份"看起来有字体"和一份"看起来没有"的证据 —— 两份都必须答不适用，
-        // 否则"非 Linux 一律不适用"这句话就只是注释。
-        for evidence in [
-            evidence(FcListOutcome::Listed(names(&["Noto Sans CJK SC"])), vec![]),
-            evidence(FcListOutcome::Listed(vec![]), vec![]),
-            evidence(
-                FcListOutcome::NotInstalled,
-                vec![listed("/x", &["NotoSansCJK.ttc"])],
-            ),
-        ] {
-            let report = judge_on(Platform::Other, &evidence);
-            assert_eq!(report.verdict, FontVerdict::Unknown);
-            assert_eq!(report.reason, Some(FontUnknown::NotApplicable));
-            assert!(report.remedies.is_empty(), "不适用的平台上不该给安装命令");
-            assert_eq!(report.dirs_scanned, 0);
-        }
+    fn other_platforms_skip_all_font_io() {
+        let report = detect_on(Platform::Other, || panic!("unexpected font probe"));
+        assert_eq!(report.verdict, FontVerdict::Unknown);
+        assert_eq!(report.reason, Some(FontUnknown::NotApplicable));
+        assert!(report.remedies.is_empty());
+        assert_eq!(report.dirs_scanned, 0);
     }
 
     #[test]
-    fn judge_on_linux_is_judge() {
+    fn linux_uses_the_collected_font_evidence() {
         let evidence = evidence(FcListOutcome::Listed(vec![]), vec![]);
-        assert_eq!(judge_on(Platform::Linux, &evidence), judge(&evidence));
+        let expected = judge(&evidence);
+        assert_eq!(detect_on(Platform::Linux, || evidence), expected);
     }
 
     #[test]

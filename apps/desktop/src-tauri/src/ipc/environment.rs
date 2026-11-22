@@ -13,12 +13,14 @@
 
 use crate::fonts::{self, FontEnv, FontReport};
 
-/// 探一次中文字体。
+/// 在阻塞任务池检测字体，让窗口线程继续处理打开文档与用户输入。
 ///
-/// 不返回 `Result`：探测**失败**这件事本身就是一种结论（`Unknown` + 原因码），
-/// 它不是"命令出错"。把它写成 `Err` 会让前端把"说不清"渲染成一条红色错误横幅
-/// —— 而"说不清"既不是错误，也不该吓用户。
+/// # Errors
+///
+/// 工作任务意外终止时返回 IPC 错误。fontconfig 缺失或查询失败由字体报告描述。
 #[tauri::command]
-pub fn probe_fonts() -> FontReport {
-    fonts::detect(&FontEnv::from_process())
+pub async fn probe_fonts() -> Result<FontReport, crate::IpcError> {
+    tauri::async_runtime::spawn_blocking(|| fonts::detect(&FontEnv::from_process()))
+        .await
+        .map_err(|error| crate::IpcError::new("font_probe_worker_failed", error.to_string()))
 }

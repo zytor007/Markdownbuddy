@@ -806,6 +806,7 @@ const tabStash = new Map<string, TabStash>();
  * 仍可能回来；没有这个序号，它会把较新的正文、标签列表和滚动位置整个盖掉。
  */
 let navigationRequest = 0;
+let fontProbeRequest = 0;
 
 function beginNavigation(): number {
   navigationRequest += 1;
@@ -2017,20 +2018,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   async probeFonts() {
-    try {
-      const report = await probeFontsIpc();
-      // 结论换了就把"我知道了"那条撤回：用户关掉横幅说的是"这一次我懂了"，
-      // 不是"以后别再说了"。少了这一行，重新检测出 `missing` 也会一声不吭。
-      set({ font: report, fontNoticeDismissed: false });
-    } catch (reason) {
-      // ⚠️ 探测失败**不是** `error` 横幅。`error` 那一栏是"出事了"，
-      // 而这里出的事是"探测没跑成" —— 它已经有一个诚实的归宿：
-      // `verdict: 'unknown'` + 原因码，显示在设置项那一行。
-      //
-      // 连 `unknown` 都不写：`null` 与 `unknown` 是两件事（见 `AppState.font`），
-      // 而这条分支连探测结果都没拿到，编一个 `unknown` 出来只是假装测过。
-      set({ font: null });
-      void reason;
+    const request = ++fontProbeRequest;
+    const font = await probeFontsIpc().catch(() => null);
+    if (request === fontProbeRequest) {
+      // 只让最近一次重新检测更新设置。IPC 失败时清空结果，保留横幅的关闭状态。
+      set(font === null ? { font } : { font, fontNoticeDismissed: false });
     }
   },
 
