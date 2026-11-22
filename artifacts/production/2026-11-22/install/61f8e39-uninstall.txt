@@ -1,0 +1,15 @@
+Before crash 57a0f8489fcf1b4d0300882076df597cc89315b83b220d03f225f0225bf38338
+After restoration, before Save 57a0f8489fcf1b4d0300882076df597cc89315b83b220d03f225f0225bf38338
+After explicit Save e9b2d7809aea99aef923bcac9f20374da6bf97689f76088e0b1ec4e182dcb283
+After discard and restart b5f70424bdecd9f688d2a5c3c060ed09f1ed9d08a6dc86d991915b6459297dae
+c91459f3e75e3128666e4704f705bda6209adc3d0d5148e52503f59587724397  fault-installed/fast-print-paper.md
+3d9506ca0d49fd0160019bd374d3945ef9bd245af03cf9b105dba3d09a1b2921  fault-installed/config/com.markdownbuddy.app/session.json
+b5f70424bdecd9f688d2a5c3c060ed09f1ed9d08a6dc86d991915b6459297dae  release-recovery/recover.md
+4d6ac2c255cf242de9d899a2ec0fc0f49752756704a68c808ae69c6f29307ad2  release-recovery/config/com.markdownbuddy.app/session.json
+(Reading database ... 16699 files and directories currently installed.)
+Removing markdown-buddy (0.1.0) ...
+Processing triggers for hicolor-icon-theme (0.18-2) ...
+fault-installed/fast-print-paper.md: OK
+fault-installed/config/com.markdownbuddy.app/session.json: OK
+release-recovery/recover.md: OK
+release-recovery/config/com.markdownbuddy.app/session.json: OK

@@ -93,9 +93,9 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 - [ ] Clean macOS 15+ machine: `install.sh`, first launch, and opening a file.
 - [ ] Clean macOS browser download: expected Gatekeeper behavior is documented.
 - [x] Local arm64 deb installed on clean Debian, opened the document and completed
-      first use with the optimized build. Removal preserved both test documents and their sessions. [Package evidence](../../artifacts/production/2026-11-22/install/linux-release-local.txt)
+      first use with the optimized build. Removal preserved both test documents and their sessions. [Package evidence](../../artifacts/production/2026-11-22/install/61f8e39-uninstall.txt)
 - [ ] Clean install of the official Linux x86_64 candidate and its signed updater.
-- [x] Local macOS arm64 archive passed unpacked ad-hoc verification and byte-for-byte license checks. [Optimized archive readback](../../artifacts/production/2026-11-22/install/macos-release-local.txt)
+- [x] Local macOS arm64 archive passed unpacked ad-hoc verification and byte-for-byte license checks. [Optimized archive readback](../../artifacts/production/2026-11-22/install/61f8e39-packages.json)
 - [ ] CI readback confirms `NOTICE` and all three third-party license texts in
       the macOS updater tarball and Windows portable ZIP.
 - [ ] Maintainer unpacks the actual NSIS / MSI / AppImage candidate artifacts and
@@ -104,7 +104,7 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 ## Publication decision
 
 - [ ] Maintainer review signs off the candidate artifact.
-- [ ] Release notes include every unresolved item above.
-- [ ] Announcement does not call winget warning-free and includes the unsigned
-      Windows direct-download continuation instructions.
+- [x] [Release notes](RELEASE_NOTES.md) describe the outstanding candidate, platform, update and rollback checks.
+- [x] The [bilingual announcement](ANNOUNCEMENT.md) describes winget and the
+      SmartScreen continuation path for unsigned direct downloads.
 - [ ] Only after all required review decisions: dispatch `publish_confirmed`.

@@ -1,0 +1,24 @@
+[
+  {
+    "mutation": "/[.]/",
+    "failed_tests": [
+      "not ok 13 - 自动链接预筛保留无点主机、协议相对 URL、裸域名和邮件"
+    ]
+  },
+  {
+    "mutation": "if (a === null) return -1;",
+    "failed_tests": [
+      "not ok 5 - 比较器满足全序：任意三个取值两两比较都不成环",
+      "not ok 6 - 导出的比较器与 sortRows 实际用的排序一致",
+      "not ok 8 - 空值永远排最后 —— 升序和降序都一样"
+    ]
+  },
+  {
+    "mutation": "|| b.position - a.position",
+    "failed_tests": [
+      "not ok 6 - 导出的比较器与 sortRows 实际用的排序一致",
+      "not ok 9 - 只有空白字符也算空值",
+      "not ok 10 - 整列都是空值时，全部并列且保持文档顺序"
+    ]
+  }
+]

@@ -1,0 +1,26 @@
+
+> markdownbuddy@0.1.0 perf <checkout>
+> node tests/perf/parse.bench.mjs && node tests/perf/sort.bench.mjs && node tests/perf/ten-mb.bench.mjs && node tests/perf/render-phases.bench.mjs && node tests/perf/regression.mjs && node tests/perf/bundle-size.mjs
+
+Markdown 解析 + 建树 —— 性能基线
+==========================================================================
+1/8 节     125 节   2500 行    124510 B  min    3.9 ms  p50    4.6 ms  p95    5.6 ms  max    5.6 ms
+1/4 节     250 节   5000 行    249885 B  min    8.3 ms  p50    9.0 ms  p95    9.8 ms  max    9.8 ms
+1/2 节     500 节  10000 行    500635 B  min   20.7 ms  p50   29.6 ms  p95   44.1 ms  max   44.1 ms
+全量       1000 节  20000 行   1002143 B  min   72.9 ms  p50  101.8 ms  p95  167.9 ms  max  167.9 ms
+==========================================================================
+
+缩放（输入翻倍 → 耗时倍率，线性 ~2 / 二次 ~4）：
+  1/8 节 → 1/4 节：1.96×  ok
+  1/4 节 → 1/2 节：3.30×  FAIL
+  1/2 节 → 全量：3.44×  FAIL
+
+全量 p50：101.8 ms
+  M0 预算 300ms  → PASS（仅报告，不抛错）
+  回归天花板 2000ms → PASS（会抛错）
+  budget_status=PASS ceiling_status=PASS
+
+✗ 2 项未达标：
+  - 缩放异常：1/4 节 → 1/2 节 耗时涨了 3.30×（上限 3×）—— 是不是引入了超线性的算法？
+  - 缩放异常：1/2 节 → 全量 耗时涨了 3.44×（上限 3×）—— 是不是引入了超线性的算法？
+ ELIFECYCLE  Command failed with exit code 1.

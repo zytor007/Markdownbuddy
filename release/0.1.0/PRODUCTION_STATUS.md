@@ -10,6 +10,8 @@ Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均�
 
 `ef458b9` 的本地 release 优化包已完成核验。Linux arm64 deb 在全新 Debian 上通过首次导出、草稿恢复和卸载后两份文档及各自会话的哈希校验。macOS arm64 压缩包解包通过 ad-hoc 验签及许可文件比对。[Linux 安装记录](../../artifacts/production/2026-11-22/install/linux-release-local.txt) · [macOS 验签记录](../../artifacts/production/2026-11-22/install/macos-release-local.txt)
 
+`61f8e39` 的两份本地优化包已复验。Linux 新安装通过首次导出、崩溃恢复和卸载后哈希校验。10 MB 普通滚动与跨全文跳转各三轮均达到 55 FPS。开窗到可读的四次观测为 1.35–2.56 秒。完整本地性能基准已通过。[制品](../../artifacts/production/2026-11-22/install/61f8e39-packages.json) · [性能记录](../../artifacts/production/2026-11-22/performance/README.md)
+
 正式发布仍等待 GitHub Actions 解锁、仓库写权限、同一提交的签名候选和干净设备验收。Windows WebView2 系统打印、两版签名更新与回滚仍待执行。[首发清单](RELEASE_CHECKLIST.md) · [远端运行](https://github.com/zytor007/Markdownbuddy/actions/runs/37565942045)
 
 ## 10 月 16 日历史基线

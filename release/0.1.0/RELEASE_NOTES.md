@@ -32,13 +32,16 @@ documents remain pleasant to read.
   `SHA256SUMS`, and a clean installation of the official Linux candidate.
   A local arm64 Debian package passed installation, first launch and removal.
 - GitHub run 37565942045 stopped before any job step because of an account
-  billing lock. Publication awaits a successful build for the candidate commit.
-- The 10 MB WebKitGTK benchmark reached 56–62 FPS in three ordinary scrolling runs.
-  Repeated jumps across the full document ran at 40–46 FPS against a 55 FPS
-  target. One launch took 6.70 s to display the first readable content. Windows
-  WebView2 print acceptance is pending.
-- The updater has local signature tests, but no clean-machine cross-version
-  update has been completed yet.
+  billing lock. The candidate commit still needs successful CI, including its
+  production dependency and privacy checks, followed by maintainer review.
+- The local Linux arm64 build measured 59–61 FPS across ordinary scrolling
+  and full-document jumps on the 10 MB fixture. Window launch to readable
+  text took 1.35–2.56 s. One of four launches met the 1.5 s target. Windows
+  WebView2 print acceptance remains open.
+- Clean-machine acceptance of a signed cross-version update and rollback is
+  pending. The rollback check includes Markdown file bytes and user settings.
+- Chinese input and undo/redo passed on Linux. Windows and macOS input-method
+  and assistive-technology checks remain open.
 - Clean-machine installation acceptance on Windows and macOS is still open.
 - winget is a discoverability entry point, not a warning-free channel. It may
   set Mark of the Web and SmartScreen may warn for an unsigned installer.

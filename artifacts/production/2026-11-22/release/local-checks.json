@@ -1,20 +1,20 @@
 {
-  "tested_commit": "ef458b99e1a0f8cd6bd9e72227e10342870fc0ba",
+  "tested_commit": "61f8e39358e803ca711440225fc3656a8c71a4a8",
   "frontend_tests": {
     "packages/md-tokens": 30,
     "packages/md-editor": 331,
-    "packages/md-render": 1559,
+    "packages/md-render": 1560,
     "packages/md-export": 266,
     "apps/desktop": 1292
   },
-  "frontend_passed": 3478,
+  "frontend_passed": 3479,
   "rust_passed": 346,
   "tool_tests": {
     "js": 192,
     "python": [
       35,
       8,
-      27
+      28
     ]
   },
   "performance_tests": 148,
@@ -49,10 +49,27 @@
       "RUSTSEC-2026-0370",
       "RUSTSEC-2026-0371",
       "RUSTSEC-2026-0372"
-    ]
+    ],
+    "current_commit_recheck": "cargo deny --frozen check using the local advisory database"
   },
   "production_frontend_size": "10.27 MiB, 0 source maps",
   "source_maps": 0,
   "viewport_mutations_detected": 3,
-  "draft_mutations_detected": 4
+  "draft_mutations_detected": 4,
+  "performance_benchmark": {
+    "command": "pnpm perf",
+    "exit_code": 0,
+    "environment": "Apple M4, darwin-arm64, Node v22.20.0, QA containers stopped",
+    "log": "../performance/61f8e39-perf.txt",
+    "earlier_run_during_package_install": "../performance/61f8e39-perf-during-install.txt",
+    "candidate_baseline_comparison": "existing tests/perf/baseline.json",
+    "regression_tolerance": 0.15
+  },
+  "font_regeneration": {
+    "fonttools": "4.61.1",
+    "archives_checked": 2,
+    "subset_outputs_byte_identical": 4
+  },
+  "link_and_sort_mutations_detected": 3,
+  "dependency_audit_commit": "61f8e39358e803ca711440225fc3656a8c71a4a8"
 }

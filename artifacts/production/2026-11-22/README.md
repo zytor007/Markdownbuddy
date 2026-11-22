@@ -1,6 +1,6 @@
 # 0.1.0 桌面验收 · 2026-11-22
 
-PDF 与图表使用 `f559232`，大纲优化使用 `b0eb595`，安装包证书依赖使用 `af9bfa1`，草稿恢复使用 `535c538`，按视口预挂正文的优化使用 `ef458b9`。Linux 宿主运行 Debian 13 arm64、GTK 3.24.49 和 WebKitGTK 2.54.0，安装了 Noto CJK。生产前端嵌入 Tauri 2.12.7 调试二进制，Rust 1.92.0。系统打印由普通桌面进程通过 GTK “Print to File” 生成。图表与查找使用 WebKitWebDriver、真实 GTK 文件选择器和键盘。虚拟显示器由 Xvfb 提供。
+PDF 与图表使用 `f559232`，大纲优化使用 `b0eb595`，安装包证书依赖使用 `af9bfa1`，草稿恢复使用 `535c538`，按视口预挂正文的优化使用 `ef458b9`，自动链接识别与排序优化使用 `61f8e39`。Linux 宿主运行 Debian 13 arm64、GTK 3.24.49 和 WebKitGTK 2.54.0，安装了 Noto CJK。生产前端嵌入 Tauri 2.12.7 调试二进制，Rust 1.92.0。系统打印由普通桌面进程通过 GTK “Print to File” 生成。图表与查找使用 WebKitWebDriver、真实 GTK 文件选择器和键盘。虚拟显示器由 Xvfb 提供。
 
 ## PDF
 
@@ -37,7 +37,7 @@ PDF 与图表使用 `f559232`，大纲优化使用 `b0eb595`，安装包证书�
 
 在第一份文件上保留未保存输入，在新标签打开第二份后从外部改写第一份。切回标签后，应用拦截了保存与关闭。差异窗口同时列出本地输入和外部文本，手工接受外部版本后两个文件的哈希均符合预期。[冲突截图](editor/tab-conflict.png) · [哈希与操作结果](editor/tab-conflict.json)
 
-10 MB 文档普通滚动三轮均超过 55 FPS，连续跨全文跳转为 39.92–46.26 FPS。开窗至可读一次为 6.70 秒。[性能测试与复测方法](performance/README.md)
+最新版 Linux 优化包打开 10 MB 文档，普通滚动三轮为 60.85–61.29 FPS，连续跨全文跳转为 59.00–60.85 FPS。四次开窗至可读为 1.35–2.56 秒，一次达到 1.5 秒目标。[性能测试与复测方法](performance/README.md)
 
 ## 安装与卸载
 
@@ -48,6 +48,8 @@ PDF 与图表使用 `f559232`，大纲优化使用 `b0eb595`，安装包证书�
 包含草稿恢复的 Debian arm64 调试包 SHA-256 为 `2302fae953368919a0c82cbf0a5366e8d5e6c40184f4ac7c56a348aaa4b555ef`。复装后从 `/usr/bin/markdownbuddy-desktop` 完成了上述恢复与拼音操作。macOS arm64 本地调试压缩包经 ad-hoc 签名后归档，重新解包通过严格验签，包内 NOTICE 和三份许可证与仓库文件逐字节一致。[deb 回读](install/drafts-deb.txt) · [macOS 压缩包哈希与验签](install/macos-local.txt)
 
 用 `ef458b9` 的生产前端和 release 配置另行生成了两个 arm64 本地优化包。Debian 包为 11,625,658 字节，全新安装后首次在线导出 5 页，85 段全部可回读。强制终止、恢复、显式保存、外部改写和丢弃后重启均按预期工作。卸载前后两份测试文档和各自的会话文件哈希逐一相同。macOS 压缩包为 11,365,912 字节，重新解包通过 ad-hoc 验签和四份许可资源比对。[Linux 安装、恢复与卸载记录](install/linux-release-local.txt) · [导出截图](install/release-first-export.png) · [导出 PDF](export/linux/typst-release-installed.pdf) · [恢复提示](install/release-draft-offered.png) · [外部改写提示](install/release-draft-external.png) · [macOS 读回记录](install/macos-release-local.txt)
+
+`61f8e39` 的两个 arm64 优化包已核对内嵌前端入口、NOTICE、三份许可和四份字体。新 Debian 13 容器首次导出 5 页、85 段，强制终止后恢复、外部改写和丢弃后重启均通过。卸载后两份 Markdown 和会话文件哈希一致。[包路径、大小与哈希](install/61f8e39-packages.json) · [首次导出截图](install/61f8e39-first-export.png) · [导出 PDF](export/linux/typst-61f8e39-installed.pdf) · [草稿恢复](install/61f8e39-draft-offered.png) · [外部改写提示](install/61f8e39-draft-external.png) · [恢复与卸载读回](install/61f8e39-uninstall.txt)
 
 另用 FontTools 4.61.1 从官方发行的宋体和黑体归档重新生成了四个随包字体，字节与安装包中的字体源文件一致。[上游与产物哈希](install/font-provenance.txt)
 
