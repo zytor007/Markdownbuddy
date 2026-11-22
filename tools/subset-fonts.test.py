@@ -195,6 +195,18 @@ class TestCheckGoesRed(unittest.TestCase):
         # 先确认这组判据**能绿** —— 否则下面那些"会红"说明不了什么。
         self.assertEqual(sf.check(sf.DEFAULT_OUT), 0)
 
+    def test_保留大小名称和字重的单字节变化触发哈希校验(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            self._fill_rest(out)
+            path = out / "NotoSerifSC-Regular.otf"
+            data = bytearray(path.read_bytes())
+            data[-1] ^= 1
+            path.write_bytes(data)
+            problems = sf.problems_of(out)
+            self.assertEqual(len(problems), 1)
+            self.assertIn(f"{path.name} SHA-256 不匹配", problems[0])
+
     def test_缺一个文件会红(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)

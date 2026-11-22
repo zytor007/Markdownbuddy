@@ -40,7 +40,7 @@
 
 ## 用法
 
-    # 生成（需要 fontTools，且上游 OTF 要在手边）
+    # 生成（用 fontTools 4.61.1 逐字节复现，且上游 OTF 要在手边）
     python3 tools/subset-fonts.py --upstream /path/to/upstream-otf
 
     # 只校验产物（CI 用，不需要 fontTools）
@@ -48,12 +48,13 @@
 
 上游取法（一次性，两个压缩包共 113MB）：
 
-    curl -L -o NotoSerifSC.zip \\
+    curl -fL -o 14_NotoSerifSC.zip \\
       https://github.com/notofonts/noto-cjk/releases/download/Serif2.003/14_NotoSerifSC.zip
-    curl -L -o NotoSansSC.zip \\
+    curl -fL -o 18_NotoSansSC.zip \\
       https://github.com/notofonts/noto-cjk/releases/download/Sans2.004/18_NotoSansSC.zip
-    unzip -j NotoSerifSC.zip 'SubsetOTF/SC/NotoSerifSC-*.otf' -d upstream
-    unzip -j NotoSansSC.zip  'NotoSansSC-*.otf' -d upstream
+    python3 tools/subset-fonts.py --check-archives .
+    unzip -j 14_NotoSerifSC.zip 'SubsetOTF/SC/NotoSerifSC-*.otf' -d upstream
+    unzip -j 18_NotoSansSC.zip  'NotoSansSC-*.otf' -d upstream
 
 ## 许可
 
@@ -67,6 +68,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -110,6 +112,25 @@ SUBSETS: list[tuple[str, str, tuple[str, ...]]] = [
         ("Noto Sans SC", "Adobe", "SIL Open Font License", "Bold"),
     ),
 ]
+
+ARCHIVE_SHA256 = {
+    "14_NotoSerifSC.zip": "c58cd035ab2adb003510846db9ec80c35b1b97755d329486c3a1e88edfe6e98e",
+    "18_NotoSansSC.zip": "4d107c09ada479d3e48b6e78c83835773cbd9214bf6e12cdb7b60f8e068292ec",
+}
+
+UPSTREAM_SHA256 = {
+    "NotoSansSC-Bold.otf": "c6cb5a93abaa9edc8ee7463b7ebb7f42d618d40e6ed2f7a5371c97b0b64767c0",
+    "NotoSansSC-Regular.otf": "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9",
+    "NotoSerifSC-Bold.otf": "24693d48bdb9152f0a06b02af625638a1097abd6de4010ebba027f6e82710527",
+    "NotoSerifSC-Regular.otf": "e8f396decc1f0963a016a989c3d8852e863d1350996f573860a80767c83a1cd3",
+}
+
+SUBSET_SHA256 = {
+    "NotoSansSC-Bold.otf": "a50dced5536cb308f3d2d162a1d95c4b39afc68c45188b855ad94b45c3275f75",
+    "NotoSansSC-Regular.otf": "29efb3b463dbce299ac6a0385ff1b3b89a237780ce10352a07f06f48c7624dc8",
+    "NotoSerifSC-Bold.otf": "4bbd887c85ede77da9fd2acc440bcfd553b2f7c0da565a39189510540a97f68d",
+    "NotoSerifSC-Regular.otf": "b148134b86c4dd3aff995f653480daec36f6cbefa5e468ede606d38c2cf17ca9",
+}
 
 #: 四个文件加起来的上限。实测 5.4MB，留一点余量。
 #:
@@ -198,6 +219,19 @@ def font_total(out_dir: Path) -> int:
     return total
 
 
+def digest_problems(directory: Path, expected: dict[str, str]) -> list[str]:
+    problems = []
+    for name, digest in expected.items():
+        path = directory / name
+        if not path.is_file():
+            problems.append(f"{name} 不在 {directory}")
+            continue
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual != digest:
+            problems.append(f"{name} SHA-256 不匹配，预期 {digest}，实测 {actual}")
+    return problems
+
+
 def problems_of(out_dir: Path) -> list[str]:
     """产物的全部问题。**空列表 = 通过。**
 
@@ -209,12 +243,11 @@ def problems_of(out_dir: Path) -> list[str]:
     这是 T11c 的突变验证**实测**抓到的：三条判据（太小 / 文件头 / 总量）各删一条，
     `pnpm test:tools` 全绿。判据本身没坏，是**测试问的问题太粗**。
     """
-    problems: list[str] = []
+    problems = digest_problems(out_dir, SUBSET_SHA256)
 
     for _upstream, name, must_keep in SUBSETS:
         path = out_dir / name
         if not path.is_file():
-            problems.append(f"{name} 不在 —— 跑 tools/subset-fonts.py 生成")
             continue
 
         size = path.stat().st_size
@@ -273,26 +306,23 @@ def generate(upstream: Path, out_dir: Path) -> int:
         )
         return 2
 
-    missing = [name for name, _out, _must in SUBSETS if not (upstream / name).is_file()]
-    if missing:
-        print(
-            "::error::上游字体不全，缺：" + "、".join(missing) + "\n"
-            "  取法见本文件头（两个压缩包共 113MB，解压后放同一个目录）。"
-        )
+    problems = digest_problems(upstream, UPSTREAM_SHA256)
+    if problems:
+        for problem in problems:
+            print(f"::error::{problem}")
         return 2
 
     out_dir.mkdir(parents=True, exist_ok=True)
     chars = common_chars()
     print(f"字表：{len(chars)} 个字符（一级汉字 {len(level1_hanzi())} 个）")
-
-    with tempfile.NamedTemporaryFile("w", suffix=".txt", encoding="utf-8", delete=False) as handle:
-        handle.write("".join(chars))
-        text_file = Path(handle.name)
-
-    try:
+    # 先验证四个结果，生成中途失败时仍可使用上一次的随包字体。
+    with tempfile.TemporaryDirectory(dir=out_dir) as tmp:
+        staged = Path(tmp)
+        text_file = staged / "characters.txt"
+        text_file.write_text("".join(chars), encoding="utf-8")
         for upstream_name, out_name, _must in SUBSETS:
             src = upstream / upstream_name
-            dst = out_dir / out_name
+            dst = staged / out_name
             proc = subprocess.run(
                 [
                     pyftsubset,
@@ -318,11 +348,11 @@ def generate(upstream: Path, out_dir: Path) -> int:
                 f"  {out_name:28} {src.stat().st_size / 1048576:6.1f}MB → "
                 f"{dst.stat().st_size / 1048576:.2f}MB"
             )
-    finally:
-        text_file.unlink(missing_ok=True)
-
-    print()
-    return check(out_dir)
+        if check(staged) != 0:
+            return 1
+        for _src, name, _must in SUBSETS:
+            (staged / name).replace(out_dir / name)
+    return 0
 
 
 def main() -> int:
@@ -330,7 +360,19 @@ def main() -> int:
     parser.add_argument("--upstream", help="上游 OTF 所在目录（生成时必需）")
     parser.add_argument("--out", default=str(DEFAULT_OUT), help="产物目录")
     parser.add_argument("--check", action="store_true", help="只校验产物，不生成")
+    parser.add_argument("--check-archives", type=Path, metavar="DIR", help="校验解压前的两个上游 ZIP")
     args = parser.parse_args()
+
+    if args.check_archives is not None:
+        if args.check or args.upstream:
+            parser.error("--check-archives 单独使用")
+        problems = digest_problems(args.check_archives, ARCHIVE_SHA256)
+        for problem in problems:
+            print(f"::error::{problem}")
+        if problems:
+            return 1
+        print("两个上游 ZIP 的 SHA-256 校验通过。")
+        return 0
 
     out_dir = Path(args.out)
 
