@@ -88,6 +88,13 @@ test('标题：锚点里不含行内标记', () => {
   assert.equal(headings[0]?.id, '加粗与-代码');
 });
 
+test('标题：手写数字后缀和自动生成的后缀共用同一套锚点', () => {
+  const { headings, nodes } = renderDocument('# Plan\n# Plan-1\n# Plan\n# Plan-2\n# Plan\n');
+  const ids = ['plan', 'plan-1', 'plan-2', 'plan-2-1', 'plan-3'];
+  assert.deepEqual(headings.map(heading => heading.id), ids);
+  assert.deepEqual(findAll(nodes, node => node.tag === 'h1').map(node => node.attrs.id), ids);
+});
+
 test('标题：可以关掉 id 注入', () => {
   const nodes = render('# 标题\n', { headingIds: false });
 

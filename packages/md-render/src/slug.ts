@@ -65,8 +65,13 @@ export class Slugger {
       return base;
     }
 
-    const next = count + 1;
+    let next = count + 1;
+    while (this.#seen.has(`${base}-${next}`)) {
+      next += 1;
+    }
+    const id = `${base}-${next}`;
     this.#seen.set(base, next);
-    return `${base}-${next}`;
+    this.#seen.set(id, 0);
+    return id;
   }
 }
