@@ -58,6 +58,7 @@ function fixture(signedVersion = VERSION) {
   const wingetAsset = `MarkdownBuddy_${VERSION}_x64-setup.exe`;
   writeFileSync(join(artifacts, scoopAsset), 'portable');
   writeFileSync(join(artifacts, wingetAsset), 'installer');
+  writeFileSync(join(artifacts, `MarkdownBuddy_${VERSION}_amd64.AppImage`), 'installer for the Linux shell script');
   writeFileSync(join(artifacts, 'MarkdownBuddy.png'), readFileSync(join(REPO_ROOT, 'apps/desktop/src-tauri/icons/icon.png')));
 
   const latest = {
@@ -109,7 +110,7 @@ test('verifies a complete candidate with updater signatures and channel manifest
     repository: REPOSITORY,
     publicKey: f.publicKey,
   });
-  assert.equal(result.artifactCount, 9);
+  assert.equal(result.artifactCount, 10);
   assert.deepEqual(result.updaterPlatforms.sort(), Object.keys(UPDATER_ARTIFACTS).sort());
 });
 
@@ -187,7 +188,22 @@ test('accepts workflow-collected Linux package files with product and version na
     repository: REPOSITORY,
     publicKey: f.publicKey,
   });
-  assert.equal(result.artifactCount, 11);
+  assert.equal(result.artifactCount, 12);
+});
+
+test('the Linux installer must be downloadable even when its signed updater archive is present', () => {
+  const f = fixture();
+  const image = `MarkdownBuddy_${VERSION}_amd64.AppImage`;
+  rmSync(join(f.artifacts, image));
+  for (const directory of [f.artifacts, f.meta]) {
+    const sums = join(directory, 'SHA256SUMS');
+    const rows = readFileSync(sums, 'utf8').split('\n').filter((line) => !line.endsWith('  ' + image));
+    writeFileSync(sums, rows.join('\n'));
+  }
+  assert.throws(() => verifyReleaseEvidence({
+    artifactsDir: f.artifacts, releaseMetaDir: f.meta, expectedVersion: VERSION,
+    repository: REPOSITORY, publicKey: f.publicKey,
+  }), /no required channel asset: .*_amd64\.AppImage/);
 });
 
 test('rejects an updater entry whose signature file is missing or empty', () => {

@@ -39,6 +39,7 @@ const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z
 const REQUIRED_CHANNEL_ASSETS = Object.freeze({
   scoop: (version) => `MarkdownBuddy_${version}_x64-portable.zip`,
   winget: (version) => `MarkdownBuddy_${version}_x64-setup.exe`,
+  linuxInstaller: (version) => `MarkdownBuddy_${version}_amd64.AppImage`,
 });
 
 const RELEASE_META_FILES = new Set(['SHA256SUMS', 'latest.json']);
@@ -109,7 +110,6 @@ function isAllowedReleaseFile(name, version, updater) {
     ...Object.values(REQUIRED_CHANNEL_ASSETS).map((make) => make(version)),
     `MarkdownBuddy_${version}_x64_en-US.msi`,
     `MarkdownBuddy_${version}_x64-setup.exe`,
-    `MarkdownBuddy_${version}_amd64.AppImage`,
   ];
   if (exactArtifacts.some((artifact) => name === `${artifact}.sig`)) return true;
   if (exactArtifacts.some((artifact) => name === artifact)) return true;
@@ -320,7 +320,7 @@ export function verifyReleaseEvidence({
   });
   const scoopAsset = REQUIRED_CHANNEL_ASSETS.scoop(expectedVersion);
   const wingetAsset = REQUIRED_CHANNEL_ASSETS.winget(expectedVersion);
-  for (const asset of [scoopAsset, wingetAsset]) {
+  for (const asset of [scoopAsset, wingetAsset, REQUIRED_CHANNEL_ASSETS.linuxInstaller(expectedVersion)]) {
     if (!sums.has(asset)) fail(`SHA256SUMS has no required channel asset: ${asset}`);
   }
   verifyChannelManifests({ repoRoot, releaseMetaDir, version: expectedVersion, sums });
