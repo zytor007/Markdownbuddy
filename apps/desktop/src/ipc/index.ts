@@ -110,14 +110,14 @@ function requireTauri(command: string): void {
 // ── 文档 ────────────────────────────────────────────────────────────────
 
 /**
- * 取"启动时命令行里带的那份文件"。
+ * 取启动时命令行传入的文件路径。
  *
  * Windows / Linux 上双击 .md 走命令行参数，会落在这里；macOS 走
  * `document:open-request` 事件（见 `main.tsx`）。
  */
-export async function initialDocument(): Promise<DocumentSnapshot | null> {
-  requireTauri('initial_document');
-  return invoke<DocumentSnapshot | null>('initial_document');
+export async function initialDocumentPath(): Promise<string | null> {
+  requireTauri('initial_document_path');
+  return invoke<string | null>('initial_document_path');
 }
 
 /** 打开文档。路径来自对话框、拖拽、最近文件列表或命令行。 */

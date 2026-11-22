@@ -81,7 +81,7 @@ import {
 import {
   assetUrl,
   ensureSample,
-  initialDocument,
+  initialDocumentPath,
   MarkdownBuddyError,
   openDocument,
   pickDocument,
@@ -1490,9 +1490,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 失败也**不**写 `error`：探测失败是一种结论（`unknown`），不是异常。
       void get().probeFonts();
 
-      const fromArgv = await initialDocument();
+      const fromArgv = await initialDocumentPath();
       if (fromArgv) {
-        await get().openPath(fromArgv.path);
+        await get().openPath(fromArgv);
         return;
       }
 

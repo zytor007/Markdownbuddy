@@ -106,12 +106,10 @@ describe('引用式链接：阅读态与编辑态必须给同一个答案', () =
         `前置不成立：树里只有 ${total} 个 Link，却期望 ${item.links} 个算链接`,
       );
 
-      assert.equal(
-        decoratedLinks(item.source),
-        renderedLinks(item.source),
-        `两侧分叉：编辑态 ${decoratedLinks(item.source)} 个、阅读态 ${renderedLinks(item.source)} 个（${JSON.stringify(item.source)}）`,
-      );
-      assert.equal(decoratedLinks(item.source), item.links, `与语料声明的条数不符（${item.name}）`);
+      const edited = decoratedLinks(item.source);
+      const read = renderedLinks(item.source);
+      assert.equal(edited, read, `两侧分叉：编辑态 ${edited} 个、阅读态 ${read} 个（${JSON.stringify(item.source)}）`);
+      assert.equal(edited, item.links, `与语料声明的条数不符（${item.name}）`);
     });
   }
 });

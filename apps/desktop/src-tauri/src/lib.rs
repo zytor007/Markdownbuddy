@@ -17,7 +17,7 @@
 //! * macOS / iOS：系统发 [`tauri::RunEvent::Opened`]，路径在事件里
 //! * Windows / Linux：系统把路径当命令行参数传进来
 //!
-//! 见 [`handle_run_event`] 与 [`ipc::document::initial_document`]。
+//! 见 [`handle_run_event`] 与 [`ipc::document::initial_document_path`]。
 //! 两条都必须接上 —— 只接一条的话，另一个平台上的双击会表现成"打开了空应用"。
 
 #![forbid(unsafe_code)]
@@ -57,7 +57,7 @@ pub fn run() -> Result<(), tauri::Error> {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            ipc::document::initial_document,
+            ipc::document::initial_document_path,
             ipc::document::open_document,
             ipc::document::read_document,
             ipc::document::save_document,

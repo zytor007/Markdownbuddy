@@ -52,6 +52,7 @@
  *    `mode: 'edit'` 这一个字面量，不是"我记得要把 field 塞进去"。
  */
 
+import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorState, type Extension } from '@codemirror/state';
 
 import { type SourceRange, type SyntaxNode } from '@markdownbuddy/md-editor';
@@ -78,7 +79,12 @@ export function docState(source: string, extra: readonly Extension[] = []): Edit
 
 /** 拿一份源码的中性语法树（走 `fromEditorState` 这条真路径）。 */
 export function treeOf(source: string): SyntaxNode {
-  return fromEditorState(docState(source));
+  const state = docState(source);
+  // 初始解析只分到一个时间片。无 DOM 的夹具没有后台解析器，需要主动取到文末。
+  if (ensureSyntaxTree(state, state.doc.length, 1000) === null) {
+    throw new Error('测试文档未完成语法解析');
+  }
+  return fromEditorState(state.update({}).state);
 }
 
 /** 覆盖整篇的视口 —— "什么都看得见"。 */

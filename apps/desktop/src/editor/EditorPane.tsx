@@ -24,11 +24,8 @@
  *    同一个容器里会叠出**两个编辑器** —— 两个都收键盘、两个都显示文档。
  *    `EditorView.destroy()` 会把自己的 DOM 从容器里摘掉，所以"销毁"这一步
  *    就够了；但**引用也必须清空**，否则第二个 effect 拿到的还是第一个 view。
- * 2. **初始文档不能关进 `[]` 依赖的闭包。** 依赖数组是 `[]`（view 只建一次），
- *    所以那个闭包捕获的是**第一次渲染**的 `text` / `mode`。用 ref 转一手拿
- *    当前值 —— 否则"打开文件时正好是编辑态"会拿到上一份文档的正文。
- *    （今天挂载即首次渲染，两者恰好相同；但那是**巧合**，而它会在
- *    "先读一份、再换一份"时变成真的 bug。）
+ * 2. **首次编辑使用当下的正文和档位。** 用户可能先在阅读态恢复草稿或换文件。
+ *    view 第一次可见时，从 ref 读取当前正文、语言和档位。
  * 3. **外部换文档走事务，不重建 view。** 重建会连带丢掉撤销历史、滚动位置、
  *    装饰状态、输入法组合态 —— 而"换了一份文档"一条事务就能表达。
  *    判据（含"内容没变就不许派"）在 `replaceDocumentFor` 里。
@@ -36,7 +33,8 @@
  * ## 编辑器的可见性
  *
  * `App.tsx` 在文档就绪后只创建一个 `EditorPane`。阅读态显示 `DocumentBody`，
- * 编辑器容器用 `data-visible="false"` 隐藏但不卸载，因此 CodeMirror 的撤销历史、
+ * 首次进入编辑或源码态时才创建 CodeMirror。随后在阅读态用 `data-visible="false"`
+ * 隐藏容器，因此 CodeMirror 的撤销历史、
  * 选区和滚动容器都跨越阅读 ⇄ 编辑切换保留下来。隐藏期间切到源码态扩展，避免
  * 实时预览协调者在不可见 DOM 上继续工作。
  *
@@ -131,8 +129,7 @@ export interface EditorPaneProps {
    *
    * ## ⚠️ 它走了 ref，**不**进那个挂载 effect 的依赖
    *
-   * 挂载 effect 的依赖是 `[]`（view 只建一次），所以闭包捕获的是**第一次渲染**
-   * 的那个函数；而 `assetUrl` 的第二个入参是**当前文档的目录**，换一个文件就变。
+   * view 只建一次，而 `assetUrl` 的第二个入参是**当前文档的目录**，换一个文件就变。
    * 直接捕获的话症状是"打开第二个文件时，编辑器里的图还按第一个文件的目录找"
    * —— 不报错，只是一堆破图。
    *
@@ -266,10 +263,10 @@ export function EditorPane({
    */
   const reportedRef = useRef<string | null>(null);
 
-  // ── 1. 建 view（**只建一次**） ────────────────────────────────────────
+  // 首次进入编辑或源码态时创建。阅读态的初始首屏无需建立第二份文档。
   useEffect(() => {
     const host = hostRef.current;
-    if (host === null) {
+    if (!visible || host === null || viewRef.current !== null) {
       return;
     }
 
@@ -303,12 +300,12 @@ export function EditorPane({
 
     sessionRef.current = session;
     viewRef.current = view;
+  }, [visible]);
 
+  // 此处只在组件卸载或 StrictMode 重挂时清理，切回阅读态保留同一份编辑历史。
+  useEffect(() => {
     return () => {
-      // ⚠️ 见文件头注第 1 条：StrictMode 下这个 cleanup 一定会被跑一次。
-      // `destroy()` 把 view 的 DOM 从 `host` 摘掉；引用也要清空，
-      // 否则下面两个 effect 会对着一个已经销毁的 view 派事务。
-      view.destroy();
+      viewRef.current?.destroy();
       viewRef.current = null;
       sessionRef.current = null;
       reportedRef.current = null;
@@ -449,10 +446,16 @@ export function EditorPane({
   // 那个时刻的**输入**（它变了不该重新插一次 —— `handledAnnotateRef` 也挡着）。
   useEffect(() => {
     const view = viewRef.current;
-    if (view === null || annotateRequest === handledAnnotateRef.current) {
+    if (annotateRequest === handledAnnotateRef.current) {
       return;
     }
     handledAnnotateRef.current = annotateRequest;
+
+    // 阅读态同样消费本次按键，避免首次进入编辑器后才把批注写进文档。
+    if (!visible || view === null) {
+      annotateSettledRef.current('read-mode');
+      return;
+    }
 
     const selection = view.state.selection.main;
     const run = planAnnotationRun({

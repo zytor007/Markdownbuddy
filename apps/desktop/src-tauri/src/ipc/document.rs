@@ -222,21 +222,18 @@ fn snapshot(document: &Document) -> Result<DocumentSnapshot, IpcError> {
     })
 }
 
-/// 命令行里带的文件（`markdownbuddy notes.md`）。
+/// 命令行里带的文件路径（`markdownbuddy notes.md`）。正文由打开标签的命令读取。
 ///
 /// 只取第一个"看起来像路径且确实存在"的参数，跳过以 `-` 开头的开关。
 /// macOS 的双击走 `RunEvent::Opened`（见 `lib.rs`），不经过这里 ——
 /// 两条路都要接上，只接一条的话另一个平台上的双击就会表现成"打开了空应用"。
 #[tauri::command]
-pub fn initial_document(app: AppHandle) -> Result<Option<DocumentSnapshot>, IpcError> {
-    let candidate = std::env::args_os()
+pub fn initial_document_path() -> Option<String> {
+    std::env::args_os()
         .skip(1)
         .map(PathBuf::from)
-        .find(|path| !path.to_string_lossy().starts_with('-') && path.is_file());
-
-    candidate.map_or(Ok(None), |path| {
-        open_document(app, path.to_string_lossy().into_owned()).map(Some)
-    })
+        .find(|path| !path.to_string_lossy().starts_with('-') && path.is_file())
+        .map(|path| path.to_string_lossy().into_owned())
 }
 
 /// 打开文档，返回它的全部字节层事实。

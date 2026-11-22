@@ -246,7 +246,7 @@ interface Backend {
   watchPlanReply: WatchPlan | null;
   /** `probe_fonts` 的桩返回值。 */
   fontReply: FontReport;
-  argv: DocumentSnapshot | null;
+  argv: string | null;
   /** `open_document` 返回的正文。`null` 表示用默认的那份。 */
   text: string | null;
   /**
@@ -342,7 +342,7 @@ async function dispatch(cmd: string, args: Record<string, unknown>): Promise<unk
   }
 
   switch (cmd) {
-    case 'initial_document':
+    case 'initial_document_path':
       return wire.argv;
 
     case 'open_document':
@@ -1207,7 +1207,7 @@ test('会话里 theme 为 null 就是"跟随系统"，要把 DOM 上的属性摘
 
 test('bootstrap 优先打开命令行带来的文件', async () => {
   reset();
-  wire.argv = snapshotOf('/from-argv.md');
+  wire.argv = '/from-argv.md';
   wire.session = sessionOf({ lastPath: '/last-time.md' });
 
   await useAppStore.getState().bootstrap();
@@ -1253,7 +1253,7 @@ test('bootstrap 失败时进错误态，并保住原来的错误码', async () =
 
 test('bootstrap 里命令行文件打不开时，错误照样进状态', async () => {
   reset();
-  wire.argv = snapshotOf('/from-argv.md');
+  wire.argv = '/from-argv.md';
   wire.failures.open_document = new MarkdownBuddyError({
     code: 'locked',
     message: '文件被占用',

@@ -11,7 +11,7 @@
  *
  * ## `EditorMode` 与 `ViewMode` 的关系
  *
- * `ViewMode` 有三档，其中阅读态显示 `DocumentBody`；编辑器实例在文档就绪后常驻，
+ * `ViewMode` 有三档，其中阅读态显示 `DocumentBody`；编辑器实例从首次编辑起常驻，
  * 阅读态只隐藏它，以保留撤销历史和编辑滚动位置。`EditorMode` 就是另外两档。
  * 这个划分由 `isEditorMode` 的收窄守卫表达，
  * 而"划分对不对"由 `modes.test.ts` 的**分划断言**守着 —— 将来 `ViewMode`

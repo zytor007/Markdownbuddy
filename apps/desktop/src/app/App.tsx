@@ -7,7 +7,7 @@
  *
  * | 来源 | 平台 | 接法 |
  * |---|---|---|
- * | 命令行参数 | Windows / Linux 双击 .md | Rust 侧 `initial_document`，`bootstrap` 里调 |
+ * | 命令行参数 | Windows / Linux 双击 .md | Rust 侧 `initial_document_path`，`bootstrap` 里调 |
  * | `document:open-request` 事件 | macOS / iOS 双击 .md | 这里 `listen` |
  * | 拖拽 | 三平台 | 这里 `onDragDropEvent` |
  *
@@ -461,7 +461,7 @@ export function App() {
                  滚动位置与输入法组合态（见 `EditorPane.tsx` 头注第 3 条）。
                  所以这里**不能**给它加 `key={mode}`。
 
-                 阅读态也保留这个实例，只把容器隐藏；`mountedEditorMode` 会让
+                 首次编辑时创建实例。回到阅读态后只隐藏容器；`mountedEditorMode` 会让
                  隐藏时使用源码档，避免实时预览在不可见 DOM 上运行。 */}
               {/* `autoFocus` 只来自 `store.focusEditor`，而它只被 `setMode`
                  写 —— 也就是**用户主动切档**。⚠️ 别在这里写死 `true`：
