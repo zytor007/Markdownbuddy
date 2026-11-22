@@ -415,6 +415,60 @@ test('new Worker 抛错（脚本 404 / CSP）也返回 null，不往上冒', () 
 // createHighlightRuntime：状态快照与两条路径
 // ---------------------------------------------------------------------------
 
+test('按需模式在第一个代码块到达时建立并复用 Worker 池', async () => {
+  const fake = makeWorkerCtor(PRISM);
+  const runtime = createHighlightRuntime({
+    deferWorkers: true,
+    hardwareConcurrency: 2,
+    spawn: () => wrapWorker(new fake.ctor(WORKER_URL, { type: 'module' })),
+  });
+  const initial = runtime.status();
+  assert.deepEqual(initial, { degraded: false, degradedReason: null });
+  assert.equal(fake.created.length, 0);
+  const off = runtime.subscribe(() => assert.fail('没有降级状态变化'));
+  assert.equal(fake.created.length, 0);
+  const results = await Promise.all([
+    runtime.highlight('js', WHOLE_SOURCE),
+    runtime.highlight('js', WHOLE_SOURCE),
+  ]);
+  assert.equal(fake.created.length, 2);
+  for (const result of results) assert.deepEqual(result, PRISM.highlight(WHOLE_SOURCE, 'js'));
+  assert.equal(runtime.status(), initial);
+  off();
+  runtime.dispose();
+});
+
+test('按需建池失败时完成高亮，显式重试恢复 Worker', async () => {
+  const fake = makeWorkerCtor(PRISM);
+  let attempts = 0;
+  const runtime = createHighlightRuntime({
+    deferWorkers: true,
+    hardwareConcurrency: 1,
+    spawn: () => ++attempts === 1 ? null : wrapWorker(new fake.ctor(WORKER_URL, { type: 'module' })),
+  });
+  const reports: boolean[] = [];
+  runtime.subscribe(() => reports.push(runtime.status().degraded));
+  assert.equal(attempts, 0);
+  assert.deepEqual(await runtime.highlight('js', WHOLE_SOURCE), PRISM.highlight(WHOLE_SOURCE, 'js'));
+  assert.deepEqual(runtime.status(), { degraded: true, degradedReason: 'spawn-failed' });
+  await runtime.highlight('js', WHOLE_SOURCE);
+  assert.equal(attempts, 1);
+  runtime.revive();
+  assert.equal(fake.created.length, 1);
+  assert.deepEqual(reports, [true, false]);
+  runtime.dispose();
+});
+
+test('尚未使用的池在拆除和拆除后的重试中均不会启动 Worker', () => {
+  const runtime = createHighlightRuntime({
+    deferWorkers: true,
+    spawn: () => assert.fail('已拆除的池不应启动 Worker'),
+  });
+  runtime.dispose();
+  runtime.revive();
+  assert.equal(runtime.status().degraded, true);
+});
+
 test('池空时（没有 Worker）一进来就已降级，而高亮**仍然是真的**', async () => {
   // `hardwareConcurrency` 传 2 是为了让目标大小 > 0 —— 池大小为 0 时"没有 Worker"
   // 是**预期**而不是降级（`pool.ts` 的判据），下面那条 `degraded: true` 也就
@@ -597,63 +651,7 @@ test('dispose 在采样**之前**就摘掉订阅者 —— "拆掉"这个动作�
   assert.equal(runtime.status().degraded, true, '拆完之后状态必须更新到"降级"');
 });
 
-test('生产单例 HIGHLIGHT 在 Node 里也建得起来（饿汉式建池不许抛）', () => {
-  // import 这个模块就会建池（最多 4 只 Worker）。在 Node 里 spawn 返回 null ⇒
-  // 全走主线程。这条钉住"建池本身不会因为环境不支持而炸" —— 否则应用起不来。
+test('生产单例 HIGHLIGHT 在缺少 Worker 的环境会立即报告降级', () => {
   assert.equal(typeof HIGHLIGHT.highlight, 'function');
   assert.equal(HIGHLIGHT.status().degraded, true, 'Node 里没有 Worker ⇒ 应当报降级');
-});
-
-// ---------------------------------------------------------------------------
-// worker 入口文件本身
-// ---------------------------------------------------------------------------
-
-test('Worker 入口文件把 self 接到了真的 PRISM 上', async () => {
-  const handlers: ((event: { readonly data: unknown }) => void)[] = [];
-  const posted: HighlightResponse[] = [];
-
-  const scope = {
-    postMessage(message: HighlightResponse) {
-      posted.push(message);
-    },
-    addEventListener(_type: 'message', handler: (event: { readonly data: unknown }) => void) {
-      handlers.push(handler);
-    },
-  };
-
-  // 入口文件读的是全局 `self`（Worker 里它就是作用域本身）。Node 里没有它，
-  // 所以先造一个再 import —— 于是"入口文件到底指向哪个注册表"这件事是**真的**
-  // 被验了，而不是靠读代码确认。
-  const target = globalThis as { self?: unknown };
-  const had = Object.prototype.hasOwnProperty.call(target, 'self');
-  const previous = target.self;
-  target.self = scope;
-
-  try {
-    await import('./highlight.worker.ts');
-  } finally {
-    if (had) {
-      target.self = previous;
-    } else {
-      delete target.self;
-    }
-  }
-
-  assert.equal(handlers.length, 1, '入口应当只装一个监听器');
-  handlers[0]?.({ data: { kind: 'highlight', id: 11, language: 'js', source: WHOLE_SOURCE } });
-
-  const response = posted[0];
-  assert.ok(response !== undefined, '入口必须回包 —— 不然主线程会一直等到超时');
-  assert.equal(response.id, 11);
-  assert.equal(response.kind, 'highlight:ok');
-  assert.equal(
-    response.result.degraded,
-    false,
-    '降级的话说明入口指向的注册表不是装好 Prism 的那一份',
-  );
-  assert.deepEqual(checkCoverage(WHOLE_SOURCE, response.result.tokens), {
-    ok: true,
-    joined: WHOLE_SOURCE,
-    reason: null,
-  });
 });

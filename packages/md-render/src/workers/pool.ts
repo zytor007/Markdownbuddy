@@ -150,6 +150,8 @@ export interface PoolOptions {
   readonly spawn: () => PoolWorker | null;
   /** 目标大小。默认 `resolvePoolSize()`。`0` 是**合法**的（"整池禁用"，全走主线程）。 */
   readonly size?: number;
+  /** 首次派发或显式重试时才建池。默认在构造时建立。 */
+  readonly deferWorkers?: boolean;
   /**
    * 主线程执行路径。**必填** —— 少了它就是"Worker 挂了就白屏"（方案 §4.6 明令禁止）。
    */
@@ -261,6 +263,7 @@ export function createWorkerPool(options: PoolOptions, hardwareConcurrency?: num
   const subscribers = new Set<(response: HighlightResponse) => void>();
 
   let disposed = false;
+  let attemptedSpawn = false;
   /** 最近一次"为什么走了主线程"，给 `status()` 用。 */
   let lastFallbackReason: string | null = null;
   /**
@@ -459,6 +462,7 @@ export function createWorkerPool(options: PoolOptions, hardwareConcurrency?: num
 
   /** 补满到目标大小。 */
   function fill(): void {
+    attemptedSpawn = true;
     for (let index = workers.length; index < size; index += 1) {
       const entry = spawnWorker();
       if (entry === null) {
@@ -600,14 +604,17 @@ export function createWorkerPool(options: PoolOptions, hardwareConcurrency?: num
     deliver(response);
   });
 
-  fill();
+  if (!options.deferWorkers) {
+    fill();
+  }
 
   return {
     transport,
 
     status() {
       const snapshot = circuit.snapshot(now());
-      const degraded = snapshot.state === 'open' || (size > 0 && workers.length === 0);
+      const unavailable = size > 0 && workers.length === 0 && (attemptedSpawn || disposed);
+      const degraded = snapshot.state === 'open' || unavailable;
       const reason = degraded
         ? snapshot.state === 'open'
           ? 'circuit-open'

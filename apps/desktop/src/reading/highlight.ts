@@ -34,16 +34,8 @@
  * 各自都会采样一次。要让标记严格实时，得让池在状态变化时回调 —— 那是给
  * `workers/` 加一层订阅，属于 T7a 那三层的接口变更，不在这一批里。
  *
- * ## 池是**模块级单例**，而且故意是**饿汉式**的
- *
- * 与 `MATH`（`math.ts`）同一个理由：注册表/池每次调用都新建一份，而渲染路径上
- * 每一帧都可能问到它 —— 挂在模块级常量上是零分配的那条路。
- *
- * 代价写清楚：import 这个模块就会真的建 4 只 Worker（各自装一份 Prism）。
- * 桌面端从磁盘加载、不走网络，这点成本小于一次 IPC；而"接线错了要在启动时炸"
- * 这条（见下）要求池必须先于第一条请求存在。
- * 若将来首屏预算吃紧，改法是"打开文档且有代码块时才建池"，代价是
- * `status()` / `revive()` 要能表达"还没开始"这个状态。
+ * 桌面单例在第一个代码块请求时才创建 Worker。欢迎页和纯文本文档可以共用
+ * 已建立的运行时与状态订阅。环境缺少 Worker API 时，状态栏会立即显示降级。
  *
  * ## `dispose` 的生产调用者是 HMR，不是用户
  *
@@ -99,6 +91,8 @@ export interface HighlightRuntime extends HighlightSource {
 }
 
 export interface HighlightRuntimeOptions {
+  /** 将 Worker 的创建推迟到首个代码块请求。 */
+  readonly deferWorkers?: boolean;
   /** 造一只 Worker。默认 `createWorkerSpawn()`。测试给替身。 */
   readonly spawn?: () => PoolWorker | null;
   /** 主线程那条路。默认 `createDirectTransport(PRISM)`。 */
@@ -210,6 +204,7 @@ function hostHardwareConcurrency(): number | undefined {
 export function createHighlightRuntime(options: HighlightRuntimeOptions = {}): HighlightRuntime {
   const pooled = createPooledHighlight(
     {
+      deferWorkers: options.deferWorkers ?? false,
       spawn: options.spawn ?? createWorkerSpawn(),
       fallback: options.fallback ?? createDirectTransport(PRISM),
       ...(options.watchdogMs === undefined ? {} : { watchdogMs: options.watchdogMs }),
@@ -245,9 +240,7 @@ export function createHighlightRuntime(options: HighlightRuntimeOptions = {}): H
     return a.degraded === b.degraded;
   }
 
-  // 先取一次：池在**构造时**就已经 `fill()` 过了，所以"一开始就没 Worker"
-  // （环境不支持）在第一条请求之前就是已知状态 —— 状态栏因此可以一进来就显示
-  // "已降级为主线程高亮"，而不是等用户滚到第一块代码。
+  // 读取初始快照不会启动 Worker。第一次派发后再报告实际的通道状态。
   let snapshot = readStatus();
 
   function sample(): void {
@@ -306,7 +299,9 @@ export function createHighlightRuntime(options: HighlightRuntimeOptions = {}): H
  * `StatusBar` 读它的 `status()` / `subscribe()` 显示"已降级为主线程高亮"。
  * 两处用的是**同一个**实例 —— 于是"状态栏说降级了"与"代码走主线程"必然一致。
  */
-export const HIGHLIGHT: HighlightRuntime = createHighlightRuntime();
+export const HIGHLIGHT: HighlightRuntime = createHighlightRuntime({
+  deferWorkers: typeof Worker === 'function',
+});
 
 // 开发时每次热更新都会重新求值本模块（`HIGHLIGHT` 随之重建）。
 // 不拆旧池就是每次编辑泄漏 4 只 Worker，而它们的 Prism 解析开销也已经付过了。
