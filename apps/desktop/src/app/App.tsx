@@ -44,6 +44,7 @@ import {
   previousViewMode,
 } from '../editor/modes.ts';
 import { DocumentBody } from '../reading/DocumentBody.tsx';
+import { DraftRecovery } from '../shell/DraftRecovery.tsx';
 import { Banners } from '../shell/Banners.tsx';
 import { CommandPalette } from '../shell/CommandPalette.tsx';
 import { shortcutWhilePaletteOpen } from '../shell/commands.ts';
@@ -427,6 +428,7 @@ export function App() {
         }}
       />
 
+      <DraftRecovery />
       <Banners />
 
       {/* 差异视图（T9e）。⚠️ 它自己判断"该不该出现"（`external.diffOpen` 且

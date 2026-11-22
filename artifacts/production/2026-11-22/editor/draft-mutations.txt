@@ -1,0 +1,4 @@
+oldest -> not ok 1 - recover the newest foreign copy for this path and preserve each other document
+saved cleanup -> not ok 2 - a saved copy interrupted before cleanup cannot reappear after a later disk change
+revision guard -> not ok 3 - discarding an offered revision preserves a later edit by the same writer
+live owner -> not ok 4 - another live window keeps its recovery record even if it matches the current disk
