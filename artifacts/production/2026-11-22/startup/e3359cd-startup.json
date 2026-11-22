@@ -1,0 +1,82 @@
+[
+  {
+    "run": 1,
+    "driver_session_ms": 222.8,
+    "first_shell_probe_ms": 420.0,
+    "first_readable_probe_ms": 1719.9,
+    "editor": false,
+    "blocks": 12,
+    "navigation_ms": 139,
+    "outline": 10000,
+    "file_events": [
+      {
+        "event": "open",
+        "ms": 444.2
+      },
+      {
+        "event": "close",
+        "ms": 449.7
+      }
+    ]
+  },
+  {
+    "run": 2,
+    "driver_session_ms": 123.6,
+    "first_shell_probe_ms": 345.4,
+    "first_readable_probe_ms": 1386.3,
+    "editor": false,
+    "blocks": 12,
+    "navigation_ms": 124,
+    "outline": 10000,
+    "file_events": [
+      {
+        "event": "open",
+        "ms": 359.7
+      },
+      {
+        "event": "close",
+        "ms": 363.2
+      }
+    ]
+  },
+  {
+    "run": 3,
+    "driver_session_ms": 109.3,
+    "first_shell_probe_ms": 297.0,
+    "first_readable_probe_ms": 1213.0,
+    "editor": false,
+    "blocks": 12,
+    "navigation_ms": 116,
+    "outline": 10000,
+    "file_events": [
+      {
+        "event": "open",
+        "ms": 305.7
+      },
+      {
+        "event": "close",
+        "ms": 309.0
+      }
+    ]
+  },
+  {
+    "run": 4,
+    "driver_session_ms": 117.2,
+    "first_shell_probe_ms": 300.1,
+    "first_readable_probe_ms": 1240.4,
+    "editor": false,
+    "blocks": 12,
+    "navigation_ms": 109,
+    "outline": 10000,
+    "file_events": [
+      {
+        "event": "open",
+        "ms": 308.8
+      },
+      {
+        "event": "close",
+        "ms": 312.0
+      }
+    ]
+  }
+]

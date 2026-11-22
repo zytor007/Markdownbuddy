@@ -12,6 +12,8 @@ Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均�
 
 `61f8e39` 的两份本地优化包已复验。Linux 新安装通过首次导出、崩溃恢复和卸载后哈希校验。10 MB 普通滚动与跨全文跳转各三轮均达到 55 FPS。开窗到可读的四次观测为 1.35–2.56 秒。完整本地性能基准已通过。[制品](../../artifacts/production/2026-11-22/install/61f8e39-packages.json) · [性能记录](../../artifacts/production/2026-11-22/performance/README.md)
 
+`f5b16c7` 已修复长文表格源码选区。Linux 点击最近文件至 10 MB 正文可见为 793–818 ms。全新配置下，直接开进程到正文参考像素出现为 2.079–3.908 秒，1.5 秒目标仍未达成。macOS 原生拼音通过预编辑、选词、切档、撤销重做与保存前后字节校验。[可复测的打开记录](../../artifacts/production/2026-11-22/startup/README.md) · [macOS 拼音与哈希](../../artifacts/production/2026-11-22/editor/macos-pinyin.json)
+
 正式发布仍等待 GitHub Actions 解锁、仓库写权限、同一提交的签名候选和干净设备验收。Windows WebView2 系统打印、两版签名更新与回滚仍待执行。[首发清单](RELEASE_CHECKLIST.md) · [远端运行](https://github.com/zytor007/Markdownbuddy/actions/runs/37565942045)
 
 ## 10 月 16 日历史基线

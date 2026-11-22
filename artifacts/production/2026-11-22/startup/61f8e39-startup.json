@@ -1,0 +1,114 @@
+[
+  {
+    "run": 1,
+    "driver_session_ms": 218.3,
+    "first_shell_probe_ms": 552.5,
+    "first_readable_probe_ms": 2342.6,
+    "editor": true,
+    "blocks": 12,
+    "navigation_ms": 261,
+    "outline": 10000,
+    "file_events": [
+      {
+        "event": "open",
+        "ms": 574.8
+      },
+      {
+        "event": "close",
+        "ms": 587.7
+      },
+      {
+        "event": "open",
+        "ms": 749.6
+      },
+      {
+        "event": "close",
+        "ms": 756.1
+      }
+    ]
+  },
+  {
+    "run": 2,
+    "driver_session_ms": 107.5,
+    "first_shell_probe_ms": 320.9,
+    "first_readable_probe_ms": 1441.9,
+    "editor": true,
+    "blocks": 12,
+    "navigation_ms": 137,
+    "outline": 10000,
+    "file_events": [
+      {
+        "event": "open",
+        "ms": 333.9
+      },
+      {
+        "event": "close",
+        "ms": 346.4
+      },
+      {
+        "event": "open",
+        "ms": 469.1
+      },
+      {
+        "event": "close",
+        "ms": 472.2
+      }
+    ]
+  },
+  {
+    "run": 3,
+    "driver_session_ms": 107.0,
+    "first_shell_probe_ms": 307.0,
+    "first_readable_probe_ms": 1375.2,
+    "editor": true,
+    "blocks": 12,
+    "navigation_ms": 124,
+    "outline": 10000,
+    "file_events": [
+      {
+        "event": "open",
+        "ms": 317.0
+      },
+      {
+        "event": "close",
+        "ms": 319.4
+      },
+      {
+        "event": "open",
+        "ms": 411.7
+      },
+      {
+        "event": "close",
+        "ms": 415.1
+      }
+    ]
+  },
+  {
+    "run": 4,
+    "driver_session_ms": 102.9,
+    "first_shell_probe_ms": 348.7,
+    "first_readable_probe_ms": 1398.3,
+    "editor": true,
+    "blocks": 12,
+    "navigation_ms": 132,
+    "outline": 10000,
+    "file_events": [
+      {
+        "event": "open",
+        "ms": 306.3
+      },
+      {
+        "event": "close",
+        "ms": 309.4
+      },
+      {
+        "event": "open",
+        "ms": 399.7
+      },
+      {
+        "event": "close",
+        "ms": 403.0
+      }
+    ]
+  }
+]

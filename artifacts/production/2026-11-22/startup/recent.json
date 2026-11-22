@@ -1,0 +1,42 @@
+[
+  {
+    "run": 1,
+    "mode": "read",
+    "click_to_readable_frame_ms": 811,
+    "trusted_click": true,
+    "editor": false,
+    "headings": 10000
+  },
+  {
+    "run": 2,
+    "mode": "read",
+    "click_to_readable_frame_ms": 798,
+    "trusted_click": true,
+    "editor": false,
+    "headings": 10000
+  },
+  {
+    "run": 3,
+    "mode": "read",
+    "click_to_readable_frame_ms": 793,
+    "trusted_click": true,
+    "editor": false,
+    "headings": 10000
+  },
+  {
+    "run": 4,
+    "mode": "read",
+    "click_to_readable_frame_ms": 818,
+    "trusted_click": true,
+    "editor": false,
+    "headings": 10000
+  },
+  {
+    "run": 5,
+    "mode": "read",
+    "click_to_readable_frame_ms": 818,
+    "trusted_click": true,
+    "editor": false,
+    "headings": 10000
+  }
+]

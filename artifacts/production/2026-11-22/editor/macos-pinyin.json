@@ -1,0 +1,27 @@
+{
+  "source_commit": "f5b16c72a7b353b04cdf78deff93d4180ab8a851",
+  "os": "26.5.1",
+  "architecture": "arm64",
+  "app_identifier": "com.markdownbuddy.qa.editor1122",
+  "application": "release profile with isolated bundle identifier",
+  "input_source": "com.apple.inputmethod.SCIM.ITABC",
+  "key_codes_n_i_h_a_o_space": [
+    45,
+    34,
+    4,
+    0,
+    31,
+    49
+  ],
+  "initial_sha256": "9d430053e21b8ac8b610f35cd35ecca0d24dc1be76d4560d218547a890f1935e",
+  "preedit": "AXTextArea | # Native Pinyin\n\nQA ni hao\n | (null)",
+  "chosen": "AXTextArea | # Native Pinyin\n\nQA 你好\n | (null)",
+  "read_mode_text": "QA 你好",
+  "source": "AXTextArea | # Native Pinyin\n\nQA 你好\n | (null)",
+  "undo": "AXTextArea | # Native Pinyin\n\nQA \n | (null)",
+  "redo": "AXTextArea | # Native Pinyin\n\nQA 你好\n | (null)",
+  "before_save_sha256": "9d430053e21b8ac8b610f35cd35ecca0d24dc1be76d4560d218547a890f1935e",
+  "saved_sha256": "155993a0333e5c456548aa569ad4f9980bd2dd7a51c687aa1dce6663d695e048",
+  "saved_text": "# Native Pinyin\n\nQA 你好",
+  "restored_input_source": "com.apple.inputmethod.SCIM.ITABC"
+}

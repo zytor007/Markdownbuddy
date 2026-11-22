@@ -36,12 +36,13 @@ documents remain pleasant to read.
   production dependency and privacy checks, followed by maintainer review.
 - The local Linux arm64 build measured 59–61 FPS across ordinary scrolling
   and full-document jumps on the 10 MB fixture. Window launch to readable
-  text took 1.35–2.56 s. One of four launches met the 1.5 s target. Windows
+  text on a fresh user profile took 2.08–3.91 s in a direct native launch.
+  Opening from Recent Files took 0.79–0.82 s. Windows
   WebView2 print acceptance remains open.
 - Clean-machine acceptance of a signed cross-version update and rollback is
   pending. The rollback check includes Markdown file bytes and user settings.
-- Chinese input and undo/redo passed on Linux. Windows and macOS input-method
-  and assistive-technology checks remain open.
+- Chinese input and undo/redo passed on Linux and macOS. Windows input-method
+  and platform screen-reader checks remain open.
 - Clean-machine installation acceptance on Windows and macOS is still open.
 - winget is a discoverability entry point, not a warning-free channel. It may
   set Mark of the Web and SmartScreen may warn for an unsigned installer.

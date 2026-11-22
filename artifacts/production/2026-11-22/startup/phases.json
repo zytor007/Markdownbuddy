@@ -1,0 +1,212 @@
+[
+  {
+    "marks": [
+      [
+        "mb.open-invoke",
+        390
+      ],
+      [
+        "mb.render-start",
+        473
+      ],
+      [
+        "mb.tokens-start",
+        474
+      ],
+      [
+        "mb.tokens-ready",
+        708
+      ],
+      [
+        "mb.tree-ready",
+        922
+      ],
+      [
+        "mb.render-nodes-ready",
+        954
+      ],
+      [
+        "mb.remember",
+        981
+      ],
+      [
+        "mb.ready",
+        986
+      ],
+      [
+        "mb.outline-start",
+        987
+      ],
+      [
+        "mb.virtual-start",
+        1041
+      ],
+      [
+        "mb.heights-ready",
+        1224
+      ],
+      [
+        "mb.mounted-model",
+        1230
+      ]
+    ],
+    "run": 1,
+    "driver_session_ms": 264.9,
+    "first_shell_probe_ms": 761.2,
+    "first_readable_probe_ms": 2020.6,
+    "editor": false,
+    "blocks": 12,
+    "navigation_ms": 327,
+    "outline": 10000,
+    "file_events": [
+      {
+        "event": "open",
+        "ms": 782.2
+      },
+      {
+        "event": "close",
+        "ms": 786.7
+      }
+    ]
+  },
+  {
+    "marks": [
+      [
+        "mb.open-invoke",
+        204
+      ],
+      [
+        "mb.render-start",
+        277
+      ],
+      [
+        "mb.tokens-start",
+        278
+      ],
+      [
+        "mb.tokens-ready",
+        452
+      ],
+      [
+        "mb.tree-ready",
+        629
+      ],
+      [
+        "mb.render-nodes-ready",
+        654
+      ],
+      [
+        "mb.remember",
+        678
+      ],
+      [
+        "mb.ready",
+        691
+      ],
+      [
+        "mb.outline-start",
+        692
+      ],
+      [
+        "mb.virtual-start",
+        733
+      ],
+      [
+        "mb.heights-ready",
+        842
+      ],
+      [
+        "mb.mounted-model",
+        846
+      ]
+    ],
+    "run": 2,
+    "driver_session_ms": 130.1,
+    "first_shell_probe_ms": 353.3,
+    "first_readable_probe_ms": 1272.7,
+    "editor": false,
+    "blocks": 12,
+    "navigation_ms": 135,
+    "outline": 10000,
+    "file_events": [
+      {
+        "event": "open",
+        "ms": 373.2
+      },
+      {
+        "event": "close",
+        "ms": 374.8
+      }
+    ]
+  },
+  {
+    "marks": [
+      [
+        "mb.open-invoke",
+        175
+      ],
+      [
+        "mb.render-start",
+        253
+      ],
+      [
+        "mb.tokens-start",
+        253
+      ],
+      [
+        "mb.tokens-ready",
+        422
+      ],
+      [
+        "mb.tree-ready",
+        626
+      ],
+      [
+        "mb.render-nodes-ready",
+        651
+      ],
+      [
+        "mb.remember",
+        672
+      ],
+      [
+        "mb.ready",
+        690
+      ],
+      [
+        "mb.outline-start",
+        691
+      ],
+      [
+        "mb.virtual-start",
+        728
+      ],
+      [
+        "mb.heights-ready",
+        836
+      ],
+      [
+        "mb.mounted-model",
+        840
+      ]
+    ],
+    "run": 3,
+    "driver_session_ms": 112.6,
+    "first_shell_probe_ms": 320.6,
+    "first_readable_probe_ms": 1321.4,
+    "editor": false,
+    "blocks": 12,
+    "navigation_ms": 123,
+    "outline": 10000,
+    "file_events": [
+      {
+        "event": "open",
+        "ms": 336.9
+      },
+      {
+        "event": "close",
+        "ms": 338.7
+      }
+    ]
+  }
+]

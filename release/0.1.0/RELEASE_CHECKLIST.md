@@ -83,7 +83,9 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 
 - [x] Installed Debian arm64 application restored an unsaved draft after force-quit, preserved disk bytes before Save, showed a conflict after an external edit, and persisted a discard across restart. [Readback](../../artifacts/production/2026-11-22/editor/draft-recovery.log)
 - [x] Linux IBus Pinyin committed Chinese text, then round-tripped it through reading, source, undo, redo and explicit save. [Event log](../../artifacts/production/2026-11-22/editor/pinyin.json)
-- [ ] Exercise Windows and macOS input methods and assistive technology.
+- [x] macOS Simplified Pinyin committed Chinese text. Read, Source, Undo, Redo and Save passed on the local arm64 QA build. [Native AX and byte readback](../../artifacts/production/2026-11-22/editor/macos-pinyin.json)
+- [x] Clicking a cell in a distant second table selected its own source cell on first editor activation, and changes survived mode switches and undo/redo. [Installed Debian test](../../artifacts/production/2026-11-22/startup/distant-table.json)
+- [ ] Exercise Windows input methods and screen-reader workflows on target platforms.
 
 ## Installation acceptance
 
