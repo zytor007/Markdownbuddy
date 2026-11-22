@@ -1,6 +1,6 @@
 # 10 MB 文档首次打开与首次编辑
 
-Debian 13 arm64，WebKitGTK 2.54.0，Openbox，1440 × 1024 Xvfb 软件绘制。使用本地 deb 的 release 构建和 10,101,151 字节语料。`9d81c96` 连续两组、共十次以全新用户配置直接启动，正文首屏像素出现在 1108.3–1492.7 ms。从“最近文件”点击至可读帧的五次耗时为 793–832 ms，每次均保留 10,000 个标题。[语料生成方法](../performance/README.md) · [原始读数及对照组](9d81c96-timings.json) · [首屏截图](9d81c96-first-screen.png)
+Debian 13 arm64，WebKitGTK 2.54.0，Openbox，1440 × 1024 Xvfb 软件绘制。使用本地 deb 的 release 构建和 10,101,151 字节语料。`9d81c96` 连续两组、共十次以全新用户配置直接启动，正文首屏像素出现在 1108.3–1492.7 ms。扩展空闲内存探针后，按原命令复测同一生产包另得 1700.3 ms。合计 11 次中有 10 次低于 1.5 秒。从“最近文件”点击至可读帧的五次耗时为 793–832 ms，每次均保留 10,000 个标题。[语料生成方法](../performance/README.md) · [原始读数及对照组](9d81c96-timings.json) · [首屏截图](9d81c96-first-screen.png)
 
 ## 字体扫描与首次打开
 
@@ -14,6 +14,24 @@ Debian 13 arm64，WebKitGTK 2.54.0，Openbox，1440 × 1024 Xvfb 软件绘制。
 
 ```sh
 xvfb-run -a -s '-screen 0 1440x1024x24' dbus-run-session -- python3 font-order.py /tmp/mb-font-check
+```
+
+## 无文档冷启动与空闲内存
+
+在同一桌面直接启动已安装的 `9d81c96`，每次使用全新的 XDG 配置。欢迎页的标题和打开按钮出现后等待 10 秒，逐进程读取 Linux `smaps_rollup` 的 PSS，按比例分摊共享页。计入桌面主进程、WebKit Web 进程和 WebKit Network 进程。系统页缓存由各轮共用。[生产欢迎页](empty-reference.png) · [每个进程的 PSS、RSS 和私有页](9d81c96-idle.json)
+
+| 构建 | 创建进程至画面可读 | 空闲进程合计 PSS |
+|---|---:|---:|
+| 本地生产包，五次 | 268.6–295.5 ms | 361.6–369.2 MiB |
+| 同一 Tauri / Rust 外壳，仅含一段 HTML，三次 | 132.1–150.8 ms | 215.8–221.3 MiB |
+
+生产包在本机达到 500 ms 的欢迎页冷启动目标。空闲内存超过计划的 120 MB，使用相同 WebKitGTK 软件绘制环境的最小页面也超过目标。物理 GPU 桌面和正式候选的进程内存仍待复测。[最小页面](runtime-control.html) · [对照画面](runtime-reference.png)
+
+复测欢迎页时，先在 1440 × 1024 Xvfb 中启动 Openbox。下列命令从验收目录运行。对照组使用相同源码、Rust release 配置和系统 WebKitGTK，仅通过 Tauri 的 `build.frontendDist` 指向只含对照页的临时目录（将其命名为 `index.html`），以 `--no-bundle` 构建。单独保留该二进制用于第二条命令。
+
+```sh
+python3 native-paint.py empty-reference.png /tmp/mb-welcome --runs 5
+python3 native-paint.py --control-binary /path/to/control-binary runtime-reference.png /tmp/mb-runtime --runs 3
 ```
 
 ## 早期构建与解析阶段

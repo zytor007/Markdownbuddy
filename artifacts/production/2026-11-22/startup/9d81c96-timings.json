@@ -173,5 +173,12 @@
         "headings": 1000
       }
     ]
-  }
+  },
+  "native_probe_compatibility_recheck": [
+    {
+      "run": 1,
+      "toolbar_ms": 352.0,
+      "document_ms": 1700.3
+    }
+  ]
 }
