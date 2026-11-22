@@ -383,49 +383,23 @@ export function DocumentBody({
       return;
     }
 
-    /** 每个标题相对滚动容器内容顶部的距离。 */
-    let offsets: { id: string; top: number }[] = [];
     let frame = 0;
-
-    /**
-     * 重新算各标题的位置。
-     *
-     * **不再用 DOM 量**：虚拟化之后窗口外的标题根本不在 DOM 里，`querySelector`
-     * 找不到它们 —— 旧写法会让 `offsets` 随滚动越变越短，二分出来的"当前章节"
-     * 于是静默跳错。改成读高度模型，它才是这套虚拟化的坐标系：占位块的高度按
-     * 它写、回填后的补偿按它算，所以"模型坐标 + 内容原点"就是滚动坐标。
-     */
-    const measure = (): void => {
-      const origin = contentOrigin(root, article);
-      offsets = [];
-
-      for (const heading of headings) {
-        const top = controller.anchorTop(heading.id);
-        if (top !== null) {
-          offsets.push({ id: heading.id, top: origin + top });
-        }
-      }
-    };
-
-    /** 二分找出"最后一个已经滚过的标题"。 */
+    // Some headings have no top-level anchor. Membership is fixed for this
+    // controller. Heights change as blocks mount, so read offsets at lookup.
+    const anchors = headings.filter((heading) => controller.anchorTop(heading.id) !== null);
     const activeAt = (scrollTop: number): string | null => {
-      const line = scrollTop + Math.min(ACTIVE_LINE_MAX_PX, root.clientHeight * 0.2);
+      const line = scrollTop - contentOrigin(root, article) +
+        Math.min(ACTIVE_LINE_MAX_PX, root.clientHeight * 0.2);
       let low = 0;
-      let high = offsets.length - 1;
-      let found: string | null = null;
-
-      while (low <= high) {
-        const middle = (low + high) >> 1;
-        const candidate = offsets[middle];
-        if (candidate && candidate.top <= line) {
-          found = candidate.id;
-          low = middle + 1;
-        } else {
-          high = middle - 1;
-        }
+      let high = anchors.length;
+      while (low < high) {
+        const middle = Math.floor((low + high) / 2);
+        const heading = anchors[middle];
+        const top = heading && controller.anchorTop(heading.id);
+        if (typeof top === 'number' && top <= line) low = middle + 1;
+        else high = middle;
       }
-
-      return found;
+      return anchors[low - 1]?.id ?? null;
     };
 
     const report = (): void => {
@@ -453,7 +427,6 @@ export function DocumentBody({
       // ⚠️ 它不改 `result` 里的任何东西，也不写回 `scrollTop`。
       paintFind();
 
-      measure();
       report();
     };
 
@@ -475,7 +448,6 @@ export function DocumentBody({
       if (result.scrolledTo !== null) {
         root.scrollTop = result.scrolledTo;
       }
-      measure();
       report();
     };
 
@@ -494,7 +466,6 @@ export function DocumentBody({
     // `watchGraphTheme` 顺带把当前真值推一次（运行时的初值是中性的 `light`）。
     const stopTheme = watchGraphTheme(html);
 
-    measure();
     // 首帧同步做一次：正文里此刻一个块都没有、占位高还是 0，`scrollHeight`
     // 也就不是真值 —— 下面恢复阅读位置那一步要用它。
     drive();

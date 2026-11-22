@@ -750,6 +750,13 @@ body {
   flex-direction: column;
 }
 
+.app-outline-group {
+  display: flex;
+  flex-direction: column;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(var(--rows) * (var(--mb-text-xs) * var(--mb-leading-ui) + 2 * var(--mb-space-1)));
+}
+
 .app-outline-empty {
   margin: 0;
   padding: var(--mb-space-2) var(--mb-space-3);

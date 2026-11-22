@@ -11,6 +11,7 @@
  *   缩进量跟着令牌走。
  */
 
+import { memo, useMemo, type CSSProperties } from 'react';
 import type { Heading } from '@markdownbuddy/md-render';
 
 import { scrollToHeading } from '../reading/scroll.ts';
@@ -22,8 +23,44 @@ interface OutlineProps {
   readonly activeId: string | null;
 }
 
-export function Outline({ headings, activeId }: OutlineProps) {
+// Keep all heading links keyboard- and screen-reader-accessible. A change
+// of active section only updates the two groups that contain the old and new link.
+const GROUP_SIZE = 64;
+
+const HeadingGroup = memo(function HeadingGroup({ headings, activeId }: OutlineProps) {
+  return (
+    <div className="app-outline-group" style={{ '--rows': headings.length } as CSSProperties}>
+      {headings.map((heading) => (
+        <button
+          key={heading.id}
+          type="button"
+          className="app-outline-item"
+          style={{ '--depth': heading.level - 1 } as CSSProperties}
+          data-active={heading.id === activeId ? 'true' : undefined}
+          aria-current={heading.id === activeId ? 'location' : undefined}
+          title={heading.text}
+          onClick={() => scrollToHeading(heading.id)}
+        >
+          {heading.text}
+        </button>
+      ))}
+    </div>
+  );
+});
+
+export const Outline = memo(function Outline({ headings, activeId }: OutlineProps) {
   const t = useT();
+  const { groups, groupOf } = useMemo(() => {
+    const groups: Heading[][] = [];
+    const groupOf = new Map<string, number>();
+    for (let start = 0; start < headings.length; start += GROUP_SIZE) {
+      const group = headings.slice(start, start + GROUP_SIZE);
+      for (const heading of group) groupOf.set(heading.id, groups.length);
+      groups.push(group);
+    }
+    return { groups, groupOf };
+  }, [headings]);
+  const activeGroup = activeId === null ? undefined : groupOf.get(activeId);
   if (headings.length === 0) {
     return (
       <aside className="app-outline" aria-label={t(MESSAGE_KEYS.outlineTitle)}>
@@ -35,25 +72,10 @@ export function Outline({ headings, activeId }: OutlineProps) {
   return (
     <aside className="app-outline" aria-label={t(MESSAGE_KEYS.outlineTitle)}>
       <nav className="app-outline-list">
-        {headings.map((heading) => (
-          <button
-            key={heading.id}
-            type="button"
-            className="app-outline-item"
-            // 缩进量 = (层级 - 1) × 一个步长。用 CSS 变量传，避免为 6 个层级
-            // 各写一条规则。
-            style={{ '--depth': heading.level - 1 } as React.CSSProperties}
-            data-active={heading.id === activeId ? 'true' : undefined}
-            // `aria-current="location"` 是无障碍上表达"当前所在章节"的正确语义，
-            // 比只加个高亮色对屏幕阅读器友好得多。
-            aria-current={heading.id === activeId ? 'location' : undefined}
-            title={heading.text}
-            onClick={() => scrollToHeading(heading.id)}
-          >
-            {heading.text}
-          </button>
+        {groups.map((group, index) => (
+          <HeadingGroup key={group[0]?.id} headings={group} activeId={index === activeGroup ? activeId : null} />
         ))}
       </nav>
     </aside>
   );
-}
+});
