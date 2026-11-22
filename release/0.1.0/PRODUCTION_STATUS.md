@@ -4,6 +4,8 @@
 
 ## 11 月 22 日复核
 
+Linux x86_64 本地 AppImage 已通过普通用户桌面启动、签名版本不匹配拒绝、0.1.0 → 0.1.1 更新、重启和固定版本回滚。macOS Intel 包在 M4 上通过 Rosetta 验收。Windows GNU 交叉构建的 ZIP 和 NSIS 已解包，原生 Windows 设备仍待验收。实物暴露的便携包字体、Linux 桌面图标及候选收集额外签名问题已修复。通用 AppImage 为 90.0 MB，依赖系统 WebKitGTK 的实验包为 12.2 MB。[制品、截图及体积测量](../../artifacts/production/2026-11-22/platform-packages/README.md)
+
 `06f1c9f` 修复安装替换失败时丢失旧包、自定义路径卸载和 macOS 更新归档签名缺少版本的问题。Apple M4 在设置页完成独立 QA 身份的 0.1.0 → 0.1.1 更新和手动回滚。生产签名候选与干净平台验收仍待完成。[回读记录与制品](../../artifacts/production/2026-11-22/installation-lifecycle/README.md)
 
 本地源码版本 `535c538` 已通过草稿恢复门禁。Debian 13 arm64 安装包在强制终止后恢复未保存文本，显式保存前原文的 SHA-256 保持一致。另一组实测通过真实 IBus 拼音选词、阅读与源码模式切换、撤销、重做及保存。[草稿回读](../../artifacts/production/2026-11-22/editor/draft-recovery.log) · [输入法事件](../../artifacts/production/2026-11-22/editor/pinyin.json)

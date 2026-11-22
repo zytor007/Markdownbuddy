@@ -1,0 +1,6 @@
+==> Removed /home/reader/review-update/custom bin/markdownbuddy
+==> Removed /home/reader/review-update/share/markdownbuddy/markdownbuddy.AppImage
+==> Removed /home/reader/review-update/share/applications/markdownbuddy.desktop
+==> Removed /home/reader/review-update/share/icons/hicolor/512x512/apps/markdownbuddy.png
+==> Your settings and data were kept. Re-run with MB_PURGE=1 to delete them.
+==> Done.

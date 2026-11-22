@@ -1,0 +1,29 @@
+{
+  "source_commit": "18f4e239350aeb6b7373bb7f978b180f6b48191e",
+  "host": "26.5.1",
+  "host_cpu": "Apple M4",
+  "app_architecture": "x86_64",
+  "execution": "Rosetta on Apple Silicon",
+  "installer_process_arch": "x86_64",
+  "public_identifier": "com.markdownbuddy.app",
+  "version": "0.1.0",
+  "package_path": ".workbuddy/artifacts/2026-11-22/mac-intel/MarkdownBuddy_0.1.0_x86_64-apple-darwin.tar.gz",
+  "bytes": 11680515,
+  "sha256": "a0b477dd41fce1a299a743ce092807dd5be12cf3e3f0e8750fc8afb4be08b3e9",
+  "executable_sha256": "6906cae95d153469809dc3c10249bcb7066c355d6698e3443e422ec1570c7116",
+  "verified_resources": {
+    "NOTICE": "cdd70f60d235c7cf0ccd6ab5aeaeaa3d8d0681cc6982b5f986a5e5c594982769",
+    "LICENSES/CDLA-Permissive-2.0.txt": "e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
+    "LICENSES/EPL-2.0.txt": "89591d4578fb1ebd91501312a3d25f021bd865a2e436641c1cf7b1bc7e3c1617",
+    "LICENSES/SIL-OFL-1.1.txt": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+    "fonts/NotoSansSC-Bold.otf": "a50dced5536cb308f3d2d162a1d95c4b39afc68c45188b855ad94b45c3275f75",
+    "fonts/NotoSansSC-Regular.otf": "29efb3b463dbce299ac6a0385ff1b3b89a237780ce10352a07f06f48c7624dc8",
+    "fonts/NotoSerifSC-Bold.otf": "4bbd887c85ede77da9fd2acc440bcfd553b2f7c0da565a39189510540a97f68d",
+    "fonts/NotoSerifSC-Regular.otf": "b148134b86c4dd3aff995f653480daec36f6cbefa5e468ede606d38c2cf17ca9"
+  },
+  "process_id": 7102,
+  "visible_text": "Read with the Intel macOS package",
+  "document_before_after": "09a3b441eab6e0be7a0c1485fc6dad3f442dcd4481a147caee3d37772294aac9",
+  "session_before_after_uninstall": "fc6c5a60b83c06c209419d72789a4bb00955be349abe47f292c0517278324275",
+  "host_session_preserved": true
+}

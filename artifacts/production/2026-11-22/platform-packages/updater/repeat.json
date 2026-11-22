@@ -1,0 +1,104 @@
+{
+  "mode": "update",
+  "machine": "x86_64",
+  "fuse_device": true,
+  "extract_and_run": null,
+  "old_sha256": "ba212d32689ee9cb47aa98bcbe011966bc86f73bb485ee19e630cacdba261f5f",
+  "new_sha256": "367d434a85bd4dfef351d3626c874bac6987a611b12f97fdceb600189ddc5571",
+  "steps": [
+    {
+      "action": "desktop launch",
+      "pids": [
+        4146
+      ],
+      "mounts": [
+        [
+          "fuse.markdownbuddy.AppImage",
+          "markdownbuddy.AppImage"
+        ]
+      ],
+      "visible": "Actual AppImage opened this document"
+    },
+    {
+      "action": "reject wrong signed version",
+      "message": "APPLICATION UPDATES ￼\nUpdate failed: The update was signed for version 0.1.0 but the update endpoint announced version 0.1.1. The endpoint response may have been tampered with to force installing a different release.\n￼",
+      "image": "ba212d32689ee9cb47aa98bcbe011966bc86f73bb485ee19e630cacdba261f5f"
+    },
+    {
+      "action": "apply signed archive",
+      "message": "APPLICATION UPDATES ￼\nUpdate installed; restart to finish\n￼￼",
+      "image": "367d434a85bd4dfef351d3626c874bac6987a611b12f97fdceb600189ddc5571"
+    },
+    {
+      "action": "restart",
+      "pids": [
+        4247
+      ],
+      "visible": "Actual AppImage opened this document",
+      "version_check": "APPLICATION UPDATES ￼\nYou are up to date\n￼"
+    },
+    {
+      "action": "rollback",
+      "image": "ba212d32689ee9cb47aa98bcbe011966bc86f73bb485ee19e630cacdba261f5f",
+      "session_during_reinstall": "56387a3562d0c420f0061bb8ec29833b3db37410c8fe540dbdf52ce1dcf81611",
+      "offer": "APPLICATION UPDATES ￼\nVersion 0.1.1 is available\n￼￼"
+    },
+    {
+      "action": "uninstall",
+      "preserved_session_sha256": "0280b8ecafd6566f0343785bad9782a306b464ecf69322e32f304ac1f666e966",
+      "preserved_markdown_sha256": "bb65daf4a2c1457b1d805f9fb5ab788e09c1788ff84b9e3adebae071e727b17a"
+    }
+  ],
+  "requests": [
+    {
+      "path": "/release/MarkdownBuddy_0.1.0_amd64.AppImage",
+      "signature": "mismatch"
+    },
+    {
+      "path": "/release/SHA256SUMS",
+      "signature": "mismatch"
+    },
+    {
+      "path": "/release/MarkdownBuddy.png",
+      "signature": "mismatch"
+    },
+    {
+      "path": "/latest.json",
+      "signature": "mismatch"
+    },
+    {
+      "path": "/MarkdownBuddy_0.1.1_amd64.AppImage.tar.gz",
+      "signature": "mismatch"
+    },
+    {
+      "path": "/latest.json",
+      "signature": "valid"
+    },
+    {
+      "path": "/MarkdownBuddy_0.1.1_amd64.AppImage.tar.gz",
+      "signature": "valid"
+    },
+    {
+      "path": "/latest.json",
+      "signature": "valid"
+    },
+    {
+      "path": "/release/MarkdownBuddy_0.1.0_amd64.AppImage",
+      "signature": "valid"
+    },
+    {
+      "path": "/release/SHA256SUMS",
+      "signature": "valid"
+    },
+    {
+      "path": "/release/MarkdownBuddy.png",
+      "signature": "valid"
+    },
+    {
+      "path": "/latest.json",
+      "signature": "valid"
+    }
+  ],
+  "markdown_sha256": "bb65daf4a2c1457b1d805f9fb5ab788e09c1788ff84b9e3adebae071e727b17a",
+  "desktop_icon_sha256": "f0ce303849a10064bb327ad489195f7fadabe84b77953870aedc21c681126007"
+}

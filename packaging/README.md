@@ -220,7 +220,7 @@ Tauri v2 的 updater 下载的是**专用归档**，不是 Scoop / winget 使用
 
 `MarkdownBuddy_{ver}_x64-setup.exe`、普通 `.msi` 和便携 ZIP 是安装/分发通道产物，**不能**填进 updater 清单。应用下载 payload 后由 Tauri 插件验 Minisign 签名；`requireSignedVersion: true` 还会拒绝签名内版本与清单版本不一致的旧包。验签失败没有安装绕过路径。
 
-根 `NOTICE` 与 `LICENSES/EPL-2.0.txt`、`LICENSES/SIL-OFL-1.1.txt`、`LICENSES/CDLA-Permissive-2.0.txt` 通过 Tauri `bundle.resources` 放进 app resources。macOS updater tarball 和 Windows portable ZIP 都会解包回读 `NOTICE` 与三份许可证全文，并逐字节校验。NSIS / MSI / AppImage 的最终候选包内容仍需在真实 `release-review` 制品审阅时检查。
+根 `NOTICE` 与 `LICENSES/EPL-2.0.txt`、`LICENSES/SIL-OFL-1.1.txt`、`LICENSES/CDLA-Permissive-2.0.txt` 通过 Tauri `bundle.resources` 放进 app resources。macOS updater tarball 和 Windows portable ZIP 都会解包回读 `NOTICE` 与三份许可证全文，并逐字节校验。Windows 便携包同时回读 PDF 使用的中文字体，有独立 WebView2 加载器时一并归档。Linux 安装器按同一份校验和验证发布图标。NSIS / MSI / AppImage 的最终候选包内容仍需在真实 `release-review` 制品审阅时检查。
 
 ### 更新机制不需要服务器
 

@@ -1,0 +1,88 @@
+{
+  "version": "0.1.0",
+  "application_source": "18f4e239350aeb6b7373bb7f978b180f6b48191e",
+  "rust": "1.92.0",
+  "tauri_cli": "2.12.6",
+  "build_os": "Ubuntu 22.04.5 LTS amd64",
+  "execution": "Docker Desktop on Apple Silicon, x86_64 Rosetta, Xvfb, GTK/WebKit, AT-SPI",
+  "packages": {
+    "MarkdownBuddy_0.1.0_amd64.AppImage": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/ubuntu-amd64/MarkdownBuddy_0.1.0_amd64.AppImage",
+      "bytes": 90003960,
+      "sha256": "0932a62a2ff37f8e8dd4ebb3108ff70546f76c0fe199c5f32807a937b6ac20e7"
+    },
+    "MarkdownBuddy_0.1.0_amd64.deb": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/ubuntu-amd64/MarkdownBuddy_0.1.0_amd64.deb",
+      "bytes": 11794760,
+      "sha256": "ea9a4569519d6c00bf88aabe9d085c1fefcb5b6b8293208f1c87c4fa4dc72505"
+    },
+    "MarkdownBuddy-0.1.0-1.x86_64.rpm": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/ubuntu-amd64/MarkdownBuddy-0.1.0-1.x86_64.rpm",
+      "bytes": 11797605,
+      "sha256": "9194934c066fdcd207d3b50f208fd1d236f610e0838e1bf2a40bcb11df89a25b"
+    }
+  },
+  "matching_resources": {
+    "NOTICE": "cdd70f60d235c7cf0ccd6ab5aeaeaa3d8d0681cc6982b5f986a5e5c594982769",
+    "LICENSES/CDLA-Permissive-2.0.txt": "e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
+    "LICENSES/EPL-2.0.txt": "89591d4578fb1ebd91501312a3d25f021bd865a2e436641c1cf7b1bc7e3c1617",
+    "LICENSES/SIL-OFL-1.1.txt": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+    "fonts/NotoSansSC-Bold.otf": "a50dced5536cb308f3d2d162a1d95c4b39afc68c45188b855ad94b45c3275f75",
+    "fonts/NotoSansSC-Regular.otf": "29efb3b463dbce299ac6a0385ff1b3b89a237780ce10352a07f06f48c7624dc8",
+    "fonts/NotoSerifSC-Bold.otf": "4bbd887c85ede77da9fd2acc440bcfd553b2f7c0da565a39189510540a97f68d",
+    "fonts/NotoSerifSC-Regular.otf": "b148134b86c4dd3aff995f653480daec36f6cbefa5e468ede606d38c2cf17ca9"
+  },
+  "appimage_executable_sha256": "31929074b2eab9d57c7c418d87374b2d82bca94895d7ffe541e013598d0188f2",
+  "deb_executable_sha256": "ceb25ffb071f5a8687aff13224a2de7f5d3c91155fd1b2632f1721a603d61c87",
+  "bundle_types": {
+    "AppImage": "APP",
+    "deb": "DEB",
+    "rpm": "RPM"
+  },
+  "webkit_build": "libwebkit2gtk-4.1-0:amd64\t2.50.4-0ubuntu0.22.04.1",
+  "runtime": [
+    "libegl1:amd64\t1.4.0-1",
+    "libfuse2:amd64\t2.9.9-5ubuntu3",
+    "libgbm1:amd64\t23.2.1-1ubuntu3.1~22.04.4",
+    "libgtk-3-0:amd64\t3.24.33-1ubuntu2.2",
+    "Linux eecf60ba98b4 7.0.12-linuxkit #1 SMP PREEMPT Thu Aug 27 14:02:21 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux"
+  ],
+  "deb_runtime_metadata": [
+    "Version: 0.1.0",
+    "Architecture: amd64",
+    "Depends: ca-certificates, libwebkit2gtk-4.1-0, libgtk-3-0"
+  ],
+  "bundling_tools": [
+    {
+      "id": 576945544,
+      "name": "linuxdeploy-x86_64.AppImage",
+      "size": 19810808,
+      "digest": "sha256:36a2d7e274d12e1050d0e9ecfe11d339ed54720b2bec464c286d53f8b07f5c62",
+      "browser_download_url": "https://github.com/tauri-apps/binary-releases/releases/download/linuxdeploy-07333c6/linuxdeploy-x86_64.AppImage"
+    },
+    {
+      "id": 602435573,
+      "name": "linuxdeploy-plugin-appimage-x86_64.AppImage",
+      "size": 16488952,
+      "digest": "sha256:49d6a17160675a6bd1781699aae6bdf7692d98552e02a3671d2183d10547842e",
+      "browser_download_url": "https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/continuous/linuxdeploy-plugin-appimage-x86_64.AppImage"
+    }
+  ],
+  "rpm_executable_sha256": "8dbb1e1edd257862137776dc3a48bd63b7d459a5b731cab5bbb6d535cb9890a7",
+  "rpm_metadata": [
+    "markdown-buddy 0.1.0-1 x86_64",
+    "ca-certificates",
+    "libgtk-3.so.0()(64bit)",
+    "libwebkit2gtk-4.1.so.0()(64bit)",
+    "rpmlib(CompressedFileNames) <= 3.0.4-1",
+    "rpmlib(FileDigests) <= 4.6.0-1",
+    "rpmlib(PayloadFilesHavePrefix) <= 4.0-1",
+    "/mb/target/release/bundle/rpm/MarkdownBuddy-0.1.0-1.x86_64.rpm: digests OK"
+  ],
+  "installed_appimage_webkit": "Bundled WebKitGTK 4.1. The GTK runtime desktop had no system libwebkit2gtk-4.1-0 installed.",
+  "desktop_icon": {
+    "workspace_path": ".workbuddy/artifacts/2026-11-22/ubuntu-amd64/MarkdownBuddy.png",
+    "bytes": 19153,
+    "sha256": "f0ce303849a10064bb327ad489195f7fadabe84b77953870aedc21c681126007"
+  }
+}

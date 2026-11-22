@@ -1,0 +1,17 @@
+{
+  "version": "0.1.1",
+  "source": "signed Linux QA AppImage and archive emitted by Tauri 2.12.6",
+  "workflow_step": "Collect artifacts",
+  "expected_signature": "MarkdownBuddy_0.1.1_amd64.AppImage.tar.gz.sig",
+  "before": [
+    "MarkdownBuddy_0.1.1_amd64.AppImage",
+    "MarkdownBuddy_0.1.1_amd64.AppImage.sig",
+    "MarkdownBuddy_0.1.1_amd64.AppImage.tar.gz",
+    "MarkdownBuddy_0.1.1_amd64.AppImage.tar.gz.sig"
+  ],
+  "after": [
+    "MarkdownBuddy_0.1.1_amd64.AppImage",
+    "MarkdownBuddy_0.1.1_amd64.AppImage.tar.gz",
+    "MarkdownBuddy_0.1.1_amd64.AppImage.tar.gz.sig"
+  ]
+}

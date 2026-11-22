@@ -41,6 +41,7 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
       files.
 - [x] On a physical Mac, a dedicated QA app rejected signatures with a missing or mismatched version, updated from 0.1.0 to 0.1.1, restarted into the original document, and then reported that it was current. [UI, signed archives and measurements](../../artifacts/production/2026-11-22/installation-lifecycle/README.md)
 - [x] A fixed-version reinstall of QA 0.1.0 restored its original binary hash and retained Markdown and session bytes. [Rollback and subsequent update offer](../../artifacts/production/2026-11-22/installation-lifecycle/updater/rollback-offer.png)
+- [x] The Ubuntu x86_64 QA AppImage rejected an archive signed for 0.1.0, accepted that archive signed for 0.1.1, restarted into the original document and rolled back to the original AppImage hash. [Screenshots and session readback](../../artifacts/production/2026-11-22/platform-packages/updater/result.json)
 - [ ] A production-signed candidate update has completed on clean machines.
 - [ ] A real rollback has restored the previous verified version on a clean
       machine without changing Markdown bytes or user settings.
@@ -103,6 +104,8 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 - [x] On a physical Apple M4, five fresh processes with the release frontend and a separate QA bundle identifier used 103.4–113.2 MB at the welcome screen after ten seconds. [Per-process physical footprint](../../artifacts/production/2026-11-22/document-loading/macos-idle.json)
 - [ ] Meet the 120 MB idle target on Linux. The local Debian software-rendered app used 258.8–264.0 MiB total PSS in five isolated runs. [Raw readings](../../artifacts/production/2026-11-22/document-loading/linux-isolated-idle.json)
 
+- [ ] Resolve the 15 MB Linux AppImage target. The self-contained WebKitGTK build was 90.0 MB. An alternative at 12.2 MB passed desktop launch on a system with WebKitGTK 4.1 installed. [Measurements and compatibility test](../../artifacts/production/2026-11-22/platform-packages/size/comparison.json)
+
 ## Installation acceptance
 
 - [ ] Clean Windows machine: Scoop install, first launch, and opening a file.
@@ -113,6 +116,9 @@ Status: local acceptance updated 2026-11-22. The signed CI candidate and externa
 - [ ] Clean macOS browser download: expected Gatekeeper behavior is documented.
 - [x] Local arm64 deb installed on clean Debian, opened the document and completed
       first use with the optimized build. Removal preserved both test documents and their sessions. [Package evidence](../../artifacts/production/2026-11-22/install/61f8e39-uninstall.txt)
+- [x] An Ubuntu x86_64 runtime with FUSE and no system WebKitGTK opened a Markdown file through the installed AppImage desktop entry. Default removal preserved the document and session. [Installation evidence](../../artifacts/production/2026-11-22/platform-packages/install/result.json)
+- [x] The macOS Intel-only archive passed ad-hoc verification, installation, document readback and uninstall under Rosetta on Apple M4. [Intel readback](../../artifacts/production/2026-11-22/platform-packages/mac-intel.json)
+- [x] Real GNU cross-built Windows portable and NSIS archives contained the PDF fonts, licenses, executable and matching WebView2 loader. [Extracted resources](../../artifacts/production/2026-11-22/platform-packages/windows.json)
 - [ ] Clean install of the official Linux x86_64 candidate and its signed updater.
 - [x] Local macOS arm64 archive passed unpacked ad-hoc verification and byte-for-byte license checks. [Optimized archive readback](../../artifacts/production/2026-11-22/install/61f8e39-packages.json)
 - [ ] CI readback confirms `NOTICE` and all three third-party license texts in

@@ -1,0 +1,64 @@
+packaging/install.sh - fixture tests (linux-x86_64, asset MarkdownBuddy_9.9.9_amd64.AppImage)
+
+== argument handling
+  ok   help exits 0 [exit 0]
+  ok   help prints the usage block
+  ok   help documents MB_INSTALL_DIR
+  ok   help does not echo the script header back
+  ok   help output has no comment markers
+  ok   an unexpected argument is refused [exit 1]
+  ok   and says what to do instead
+
+== checksum gate
+  ok   a mismatched checksum is fatal [exit 1]
+  ok   and says so
+  ok   nothing was installed
+  ok   a SHA256SUMS without our asset is fatal [exit 1]
+  ok   and names the asset
+  ok   nothing was installed
+  ok   a release with no SHA256SUMS is refused [exit 1]
+  ok   and explains that verification is required
+  ok   nothing was installed
+  ok   missing SHA-256 tools are refused [exit 1]
+  ok   and explains that verification is required
+  ok   nothing was installed
+  ok   MB_SKIP_VERIFY=1 bypasses a bad checksum [exit 0]
+  ok   with a warning
+
+== install destination
+  ok   a normal install succeeds [exit 0]
+  ok   the checksum was verified
+  ok   the app is in the requested directory
+  ok   an install dir that does not exist yet is fine [exit 0]
+  ok   no fallback warning
+  ok   and the app is exactly there
+  ok   an unwritable Linux launcher directory is refused [exit 1]
+  ok   no launcher appeared in the unwritable directory
+
+== replacing an existing installation
+  ok   a corrupt update is refused [exit 1]
+  ok   the previous payload survives a corrupt update
+  ok   a failed final replacement is reported [exit 1]
+  ok   the previous payload survives a failed replacement
+  ok   retrying the replacement succeeds [exit 0]
+  ok   the retry installed the new executable
+
+== desktop icon
+  ok   an install with a listed icon succeeds [exit 0]
+  ok   the reviewed icon reaches the desktop icon directory
+  ok   a bad optional icon keeps the application usable [exit 0]
+  ok   reports the icon mismatch
+  ok   a mismatched icon preserves the previously reviewed bytes
+
+== desktop file association
+  ok   a data path containing desktop-entry metacharacters installs [exit 0]
+  ok   desktop entry exists in the requested profile
+  ok   GIO launched the installed image with the exact document argument
+
+== version resolution
+  ok   an empty MB_VERSION resolves the latest release [exit 0]
+  ok   and reports the resolved version
+
+== app bundle shape
+
+45 passed, 0 failed

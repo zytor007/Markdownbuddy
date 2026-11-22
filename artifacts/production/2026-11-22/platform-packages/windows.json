@@ -1,0 +1,38 @@
+{
+  "version": "0.1.0",
+  "source_commit": "18f4e239350aeb6b7373bb7f978b180f6b48191e",
+  "cross_target": "x86_64-pc-windows-gnu",
+  "release_workflow_target": "x86_64-pc-windows-msvc",
+  "rust": "1.92.0",
+  "tauri_cli": "2.12.6",
+  "portable_packager": "release.yml PowerShell step on Ubuntu x86_64",
+  "before_fix_fonts": 0,
+  "after_fix_fonts": 4,
+  "windows_execution_verified": false,
+  "packages": {
+    "MarkdownBuddy_0.1.0_x64-portable.zip": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/windows-gnu/MarkdownBuddy_0.1.0_x64-portable.zip",
+      "bytes": 11215801,
+      "sha256": "d6038f65a841874fd0b4fefe9818a480b1039489c5e6de27fe243f43c5eba570"
+    },
+    "MarkdownBuddy_0.1.0_x64-setup.exe": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/windows-gnu/MarkdownBuddy_0.1.0_x64-setup.exe",
+      "bytes": 9942529,
+      "sha256": "4027c7700be704e11b07ad5f5cea69559cc1cabda2e9a74cd78272969041cb05"
+    }
+  },
+  "matching_resources": {
+    "NOTICE": "cdd70f60d235c7cf0ccd6ab5aeaeaa3d8d0681cc6982b5f986a5e5c594982769",
+    "LICENSES/CDLA-Permissive-2.0.txt": "e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
+    "LICENSES/EPL-2.0.txt": "89591d4578fb1ebd91501312a3d25f021bd865a2e436641c1cf7b1bc7e3c1617",
+    "LICENSES/SIL-OFL-1.1.txt": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+    "fonts/NotoSansSC-Bold.otf": "a50dced5536cb308f3d2d162a1d95c4b39afc68c45188b855ad94b45c3275f75",
+    "fonts/NotoSansSC-Regular.otf": "29efb3b463dbce299ac6a0385ff1b3b89a237780ce10352a07f06f48c7624dc8",
+    "fonts/NotoSerifSC-Bold.otf": "4bbd887c85ede77da9fd2acc440bcfd553b2f7c0da565a39189510540a97f68d",
+    "fonts/NotoSerifSC-Regular.otf": "b148134b86c4dd3aff995f653480daec36f6cbefa5e468ede606d38c2cf17ca9"
+  },
+  "webview2_loader_sha256": "86545b66cdb0603bc26b626fb9ad610cb6e71f28d468f5ea66df23b03dda96d5",
+  "portable_executable_sha256": "64871a91a12c72fdf359990daa02050375934e6c21649257a60b3feca8aae075",
+  "nsis_executable_sha256": "05b3788b408f6d517894be74cf7f405b966791bc0d3de21729616c9c7eece3bf",
+  "only_executable_difference": "Tauri UNK -> NSS bundle marker"
+}

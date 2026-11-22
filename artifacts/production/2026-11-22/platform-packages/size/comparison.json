@@ -1,0 +1,21 @@
+{
+  "section": "docs/02 section 6.3",
+  "target": "< 15 MB",
+  "full_appimage_bytes": 90003960,
+  "full_appimage_sha256": "0932a62a2ff37f8e8dd4ebb3108ff70546f76c0fe199c5f32807a937b6ac20e7",
+  "extracted_webkit_library": "usr/lib/libwebkit2gtk-4.1.so.0",
+  "extracted_webkit_library_bytes": 90005897,
+  "extracted_webkit_sha256": "bad3b5eef69398851b140dab7e541d5b8436374e40fe32c733522b14a24f32eb",
+  "same_library_xz_9_bytes": 24595376,
+  "system_webkit_experiment": {
+    "workspace_path": ".workbuddy/artifacts/2026-11-22/linux-system-webkit-experiment/MarkdownBuddy_0.1.0_amd64.AppImage",
+    "bytes": 12175864,
+    "sha256": "c3846ac3d2878a6f21a6defb492b3aa174d3c92d61b75d10d161db70cad3ef57",
+    "runtime": "libwebkit2gtk-4.1-0 2.50.4-0ubuntu0.22.04.1",
+    "packaging": "Type 2 AppImage using the production executable, fonts, notices, desktop entry and icon, with AppRun pointing to usr/bin/markdownbuddy-desktop. System provides GTK and WebKit.",
+    "result_with_runtime": "opened document, preserved session and document through uninstall",
+    "result_without_runtime": "/qa/system-webkit/MarkdownBuddy_0.1.0_amd64.AppImage: error while loading shared libraries: libwebkit2gtk-4.1.so.0: cannot open shared object file: No such file or directory"
+  },
+  "default_format": "bundled WebKitGTK",
+  "candidate_verified": false
+}

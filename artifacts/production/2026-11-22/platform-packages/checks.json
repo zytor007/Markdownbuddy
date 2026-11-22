@@ -1,0 +1,40 @@
+{
+  "application_source": "18f4e239350aeb6b7373bb7f978b180f6b48191e",
+  "packaging_commits": [
+    "05f84aa",
+    "ad99d6b",
+    "a581ea3"
+  ],
+  "frontend_tests": {
+    "packages/md-tokens": 30,
+    "packages/md-editor": 331,
+    "packages/md-render": 1560,
+    "packages/md-export": 266,
+    "apps/desktop": 1296
+  },
+  "rust_tests": 346,
+  "performance_tests": 148,
+  "tool_tests": {
+    "javascript": 201,
+    "python": 71
+  },
+  "packaging_tests": {
+    "macos_all_suites": 126,
+    "ubuntu_amd64_installer": 45,
+    "debian_arm64_installer": 45
+  },
+  "other_passed": [
+    "pnpm check",
+    "pnpm check:release-version",
+    "pnpm check:privacy",
+    "pnpm chunks:check",
+    "pnpm notice:check",
+    "pnpm spec:check",
+    "pnpm spec:gfm:check",
+    "pnpm licenses:js",
+    "actionlint .github/workflows/release.yml",
+    "shellcheck -s sh -S warning packaging/*.sh packaging/tests/*.sh"
+  ],
+  "candidate_created": false,
+  "remote_run": 37565942045
+}

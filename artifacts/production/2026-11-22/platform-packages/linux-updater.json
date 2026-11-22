@@ -1,0 +1,63 @@
+{
+  "source_commit": "18f4e239350aeb6b7373bb7f978b180f6b48191e",
+  "identifier": "com.markdownbuddy.qa.linux1122",
+  "endpoint": "http://127.0.0.1:57929/latest.json",
+  "platform_key": "linux-x86_64-appimage",
+  "signed_versions": [
+    "0.1.0",
+    "0.1.1"
+  ],
+  "rejected_signature": "mismatch.sig signed 0.1.0 over the 0.1.1 archive",
+  "packages": {
+    "MarkdownBuddy_0.1.0_amd64.AppImage": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/linux-updater-qa/MarkdownBuddy_0.1.0_amd64.AppImage",
+      "bytes": 90008056,
+      "sha256": "ba212d32689ee9cb47aa98bcbe011966bc86f73bb485ee19e630cacdba261f5f"
+    },
+    "MarkdownBuddy_0.1.0_amd64.AppImage.tar.gz": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/linux-updater-qa/MarkdownBuddy_0.1.0_amd64.AppImage.tar.gz",
+      "bytes": 89333631,
+      "sha256": "ab3db5b29e0a3408134d81f6a0e285d7d2586d5eaaea43dca81124e73081070a"
+    },
+    "MarkdownBuddy_0.1.0_amd64.AppImage.tar.gz.sig": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/linux-updater-qa/MarkdownBuddy_0.1.0_amd64.AppImage.tar.gz.sig",
+      "bytes": 456,
+      "sha256": "e67e0fca77ed41302adcd64c916b162a60030d999f55720ca333bb522e446f22"
+    },
+    "MarkdownBuddy_0.1.1_amd64.AppImage": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/linux-updater-qa/MarkdownBuddy_0.1.1_amd64.AppImage",
+      "bytes": 90008056,
+      "sha256": "367d434a85bd4dfef351d3626c874bac6987a611b12f97fdceb600189ddc5571"
+    },
+    "MarkdownBuddy_0.1.1_amd64.AppImage.sig": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/linux-updater-qa/MarkdownBuddy_0.1.1_amd64.AppImage.sig",
+      "bytes": 444,
+      "sha256": "ad3affe55ff3211ddb75110c71d805b6d9d42c53cb084af038ce779eed8c52de"
+    },
+    "MarkdownBuddy_0.1.1_amd64.AppImage.tar.gz": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/linux-updater-qa/MarkdownBuddy_0.1.1_amd64.AppImage.tar.gz",
+      "bytes": 89333633,
+      "sha256": "fe578fbaefa960c1427fb2da641016aa7915fc70e6696346561458bd9e1b54c9"
+    },
+    "MarkdownBuddy_0.1.1_amd64.AppImage.tar.gz.sig": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/linux-updater-qa/MarkdownBuddy_0.1.1_amd64.AppImage.tar.gz.sig",
+      "bytes": 456,
+      "sha256": "161fa55ab95964802212faed9d02e32d8a2ee8c1c78d8aec865de0a12075faf9"
+    },
+    "mismatch.sig": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/linux-updater-qa/mismatch.sig",
+      "bytes": 420,
+      "sha256": "9c5cb042fca3677a12f355793abb9f63764f2a8ee364752bd2fbb301156d3529"
+    },
+    "updater.pub": {
+      "workspace_path": ".workbuddy/artifacts/2026-11-22/linux-updater-qa/updater.pub",
+      "bytes": 152,
+      "sha256": "31e194a003f9aed00793352f5315a67386abc08fde7db3ef5e028a677914c120"
+    }
+  },
+  "desktop_icon": {
+    "workspace_path": ".workbuddy/artifacts/2026-11-22/linux-updater-qa/MarkdownBuddy.png",
+    "bytes": 19153,
+    "sha256": "f0ce303849a10064bb327ad489195f7fadabe84b77953870aedc21c681126007"
+  }
+}

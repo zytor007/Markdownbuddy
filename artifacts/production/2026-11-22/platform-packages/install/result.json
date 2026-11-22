@@ -1,0 +1,44 @@
+{
+  "mode": "install",
+  "machine": "x86_64",
+  "fuse_device": true,
+  "extract_and_run": null,
+  "old_sha256": "0932a62a2ff37f8e8dd4ebb3108ff70546f76c0fe199c5f32807a937b6ac20e7",
+  "new_sha256": null,
+  "steps": [
+    {
+      "action": "desktop launch",
+      "pids": [
+        2348
+      ],
+      "mounts": [
+        [
+          "fuse.markdownbuddy.AppImage",
+          "markdownbuddy.AppImage"
+        ]
+      ],
+      "visible": "Actual AppImage opened this document"
+    },
+    {
+      "action": "uninstall",
+      "preserved_session_sha256": "37bd74830a7fb5efcf67ec02813e9d3c51319614f1069c68098b825677251ed6",
+      "preserved_markdown_sha256": "bb65daf4a2c1457b1d805f9fb5ab788e09c1788ff84b9e3adebae071e727b17a"
+    }
+  ],
+  "requests": [
+    {
+      "path": "/release/MarkdownBuddy_0.1.0_amd64.AppImage",
+      "signature": "mismatch"
+    },
+    {
+      "path": "/release/SHA256SUMS",
+      "signature": "mismatch"
+    },
+    {
+      "path": "/release/MarkdownBuddy.png",
+      "signature": "mismatch"
+    }
+  ],
+  "markdown_sha256": "bb65daf4a2c1457b1d805f9fb5ab788e09c1788ff84b9e3adebae071e727b17a",
+  "desktop_icon_sha256": "f0ce303849a10064bb327ad489195f7fadabe84b77953870aedc21c681126007"
+}
