@@ -1,6 +1,9 @@
 # MarkdownBuddy 0.1.0 release checklist
 
-Status: local acceptance updated 2026-11-22. The signed CI candidate and external release are pending.
+Local acceptance was updated on 2026-12-12. The signed CI candidate and external release are pending.
+
+See the [local verification report](../../artifacts/production/2026-12-12/README.md)
+for the latest workflow checks, browser measurements and performance caveats.
 
 ## Candidate and workflow
 

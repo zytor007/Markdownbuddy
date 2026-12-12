@@ -10,6 +10,7 @@ import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import type { DocumentSnapshot, ExportFormat } from '../ipc/types.ts';
 import { pickExportTarget, toError } from '../ipc/index.ts';
 import { useT } from '../locales/useT.ts';
+import { formatBytes } from '../app/format.ts';
 import {
   defaultExportPath,
   exportDocument,
@@ -22,7 +23,8 @@ import { exportOptionsFor, tiersFor } from '../export/options.ts';
 import { planExport, selectExportTarget } from '../export/route.ts';
 import { exportReportGroups, reportCountMessage, severityLabel } from '../export/report.ts';
 import { activeElementOf, focusStack, restoreFocus } from './focus.ts';
-import { IconClose } from './icons.tsx';
+import { IconCheck, IconClose, IconExport } from './icons.tsx';
+import './document-dialogs.css';
 
 type ExportState =
   | { readonly kind: 'idle' | 'cancelled' }
@@ -126,6 +128,7 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
   const formatOptions = exportOptionsFor(format);
   const plan = planExport(format, tier);
   const pdfHint = plan.kind === 'print' ? MESSAGE_KEYS.exportPrintHint : MESSAGE_KEYS.exportPdfHint;
+  const formatHints = { html: MESSAGE_KEYS.exportHtmlHint, typst: MESSAGE_KEYS.exportTypstHint, pdf: pdfHint };
   // ⚠️ 报告**只在这里算一次**：分组、排序、计数全在 `export/report.ts` 的纯函数里
   // （那个文件解释了为什么"缺失资源"要按 `where` 分 `跳过` 与 `失败` 两档，以及
   // 为什么 40 条一模一样的字要合并成一行）。组件这一侧只负责画。
@@ -136,6 +139,13 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
     controllerRef.current?.abort();
     controllerRef.current = null;
     onClose();
+  }
+
+  function clearResult(): void {
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+    setActionError(null);
+    setState({ kind: 'idle' });
   }
 
   async function startExport(): Promise<void> {
@@ -190,11 +200,12 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
   }
 
   async function runOutputAction(action: () => Promise<void>): Promise<void> {
+    const owner = controllerRef.current;
     setActionError(null);
     try {
       await action();
     } catch (reason) {
-      setActionError(toError(reason).message);
+      if (owner === controllerRef.current) setActionError(toError(reason).message);
     }
   }
 
@@ -235,32 +246,33 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
 
           <fieldset className="app-field">
             <legend className="app-field-label">{t(MESSAGE_KEYS.exportFormat)}</legend>
-            <div className="app-segmented" role="group" aria-label={t(MESSAGE_KEYS.exportFormat)}>
-              <button ref={initialFocusRef} type="button" className="app-segmented-item" aria-pressed={format === 'html'} disabled={running} onClick={() => setFormat('html')}>
-                {t(MESSAGE_KEYS.exportHtml)}
-              </button>
-              <button type="button" className="app-segmented-item" aria-pressed={format === 'typst'} disabled={running} onClick={() => setFormat('typst')}>
-                {t(MESSAGE_KEYS.exportTypst)}
-              </button>
-              <button
-                type="button"
-                className="app-segmented-item"
-                aria-pressed={format === 'pdf'}
-                disabled={running}
-                aria-label={t(MESSAGE_KEYS.exportPdf)}
-                title={t(pdfHint)}
-                onClick={() => setFormat('pdf')}
-              >
-                {t(MESSAGE_KEYS.exportPdf)}
-              </button>
+            <div className="app-segmented" role="group" aria-label={t(MESSAGE_KEYS.exportFormat)} aria-describedby="app-export-format-hint">
+              {([
+                ['html', MESSAGE_KEYS.exportHtml],
+                ['pdf', MESSAGE_KEYS.exportPdf],
+                ['typst', MESSAGE_KEYS.exportTypst],
+              ] as const).map(([value, key]) => (
+                <button
+                  key={value}
+                  ref={value === 'html' ? initialFocusRef : undefined}
+                  type="button"
+                  className="app-segmented-item"
+                  aria-pressed={format === value}
+                  disabled={running}
+                  onClick={() => {
+                    if (value !== format) {
+                      clearResult();
+                      setFormat(value);
+                    }
+                  }}
+                >{t(key)}</button>
+              ))}
             </div>
-            {format === 'pdf' ? (
-              <p className="app-field-hint">{t(pdfHint)}</p>
-            ) : null}
+            <p id="app-export-format-hint" className="app-field-hint">{t(formatHints[format])}</p>
           </fieldset>
 
           {formatOptions.layout || formatOptions.tier ? (
-            <div className="app-export-options">
+            <div className="app-export-options" onChange={clearResult}>
               {formatOptions.layout ? (
                 <label className="app-field">
                   <span className="app-field-label">{t(MESSAGE_KEYS.exportLayout)}</span>
@@ -292,7 +304,7 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
               </div>
               <progress value={state.progress.percent} max={100} aria-label={t(phaseKey(state.progress.phase))} />
               {state.progress.printFallback ? <p className="app-field-hint">{t(MESSAGE_KEYS.exportPrintFallback)}</p> : null}
-              {state.cancelling ? <p className="app-field-hint">{t(MESSAGE_KEYS.exportCancelled)}</p> : null}
+              {state.cancelling ? <p className="app-field-hint">{t(MESSAGE_KEYS.exportCancelling)}</p> : null}
             </div>
           ) : null}
 
@@ -305,12 +317,12 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
           ) : null}
           {completed !== null ? (
             <div className="app-export-result" role="status">
-              <strong>{t(completed.kind === 'print' ? MESSAGE_KEYS.exportPrintRequested : MESSAGE_KEYS.exportComplete)}</strong>
+              <strong className="app-export-confirmation"><IconCheck />{t(completed.kind === 'print' ? MESSAGE_KEYS.exportPrintRequested : MESSAGE_KEYS.exportComplete)}</strong>
               {completed.kind === 'print' && completed.fallback ? <p>{t(MESSAGE_KEYS.exportPrintFallback)}</p> : null}
               {file === null ? null : (
                 <>
                   <p className="app-export-file" title={file.outputPath}>{file.outputPath}</p>
-                  <p>{t(MESSAGE_KEYS.exportBytes, { bytes: String(file.bytesWritten) })}</p>
+                  <p>{formatBytes(file.bytesWritten)}</p>
                   <div className="app-export-actions">
                     <button type="button" className="app-button" onClick={() => void runOutputAction(() => openExportResult(file.outputPath))}>
                       {t(MESSAGE_KEYS.exportOpenFile)}
@@ -319,9 +331,6 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
                       {t(MESSAGE_KEYS.exportRevealFile)}
                     </button>
                   </div>
-                  {file.htmlSize === null ? null : (
-                    <p className="app-field-hint">HTML {t(MESSAGE_KEYS.exportBytes, { bytes: String(file.htmlSize.totalBytes) })}</p>
-                  )}
                 </>
               )}
               {/*
@@ -382,16 +391,10 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
               >
                 {t(MESSAGE_KEYS.exportCancel)}
               </button>
-            ) : completed !== null || state.kind === 'cancelled' || state.kind === 'error' ? (
-              <button type="button" className="app-button" onClick={() => {
-                controllerRef.current?.abort();
-                setState({ kind: 'idle' });
-              }}>
-                {t(MESSAGE_KEYS.exportAgain)}
-              </button>
             ) : (
               <button type="button" className="app-button app-button--primary" onClick={() => void startExport()}>
-                {t(plan.kind === 'print' ? MESSAGE_KEYS.exportPrintStart : MESSAGE_KEYS.exportStart)}
+                <IconExport />
+                {t(state.kind !== 'idle' ? MESSAGE_KEYS.exportAgain : plan.kind === 'print' ? MESSAGE_KEYS.exportPrintStart : MESSAGE_KEYS.exportStart)}
               </button>
             )}
           </footer>

@@ -36,6 +36,13 @@ pub enum Error {
         source: std::io::Error,
     },
 
+    /// 文档打开后磁盘版本发生变化，拒绝覆盖。
+    #[error("refusing to replace {path}: file changed on disk since it was opened")]
+    FileChanged {
+        /// 出现并发变化的文件。
+        path: PathBuf,
+    },
+
     /// 写后回读校验失败。
     ///
     /// 这是最后一道防线：写下去的字节与预期不符时立刻报错，
@@ -78,6 +85,7 @@ impl Error {
         match self {
             Self::Read { .. } => "read_failed",
             Self::Write { .. } => "write_failed",
+            Self::FileChanged { .. } => "file_changed_on_disk",
             Self::VerifyMismatch { .. } => "verify_mismatch",
             // 注意是"非 UTF-8 所以拒绝自动保存"，不是"读取失败"。前端据此弹
             // 「需要你确认编码」的提示条，而不是一个红色错误。
@@ -92,6 +100,7 @@ impl Error {
         match self {
             Self::Read { path, .. }
             | Self::Write { path, .. }
+            | Self::FileChanged { path }
             | Self::VerifyMismatch { path }
             | Self::LossyDecode { path } => Some(path),
             Self::NonUtf8 { .. } => None,
@@ -134,6 +143,12 @@ mod tests {
                     source: std::io::Error::other("boom"),
                 },
                 "write_failed",
+            ),
+            (
+                Error::FileChanged {
+                    path: PathBuf::from("/a.md"),
+                },
+                "file_changed_on_disk",
             ),
             (
                 Error::VerifyMismatch {

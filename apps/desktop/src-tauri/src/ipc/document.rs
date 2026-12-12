@@ -122,6 +122,8 @@ pub struct DocumentSnapshot {
     pub byte_len: u64,
     /// 打开时的修改时间（Unix 毫秒）。
     pub modified_ms: u64,
+    /// 磁盘原始字节的 SHA-256。
+    pub content_hash: String,
 }
 
 /// 保存请求。
@@ -134,6 +136,8 @@ pub struct SaveRequest {
     pub expected_byte_len: u64,
     /// 打开时记录的修改时间（Unix 毫秒）。
     pub expected_modified_ms: u64,
+    /// 打开或上一次保存时的字节摘要。
+    pub expected_content_hash: String,
     /// 允许以非 UTF-8 编码写回。
     ///
     /// **只有当用户在编码对话框里明确选了某个传统编码时才该为真。**
@@ -159,6 +163,8 @@ pub struct SaveReport {
     pub encoding_changed: bool,
     /// 写入后的修改时间，供前端刷新自己的快照。
     pub modified_ms: u64,
+    /// 磁盘原始字节的 SHA-256。
+    pub content_hash: String,
 }
 
 /// 按「用户真的打开了这个文件」放行 asset 协议的目录。
@@ -219,6 +225,7 @@ fn snapshot(document: &Document) -> Result<DocumentSnapshot, IpcError> {
         save_blocked,
         byte_len: meta.len(),
         modified_ms: modified_ms(&meta),
+        content_hash: document.content_hash().to_owned(),
     })
 }
 
@@ -277,26 +284,27 @@ pub fn read_document(path: String) -> Result<DocumentSnapshot, IpcError> {
 pub fn save_document(path: String, request: SaveRequest) -> Result<SaveReport, IpcError> {
     let path = PathBuf::from(path);
 
-    // 第一道闸：磁盘上的还是不是我们打开时那一份？
-    //
-    // 这不是完整的并发保护（比较的是长度 + 修改时间，而部分文件系统的
-    // 时间精度只到秒），但它能挡住最常见的情况：用户在别的编辑器和这里
-    // 同时开着同一个文件，那边先存了。宁可让用户重开一次，
-    // 也不要把对方刚写的内容覆盖掉。
+    // 先比较元数据，再校验本次实际读入的字节。时间戳精度不足时也能发现等长修改。
+    // 这是乐观并发检查，无法锁住检查后到原子替换前的第三方写入。
+    let changed = || {
+        let mut error = IpcError::new(
+            "file_changed_on_disk",
+            "file changed on disk since it was opened; refusing to overwrite",
+        );
+        error.path = Some(path.display().to_string());
+        error
+    };
     let meta =
         std::fs::metadata(&path).map_err(|error| IpcError::io("read_failed", &error, &path))?;
     if meta.len() != request.expected_byte_len || modified_ms(&meta) != request.expected_modified_ms
     {
-        return Err(IpcError::new(
-            "file_changed_on_disk",
-            format!(
-                "{path} changed on disk since it was opened; refusing to overwrite",
-                path = path.display()
-            ),
-        ));
+        return Err(changed());
     }
 
     let mut document = Document::open(&path)?;
+    if document.content_hash() != request.expected_content_hash {
+        return Err(changed());
+    }
     document.set_text(&request.text);
 
     let outcome = document.save_with(SaveOptions {
@@ -311,7 +319,23 @@ pub fn save_document(path: String, request: SaveRequest) -> Result<SaveReport, I
         bytes_written: outcome.bytes_written,
         encoding: EncodingInfo::of(outcome.encoding),
         encoding_changed: outcome.encoding_changed,
+        content_hash: document.content_hash().to_owned(),
         modified_ms: std::fs::metadata(&outcome.path).map_or(0, |meta| modified_ms(&meta)),
+    })
+}
+
+/// A new document starts empty. The exclusive create also handles a competing
+/// process creating the same file after the native picker closes.
+#[tauri::command]
+pub fn create_markdown_file(path: String) -> Result<(), IpcError> {
+    let path = Path::new(&path);
+    std::fs::File::create_new(path).map(drop).map_err(|error| {
+        let code = if error.kind() == std::io::ErrorKind::AlreadyExists {
+            "file_exists"
+        } else {
+            "write_failed"
+        };
+        IpcError::io(code, &error, path)
     })
 }
 
@@ -321,11 +345,33 @@ pub fn save_document(path: String, request: SaveRequest) -> Result<SaveReport, I
 /// 会一直拒绝写入（这是对的 —— 强行写回会把非法字节变成 U+FFFD）。
 /// 用户此时的选择不是"强行覆盖原文件"，而是"另存一份干净的 UTF-8"。
 #[tauri::command]
-pub fn save_as_utf8(path: String, target: String) -> Result<SaveReport, IpcError> {
+pub fn save_as_utf8(
+    path: String,
+    target: String,
+    text: Option<String>,
+) -> Result<SaveReport, IpcError> {
     let path = PathBuf::from(path);
     let target = PathBuf::from(target);
+    if super::same_document_path(&path, &target) {
+        return Err(IpcError::new(
+            "copy_source_overwrite",
+            "UTF-8 copy would overwrite the source document",
+        ));
+    }
 
-    let mut document = Document::open(&path)?;
+    // 原文件已移走时仍可从编辑器提供的完整文本救出一份副本。
+    let mut document = match Document::open(&path) {
+        Ok(document) => document,
+        Err(md_fs::Error::Read { source, .. })
+            if text.is_some() && source.kind() == std::io::ErrorKind::NotFound =>
+        {
+            Document::new(&path)
+        }
+        Err(error) => return Err(error.into()),
+    };
+    if let Some(text) = text {
+        document.set_text(&text);
+    }
     let outcome = document.save_as_utf8(Some(&target))?;
 
     Ok(SaveReport {
@@ -333,6 +379,7 @@ pub fn save_as_utf8(path: String, target: String) -> Result<SaveReport, IpcError
         bytes_written: outcome.bytes_written,
         encoding: EncodingInfo::of(outcome.encoding),
         encoding_changed: outcome.encoding_changed,
+        content_hash: document.content_hash().to_owned(),
         modified_ms: std::fs::metadata(&outcome.path).map_or(0, |meta| modified_ms(&meta)),
     })
 }
@@ -366,7 +413,7 @@ mod tests {
 
     /// 拼一份"打开这个文件时会发出的保存请求"。
     ///
-    /// 两个期望值都从磁盘现读。用例要证明的是"与磁盘一致就放行、不一致就
+    /// 期望值都从磁盘现读。用例要证明的是"与磁盘一致就放行、不一致就
     /// 拦下"，而不是在测试里再抄一遍调用方的算法 —— 抄一遍只会得到一个
     /// 永远为真的断言。
     fn save_request(path: &Path, text: &str) -> SaveRequest {
@@ -375,6 +422,7 @@ mod tests {
             text: text.to_owned(),
             expected_byte_len: meta.len(),
             expected_modified_ms: modified_ms(&meta),
+            expected_content_hash: snapshot_of(path).content_hash,
             allow_non_utf8: false,
             allow_lossy: false,
         }
@@ -652,6 +700,36 @@ mod tests {
     }
 
     #[test]
+    fn saving_detects_same_size_rewrites_with_identical_timestamps() {
+        let dir = TempDir::new("doc-equal-mtime");
+        let path = dir.join("note.md");
+        fs::write(&path, b"old\r\n").unwrap();
+        let mut request = save_request(&path, "mine\n");
+        fs::write(&path, b"new\r\n").unwrap();
+        // 模拟低精度文件系统，元数据全部匹配。
+        request.expected_modified_ms = modified_ms(&fs::metadata(&path).unwrap());
+        let error = save_document(path.display().to_string(), request).unwrap_err();
+        assert_eq!(error.code, "file_changed_on_disk");
+        assert_eq!(fs::read(&path).unwrap(), b"new\r\n");
+    }
+
+    #[test]
+    fn hash_tracks_raw_line_endings_and_successful_writes() {
+        let dir = TempDir::new("doc-hash-eol");
+        let path = dir.join("note.md");
+        fs::write(&path, b"a\r\nb\n").unwrap();
+        let before = snapshot_of(&path);
+        fs::write(&path, b"a\nb\r\n").unwrap();
+        let after = snapshot_of(&path);
+        assert_eq!(before.text, after.text);
+        assert_ne!(before.content_hash, after.content_hash);
+        let request = save_request(&path, "edited\n");
+        let report = save_document(path.display().to_string(), request).unwrap();
+        assert_eq!(report.content_hash, snapshot_of(&path).content_hash);
+        assert_ne!(report.content_hash, after.content_hash);
+    }
+
+    #[test]
     fn saving_is_refused_when_only_the_modified_time_moved() {
         let dir = TempDir::new("doc-save-mtime");
         let path = dir.join("note.md");
@@ -678,6 +756,7 @@ mod tests {
                 text: "x".to_owned(),
                 expected_byte_len: 0,
                 expected_modified_ms: 0,
+                expected_content_hash: String::new(),
                 allow_non_utf8: false,
                 allow_lossy: false,
             },
@@ -752,6 +831,73 @@ mod tests {
     // ── 另存为 UTF-8（逃生通道） ──────────────────────────────────────────
 
     #[test]
+    fn creating_a_markdown_file_never_truncates_an_existing_document() {
+        let dir = TempDir::new("new-markdown");
+        let path = dir.join("文档.md");
+        create_markdown_file(path.display().to_string()).unwrap();
+        assert_eq!(snapshot_of(&path).byte_len, 0);
+        fs::write(&path, "user text").unwrap();
+        let error = create_markdown_file(path.display().to_string()).unwrap_err();
+        assert_eq!(error.code, "file_exists");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "user text");
+    }
+
+    #[test]
+    fn utf8_copy_rejects_the_original_even_through_a_directory_alias() {
+        let dir = TempDir::new("copy-original");
+        let original = dir.join("原文.md");
+        let bytes = gbk_bytes("原文\n");
+        fs::write(&original, &bytes).unwrap();
+        fs::create_dir(dir.join("nested")).unwrap();
+        for target in [&original, &dir.join("nested/../原文.md")] {
+            let error = save_as_utf8(
+                original.display().to_string(),
+                target.display().to_string(),
+                Some("edited draft".to_owned()),
+            )
+            .unwrap_err();
+            assert_eq!(error.code, "copy_source_overwrite");
+            assert_eq!(fs::read(&original).unwrap(), bytes);
+        }
+    }
+
+    #[test]
+    fn converting_an_edited_document_preserves_the_unsaved_text_in_the_copy() {
+        let dir = TempDir::new("edited-utf8");
+        let original = dir.join("legacy.md");
+        let copy = dir.join("copy.md");
+        let bytes = gbk_bytes("原文\n");
+        fs::write(&original, &bytes).unwrap();
+        save_as_utf8(
+            original.display().to_string(),
+            copy.display().to_string(),
+            Some("新内容\n".to_owned()),
+        )
+        .unwrap();
+        assert_eq!(fs::read_to_string(copy).unwrap(), "新内容\n");
+        assert_eq!(fs::read(original).unwrap(), bytes);
+    }
+
+    #[test]
+    fn deleted_source_can_be_rescued_only_with_an_explicit_buffer() {
+        let dir = TempDir::new("doc-rescue");
+        let path = dir.join("missing.md");
+        let copy = dir.join("copy.md");
+        let source = path.display().to_string();
+        let target = copy.display().to_string();
+        assert_eq!(
+            save_as_utf8(source.clone(), target.clone(), None)
+                .unwrap_err()
+                .code,
+            "read_failed"
+        );
+        assert!(!copy.exists());
+        save_as_utf8(source, target, Some("草稿\n".into())).unwrap();
+        assert_eq!(fs::read_to_string(copy).unwrap(), "草稿\n");
+        assert!(!path.exists());
+    }
+
+    #[test]
     fn save_as_utf8_writes_a_new_file_and_leaves_the_original_alone() {
         let dir = TempDir::new("doc-as-utf8");
         let path = dir.join("legacy.md");
@@ -759,8 +905,12 @@ mod tests {
         let original = gbk_bytes("# 标题\n\n这是一份老文件。\n");
         fs::write(&path, &original).unwrap();
 
-        let report =
-            save_as_utf8(path.display().to_string(), target.display().to_string()).unwrap();
+        let report = save_as_utf8(
+            path.display().to_string(),
+            target.display().to_string(),
+            None,
+        )
+        .unwrap();
 
         assert_eq!(report.path, target.display().to_string());
         assert_eq!(report.encoding.kind, "utf8");
@@ -785,7 +935,7 @@ mod tests {
     }
 
     #[test]
-    fn save_as_utf8_over_the_original_reopens_the_save_gate() {
+    fn save_as_utf8_rejects_the_original_without_touching_it() {
         let dir = TempDir::new("doc-as-utf8-inplace");
         let path = dir.join("legacy.md");
         fs::write(&path, gbk_bytes("# 标题\n\n这是一份老文件。\n")).unwrap();
@@ -795,27 +945,17 @@ mod tests {
             "前提：GBK 文件不能自动保存"
         );
 
-        let report = save_as_utf8(path.display().to_string(), path.display().to_string()).unwrap();
-        assert!(report.encoding_changed);
+        let original = fs::read(&path).unwrap();
+        let error =
+            save_as_utf8(path.display().to_string(), path.display().to_string(), None).unwrap_err();
+        assert_eq!(error.code, "copy_source_overwrite");
+        assert_eq!(fs::read(&path).unwrap(), original);
 
-        // 逃生通道必须真的把闸门重新打开，否则用户每打开这个文件都要被拦一次，
-        // 然后他就会去找一个"能关掉这个提示"的开关 —— 而不是修好文件。
+        // 需要另存为独立副本，用户确认文件内容无损后再手动替换原文。
         let snap = snapshot_of(&path);
-        assert_eq!(snap.encoding.kind, "utf8");
-        assert!(snap.lossless);
-        assert!(snap.auto_save_allowed);
-        assert!(snap.save_blocked.is_none());
-
-        // 转换之后就是一份普通文件了，正常保存直接能过。
-        save_document(
-            path.display().to_string(),
-            save_request(&path, "# 标题\n\n再来一次。\n"),
-        )
-        .unwrap();
-        assert_eq!(
-            fs::read(&path).unwrap(),
-            "# 标题\n\n再来一次。\n".as_bytes()
-        );
+        assert_eq!(snap.encoding.kind, "legacy");
+        assert!(!snap.auto_save_allowed);
+        assert!(snap.save_blocked.is_some());
     }
 
     #[test]
@@ -828,8 +968,12 @@ mod tests {
         original.extend_from_slice(b"# Title\n\xFF\xFF\xFF\n");
         fs::write(&path, &original).unwrap();
 
-        let report =
-            save_as_utf8(path.display().to_string(), target.display().to_string()).unwrap();
+        let report = save_as_utf8(
+            path.display().to_string(),
+            target.display().to_string(),
+            None,
+        )
+        .unwrap();
 
         assert!(report.encoding_changed);
 
@@ -867,6 +1011,7 @@ mod tests {
             "saveBlocked",
             "byteLen",
             "modifiedMs",
+            "contentHash",
         ] {
             assert!(object.contains_key(key), "快照少了字段 {key}");
         }
@@ -899,19 +1044,26 @@ mod tests {
     #[test]
     fn the_save_request_requires_camel_case_and_defaults_to_the_safe_side() {
         let strict: SaveRequest =
-            serde_json::from_str(r#"{"text":"x","expectedByteLen":3,"expectedModifiedMs":7}"#)
+            serde_json::from_str(r#"{"text":"x","expectedByteLen":3,"expectedModifiedMs":7,"expectedContentHash":"abc"}"#)
                 .unwrap();
 
         assert_eq!(strict.text, "x");
         assert_eq!(strict.expected_byte_len, 3);
         assert_eq!(strict.expected_modified_ms, 7);
+        assert_eq!(strict.expected_content_hash, "abc");
+        assert!(
+            serde_json::from_str::<SaveRequest>(
+                r#"{"text":"x","expectedByteLen":3,"expectedModifiedMs":7}"#
+            )
+            .is_err()
+        );
         // 默认必须是**安全的那一档**：前端忘了传，就什么危险动作都做不了。
         assert!(!strict.allow_non_utf8);
         assert!(!strict.allow_lossy);
 
         // 放行必须显式写出来。
         let loose: SaveRequest = serde_json::from_str(
-            r#"{"text":"x","expectedByteLen":3,"expectedModifiedMs":7,"allowNonUtf8":true}"#,
+            r#"{"text":"x","expectedByteLen":3,"expectedModifiedMs":7,"expectedContentHash":"abc","allowNonUtf8":true}"#,
         )
         .unwrap();
         assert!(loose.allow_non_utf8);

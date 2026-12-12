@@ -62,6 +62,22 @@ interface Entry {
   readonly value: SortValue;
 }
 
+// Reversing a sort reuses the parsed keys. A new or filtered table gets
+// its own keys, and switching columns replaces the previous set.
+const lastColumn = new WeakMap<TableModel, { column: number; entries: readonly Entry[] }>();
+
+function entriesFor(table: TableModel, column: number): Entry[] {
+  const cached = lastColumn.get(table);
+  if (cached?.column === column) return cached.entries.slice();
+  const entries = table.body.map((row, position) => ({
+    row,
+    position,
+    value: sortValue(cellAt(row, column)?.text ?? ''),
+  }));
+  lastColumn.set(table, { column, entries });
+  return entries.slice();
+}
+
 /** Keep the original text for string comparison, and parse each numeric cell once. */
 function sortValue(text: string): SortValue {
   const cell = classifyCell(text);
@@ -135,13 +151,14 @@ export function sortRows(table: TableModel, sort: SortState | null): TableModel 
   // 装饰-排序-去装饰：每行只解析一次。把 `classifyCell()` 塞进比较函数会在
   // O(n log n) 次比较里重复解析同一格（1000 行约两万次而非一千次），
   // 数值分类还需要处理千分位与货币符号。
-  const entries: Entry[] = table.body.map((row, position) => ({
-    row,
-    position,
-    value: sortValue(cellAt(row, sort.column)?.text ?? ''),
-  }));
+  const entries = entriesFor(table, sort.column);
 
-  entries.sort((a, b) => compareValues(a.value, b.value, sort.direction) || a.position - b.position);
+  if (entries.every((entry): entry is Entry & { value: number } => typeof entry.value === 'number')) {
+    const sign = sort.direction === 'asc' ? 1 : -1;
+    entries.sort((a, b) => sign * (a.value - b.value) || a.position - b.position);
+  } else {
+    entries.sort((a, b) => compareValues(a.value, b.value, sort.direction) || a.position - b.position);
+  }
 
   return {
     header: table.header,

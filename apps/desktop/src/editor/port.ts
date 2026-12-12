@@ -400,7 +400,25 @@ export function createEditorPort(
         // 与"这个公式本来就长这样"分不开（`md-render` 的 `blocks.test.ts` 有一条
         // "没注入渲染器时挂载公式块**点名报错**"钉着另一头）。
         const element = createNode(plan.block.node, doc, MOUNT_OPTIONS) as unknown as HTMLElement;
-        if (registry.resolve(plan.block).mount !== undefined) {
+        const plugin = registry.resolve(plan.block);
+        if (plugin.name === 'graph' && plugin.mount) {
+          // The graph renderer replaces its <pre> with a <figure>. CodeMirror
+          // needs a stable widget root, and attaches it after toDOM returns.
+          const host = doc.createElement('div');
+          host.append(element);
+          let handle: BlockHandle | undefined;
+          let cancelled = false;
+          queueMicrotask(() => {
+            if (!cancelled) handle = registry.mount(plan.block, element);
+          });
+          return Object.assign(host, {
+            __cancel() {
+              cancelled = true;
+              handle?.destroy();
+            },
+          });
+        }
+        if (plugin.mount !== undefined) {
           const handle: BlockHandle = registry.mount(plan.block, element);
           // 见文件头注第 2 条：不接这一句，`MarkdownWidget.destroy()` 就是空实现。
           (element as { __cancel?: () => void }).__cancel = (): void => {

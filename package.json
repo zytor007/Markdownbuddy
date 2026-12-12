@@ -34,6 +34,8 @@
     "perf": "node tests/perf/parse.bench.mjs && node tests/perf/sort.bench.mjs && node tests/perf/ten-mb.bench.mjs && node tests/perf/render-phases.bench.mjs && node tests/perf/regression.mjs && node tests/perf/bundle-size.mjs",
     "perf:regression": "node tests/perf/regression.mjs",
     "perf:first-screen": "node apps/desktop/tests/first-screen.mjs",
+    "perf:scroll": "node apps/desktop/tests/scroll.mjs",
+    "test:ui:smoke": "node apps/desktop/tests/tab-accessibility.mjs",
     "perf:size": "node tests/perf/bundle-size.mjs",
     "spec:check": "node tools/fetch-spec.mjs --check",
     "spec:update": "node tools/fetch-spec.mjs --update",

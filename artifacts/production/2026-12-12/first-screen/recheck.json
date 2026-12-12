@@ -1,0 +1,147 @@
+{
+  "commit": "277d43e822a5047b79dd5815f3ff048f0a72acda",
+  "worktreeModified": true,
+  "platform": "darwin-arm64",
+  "browser": "159.0.8154.6",
+  "node": "v22.20.0",
+  "playwright": "1.65.1",
+  "source": "production frontend, fixture Tauri IPC, new browser context per click",
+  "measurement": "Trusted recent-file click to first paragraph Element Timing renderTime",
+  "readyMeasurement": "Same click to animation frame after the reading view and all outline buttons mount",
+  "cases": {
+    "first-screen-1mb": {
+      "bytes": 1002143,
+      "lines": 20000,
+      "chars": 536929,
+      "sha256": "7658cb6fccce7fa9b41e972c521f0259bc8eb8e4a5cd2da56af96dc04c735101",
+      "budget": 300,
+      "samples": [
+        {
+          "run": 1,
+          "trusted": true,
+          "clicked": 348.39999985694885,
+          "painted": 468,
+          "milliseconds": 119.6,
+          "width": 670,
+          "height": 199,
+          "headings": 1000,
+          "readyMs": 449
+        },
+        {
+          "run": 2,
+          "trusted": true,
+          "clicked": 237.5,
+          "painted": 360,
+          "milliseconds": 122.5,
+          "width": 670,
+          "height": 199,
+          "headings": 1000,
+          "readyMs": 402.6
+        },
+        {
+          "run": 3,
+          "trusted": true,
+          "clicked": 231.20000004768372,
+          "painted": 336,
+          "milliseconds": 104.8,
+          "width": 670,
+          "height": 199,
+          "headings": 1000,
+          "readyMs": 395.4
+        },
+        {
+          "run": 4,
+          "trusted": true,
+          "clicked": 211.80000019073486,
+          "painted": 320,
+          "milliseconds": 108.2,
+          "width": 670,
+          "height": 199,
+          "headings": 1000,
+          "readyMs": 374.2
+        },
+        {
+          "run": 5,
+          "trusted": true,
+          "clicked": 215.70000004768372,
+          "painted": 316,
+          "milliseconds": 100.3,
+          "width": 670,
+          "height": 199,
+          "headings": 1000,
+          "readyMs": 382.6
+        }
+      ],
+      "median": 108.2,
+      "underBudget": 5,
+      "readyMedian": 395.4
+    },
+    "open-10mb": {
+      "bytes": 10101151,
+      "lines": 200000,
+      "chars": 5468939,
+      "sha256": "f43bac0e6c9ef2cff85e37bfe5435117508610513b464f03a3d321414dd49f61",
+      "budget": 1500,
+      "samples": [
+        {
+          "run": 1,
+          "trusted": true,
+          "clicked": 217.90000009536743,
+          "painted": 680,
+          "milliseconds": 462.1,
+          "width": 670,
+          "height": 199,
+          "headings": 10000,
+          "readyMs": 1355.1
+        },
+        {
+          "run": 2,
+          "trusted": true,
+          "clicked": 219.39999985694885,
+          "painted": 692,
+          "milliseconds": 472.6,
+          "width": 670,
+          "height": 199,
+          "headings": 10000,
+          "readyMs": 1301.4
+        },
+        {
+          "run": 3,
+          "trusted": true,
+          "clicked": 200.10000014305115,
+          "painted": 616,
+          "milliseconds": 415.9,
+          "width": 670,
+          "height": 199,
+          "headings": 10000,
+          "readyMs": 1775.8
+        },
+        {
+          "run": 4,
+          "trusted": true,
+          "clicked": 232,
+          "painted": 700,
+          "milliseconds": 468,
+          "width": 670,
+          "height": 199,
+          "headings": 10000,
+          "readyMs": 1466.7
+        },
+        {
+          "run": 5,
+          "trusted": true,
+          "clicked": 212.5,
+          "painted": 636,
+          "milliseconds": 423.5,
+          "width": 670,
+          "height": 199,
+          "headings": 10000,
+          "readyMs": 1240.6
+        }
+      ],
+      "median": 462.1,
+      "underBudget": 5,
+      "readyMedian": 1355.1
+    }
+  }
+}

@@ -32,6 +32,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { MarkdownIt, measureParse } from '../../packages/md-render/tests/measure-parse.mjs';
+import { renderDocument } from '../../packages/md-render/src/index.ts';
 import { PROXIES } from './metrics.mjs';
 
 const BENCH = fileURLToPath(new URL('./render-phases.bench.mjs', import.meta.url));
@@ -209,14 +211,22 @@ test('⚠️ 复现引擎的保真核对在基准里（脚注 / 公式 token 真
 // ③ 相位分解的命根子
 // ---------------------------------------------------------------------------
 
-test('⚠️ 相位分解三件事都在：量 parse、量 renderDocument、两者相减', () => {
+test('分词和总量在同一轮渲染中计时，逐轮相减后再取中位数', () => {
   const body = bodyOf(blankOut(benchSource), 'function phases(');
-  assert.ok(body.includes('renderDocument('), 'phases 没量 renderDocument（总量）');
-  assert.ok(body.includes('.parse('), 'phases 没量引擎的 .parse()（A 相）');
-  assert.ok(
-    /total\.p50\s*-\s*parse\.p50/.test(body),
-    'phases 里没有"总量 − 分词"—— B 相（复用收益上界）不是这么算的，占比在答非所问',
-  );
+  assert.ok(body.includes('measureParse(() => renderDocument(src))'));
+  assert.ok(body.includes('stats(samples.map(sample => sample.tree)).p50'));
+  const ticks = [0, 2, 22, 27];
+  const sample = measureParse(() => renderDocument('# Test\n\nBody'), () => ticks.shift());
+  assert.deepEqual(sample, { total: 27, parse: 20, tree: 7 });
+  assert.equal(ticks.length, 0);
+});
+
+test('探针拒绝漏测和重复分词，并在失败后恢复原方法', () => {
+  const original = MarkdownIt.prototype.parse;
+  assert.throws(() => measureParse(() => {}), /received 0/);
+  assert.throws(() => measureParse(() => { renderDocument('one'); renderDocument('two'); }), /received 2/);
+  assert.throws(() => measureParse(() => { throw new Error('failed'); }), /failed/);
+  assert.equal(MarkdownIt.prototype.parse, original);
 });
 
 // ---------------------------------------------------------------------------

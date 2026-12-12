@@ -65,7 +65,9 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use notify::{RecommendedWatcher, RecursiveMode};
-use notify_debouncer_mini::{DebounceEventResult, Debouncer, new_debouncer};
+use notify_debouncer_mini::{
+    DebounceEventResult, DebouncedEvent, DebouncedEventKind, Debouncer, new_debouncer,
+};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter as _};
 
@@ -116,7 +118,77 @@ pub struct WatchState {
     inner: Mutex<Inner>,
 }
 
+// A file watch can follow the old inode after an atomic save. Watch each
+// containing directory once, then map only subscribed names back to tab paths.
+#[derive(Default)]
+struct WatchTargets {
+    files: HashMap<PathBuf, Vec<PathBuf>>,
+    directories: HashSet<PathBuf>,
+}
+
+impl WatchTargets {
+    fn for_paths(paths: &[PathBuf]) -> Self {
+        let mut targets = Self::default();
+        for path in paths {
+            if path.is_dir() {
+                targets
+                    .directories
+                    .insert(path.canonicalize().unwrap_or_else(|_| path.clone()));
+                continue;
+            }
+            let Some((parent, name)) = path.parent().zip(path.file_name()) else {
+                continue;
+            };
+            let entry = parent
+                .canonicalize()
+                .unwrap_or_else(|_| parent.to_owned())
+                .join(name);
+            // A symlink may change either by replacement or by writing its target.
+            if let Ok(resolved) = path.canonicalize()
+                && resolved != entry
+            {
+                targets
+                    .files
+                    .entry(resolved)
+                    .or_default()
+                    .push(path.clone());
+            }
+            targets.files.entry(entry).or_default().push(path.clone());
+        }
+        targets
+    }
+
+    fn roots(&self) -> Vec<PathBuf> {
+        self.directories
+            .iter()
+            .cloned()
+            .chain(
+                self.files
+                    .keys()
+                    .filter_map(|path| path.parent().map(Path::to_owned)),
+            )
+            .collect()
+    }
+
+    fn matching(&self, paths: Vec<PathBuf>) -> Vec<PathBuf> {
+        let mut changed = HashSet::new();
+        for path in paths {
+            if let Some(names) = self.files.get(&path) {
+                changed.extend(names.iter().cloned());
+            }
+            if path
+                .parent()
+                .is_some_and(|parent| self.directories.contains(parent))
+            {
+                changed.insert(path);
+            }
+        }
+        changed.into_iter().collect()
+    }
+}
+
 struct Inner {
+    targets: Arc<Mutex<WatchTargets>>,
     /// 还没建 debouncer 时留着它。建好之后 `take()` 掉（闭包已经交给后台线程了）。
     ///
     /// 留着这一步是为了**不把"建不起来"变成启动失败**：平台后端资源耗尽这类事
@@ -168,10 +240,23 @@ impl WatchState {
         // 这层锁也顺手定义了"两条通道同时要报"时的先后。它们本来就不该同时报
         // （路径集合互斥，见 `split`），所以这里不需要更强的保证。
         let shared = Arc::new(Mutex::new(on_change));
+        let targets = Arc::new(Mutex::new(WatchTargets::default()));
+        let active = Arc::clone(&targets);
+        let mut notify = shared_caller(Arc::clone(&shared));
 
         Self {
             inner: Mutex::new(Inner {
-                on_change: Some(Box::new(shared_caller(Arc::clone(&shared)))),
+                targets,
+                on_change: Some(Box::new(move |events| {
+                    // A pending batch may outlive an unwatch or a switch to polling.
+                    let paths = active
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .matching(events);
+                    if !paths.is_empty() {
+                        notify(paths);
+                    }
+                })),
                 on_poll: Some(Box::new(shared_caller(shared))),
                 debouncer: None,
                 poller: None,
@@ -200,10 +285,10 @@ impl WatchState {
     ) -> Result<sync::WatchPlanWire, IpcError> {
         // 拆分是**纯函数**（`crate::sync::plan_watch`），发生在拿锁之前 ——
         // 于是"这条路径该走哪条通道"这件事的判据全在那边，这里只管接线。
-        // 拆分是**纯函数**（`crate::sync::plan_watch`），发生在拿锁之前 ——
-        // 于是"这条路径该走哪条通道"这件事的判据全在那边，这里只管接线。
         // ⚠️ **不要**在这一层再写一份差不多的分类：两份口径迟早会分叉。
         let plan = sync::plan_watch(paths, config);
+        let targets = WatchTargets::for_paths(&plan.watched);
+        let roots = targets.roots();
 
         let mut inner = self
             .inner
@@ -235,7 +320,12 @@ impl WatchState {
             ));
         }
 
-        let (start, stop) = plan_diff(&inner.watched, &plan.watched);
+        let (start, stop) = plan_diff(&inner.watched, &roots);
+        *inner
+            .targets
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = targets;
+        let mut registered: HashSet<_> = roots.into_iter().collect();
 
         {
             // 借用只活在这个块里 —— 出了块才能改 `inner.watched`。
@@ -253,6 +343,7 @@ impl WatchState {
 
             for path in &start {
                 if let Err(error) = watcher.watch(path, RecursiveMode::NonRecursive) {
+                    registered.remove(path);
                     // ⚠️ **刻意不整体失败**：一个文件监听不上（多半是刚被删掉或挪走）
                     // 不该让其它标签的监听一起失效。真正要紧的那件事 ——
                     // "这个文件现在读不到了" —— 会在前端下一次读盘时变成一条
@@ -262,7 +353,7 @@ impl WatchState {
             }
         }
 
-        inner.watched = plan.watched.iter().cloned().collect();
+        inner.watched = registered;
 
         if let Some(poller) = inner.poller.as_ref() {
             poller.set_paths(plan.polled.clone());
@@ -295,6 +386,16 @@ pub fn broadcaster(app: &AppHandle) -> impl FnMut(Vec<PathBuf>) + Send + 'static
     }
 }
 
+// AnyContinuous is an intermediate notification. The library keeps the path
+// pending and emits Any once the last write has settled.
+fn settled_paths(events: Vec<DebouncedEvent>) -> Vec<PathBuf> {
+    events
+        .into_iter()
+        .filter(|event| event.kind == DebouncedEventKind::Any)
+        .map(|event| event.path)
+        .collect()
+}
+
 /// 造一个去抖监听器，把每批变化交给 `on_change`。
 ///
 /// 窗口做成参数是为了让测试能用短窗口（用例不该为了等去抖而慢下来）。
@@ -318,12 +419,7 @@ where
             return;
         };
 
-        let paths: Vec<PathBuf> = events.into_iter().map(|event| event.path).collect();
-
-        // ⚠️ 空批次这个守卫**刻意留着**，尽管库目前不会交空批次出来：
-        // 它挡住的是一次"广播一个空数组"—— 前端会为此白读一轮盘。
-        // **如实记一笔**：这一行没有测试钉着（造不出"库交空批次"这个输入），
-        // 它靠的是"库不会这么做"这个假设。突变清单里标为已知无判据。
+        let paths = settled_paths(events);
         if !paths.is_empty() {
             on_change(paths);
         }
@@ -644,10 +740,9 @@ mod tests {
 
     /// 确认接下来一小段时间里**没有**新的批次。
     fn expect_quiet(receiver: &mpsc::Receiver<Vec<PathBuf>>, why: &str) {
-        assert!(
-            receiver.recv_timeout(Duration::from_millis(600)).is_err(),
-            "{why}"
-        );
+        if let Ok(paths) = receiver.recv_timeout(Duration::from_millis(600)) {
+            panic!("{why}: {paths:?}");
+        }
     }
 
     /// 反复改一个文件，直到轮询把它报出来。
@@ -752,6 +847,9 @@ mod tests {
     #[test]
     fn a_burst_of_writes_collapses_into_a_single_report() {
         let dir = TempDir::new("watch-burst");
+        // Isolate writes from creation events in the raw debouncer test.
+        let file = dir.join("a.md");
+        std::fs::write(&file, "initial").unwrap();
         let (sender, receiver) = mpsc::channel();
         let mut debouncer = debouncer(TEST_WINDOW, move |paths| {
             let _ = sender.send(paths);
@@ -760,15 +858,20 @@ mod tests {
 
         debouncer
             .watcher()
-            .watch(dir.path(), RecursiveMode::NonRecursive)
+            .watch(&file, RecursiveMode::NonRecursive)
             .unwrap();
 
         // 五次写全部落在去抖窗口之内 —— 这就是"一次保存触发一串事件"的缩影。
         for round in 0..5 {
-            std::fs::write(dir.join("a.md"), format!("round {round}")).unwrap();
+            std::fs::write(&file, format!("round {round}")).unwrap();
         }
 
-        recv(&receiver);
+        let paths = recv(&receiver);
+        assert_eq!(paths.len(), 1);
+        assert_eq!(
+            paths.first().unwrap().canonicalize().unwrap(),
+            file.canonicalize().unwrap()
+        );
         expect_quiet(&receiver, "一串写入应当合并成一批");
     }
 
@@ -797,6 +900,42 @@ mod tests {
     }
 
     // ── WatchState：整条路（这才是"接线对不对"的判据）────────────────────
+
+    #[test]
+    fn only_settled_changes_trigger_disk_reads() {
+        let pending = DebouncedEvent::new("a.md".into(), DebouncedEventKind::AnyContinuous);
+        let final_event = DebouncedEvent::new("b.md".into(), DebouncedEventKind::Any);
+        assert!(settled_paths(vec![pending.clone()]).is_empty());
+        assert_eq!(
+            settled_paths(vec![pending, final_event]),
+            paths_of(&["b.md"])
+        );
+    }
+
+    #[test]
+    fn atomic_replacements_keep_reporting_only_open_documents() {
+        let dir = TempDir::new("watch-rename");
+        let active = dir.join("active.md");
+        let removed = dir.join("closed.md");
+        std::fs::write(&active, "initial").unwrap();
+        let (state, receiver) = watching();
+        let config = SyncConfig::default();
+        state
+            .set_paths(&[active.clone(), removed.clone()], &config)
+            .unwrap();
+        std::fs::write(&removed, "pending").unwrap();
+        state
+            .set_paths(std::slice::from_ref(&active), &config)
+            .unwrap();
+        for revision in ["one", "two"] {
+            std::fs::write(&removed, "unrelated").unwrap();
+            let temp = dir.join("save.tmp");
+            std::fs::write(&temp, revision).unwrap();
+            std::fs::rename(temp, &active).unwrap();
+            assert_eq!(recv(&receiver), vec![active.clone()]);
+            expect_quiet(&receiver, "only the open document should be reported once");
+        }
+    }
 
     #[test]
     fn set_paths_makes_a_path_actually_watched() {

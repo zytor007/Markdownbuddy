@@ -582,54 +582,116 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
   <aside class="rail">
     <p class="rail-brand">目录</p>
     <nav class="rail-nav">
-<a class="toc-link lvl-1" href="#quick-start" data-target="quick-start">Quick Start</a>
-<a class="toc-link lvl-2" href="#windows" data-target="windows">Windows</a>
-<a class="toc-link lvl-2" href="#macos-linux" data-target="macos-linux">macOS / Linux</a>
-<a class="toc-link lvl-2" href="#第一次打开" data-target="第一次打开">第一次打开</a>
+<a class="toc-link lvl-1" href="#运行开发版" data-target="运行开发版">运行开发版</a>
+<a class="toc-link lvl-1" href="#从一份文稿开始" data-target="从一份文稿开始">从一份文稿开始</a>
+<a class="toc-link lvl-1" href="#在长文中定位" data-target="在长文中定位">在长文中定位</a>
+<a class="toc-link lvl-1" href="#多份文稿与退出" data-target="多份文稿与退出">多份文稿与退出</a>
+<a class="toc-link lvl-1" href="#导出文稿" data-target="导出文稿">导出文稿</a>
 <a class="toc-link lvl-1" href="#快捷键" data-target="快捷键">快捷键</a>
 <a class="toc-link lvl-1" href="#faq" data-target="faq">FAQ</a>
 <a class="toc-link lvl-2" href="#markdownbuddy-会改写我的-markdown-吗" data-target="markdownbuddy-会改写我的-markdown-吗">MarkdownBuddy 会改写我的 Markdown 吗？</a>
 <a class="toc-link lvl-2" href="#支持哪些-markdown" data-target="支持哪些-markdown">支持哪些 Markdown？</a>
 <a class="toc-link lvl-2" href="#为什么我的图表或公式显示成降级文本" data-target="为什么我的图表或公式显示成降级文本">为什么我的图表或公式显示成降级文本？</a>
 <a class="toc-link lvl-2" href="#更新包为什么需要签名" data-target="更新包为什么需要签名">更新包为什么需要签名？</a>
-<a class="toc-link lvl-2" href="#winget-是不是无警告安装" data-target="winget-是不是无警告安装">winget 是不是无警告安装？</a>
-<a class="toc-link lvl-2" href="#浏览器下载的-windows-macos-包被拦截怎么办" data-target="浏览器下载的-windows-macos-包被拦截怎么办">浏览器下载的 Windows / macOS 包被拦截怎么办？</a>
 <a class="toc-link lvl-2" href="#应用支持云端协作吗" data-target="应用支持云端协作吗">应用支持云端协作吗？</a>
+<a class="toc-link lvl-2" href="#文稿打开期间被其他程序修改时怎么办" data-target="文稿打开期间被其他程序修改时怎么办">文稿打开期间被其他程序修改时怎么办？</a>
 <a class="toc-link lvl-1" href="#typora-marktext-迁移指南" data-target="typora-marktext-迁移指南">Typora / MarkText 迁移指南</a>
 <a class="toc-link lvl-2" href="#快捷键映射" data-target="快捷键映射">快捷键映射</a>
 <a class="toc-link lvl-2" href="#功能对照" data-target="功能对照">功能对照</a>
 <a class="toc-link lvl-2" href="#迁移步骤" data-target="迁移步骤">迁移步骤</a>
-<a class="toc-link lvl-1" href="#发布限制" data-target="发布限制">发布限制</a>
+<a class="toc-link lvl-1" href="#首发进度" data-target="首发进度">首发进度</a>
     </nav>
     <div class="rail-meta">
-      <b>1,782</b> 字 · 约 <b>4</b> 分钟<br>
-      中文行高 1.75 · 单行约 42 字 · 字号可调
+      2,761 字 · 约 7 分钟
     </div>
   </aside>
 
   <main class="main">
     <article class="page">
 <h1 id="markdownbuddy-使用指南" class="h-1"><a class="anchor" href="#markdownbuddy-使用指南" aria-label="本节链接">#</a>MarkdownBuddy 使用指南</h1>
-<p>MarkdownBuddy 是一个桌面 Markdown 阅读器兼编辑器。它保留原始 Markdown 作为唯一真源，把表格、图表、公式和长文排版放到阅读层。</p>
-<blockquote class="quote"><p>版本：<code>0.1.0</code> 发布候选。更新签名和全新机器安装仍在发布前验收清单中的“发布限制”一节。</p>
-</blockquote>
-<p><a href="../en/index.html">English version</a> · <a href="../../ROADMAP.html">公开路线图</a> · <a href="../../PRIVACY.md">隐私</a> · <a href="../../SUPPORT.md">支持</a></p>
-<h2 id="quick-start" class="h-2"><a class="anchor" href="#quick-start" aria-label="本节链接">#</a>Quick Start</h2>
-<h3 id="windows" class="h-3"><a class="anchor" href="#windows" aria-label="本节链接">#</a>Windows</h3>
-<p>Scoop manifest 已准备好，但公开 bucket 尚未发布。不要添加未经确认的 bucket 地址；等 bucket 和签名 Release 制品可用后，再把安装命令写入这里。没有 Scoop 时，可以从 GitHub Releases 下载普通 NSIS 安装包；浏览器下载的未签名安装包可能触发 SmartScreen，处理方式见 <a href="#faq">FAQ</a>。</p>
-<h3 id="macos-linux" class="h-3"><a class="anchor" href="#macos-linux" aria-label="本节链接">#</a>macOS / Linux</h3>
-<p>主通道使用 <code>curl</code> 下载并用 <code>tar</code> 解包，不写入浏览器隔离标记：</p>
-<div class="code-block has-lang"><span class="code-lang">bash</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/zytor007/Markdownbuddy/main/packaging/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sh
+<p>用 MarkdownBuddy 打开本地 Markdown 文件，就能阅读长文、查看图表、编辑原文或导出排版后的文稿。文件保存在你选择的目录里。</p>
+<p><code>0.1.0</code> 正在进行首发验收。目前可以从源码启动桌面应用。</p>
+<p><a href="../en/index.html">English version</a> · <a href="../../ROADMAP.html">公开路线图</a> · <a href="../../../PRIVACY.md">隐私</a> · <a href="../../../SUPPORT.md">支持</a></p>
+<h2 id="运行开发版" class="h-2"><a class="anchor" href="#运行开发版" aria-label="本节链接">#</a>运行开发版</h2>
+<p>准备 Node.js 22、pnpm 10.28.2、Rust 1.92.0 和系统对应的桌面开发依赖。环境配置见 <a href="https://v2.tauri.app/start/prerequisites/" target="_blank" rel="noopener noreferrer" class="external">Tauri 2 环境要求</a>。</p>
+<p>在仓库根目录运行以下命令。</p>
+<div class="code-block has-lang"><span class="code-lang">sh</span><button class="code-copy" type="button" aria-label="复制代码">复制</button><pre><code>pnpm<span class="w"> </span>install<span class="w"> </span>--frozen-lockfile
+pnpm<span class="w"> </span>tokens
+pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/desktop<span class="w"> </span>tauri<span class="w"> </span>dev
 </code></pre></div>
-<p>脚本会把应用安装到当前用户目录。它不会要求 Apple Developer 或其他付费证书。Linux 也可以选择 <code>.deb</code>、<code>.rpm</code> 或 AppImage。</p>
-<h3 id="第一次打开" class="h-3"><a class="anchor" href="#第一次打开" aria-label="本节链接">#</a>第一次打开</h3>
+<h2 id="从一份文稿开始" class="h-2"><a class="anchor" href="#从一份文稿开始" aria-label="本节链接">#</a>从一份文稿开始</h2>
 <ol>
-<li>打开一个 <code>.md</code>、<code>.markdown</code>、<code>.mdown</code> 或 <code>.mkd</code> 文件。</li>
-<li>阅读态显示排版后的正文；按 <code>Ctrl/Cmd+E</code> 在阅读态和编辑态之间切换。</li>
-<li>编辑态保存前会保留原文的换行、列表符号和表格结构；按 <code>Ctrl/Cmd+S</code> 写回当前文件。</li>
-<li>需要看语法细节时按 <code>Ctrl/Cmd+Shift+E</code> 切到源码态。</li>
+<li><strong>打开或新建。</strong> 在文稿工作台选择「打开文件」，也可以把 <code>.md</code>、<code>.markdown</code>、<code>.mdown</code> 或 <code>.mkd</code> 文件拖进窗口。「新建 Markdown 文件…」会让你先选位置和文件名，再进入空白编辑页。「查看样例」会打开一份可编辑的《晨间观鸟手记》。</li>
+<li><strong>阅读和查找。</strong> 在「阅读」中点击大纲标题跳转，使用查找按钮定位文字。点击表头可以排序，表格菜单支持筛选、隐藏列和复制整张原表。</li>
+<li><strong>编辑和保存。</strong> 「编辑」提供行内预览，「源码」显示完整标记。用工具栏直接切换，或按 <code>Mod+E</code> 依次切到下一档（阅读 → 编辑 → 源码 → 阅读），加 Shift 则反向。按 <code>Mod+S</code> 保存。关闭有修改的标签时，可选择「保存并关闭」「放弃修改」或「继续编辑」。</li>
+<li><strong>下次继续。</strong> 工作台会列出最近打开的文件、路径和打开日期。用列表里的移除按钮清理记录，原文件保存在原目录。</li>
 </ol>
-<p>应用不会把排序、筛选、列显隐或复制操作写回 Markdown。只有明确的编辑和保存动作会改变文件。</p>
+<p>样例保存在本机应用缓存里。下次打开时仍能看到已保存的修改。清理缓存可能删除样例，长期使用的文稿建议通过「新建 Markdown 文件…」保存在自己的目录中。</p>
+<h2 id="在长文中定位" class="h-2"><a class="anchor" href="#在长文中定位" aria-label="本节链接">#</a>在长文中定位</h2>
+<p>大文件可能先显示开头几段。加载完成后，正文可以滚动，大纲和查找也可以使用。恢复到上次阅读位置时，应用会直接准备完整文稿。</p>
+<p>有 12 个或更多标题时，大纲上方会显示「筛选标题」。输入标题中的词，计数会显示匹配数和标题总数。按回车跳到首个匹配项，按 Esc 清空筛选。切换文稿也会清空筛选。需要查找段落内容时，请用文档内查找。</p>
+<p>在宽窗口中，用上下方向键移动大纲焦点，Home 和 End 分别定位到首项和末项，按回车跳转。按 Tab 可以离开标题列表。窄窗口中，从下拉列表选择标题即可跳转。</p>
+<h2 id="多份文稿与退出" class="h-2"><a class="anchor" href="#多份文稿与退出" aria-label="本节链接">#</a>多份文稿与退出</h2>
+<p>一次拖入多份文稿时，每个不同的文件各占一个标签。已有标签会被复用。同名文件会显示所在目录，悬停可以核对完整路径。最多同时打开 12 个标签，批量打开到达上限后会停止，已打开的文稿和未保存的修改都会保留。</p>
+<p>关闭主窗口时，确认框会列出所有未保存的文稿，包括后台标签。请按完整路径核对同名文稿。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选择</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>继续使用</td>
+<td>保持窗口打开，返回工作区</td>
+</tr>
+<tr>
+<td>保存并退出</td>
+<td>逐份写回原文件。遇到冲突或写入失败时窗口保持打开，已成功保存的文稿从列表移除。重试只处理仍有修改的文稿</td>
+</tr>
+<tr>
+<td>保留草稿并退出</td>
+<td>将尚未保存的内容保存在本机。重新打开同一路径时选择「恢复草稿」，确认内容后再保存。清除应用的 WebView 数据会删除草稿</td>
+</tr>
+</tbody>
+</table></div>
+<p>原文件被移走或无法写入时，可在错误提示中选择「另存为 UTF-8」。关闭标签时，若原编码不适合直接写回或保存失败，可选择「另存为 UTF-8 并关闭」。取消选择位置或写入失败都会保留标签。副本只包含开始另存时的内容，之后新增的修改会留在原标签里。</p>
+<p>应用内仍可检查更新。有未保存修改时，安装和重启会暂停。先处理所有标签的修改，再回到阅读设置中检查更新。</p>
+<h2 id="导出文稿" class="h-2"><a class="anchor" href="#导出文稿" aria-label="本节链接">#</a>导出文稿</h2>
+<p>选择工具栏「导出」，按用途选择格式。导出使用当前编辑内容，包括尚未保存的修改。导出完成后，仍需用「保存」将修改写回原 Markdown 文件。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>格式</th>
+<th>用途</th>
+<th>导出步骤</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTML</td>
+<td>离线阅读或分享</td>
+<td>选择位置，生成含样式和可嵌入本地图片的单文件网页</td>
+</tr>
+<tr>
+<td>Typst 源码</td>
+<td>继续排版</td>
+<td>选择版式和模板档位，保存为 <code>.typ</code> 文件</td>
+</tr>
+<tr>
+<td>PDF 快档</td>
+<td>使用系统打印</td>
+<td>在打印窗口预览，选择存储为 PDF</td>
+</tr>
+<tr>
+<td>PDF 好档 / 精档</td>
+<td>生成排版后的 PDF</td>
+<td>好档侧重正文，精档含封面与目录。首次使用会下载并校验 Typst 引擎</td>
+</tr>
+</tbody>
+</table></div>
+<p>如果 Typst 下载失败，应用会打开系统打印窗口。导出面板会列出缺失图片、保留为源码的图表等兼容性细节。文件导出成功后可从面板打开成品或定位到所在文件夹。</p>
 <h2 id="快捷键" class="h-2"><a class="anchor" href="#快捷键" aria-label="本节链接">#</a>快捷键</h2>
 <p><code>Mod</code> 在 Windows / Linux 上是 <code>Ctrl</code>，在 macOS 上是 <code>⌘</code>。</p>
 <div class="table-wrap"><table>
@@ -641,6 +703,11 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>新建文件</td>
+<td><code>Ctrl+N</code></td>
+<td><code>⌘N</code></td>
+</tr>
 <tr>
 <td>打开文件</td>
 <td><code>Ctrl+O</code></td>
@@ -662,12 +729,12 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td><code>⌘F</code></td>
 </tr>
 <tr>
-<td>阅读 / 编辑</td>
+<td>下一种模式</td>
 <td><code>Ctrl+E</code></td>
 <td><code>⌘E</code></td>
 </tr>
 <tr>
-<td>编辑 / 源码</td>
+<td>上一种模式</td>
 <td><code>Ctrl+Shift+E</code></td>
 <td><code>⇧⌘E</code></td>
 </tr>
@@ -710,15 +777,14 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <h3 id="支持哪些-markdown" class="h-3"><a class="anchor" href="#支持哪些-markdown" aria-label="本节链接">#</a>支持哪些 Markdown？</h3>
 <p>常用 GFM 语法、表格、任务列表、删除线、脚注、代码围栏、数学公式、图片、Mermaid 和 ECharts 围栏都有对应的阅读层。未识别的围栏会保留为代码文本，不会静默执行。</p>
 <h3 id="为什么我的图表或公式显示成降级文本" class="h-3"><a class="anchor" href="#为什么我的图表或公式显示成降级文本" aria-label="本节链接">#</a>为什么我的图表或公式显示成降级文本？</h3>
-<p>图表引擎按需加载。网络受限、语法错误或引擎渲染失败时，应用保留源码或可读错误信息；文件内容仍然安全可编辑。严格 JSON 的 ECharts 配置和 Mermaid 语法最容易触发这类降级。</p>
+<p>图表引擎随应用打包，首次查看时按需加载。遇到语法错误或渲染失败，阅读页会显示源码或错误信息。切到「源码」检查 Mermaid 语法，或确认 ECharts 配置使用严格 JSON。</p>
 <h3 id="更新包为什么需要签名" class="h-3"><a class="anchor" href="#更新包为什么需要签名" aria-label="本节链接">#</a>更新包为什么需要签名？</h3>
 <p>应用内更新使用 Tauri Updater 的 Minisign 公钥。公钥编译进应用，下载后先验签再安装；签名错误或版本不匹配会停止更新，不提供绕过验签的按钮。更新检查失败时可以继续使用当前版本。</p>
-<h3 id="winget-是不是无警告安装" class="h-3"><a class="anchor" href="#winget-是不是无警告安装" aria-label="本节链接">#</a>winget 是不是无警告安装？</h3>
-<p>不是。winget 的作用是让 Windows 用户能搜索到项目；它可能给下载的安装包加上 Mark of the Web，未签名时 SmartScreen 仍可能提示。想要低干扰安装，优先使用 Scoop 或 <code>curl.exe</code> 便携包。</p>
-<h3 id="浏览器下载的-windows-macos-包被拦截怎么办" class="h-3"><a class="anchor" href="#浏览器下载的-windows-macos-包被拦截怎么办" aria-label="本节链接">#</a>浏览器下载的 Windows / macOS 包被拦截怎么办？</h3>
-<p>这是未购买代码签名证书时的预期限制。Windows 可在 SmartScreen 详情中确认发布来源后选择继续；macOS 可在“系统设置 → 隐私与安全性”中选择仍要打开。只从项目的 GitHub Release 下载，并先核对 <code>SHA256SUMS</code>。</p>
 <h3 id="应用支持云端协作吗" class="h-3"><a class="anchor" href="#应用支持云端协作吗" aria-label="本节链接">#</a>应用支持云端协作吗？</h3>
 <p><code>0.1.0</code> 是本地文件应用，不提供账户、实时协作、评论或云端版本历史。同步客户端目录可以被监听；不稳定的同步目录会自动降级为轮询，并在状态栏显示通道。</p>
+<h3 id="文稿打开期间被其他程序修改时怎么办" class="h-3"><a class="anchor" href="#文稿打开期间被其他程序修改时怎么办" aria-label="本节链接">#</a>文稿打开期间被其他程序修改时怎么办？</h3>
+<p>磁盘上的文件变化后，界面会提示你查看差异。差异视图以当前编辑内容为基准，显示磁盘版本增加和移除的行。若本地还有未保存修改，横幅不会提供直接接受磁盘版本的按钮；查看差异后，只有明确选择「丢弃本地修改，接受磁盘版本」才会替换编辑区内容。</p>
+<p>「拒绝这次变更」只会收起这次提示，保留编辑区中的本地内容，不会写入磁盘。之后保存时仍会检查磁盘版本；如果文件仍与本地基准不同，保存会暂停以避免覆盖外部修改。需要同时保留两份内容时，可将当前编辑内容另存为一个新的 UTF-8 文件，原文件不会被这次另存操作改动。</p>
 <h2 id="typora-marktext-迁移指南" class="h-2"><a class="anchor" href="#typora-marktext-迁移指南" aria-label="本节链接">#</a>Typora / MarkText 迁移指南</h2>
 <h3 id="快捷键映射" class="h-3"><a class="anchor" href="#快捷键映射" aria-label="本节链接">#</a>快捷键映射</h3>
 <div class="table-wrap"><table>
@@ -761,9 +827,9 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <td><code>Ctrl/Cmd++</code> / <code>Ctrl/Cmd+-</code></td>
 </tr>
 <tr>
-<td>新建或打开标签</td>
+<td>新建文件 / 在新标签打开文件</td>
 <td>应用菜单</td>
-<td><code>Ctrl/Cmd+T</code></td>
+<td><code>Ctrl/Cmd+N</code> / <code>Ctrl/Cmd+T</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -848,13 +914,8 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <li>用源码态检查 YAML front matter、表格对齐和链接路径，再用阅读态确认图片、公式和图表。</li>
 <li>第一次批量迁移前先复制文件或提交 Git，确认保存后的 diff 只包含你的实际编辑。</li>
 </ol>
-<h2 id="发布限制" class="h-2"><a class="anchor" href="#发布限制" aria-label="本节链接">#</a>发布限制</h2>
-<ul>
-<li><code>Scoop</code> 和 <code>winget</code> 的正式 SHA-256 仍需从 CI 生成的 0.1.0 制品回填；仓库里的全零值不是可安装发布值。</li>
-<li>更新器已经接入并有本地签名反向验证，但尚未在全新机器上完成一次真实的跨版本更新。</li>
-<li>全新 Windows / macOS 机器的安装验收尚未完成；浏览器直下的未签名包仍可能触发 SmartScreen 或 Gatekeeper。</li>
-<li>winget 是可发现性入口，不承诺无警告安装。</li>
-</ul>
+<h2 id="首发进度" class="h-2"><a class="anchor" href="#首发进度" aria-label="本节链接">#</a>首发进度</h2>
+<p>正式安装包和包管理器通道正在验收。签名候选制品、干净设备安装和跨版本更新的最新进展见 <a href="../../../release/0.1.0/PRODUCTION_STATUS.md">发布状态</a> 和 <a href="../../../release/0.1.0/RELEASE_CHECKLIST.md">首发清单</a>。</p>
 
     </article>
   </main>
@@ -946,18 +1007,20 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
     if (!btn) return;
     btn.addEventListener('click', function () {
       var code = box.querySelector('code').innerText;
-      var done = function () {
-        var old = btn.textContent;
-        btn.textContent = '已复制';
+      var done = function (ok) {
+        var old = btn.dataset.label || btn.textContent;
+        btn.dataset.label = old;
+        btn.textContent = ok ? '已复制' : '复制失败';
         setTimeout(function () { btn.textContent = old; }, 1200);
       };
       if (navigator.clipboard) {
-        navigator.clipboard.writeText(code).then(done, done);
+        navigator.clipboard.writeText(code).then(function () { done(true); }, function () { done(false); });
       } else {
         var ta = document.createElement('textarea');
         ta.value = code; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); } catch (e) {}
-        document.body.removeChild(ta); done();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        ta.remove(); btn.focus(); done(ok);
       }
     });
   });

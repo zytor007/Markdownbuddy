@@ -20,6 +20,7 @@ test-util = []
 encoding_rs.workspace = true
 chardetng.workspace = true
 thiserror.workspace = true
+sha2.workspace = true
 
 [dev-dependencies]
 # `tests/roundtrip.rs` 读 `tests/roundtrip/corpus.json` 这份语料清单。

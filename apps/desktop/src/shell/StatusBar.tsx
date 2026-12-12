@@ -60,6 +60,7 @@ import { lazy, Suspense } from 'react';
 
 import { useAppStore } from '../app/store.ts';
 import type { WatchPlan } from '../ipc/types.ts';
+import { IconClose } from './icons.tsx';
 import { formatBytes, formatPercent } from '../app/format.ts';
 import { isDirty } from '../app/save.ts';
 import { builtinOffNote, pollingHint, pollingLabel } from './environment.ts';
@@ -75,6 +76,8 @@ export function StatusBar() {
   const progress = useAppStore((state) => state.progress);
   const mode = useAppStore((state) => state.preferences.mode);
   const savedText = useAppStore((state) => state.savedText);
+  const singleTab = useAppStore((state) => state.tabs.length === 1);
+  const closeActiveTab = useAppStore((state) => state.closeActiveTab);
   const saving = useAppStore((state) => state.saving);
   // 轮询降级（T12e）。它**不依赖有没有文档**：没有打开任何文件时也可能
   // 已经同步过一轮监听，而那时 `document` 是 `null`（下面会提前 return）。
@@ -98,6 +101,12 @@ export function StatusBar() {
         {document.fileName}
       </span>
 
+      {singleTab ? (
+        <button type="button" className="workspace-close-file"
+          aria-label={t(MESSAGE_KEYS.tabClose, { name: document.fileName })}
+          title={t(MESSAGE_KEYS.tabClose, { name: document.fileName })}
+          onClick={closeActiveTab}><IconClose size={13} /></button>
+      ) : null}
       {isEditorMode(mode) || dirty || saving ? (
         <span
           className="app-status-item"
@@ -143,9 +152,11 @@ export function StatusBar() {
 
       <span className="app-status-item">{formatBytes(document.byteLen)}</span>
 
-      <span className="app-status-item" title={t(MESSAGE_KEYS.statusProgress)}>
-        {formatPercent(progress)}
-      </span>
+      {mode === 'read' ? (
+        <span className="app-status-item" title={t(MESSAGE_KEYS.statusProgress)}>
+          {formatPercent(progress)}
+        </span>
+      ) : null}
 
       <PollingItem plan={watchPlan} />
     </footer>

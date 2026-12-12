@@ -90,35 +90,33 @@ export function planMount(
   const size = Number.isFinite(count) && count > 0 ? Math.trunc(count) : 0;
 
   // 脏掉的区间在这里被夹回来。`end` 以 `start` 为下界，保证区间不会是负长度。
-  const live: LiveRange =
-    previous === null
-      ? { start: 0, end: 0 }
-      : (() => {
-          const start = clampInt(previous.start, 0, size);
-          return { start, end: clampInt(previous.end, start, size) };
-        })();
+  const start = previous === null ? 0 : clampInt(previous.start, 0, size);
+  const end = previous === null ? 0 : clampInt(previous.end, start, size);
 
   const nextStart = clampInt(next.start, 0, size);
   const nextEnd = clampInt(next.end, nextStart, size);
 
-  const remove: number[] = [];
-  const add: number[] = [];
+  const shared = Math.max(0, Math.min(end, nextEnd) - Math.max(start, nextStart));
+  const remove = new Array<number>(end - start - shared);
+  const add = new Array<number>(nextEnd - nextStart - shared);
 
   // 区间差，两侧各一段。两段的先后顺序保证了结果天然升序：
-  // 左段的上界是 `min(live.end, nextStart)`，右段的下界是 `max(live.start, nextEnd)`，
+  // 左段的上界是 `min(end, nextStart)`，右段的下界是 `max(start, nextEnd)`，
   // 而前者 ≤ 后者（`nextEnd >= nextStart`）—— 所以不会出现逆序或重叠。
-  for (let i = live.start; i < Math.min(live.end, nextStart); i += 1) {
-    remove.push(i);
+  let removed = 0;
+  for (let i = start; i < Math.min(end, nextStart); i += 1) {
+    remove[removed++] = i;
   }
-  for (let i = Math.max(live.start, nextEnd); i < live.end; i += 1) {
-    remove.push(i);
+  for (let i = Math.max(start, nextEnd); i < end; i += 1) {
+    remove[removed++] = i;
   }
 
-  for (let i = nextStart; i < Math.min(nextEnd, live.start); i += 1) {
-    add.push(i);
+  let added = 0;
+  for (let i = nextStart; i < Math.min(nextEnd, start); i += 1) {
+    add[added++] = i;
   }
-  for (let i = Math.max(nextStart, live.end); i < nextEnd; i += 1) {
-    add.push(i);
+  for (let i = Math.max(nextStart, end); i < nextEnd; i += 1) {
+    add[added++] = i;
   }
 
   return { remove, add };

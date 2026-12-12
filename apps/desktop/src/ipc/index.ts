@@ -13,6 +13,7 @@ import { listen } from '@tauri-apps/api/event';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { openPath, revealItemInDir } from '@tauri-apps/plugin-opener';
 
+import type { LanguageChoice } from '../locales/languages.ts';
 import type {
   ChangeEvent,
   DocumentSnapshot,
@@ -120,6 +121,12 @@ export async function initialDocumentPath(): Promise<string | null> {
   return invoke<string | null>('initial_document_path');
 }
 
+/** Create a blank Markdown file without replacing an existing file. */
+export async function createMarkdownFile(path: string): Promise<void> {
+  requireTauri('create_markdown_file');
+  await invoke('create_markdown_file', { path });
+}
+
 /** 打开文档。路径来自对话框、拖拽、最近文件列表或命令行。 */
 export async function openDocument(path: string): Promise<DocumentSnapshot> {
   requireTauri('open_document');
@@ -127,9 +134,9 @@ export async function openDocument(path: string): Promise<DocumentSnapshot> {
 }
 
 /** 确保内置样例存在，并返回它的绝对路径。 */
-export async function ensureSample(): Promise<string> {
+export async function ensureSample(language: LanguageChoice): Promise<string> {
   requireTauri('ensure_sample');
-  return invoke<string>('ensure_sample');
+  return invoke<string>('ensure_sample', { language });
 }
 
 /**
@@ -160,9 +167,9 @@ export async function saveDocument(path: string, request: SaveRequest): Promise<
  * 非法字节变成 U+FFFD）。用户此时的选择是"另存一份干净的 UTF-8"，而不是
  * "强行覆盖原文件"。
  */
-export async function saveAsUtf8(path: string, target: string): Promise<SaveReport> {
+export async function saveAsUtf8(path: string, target: string, text?: string): Promise<SaveReport> {
   requireTauri('save_as_utf8');
-  return invoke<SaveReport>('save_as_utf8', { path, target });
+  return invoke<SaveReport>('save_as_utf8', { path, target, text });
 }
 
 /** Keep graph pixels in a binary IPC body. Rust opens the native save dialog. */

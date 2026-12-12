@@ -100,7 +100,9 @@ body {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
+    /* A nonzero duration also animates virtual spacer heights before scrollIntoView. */
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
@@ -817,7 +819,7 @@ body {
 .app-prose {
   max-width: var(--app-measure);
   margin-inline: auto;
-  padding: var(--mb-space-12) var(--mb-space-8) min(38vh, 20rem);
+  padding: var(--mb-space-6) var(--mb-space-8) min(38vh, 20rem);
 }
 
 /* ── 正文排版（本项目的核心资产） ───────────────────────────────────── */
@@ -1735,14 +1737,16 @@ body {
 
 /* 渲染成功那一态才居中。降级态里装着**源码块**（`pre > code`），
    居中的话代码会一段一段歪在中间 —— 源码要左对齐才读得下去。 */
-.app-prose [data-block='graph'][data-graph-state='rendered'] {
+.app-prose [data-block='graph'][data-graph-state='rendered'],
+.app-editor [data-block='graph'][data-graph-state='rendered'] {
   text-align: center;
 }
 
 /* `max-height: 60vh` 是 `docs/01` §4.4 的容器规范：超过一屏的图让**它自己**滚，
    而不是把整页撑长。`max-width: 100%` 同理 —— 宽图撑破版心的后果是整页出现
    横向滚动条、正文所有行跟着移位。 */
-.app-prose [data-block='graph'] > svg {
+.app-prose [data-block='graph'] > svg,
+.app-editor [data-block='graph'] > svg {
   display: block;
   margin: 0 auto;
   max-width: 100%;
@@ -1751,7 +1755,8 @@ body {
 
 /* 图块右下角那个"放大查看"入口。做得比图本身安静：它是一个**附加动作**，
    抢了图的视觉重心就本末倒置了。 */
-.app-prose [data-block='graph'] > [data-graph-open] {
+.app-prose [data-block='graph'] > [data-graph-open],
+.app-editor [data-block='graph'] > [data-graph-open] {
   display: inline-block;
   margin-top: var(--mb-space-2);
   padding: var(--mb-space-1) var(--mb-space-3);
@@ -1764,7 +1769,8 @@ body {
   cursor: pointer;
 }
 
-.app-prose [data-block='graph'] > [data-graph-open]:hover {
+.app-prose [data-block='graph'] > [data-graph-open]:hover,
+.app-editor [data-block='graph'] > [data-graph-open]:hover {
   border-color: var(--mb-color-border-strong);
   color: var(--mb-color-fg);
 }
@@ -1773,7 +1779,8 @@ body {
    否则用户会以为文档本来就长这样（与公式的降级态同一个立场）。
    注意源码块本身仍然按 `.app-prose pre` 的样式走：降级形态是
    "源码 + 一行小字"，不是"一块红色报错框"（§4.4）。 */
-.app-prose [data-block='graph'][data-graph-state='degraded'] > [data-graph-note] {
+.app-prose [data-block='graph'][data-graph-state='degraded'] > [data-graph-note],
+.app-editor [data-block='graph'][data-graph-state='degraded'] > [data-graph-note] {
   margin: var(--mb-space-2) 0 0;
   font-size: var(--mb-text-xs);
   line-height: var(--mb-leading-ui);
@@ -1930,6 +1937,7 @@ body {
 
 .app-banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--mb-space-3);
   padding: var(--mb-space-3) var(--mb-space-4);
@@ -1991,7 +1999,7 @@ body {
 }
 
 .app-banner-body {
-  flex: 1;
+  flex: 1 1 14rem;
   min-width: 0;
 }
 
@@ -2045,6 +2053,7 @@ body {
 
 .app-banner-path {
   margin: 0.15em 0 0;
+  overflow-wrap: anywhere;
   font-family: var(--mb-font-mono);
   font-size: var(--mb-text-2xs);
   color: var(--mb-color-fg-subtle);
@@ -3207,7 +3216,7 @@ body {
   border-radius: var(--mb-radius-lg);
   background: var(--mb-color-bg-raised);
   /* 圆角靠它裁住正文区的第一 / 最后一行，否则底色会从圆角处溢出来。 */
-  overflow: hidden;
+  overflow: auto;
 }
 
 .app-diff-head {
@@ -3245,7 +3254,7 @@ body {
 }
 
 .app-diff-body {
-  flex: 1;
+  flex: 1 1 auto;
   /* ⚠️ `min-height: 0` 与命令面板 / 查找栏那两条同一个理由：flex 子项的默认
      `min-height: auto` 不允许它缩到内容高度以下 —— 少了它，`overflow: auto`
      永远不触发，面板的 `max-height` 形同虚设，列表会把面板撑破。 */
@@ -3258,6 +3267,7 @@ body {
 }
 
 .app-diff-line {
+  min-height: 1lh;
   /* ⚠️ `pre-wrap` 而不是 `pre`：Markdown 的行可以很长，而横向滚动在 diff 里
      特别难用（每看一行都要来回拖）。`overflow-wrap` 防的是一段没有任何空格的
      长串（URL、base64）把面板撑破。
@@ -3308,9 +3318,49 @@ body {
 
 .app-diff-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--mb-space-2);
   flex: 0 0 auto;
   padding: var(--mb-space-3) var(--mb-space-4);
   border-top: 1px solid var(--mb-color-border);
+}
+
+.app-close-document {
+  box-sizing: border-box;
+  width: min(28rem, 90vw);
+  max-height: 90vh;
+  overflow: auto;
+  max-width: min(28rem, 90vw);
+  padding: var(--mb-space-5);
+  color: var(--mb-color-fg);
+  background: var(--mb-color-bg-raised);
+  border: 1px solid var(--mb-color-border-strong);
+  border-radius: var(--mb-radius-lg);
+}
+.app-close-document::backdrop { background: color-mix(in srgb, var(--mb-color-fg) 22%, transparent); }
+.app-close-document h2 { margin: 0; font-size: var(--mb-text-lg); overflow-wrap: anywhere; }
+.app-close-document p { color: var(--mb-color-fg-muted); overflow-wrap: anywhere; font-size: var(--mb-text-sm); }
+.app-close-actions { margin-top: var(--mb-space-5); display: flex; flex-wrap: wrap; gap: var(--mb-space-2); }
+.app-banner-details { margin-top: var(--mb-space-1); font-size: var(--mb-text-xs); }
+.app-banner-details summary { cursor: pointer; }
+
+@media (max-height: 34rem) {
+  .app-diff-dialog .app-diff-body {
+    min-height: 5rem;
+  }
+
+  .app-diff-head, .app-diff-actions {
+    padding-block: var(--mb-space-2);
+  }
+
+  .app-banners {
+    max-height: min(38vh, 10rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .app-banner {
+    padding-block: var(--mb-space-2);
+  }
 }

@@ -10,12 +10,15 @@ documents remain pleasant to read.
 - GFM tables with view-only sorting, filtering, hidden columns, and copy.
 - Mermaid and ECharts fences, math, images, task lists, footnotes, and code
   highlighting with readable fallbacks.
-- Outline navigation, document find, multiple tabs, themes, layouts, font
-  scale, and English / Simplified Chinese UI strings.
+- A keyboard-navigable outline with a heading filter for longer documents,
+  document find, themes, layouts, text size and English / Simplified Chinese UI.
+- New files, multi-file drop, tabs with directory labels for duplicate names,
+  and a comparison view for external edits.
 - Single-file HTML, Typst source and PDF export. Fast PDF opens the system print
   dialog. Good and Fine use a verified compiler and fall back to printing when
   its download fails. Diagrams can be saved as SVG or 2× PNG.
-- Local recovery for unsaved edits. Reopening the file offers the recovered text for review and explicit save.
+- Save edited tabs on exit or keep local drafts. After a partial save, retry
+  just the remaining documents. Reopening a file offers its draft for review.
 - Signed in-app updates with an embedded Minisign public key.
 - Scoop, `curl` installer, winget discovery manifests, and direct release
   assets with `SHA256SUMS`.

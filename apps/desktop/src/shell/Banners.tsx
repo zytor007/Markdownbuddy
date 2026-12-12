@@ -40,7 +40,7 @@
 
 import { externalPromptOf, useAppStore } from '../app/store.ts';
 import { fontNotice } from './environment.ts';
-import { saveFailureMessage } from '../app/save.ts';
+import { isDirty, saveFailureMessage } from '../app/save.ts';
 import { IconCheck, IconClose, IconInfo, IconWarning } from './icons.tsx';
 
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
@@ -49,6 +49,7 @@ export function Banners() {
   const t = useT();
   const document = useAppStore((state) => state.document);
   const error = useAppStore((state) => state.error);
+  const dirty = useAppStore((state) => isDirty(state.document, state.savedText));
   const notice = useAppStore((state) => state.notice);
   const external = useAppStore((state) => state.external);
   const dismissError = useAppStore((state) => state.dismissError);
@@ -66,9 +67,11 @@ export function Banners() {
   const blocked = document?.saveBlocked ?? null;
   // 按码查人话。`error` 为空时不必查 —— 也不该查（查了就等于给"没有错误"
   // 编一句话出来）。
-  const explained = error === null ? null : saveFailureMessage(error);
+  const explained = error && saveFailureMessage(error);
   // 判定 → 界面动作走纯数据那一份（见头注）。
   const change = externalPromptOf(external);
+  const offerCopy = dirty && !blocked && !change?.conflict && error?.path === document?.path &&
+    (error?.code === 'read_failed' || error?.code === 'write_failed');
   const fontBanner = fontNoticeDismissed ? null : fontNotice(font);
 
   if (!blocked && !error && !notice && change === null && fontBanner === null) {
@@ -116,11 +119,16 @@ export function Banners() {
           >
             {t(MESSAGE_KEYS.bannerViewDiff)}
           </button>
+          {change.conflict && !blocked ? (
+            <button type="button" className="app-button" onClick={() => void convertToUtf8()}>
+              {t(MESSAGE_KEYS.bannerSaveAsUtf8)}
+            </button>
+          ) : null}
           {/* ⚠️ `acceptLabel` 为 `null` 时**什么都不渲染**（而不是渲染一个
               禁用的按钮）：禁用按钮会让人去猜"为什么点不动"，而这一档的理由
               已经写在上面那段正文里了。 */}
           {change.acceptLabel === null ? null : (
-            <button type="button" className="app-button" onClick={acceptExternal}>
+            <button type="button" className="app-button" onClick={() => acceptExternal(external)}>
               {change.acceptLabel}
             </button>
           )}
@@ -180,13 +188,18 @@ export function Banners() {
         <div className="app-banner" data-tone="danger" role="alert">
           <IconWarning />
           <div className="app-banner-body">
-            <strong className="app-banner-title">{error.code}</strong>
-            {explained === null ? null : <p className="app-banner-text">{explained}</p>}
-            {/* message 是给开发者看的诊断信息（会被贴进 issue），不是界面文案。
-                所以用等宽、次要的颜色呈现，并在样式上标出"这段可以整段复制"。 */}
-            <p className="app-banner-text app-banner-diagnostic">{error.message}</p>
+            <strong className="app-banner-title">{explained ?? t(MESSAGE_KEYS.operationFailed)}</strong>
             {error.path ? <p className="app-banner-path">{error.path}</p> : null}
+            <details className="app-banner-details">
+              <summary>{t(MESSAGE_KEYS.errorDetails)}</summary>
+              <p className="app-banner-text app-banner-diagnostic">{error.code} · {error.message}</p>
+            </details>
           </div>
+          {offerCopy ? (
+            <button type="button" className="app-button" onClick={() => void convertToUtf8()}>
+              {t(MESSAGE_KEYS.bannerSaveAsUtf8)}
+            </button>
+          ) : null}
           <button
             type="button"
             className="app-button app-button--icon"

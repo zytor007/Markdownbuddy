@@ -79,6 +79,7 @@ import {
 } from '../shell/tabs.ts';
 import {
   assetUrl,
+  createMarkdownFile,
   ensureSample,
   initialDocumentPath,
   MarkdownBuddyError,
@@ -105,6 +106,7 @@ import {
   type ChangeVerdict,
 } from '../shell/external.ts';
 import { applySaveReport, CHANGED_ON_DISK_CODE, isDirty } from './save.ts';
+import { openingBlocks, yieldForReadingStart } from './readingStart.ts';
 import { type CellSelection } from './table-selection.ts';
 import {
   applyPreferences,
@@ -253,11 +255,16 @@ export function findResultsOf(
 
 interface AppState {
   status: Status;
+  readingStart: readonly RenderNode[] | null;
   document: DocumentSnapshot | null;
   rendered: RenderedDocument | null;
   session: SessionData | null;
   error: MarkdownBuddyError | null;
   notice: string | null;
+  closeRequest: TabRef | null;
+  resolveClose: (choice: 'keep' | 'discard' | 'save' | 'copy') => Promise<void>;
+  /** 当前所有未保存标签的文档快照，包含缓存中的后台标签。 */
+  dirtyDocuments: () => readonly DocumentSnapshot[];
 
   /**
    * 上一次**成功写进磁盘**的正文；`null` = 还没有可比的基准。
@@ -524,8 +531,10 @@ interface AppState {
 
   bootstrap: () => Promise<void>;
   openPath: (path: string) => Promise<void>;
+  openPaths: (paths: readonly string[]) => Promise<void>;
   /** 打开应用缓存里的内置样例，让空状态可以直接展示真实能力。 */
   openSample: () => Promise<void>;
+  createDocument: () => Promise<void>;
   /** 在当前标签里打开另一个文件（`Mod+O`）—— 老行为，替换掉当前这一份。 */
   openInCurrentTab: (path: string) => Promise<void>;
   /**
@@ -537,7 +546,7 @@ interface AppState {
    */
   openInNewTab: () => Promise<void>;
   openViaDialog: () => Promise<void>;
-  convertToUtf8: () => Promise<void>;
+  convertToUtf8: () => Promise<boolean>;
   forgetRecent: (path: string) => Promise<void>;
 
   /**
@@ -729,7 +738,7 @@ interface AppState {
    *
    * 正文换掉之后渲染树要重算（去抖那一只，与编辑态打字同一条路）。
    */
-  acceptExternal: () => void;
+  acceptExternal: (reviewed?: ExternalChange) => void;
   /**
    * 拒绝这次变更：横幅消失，**磁盘上一个字节都不动**。
    *
@@ -798,6 +807,7 @@ interface TabStash {
 }
 
 const tabStash = new Map<string, TabStash>();
+const savingPaths = new Set<string>();
 
 /**
  * 当前文档导航请求的单调序号。
@@ -841,6 +851,10 @@ function leaveActiveTab(state: AppState): readonly TabRef[] {
     return state.tabs;
   }
 
+  if (state.external?.path === document.path || externalReads.has(document.path)) {
+    staleTabs.add(document.path);
+    externalReads.delete(document.path);
+  }
   tabStash.set(document.path, {
     snapshot: document,
     rendered,
@@ -913,7 +927,7 @@ function syncWatch(
  * 一次待用户处理的磁盘变更。
  *
  * ⚠️ 装的是**整份快照**，不只是正文。理由是"接受"那一步要拿它当下一份
- * `document`：快照里的 `byteLen` / `modifiedMs` 是刚读回来的磁盘事实，也就是
+ * `document`：快照里的 `byteLen` / `modifiedMs` / `contentHash` 是刚读回来的磁盘事实，也就是
  * 下一次保存要比的并发令牌。只存正文的话，用户接受完磁盘版本、接着一保存就撞上
  * "文件被别的程序改过了" —— 而那个提示此时毫无道理。
  */
@@ -962,6 +976,45 @@ export function externalPromptOf(external: ExternalChange | null): ChangePrompt 
  * 以及一次运行的开始（`bootstrap`）。
  */
 const staleTabs = new Set<string>();
+const externalReads = new Map<string, symbol>();
+
+// 磁盘通知、继续编辑和撤销都要用同一组版本判定。正文一致时只更新磁盘元数据。
+function reconcileExternal(
+  state: AppState,
+  document: DocumentSnapshot,
+  snapshot: DocumentSnapshot,
+): Partial<AppState> {
+  const verdict = classifyChange({
+    diskText: snapshot.text,
+    savedText: state.savedText,
+    localText: document.text,
+  });
+  if (verdict === 'same' || verdict === 'converged') {
+    return {
+      document: { ...snapshot, text: document.text },
+      savedText: snapshot.text,
+      external: null,
+      ...(verdict === 'converged' && state.error?.code === CHANGED_ON_DISK_CODE ? { error: null } : {}),
+    };
+  }
+
+  return {
+    document,
+    external: {
+      path: document.path,
+      snapshot,
+      verdict,
+      diffOpen: state.external?.path === document.path && state.external.diffOpen,
+    },
+  };
+}
+
+function copyPath(path: string): string {
+  const start = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1;
+  const dot = path.lastIndexOf('.');
+  const end = dot > start ? dot : path.length;
+  return path.slice(0, end) + '-utf8' + path.slice(end);
+}
 
 /**
  * 把一个文件读进来，并让它成为活动标签。
@@ -981,12 +1034,10 @@ async function loadDocument(
   mode: 'append' | 'replace',
   request = beginNavigation(),
 ): Promise<void> {
-  set({ status: 'loading', error: null, notice: null });
+  set({ status: 'loading', readingStart: null, error: null, notice: null });
 
-  // ⚠️ 上一份文档可能还有一次没到点的重解析。`runRender` 读的是
-  // `get().document` —— 也就是**新的这一份** —— 不取消就是白白全量解析一遍
-  // （大文档上是几百毫秒的卡顿，而且发生在一个和用户操作无关的时刻）。
-  cancelRender();
+  // Cache the edited text and its matching reading tree together when switching tabs.
+  flushRender(get, set);
 
   try {
     if (!isCurrentNavigation(request)) {
@@ -999,10 +1050,6 @@ async function loadDocument(
       return;
     }
 
-    // 解析一次，正文与大纲共用 —— 两处分别解析会得到两份锚点编号。
-    // 图片路径在这里就转成 asset 协议地址，渲染树里存的已经是可加载的 URL。
-    const rendered = renderOf(snapshot);
-
     const session = await sessionRemember(path);
 
     if (!isCurrentNavigation(request)) {
@@ -1012,6 +1059,19 @@ async function loadDocument(
     const lastPath = session.view.lastPath;
     const restored = lastPath === snapshot.path ? session.view.scrollRatio : null;
 
+    // Keep this read-only prefix out of document, tab history, search and saves.
+    if (snapshot.byteLen >= 512 * 1024 && !get().document && get().preferences.mode === 'read' &&
+        !restored && typeof requestAnimationFrame === 'function' && !globalThis.document?.hidden) {
+      const nodes = openingBlocks(snapshot.text);
+      if (nodes.length > 0) {
+        set({ readingStart: nodes });
+        await yieldForReadingStart();
+        if (!isCurrentNavigation(request)) return;
+      }
+    }
+    // 正式正文和大纲共用全文解析结果，锚点和图片路径都以全文为准。
+    const rendered = renderOf(snapshot);
+
     if (!isCurrentNavigation(request)) {
       return;
     }
@@ -1020,6 +1080,15 @@ async function loadDocument(
     // 列表、缓存和脏标记一律按**最终提交前**的 `get()` 算；过早调用
     // `leaveActiveTab` 会把旧正文放进缓存，迟到提交后切回来就会丢掉等待期间的编辑。
     const state = get();
+    // 读取新文件期间仍可输入。提交替换前再核对一次，保留刚写的草稿。
+    if (mode === 'replace' && isDirty(state.document, state.savedText)) {
+      set({
+        status: 'ready',
+        notice: t(MESSAGE_KEYS.noticeUnsavedOpen, { name: state.document?.fileName ?? '' }),
+      });
+      if (state.document) persistTabs(state.tabs, state.document.path);
+      return;
+    }
     const leaving = leaveActiveTab(state);
     const tab = tabOf(snapshot);
     const currentPath = state.document?.path ?? null;
@@ -1034,6 +1103,7 @@ async function loadDocument(
 
     set({
       status: 'ready',
+      readingStart: null,
       tabs,
       document: snapshot,
       rendered,
@@ -1042,7 +1112,7 @@ async function loadDocument(
       // 上一份文档的保存可能还在飞。它回来时会按**路径**认出自己不属于
       // 新文档，然后安静退出（见 `saveDocument`）；这里把标志放掉，
       // 免得新文档的状态栏一直写着"保存中…"。
-      saving: false,
+      saving: savingPaths.has(snapshot.path),
       session,
       progress: 0,
       activeHeading: rendered.headings[0]?.id ?? null,
@@ -1077,6 +1147,10 @@ async function loadDocument(
     });
 
     // 这个路径刚刚**从磁盘读出来**，所以"它在后台被改过"那条标记过时了。
+    if (currentPath && !hasTab(tabs, currentPath)) {
+      tabStash.delete(currentPath);
+      staleTabs.delete(currentPath);
+    }
     staleTabs.delete(path);
     persistTabs(tabs, snapshot.path);
     syncWatch(set, tabs, get().preferences.syncDirs);
@@ -1085,7 +1159,7 @@ async function loadDocument(
       return;
     }
 
-    set({ status: 'error', error: toError(reason) });
+    set({ status: get().document ? 'ready' : 'error', readingStart: null, error: toError(reason) });
   }
 }
 
@@ -1325,16 +1399,26 @@ function flushRender(
   runRender(get, set);
 }
 
-/** 丢掉还没到点的那次重解析。换文档时用 —— 见 `openPath`。 */
-function cancelRender(): void {
-  if (renderTimer !== null) {
-    clearTimeout(renderTimer);
-    renderTimer = null;
-  }
-}
-
 export const useAppStore = create<AppState>()((set, get) => ({
   status: 'idle',
+  readingStart: null,
+  closeRequest: null,
+  dirtyDocuments() {
+    const state = get();
+    const activePath = state.document?.path ?? null;
+    const activeDirty = isDirty(state.document, state.savedText);
+    const documents: DocumentSnapshot[] = [];
+    for (const tab of state.tabs) {
+      if (!tabDirtyOf(tab, activePath, activeDirty)) continue;
+      if (tab.path === activePath && state.document) {
+        documents.push(state.document);
+      } else {
+        const stashed = tabStash.get(tab.path);
+        if (stashed) documents.push(stashed.snapshot);
+      }
+    }
+    return documents;
+  },
   document: null,
   rendered: null,
   session: null,
@@ -1394,6 +1478,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     tabStash.clear();
     // 后台标签的"磁盘变过"标记同理：上一次运行的文件与这一次无关。
     staleTabs.clear();
+    externalReads.clear();
 
     try {
       const session = await sessionLoad();
@@ -1496,6 +1581,24 @@ export const useAppStore = create<AppState>()((set, get) => ({
     }
   },
 
+  async openPaths(paths) {
+    const unique = new Set(paths.filter(Boolean));
+    let firstError: MarkdownBuddyError | null = null;
+    for (const path of unique) {
+      // A batch must never replace a tab opened earlier in the same batch.
+      if (unique.size > 1 && !canOpenTab(get().tabs, path)) {
+        set({ notice: t(MESSAGE_KEYS.noticeTooManyTabs, { count: String(MAX_TABS) }) });
+        break;
+      }
+      const pending = get().openPath(path);
+      const request = navigationRequest;
+      await pending;
+      if (!isCurrentNavigation(request)) return;
+      firstError ??= get().error;
+    }
+    if (firstError) set({ error: firstError });
+  },
+
   async openPath(path) {
     const state = get();
 
@@ -1530,8 +1633,26 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   async openSample() {
     try {
-      const path = await ensureSample();
+      const path = await ensureSample(get().preferences.language);
       await get().openPath(path);
+    } catch (reason) {
+      set({ error: toError(reason) });
+    }
+  },
+
+  async createDocument() {
+    const atCapacity = () => {
+      if (get().tabs.length < MAX_TABS) return false;
+      set({ notice: t(MESSAGE_KEYS.noticeTooManyTabs, { count: String(MAX_TABS) }) });
+      return true;
+    };
+    if (atCapacity()) return;
+    try {
+      const target = await pickSaveTarget(t(MESSAGE_KEYS.newFileName));
+      if (!target || atCapacity()) return;
+      await createMarkdownFile(target);
+      await get().openPath(target);
+      if (get().status === 'ready' && get().document?.path === target) get().setMode('edit');
     } catch (reason) {
       set({ error: toError(reason) });
     }
@@ -1546,6 +1667,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
     // 当前文档有未保存的改动 → 拦住。与 `closeTab` 同一条判据、同一句话的形状：
     // 这两处都是"要丢掉一份文档"的时刻，而它们丢掉的东西一模一样。
+    if (hasTab(state.tabs, path)) {
+      await get().activateTab(path);
+      return;
+    }
+
     if (isDirty(state.document, state.savedText)) {
       set({
         notice: t(MESSAGE_KEYS.noticeUnsavedOpen, { name: state.document?.fileName ?? '' }),
@@ -1556,11 +1682,6 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 目标文件已经在**别的**标签里开着 → 切过去，而不是再开一份。
     // 两个标签指向同一个文件的话，同一个文件会有两份正文，而保存时谁覆盖谁
     // 取决于用户最后点的是哪一个 —— 那是"静默丢数据"的另一种写法。
-    if (hasTab(state.tabs, path)) {
-      await get().activateTab(path);
-      return;
-    }
-
     await loadDocument(get, set, path, 'replace');
   },
 
@@ -1614,9 +1735,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   async activateTab(path) {
     const request = beginNavigation();
+    flushRender(get, set);
     const state = get();
 
     if (state.document?.path === path) {
+      if (state.status !== 'ready') set({ status: 'ready' });
       return;
     }
 
@@ -1640,9 +1763,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
       document: stashed.snapshot,
       rendered: stashed.rendered,
       savedText: stashed.savedText,
-      // 上一份文档的保存可能还在飞。它回来时按**路径**认人（见 `saveDocument`），
-      // 所以这里放掉标志是安全的。
-      saving: false,
+      // 保存状态按路径归属。切换到别的标签时不会显示上一份的保存状态，
+      // 切回仍在保存中的标签时则继续显示进行中状态。
+      saving: savingPaths.has(path),
       progress: stashed.progress,
       activeHeading: stashed.rendered.headings[0]?.id ?? null,
       // ⚠️ 回到离开时那个位置。传 `stashed.progress` 而不是 `null` ——
@@ -1702,7 +1825,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 活动标签现算、后台标签看它离开时记下的标记 —— 那条规则住在
     // `shell/tabs.ts` 的 `tabDirtyOf` 里，这里只负责问。
     if (tabDirtyOf(tab, state.document?.path ?? null, isDirty(state.document, state.savedText))) {
-      set({ notice: t(MESSAGE_KEYS.noticeUnsavedClose, { name: tab.fileName }) });
+      set({ closeRequest: { ...tab } });
       return;
     }
 
@@ -1726,6 +1849,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       set({
         tabs: [],
         status: 'idle',
+        readingStart: null,
         document: null,
         rendered: null,
         savedText: null,
@@ -1769,6 +1893,43 @@ export const useAppStore = create<AppState>()((set, get) => ({
     void get().activateTab(result.activePath);
   },
 
+  async resolveClose(choice) {
+    const tab = get().closeRequest;
+    if (!tab) return;
+    if (choice === 'keep') {
+      set({ closeRequest: null });
+      return;
+    }
+    // Keep the confirmation open while a save is running or fails. The previous
+    // flow dismissed it and forced the user to request close again.
+    if (savingPaths.has(tab.path)) return;
+    if (!hasTab(get().tabs, tab.path)) {
+      set({ closeRequest: null });
+      return;
+    }
+    const previousPath = get().document?.path;
+    await get().activateTab(tab.path);
+    const current = get();
+    if (current.closeRequest !== tab || current.document?.path !== tab.path || current.savedText === null) return;
+    if (choice === 'save') {
+      await current.saveDocument();
+      const afterSave = get();
+      if (afterSave.closeRequest !== tab || afterSave.document?.path !== tab.path ||
+          isDirty(afterSave.document, afterSave.savedText)) return;
+    } else {
+      if (choice === 'copy') {
+        // Only release the original draft if the copy contains this exact revision.
+        if (!await current.convertToUtf8()) return;
+        if (get().closeRequest !== tab || get().document !== current.document) return;
+      }
+      current.setDocumentText(current.savedText);
+    }
+    set({ closeRequest: null });
+    get().closeTab(tab.path);
+    if (previousPath && previousPath !== tab.path && hasTab(get().tabs, previousPath)) {
+      await get().activateTab(previousPath);
+    }
+  },
   closeActiveTab() {
     const path = get().document?.path;
     if (path !== undefined) {
@@ -1779,23 +1940,27 @@ export const useAppStore = create<AppState>()((set, get) => ({
   async convertToUtf8() {
     const current = get().document;
     if (!current) {
-      return;
+      return false;
     }
 
+    set({ notice: null });
     try {
-      const target = await pickSaveTarget(current.path.replace(/(\.[^.]*)?$/, '-utf8$1'));
+      const target = await pickSaveTarget(copyPath(current.path));
       if (!target) {
-        return;
+        return false;
       }
 
-      const report = await saveAsUtf8(current.path, target);
+      const report = await saveAsUtf8(current.path, target, current.text);
       // 转换后原文件一个字节都没动，所以这里不做"已保存"的暗示，只说事实：
       // 新文件在哪、用的是哪个编码。
       set({
         notice: t(MESSAGE_KEYS.noticeSavedAsUtf8, { path: report.path }),
+        error: null,
       });
+      return true;
     } catch (reason) {
       set({ error: toError(reason) });
+      return false;
     }
   },
 
@@ -1893,7 +2058,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   setDocumentText(text) {
-    const document = get().document;
+    const state = get();
+    const { document, external } = state;
 
     // 没有文档时不该发生（`EditorPane` 只在有文档时挂载），但这是 store 的
     // 公共入口：静默丢掉，好过造一份没有路径、没有编码信息的假文档。
@@ -1905,11 +2071,15 @@ export const useAppStore = create<AppState>()((set, get) => ({
       return;
     }
 
-    // ⚠️ **只换 `text`**。`byteLen` / `modifiedMs` 一个字都不能动 ——
-    // 它们是下一次保存的乐观并发令牌，说的是"打开（或上次保存）时磁盘上的
+    // ⚠️ **只换 `text`**。`byteLen` / `modifiedMs` / `contentHash` 一个字都不能动 ——
+    // 它们是下一次保存的并发令牌，说的是"打开（或上次保存）时磁盘上的
     // 那一份长什么样"。跟着正文一起变的话，保存闸门就永远比不过，
     // 而用户看到的是一句"文件被别的程序改过了"。
-    set({ document: { ...document, text }, pendingSelection: null });
+    const edited = { ...document, text };
+    const change = external?.path === edited.path
+      ? reconcileExternal(state, edited, external.snapshot)
+      : { document: edited };
+    set({ ...change, pendingSelection: null });
     scheduleRender(get, set);
   },
 
@@ -1925,10 +2095,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 状态栏上的"已保存"就是他需要的反馈。
     //
     // ⚠️ 重入守卫挡的是**按住保存键**：keydown 会以每秒几十次的频率重复，
-    // 而两次并发的保存会带**同一个**期望字节数出去 —— 第一次成功之后，
+    // 而两次并发的保存会带**同一份**磁盘快照出去 —— 第一次成功之后，
     // 第二次必然撞上 `file_changed_on_disk`。用户按住一个键，换来一条
     // "文件被别的程序改过了"的红色横幅。
-    if (document === null || before.saving || !isDirty(document, before.savedText)) {
+    if (document === null || savingPaths.has(document.path) || !isDirty(document, before.savedText)) {
       return;
     }
 
@@ -1937,6 +2107,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const sent = document.text;
     const path = document.path;
 
+    savingPaths.add(path);
     set({ saving: true });
 
     try {
@@ -1945,6 +2116,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
         // 期望值来自打开时（或上次保存后）记下的字节层事实，不是正文长度。
         expectedByteLen: document.byteLen,
         expectedModifiedMs: document.modifiedMs,
+        expectedContentHash: document.contentHash,
         // `allowNonUtf8` / `allowLossy` 刻意不传：两者的默认都是"不放行"，
         // 而放行必须由用户在编码对话框里明确选择（那条通路今天还没有）。
         // 传了等于替用户做决定 —— 而代价是永久丢掉原始字节。
@@ -1952,19 +2124,28 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
       const after = get();
 
-      // ⚠️ 保存期间用户可能换了一份文档。那时这份报告说的是**别人**的字节数
-      // 与修改时间 —— 套到新文档上，新文档的第一次保存就会被闸门拦下，
+      // ⚠️ 保存期间用户可能换了一份文档。那时这份报告说的是**别人**的字节数、
+      // 修改时间和摘要 —— 套到新文档上，新文档的第一次保存就会被闸门拦下，
       // 而且拦得毫无道理。所以这里按**路径**认人。
       if (after.document === null || after.document.path !== path) {
-        set({ saving: false });
+        const cached = tabStash.get(path);
+        if (cached && hasTab(after.tabs, path)) {
+          const snapshot = applySaveReport(cached.snapshot, report, sent);
+          tabStash.set(path, { ...cached, snapshot, savedText: sent });
+          set({ tabs: withTabDirty(after.tabs, path, isDirty(snapshot, sent)) });
+        }
         return;
       }
 
+      const recheck = externalReads.delete(path) || after.external !== null;
       set({
         saving: false,
+        error: null,
+        external: null,
         savedText: sent,
         document: applySaveReport(after.document, report, sent),
       });
+      if (recheck) void get().refreshExternal(path);
     } catch (reason) {
       // 失败时**不动** `savedText`：正文照旧是脏的，状态栏照旧写着"未保存"。
       // 把失败也当成"存过了"是这里最坏的一种写法 —— 用户会关掉窗口。
@@ -1974,12 +2155,15 @@ export const useAppStore = create<AppState>()((set, get) => ({
       //（`app/save.ts` 的 `saveFailureMessage`）。今天那条通路还差一个
       // "确认编码后重试"的对话框 —— 见 `docs/04` §2.3。
       const failure = toError(reason);
-      set({ saving: false, error: failure });
+      if (get().document?.path === path) {
+        set({ saving: false, error: failure });
+      }
 
       // ⚠️ **第二条"知道磁盘变了"的通路**（T9e）。
       //
-      // 保存闸门比的是字节数与修改时间，它拒掉这次保存，就等于告诉我们
-      // "磁盘上那份已经不是我记的那一份了"。于是去读一遍、走一次判定 ——
+      // 保存闸门比对字节数、修改时间和摘要，文件层还会在替换前再次校验。
+      // 它拒掉这次保存，就等于告诉我们"磁盘上那份已经不是我记的那一份了"。
+      // 于是去读一遍、走一次判定 ——
       // 与文件监听事件**同一个入口**。
       //
       // 为什么非要有这一条：①监听器可能压根没装上（平台后端不支持 / 路径注册
@@ -1998,6 +2182,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
       if (failure.code === CHANGED_ON_DISK_CODE) {
         await get().refreshExternal(path);
       }
+    } finally {
+      savingPaths.delete(path);
     }
   },
 
@@ -2197,10 +2383,15 @@ export const useAppStore = create<AppState>()((set, get) => ({
       return;
     }
 
+    // 同一文档的多次通知可能乱序返回，只采用最新一次。
+    const request = Symbol();
+    externalReads.set(path, request);
     let snapshot: DocumentSnapshot;
     try {
       snapshot = await readDocument(path);
     } catch (reason) {
+      if (externalReads.get(path) !== request) return;
+      externalReads.delete(path);
       // 读不回来（文件被删了 / 挪走了 / 权限变了）。这**不是**"外部变更"，
       // 是一次失败 —— 用错误横幅说清楚，而不是弹一条"文件被改过了"
       //（那会让人以为内容还在，只是变了）。
@@ -2214,6 +2405,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
       return;
     }
 
+    if (externalReads.get(path) !== request) return;
+    externalReads.delete(path);
     // ⚠️ 读盘期间状态可能已经变了（用户切了标签 / 关掉了它 / 又保存了一次）。
     // 判定一律按**此刻**的 `get()` 算 —— 用上面那份快照里带的状态的话，
     // "这次变更是相对哪一份正文"会被算错，而错的结果可能是
@@ -2227,47 +2420,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
       return;
     }
 
-    const verdict = classifyChange({
-      diskText: snapshot.text,
-      savedText: now.savedText,
-      localText: document.text,
-    });
-
-    if (!promptFor(verdict).show) {
-      // 不弹横幅的两档各有一件"静默认账"要做（见 `shell/external.ts` 头注那张表）。
-      //
-      // ⚠️ 两条都**只换令牌与 `savedText`，正文一个字不动** —— `same` 那一路
-      // 完全可能发生在"用户有未保存改动"的时候（他打了一个字，而磁盘上的文件
-      // 被同步工具碰了一下）。把正文也换掉就是静默丢掉他刚打的字。
-      //
-      // `document` 换成 `{...snapshot, text: 手上这份}`：快照里的 `byteLen` /
-      // `modifiedMs` / 编码信息都是**刚读回来的磁盘事实**，而正文是用户的。
-      // `savedText` 取快照那份对两档都成立：`same` 下它本来就与原来那份逐字相同
-      //（这正是 `same` 的定义），`converged` 下它等于用户的正文 —— 于是
-      // "未保存"自己消失（`dirty` 是派生的）。
-      set({
-        document: { ...snapshot, text: document.text },
-        savedText: snapshot.text,
-        // 上一条横幅说的磁盘版本已经不存在了。
-        external: null,
-      });
-      return;
-    }
-
-    set({
-      external: {
-        path,
-        snapshot,
-        verdict,
-        // 同一个路径的下一次变更**保留**展开状态：用户正看着的那份对照会跟着
-        // 刷新，而不是"啪"地收起来（AI 连着改两次时这一点很明显）。
-        // 换了路径就是另一份文档的变更 —— 从头开始，别继承别人的展开态。
-        diffOpen: now.external?.path === path ? now.external.diffOpen : false,
-      },
-    });
+    set(reconcileExternal(now, document, snapshot));
   },
 
-  acceptExternal() {
+  acceptExternal(reviewed) {
     const state = get();
     const external = state.external;
     if (external === null) {
@@ -2284,8 +2440,13 @@ export const useAppStore = create<AppState>()((set, get) => ({
       return;
     }
 
+    // 旧按钮、旧差异视图都不能丢弃后续输入。只有当前差异视图的明确操作可以放弃草稿。
+    if (reviewed && reviewed !== external) return;
+    if (isDirty(document, state.savedText) && !(reviewed === external && external.diffOpen)) return;
+
     set({
-      // ⚠️ 换**整份快照**，不是只换 `text`。快照里的 `byteLen` / `modifiedMs`
+      ...(state.error?.code === CHANGED_ON_DISK_CODE ? { error: null } : {}),
+      // ⚠️ 换**整份快照**，不是只换 `text`。快照里的 `byteLen` / `modifiedMs` / `contentHash`
       // 是刚读回来的磁盘事实 —— 也就是下一次保存要比的并发令牌。只换正文的话，
       // 用户接受完磁盘版本、接着一保存就撞上"文件被别的程序改过了"，
       // 而那个提示此时毫无道理（磁盘上就是他刚接受的那一份）。
@@ -2327,12 +2488,6 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   dismissNotice() {
-    // ⚠️ 顺手把待处理的外部变更也清掉。
-    //
-    // 这一条不是"顺手"：`notice` 里有一句是**关于这次变更**的
-    //（比如标签到上限时那句"已在当前标签里打开"），而用户点了那个 × 的意思
-    // 就是"我知道了、别再说了"。横幅与通知是同一屏上的两条，清一条留一条的
-    // 症状是"点了关闭，屏幕上还挂着一个相关的框"。
-    set({ notice: null, external: null });
+    set({ notice: null });
   },
 }));

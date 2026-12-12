@@ -18,8 +18,8 @@
  * | **A · 分词** | markdown-it 的 `.parse()`（含脚注 / 公式规则） | **不能** —— 它整篇收引用定义 / 脚注 / 标题去重状态，是全局的 |
  * | **B · 建树** | `renderBlock` 循环 + 区间 + 指纹 + 两道工序 | **能**（对可复用块）—— 但只是"上界"，见下 |
  *
- * 量法：A 单独量（复现 `engineFor` 的引擎，只调 `.parse()`），总量量 `renderDocument`，
- * **B = 总量 − A**。于是：
+ * 每轮在同一次 `renderDocument` 中记录 `.parse()` 和总量。逐轮计算 B = 总量 − A，
+ * 再统计各相中位数。独立进程只在计时期间安装探针。
  *
  * * **A / 总量** = 就算复用做到完美也省不掉的**地板**。
  * * **B / 总量** = 块树复用能省的**上界**（假设**所有**块都可复用；真实编辑里被碰的那块
@@ -33,18 +33,7 @@
  * 那不是"按块复用"能动的，要动得换增量**分词**（另一个数量级的工程）。
  * 这条结论如实记进 `docs/04` §3 T14 第十一批，**不写成"增量解析已完成"**。
  *
- * ## 为什么 A 要"复现引擎"而不是直接调
- *
- * `engineFor` 没导出（它是 `render.ts` 的内部缓存）。这里 import 同一套
- * `footnotePlugin` / `mathPlugin`、按 `engineFor(true)` 的同一组选项建一个引擎，
- * 只调它的 `.parse()`。**复现就有漂的风险**（工作约定 21 的同款）：`engineFor` 改了
- * 选项或插件，这里的 A 就在量一件与实际不同的事。所以配了源码文本判据
- * （`render-phases.bench.test.mjs`）把 `engineFor` 的配置与这里的复现**两边一起钉住**，
- * 外加一条结构核对（复现引擎真的注册了脚注 / 公式规则）。
- *
- * ⚠️ markdown-it 在 pnpm 严格隔离下从 `tests/perf` 解析不到（它是 `md-render` 的依赖），
- * 所以用 `createRequire` 锚定 `md-render/src/index.ts` 的上下文去解析 —— **不写死
- * `.pnpm/markdown-it@x.y.z` 的版本路径**（版本一升级那条路径就断，而它断得静默）。
+ * 复现引擎用于独立验证脚注与公式规则。计时直接观察渲染器的 ESM 引擎。
  *
  * ## 哪些会抛错，哪些只打印
  *
@@ -67,8 +56,7 @@
  */
 
 import { configureAutolinks } from '../../packages/md-render/src/render.ts';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { MarkdownIt, measureParse } from '../../packages/md-render/tests/measure-parse.mjs';
 
 import {
   footnotePlugin,
@@ -109,14 +97,8 @@ const WARMUP = 1;
 const ITERATIONS = 5;
 
 // ---------------------------------------------------------------------------
-// 复现 `engineFor(true)` 的引擎（只为了单独量 `.parse()`）
+// 复现 `engineFor(true)` 的引擎，验证插件配置。
 // ---------------------------------------------------------------------------
-
-// ⚠️ 锚定 md-render 的上下文解析 markdown-it（pnpm 隔离下 perf 目录解析不到它）。
-const require = createRequire(
-  new URL('../../packages/md-render/src/index.ts', import.meta.url),
-);
-const MarkdownIt = (await import(require.resolve('markdown-it'))).default;
 
 /**
  * 与 `render.ts` 的 `engineFor(true)` **逐选项一致**（源码文本判据两边一起钉）。
@@ -151,11 +133,9 @@ function measure(fn) {
   }
   const samples = [];
   for (let index = 0; index < ITERATIONS; index += 1) {
-    const start = performance.now();
-    fn();
-    samples.push(performance.now() - start);
+    samples.push(fn());
   }
-  return stats(samples);
+  return samples;
 }
 
 const ms = (value) => `${value.toFixed(1)} ms`;
@@ -230,10 +210,12 @@ console.log('② 分相：A = markdown-it 分词（省不掉的地板）；B = �
 console.log('='.repeat(78));
 
 function phases(src) {
-  const total = measure(() => renderDocument(src));
-  const parse = measure(() => engine.parse(src, {}));
-  const tree = total.p50 - parse.p50;
-  return { total, parse, tree };
+  const samples = measure(() => measureParse(() => renderDocument(src)));
+  const total = stats(samples.map(sample => sample.total));
+  const parse = stats(samples.map(sample => sample.parse));
+  const tree = stats(samples.map(sample => sample.tree)).p50;
+  const share = stats(samples.map(sample => sample.parse / sample.total)).p50;
+  return { total, parse, tree, share };
 }
 
 const one = phases(oneMb);
@@ -243,8 +225,8 @@ for (const [label, result] of [['1MB', one], ['10MB', ten]]) {
   console.log(
     `\n  ${label}：总量 p50 ${ms(result.total.p50)}（min ${ms(result.total.min)} / max ${ms(result.total.max)}）\n` +
       `        A 分词 p50 ${ms(result.parse.p50)}（min ${ms(result.parse.min)} / max ${ms(result.parse.max)}）\n` +
-      `        B 建树 ${ms(result.tree)}  ⇒  分词占 ${pct(result.parse.p50, result.total.p50)}（地板）` +
-      ` / 复用上界 ${pct(result.tree, result.total.p50)}`,
+      `        B 建树 p50 ${ms(result.tree)}  ⇒  分词占 ${pct(result.share, 1)}（地板）` +
+      ` / 复用上界 ${pct(1 - result.share, 1)}`,
   );
 }
 
@@ -296,8 +278,8 @@ check(
 
 console.log();
 console.log(
-  `  结论（10MB）：分词占 ${pct(ten.parse.p50, ten.total.p50)} 是省不掉的地板；` +
-    `块树复用最多省 ${pct(ten.tree, ten.total.p50)}（上界，实际更小）。`,
+  `  结论（10MB）：分词占 ${pct(ten.share, 1)} 是省不掉的地板；` +
+    `块树复用最多省 ${pct(1 - ten.share, 1)}（上界，实际更小）。`,
 );
 console.log('  ⚠️ 占比精确值只报不断（机器相关）；"分词占大头"由 A < 总量 + 结构核对守着。');
 

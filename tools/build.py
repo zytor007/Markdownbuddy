@@ -141,6 +141,7 @@ class Builder:
     def __init__(self, title: str = "文档", lang: str = "zh-CN") -> None:
         self.title = title
         self.lang = lang
+        self.english = lang.lower().split("-")[0] == "en"
         # 由 extract_toc 预生成、按文档顺序排列的锚点队列。
         # anchors_plugin 按文档顺序处理标题，因此顺序取用即可保证
         # 目录里的 href 与标题上的 id 逐一对应。
@@ -191,8 +192,9 @@ class Builder:
         tok.attrJoin("class", f"h-{level}")
         opened = self.md.renderer.renderToken(tokens, idx, options, env)
         hid = tok.attrGet("id")
+        label = "Link to this section" if self.english else "本节链接"
         anchor = (
-            f'<a class="anchor" href="#{hid}" aria-label="本节链接">#</a>'
+            f'<a class="anchor" href="#{hid}" aria-label="{label}">#</a>'
             if hid else ""
         )
         return opened + anchor
@@ -217,8 +219,10 @@ class Builder:
             lang = ""
 
         label = f'<span class="code-lang">{html.escape(lang)}</span>' if lang else ""
+        copy = "Copy" if self.english else "复制"
+        copy_label = "Copy code" if self.english else "复制代码"
         copy_btn = (
-            '<button class="code-copy" type="button" aria-label="复制代码">复制</button>'
+            f'<button class="code-copy" type="button" aria-label="{copy_label}">{copy}</button>'
         )
         return (
             f'<div class="{cls}">{label}{copy_btn}'
@@ -315,15 +319,22 @@ class Builder:
         page_title = next((t["text"] for t in toc if t["level"] == 1), self.title)
         toc_html = self._toc_html(toc)
         words = self._word_count(source)
-        read_min = max(1, round(words / 400))
+        read_min = max(1, round(words / (220 if self.english else 400)))
 
         return TEMPLATE.format(
             title=html.escape(page_title),
             lang=html.escape(self.lang, quote=True),
             toc=toc_html,
             body=body,
-            words=f"{words:,}",
-            read_min=read_min,
+            reading_time=(f"{words:,} words · {read_min} min read" if self.english
+                          else f"{words:,} 字 · 约 {read_min} 分钟"),
+            contents="Contents" if self.english else "目录",
+            decrease="Decrease text size" if self.english else "减小字号",
+            increase="Increase text size" if self.english else "增大字号",
+            toggle_theme="Switch theme" if self.english else "切换主题",
+            to_top="Back to top" if self.english else "回到顶部",
+            copied="Copied" if self.english else "已复制",
+            copy_failed="Copy failed" if self.english else "复制失败",
             pygments_css=HtmlFormatter().get_style_defs(".hl"),
         )
 
@@ -852,21 +863,20 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf {{ color: #b4
 <div id="progress" aria-hidden="true"></div>
 
 <div class="tools">
-  <button id="btn-font-dec" title="减小字号" aria-label="减小字号">A−</button>
-  <button id="btn-font-inc" title="增大字号" aria-label="增大字号">A＋</button>
-  <button id="btn-theme" title="切换主题" aria-label="切换主题">◐</button>
-  <button id="btn-top" title="回到顶部" aria-label="回到顶部">↑</button>
+  <button id="btn-font-dec" title="{decrease}" aria-label="{decrease}">A−</button>
+  <button id="btn-font-inc" title="{increase}" aria-label="{increase}">A＋</button>
+  <button id="btn-theme" title="{toggle_theme}" aria-label="{toggle_theme}">◐</button>
+  <button id="btn-top" title="{to_top}" aria-label="{to_top}">↑</button>
 </div>
 
 <div class="shell">
   <aside class="rail">
-    <p class="rail-brand">目录</p>
+    <p class="rail-brand">{contents}</p>
     <nav class="rail-nav">
 {toc}
     </nav>
     <div class="rail-meta">
-      <b>{words}</b> 字 · 约 <b>{read_min}</b> 分钟<br>
-      中文行高 1.75 · 单行约 42 字 · 字号可调
+      {reading_time}
     </div>
   </aside>
 
@@ -963,18 +973,20 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf {{ color: #b4
     if (!btn) return;
     btn.addEventListener('click', function () {{
       var code = box.querySelector('code').innerText;
-      var done = function () {{
-        var old = btn.textContent;
-        btn.textContent = '已复制';
+      var done = function (ok) {{
+        var old = btn.dataset.label || btn.textContent;
+        btn.dataset.label = old;
+        btn.textContent = ok ? '{copied}' : '{copy_failed}';
         setTimeout(function () {{ btn.textContent = old; }}, 1200);
       }};
       if (navigator.clipboard) {{
-        navigator.clipboard.writeText(code).then(done, done);
+        navigator.clipboard.writeText(code).then(function () {{ done(true); }}, function () {{ done(false); }});
       }} else {{
         var ta = document.createElement('textarea');
         ta.value = code; document.body.appendChild(ta); ta.select();
-        try {{ document.execCommand('copy'); }} catch (e) {{}}
-        document.body.removeChild(ta); done();
+        var ok = false;
+        try {{ ok = document.execCommand('copy'); }} catch (e) {{}}
+        ta.remove(); btn.focus(); done(ok);
       }}
     }});
   }});

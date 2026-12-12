@@ -278,6 +278,7 @@ export function matchesAccelerator(
 export const SHORTCUTS = {
   /** 打开文件对话框。 */
   openDocument: { key: 'o' },
+  createDocument: { key: 'n' },
   /**
    * 把当前正文写回磁盘（编辑态唯一一条落盘的路）。
    *

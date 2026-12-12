@@ -17,6 +17,17 @@ import { test } from 'node:test';
 
 import { classifyCell, isNumericCell, numericValue } from './number.ts';
 
+test('integer counts keep their original text and grouped or signed forms keep their grammar', () => {
+  for (const raw of [' 0007 ', '7', '007', '+7', '7%', '¥7', '0,007']) {
+    assert.deepEqual(classifyCell(raw), { kind: 'number', text: raw, value: 7 });
+  }
+  for (const raw of ['7x', '0x7', '7e0', '7,00', '７', '9'.repeat(400)]) {
+    assert.deepEqual(classifyCell(raw), { kind: 'text', text: raw });
+  }
+  assert.equal(numericValue('999999999999999'), 999999999999999);
+  assert.equal(numericValue('1000000000000000'), 1000000000000000);
+});
+
 /** 断言一个输入被判成数字，且排序值是 `value`。 */
 function assertNumber(raw: string, value: number): void {
   const classified = classifyCell(raw);

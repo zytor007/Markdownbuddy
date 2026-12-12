@@ -74,7 +74,7 @@ export function classifyCell(raw: string): CellValue {
     return { kind: 'text', text };
   }
 
-  const value = Number(numeric.replace(/,/g, ''));
+  const value = Number(numeric.includes(',') ? numeric.replace(/,/g, '') : numeric);
   // `Number()` 对 `1e400` 之类会给 Infinity；虽然上面的正则已经排除了指数，
   // 但这里仍然守一道 —— 一个 Infinity 进了排序比较会让顺序变成依赖实现的怪结果。
   if (!Number.isFinite(value)) {

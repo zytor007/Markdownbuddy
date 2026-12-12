@@ -26,6 +26,7 @@ apps/desktop/src-tauri/gen/
 
 # Local build output from the docs renderer
 docs/*.tmp.html
+__pycache__/
 
 # Secrets — never commit signing material
 *.p12

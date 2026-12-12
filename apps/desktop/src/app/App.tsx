@@ -29,8 +29,8 @@
 
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
-import { useCallback, useEffect, useState } from 'react';
+import { MESSAGE_KEYS, renderInto, type RenderNode } from '@markdownbuddy/md-render';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { assetUrl, isTauri, onDocumentChanged, toError } from '../ipc/index.ts';
 import { currentPlatform, matchShortcut, type ShortcutName } from './accelerator.ts';
@@ -43,6 +43,8 @@ import {
   previousViewMode,
 } from '../editor/modes.ts';
 import { DraftRecovery } from '../shell/DraftRecovery.tsx';
+import { CloseDocumentDialog } from '../shell/CloseDocumentDialog.tsx';
+import { AppCloseDialog } from '../shell/AppCloseDialog.tsx';
 import { Banners } from '../shell/Banners.tsx';
 import { CommandPalette } from '../shell/CommandPalette.tsx';
 import { shortcutWhilePaletteOpen } from '../shell/commands.ts';
@@ -57,6 +59,18 @@ import { TabStrip } from '../shell/TabStrip.tsx';
 import { tabNumberOf } from '../shell/tabs.ts';
 import { Toolbar } from '../shell/Toolbar.tsx';
 import { ExportDialog } from '../shell/ExportDialog.tsx';
+
+function ReadingStart({ nodes }: { nodes: readonly RenderNode[] }) {
+  const article = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (article.current) renderInto(article.current, nodes);
+  }, [nodes]);
+  return (
+    <div className="app-doc-scroll app-reading-start" inert>
+      <article className="app-prose" ref={article} />
+    </div>
+  );
+}
 
 // The reading and editing modules share their math and block renderers.
 async function loadDocumentPanes() {
@@ -85,11 +99,20 @@ function unwired(shortcut: never): never {
 export function App() {
   const t = useT();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [editorFindRequest, setEditorFindRequest] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
   const status = useAppStore((state) => state.status);
+  const readingStart = useAppStore((state) => state.readingStart);
   const [panes, setPanes] = useState<Awaited<ReturnType<typeof loadDocumentPanes>> | null>(null);
+  const [stagedOpening, setStagedOpening] = useState<readonly RenderNode[] | null>(null);
+  // Parsing and importing the panes race. Keep the displayed prefix until both finish.
+  useLayoutEffect(() => {
+    if (status === 'loading') setStagedOpening(readingStart);
+    else if (panes || status !== 'ready') setStagedOpening(null);
+  }, [panes, readingStart, status]);
   const EditorPane = panes?.EditorPane;
   const DocumentBody = panes?.DocumentBody;
   useEffect(() => {
@@ -134,7 +157,7 @@ export function App() {
   const languageEpoch = useAppStore((state) => state.languageEpoch);
 
   const bootstrap = useAppStore((state) => state.bootstrap);
-  const openPath = useAppStore((state) => state.openPath);
+  const openPaths = useAppStore((state) => state.openPaths);
   const openViaDialog = useAppStore((state) => state.openViaDialog);
   const openInNewTab = useAppStore((state) => state.openInNewTab);
   const activateTabNumber = useAppStore((state) => state.activateTabNumber);
@@ -173,10 +196,7 @@ export function App() {
     let cancelled = false;
 
     void listen<string[]>('document:open-request', (event) => {
-      const [first] = event.payload;
-      if (first) {
-        void openPath(first);
-      }
+      void openPaths(event.payload);
     }).then((unlisten) => {
       // 组件可能在监听器注册完成前就卸载了，此时要立刻退订，
       // 否则会留下一个引用着旧 store 的监听器。
@@ -191,7 +211,7 @@ export function App() {
       cancelled = true;
       dispose?.();
     };
-  }, [openPath]);
+  }, [openPaths]);
 
   // 别人改了我们打开着的文件（T9e）。
   //
@@ -225,12 +245,9 @@ export function App() {
 
     void getCurrentWebview()
       .onDragDropEvent((event) => {
-        if (event.payload.type === 'drop') {
-          const [first] = event.payload.paths;
-          if (first) {
-            void openPath(first);
-          }
-        }
+        if (event.payload.type === 'over') return;
+        setDragging(event.payload.type === 'enter');
+        if (event.payload.type === 'drop') void openPaths(event.payload.paths);
       })
       .then((unlisten) => {
         if (cancelled) {
@@ -244,7 +261,7 @@ export function App() {
       cancelled = true;
       dispose?.();
     };
-  }, [openPath]);
+  }, [openPaths]);
 
   /**
    * 执行一条命令 —— **键盘与命令面板共用的唯一一条路**。
@@ -265,6 +282,9 @@ export function App() {
           break;
         // 在新标签里打开（`Mod+T`）。**弹文件对话框**而不是造一个空白标签：
         // 本批的标签必然对应一个真实文件（`shell/tabs.ts` 头注讲了为什么）。
+        case 'createDocument':
+          void useAppStore.getState().createDocument();
+          break;
         case 'newTab':
           void openInNewTab();
           break;
@@ -318,7 +338,8 @@ export function App() {
         // 序号），所以栏已经开着时再按一次是"我要打字"，不是"关掉它" ——
         // 关掉它走 `Esc` 或栏上那个 ×。
         case 'findInDocument':
-          openFind();
+          if (mode === 'read') openFind();
+          else setEditorFindRequest((n) => n + 1);
           break;
         // 行内批注（`Mod+Shift+R`，T11e 的接线批）。**只排一个请求** ——
         // 选区、语法树、落点判据全都只有编辑器那一侧拿得到，所以这里不判任何事。
@@ -383,7 +404,7 @@ export function App() {
 
       // 原生模态对话框会让背景失活，但 window 监听器仍会收到面板内的按键。
       // 设置、导出或差异视图打开时不把它们派发成保存、切档等应用快捷键。
-      if (settingsOpen || exportOpen || diffOpen) {
+      if (settingsOpen || exportOpen || diffOpen || useAppStore.getState().closeRequest || window.document.querySelector('dialog[open]')) {
         return;
       }
 
@@ -412,18 +433,23 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [diffOpen, exportOpen, paletteOpen, runCommand, settingsOpen]);
 
-  const ready = status === 'ready' && document !== null && rendered !== null;
+  const waitingForPanes = status === 'ready' && panes === null;
+  const ready = status === 'ready' && panes !== null && document !== null && rendered !== null;
+  const loading = status === 'starting' || status === 'loading' || waitingForPanes;
+  const opening = mode !== 'read' ? null
+    : status === 'loading' ? readingStart : waitingForPanes ? stagedOpening : null;
 
   return (
     /* `data-mode` 是**这一档唯一的 DOM 真源**（`preferences.ts` 的 `applyPreferences`
        刻意不把它贴到 `<html>` 上，理由见那里的注释）。今天它只被一条 CSS 规则用着：
        编辑态藏掉大纲侧栏 —— 那里的锚点在编辑态根本不存在，点了不会有任何反应
        （见 `Toolbar.tsx` 头注）。 */
-    <div className="app" data-outline={outlineOpen ? 'open' : 'closed'} data-mode={mode}>
+    <div className="app" data-outline={outlineOpen ? 'open' : 'closed'} data-mode={mode} data-dragging={dragging || undefined}>
       <Toolbar
         settingsOpen={settingsOpen}
         onToggleSettings={() => setSettingsOpen((open) => !open)}
         onExport={() => setExportOpen(true)}
+        onFind={() => runCommand('findInDocument')}
         onOpenPalette={() => setPaletteOpen((open) => !open)}
       />
 
@@ -457,6 +483,8 @@ export function App() {
         }}
       />
 
+      <CloseDocumentDialog />
+      <AppCloseDialog />
       <DraftRecovery />
       <Banners />
 
@@ -469,11 +497,12 @@ export function App() {
       {diffOpen ? <DiffView /> : null}
 
       <div className="app-body">
-        {ready && outlineOpen ? (
-          <Outline headings={rendered.headings} activeId={activeHeading} />
+        {opening && outlineOpen ? <aside className="app-outline" aria-hidden="true" /> : null}
+        {ready && outlineOpen && mode === 'read' ? (
+          <Outline key={document.path} headings={rendered.headings} activeId={activeHeading} />
         ) : null}
 
-        <main className="app-main" data-loading={status === 'starting' || status === 'loading' ? 'true' : undefined}>
+        <main className="app-main" data-loading={loading ? 'true' : undefined} aria-busy={loading}>
           {/* 阅读进度只在阅读态有意义：`progress` 是正文面板的滚动回调写的，
               编辑态没人更新它 —— 留在那儿就是一根冻住的进度条。 */}
           {ready && mode === 'read' ? <ReadingProgress ratio={progress} /> : null}
@@ -497,6 +526,8 @@ export function App() {
                  启动时会话说"上次在编辑态"那一路也走这个挂载点，写死就会
                  让一个刚打开的应用去抢键盘焦点（`store.ts` 那条注释）。 */}
               <EditorPane
+                key={document.path}
+                findRequest={editorFindRequest}
                 text={document.text}
                 mode={mountedEditorMode(mode)}
                 language={language}
@@ -545,7 +576,7 @@ export function App() {
               ) : null}
             </>
           ) : null}
-          {!ready ? <EmptyState /> : null}
+          {opening ? <ReadingStart nodes={opening} /> : !ready ? <EmptyState waitingForPanes={waitingForPanes} /> : null}
         </main>
       </div>
 

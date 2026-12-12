@@ -5,7 +5,7 @@ import 'fake-indexeddb/auto';
 import { clearOwnDraft, discardDraft, readDraft, saveDraft } from './drafts.ts';
 
 function snapshot(path: string, text: string) {
-  return { path, text, modifiedMs: 18, byteLen: 5 };
+  return { path, text, modifiedMs: 18, byteLen: 5, contentHash: 'initial' };
 }
 
 test('recover the newest foreign copy for this path and preserve each other document', async (t) => {
@@ -62,4 +62,10 @@ test('another live window keeps its recovery record even if it matches the curre
     else Reflect.deleteProperty(navigator, 'locks');
   }
   assert.equal((await readDraft(path, 'new', 'disk'))?.text, 'pending');
+});
+
+test('recovery metadata includes the exact content hash when available', async () => {
+  await saveDraft(snapshot('/hash.md', 'draft text'), 'hash-owner');
+  const draft = await readDraft('/hash.md', 'different-owner', 'disk');
+  assert.equal(draft?.contentHash, 'initial');
 });

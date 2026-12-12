@@ -1,35 +1,70 @@
 # MarkdownBuddy User Guide
 
-MarkdownBuddy is a desktop Markdown reader and editor. The original Markdown file remains the only source of truth while tables, diagrams, formulas, and long documents gain a readable presentation layer.
+Open a local Markdown file to read long documents, explore tables and diagrams, edit the source or export a formatted copy. Your files stay in the folders you choose.
 
-> Version: `0.1.0` release candidate. Signed updates and clean-machine installation are still release gates; see [Release limitations](#release-limitations).
+Version `0.1.0` is undergoing release testing. You can run the desktop app from source.
 
-[中文版](../zh/index.html) · [Public roadmap](../../ROADMAP.html) · [Privacy](../../PRIVACY.md) · [Support](../../SUPPORT.md)
+[中文版](../zh/index.html) · [Public roadmap](../../ROADMAP.html) · [Privacy](../../../PRIVACY.md) · [Support](../../../SUPPORT.md)
 
-## Quick Start
+## Run the development build
 
-### Windows
+Install Node.js 22, pnpm 10.28.2, Rust 1.92.0 and the desktop development dependencies for your operating system. [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/)
 
-The Scoop manifest is prepared, but the public bucket is not published yet. Do not add an unofficial bucket URL. Once the bucket and signed release assets are available, the install command will be documented here. A regular NSIS installer is also available from GitHub Releases; a browser-downloaded unsigned installer may trigger SmartScreen. See [FAQ](#faq) for the reason and the fallback.
+Run these commands at the root of the repository.
 
-### macOS / Linux
-
-The primary channel downloads with `curl` and extracts with `tar`, avoiding a browser quarantine marker:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/zytor007/Markdownbuddy/main/packaging/install.sh | sh
+```sh
+pnpm install --frozen-lockfile
+pnpm tokens
+pnpm --filter @markdownbuddy/desktop tauri dev
 ```
 
-The script installs into the current user's directory. No Apple Developer account or paid certificate is required. Linux users may also choose the `.deb`, `.rpm`, or AppImage package.
+## Start with one document
 
-### First document
+1. **Open or create a file.** Choose **Open a file** in the document workspace, or drop a `.md`, `.markdown`, `.mdown` or `.mkd` file into the window. **New Markdown file…** lets you choose a name and location, then opens the blank file for editing. **View sample** opens an editable copy of *Morning bird notes*.
+2. **Read and find.** In **Read**, select a heading in the outline to jump to it, or use Find to locate text. Click a table heading to sort. The table menu lets you filter, hide columns and copy the complete original table.
+3. **Edit and save.** **Edit** shows inline previews. **Source** exposes the full Markdown syntax. Choose a mode on the toolbar, or press `Mod+E` to cycle through Read → Edit → Source → Read. Hold Shift to cycle in reverse. Press `Mod+S` to save. Closing a tab with unsaved edits gives you **Save and close**, **Discard changes** and **Keep editing**.
+4. **Pick up where you left off.** Recently opened files show their paths and dates in the workspace. Remove an entry to clear it from this list. The file stays in its folder.
 
-1. Open a `.md`, `.markdown`, `.mdown`, or `.mkd` file.
-2. Reading mode shows the formatted document. Press `Ctrl/Cmd+E` to switch between reading and editing.
-3. Press `Ctrl/Cmd+S` to write an intentional edit back to the current file.
-4. Press `Ctrl/Cmd+Shift+E` when you need the unhidden source view.
+The sample lives in the application cache. Reopening it preserves your saved edits. Clearing the cache may remove the sample, so use **New Markdown file…** to keep long-term work in a folder of your choice.
 
-Sorting, filtering, hiding columns, and copying table data are view operations. They do not write back to Markdown.
+## Navigate a long document
+
+The opening paragraphs of a large file may appear while the full document loads. When loading finishes, you can scroll, use the outline and search the document. When restoring a previous reading position, MarkdownBuddy prepares the full document directly.
+
+With 12 or more headings, **Filter headings** appears above the outline. Type part of a heading to see the match count and total. Enter jumps to the first match. Escape clears the filter, as does switching documents. Use Find to search the body text.
+
+In a wide window, use the Up and Down arrows to move through headings, Home and End to reach the first and last entries, and Enter to jump. Tab leaves the heading list. In a narrow window, choose a heading from the dropdown.
+
+## Multiple files and closing the window
+
+Drop several files together to open one tab per distinct path. Existing tabs are reused. For files with the same name, the tab shows the parent directory and the tooltip shows the full path. A batch stops at the 12-tab limit and keeps the documents and edits already open.
+
+When you close the main window, the confirmation lists every unsaved document, including background tabs. Check the full paths for files with the same name.
+
+| Choice | Result |
+|---|---|
+| Continue working | Return to the workspace with the window open |
+| Save and quit | Write each file in turn. A conflict or failed write keeps the window open. Saved files leave the list, so retrying only saves the remaining edits |
+| Keep drafts and quit | Store edits on this device. Reopen the same path and choose **Restore draft** to review your edits before saving. Clearing the WebView profile removes its drafts |
+
+If the source file has moved or a write fails, choose **Save as UTF-8** in the alert. When closing a tab, **Save a UTF-8 copy and close** is available after a failed save or when the original encoding prevents direct saving. Cancelling the picker or failing to write keeps the tab open. Any changes made after the copy started stay in the original tab.
+
+You can check for updates with unsaved edits. Installation and restart stay paused until you have handled changes in all tabs. Return to settings to check for updates again.
+
+## Export a document
+
+Exports include the current text, including unsaved edits. Use **Save** to write your changes to the original Markdown file.
+
+Select **Export** on the toolbar and choose a format.
+
+| Format | Use | How to export |
+|---|---|---|
+| HTML | Offline reading or sharing | Choose a destination for one web page with embedded styles and available local images |
+| Typst source | Further typesetting | Select a layout and template tier and save the `.typ` file |
+| PDF, Fast | System printing | Preview the document in the print dialog and choose Save as PDF |
+| PDF, Good or Fine | Typeset PDF | Good produces the body. Fine adds a cover and contents. The app downloads and verifies the Typst engine on first use |
+
+If the Typst download fails, the system print dialog opens. Compatibility details identify missing images and graphs retained as source. After a file export, use **Open file** or **Show in folder** to reach the result.
 
 ## Shortcuts
 
@@ -37,12 +72,13 @@ Sorting, filtering, hiding columns, and copying table data are view operations. 
 
 | Action | Windows / Linux | macOS |
 |---|---|---|
+| New file | `Ctrl+N` | `⌘N` |
 | Open file | `Ctrl+O` | `⌘O` |
 | Save current file | `Ctrl+S` | `⌘S` |
 | Command palette | `Ctrl+K` | `⌘K` |
 | Find in document | `Ctrl+F` | `⌘F` |
-| Reading / editing | `Ctrl+E` | `⌘E` |
-| Editing / source | `Ctrl+Shift+E` | `⇧⌘E` |
+| Next mode | `Ctrl+E` | `⌘E` |
+| Previous mode | `Ctrl+Shift+E` | `⇧⌘E` |
 | Zoom in / out | `Ctrl++` / `Ctrl+-` | `⌘+` / `⌘-` |
 | Reset zoom | `Ctrl+0` | `⌘0` |
 | Toggle outline | `Ctrl+B` | `⌘B` |
@@ -64,23 +100,21 @@ Common GFM syntax, tables, task lists, strikethrough, footnotes, fenced code, ma
 
 ### Why did a diagram or formula fall back to text?
 
-Diagram engines load on demand. A network failure, syntax error, or renderer failure produces source text or a readable error instead of dropping content. Strict JSON is required for ECharts configuration.
+Diagram engines ship with the app and load on demand. A syntax error or rendering failure can produce source text or an error message. Switch to **Source** to check the Mermaid syntax or confirm the ECharts configuration is valid JSON.
 
 ### Why are updates signed?
 
 The in-app updater uses a Minisign public key compiled into the application. It verifies the downloaded bytes before installation and rejects bad signatures or a signed version that does not match the announced version. There is no bypass control.
 
-### Is winget a warning-free install channel?
-
-No. winget makes the app discoverable, but it can add Mark of the Web to the downloaded installer. SmartScreen may still warn for an unsigned package. Prefer Scoop or the `curl.exe` portable path for a lower-friction install.
-
-### What should I do with a browser-downloaded unsigned package?
-
-This is an expected limitation while the project does not buy code-signing certificates. On Windows, inspect the SmartScreen publisher details before choosing to continue. On macOS, use “System Settings → Privacy & Security → Open Anyway”. Download only from the project's GitHub Release and check `SHA256SUMS` first.
-
 ### Does the app provide cloud collaboration?
 
 `0.1.0` is a local-file application. It has no accounts, real-time collaboration, comments, or cloud version history. Sync-client folders can be watched; unstable folders fall back to polling and show the channel in the status bar.
+
+### What if another app changes an open file?
+
+When the on-disk file changes, MarkdownBuddy offers a change review. The diff compares the text in the editor with the disk version. If you have unsaved local edits, the banner does not offer a direct accept action. After reviewing the diff, you can replace the editor contents only by choosing the explicit **Discard local changes and accept the disk version** action.
+
+**Reject this change** dismisses the prompt and keeps the current editor text. It does not write to either copy. A later save checks the on-disk version again and pauses if it still differs, protecting the external edits from being overwritten. To keep both versions, save the current editor contents as a separate UTF-8 file. That copy leaves the original file untouched.
 
 ## Typora / MarkText migration
 
@@ -94,7 +128,7 @@ This is an expected limitation while the project does not buy code-signing certi
 | Toggle source / edit | `Ctrl/Cmd+/` or toolbar | `Ctrl/Cmd+E` / `Ctrl/Cmd+Shift+E` |
 | Command search | `Ctrl/Cmd+Shift+P` in some versions | `Ctrl/Cmd+K` |
 | Zoom | `Ctrl/Cmd++` / `Ctrl/Cmd+-` | `Ctrl/Cmd++` / `Ctrl/Cmd+-` |
-| New or open tab | App menu | `Ctrl/Cmd+T` |
+| New file / open in a new tab | App menu | `Ctrl/Cmd+N` / `Ctrl/Cmd+T` |
 
 In editing mode, `Ctrl/Cmd+F` belongs to CodeMirror's editor search. In reading mode it opens the document find bar.
 
@@ -123,9 +157,6 @@ In editing mode, `Ctrl/Cmd+F` belongs to CodeMirror's editor search. In reading 
 4. Use source mode to inspect YAML front matter, table alignment, and link paths, then use reading mode to check images, formulas, and diagrams.
 5. Before a batch migration, copy the files or create a Git commit so the first save diff is easy to review.
 
-## Release limitations
+## Release status
 
-- Formal Scoop and winget SHA-256 values still have to be copied from CI-generated 0.1.0 artifacts; the all-zero values in the repository are not publishable hashes.
-- The updater is wired and has a local signature negative test, but a real cross-version update on a clean machine has not been completed.
-- Clean Windows / macOS installation acceptance is still open; browser-downloaded unsigned packages may trigger SmartScreen or Gatekeeper.
-- winget is a discoverability entry point, not a warning-free channel.
+Official installers and package-manager channels are undergoing release testing. Follow the signed candidate, clean installation and cross-version update checks in the [release status](../../../release/0.1.0/PRODUCTION_STATUS.md) and [release checklist](../../../release/0.1.0/RELEASE_CHECKLIST.md).

@@ -1,6 +1,6 @@
 # MarkdownBuddy Privacy
 
-Last updated: 2026-11-22
+Last updated on December 12, 2026
 
 MarkdownBuddy is a local-file desktop application. It does not require an
 account and does not send Markdown files, file contents, paths, recent-file
@@ -13,8 +13,12 @@ lists, session data, settings, or editing history to MarkdownBuddy services.
 - Recent files, open tabs, view preferences, and scroll positions are stored
   in the operating system application configuration directory as a local
   `session.json` file.
+- Local file monitoring subscribes to containing directories to detect file
+  replacements. Only changes to open document paths are forwarded to the
+  editor. Configured sync folders use periodic file metadata checks.
 - Unsaved edits are copied to the local WebView profile in IndexedDB for crash
-  recovery. Restoring a draft opens it in the editor. Saving or discarding
+  recovery. **Keep drafts and quit** also stores recovery copies there before
+  closing the window. Restoring a draft opens it in the editor. Saving or discarding
   removes that recovery copy. Clearing the WebView profile removes its drafts.
 - Font discovery examines local system and configured font directories. Font
   files are not uploaded.

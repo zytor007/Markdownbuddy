@@ -6,16 +6,18 @@ import {
   cancelPdfExport,
   forgetPdfExport,
   isTauri,
+  openExportFile,
   pdfExportStatus,
   printWithPageSetup,
   readExportAsset,
+  revealExportFile,
   startPdfExport,
   writeExport,
 } from '../ipc/index.ts';
 
 import { currentPlatform } from '../app/accelerator.ts';
 import { exportNodes, htmlSourceDegradations, localImageReferences, typstSource } from './prepare.ts';
-import { nativePathToFileUrl, resolveLocalPath } from './paths.ts';
+import { nativePathToFileUrl, resolveLocalPath, typstImagePath } from './paths.ts';
 import { pdfTerminalOutcome } from './pdf-state.ts';
 import { printHtmlDocument } from './print.ts';
 import type { ExportTarget } from './route.ts';
@@ -302,10 +304,13 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
         if (localPath !== null) {
           const bytes = await readLocalResource(reference, options.sourceDirectory, options.sourcePath, options.signal);
           if (bytes !== null) {
-            const relativePath = target.pdf ? stagedAssetPath(reference, index) : localPath;
-            available.set(reference, relativePath);
             if (target.pdf) {
+              const relativePath = stagedAssetPath(reference, index);
+              available.set(reference, relativePath);
               pdfAssets.push({ sourcePath: localPath, relativePath });
+            } else {
+              const relativePath = typstImagePath(localPath, target.outputPath);
+              if (relativePath !== null) available.set(reference, relativePath);
             }
           }
         }
@@ -342,6 +347,7 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
   const packaged = await inlineHtmlAssets({
     nativePrintMargins: gtkPrint,
     body: rendered.body,
+    usesKatex: rendered.usesKatex,
     title,
     standalone: target.kind === 'html',
     // ⚠️ T11f：在此之前 HTML 那条路**不读** `options.layout`，
@@ -375,12 +381,10 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
 }
 
 export async function openExportResult(path: string): Promise<void> {
-  const { openExportFile } = await import('../ipc/index.ts');
   await openExportFile(path);
 }
 
 export async function revealExportResult(path: string): Promise<void> {
-  const { revealExportFile } = await import('../ipc/index.ts');
   await revealExportFile(path);
 }
 

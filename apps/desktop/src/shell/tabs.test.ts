@@ -25,6 +25,7 @@ import { test } from 'node:test';
 
 import {
   canOpenTab,
+  displayTabName,
   closeTab,
   hasTab,
   MAX_TABS,
@@ -44,7 +45,8 @@ import { SHORTCUTS } from '../app/accelerator.ts';
 
 /** 造一个标签项。`dirty` 默认干净 —— 与 `tabOf` 一致。 */
 function tab(path: string, dirty = false): TabRef {
-  return { path, fileName: path.replace(/^.*\//, ''), dirty };
+  const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+  return { path, fileName: path.slice(cut + 1), dirty };
 }
 
 const A = tab('/notes/a.md');
@@ -366,4 +368,18 @@ test('⚠️ `tabNumberOf` 的结果与 `tabIndexForNumber` 对得上（同一�
     assert.equal(index, n - 1, `第 ${n} 个标签的下标该是 ${n - 1}`);
     assert.equal(tabs[index as number]?.path, tabs[n - 1]?.path);
   }
+});
+
+test('同名标签展示最短且唯一的父路径后缀，兼容 Windows 分隔符', () => {
+  const tabs = [
+    tab('/workspace/active/notes/same.md'),
+    tab('/archive/old/notes/same.md'),
+    tab('C:\\work\\drafts\\same.md'),
+    tab('D:\\work\\drafts\\same.md'),
+  ];
+  assert.equal(displayTabName(tabs[0]!, tabs), 'same.md · active/notes');
+  assert.equal(displayTabName(tabs[1]!, tabs), 'same.md · old/notes');
+  const windows = tabs.slice(2);
+  assert.equal(displayTabName(windows[0]!, windows), 'same.md · C:/work/drafts');
+  assert.equal(displayTabName(windows[1]!, windows), 'same.md · D:/work/drafts');
 });

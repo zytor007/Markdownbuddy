@@ -85,7 +85,9 @@ export function DraftRecovery() {
   );
   if (!draft || draft.path !== path || dirty) return null;
   const disk = useAppStore.getState().document;
-  const changed = disk?.modifiedMs !== draft.modifiedMs || disk?.byteLen !== draft.byteLen;
+  const changed = draft.contentHash
+    ? draft.contentHash !== disk?.contentHash
+    : disk?.modifiedMs !== draft.modifiedMs || disk?.byteLen !== draft.byteLen;
   return (
     <div className="app-banners"><div className="app-banner" data-tone="notice" role="status">
       <div className="app-banner-body">

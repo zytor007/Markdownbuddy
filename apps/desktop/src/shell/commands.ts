@@ -85,6 +85,7 @@ export interface CommandEntry {
  */
 export const COMMANDS: readonly CommandEntry[] = [
   { id: 'openDocument', titleKey: MESSAGE_KEYS.commandOpen },
+  { id: 'createDocument', titleKey: MESSAGE_KEYS.commandCreate },
   { id: 'saveDocument', titleKey: MESSAGE_KEYS.commandSave },
   /**
    * ⚠️ 标题里写"**在新标签中**"而不是"新建标签"：本批的标签**必然**对应一个

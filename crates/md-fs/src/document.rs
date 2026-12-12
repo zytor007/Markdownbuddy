@@ -34,8 +34,12 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use sha2::{Digest, Sha256};
+
 use crate::Result;
-use crate::atomic::{WriteOptions, write_atomic};
+use crate::atomic::{
+    TargetExpectation, WriteOptions, same_document_path, write_atomic_with_expectation,
+};
 use crate::encoding::{FileEncoding, decode, encode, is_lossless, round_trips};
 use crate::eol::{LineEnding, LineEndingMap, normalize_newlines};
 use crate::error::Error;
@@ -123,6 +127,10 @@ pub struct Document {
     text: String,
     /// 打开时或上次保存时的文本快照，用于判断"有没有改过"。
     original: String,
+    /// 打开或上次写盘时的原始字节摘要，包括 BOM 和行尾。
+    content_hash: String,
+    /// 这份摘要代表的磁盘状态。`from_bytes` 不知道目标路径是否存在。
+    disk_state: DiskState,
     /// 每个换行对应的原始行尾。
     eol: LineEndingMap,
     /// 文件编码。
@@ -131,7 +139,23 @@ pub struct Document {
     lossless: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DiskState {
+    /// 文档由内存字节构造，路径状态未知。
+    Unknown,
+    /// 新建文档时目标路径尚不存在。
+    Missing,
+    /// 文档从磁盘打开或刚成功写入。
+    Present,
+}
+
 impl Document {
+    /// 最近一次打开或成功写盘时的 SHA-256。编辑缓冲区的变化不影响它。
+    #[must_use]
+    pub fn content_hash(&self) -> &str {
+        &self.content_hash
+    }
+
     /// 新建一份空文档，尚未落盘。
     ///
     /// 用 UTF-8 + `LF`，这是新文件最合理的默认；用户随时可以显式转换。
@@ -141,6 +165,8 @@ impl Document {
         Self {
             path: path.into(),
             original: text.clone(),
+            content_hash: format!("{:x}", Sha256::digest([])),
+            disk_state: DiskState::Missing,
             text,
             eol: LineEndingMap::default(),
             encoding: FileEncoding::Utf8,
@@ -157,7 +183,9 @@ impl Document {
             path: path.to_path_buf(),
             source,
         })?;
-        Ok(Self::from_bytes(path, &bytes))
+        let mut document = Self::from_bytes(path, &bytes);
+        document.disk_state = DiskState::Present;
+        Ok(document)
     }
 
     /// 从内存中的字节构造文档。
@@ -172,6 +200,8 @@ impl Document {
         Self {
             path: path.to_path_buf(),
             original: text.clone(),
+            content_hash: format!("{:x}", Sha256::digest(bytes)),
+            disk_state: DiskState::Unknown,
             text,
             eol,
             encoding: decoded.encoding,
@@ -331,7 +361,16 @@ impl Document {
         opts: SaveOptions,
     ) -> Result<SaveOutcome> {
         let bytes = self.render(encoding, opts)?;
-        write_atomic(path, &bytes, opts.into())?;
+        let expectation = if same_document_path(path, &self.path) {
+            match self.disk_state {
+                DiskState::Unknown => TargetExpectation::Unconditional,
+                DiskState::Missing => TargetExpectation::Missing,
+                DiskState::Present => TargetExpectation::Sha256(&self.content_hash),
+            }
+        } else {
+            TargetExpectation::Unconditional
+        };
+        write_atomic_with_expectation(path, &bytes, opts.into(), expectation)?;
 
         let encoding_changed = self.encoding != encoding;
 
@@ -347,6 +386,8 @@ impl Document {
         self.encoding = encoding;
         self.lossless = lossless;
         self.original.clone_from(&self.text);
+        self.content_hash = format!("{:x}", Sha256::digest(&bytes));
+        self.disk_state = DiskState::Present;
 
         Ok(SaveOutcome {
             path: path.to_path_buf(),
@@ -434,6 +475,27 @@ mod tests {
             fs::read(&path).unwrap(),
             WINDOWS_MD.as_bytes(),
             "an untouched save must not change a single byte"
+        );
+    }
+
+    #[test]
+    fn save_refuses_to_replace_a_disk_version_changed_since_open() {
+        let dir = TempDir::new("doc-external-change");
+        let path = dir.join("note.md");
+        fs::write(&path, b"opened version\n").unwrap();
+
+        let mut doc = Document::open(&path).unwrap();
+        doc.set_text("my edited version\n");
+        let external = b"external editor version\n";
+        fs::write(&path, external).unwrap();
+
+        let error = doc.save().unwrap_err();
+
+        assert_eq!(error.code(), "file_changed_on_disk");
+        assert_eq!(fs::read(&path).unwrap(), external);
+        assert!(
+            doc.is_dirty(),
+            "a refused save must keep the user's edit dirty"
         );
     }
 

@@ -12,6 +12,7 @@ import { relaunch } from '@tauri-apps/plugin-process';
 import { check, type Update } from '@tauri-apps/plugin-updater';
 
 import { isTauri } from '../ipc/index.ts';
+import { useAppStore } from '../app/store.ts';
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import { useT } from '../locales/useT.ts';
 
@@ -34,6 +35,7 @@ function errorText(reason: unknown): string {
 
 export function UpdaterControl() {
   const t = useT();
+  const unsaved = useAppStore((app) => app.dirtyDocuments().length > 0);
   const [state, setState] = useState<UpdateState>({ kind: 'idle' });
   const [, setUpdate] = useState<Update | null>(null);
   const updateRef = useRef<Update | null>(null);
@@ -91,7 +93,8 @@ export function UpdaterControl() {
 
   async function installUpdate(): Promise<void> {
     const pending = updateRef.current;
-    if (pending === null) {
+    // On Windows the installer can close the process before relaunch().
+    if (pending === null || useAppStore.getState().dirtyDocuments().length > 0) {
       return;
     }
 
@@ -133,6 +136,9 @@ export function UpdaterControl() {
     <fieldset className="app-field">
       <legend className="app-field-label">{t(MESSAGE_KEYS.settingsUpdates)}</legend>
       {message !== null ? <p className="app-field-hint app-updater-status">{message}</p> : null}
+      {unsaved && (state.kind === 'available' || state.kind === 'installed') ? (
+        <p id="update-unsaved" className="app-field-hint" role="status">{t(MESSAGE_KEYS.settingsUpdateUnsaved)}</p>
+      ) : null}
       <div className="app-settings-row">
         <button
           type="button"
@@ -143,12 +149,14 @@ export function UpdaterControl() {
           {t(MESSAGE_KEYS.settingsCheckUpdates)}
         </button>
         {state.kind === 'available' ? (
-          <button type="button" className="app-button" onClick={() => void installUpdate()}>
+          <button type="button" className="app-button" disabled={unsaved} aria-describedby={unsaved ? 'update-unsaved' : undefined}
+            onClick={() => void installUpdate()}>
             {t(MESSAGE_KEYS.settingsInstallUpdate)}
           </button>
         ) : null}
         {state.kind === 'installed' ? (
-          <button type="button" className="app-button" onClick={() => void relaunch()}>
+          <button type="button" className="app-button" disabled={unsaved} aria-describedby={unsaved ? 'update-unsaved' : undefined}
+            onClick={() => { if (!useAppStore.getState().dirtyDocuments().length) void relaunch(); }}>
             {t(MESSAGE_KEYS.settingsRestartAfterUpdate)}
           </button>
         ) : null}

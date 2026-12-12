@@ -129,7 +129,16 @@ export function FindBar() {
   const hasHits = results.hits.length > 0;
 
   return (
-    <div className="app-find">
+    <div
+      className="app-find"
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeFind();
+        }
+      }}
+    >
       <div className="app-find-row">
         <input
           ref={inputRef}
@@ -137,7 +146,7 @@ export function FindBar() {
           type="search"
           role="searchbox"
           aria-label={t(MESSAGE_KEYS.findLabel)}
-          aria-controls={LIST_ID}
+          aria-controls={hasHits ? LIST_ID : undefined}
           aria-activedescendant={activeId}
           placeholder={t(MESSAGE_KEYS.findPlaceholder)}
           autoComplete="off"
@@ -147,9 +156,10 @@ export function FindBar() {
             setFindQuery(event.target.value);
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') {
+            if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+            if (hasHits && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
               event.preventDefault();
-              closeFind();
+              stepFind(event.key === 'ArrowUp' ? -1 : 1);
               return;
             }
             if (event.key === 'Enter') {

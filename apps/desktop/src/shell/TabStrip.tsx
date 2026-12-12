@@ -54,11 +54,13 @@
  * `docs/04`）交代。
  */
 
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { currentPlatform, resolveAccelerator, SHORTCUTS } from '../app/accelerator.ts';
 import { isDirty } from '../app/save.ts';
 import { useAppStore } from '../app/store.ts';
 import { IconClose, IconPlus } from './icons.tsx';
-import { tabDirtyOf, tabStripVisible } from './tabs.ts';
+import { moveSelection } from './selection.ts';
+import { displayTabName, MAX_TABS, tabDirtyOf, tabStripVisible } from './tabs.ts';
 
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import { useT } from '../locales/useT.ts';
@@ -71,6 +73,25 @@ export function TabStrip() {
   const closeTab = useAppStore((state) => state.closeTab);
   const openInNewTab = useAppStore((state) => state.openInNewTab);
 
+  const strip = useRef<HTMLDivElement>(null);
+  const activePath = document?.path ?? null;
+  useEffect(() => {
+    strip.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [activePath]);
+
+  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let target;
+    switch (event.key) {
+      case 'ArrowLeft': target = moveSelection(index, -1, tabs.length); break;
+      case 'ArrowRight': target = moveSelection(index, 1, tabs.length); break;
+      case 'Home': target = 0; break;
+      case 'End': target = tabs.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    strip.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[target]?.focus();
+  }
+
   if (!tabStripVisible(tabs)) {
     return null;
   }
@@ -82,13 +103,12 @@ export function TabStrip() {
   // 活动标签的身份就是 `document.path`（`store.ts` 头注那条"一份文档 = 一个标签"）。
   // 没有文档时（标签还在、正文还没读上来）它是 `null` —— 此时**没有任何一个**
   // 标签该画成选中，而"随便挑一个画成选中"会让用户以为那份文档已经打开了。
-  const activePath = document?.path ?? null;
   // 活动标签的脏**现算**，非活动标签看它自己那个字段（`tabDirtyOf` 的两条分支）。
   const activeDirty = document === null ? false : isDirty(document, savedText);
 
   return (
-    <div className="app-tabstrip" role="tablist" aria-label={t(MESSAGE_KEYS.tabStripLabel)}>
-      {tabs.map((tab) => {
+    <div ref={strip} className="app-tabstrip" role="tablist" aria-label={t(MESSAGE_KEYS.tabStripLabel)}>
+      {tabs.map((tab, index) => {
         const active = tab.path === activePath;
         const dirty = tabDirtyOf(tab, activePath, activeDirty);
 
@@ -99,6 +119,9 @@ export function TabStrip() {
               role="tab"
               className="app-tab-label"
               aria-selected={active}
+              aria-label={tab.fileName + ' — ' + tab.path + (dirty ? t(MESSAGE_KEYS.tabUnsavedMark) : '')}
+              tabIndex={active || (activePath === null && index === 0) ? 0 : -1}
+              onKeyDown={(event) => navigate(event, index)}
               // `title` 给的是**完整路径**：标签栏上放不下它，而两个目录下的
               // 同名文件正是标签栏最容易让人搞混的一处。
               title={`${tab.path}${dirty ? t(MESSAGE_KEYS.tabUnsavedMark) : ''}`}
@@ -106,7 +129,7 @@ export function TabStrip() {
                 void activateTab(tab.path);
               }}
             >
-              <span className="app-tab-name">{tab.fileName}</span>
+              <span className="app-tab-name">{displayTabName(tab, tabs)}</span>
               {/* 未保存点。`aria-hidden` 是**必须**的：它是一个纯视觉标记，
                   而"有没有未保存的改动"已经写进上面那句 `title` 里了 ——
                   让屏幕阅读器把同一个事实念两遍只是噪音。 */}
@@ -118,8 +141,8 @@ export function TabStrip() {
               className="app-tab-close"
               // 名字里带上文件名：一排 × 按钮在无障碍树里长得一模一样，
               // 不写名字的话用户听到的是九个"关闭"。
-              aria-label={t(MESSAGE_KEYS.tabClose, { name: tab.fileName })}
-              title={t(MESSAGE_KEYS.tabCloseHint, { name: tab.fileName, hint: closeHint })}
+              aria-label={t(MESSAGE_KEYS.tabClose, { name: tab.fileName + ' — ' + tab.path })}
+              title={t(MESSAGE_KEYS.tabCloseHint, { name: tab.fileName + ' — ' + tab.path, hint: closeHint })}
               onClick={() => {
                 closeTab(tab.path);
               }}
@@ -138,7 +161,8 @@ export function TabStrip() {
         type="button"
         className="app-tab-new"
         aria-label={t(MESSAGE_KEYS.tabNewTab)}
-        title={t(MESSAGE_KEYS.tabNewTabHint, { hint: newTabHint })}
+        disabled={tabs.length === MAX_TABS}
+        title={tabs.length === MAX_TABS ? t(MESSAGE_KEYS.toolbarTabLimit, { count: String(MAX_TABS) }) : t(MESSAGE_KEYS.tabNewTabHint, { hint: newTabHint })}
         // ⚠️ 与工具栏那个按钮走**同一个** store 动作（`openInNewTab`）——
         // 两处各写一遍 `openViaDialog` 的话，行为分叉时没有任何症状。
         onClick={() => {

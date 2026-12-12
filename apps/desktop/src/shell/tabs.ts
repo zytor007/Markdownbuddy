@@ -332,3 +332,26 @@ export function withTabDirty(
 
   return tabs.map((tab, at) => (at === index ? { ...tab, dirty } : tab));
 }
+
+/** 同名文件使用最短唯一父路径后缀，在标签栏中可见地区分。 */
+export function displayTabName(tab: TabRef, tabs: readonly TabRef[]): string {
+  const matches = tabs.filter((candidate) => candidate.fileName === tab.fileName);
+  if (matches.length < 2) return tab.fileName;
+  const parents = (path: string) =>
+    path.replace(/\\/g, '/').split('/').filter(Boolean).slice(0, -1);
+  const allParents = matches.map((candidate) => parents(candidate.path));
+  const index = matches.indexOf(tab);
+  const maxDepth = Math.max(1, ...allParents.map((parts) => parts.length));
+  for (let depth = 1; depth <= maxDepth; depth += 1) {
+    const label = allParents[index]?.slice(-depth).join('/') ?? '';
+    if (
+      label !== '' &&
+      allParents.every((parts, other) =>
+        other === index || parts.slice(-depth).join('/') !== label,
+      )
+    ) {
+      return tab.fileName + ' · ' + label;
+    }
+  }
+  return tab.fileName + ' · ' + tab.path;
+}

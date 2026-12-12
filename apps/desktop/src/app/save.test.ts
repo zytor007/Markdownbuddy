@@ -39,6 +39,7 @@ function snapshotOf(overrides: Partial<DocumentSnapshot> = {}): DocumentSnapshot
     saveBlocked: null,
     byteLen: 100,
     modifiedMs: 1000,
+    contentHash: 'opened',
     ...overrides,
   };
 }
@@ -53,6 +54,7 @@ const REPORT: SaveReport = {
   encoding: { label: 'UTF-8 (BOM)', kind: 'utf8', hasBom: true },
   encodingChanged: false,
   modifiedMs: 2000,
+  contentHash: 'written',
 };
 
 // ---------------------------------------------------------------------------
@@ -92,6 +94,7 @@ test('⚠️ 保存成功后 byteLen 与 modifiedMs 必须跟着换 —— 否�
   //（"文件被别的程序改过了"），而用户什么都没做。
   assert.equal(after.byteLen, 555);
   assert.equal(after.modifiedMs, 2000);
+  assert.equal(after.contentHash, 'written');
   assert.notEqual(after.byteLen, before.byteLen, '夹具要能区分"刷新了"与"没刷新"');
   assert.notEqual(after.modifiedMs, before.modifiedMs, '同上');
 });
@@ -161,27 +164,29 @@ test('⚠️ 文案只看 code —— message 换成完全不同的措辞，交�
   assert.notEqual(short, changed);
 });
 
-test('Rust 那边每一个保存失败码都有文案', () => {
+test('保存、新建和另存的约定错误码都有文案', () => {
   // ⚠️ 这一串来自 `crates/md-fs/src/error.rs` 的 `Error::code()`，
-  // 加上外壳层并发闸门发出的 `file_changed_on_disk`
+  // 以及外壳层并发检查、另存和新建保护返回的错误码
   //（`apps/desktop/src-tauri/src/ipc/document.rs`）。
   // 少了任何一条，用户就会在界面上看到那个开发者码。
-  const fromRust = [
+  const expectedCodes = [
     'read_failed',
     'write_failed',
     'verify_mismatch',
     'non_utf8',
     'lossy_decode',
     'file_changed_on_disk',
+    'copy_source_overwrite',
+    'file_exists',
   ];
 
-  for (const code of fromRust) {
+  for (const code of expectedCodes) {
     const message = saveFailureMessage({ code, detected: 'GBK' });
     assert.ok(message, `${code} 没有文案 —— 界面上会直接显示这个码`);
     assert.notEqual(message, code, `${code} 的文案不能就是码本身`);
   }
 
-  assert.deepEqual([...KNOWN_SAVE_FAILURE_CODES].sort(), [...fromRust].sort());
+  assert.deepEqual([...KNOWN_SAVE_FAILURE_CODES].sort(), [...expectedCodes].sort());
 });
 
 test('认不出来的码交回 null —— 让"缺一条文案"看得见', () => {
@@ -204,22 +209,21 @@ test('non_utf8 的文案带上探测到的编码名，取不到时不留空洞',
   assert.ok(unknown.includes('未知编码'));
 });
 
-test('需要用户确认的两类失败，文案要说明"怎么才能继续"', () => {
-  // 这两条不是崩溃，是**需要用户做决定的状态**（与 `Banners` 里那条
-  // "自动保存已关闭"的警示同一个立场）。只说"失败了"而不说"要确认"，
-  // 用户唯一的动作就变成了反复按保存。
-  assert.match(saveFailureMessage({ code: 'non_utf8', detected: 'GBK' }) ?? '', /确认/);
-  assert.match(saveFailureMessage({ code: 'lossy_decode', detected: null }) ?? '', /确认/);
+test('无法原样保存的文档得到可执行的 UTF-8 另存提示', () => {
+  for (const code of ['non_utf8', 'lossy_decode']) {
+    assert.match(saveFailureMessage({ code, detected: 'GBK' }) ?? '', /另存为 UTF-8/);
+  }
 });
 
 test('并发闸门与磁盘故障的文案要说清"文件没被改"或"该做什么"', () => {
   // `file_changed_on_disk` 最容易被误读成"我的文件坏了"。文案必须给出下一步。
   assert.match(
     saveFailureMessage({ code: 'file_changed_on_disk', detected: null }) ?? '',
-    /重新打开/,
+    /查看差异.*另存.*重试保存/,
   );
-  assert.match(saveFailureMessage({ code: 'read_failed', detected: null }) ?? '', /不在/);
+  assert.match(saveFailureMessage({ code: 'read_failed', detected: null }) ?? '', /位置/);
   assert.match(saveFailureMessage({ code: 'write_failed', detected: null }) ?? '', /磁盘/);
+  assert.match(saveFailureMessage({ code: 'copy_source_overwrite', detected: null }) ?? '', /不能覆盖原文件/);
   // 回读校验失败是唯一一条"文件可能停在中间状态"的失败，必须说。
   assert.match(saveFailureMessage({ code: 'verify_mismatch', detected: null }) ?? '', /中间状态/);
 });

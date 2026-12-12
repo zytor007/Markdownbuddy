@@ -28,3 +28,22 @@ pub mod print;
 pub mod sample;
 pub mod session;
 pub mod watch;
+
+use std::path::{Path, PathBuf};
+
+// A new output may not exist yet. Resolve its parent in that case, so a
+// directory alias still compares consistently with the document path.
+fn comparison_path(path: &Path) -> Option<PathBuf> {
+    if let Ok(canonical) = path.canonicalize() {
+        return Some(canonical);
+    }
+    let parent = path.parent()?.canonicalize().ok()?;
+    Some(parent.join(path.file_name()?))
+}
+
+fn same_document_path(source: &Path, target: &Path) -> bool {
+    source == target
+        || comparison_path(source)
+            .zip(comparison_path(target))
+            .is_some_and(|(left, right)| left == right)
+}

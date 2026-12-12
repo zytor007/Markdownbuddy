@@ -129,7 +129,7 @@ export function DiffView() {
       {diff === null ? null : (
         <div className="app-diff-dialog">
           <div className="app-diff-head">
-            <h2 className="app-diff-title">{t(MESSAGE_KEYS.diffTitle)}</h2>
+            <h2 id="app-diff-title" className="app-diff-title">{t(MESSAGE_KEYS.diffTitle)}</h2>
             <span className="app-diff-stat">
               +{diff.stat.added} −{diff.stat.removed}
             </span>
@@ -164,8 +164,8 @@ export function DiffView() {
                 改动"那一档。它的文案是 `forceAcceptLabel()` —— 那句以"丢弃"开头、
                 带"本地"二字的长句。横幅上刻意没有这个入口，差异视图里才有，
                 而且必须把代价写在按钮上。 */}
-            {prompt?.forceAccept ? (
-              <button type="button" className="app-button" onClick={acceptExternal}>
+            {prompt?.forceAccept && external ? (
+              <button type="button" className="app-button" onClick={() => acceptExternal(external)}>
                 {forceAcceptLabel()}
               </button>
             ) : null}

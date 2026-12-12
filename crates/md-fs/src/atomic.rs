@@ -9,7 +9,7 @@
 //! 第二种是毁灭性的，所以这里的流程刻意做得"啰嗦"：
 //!
 //! ```text
-//! 写同目录临时文件 → flush → fsync → 套用原权限 → rename 覆盖 → fsync 目录 → 回读逐字节比对
+//! 写同目录临时文件 → flush → fsync → 套用原权限 → 复核目标 → rename 覆盖 → fsync 目录 → 回读逐字节比对
 //! ```
 //!
 //! 每一步都在消除一种失败模式：
@@ -20,17 +20,21 @@
 //!   rename 已生效、内容还在缓存里，得到一个空文件。
 //! * **先套权限再 rename**：`chmod 600` 的私密笔记不能被改回 644。rename 之后就没有
 //!   原文件可参考了，所以权限必须在替换前就位。
+//! * **替换前复核目标**：文档保存会重新检查打开时记录的字节摘要，避免编码和临时文件
+//!   写入期间发生的外部修改被静默覆盖。复核与 `rename` 之间仍有极短的跨进程竞态。
 //! * **fsync 目录**：`rename` 本身也是要落盘的元数据变更。
 //! * **回读比对**：这是最后一道防线。前面每一步都正确，也可能被别的进程、杀毒软件、
 //!   同步盘客户端插一脚。比对不过就直接报错，绝不假装成功。
 //!
-//! 任何一步失败，临时文件都会被 RAII 守卫清掉，原文件保持原样 ——
-//! **最坏情况是"没保存成功"，而不是"文件被写坏"。**
+//! 替换前失败时，临时文件由 RAII 守卫清理，目标文件不会被本次操作替换。替换后回读
+//! 校验若失败，会返回错误，但目标可能已经更新。此时不尝试回滚，以免覆盖第三方随后写入的内容。
 
 use std::fs;
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+
+use sha2::{Digest, Sha256};
 
 use crate::Result;
 use crate::error::Error;
@@ -57,6 +61,17 @@ pub(crate) struct WriteOptions {
     pub preserve_permissions: bool,
 }
 
+/// What must still be true immediately before an existing document is replaced.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum TargetExpectation<'a> {
+    /// The caller deliberately permits replacing whatever is at the destination.
+    Unconditional,
+    /// The destination was absent when the document was created.
+    Missing,
+    /// The destination still contains the exact bytes that were opened or saved.
+    Sha256(&'a str),
+}
+
 impl Default for WriteOptions {
     fn default() -> Self {
         Self {
@@ -78,7 +93,8 @@ impl Default for WriteOptions {
 /// # 错误
 ///
 /// 父目录不存在、无写权限、磁盘满，或回读校验不一致时返回 [`Error`]。
-/// **失败时 `path` 保持调用前的状态不变。**
+/// 替换前失败时，目标路径不会被本次操作替换。替换后回读校验若失败，会返回错误，
+/// 但磁盘文件可能已经更新，且不会尝试回滚。
 pub fn write_bytes(path: impl AsRef<Path>, bytes: &[u8]) -> Result<()> {
     write_atomic(path.as_ref(), bytes, WriteOptions::default())
 }
@@ -86,8 +102,33 @@ pub fn write_bytes(path: impl AsRef<Path>, bytes: &[u8]) -> Result<()> {
 /// 把 `bytes` 原子地写到 `path`。
 ///
 /// 成功返回时，磁盘上的内容已经过回读校验，与 `bytes` 逐字节相同。
-/// 失败返回时，`path` 保持调用前的状态不变。
+/// 替换前失败时，目标路径不会被本次操作替换。替换后回读校验若失败，会返回错误，
+/// 但磁盘文件可能已经更新，且不会尝试回滚。
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8], opts: WriteOptions) -> Result<()> {
+    write_atomic_with_expectation(path, bytes, opts, TargetExpectation::Unconditional)
+}
+
+/// Atomically write `bytes` only if the destination still matches its expected state.
+///
+/// The check runs after the temporary file is fully written and synced, immediately before
+/// the replacement. It narrows the window in which a concurrent editor could be overwritten,
+/// although the check and rename cannot be combined into a cross-process compare-and-swap.
+pub(crate) fn write_atomic_with_expectation(
+    path: &Path,
+    bytes: &[u8],
+    opts: WriteOptions,
+    expectation: TargetExpectation<'_>,
+) -> Result<()> {
+    write_atomic_inner(path, bytes, opts, expectation, |_| Ok(()))
+}
+
+fn write_atomic_inner(
+    path: &Path,
+    bytes: &[u8],
+    opts: WriteOptions,
+    expectation: TargetExpectation<'_>,
+    before_replace: impl FnOnce(&Path) -> Result<()>,
+) -> Result<()> {
     // 用户把笔记软链到 iCloud / Dropbox 目录是常见做法。直接 rename 会把软链
     // 本身替换成一个普通文件，等于悄悄断开链接。所以先解析到真实路径。
     let target = resolve_target(path)?;
@@ -123,19 +164,93 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8], opts: WriteOptions) -> Res
         let _ = fs::set_permissions(&temp, perms);
     }
 
-    // 3. 原子替换。
+    // 3. 在提交点重新校验。大文件的编码与临时文件写入可能耗时，不能只依赖
+    // IPC 层在保存开始时做的快照检查。
+    before_replace(&target)?;
+    verify_expectation(&target, expectation)?;
+
+    // 4. 原子替换。
     fs::rename(&temp, &target).map_err(|source| write_err(&target, source))?;
     guard.disarm();
 
-    // 4. 让目录项本身也落盘。
+    // 5. 让目录项本身也落盘。
     sync_dir(&dir);
 
-    // 5. 最后一道防线。
+    // 6. 最后一道防线。
     if opts.verify {
         verify(&target, bytes)?;
     }
 
     Ok(())
+}
+
+fn verify_expectation(path: &Path, expectation: TargetExpectation<'_>) -> Result<()> {
+    match expectation {
+        TargetExpectation::Unconditional => Ok(()),
+        TargetExpectation::Missing => match fs::symlink_metadata(path) {
+            Ok(_) => Err(Error::FileChanged {
+                path: path.to_path_buf(),
+            }),
+            Err(source) if source.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(source) => Err(read_err(path, source)),
+        },
+        TargetExpectation::Sha256(expected) => {
+            let actual = file_sha256(path)?;
+            if actual == expected {
+                Ok(())
+            } else {
+                Err(Error::FileChanged {
+                    path: path.to_path_buf(),
+                })
+            }
+        }
+    }
+}
+
+fn file_sha256(path: &Path) -> Result<String> {
+    let mut file = match fs::File::open(path) {
+        Ok(file) => file,
+        Err(source) if source.kind() == std::io::ErrorKind::NotFound => {
+            return Err(Error::FileChanged {
+                path: path.to_path_buf(),
+            });
+        }
+        Err(source) => return Err(read_err(path, source)),
+    };
+    let mut digest = Sha256::new();
+    let mut buffer = vec![0_u8; VERIFY_CHUNK].into_boxed_slice();
+    loop {
+        let read = file
+            .read(&mut buffer)
+            .map_err(|source| read_err(path, source))?;
+        if read == 0 {
+            break;
+        }
+        let Some(chunk) = buffer.get(..read) else {
+            return Err(read_err(
+                path,
+                std::io::Error::other("file reader returned more bytes than the buffer capacity"),
+            ));
+        };
+        digest.update(chunk);
+    }
+    Ok(format!("{:x}", digest.finalize()))
+}
+
+/// Compare two paths that may not both exist yet, resolving aliases in their parent folders.
+pub(crate) fn same_document_path(left: &Path, right: &Path) -> bool {
+    left == right
+        || comparison_path(left)
+            .zip(comparison_path(right))
+            .is_some_and(|(left, right)| left == right)
+}
+
+fn comparison_path(path: &Path) -> Option<PathBuf> {
+    if let Ok(canonical) = path.canonicalize() {
+        return Some(canonical);
+    }
+    let parent = path.parent()?.canonicalize().ok()?;
+    Some(parent.join(path.file_name()?))
 }
 
 /// 回读 `path` 并与 `expected` 逐字节比对。
@@ -324,6 +439,52 @@ mod tests {
 
         assert_eq!(fs::read(&path).unwrap(), b"short");
         assert_eq!(entries(dir.path()), vec!["note.md"]);
+    }
+
+    #[test]
+    fn guarded_write_detects_a_competing_edit_at_the_replace_boundary() {
+        let dir = TempDir::new("atomic-concurrent-edit");
+        let path = dir.path().join("note.md");
+        fs::write(&path, b"opened version\n").unwrap();
+        let expected = format!("{:x}", Sha256::digest(b"opened version\n"));
+
+        let error = write_atomic_inner(
+            &path,
+            b"my edited version\n",
+            WriteOptions::default(),
+            TargetExpectation::Sha256(&expected),
+            |target| {
+                fs::write(target, b"external editor version\n")
+                    .map_err(|source| write_err(target, source))
+            },
+        )
+        .unwrap_err();
+
+        assert_eq!(error.code(), "file_changed_on_disk");
+        assert_eq!(fs::read(&path).unwrap(), b"external editor version\n");
+        assert_eq!(entries(dir.path()), vec!["note.md"]);
+    }
+
+    #[test]
+    fn guarded_create_does_not_replace_a_file_created_after_selection() {
+        let dir = TempDir::new("atomic-concurrent-create");
+        let path = dir.path().join("new.md");
+
+        let error = write_atomic_inner(
+            &path,
+            b"my new document\n",
+            WriteOptions::default(),
+            TargetExpectation::Missing,
+            |target| {
+                fs::write(target, b"another process created this\n")
+                    .map_err(|source| write_err(target, source))
+            },
+        )
+        .unwrap_err();
+
+        assert_eq!(error.code(), "file_changed_on_disk");
+        assert_eq!(fs::read(&path).unwrap(), b"another process created this\n");
+        assert_eq!(entries(dir.path()), vec!["new.md"]);
     }
 
     #[test]

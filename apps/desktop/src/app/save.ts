@@ -57,13 +57,13 @@ function countBreaks(text: string): number {
 /**
  * 保存成功后，把快照里的**字节层事实**换成新的。
  *
- * ## ⚠️ 这个函数存在的唯一理由：`byteLen` / `modifiedMs` 是并发闸门的令牌
+ * ## ⚠️ 这个函数存在的唯一理由：字节数、修改时间与摘要是并发闸门的令牌
  *
- * `save_document` 在写盘之前会先比一次：磁盘上的字节数与修改时间，是不是
- * 还等于**打开时**记下的那两个值（`crates/md-fs` 的乐观并发保护）。不比、
- * 或者比不过就拒绝写入 —— 挡住"在别的编辑器里同时开着同一个文件"。
+ * `save_document` 在写盘之前会先比一次：磁盘上的字节数、修改时间和 SHA-256 摘要，
+ * 是不是还等于**打开时**记下的那份事实（`crates/md-fs` 的并发保护）。
+ * 文件层还会在临时文件落盘后、替换前复核摘要，以缩短外部编辑器与当前保存发生冲突的窗口。
  *
- * 于是保存成功之后**必须**把这两个值刷新成刚写下去的那一份。漏了这一步的症状
+ * 于是保存成功之后**必须**把这三个值刷新成刚写下去的那一份。漏了这一步的症状
  * 非常具体：**第一次保存成功，之后每一次保存都被拦下**，而错误码是
  * `file_changed_on_disk` —— 界面告诉用户"文件被别的程序改过了"，
  * 但用户什么都没做。他会去怀疑杀毒软件、云盘同步、别的编辑器，
@@ -75,6 +75,7 @@ function countBreaks(text: string): number {
  * |---|---|---|
  * | `byteLen` | `report.bytesWritten` | 刚写下去的字节数就是磁盘上现在的长度 |
  * | `modifiedMs` | `report.modifiedMs` | 同上，下一次闸门要比的就是它 |
+ * | `contentHash` | `report.contentHash` | 保存后的原始字节摘要，供后续保存复核 |
  * | `encoding` | `report.encoding` | `save_document` 永远按文件自己的编码写回，理论上不变；照抄报告比"假装知道"好 |
  * | `lineEndings.breaks` | 按**发出去的那一份**重数 | Rust 的快照也是从正文数出来的，口径要一致 |
  * | `lineEndings.label` / `mixed` | **不动** | 见下 |
@@ -82,7 +83,7 @@ function countBreaks(text: string): number {
  *
  * **`label` / `mixed` 不动的理由**：行尾映射（哪个换行原本是 CRLF）只存在于
  * 文件层的 `LineEndingMap` 里，前端手里只有文本。而文件层自己**也不刷新**它 ——
- * `Document::write_to` 只更新 `path` / `encoding` / `lossless` / `original`，
+ * `Document::write_to` 会更新路径、编码、可逆性、文本快照、磁盘摘要与磁盘状态，
  * 从来不动 `eol` 映射。所以"保存后行尾信息保持原样"这句话两侧说的是同一件事；
  * 要真刷新，得连 `md-fs` 一起改，那是另一批。
  *
@@ -104,6 +105,7 @@ export function applySaveReport(
     ...document,
     byteLen: report.bytesWritten,
     modifiedMs: report.modifiedMs,
+    contentHash: report.contentHash,
     encoding: report.encoding,
     lineEndings: { ...document.lineEndings, breaks: countBreaks(savedText) },
   };
@@ -131,16 +133,17 @@ export const CHANGED_ON_DISK_CODE = 'file_changed_on_disk';
  * ⚠️ **绝不解析 `message`**。那条文本是给开发者看的诊断信息（英文、会被整段贴进
  * issue），措辞随时可能改；`code` 才是对外契约（`crates/md-fs/src/error.rs` 的
  * `Error::code()` 与 `apps/desktop/src-tauri/src/ipc/document.rs` 的
- * `file_changed_on_disk`）。
+ * 并发检查、另存和新建保护错误码）。
  *
- * 表里五个码来自 `md_fs::Error::code()`，第六个 `file_changed_on_disk` 由外壳层
- * 在并发闸门那里发出 —— 它们一起构成 `save_document` 可能交回的全部失败。
+ * 文件层错误和外壳层的并发写入、另存为、新建文件保护都在这里翻译。
  */
 const SAVE_FAILURES: Readonly<Record<string, (detected: string | null) => string>> = {
   [CHANGED_ON_DISK_CODE]: () =>
     t(MESSAGE_KEYS.saveChangedOnDisk),
   read_failed: () => t(MESSAGE_KEYS.saveReadFailed),
   write_failed: () => t(MESSAGE_KEYS.saveWriteFailed),
+  copy_source_overwrite: () => t(MESSAGE_KEYS.saveCopySource),
+  file_exists: () => t(MESSAGE_KEYS.fileExists),
   verify_mismatch: () =>
     t(MESSAGE_KEYS.saveShortWrite),
   non_utf8: (detected) =>

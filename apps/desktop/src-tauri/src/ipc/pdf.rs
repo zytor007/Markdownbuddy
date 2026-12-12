@@ -227,14 +227,6 @@ fn canonical_path(path: &Path, code: &'static str) -> Result<PathBuf, IpcError> 
     std::fs::canonicalize(path).map_err(|error| IpcError::io(code, &error, path))
 }
 
-fn comparison_path(path: &Path) -> Option<PathBuf> {
-    if let Ok(canonical) = path.canonicalize() {
-        return Some(canonical);
-    }
-    let parent = path.parent()?.canonicalize().ok()?;
-    Some(parent.join(path.file_name()?))
-}
-
 fn validate_request(request: &StartPdfRequest) -> Result<Duration, IpcError> {
     if request.typst_source.is_empty() {
         return Err(IpcError::new(
@@ -263,11 +255,7 @@ fn validate_request(request: &StartPdfRequest) -> Result<Duration, IpcError> {
             "source and output paths must be absolute",
         ));
     }
-    if source == target
-        || comparison_path(source)
-            .zip(comparison_path(target))
-            .is_some_and(|(left, right)| left == right)
-    {
+    if super::same_document_path(source, target) {
         return Err(IpcError::new(
             "pdf_source_overwrite",
             "PDF target resolves to the Markdown source",

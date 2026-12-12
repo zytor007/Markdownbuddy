@@ -182,3 +182,20 @@ export function IconChevronDown({ size = 16 }: IconProps) {
     </svg>
   );
 }
+
+export function IconCommand({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <rect x="3" y="4.5" width="18" height="15" rx="2" />
+      <path d="m7 9 3 3-3 3m6 0h4" />
+    </svg>
+  );
+}
+
+export function IconSave({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6" />
+    </svg>
+  );
+}

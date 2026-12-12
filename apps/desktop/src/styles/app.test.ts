@@ -1731,6 +1731,16 @@ test('⚠️ 标签栏的接线（本仓没有 `.test.tsx`，这是能给的最�
   // ⑥ 脏点与脏标记都从纯数据派生（活动标签现算、非活动看自己的字段）。
   assert.match(tsx, /tabDirtyOf\(tab, activePath, activeDirty\)/, '脏标记没走纯数据那一份');
   assert.match(tsx, /isDirty\(document, savedText\)/, '活动标签的脏没有现算');
+  assert.match(
+    tsx,
+    /aria-label=\{tab\.fileName \+ ' — ' \+ tab\.path/,
+    '同名文件的标签无障碍名称必须带路径，读屏用户才能区分',
+  );
+  assert.match(
+    tsx,
+    /MESSAGE_KEYS\.tabClose, \{ name: tab\.fileName \+ ' — ' \+ tab\.path/,
+    '同名文件的关闭按钮无障碍名称必须带路径',
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -2297,7 +2307,7 @@ test('⚠️ 减少动态效果那条 `@media` 覆盖得住**所有**过渡与�
     '*, *::before, *::after',
     '减少动态效果那条必须用通用选择器，否则新加的过渡会漏在覆盖面外',
   );
-  assert.match(declared(block?.body ?? '', 'transition-duration') ?? '', /!important/, '过渡时长必须被 `!important` 压住');
+  assert.match(declared(block?.body ?? '', 'transition-duration') ?? '', /^0s\s*!important$/, '减少动态效果时占位高度必须同步生效');
   assert.match(declared(block?.body ?? '', 'animation-duration') ?? '', /!important/, '动画时长必须被 `!important` 压住');
   assert.match(
     declared(block?.body ?? '', 'animation-iteration-count') ?? '',

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="en-US" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -572,51 +572,56 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <div id="progress" aria-hidden="true"></div>
 
 <div class="tools">
-  <button id="btn-font-dec" title="减小字号" aria-label="减小字号">A−</button>
-  <button id="btn-font-inc" title="增大字号" aria-label="增大字号">A＋</button>
-  <button id="btn-theme" title="切换主题" aria-label="切换主题">◐</button>
-  <button id="btn-top" title="回到顶部" aria-label="回到顶部">↑</button>
+  <button id="btn-font-dec" title="Decrease text size" aria-label="Decrease text size">A−</button>
+  <button id="btn-font-inc" title="Increase text size" aria-label="Increase text size">A＋</button>
+  <button id="btn-theme" title="Switch theme" aria-label="Switch theme">◐</button>
+  <button id="btn-top" title="Back to top" aria-label="Back to top">↑</button>
 </div>
 
 <div class="shell">
   <aside class="rail">
-    <p class="rail-brand">目录</p>
+    <p class="rail-brand">Contents</p>
     <nav class="rail-nav">
-<a class="toc-link lvl-1" href="#current-010-release-readiness" data-target="current-010-release-readiness">Current: 0.1.0 release readiness</a>
-<a class="toc-link lvl-1" href="#next-dependable-daily-reading" data-target="next-dependable-daily-reading">Next: dependable daily reading</a>
-<a class="toc-link lvl-1" href="#later-richer-document-work" data-target="later-richer-document-work">Later: richer document work</a>
+<a class="toc-link lvl-1" href="#current-010-release-readiness" data-target="current-010-release-readiness">Current 0.1.0 release readiness</a>
+<a class="toc-link lvl-1" href="#dependable-daily-reading" data-target="dependable-daily-reading">Dependable daily reading</a>
+<a class="toc-link lvl-1" href="#longer-term-document-work" data-target="longer-term-document-work">Longer-term document work</a>
 <a class="toc-link lvl-1" href="#principles" data-target="principles">Principles</a>
     </nav>
     <div class="rail-meta">
-      <b>225</b> 字 · 约 <b>1</b> 分钟<br>
-      中文行高 1.75 · 单行约 42 字 · 字号可调
+      294 words · 1 min read
     </div>
   </aside>
 
   <main class="main">
     <article class="page">
-<h1 id="markdownbuddy-public-roadmap" class="h-1"><a class="anchor" href="#markdownbuddy-public-roadmap" aria-label="本节链接">#</a>MarkdownBuddy public roadmap</h1>
+<h1 id="markdownbuddy-public-roadmap" class="h-1"><a class="anchor" href="#markdownbuddy-public-roadmap" aria-label="Link to this section">#</a>MarkdownBuddy public roadmap</h1>
 <p>This roadmap describes user-facing direction. Dates are intentionally omitted
 until release evidence is available.</p>
-<h2 id="current-010-release-readiness" class="h-2"><a class="anchor" href="#current-010-release-readiness" aria-label="本节链接">#</a>Current: 0.1.0 release readiness</h2>
+<h2 id="current-010-release-readiness" class="h-2"><a class="anchor" href="#current-010-release-readiness" aria-label="Link to this section">#</a>Current 0.1.0 release readiness</h2>
+<p>The local desktop build supports batch opening, tab-specific save decisions,
+disk-change review, draft recovery and keyboard navigation in filtered outlines.
+The <a href="./site/en/index.html">user guide</a>
+describes these workflows. <a href="../artifacts/production/2026-12-12/README.md">Local verification</a>
+tracks browser and native file tests separately from release acceptance.</p>
 <ul>
 <li>Finish the review-gated CI candidate and obtain real Scoop / winget hashes.</li>
-<li>Complete clean Windows and macOS installation acceptance.</li>
-<li>Complete one signed cross-version updater run on a clean machine.</li>
+<li>Verify WebView2 editing, printing, accessibility and installation on Windows.</li>
+<li>Repeat installation and signed updates on clean machines with reviewed
+release artifacts. The earlier macOS and Linux runs used QA builds.</li>
 <li>Publish the bilingual user guide, release notes, and security policy with
 the known limitations kept visible.</li>
 </ul>
-<h2 id="next-dependable-daily-reading" class="h-2"><a class="anchor" href="#next-dependable-daily-reading" aria-label="本节链接">#</a>Next: dependable daily reading</h2>
+<h2 id="dependable-daily-reading" class="h-2"><a class="anchor" href="#dependable-daily-reading" aria-label="Link to this section">#</a>Dependable daily reading</h2>
 <ul>
-<li>Improve first-screen performance on large documents and measure incremental
-parsing in a real WebView.</li>
+<li>Track first-paragraph paint separately from full reading and outline readiness.
+Measure incremental parsing in a real WebView before changing the parser.</li>
 <li>Complete real-device accessibility review at 400% zoom and with keyboard-only
 navigation.</li>
 <li>Validate missing-font and sync-folder fallback behavior on Linux and with a
 real sync client.</li>
 <li>Tighten export and print workflows around the supported Markdown subset.</li>
 </ul>
-<h2 id="later-richer-document-work" class="h-2"><a class="anchor" href="#later-richer-document-work" aria-label="本节链接">#</a>Later: richer document work</h2>
+<h2 id="longer-term-document-work" class="h-2"><a class="anchor" href="#longer-term-document-work" aria-label="Link to this section">#</a>Longer-term document work</h2>
 <ul>
 <li>Expand table workflows while preserving the rule that view state never
 changes source Markdown.</li>
@@ -625,7 +630,7 @@ fences.</li>
 <li>Evaluate workspace history and collaboration integrations without making an
 account or cloud service a requirement.</li>
 </ul>
-<h2 id="principles" class="h-2"><a class="anchor" href="#principles" aria-label="本节链接">#</a>Principles</h2>
+<h2 id="principles" class="h-2"><a class="anchor" href="#principles" aria-label="Link to this section">#</a>Principles</h2>
 <ul>
 <li>Markdown files and Git history remain the data source.</li>
 <li>Security failures stop the operation and remain visible to the user.</li>
@@ -725,18 +730,20 @@ paid certificate a prerequisite for the core application.</li>
     if (!btn) return;
     btn.addEventListener('click', function () {
       var code = box.querySelector('code').innerText;
-      var done = function () {
-        var old = btn.textContent;
-        btn.textContent = '已复制';
+      var done = function (ok) {
+        var old = btn.dataset.label || btn.textContent;
+        btn.dataset.label = old;
+        btn.textContent = ok ? 'Copied' : 'Copy failed';
         setTimeout(function () { btn.textContent = old; }, 1200);
       };
       if (navigator.clipboard) {
-        navigator.clipboard.writeText(code).then(done, done);
+        navigator.clipboard.writeText(code).then(function () { done(true); }, function () { done(false); });
       } else {
         var ta = document.createElement('textarea');
         ta.value = code; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); } catch (e) {}
-        document.body.removeChild(ta); done();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        ta.remove(); btn.focus(); done(ok);
       }
     });
   });

@@ -205,6 +205,19 @@ test('并列保持文档顺序（降序）—— 这是"整段反向"写法会�
 // 但请**不要**为了让它"有牙"而写一条断言 —— 那条断言一定是假的。
 // 判定它是否还在，只能靠读代码。
 
+test('同列切换方向、换列和更新内容时沿用正确的排序键，原表和之前的结果不变', () => {
+  const source = twoColumn(['10', '2', '02', '3']);
+  const order = (table: TableModel) => table.body.map(row => row.index);
+  const first = sortRows(source, { column: 0, direction: 'asc' });
+  assert.deepEqual(order(sortRows(source, { column: 0, direction: 'desc' })), [1, 4, 2, 3]);
+  assert.deepEqual(order(sortRows(source, { column: 1, direction: 'desc' })), [4, 3, 2, 1]);
+  assert.deepEqual(order(sortRows(source, { column: 0, direction: 'asc' })), [2, 3, 4, 1]);
+  const updated = twoColumn(['1', '2', '02', '3']);
+  assert.deepEqual(order(sortRows(updated, { column: 0, direction: 'asc' })), [1, 2, 3, 4]);
+  assert.deepEqual(order(first), [2, 3, 4, 1]);
+  assert.deepEqual(order(source), [1, 2, 3, 4]);
+});
+
 test('并列的行保持原始 index', () => {
   const model = twoColumn(['x', 'x', 'x']);
   const sorted = sortRows(model, { column: 0, direction: 'desc' });

@@ -95,10 +95,10 @@ export class HeightIndexError extends Error {
 }
 
 /** 高度必须是有限的非负数。 */
-function requireHeight(value: number, where: string): number {
+function requireHeight(value: number, index: number): number {
   if (!Number.isFinite(value) || value < 0) {
     throw new HeightIndexError(
-      `${where} 的高度必须是有限的非负数，拿到 ${String(value)}。` +
+      `第 ${index} 项 的高度必须是有限的非负数，拿到 ${String(value)}。` +
         `（NaN 会一路污染整棵高度索引，把滚动位置弄乱且不报错 —— 所以挡在入口。）`,
     );
   }
@@ -133,7 +133,7 @@ export function createFenwick(heights: ArrayLike<number>): FenwickTree {
   const values = new Float64Array(size);
 
   for (let index = 0; index < size; index += 1) {
-    values[index] = requireHeight(heights[index] ?? 0, `第 ${index} 项`);
+    values[index] = requireHeight(heights[index] ?? 0, index);
   }
 
   // 自底向上：每个节点把自己的值并进"下一个父亲"，父亲是最小的大于 i 的
@@ -145,6 +145,10 @@ export function createFenwick(heights: ArrayLike<number>): FenwickTree {
       tree[parent] = (tree[parent] ?? 0) + (tree[index] ?? 0);
     }
   }
+
+  // Binary lifting always starts at the same power of two for this tree.
+  let initialStep = 1;
+  while (initialStep * 2 <= size) initialStep *= 2;
 
   const prefix = (count: number): number => {
     if (!Number.isInteger(count) || count < 0 || count > size) {
@@ -168,7 +172,7 @@ export function createFenwick(heights: ArrayLike<number>): FenwickTree {
 
     set(index, value) {
       requireIndex(index, size);
-      const next = requireHeight(value, `第 ${index} 项`);
+      const next = requireHeight(value, index);
       const previous = values[index] ?? 0;
       if (next === previous) {
         return;
@@ -198,10 +202,7 @@ export function createFenwick(heights: ArrayLike<number>): FenwickTree {
       }
 
       // 二进制提升：从不超过 size 的最大 2 的幂开始往下试。
-      let step = 1;
-      while (step * 2 <= size) {
-        step *= 2;
-      }
+      let step = initialStep;
 
       let position = 0;
       let accumulated = 0;

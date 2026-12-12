@@ -1,14 +1,14 @@
 /** Desktop file URL handling for document-relative export references. */
 
 export function nativePathToFileUrl(path: string): URL | null {
-  const normalized = path.replaceAll('\\', '/');
-  if (/^[A-Za-z]:\//.test(normalized)) {
-    return new URL(`file:///${normalized}`);
+  const windows = /^[A-Za-z]:[\\/]/.test(path);
+  if (!windows && (!path.startsWith('/') || path.startsWith('//'))) {
+    return null;
   }
-  if (normalized.startsWith('/')) {
-    return new URL(`file://${normalized}`);
-  }
-  return null;
+  const normalized = windows ? `/${path.replaceAll('\\', '/')}` : path;
+  const url = new URL('file:///');
+  url.pathname = normalized.replaceAll('%', '%25').replaceAll('\\', '%5C');
+  return url;
 }
 
 function nativePathFromFileUrl(url: URL): string | null {
@@ -33,11 +33,11 @@ function isWithinDirectory(pathUrl: URL, directoryUrl: URL): boolean {
 }
 
 /** Resolve a Markdown reference to a local absolute path without escaping the source folder. */
-export function resolveLocalPath(
+export function resolveLocalUrl(
   reference: string,
   sourcePath: string,
   options: { readonly withinSourceDirectory?: boolean } = {},
-): string | null {
+): URL | null {
   if (reference.trim() === '' || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(reference)) {
     return null;
   }
@@ -56,8 +56,26 @@ export function resolveLocalPath(
     if (options.withinSourceDirectory !== false && !isWithinDirectory(resolved, directoryUrl)) {
       return null;
     }
-    return nativePathFromFileUrl(resolved);
+    return resolved;
   } catch {
     return null;
   }
+}
+
+export function resolveLocalPath(
+  reference: string,
+  sourcePath: string,
+  options: { readonly withinSourceDirectory?: boolean } = {},
+): string | null {
+  const url = resolveLocalUrl(reference, sourcePath, options);
+  return url === null ? null : nativePathFromFileUrl(url);
+}
+
+/** A .typ file can read images below its project root with an ordinary typst compile. */
+export function typstImagePath(assetPath: string, outputPath: string): string | null {
+  const asset = nativePathToFileUrl(assetPath);
+  const output = nativePathToFileUrl(outputPath);
+  if (!asset || !output) return null;
+  const directory = new URL('.', output);
+  return isWithinDirectory(asset, directory) ? decodeURIComponent(asset.pathname.slice(directory.pathname.length)) : null;
 }

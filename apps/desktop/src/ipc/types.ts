@@ -56,6 +56,7 @@ export interface DocumentSnapshot {
   readonly saveBlocked: SaveBlocked | null;
   readonly byteLen: number;
   readonly modifiedMs: number;
+  readonly contentHash: string;
 }
 
 /**
@@ -80,6 +81,7 @@ export interface SaveRequest {
   readonly text: string;
   readonly expectedByteLen: number;
   readonly expectedModifiedMs: number;
+  readonly expectedContentHash: string;
   readonly allowNonUtf8?: boolean;
   readonly allowLossy?: boolean;
 }
@@ -91,6 +93,7 @@ export interface SaveReport {
   readonly encoding: EncodingInfo;
   readonly encodingChanged: boolean;
   readonly modifiedMs: number;
+  readonly contentHash: string;
 }
 
 /** 桌面端支持的导出格式。PDF 可通过 Typst 编译或系统打印生成。 */

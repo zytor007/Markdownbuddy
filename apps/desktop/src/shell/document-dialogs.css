@@ -1,0 +1,137 @@
+.app-export-dialog .app-export-head,
+.app-settings-panel .app-settings-head {
+  border-bottom: 1px solid var(--mb-color-border);
+  padding-bottom: var(--mb-space-4);
+}
+
+.app-export-head > div {
+  min-width: 0;
+}
+
+.app-export-dialog .app-export-title,
+.app-settings-panel .app-settings-title {
+  font-size: var(--mb-text-lg);
+  line-height: 1.3;
+}
+
+.app-export-dialog .app-segmented-item,
+.app-settings-panel .app-segmented-item {
+  height: auto;
+  min-height: 2.1rem;
+  padding: .35rem .45rem;
+}
+
+.app-export-dialog .app-segmented-item[aria-pressed='true'],
+.app-settings-panel .app-segmented-item[aria-pressed='true'] {
+  color: var(--mb-color-accent);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--mb-color-fg) 14%, transparent);
+}
+
+.app-export-dialog .app-export-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+}
+
+.app-export-options .app-field-label {
+  display: block;
+}
+
+.app-export-dialog .app-select {
+  height: 2.2rem;
+}
+
+.app-export-dialog .app-export-footer {
+  padding-top: var(--mb-space-4);
+  border-top: 1px solid var(--mb-color-border);
+  justify-content: flex-end;
+}
+
+.app-export-confirmation {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mb-space-2);
+}
+
+.app-export-confirmation svg {
+  color: var(--mb-color-accent);
+}
+
+.app-export-dialog .app-export-result .app-export-file {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.app-close-document .app-close-actions .app-button {
+  min-height: 2.25rem;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-block: var(--mb-space-2);
+}
+
+.app-close-document .app-close-actions .app-close-discard {
+  color: var(--mb-color-danger);
+}
+
+.app-quit-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: min(42rem, calc(100vh - 2rem));
+  overflow: auto;
+}
+
+.app-quit-dialog > p {
+  line-height: 1.55;
+}
+
+.app-quit-documents {
+  display: grid;
+  gap: var(--mb-space-2);
+  max-height: min(13rem, 28vh);
+  overflow: auto;
+  margin: var(--mb-space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-quit-documents li {
+  display: grid;
+  gap: var(--mb-space-1);
+  min-width: 0;
+  padding: var(--mb-space-2) var(--mb-space-3);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-md);
+}
+
+.app-quit-documents strong,
+.app-quit-documents span {
+  overflow-wrap: anywhere;
+}
+
+.app-quit-documents span {
+  color: var(--mb-color-fg-muted);
+  font-size: var(--mb-text-xs);
+}
+
+.app-close-document .app-close-error {
+  color: var(--mb-color-danger);
+  line-height: 1.55;
+}
+
+.app-close-document .app-close-actions {
+  justify-content: flex-end;
+}
+
+.app-close-document .app-close-actions .app-button--primary {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 30rem) {
+  .app-close-document .app-close-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-close-document .app-close-actions .app-button--primary {
+    margin-inline-start: 0;
+  }
+}

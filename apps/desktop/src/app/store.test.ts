@@ -149,6 +149,7 @@ function snapshotOf(path: string, text = '# 标题\n\n正文\n', modifiedMs = 1)
     saveBlocked: null,
     byteLen: text.length,
     modifiedMs,
+    contentHash: 'disk:' + text,
   };
 }
 
@@ -213,6 +214,7 @@ const SAVE_REPORT: SaveReport = {
   encoding: { label: 'UTF-8', kind: 'utf8', hasBom: false },
   encodingChanged: true,
   modifiedMs: 2,
+  contentHash: 'copy',
 };
 
 /**
@@ -237,6 +239,7 @@ function saveReportOf(args: Record<string, unknown>): SaveReport {
     // ⚠️ 必须与打开时那个 `modifiedMs: 1` 不同 —— 否则"保存后刷新了修改时间"
     // 这条断言会与"压根没刷新"长得一模一样。
     modifiedMs: saveSeq,
+    contentHash: 'written:' + request.text,
   };
 }
 
@@ -327,12 +330,6 @@ function release(cmd: string): void {
 async function dispatch(cmd: string, args: Record<string, unknown>): Promise<unknown> {
   wire.calls.push({ cmd, args });
 
-  // 先看这条命令有没有被安排失败。
-  const failure = wire.failures[cmd];
-  if (failure !== undefined) {
-    throw failure;
-  }
-
   if (wire.held.has(cmd)) {
     await new Promise<void>((resolve) => {
       const waiting = wire.waiters.get(cmd) ?? [];
@@ -341,7 +338,18 @@ async function dispatch(cmd: string, args: Record<string, unknown>): Promise<unk
     });
   }
 
+  // 等待中的调用先挂起，再按放行时的失败设置决定结果。这样测试能覆盖
+  // "请求已发出、用户切换标签、随后保存失败"的真实时序。
+  const failure = wire.failures[cmd];
+  if (failure !== undefined) {
+    throw failure;
+  }
+
   switch (cmd) {
+    case 'create_markdown_file':
+      writeOnDisk(String(args.path), '');
+      return;
+
     case 'initial_document_path':
       return wire.argv;
 
@@ -488,6 +496,7 @@ interface SaveCall {
   readonly text: string;
   readonly expectedByteLen: number;
   readonly expectedModifiedMs: number;
+  readonly expectedContentHash: string;
   readonly keys: readonly string[];
 }
 
@@ -499,6 +508,7 @@ function saveCalls(): SaveCall[] {
       text: String(request.text),
       expectedByteLen: Number(request.expectedByteLen),
       expectedModifiedMs: Number(request.expectedModifiedMs),
+      expectedContentHash: String(request.expectedContentHash),
       keys: Object.keys(request).sort(),
     };
   });
@@ -1613,34 +1623,115 @@ test('⚠️ 换文档必须丢掉上一份的批注结论（它说的是上一�
   assert.equal(useAppStore.getState().annotateMiss, null);
 });
 
-test('打开失败时进错误态，并保留错误码与探测到的编码', async () => {
+test('打开第二份文件失败时保留当前正文和未保存修改', async () => {
   reset();
-  wire.failures.open_document = new MarkdownBuddyError({
-    code: 'non_utf8',
-    message: '这不是 UTF-8',
-    path: '/doc/b.md',
-    detected: 'GBK',
-  });
-
-  // 先打开一份好文档，再让第二份打开失败 —— 这样"打不开的那一份不许占住文档位"
-  // 才是有内容的断言（窗口里本来就什么都没有时，它恒真）。
   await useAppStore.getState().openPath('/doc/a.md');
+  useAppStore.getState().setDocumentText('# 最新草稿');
+  wire.failures.open_document = new MarkdownBuddyError({
+    code: 'read_failed', message: 'missing', path: '/doc/b.md', detected: null,
+  });
   await useAppStore.getState().openPath('/doc/b.md');
-
   const state = useAppStore.getState();
-  assert.equal(state.status, 'error', '不能停在 loading —— 用户会一直看着转圈');
-  assert.equal(state.error?.code, 'non_utf8');
-  assert.equal(state.error?.detected, 'GBK');
-  assert.notEqual(state.document?.path, '/doc/b.md', '打不开的那一份不能留在文档位上');
+  assert.equal(state.status, 'ready');
+  assert.equal(state.error?.code, 'read_failed');
+  assert.equal(state.document?.path, '/doc/a.md');
+  assert.equal(state.rendered?.text, '# 最新草稿');
+});
 
-  // App 是靠 `status === 'ready'` 决定渲不渲染正文的（App.tsx §ready）。
-  // 这条断言把那个前提钉在这里：错误态下正文不会被渲染出来。
-  assert.notEqual(state.status, 'ready');
+test('首屏预览期间不创建不完整的文档，用户改开其他文稿后取消旧解析', async () => {
+  reset();
+  const state = useAppStore.getState;
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame');
+  const frames: FrameRequestCallback[] = [];
+  Object.defineProperty(globalThis, 'requestAnimationFrame', { configurable: true,
+    value: (callback: FrameRequestCallback) => frames.push(callback),
+  });
+  try {
+    writeOnDisk('/long.md', '# Intro\n\nHello.\n\n' + 'text '.repeat(110000));
+    const pending = state().openPath('/long.md');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.ok(state().readingStart?.length);
+    assert.equal(state().document, null);
+    assert.equal(state().rendered, null);
+    assert.deepEqual(state().dirtyDocuments(), []);
+    await state().saveDocument();
+    assert.equal(saveCalls().length, 0);
+    await state().openPath('/other.md');
+    while (frames.length) frames.shift()?.(1);
+    await pending;
+    assert.equal(state().readingStart, null);
+    assert.equal(state().document?.path, '/other.md');
+    assert.deepEqual(state().tabs.map(tab => tab.path), ['/other.md']);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'requestAnimationFrame', descriptor);
+    else Reflect.deleteProperty(globalThis, 'requestAnimationFrame');
+  }
+});
+
+test('批量打开去重并保留原草稿，达到上限后不会用后续文件覆盖已打开的标签', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/draft.md');
+  state().setDocumentText('unsaved');
+  const files = Array.from({ length: 13 }, (_, n) => `/docs/${n}.md`);
+  await state().openPaths(['', '/docs/0.md', '/docs/1.md', ...files]);
+  assert.deepEqual(state().tabs.map(tab => tab.path), ['/draft.md', ...files.slice(0, 11)]);
+  assert.equal(callsOf('open_document').length, 12);
+  assert.equal(state().notice, translate({ key: MESSAGE_KEYS.noticeTooManyTabs, params: { count: '12' } }));
+  await state().activateTab('/draft.md');
+  assert.equal(state().document?.text, 'unsaved');
+});
+
+test('批量打开遇到新的导航请求即停止，不抢走用户刚切回的标签', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/draft.md');
+  hold('open_document');
+  const batch = state().openPaths(['/a.md', '/b.md']);
+  await state().activateTab('/draft.md');
+  release('open_document');
+  await batch;
+  assert.deepEqual(state().tabs.map(tab => tab.path), ['/draft.md']);
+  assert.equal(callsOf('open_document').length, 2);
+});
+
+test('新建文件：取消不写盘，创建后立即编辑，现有草稿保留在原标签', async () => {
+  reset();
+  await useAppStore.getState().openPath('/doc/a.md');
+  useAppStore.getState().setDocumentText('existing draft');
+  await useAppStore.getState().createDocument();
+  assert.equal(callsOf('create_markdown_file').length, 0);
+  wire.dialogSave = '/doc/new.md';
+  await useAppStore.getState().createDocument();
+  assert.equal(useAppStore.getState().document?.text, '');
+  assert.equal(useAppStore.getState().document?.path, wire.dialogSave);
+  assert.equal(useAppStore.getState().preferences.mode, 'edit');
+  assert.equal(useAppStore.getState().focusEditor, true);
+  await useAppStore.getState().activateTab('/doc/a.md');
+  assert.equal(useAppStore.getState().document?.text, 'existing draft');
 });
 
 // ---------------------------------------------------------------------------
 // 逃生通道：另存为 UTF-8
 // ---------------------------------------------------------------------------
+
+test('新建前和保存面板返回后都检查标签上限，不留下空文件', async () => {
+  reset();
+  const state = useAppStore.getState;
+  for (let n = 0; n < 11; n += 1) await state().openPath(`/tmp/${n}.md`);
+  wire.dialogSave = '/tmp/new.md';
+  hold('plugin:dialog|save');
+  const creating = state().createDocument();
+  await state().openPath('/tmp/last.md');
+  release('plugin:dialog|save');
+  await creating;
+  assert.equal(callsOf('create_markdown_file').length, 0);
+  await state().createDocument();
+  assert.equal(saveTargetsAsked().length, 1);
+  assert.equal(callsOf('create_markdown_file').length, 0);
+  assert.equal(state().document?.path, '/tmp/last.md');
+  assert.equal(state().notice, translate({ key: MESSAGE_KEYS.noticeTooManyTabs, params: { count: '12' } }));
+});
 
 test('另存为 UTF-8 时给出带 -utf8 的默认文件名，且不动原文件', async () => {
   reset();
@@ -1666,6 +1757,15 @@ test('另存为 UTF-8 时给出带 -utf8 的默认文件名，且不动原文件
   );
   // 当前文档仍然指向原文件（另存为不改"我在读哪一份"）。
   assert.equal(useAppStore.getState().document?.path, '/tmp/报告.md');
+});
+
+test('另存 UTF-8 包含用户当前修改的文本', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/legacy.md');
+  useAppStore.getState().setDocumentText('edited draft');
+  wire.dialogSave = '/tmp/copy.md';
+  await useAppStore.getState().convertToUtf8();
+  assert.equal(callsOf('save_as_utf8')[0]?.args.text, 'edited draft');
 });
 
 test('默认文件名的 -utf8 插在扩展名之前', async () => {
@@ -1724,6 +1824,25 @@ test('另存为失败时进错误态', async () => {
 
   assert.equal(useAppStore.getState().error?.code, 'write_failed');
   assert.equal(useAppStore.getState().notice, null, '失败了就不该说"已另存为"');
+});
+
+test('另存 UTF-8 指向源文件时保留错误并且不报成功', async () => {
+  reset();
+  await useAppStore.getState().openPath('/tmp/报告.md');
+  wire.dialogSave = '/tmp/报告.md';
+  wire.failures.save_as_utf8 = new MarkdownBuddyError({
+    code: 'copy_source_overwrite',
+    message: 'copy target resolves to source',
+    path: '/tmp/报告.md',
+    detected: null,
+  });
+
+  await useAppStore.getState().convertToUtf8();
+
+  assert.equal(callsOf('save_as_utf8').length, 1);
+  assert.equal(useAppStore.getState().error?.code, 'copy_source_overwrite');
+  assert.equal(useAppStore.getState().notice, null);
+  assert.equal(useAppStore.getState().document?.path, '/tmp/报告.md');
 });
 
 // ---------------------------------------------------------------------------
@@ -2016,9 +2135,10 @@ test('保存写的是当前正文，并带上打开时的字节数与修改时�
   // 期望值来自"打开时磁盘上的那一份"，不是正文长度 —— 写反了闸门就形同虚设。
   assert.equal(call.expectedByteLen, opened.byteLen);
   assert.equal(call.expectedModifiedMs, opened.modifiedMs);
+  assert.equal(call.expectedContentHash, opened.contentHash);
   // ⚠️ 放行开关**不许出现**。`allowNonUtf8` / `allowLossy` 一旦传出去，
   // 就等于替用户接受了"永久丢掉原始字节"；它们的默认值必须由 Rust 那边给。
-  assert.deepEqual(call.keys, ['expectedByteLen', 'expectedModifiedMs', 'text']);
+  assert.deepEqual(call.keys, ['expectedByteLen', 'expectedContentHash', 'expectedModifiedMs', 'text']);
 });
 
 test('⚠️ 保存成功后 byteLen / modifiedMs 跟着刷新 —— 否则第二次保存必被闸门拦下', async () => {
@@ -2042,6 +2162,7 @@ test('⚠️ 保存成功后 byteLen / modifiedMs 跟着刷新 —— 否则第�
   // 这条断言是"刷新快照"这件事在**线上协议**上的样子。
   assert.equal(saveCalls()[1]?.expectedByteLen, '第一次\n'.length);
   assert.equal(saveCalls()[1]?.expectedModifiedMs, afterFirst.modifiedMs);
+  assert.equal(saveCalls()[1]?.expectedContentHash, afterFirst.contentHash);
 });
 
 test('⚠️ 没有改动时按保存不写盘', async () => {
@@ -2128,6 +2249,11 @@ test('⚠️ 保存期间换了一份文档：报告不许套到新文档上', a
   // savedText 被 A 的正文覆盖的话，B 一打开就显示"未保存"。
   assert.equal(state.savedText, b.text);
   assert.equal(isDirty(state.document, state.savedText), false);
+  await state.activateTab('/doc/a.md');
+  const restored = useAppStore.getState();
+  assert.equal(restored.savedText, 'A 的改动\n');
+  assert.equal(isDirty(restored.document, restored.savedText), false);
+
 });
 
 test('⚠️ 保存失败：错误进状态，而且正文照旧是脏的', async () => {
@@ -2948,41 +3074,114 @@ test('关掉最后一个标签 → 退回空状态，并落一个空列表', asy
   assert.deepEqual(tabsSaved().at(-1), { tabs: [], active: null });
 });
 
-test('⚠️ 标签有未保存改动时**拒绝关闭**并给一句提示', async () => {
+test('关闭修改过的标签时可以继续编辑、放弃修改或保存后关闭', async () => {
   reset();
-
-  await useAppStore.getState().openPath('/notes/a.md');
-  useAppStore.getState().setDocumentText('# 改过的\n');
-
-  useAppStore.getState().closeActiveTab();
-
-  assert.equal(useAppStore.getState().tabs.length, 1, '标签还在');
-  assert.equal(useAppStore.getState().document?.path, '/notes/a.md', '正文也还在');
-  assert.equal(
-    useAppStore.getState().notice,
-    translate({ key: MESSAGE_KEYS.noticeUnsavedClose, params: { name: 'a.md' } }),
-  );
+  const state = useAppStore.getState;
+  await state().openPath('/notes/a.md');
+  state().setDocumentText('draft A');
+  state().closeActiveTab();
+  assert.equal(state().closeRequest?.path, '/notes/a.md');
+  await state().resolveClose('keep');
+  assert.equal(state().document?.text, 'draft A');
+  await state().openPath('/notes/b.md');
+  state().closeTab('/notes/a.md');
+  await state().resolveClose('discard');
+  assert.deepEqual(state().tabs.map((tab) => tab.path), ['/notes/b.md']);
+  assert.equal(saveCalls().length, 0);
+  state().setDocumentText('draft B');
+  state().closeActiveTab();
+  wire.failures.save_document = new Error('disk full');
+  await state().resolveClose('save');
+  assert.equal(state().document?.text, 'draft B');
+  assert.ok(state().closeRequest, '保存失败后确认仍留在屏幕上，用户可以重试或放弃');
+  delete wire.failures.save_document;
+  state().closeActiveTab();
+  await state().resolveClose('save');
+  assert.equal(saveCalls().at(-1)?.text, 'draft B');
+  assert.equal(state().document, null);
 });
 
-test('⚠️ **后台**标签的未保存改动同样拦住关闭', async () => {
+test('关闭后台标签并另存副本只写该标签的文本，保留当前文稿和原文件', async () => {
   reset();
+  const state = useAppStore.getState;
+  await state().openPath('/a/same.md');
+  state().setDocumentText('background draft');
+  await state().openPath('/b/same.md');
+  state().setDocumentText('foreground draft');
+  state().closeTab('/a/same.md');
+  wire.dialogSave = '/a/copy.md';
+  await state().resolveClose('copy');
+  assert.deepEqual(savedAs(), [{ path: '/a/same.md', target: '/a/copy.md' }]);
+  assert.equal(callsOf('save_as_utf8')[0]?.args.text, 'background draft');
+  assert.equal(saveCalls().length, 0);
+  assert.equal(state().closeRequest, null);
+  assert.equal(state().document?.path, '/b/same.md');
+  assert.equal(state().document?.text, 'foreground draft');
+  assert.deepEqual(state().tabs.map(tab => tab.path), ['/b/same.md']);
+});
 
-  await useAppStore.getState().openPath('/notes/a.md');
-  useAppStore.getState().setDocumentText('# 改过的\n');
-  // A 进后台，带着脏标记 —— 用户此刻看不到它的正文，只有标签栏上那个点。
-  await useAppStore.getState().openPath('/notes/b.md');
+test('另存并关闭遇到取消、写入失败或新增编辑时保留标签和最新草稿', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/a/note.md');
+  state().setDocumentText('draft');
+  state().closeActiveTab();
+  await state().resolveClose('copy');
+  assert.ok(state().closeRequest);
+  assert.equal(savedAs().length, 0);
+  wire.dialogSave = '/a/copy.md';
+  wire.failures.save_as_utf8 = new Error('no space');
+  await state().resolveClose('copy');
+  assert.ok(state().closeRequest);
+  assert.equal(state().document?.text, 'draft');
+  delete wire.failures.save_as_utf8;
+  hold('save_as_utf8');
+  const copy = state().resolveClose('copy');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(callsOf('save_as_utf8').length, 2);
+  state().setDocumentText('newer edit');
+  release('save_as_utf8');
+  await copy;
+  assert.equal(state().closeRequest?.path, '/a/note.md');
+  assert.equal(state().document?.text, 'newer edit');
+  assert.equal(state().dirtyDocuments().length, 1);
+  await state().resolveClose('keep');
+});
 
-  useAppStore.getState().closeTab('/notes/a.md');
+test('保存完成前撤销关闭并再次请求，旧操作不会关掉新请求的标签', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/a/note.md');
+  state().setDocumentText('draft');
+  state().closeActiveTab();
+  hold('save_document');
+  const saving = state().resolveClose('save');
+  await Promise.resolve();
+  assert.equal(saveCalls().length, 1);
+  await state().resolveClose('keep');
+  state().closeActiveTab();
+  release('save_document');
+  await saving;
+  assert.equal(state().document?.text, 'draft');
+  assert.equal(state().closeRequest?.path, '/a/note.md');
+  await state().resolveClose('keep');
+});
 
-  assert.deepEqual(
-    useAppStore.getState().tabs.map((tab) => tab.path),
-    ['/notes/a.md', '/notes/b.md'],
-    'A 没被关掉',
-  );
-  assert.equal(
-    useAppStore.getState().notice,
-    translate({ key: MESSAGE_KEYS.noticeUnsavedClose, params: { name: 'a.md' } }),
-  );
+test('应用退出清单同时包含活动与后台标签的未保存文档', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/notes/a.md');
+  state().setDocumentText('draft A');
+  await state().openPath('/notes/b.md');
+  state().setDocumentText('draft B');
+
+  assert.deepEqual(state().dirtyDocuments().map((snapshot) => [snapshot.path, snapshot.text]), [
+    ['/notes/a.md', 'draft A'],
+    ['/notes/b.md', 'draft B'],
+  ]);
+
+  await state().saveDocument();
+  assert.deepEqual(state().dirtyDocuments().map((snapshot) => snapshot.path), ['/notes/a.md']);
 });
 
 test('`Mod+2` 跳到第 2 个标签（N 是**人按的那个数**）', async () => {
@@ -3523,6 +3722,7 @@ test('保存失败但**内容其实没变**时，令牌被刷新（下一次保�
   await useAppStore.getState().saveDocument();
 
   assert.equal(saveCalls().length, 2, '第二次保存必须真的发出去');
+  assert.equal(useAppStore.getState().error, null);
   assert.equal(useAppStore.getState().savedText, '# 我写的\n', '第二次保存成功了');
   assert.equal(
     isDirty(useAppStore.getState().document, useAppStore.getState().savedText),
@@ -3590,7 +3790,7 @@ test('⚠️ 会话恢复出来的标签也要被看着（那条路上可能一�
   assert.deepEqual(watchedPaths(), ['/a.md', '/b.md', '/gone/missing.md']);
 });
 
-test('dismissNotice 顺手收掉横幅（同一屏上两条相关的提示）', async () => {
+test('关闭普通提示后仍可处理磁盘上的修改', async () => {
   reset();
   await useAppStore.getState().openPath('/tmp/a.md');
   await externalChange('/tmp/a.md', '# AI 版\n');
@@ -3599,7 +3799,7 @@ test('dismissNotice 顺手收掉横幅（同一屏上两条相关的提示）', 
   useAppStore.getState().dismissNotice();
 
   assert.equal(useAppStore.getState().notice, null);
-  assert.equal(useAppStore.getState().external, null, '清一条留一条的症状是"点了关闭，还挂着一个相关的框"');
+  assert.equal(useAppStore.getState().external?.path, '/tmp/a.md');
 });
 
 // ---------------------------------------------------------------------------
@@ -3875,4 +4075,143 @@ test('⚠️ 同一块里的**两处**命中：`findIndex` 要认准那一处，
     1,
     '只比块号会认成第一处（0）—— 块号相同不代表是同一处',
   );
+});
+
+test('磁盘提示出现后继续编辑时，只能在当前差异视图明确丢弃草稿', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/tmp/a.md');
+  await externalChange('/tmp/a.md', '# disk\n');
+  const clean = state().external;
+  assert.ok(clean);
+  state().setDocumentText('draft');
+  assert.equal(state().external?.verdict, 'dirty');
+  state().acceptExternal(clean);
+  state().acceptExternal();
+  assert.equal(state().document?.text, 'draft');
+  state().toggleDiff();
+  const reviewed = state().external;
+  assert.ok(reviewed?.diffOpen);
+  state().setDocumentText('next draft');
+  state().acceptExternal(reviewed);
+  state().acceptExternal();
+  assert.equal(state().document?.text, 'next draft');
+  const current = state().external;
+  assert.ok(current?.diffOpen);
+  state().acceptExternal(current);
+  assert.equal(state().document?.text, '# disk\n');
+  assert.equal(state().external, null);
+});
+
+test('撤销重新允许接受磁盘版本，手动合并到相同内容后同步元数据', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/tmp/a.md');
+  state().setDocumentText('draft');
+  await externalChange('/tmp/a.md', 'merged');
+  state().setDocumentText(OPENED_TEXT);
+  assert.equal(state().external?.verdict, 'clean');
+  state().setDocumentText('merged');
+  assert.equal(state().external, null);
+  assert.equal(state().savedText, 'merged');
+  assert.equal(state().document?.modifiedMs, wire.disk.get('/tmp/a.md')?.modifiedMs);
+});
+
+test('冲突跨标签保留，另存副本用当前草稿，不解除原文档的冲突', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/tmp/a.md');
+  await externalChange('/tmp/a.md', 'disk');
+  state().setDocumentText('draft');
+  await state().openPath('/tmp/b.md');
+  assert.equal(state().external, null);
+  await state().activateTab('/tmp/a.md');
+  assert.equal(state().external?.verdict, 'dirty');
+  wire.dialogSave = '/tmp/copy.md';
+  await state().convertToUtf8();
+  assert.equal(callsOf('save_as_utf8')[0]?.args.text, 'draft');
+  assert.equal(state().external?.verdict, 'dirty');
+  assert.equal(state().document?.text, 'draft');
+  assert.equal(state().savedText, OPENED_TEXT);
+});
+
+test('另存路径中的点号目录和隐藏文件不视为扩展名', async () => {
+  for (const path of ['/tmp/v1.2/README', 'C:\\work.v2\\README', '/tmp/.notes']) {
+    reset();
+    await useAppStore.getState().openPath(path);
+    await useAppStore.getState().convertToUtf8();
+    assert.deepEqual(saveTargetsAsked(), [path + '-utf8']);
+  }
+});
+
+test('在替换标签等待期间写入的内容不会被迟到的文件覆盖', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/tmp/a.md');
+  hold('open_document');
+  const pending = state().openInCurrentTab('/tmp/b.md');
+  state().setDocumentText('draft');
+  release('open_document');
+  await pending;
+  assert.equal(state().document?.text, 'draft');
+  assert.equal(state().status, 'ready');
+  assert.deepEqual(state().tabs.map((tab) => tab.path), ['/tmp/a.md']);
+});
+
+test('有草稿时打开已存在的标签仅切换，不丢内容', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/tmp/a.md');
+  await state().openPath('/tmp/b.md');
+  state().setDocumentText('draft');
+  await state().openInCurrentTab('/tmp/a.md');
+  assert.equal(state().document?.path, '/tmp/a.md');
+  await state().activateTab('/tmp/b.md');
+  assert.equal(state().document?.text, 'draft');
+});
+
+test('切换标签时保存错误不污染当前文档，返回原标签重新核对', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/tmp/a.md');
+  await state().openPath('/tmp/b.md');
+  await state().activateTab('/tmp/a.md');
+  state().setDocumentText('draft a');
+  writeOnDisk('/tmp/a.md', 'disk a');
+  wire.failures.save_document = new MarkdownBuddyError({
+    code: 'file_changed_on_disk', message: 'changed on disk since it was opened',
+    path: '/tmp/a.md', detected: null,
+  });
+  hold('save_document');
+  const pending = state().saveDocument();
+  await state().activateTab('/tmp/b.md');
+  release('save_document');
+  await pending;
+  assert.equal(state().document?.path, '/tmp/b.md');
+  assert.equal(state().error, null);
+  await state().activateTab('/tmp/a.md');
+  assert.equal(state().external?.verdict, 'dirty');
+  assert.equal(state().document?.text, 'draft a');
+});
+
+test('保存等待期间切回原标签仍显示保存中，完成后恢复干净状态', async () => {
+  reset();
+  const state = useAppStore.getState;
+  await state().openPath('/tmp/a.md');
+  await state().openPath('/tmp/b.md');
+  await state().activateTab('/tmp/a.md');
+  state().setDocumentText('draft a');
+  hold('save_document');
+  const pending = state().saveDocument();
+
+  await state().activateTab('/tmp/b.md');
+  assert.equal(state().saving, false);
+  await state().activateTab('/tmp/a.md');
+  assert.equal(state().saving, true);
+
+  release('save_document');
+  await pending;
+  assert.equal(state().saving, false);
+  assert.equal(state().savedText, 'draft a');
+  assert.equal(isDirty(state().document, state().savedText), false);
 });

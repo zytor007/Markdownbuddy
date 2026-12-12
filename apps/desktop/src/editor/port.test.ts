@@ -258,6 +258,37 @@ test('⚠️ 围栏源码被解析成**恰好一个**渲染块，且落到对的
   assert.equal(graph.kind, 'block');
 });
 
+test('图表替换内部节点时保留编辑器部件根，卸载时取消排队和已挂载的图表', async () => {
+  const fake = createFakeDom();
+  let mounts = 0;
+  let destroys = 0;
+  const registry = createRegistry([
+    {
+      name: 'graph', priority: 100, match: () => true,
+      mount(el) {
+        assert.ok(el.parentNode);
+        mounts++;
+        el.parentNode.replaceChild(fake.document.createElement('figure'), el);
+        return { destroy() { destroys++; } };
+      },
+    },
+    { name: FALLBACK_BLOCK_NAME, priority: 0, match: () => false },
+  ]);
+  const port = createEditorPort(fake.document, registry);
+  const input = { kind: 'graph-fence', text: MERMAID_FENCE, showsSource: false } as const;
+  const create = () => port.create(input) as HTMLElement & { __cancel(): void };
+  const mounted = create();
+  const removed = create();
+  removed.__cancel();
+  await Promise.resolve();
+  assert.equal(mounts, 1);
+  const figure = asFake(mounted).firstChild;
+  assert.ok(figure?.kind === 'element');
+  assert.equal(figure.tagName, 'FIGURE');
+  mounted.__cancel();
+  assert.equal(destroys, 1);
+});
+
 test('⚠️ 块级公式走**同一个渲染块档**，块坐标是 `div[data-block="math"]`', () => {
   // 与围栏共用一档是**设计**（`port.ts` 那个分支的注）：三者在端口这一层要做的事
   // 逐字相同，差别只在渲染树节点长什么样 —— 而那已经是数据了。

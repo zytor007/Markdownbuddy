@@ -3,25 +3,32 @@
 This roadmap describes user-facing direction. Dates are intentionally omitted
 until release evidence is available.
 
-## Current: 0.1.0 release readiness
+## Current 0.1.0 release readiness
+
+The local desktop build supports batch opening, tab-specific save decisions,
+disk-change review, draft recovery and keyboard navigation in filtered outlines.
+The [user guide](./site/en/index.html)
+describes these workflows. [Local verification](../artifacts/production/2026-12-12/README.md)
+tracks browser and native file tests separately from release acceptance.
 
 - Finish the review-gated CI candidate and obtain real Scoop / winget hashes.
-- Complete clean Windows and macOS installation acceptance.
-- Complete one signed cross-version updater run on a clean machine.
+- Verify WebView2 editing, printing, accessibility and installation on Windows.
+- Repeat installation and signed updates on clean machines with reviewed
+  release artifacts. The earlier macOS and Linux runs used QA builds.
 - Publish the bilingual user guide, release notes, and security policy with
   the known limitations kept visible.
 
-## Next: dependable daily reading
+## Dependable daily reading
 
-- Improve first-screen performance on large documents and measure incremental
-  parsing in a real WebView.
+- Track first-paragraph paint separately from full reading and outline readiness.
+  Measure incremental parsing in a real WebView before changing the parser.
 - Complete real-device accessibility review at 400% zoom and with keyboard-only
   navigation.
 - Validate missing-font and sync-folder fallback behavior on Linux and with a
   real sync client.
 - Tighten export and print workflows around the supported Markdown subset.
 
-## Later: richer document work
+## Longer-term document work
 
 - Expand table workflows while preserving the rule that view state never
   changes source Markdown.

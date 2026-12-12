@@ -389,7 +389,9 @@ export function DocumentBody({
     const report = (): void => {
       const scrollable = root.scrollHeight - root.clientHeight;
       progressRef.current(scrollable > 0 ? root.scrollTop / scrollable : 1);
-      activeRef.current(activeAt(root.scrollTop));
+      // The final heading may never cross the active line when the last section is short.
+      const atEnd = scrollable > 1 && root.scrollTop >= scrollable - 1;
+      activeRef.current(atEnd ? anchors.at(-1)?.id ?? null : activeAt(root.scrollTop));
     };
 
     /** 一帧：先按视口重算窗口（可能报回一个新位置），再重新定位与上报。 */
@@ -672,7 +674,7 @@ export function DocumentBody({
   }, [findTarget, nodes, paintFind]);
 
   return (
-    <div className="app-doc-scroll" ref={scrollRef}>
+    <div className="app-doc-scroll" ref={scrollRef} tabIndex={0}>
       <article className="app-prose" ref={articleRef} />
     </div>
   );

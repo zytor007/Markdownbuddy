@@ -124,10 +124,19 @@ export function findNoticeHolders(root) {
  *
  * @returns `{ holders, missing, orphaned }`
  *   * `missing` —— 带 NOTICE 但 `NOTICE` 文件里没提到（**拦**）；
- *   * `orphaned` —— `NOTICE` 里提到、但依赖树里已经没有（**只警告**：包被移掉
- *     之后留下的记录不影响合规，删不删都行；而"提到"这件事没有词边界之外的风险）。
+ *   * `orphaned` —— `NOTICE` 里提到、但 pnpm 虚拟商店和 Cargo.lock 都没有（**只警告**：
+ *     包被移掉之后留下的记录不影响合规，删不删都行；而"提到"这件事没有词边界之外的风险）。
  */
-export function audit(holders, noticeText) {
+export function cargoPackageNames(lockText) {
+  const names = new Set();
+  for (const block of lockText.split(/^\[\[package\]\]\s*$/m).slice(1)) {
+    const match = block.match(/^name = "([^"]+)"$/m);
+    if (match) names.add(match[1]);
+  }
+  return names;
+}
+
+export function audit(holders, noticeText, { otherPackageNames = new Set() } = {}) {
   const missing = [];
   const mentioned = new Set();
 
@@ -149,6 +158,7 @@ export function audit(holders, noticeText) {
     if (!candidate.test(name)) continue;
     if (!name.includes('-')) continue; // 单词名（`license` / `notice`）噪音太大
     if (mentioned.has(name)) continue;
+    if (otherPackageNames.has(name)) continue;
     if ([...holders.values()].some((holder) => holder.name === name)) continue;
     if (!orphaned.includes(name)) orphaned.push(name);
   }
@@ -163,7 +173,11 @@ export function main() {
   }
 
   const holders = findNoticeHolders(REPO_ROOT);
-  const report = audit(holders, readFileSync(NOTICE_PATH, 'utf8'));
+  const lockPath = join(REPO_ROOT, 'Cargo.lock');
+  const otherPackageNames = existsSync(lockPath)
+    ? cargoPackageNames(readFileSync(lockPath, 'utf8'))
+    : new Set();
+  const report = audit(holders, readFileSync(NOTICE_PATH, 'utf8'), { otherPackageNames });
 
   console.log(`\n带 \`NOTICE\` 文件的依赖：${holders.size} 个`);
   for (const [id, holder] of [...holders].sort()) {
@@ -181,7 +195,7 @@ export function main() {
 
   if (report.orphaned.length > 0) {
     // 只警告：包被移掉之后留下的记录不影响合规，而"删不删"是维护性判断。
-    console.log(`\n⚠️  \`NOTICE\` 里提到了但依赖树里没有的名字（可能已经不需要了）：`);
+    console.log(`\n⚠️  \`NOTICE\` 里提到了但 pnpm 虚拟商店和 Cargo.lock 都没有的名字（可能已经不需要了）：`);
     console.log(`   ${report.orphaned.join('、')}`);
   }
 

@@ -1,0 +1,41 @@
+{
+  "environment": "headless Chromium, production frontend, fixture IPC, 1120x800",
+  "browser": "159.0.8154.6",
+  "platform": "darwin-arm64",
+  "method": "180 requestAnimationFrame intervals per sample, 32 CSS px per frame, continuous scroll, no tracing",
+  "bytes": 10101151,
+  "lines": 200000,
+  "chars": 5468939,
+  "lastHeading": "第 10000 节 · 压测语料",
+  "samples": [
+    {
+      "frames": 180,
+      "elapsed": 2999.8019999999997,
+      "fps": 60,
+      "start": 0,
+      "end": 5303,
+      "p95Ms": 16.7,
+      "worstMs": 16.8
+    },
+    {
+      "frames": 180,
+      "elapsed": 2999.8999999999996,
+      "fps": 60,
+      "start": 5303,
+      "end": 10324,
+      "p95Ms": 16.8,
+      "worstMs": 16.8
+    },
+    {
+      "frames": 180,
+      "elapsed": 2999.934,
+      "fps": 60,
+      "start": 10324,
+      "end": 15293,
+      "p95Ms": 16.8,
+      "worstMs": 16.8
+    }
+  ],
+  "medianFps": 60,
+  "targetFps": 55
+}

@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { audit, findNoticeHolders, mentionsPackage } from './check-notice-obligations.mjs';
+import { audit, cargoPackageNames, findNoticeHolders, mentionsPackage } from './check-notice-obligations.mjs';
 
 // ── mentionsPackage：词边界 ────────────────────────────────────────────────
 
@@ -128,4 +128,37 @@ test('audit：**反向断言** —— 正文里的普通词不许被当成"树�
 test('audit：确实提到过、但树里已经没有了的小写名字 → 进 orphaned（只警告）', () => {
   const report = audit(HOLDERS, 'echarts@6.1.0\nes-toolkit@1.52.0\nold-helper@0.1.0 已经不用了');
   assert.deepEqual(report.orphaned, ['old-helper']);
+});
+
+test('Cargo.lock：读取其他包清单时忽略非 package 段和重复版本', () => {
+  const names = cargoPackageNames([
+    'version = 4',
+    '[[package]]',
+    'name = "webpki-root-certs"',
+    'version = "1.0.12"',
+    '[[package]]',
+    'name = "webpki-root-certs"',
+    'version = "1.0.11"',
+    '[[package]]',
+    'name = "some-crate"',
+    'version = "0.1.0"',
+  ].join('\n'));
+
+  assert.deepEqual([...names].sort(), ['some-crate', 'webpki-root-certs']);
+});
+
+test('audit：pnpm 之外、仍锁定于 Cargo.lock 的 NOTICE 包不报孤项', () => {
+  const otherPackageNames = cargoPackageNames([
+    '[[package]]',
+    'name = "webpki-root-certs"',
+    'version = "1.0.12"',
+  ].join('\n'));
+  const report = audit(
+    HOLDERS,
+    'echarts@6.1.0\nes-toolkit@1.52.0\nwebpki-root-certs@1.0.12',
+    { otherPackageNames },
+  );
+
+  assert.deepEqual(report.missing, []);
+  assert.deepEqual(report.orphaned, []);
 });

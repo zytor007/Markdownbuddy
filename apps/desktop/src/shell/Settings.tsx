@@ -14,16 +14,18 @@
  * 排在 M4。
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useAppStore } from '../app/store.ts';
 import {
   FONT_SCALE_MAX,
   FONT_SCALE_MIN,
+  FONT_SCALE_STEP,
   LAYOUT_CHOICES,
   MAX_SYNC_DIRS,
   THEME_CHOICES,
   layoutLabel,
+  normalizeSyncDirs,
   themeLabel,
 } from '../app/preferences.ts';
 import { fontStatusMessage } from './environment.ts';
@@ -34,6 +36,7 @@ import { UpdaterControl } from './UpdaterControl.tsx';
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import { LANGUAGES, LANGUAGE_ENDONYMS } from '../locales/i18n.ts';
 import { useT } from '../locales/useT.ts';
+import './document-dialogs.css';
 interface SettingsProps {
   readonly open: boolean;
   readonly onClose: () => void;
@@ -57,6 +60,8 @@ export function Settings({ open, onClose }: SettingsProps) {
   const probeFonts = useAppStore((state) => state.probeFonts);
   const syncDirs = useAppStore((state) => state.preferences.syncDirs);
   const setSyncDirs = useAppStore((state) => state.setSyncDirs);
+  const [directoryDraft, setDirectoryDraft] = useState<string | null>(null);
+  const [checkingFonts, setCheckingFonts] = useState(false);
   const status = fontStatusMessage(font);
 
   useEffect(() => {
@@ -188,9 +193,10 @@ export function Settings({ open, onClose }: SettingsProps) {
               type="range"
               min={FONT_SCALE_MIN * 100}
               max={FONT_SCALE_MAX * 100}
-              step={2}
-              value={Math.round(fontScale * 100)}
+              step={FONT_SCALE_STEP * 100}
+              value={fontScale * 100}
               aria-label={t(MESSAGE_KEYS.settingsFontScale)}
+              aria-valuetext={`${Math.round(fontScale * 100)}%`}
               onChange={(event) => setFontScale(Number(event.currentTarget.value) / 100)}
             />
             <span className="app-settings-value">{Math.round(fontScale * 100)}%</span>
@@ -206,7 +212,7 @@ export function Settings({ open, onClose }: SettingsProps) {
         <fieldset className="app-field">
           <legend className="app-field-label">{t(MESSAGE_KEYS.settingsFontStatus)}</legend>
           <div className="app-settings-row">
-            <span className="app-settings-value app-settings-status" data-testid="font-status">
+            <span className="app-settings-value app-settings-status" data-testid="font-status" role="status" aria-busy={checkingFonts}>
               {/* 还没探过（`null`）时画一个破折号，而不是"说不清" ——
                 那两件事不一样（见 `store.ts` 的 `AppState.font`）。 */}
               {status === null ? '\u2014' : t(status)}
@@ -215,9 +221,17 @@ export function Settings({ open, onClose }: SettingsProps) {
               type="button"
               className="app-button"
               // 重新检测：用户装完字体**不必重启应用**。
-              onClick={() => void probeFonts()}
+              disabled={checkingFonts}
+              onClick={async () => {
+                setCheckingFonts(true);
+                try {
+                  await probeFonts();
+                } finally {
+                  setCheckingFonts(false);
+                }
+              }}
             >
-              {t(MESSAGE_KEYS.settingsReset)}
+              {t(MESSAGE_KEYS.settingsRecheckFont)}
             </button>
           </div>
         </fieldset>
@@ -232,15 +246,22 @@ export function Settings({ open, onClose }: SettingsProps) {
             spellCheck={false}
             aria-label={t(MESSAGE_KEYS.settingsSyncDirs)}
             placeholder={t(MESSAGE_KEYS.settingsSyncDirsPlaceholder)}
-            value={syncDirs.join('\n')}
+            aria-describedby="app-sync-dirs-hint"
+            value={directoryDraft ?? syncDirs.join('\n')}
             // 上限与 Rust 侧 `session::MAX_SYNC_DIRS` 是同一个数（见 `MAX_SYNC_DIRS`）：
             // 在这里挡一道，用户就不会敲进第 33 行之后才发现它没生效。
             maxLength={MAX_SYNC_DIRS * 260}
             onChange={(event) => {
-              setSyncDirs(event.currentTarget.value.split('\n'));
+              const raw = event.currentTarget.value;
+              setDirectoryDraft(raw);
+              const next = normalizeSyncDirs(raw.split('\n'));
+              if (next.length !== syncDirs.length || next.some((dir, index) => dir !== syncDirs[index])) {
+                setSyncDirs(next);
+              }
             }}
+            onBlur={() => setDirectoryDraft(null)}
           />
-          <p className="app-field-hint">{t(MESSAGE_KEYS.settingsSyncDirsHint)}</p>
+          <p id="app-sync-dirs-hint" className="app-field-hint">{t(MESSAGE_KEYS.settingsSyncDirsHint)}</p>
         </fieldset>
 
         <UpdaterControl />

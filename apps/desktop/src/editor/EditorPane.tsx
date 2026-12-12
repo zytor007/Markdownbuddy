@@ -83,7 +83,7 @@
  * 所以状态栏显示它时不按当前档过滤（见 `store.annotateMiss` 那条注）。
  */
 
-import { closeSearchPanel, searchPanelOpen } from '@codemirror/search';
+import { closeSearchPanel, openSearchPanel, searchPanelOpen } from '@codemirror/search';
 import { EditorView } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 
@@ -109,6 +109,7 @@ import {
 import { revealInDocument, revealOutcome, type RevealMiss } from './tableReveal.ts';
 
 export interface EditorPaneProps {
+  readonly findRequest: number;
   /** 当前正文。外部换文档时从这里来（走 `replaceDocumentFor` 的判据）。 */
   readonly text: string;
   /**
@@ -201,6 +202,7 @@ export interface EditorPaneProps {
 }
 
 export function EditorPane({
+  findRequest,
   text,
   mode,
   language,
@@ -253,6 +255,7 @@ export function EditorPane({
    * 事"而**立刻往刚打开的文档里插一条批注**。用当前值初始化，那几次按键被
    * 如实丢掉（"没有文档可批注"本来就该什么都不发生）。
    */
+  const handledFindRef = useRef(findRequest);
   const handledAnnotateRef = useRef(annotateRequest);
 
   /**
@@ -429,6 +432,12 @@ export function EditorPane({
   // 与第 5 个 effect 同一条理由：阅读 → 编辑只改变 `visible`，编辑 ⇄ 源码走
   // `Compartment` 重配。`annotateRequest` 是唯一的触发源，`visible` 只是
   // 那个时刻的**输入**（它变了不该重新插一次 —— `handledAnnotateRef` 也挡着）。
+  useEffect(() => {
+    if (findRequest === handledFindRef.current) return;
+    handledFindRef.current = findRequest;
+    if (visible && viewRef.current) openSearchPanel(viewRef.current);
+  }, [findRequest, visible]);
+
   useEffect(() => {
     const view = viewRef.current;
     if (annotateRequest === handledAnnotateRef.current) {

@@ -10,6 +10,8 @@ export interface Draft {
   readonly text: string;
   readonly modifiedMs: number;
   readonly byteLen: number;
+  /** 早期草稿没有摘要，仍按大小和时间判断。 */
+  readonly contentHash?: string;
 }
 
 let database: Promise<IDBDatabase> | undefined;
@@ -82,10 +84,10 @@ export async function readDraft(path: string, owner: string, diskText: string): 
   return newest;
 }
 
-export function saveDraft(document: Pick<DocumentSnapshot, 'path' | 'text' | 'modifiedMs' | 'byteLen'>, owner: string): Promise<void> {
+export function saveDraft(document: Pick<DocumentSnapshot, 'path' | 'text' | 'modifiedMs' | 'byteLen' | 'contentHash'>, owner: string): Promise<void> {
   const draft: Draft = {
     owner, path: document.path, text: document.text, modifiedMs: document.modifiedMs,
-    byteLen: document.byteLen, updated: Date.now(), revision: crypto.randomUUID(),
+    byteLen: document.byteLen, contentHash: document.contentHash, updated: Date.now(), revision: crypto.randomUUID(),
   };
   return changeDrafts((store) => { store.put(draft); });
 }

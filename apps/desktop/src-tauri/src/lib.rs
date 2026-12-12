@@ -59,6 +59,7 @@ pub fn run() -> Result<(), tauri::Error> {
         .invoke_handler(tauri::generate_handler![
             ipc::document::initial_document_path,
             ipc::document::open_document,
+            ipc::document::create_markdown_file,
             ipc::document::read_document,
             ipc::document::save_document,
             ipc::document::save_as_utf8,

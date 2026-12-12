@@ -57,14 +57,6 @@ fn read_export_asset_from(target: &Path, source: &Path) -> Result<Vec<u8>, IpcEr
         .map_err(|error| IpcError::io("export_asset_read_failed", &error, &target))
 }
 
-fn comparison_path(path: &Path) -> Option<PathBuf> {
-    if let Ok(canonical) = path.canonicalize() {
-        return Some(canonical);
-    }
-    let parent = path.parent()?.canonicalize().ok()?;
-    Some(parent.join(path.file_name()?))
-}
-
 fn validate_target(target: &Path, source: &Path, format: &str) -> Result<(), IpcError> {
     let extension = target
         .extension()
@@ -83,11 +75,7 @@ fn validate_target(target: &Path, source: &Path, format: &str) -> Result<(), Ipc
         ));
     }
 
-    if target == source
-        || comparison_path(target)
-            .zip(comparison_path(source))
-            .is_some_and(|(left, right)| left == right)
-    {
+    if super::same_document_path(source, target) {
         return Err(IpcError::new(
             "export_source_overwrite",
             "export target resolves to the source document",
@@ -180,7 +168,7 @@ fn write_graph_image(path: &Path, extension: &str, bytes: &[u8]) -> Result<(), I
             "choose the selected image extension",
         )
     };
-    let target = comparison_path(path).ok_or_else(invalid)?;
+    let target = super::comparison_path(path).ok_or_else(invalid)?;
     for name in [path, target.as_path()] {
         if !name
             .extension()

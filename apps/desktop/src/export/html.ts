@@ -16,11 +16,13 @@ import {
 } from '@markdownbuddy/md-export';
 
 import { MATH } from '../reading/math.ts';
-import { nativePathToFileUrl, resolveLocalPath } from './paths.ts';
+import { currentLanguage } from '../locales/i18n.ts';
+import { resolveLocalUrl } from './paths.ts';
 import { yieldToUi } from './yield.ts';
 
 export interface HtmlBodyResult {
   readonly body: string;
+  readonly usesKatex: boolean;
   readonly degraded: readonly ExportDegradedItem[];
 }
 
@@ -34,6 +36,7 @@ export interface HtmlBodyOptions {
 
 export interface HtmlAssetsInput {
   readonly body: string;
+  readonly usesKatex: boolean;
   readonly title: string;
   /** 系统打印使用主窗口已加载的 KaTeX 字体。单文件 HTML 需要把字体一起带走。 */
   readonly standalone: boolean;
@@ -103,8 +106,7 @@ function rewriteRelativeLinks(article: Element, sourcePath: string): void {
     if (href === null) {
       continue;
     }
-    const path = resolveLocalPath(href, sourcePath, { withinSourceDirectory: false });
-    const url = path === null ? null : nativePathToFileUrl(path);
+    const url = resolveLocalUrl(href, sourcePath, { withinSourceDirectory: false });
     if (url !== null) {
       anchor.setAttribute('href', url.href);
     }
@@ -137,7 +139,7 @@ export async function renderHtmlBody(
   }
 
   rewriteRelativeLinks(article, options.sourcePath);
-  return { body: article.outerHTML, degraded };
+  return { body: article.outerHTML, usesKatex: article.querySelector('.katex') !== null, degraded };
 }
 
 export async function inlineHtmlAssets(input: HtmlAssetsInput): Promise<HtmlExportResult> {
@@ -145,7 +147,7 @@ export async function inlineHtmlAssets(input: HtmlAssetsInput): Promise<HtmlExpo
   // 两次各算一遍的话，`Math.max` / `toFixed` 这类写法一旦不是纯函数，
   // 扫描与产物就会看到两份不同的 CSS（今天不会，但那是运气不是保证）。
   const layoutCss = exportCssFor(input.layout, input.standalone ? 'all' : input.nativePrintMargins ? 'native-print' : 'print');
-  const css = input.standalone ? `${layoutCss}\n${katexCss}` : layoutCss;
+  const css = input.standalone && input.usesKatex ? `${layoutCss}\n${katexCss}` : layoutCss;
   const scan = `<style>${css}</style>${input.body}`;
   const references = new Map<string, 'css' | 'body'>();
   for (const reference of externalRefs(scan)) {
@@ -173,7 +175,7 @@ export async function inlineHtmlAssets(input: HtmlAssetsInput): Promise<HtmlExpo
   const built = buildHtmlDocument({
     body: input.body,
     css,
-    meta: { title: input.title, lang: 'zh-CN' },
+    meta: { title: input.title, lang: currentLanguage() },
     resolveAsset: (reference) => assets.get(reference) ?? null,
   });
   return { ...built, degraded: [] };
