@@ -64,9 +64,10 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use notify::{RecommendedWatcher, RecursiveMode};
+use notify::event::{AccessKind, AccessMode};
+use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use notify_debouncer_mini::{
-    DebounceEventResult, DebouncedEvent, DebouncedEventKind, Debouncer, new_debouncer,
+    DebounceEventResult, DebouncedEvent, DebouncedEventKind, Debouncer, new_debouncer_opt,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Emitter as _};
@@ -196,7 +197,7 @@ struct Inner {
     on_change: Option<Box<dyn FnMut(Vec<PathBuf>) + Send>>,
     /// 还没建 poller 时留着它。与 `on_change` 是**同一个**广播动作的两个句柄。
     on_poll: Option<Box<dyn FnMut(Vec<PathBuf>) + Send>>,
-    debouncer: Option<Debouncer<RecommendedWatcher>>,
+    debouncer: Option<Debouncer<ChangeWatcher>>,
     /// 降级那一半的通道（T12e）。与 `debouncer` 同生共死。
     poller: Option<Poller>,
     /// 当前**已经**注册过 watcher 的路径。与 `debouncer` 同生共死。
@@ -396,6 +397,53 @@ fn settled_paths(events: Vec<DebouncedEvent>) -> Vec<PathBuf> {
         .collect()
 }
 
+// Linux inotify reports OPEN even for the app's own read after a change.
+// Filter it before debouncer-mini loses the event kind, otherwise every
+// refresh opens the file and schedules another full refresh 250 ms later.
+struct ChangeWatcher(RecommendedWatcher);
+
+fn is_read_access(kind: EventKind) -> bool {
+    matches!(
+        kind,
+        EventKind::Access(
+            AccessKind::Open(_) | AccessKind::Read | AccessKind::Close(AccessMode::Read)
+        )
+    )
+}
+
+impl Watcher for ChangeWatcher {
+    fn new<F: notify::EventHandler>(
+        mut handler: F,
+        config: notify::Config,
+    ) -> notify::Result<Self> {
+        RecommendedWatcher::new(
+            move |event: notify::Result<notify::Event>| {
+                if event
+                    .as_ref()
+                    .is_ok_and(|e| is_read_access(e.kind) && !e.need_rescan())
+                {
+                    return;
+                }
+                handler.handle_event(event);
+            },
+            config,
+        )
+        .map(Self)
+    }
+
+    fn watch(&mut self, path: &Path, mode: RecursiveMode) -> notify::Result<()> {
+        self.0.watch(path, mode)
+    }
+
+    fn unwatch(&mut self, path: &Path) -> notify::Result<()> {
+        self.0.unwatch(path)
+    }
+
+    fn kind() -> notify::WatcherKind {
+        RecommendedWatcher::kind()
+    }
+}
+
 /// 造一个去抖监听器，把每批变化交给 `on_change`。
 ///
 /// 窗口做成参数是为了让测试能用短窗口（用例不该为了等去抖而慢下来）。
@@ -403,14 +451,12 @@ fn settled_paths(events: Vec<DebouncedEvent>) -> Vec<PathBuf> {
 /// # 错误
 ///
 /// 平台后端建不起来时返回 `watch_unavailable`。
-pub fn debouncer<F>(
-    window: Duration,
-    mut on_change: F,
-) -> Result<Debouncer<RecommendedWatcher>, IpcError>
+fn debouncer<F>(window: Duration, mut on_change: F) -> Result<Debouncer<ChangeWatcher>, IpcError>
 where
     F: FnMut(Vec<PathBuf>) + Send + 'static,
 {
-    new_debouncer(window, move |result: DebounceEventResult| {
+    let config = notify_debouncer_mini::Config::default().with_timeout(window);
+    new_debouncer_opt(config, move |result: DebounceEventResult| {
         // 监听错误在这一层**没有可做的补救**：文件没了、权限没了、后端抽风。
         // 前端下一次读盘会撞上同一个问题并在那里变成一条真正的错误横幅，
         // 所以这里只丢给 stderr，不编一个"监听出错"的状态出来 ——
@@ -820,6 +866,56 @@ mod tests {
     }
 
     // ── debouncer：库那一层的去抖确实在 ──────────────────────────────────
+
+    #[test]
+    fn opening_a_document_is_not_a_change_but_finishing_a_write_is() {
+        for access in [
+            AccessKind::Open(AccessMode::Any),
+            AccessKind::Read,
+            AccessKind::Close(AccessMode::Read),
+        ] {
+            assert!(is_read_access(EventKind::Access(access)));
+        }
+        assert!(!is_read_access(EventKind::Access(AccessKind::Close(
+            AccessMode::Write
+        ))));
+        assert!(!is_read_access(EventKind::Modify(
+            notify::event::ModifyKind::Any
+        )));
+    }
+
+    #[test]
+    fn reading_after_a_change_does_not_trigger_another_refresh() {
+        let dir = TempDir::new("watch-readback");
+        let file = dir.join("document.md");
+        std::fs::write(&file, "initial").unwrap();
+        let (sender, receiver) = mpsc::channel();
+        let mut listener = debouncer(TEST_WINDOW, move |paths| {
+            let _ = sender.send(paths);
+        })
+        .unwrap();
+        listener
+            .watcher()
+            .watch(dir.path(), RecursiveMode::NonRecursive)
+            .unwrap();
+        std::fs::write(&file, "changed").unwrap();
+        assert!(
+            recv(&receiver)
+                .iter()
+                .any(|path| path.ends_with("document.md"))
+        );
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "changed");
+        expect_quiet(
+            &receiver,
+            "reading a change must not schedule another change",
+        );
+        std::fs::write(&file, "changed again").unwrap();
+        assert!(
+            recv(&receiver)
+                .iter()
+                .any(|path| path.ends_with("document.md"))
+        );
+    }
 
     #[test]
     fn a_write_is_reported_with_its_path() {

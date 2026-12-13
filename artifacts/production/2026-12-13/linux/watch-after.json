@@ -1,0 +1,19 @@
+{
+  "untouched": {
+    "opens": [],
+    "rchar_delta": 773
+  },
+  "after_external_read": {
+    "opens": [
+      0.0
+    ],
+    "rchar_delta": 749
+  },
+  "after_external_write": {
+    "opens": [
+      0.0,
+      0.256
+    ],
+    "rchar_delta": 10102503
+  }
+}
