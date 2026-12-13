@@ -237,6 +237,17 @@ test('【T8d】传给引擎的 `engine` 是**块自己的**引擎（不是写死
   );
 });
 
+test('短 ECharts 围栏保留图表高度，相同画布可复用缓存', async () => {
+  const cache = createGraphResultCache(8);
+  const rig = harness([ok()], { cache, theme: () => 'light', engine: 'echarts', versions: { echarts: '6.1.0' } });
+  await rig.add('b0', { width: 672, height: 136 });
+  await rig.add('b1', { width: 672, height: 85 });
+  assert.deepEqual(rig.calls[0]?.viewport, { width: 672, height: 360 });
+  assert.equal(cache.hits, 1);
+  await rig.add('b2', { width: 672, height: 431 });
+  assert.deepEqual(rig.calls[1]?.viewport, { width: 672, height: 431 });
+});
+
 test('【T8d】传给引擎的 `viewport` 是**量到的**尺寸（取整后）', async () => {
   const rig = harness([ok()]);
   await rig.add('b0', { width: 800.4, height: 360.6 });

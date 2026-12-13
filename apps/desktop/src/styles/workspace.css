@@ -221,6 +221,10 @@
   line-height: 1.5;
 }
 
+.app-prose [data-table-menu] {
+  color: var(--mb-color-fg-muted);
+}
+
 .app-prose [data-table-menu-toggle] {
   min-height: 1.75rem;
   padding-inline: var(--mb-space-2);

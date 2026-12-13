@@ -112,7 +112,7 @@ import { graphFallback, type GraphFailure, type GraphNote } from './fallback.ts'
 import { type GraphEngine } from './kind.ts';
 import { readGraphBlock } from './plan.ts';
 import { readViewBox } from './view-box.ts';
-import { graphViewport } from './viewport.ts';
+import { GRAPH_FALLBACK_VIEWPORT, graphViewport } from './viewport.ts';
 import { type GraphViewerPayload } from './viewer.ts';
 import { type GraphSize } from './zoom.ts';
 
@@ -412,12 +412,13 @@ export function createGraphMounter(
      * 会让它们差最后几位 —— 而"键按 800 存、图按 801 画"的表现是缓存永远命不中，
      * 看起来像性能问题、查不到源头。
      *
-     * 量的是元素自己的矩形：真机上 `append` 之后读它会强制一次布局，拿到的是真实值。
-     * 而图块的骨架**已经按估算高度占住位置**，所以这里量到的高度正好是
-     * "这块图在文档里占多高"—— 引擎按它画，换标签之后高度不变、滚动不跳
-     * （见 `graph/viewport.ts` 头注）。
+     * 挂载时量到的可能是只有几行 JSON 的 pre。ECharts 默认坐标轴会吃掉
+     * 大部分高度，因此短配置也要给绘图区留出正常的图表高度。
      */
-    const viewport = graphViewport(el.getBoundingClientRect());
+    const measured = graphViewport(el.getBoundingClientRect());
+    const viewport = block.engine === 'echarts'
+      ? { ...measured, height: Math.max(measured.height, GRAPH_FALLBACK_VIEWPORT.height) }
+      : measured;
 
     /**
      * 缓存键。**算不出来就是 `null`**（跳过缓存），不抛 —— 理由见文件头。

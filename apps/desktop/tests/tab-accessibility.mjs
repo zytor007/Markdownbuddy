@@ -456,8 +456,23 @@ try {
     assert.deepEqual(await counts.allTextContents(), ['4', '7', '3']);
     const math = start.locator('[data-math-state="rendered"]');
     await start.locator('.app-prose h2').nth(1).evaluate(el => el.scrollIntoView());
-    await start.locator('figure[data-graph-state="rendered"] svg').first().waitFor();
+    const chart = start.locator('figure[data-graph-state="rendered"] svg').first();
+    await chart.waitFor();
+    const geometry = await chart.evaluate(svg => ({
+      bars: [...svg.querySelectorAll('path')].filter(p => {
+        const box = p.getBBox();
+        return box.width > 20 && box.height > 50 && p.getAttribute('fill') !== 'none';
+      }).length,
+      ticks: [...svg.querySelectorAll('text')].filter(el => /^[0-9]$/.test(el.textContent))
+        .map(el => el.getBoundingClientRect().top).sort((a, b) => a - b),
+    }));
+    assert.ok(geometry.bars >= 3, JSON.stringify(geometry));
+    assert.ok(geometry.ticks.length > 1 && geometry.ticks.every((y, i, a) => !i || y - a[i-1] >= 10));
     await math.first().waitFor();
+    await start.locator('.app-prose h2').nth(1).evaluate(el => {
+      const pane = el.closest('.app-doc-scroll');
+      pane.scrollTop += el.getBoundingClientRect().top - pane.getBoundingClientRect().top - 18;
+    });
     await capture(start, 'chart-formula-' + language);
     await start.setViewportSize({ width: 320, height: 480 });
     const settings = start.locator('[aria-controls="app-settings-dialog"]');

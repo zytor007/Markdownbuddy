@@ -205,7 +205,7 @@ function loadECharts(): Promise<EChartsAdapter> {
     rememberVersion('echarts', api.version);
 
     const render: EChartsRender = async (config, viewport) => {
-      const chart = api.init(null, null, {
+      const chart = api.init(null, GRAPH_RUNTIME.theme() === 'dark' ? 'dark' : null, {
         renderer: 'svg',
         ssr: true,
         width: viewport.width,
