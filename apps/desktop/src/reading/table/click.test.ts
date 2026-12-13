@@ -88,6 +88,15 @@ function selectionOf(doc: Doc, target: FakeElement, tableStarts: readonly number
 // 基本
 // ---------------------------------------------------------------------------
 
+test('表格菜单与普通正文的点击不会越过 article 访问 Document', () => {
+  const doc = makeDoc();
+  const button = fakeElement(doc.fake, 'button');
+  doc.table().append(button);
+  Object.defineProperty(doc.scroll, 'parentNode', { value: { nodeType: 9 } });
+  assert.equal(selectionOf(doc, button, [10]), null);
+  assert.equal(selectionOf(doc, doc.scroll, [10]), null);
+});
+
 test('点一格 ⇒ 拿得到结论，行列与偏移都来自该来的地方', () => {
   const doc = makeDoc();
   const table = doc.table();

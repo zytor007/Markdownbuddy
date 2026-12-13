@@ -11,12 +11,14 @@ interface CellPath {
   readonly table: Element | null;
 }
 
-function pathOf(target: Element | null): CellPath | null {
+function pathOf(target: Element | null, article: Element): CellPath | null {
   let cursor: Element | null = target;
   let cell: Element | null = null;
   let table: Element | null = null;
 
-  while (cursor !== null) {
+  // Table controls may replace the clicked node before the event bubbles.
+  // Stop at the article or a detached tree's non-element parent.
+  while (cursor && cursor !== article && typeof cursor.getAttribute === 'function') {
     if (cursor.tagName === 'A') {
       return null;
     }
@@ -37,7 +39,7 @@ export function cellSelectionAt(
   article: Element,
   rangeOf: TableRange,
 ): CellSelection | null {
-  const path = pathOf(target);
+  const path = pathOf(target, article);
   if (!path?.table || path.table.parentNode !== article) {
     return null;
   }
