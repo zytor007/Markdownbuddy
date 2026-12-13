@@ -398,12 +398,20 @@ export function DocumentBody({
     const drive = (): void => {
       frame = 0;
 
-      const result = controller.sync(root.scrollTop, root.clientHeight);
+      // Measuring the last window can move its bottom past the user's End
+      // position. Keep the bottom anchored across that correction.
+      const top = root.scrollTop;
+      const height = root.clientHeight;
+      const atEnd = top > 1 && top >= root.scrollHeight - height - 1;
+      const result = controller.sync(top, height);
 
       // 补偿量由 `applyMeasurement` 算出来，这里只负责写回去 —— **顺序反了就是
       // 静默失效**（补偿按旧位置算、内容按新位置摆，越滚越偏）。`null` = 没有
       // 补偿，那就一个字节都不写：写一个相等的值会打断滚动惯性。
-      if (result.scrolledTo !== null) {
+      if (atEnd) {
+        const bottom = root.scrollHeight - height;
+        if (Math.abs(root.scrollTop - bottom) > 1) root.scrollTop = bottom;
+      } else if (result.scrolledTo !== null) {
         root.scrollTop = result.scrolledTo;
       }
 

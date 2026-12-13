@@ -29,6 +29,7 @@ interface OutlineProps {
 // of active section only updates the two groups that contain the old and new link.
 const GROUP_SIZE = 64;
 const FILTER_THRESHOLD = 12;
+const FOLLOW_DELAY_MS = 100;
 
 const HeadingGroup = memo(function HeadingGroup({ headings, activeId, tabStop, offset }: OutlineProps & {
   readonly tabStop: string | null;
@@ -103,9 +104,24 @@ export const Outline = memo(function Outline({ headings, activeId }: OutlineProp
     // Keep the current section visible without moving keyboard focus while browsing other headings.
     const nav = list.current;
     if (!nav || nav.contains(document.activeElement)) return;
-    if (needle) nav.scrollTop = 0;
-    else nav.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
-  }, [selected, needle, compact]);
+    if (needle) {
+      nav.scrollTop = 0;
+      return;
+    }
+    if (activeGroup === undefined) return;
+    // Keep aria-current immediate. During a fast drag WebKit otherwise lays
+    // out a different offscreen group on every frame to reveal its button.
+    const follow = () => {
+      if (nav.contains(document.activeElement)) return;
+      nav.children[activeGroup]?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+    };
+    if (groups.length === 1) {
+      follow();
+      return;
+    }
+    const timer = window.setTimeout(follow, FOLLOW_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [selected, needle, compact, groups, activeGroup]);
 
   function focusItem(index: number) {
     const item = list.current?.querySelector<HTMLButtonElement>(`[data-index="${index}"]`);

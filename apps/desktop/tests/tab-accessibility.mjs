@@ -336,6 +336,25 @@ try {
     }, `第 ${number} 节`);
   }
   const focusedText = () => outlinePage.evaluate(() => document.activeElement?.textContent);
+  // A scheduled follow must neither displace a keyboard user in the outline
+  // nor fire after a new section has become current.
+  const scrollPane = outlinePage.locator('.app-doc-scroll');
+  await scrollPane.focus();
+  await scrollPane.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await current.filter({ hasText: '第 130 节' }).waitFor();
+  await outlinePage.waitForFunction(() => {
+    const link = document.querySelector('.app-outline-item[aria-current]');
+    const nav = document.querySelector('.app-outline-list');
+    return link && nav && link.getBoundingClientRect().bottom <= nav.getBoundingClientRect().bottom + 1;
+  });
+  assert.ok(await scrollPane.evaluate(el => document.activeElement === el));
+  await scrollPane.evaluate(el => { el.scrollTop = 0; });
+  await current.filter({ hasText: '第 1 节' }).waitFor();
+  await list.locator('button').last().focus();
+  await outlinePage.waitForTimeout(200);
+  assert.ok(await list.locator('button').last().evaluate(el =>
+    document.activeElement === el && el.getBoundingClientRect().bottom <=
+      el.closest('nav').getBoundingClientRect().bottom + 1));
   await filter.fill('不存在的标题');
   await outlinePage.locator('.app-outline-empty').filter({ hasText: '没有找到' }).waitFor();
   await filter.press('Escape');
