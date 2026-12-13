@@ -718,3 +718,19 @@ test('订阅还没建立就退订 —— 退订必须仍然生效', async () => 
 
   uninstallTauri();
 });
+
+test('literal directory punctuation survives relative image URL decoding', () => {
+  const tauri = installTauri();
+  try {
+    assetUrl('media/封面%20%231.svg?size=2#pic', '/tmp/文稿 #1 %20');
+    assetUrl('封面%20%231.svg', 'C:\\文稿 #1 %20\\');
+    assetUrl('图.png', '/notes?/2026');
+    assert.deepEqual(tauri.converted, [
+      '/tmp/文稿 #1 %20/media/封面 #1.svg',
+      'C:/文稿 #1 %20/封面 #1.svg',
+      '/notes?/2026/图.png',
+    ]);
+  } finally {
+    uninstallTauri();
+  }
+});

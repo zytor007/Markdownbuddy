@@ -13,6 +13,7 @@ import { listen } from '@tauri-apps/api/event';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { openPath, revealItemInDir } from '@tauri-apps/plugin-opener';
 
+import { nativePathToFileUrl } from '../export/paths.ts';
 import type { LanguageChoice } from '../locales/languages.ts';
 import type {
   ChangeEvent,
@@ -409,11 +410,13 @@ export function assetUrl(src: string, directory: string): string {
     return src;
   }
 
-  // 借 `file://` 做标准的相对路径解析，省得手写 `..` 折叠（跨平台很容易写错）。
-  const base = directory.endsWith('/') || directory.endsWith('\\') ? directory : `${directory}/`;
-
+  // Encode the native directory first. Only the Markdown reference can
+  // contain URL escapes, a query or a fragment.
   try {
-    return convertFileSrc(toFilePath(new URL(src, `file://${base}`)));
+    const base = nativePathToFileUrl(directory);
+    if (!base) return src;
+    if (!base.pathname.endsWith('/')) base.pathname += '/';
+    return convertFileSrc(toFilePath(new URL(src, base)));
   } catch {
     // 路径本身有问题时原样返回，让它按普通的坏图片处理，而不是让整篇文档渲染失败。
     return src;
