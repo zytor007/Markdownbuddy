@@ -1,0 +1,25 @@
+      AXHeading 退出 MarkdownBuddy？
+      AXButton 继续使用 focus
+      AXButton 保留草稿并退出
+      AXButton 保存并退出
+62b59f70c2dbc11ce65f451df8456c8a4d8cef4a8d94f528cd971f3a1c9dbbda  artifacts/production/2026-12-13/native/fixture/exit.md
+123917 MarkdownBuddy {
+    Height = 800;
+    Width = 1120;
+    X = 175;
+    Y = 50;
+}
+       AXTextArea exit.md|exit.md|# Quit test↩LAST!↩ focus
+AXButton 保留草稿并退出 0
+62b59f70c2dbc11ce65f451df8456c8a4d8cef4a8d94f528cd971f3a1c9dbbda  artifacts/production/2026-12-13/native/fixture/exit.md
+QA only
+      AXButton 恢复草稿
+      AXButton 丢弃草稿
+       AXTextArea exit.md|exit.md|# Quit test↩↩
+       AXTextArea exit.md|exit.md|# Quit test↩LAST!↩
+62b59f70c2dbc11ce65f451df8456c8a4d8cef4a8d94f528cd971f3a1c9dbbda  artifacts/production/2026-12-13/native/fixture/exit.md
+AXButton 保存并退出 0
+QA only
+# Quit test
+LAST!
+f61fa969e16eb45f4c2274d3ed071fd94393a26b9f40674833b1f7daa5d27d89  artifacts/production/2026-12-13/native/fixture/exit.md

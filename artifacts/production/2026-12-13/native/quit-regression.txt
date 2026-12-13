@@ -1,0 +1,14 @@
+PASS QA started
+PASS 编辑
+PASS 源码
+PASS editor ready
+PASS 继续使用
+PASS cancel preserved edit
+PASS 保留草稿并退出
+PASS quit after draft persisted
+PASS QA started
+PASS 恢复草稿
+PASS draft recovered
+PASS 保存并退出
+PASS quit after save
+PASS saved bytes

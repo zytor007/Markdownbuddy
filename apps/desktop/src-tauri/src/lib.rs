@@ -26,6 +26,8 @@
 mod error;
 mod fonts;
 mod ipc;
+#[cfg(target_os = "macos")]
+mod macos;
 mod session;
 mod sync;
 mod watch;
@@ -41,7 +43,12 @@ pub use error::IpcError;
 pub fn run() -> Result<(), tauri::Error> {
     use tauri::Manager as _;
 
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .menu(macos::menu)
+        .on_menu_event(|app, event| macos::handle_menu(app, &event));
+    let app = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
