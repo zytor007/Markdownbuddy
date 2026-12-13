@@ -1,0 +1,38 @@
+
+> markdownbuddy@0.1.0 perf:regression /Users/zytor/2026无限玩家/20260911——MarkdownBuddy
+> node tests/perf/regression.mjs
+
+本机：Apple M4 / darwin-arm64 / Node v22.20.0
+跑基准中（parse-1mb / sort-1000 / parse-10mb / viewport-frame-10mb）…
+
+性能回归（§6.3「回归超过 15% 即失败」）（容差 15%）
+==============================================================================
+comparable=yes unguarded=0/4 tolerance=0.15
+
+指标                        基线 p50        本次 p50       比值        地板  判定
+parse-10mb            853.330 ms    481.664 ms    0.56×    36.000  improved
+parse-1mb              84.814 ms     35.909 ms    0.42×     2.000  improved
+sort-1000               0.175 ms      0.096 ms    0.55×     0.020  improved
+viewport-frame-10mb      0.011 ms      0.014 ms    1.27×     0.001  regressed
+
+汇总：regressed 1 / improved 3
+
+基线记录于 2026-09-22T01:00:49.455Z —— Apple M4 / darwin-arm64 / Node v22.20.0
+
+⚠️ 基线该重新记录了（3 项）—— 用 `--write`：
+  - parse-10mb（快了 43%）
+  - parse-1mb（快了 57%）
+  - sort-1000（快了 45%）
+
+✗ 1 项未达标：
+  - viewport-frame-10mb：p50 0.011 ms → 0.014 ms（+27.3%，容差 15%）
+
+  这些是**同机同 Node** 下超容差的项。**先重跑一次再说** ——
+  这两个 Node 代理的重现性是实测过的：机器安静时极差 ~5–8%，
+  机器上有别的重活时同一份代码能涨到 +30% 以上（实测：4 个燃烧进程
+  让 `parse-1mb` 从 84ms 涨到 117ms）。**单次结果区分不了这两种情况。**
+  所以：
+    ① 重跑一次（`pnpm perf:regression`）。两次都红 ⇒ 当真回归。
+    ② 当真回归了：要么修回，要么在 PR 里说明原因；
+       如果这次变慢是**有意**的（换了实现、加了功能），用 `--write` 重记基线。
+ ELIFECYCLE  Command failed with exit code 1.

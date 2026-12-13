@@ -1,0 +1,212 @@
+{
+  "method": "Nine independent arm64 Node 22.20.0 processes in rotating order. Same 516d032 ten-mb.bench.mjs, parser, inputs and frame loop. Only four virtual modules selected from the named revisions. work = local optimized implementation.",
+  "runs": [
+    {
+      "revision": "6e50d29",
+      "script": "tests/perf/ten-mb.bench.mjs",
+      "metrics": {
+        "parse-10mb": {
+          "unit": "ms",
+          "p50": 637.9819579999998,
+          "min": 550.4694169999998,
+          "p95": 698.3887909999999,
+          "max": 698.3887909999999,
+          "floor": 36
+        },
+        "viewport-frame-10mb": {
+          "unit": "ms",
+          "p50": 0.017375000000356522,
+          "min": 0.0016669999995428952,
+          "p95": 0.058457999999518506,
+          "max": 1.624749999999949,
+          "floor": 0.0005
+        }
+      },
+      "failures": []
+    },
+    {
+      "revision": "516d032",
+      "script": "tests/perf/ten-mb.bench.mjs",
+      "metrics": {
+        "parse-10mb": {
+          "unit": "ms",
+          "p50": 744.0695000000001,
+          "min": 630.6622500000001,
+          "p95": 767.1563329999999,
+          "max": 767.1563329999999,
+          "floor": 36
+        },
+        "viewport-frame-10mb": {
+          "unit": "ms",
+          "p50": 0.015333000000282482,
+          "min": 0.0022500000004583853,
+          "p95": 0.055249999999432475,
+          "max": 0.647874999999658,
+          "floor": 0.0005
+        }
+      },
+      "failures": []
+    },
+    {
+      "revision": "work",
+      "script": "tests/perf/ten-mb.bench.mjs",
+      "metrics": {
+        "parse-10mb": {
+          "unit": "ms",
+          "p50": 727.7830420000005,
+          "min": 552.6229579999999,
+          "p95": 736.1169999999997,
+          "max": 736.1169999999997,
+          "floor": 36
+        },
+        "viewport-frame-10mb": {
+          "unit": "ms",
+          "p50": 0.01116699999965931,
+          "min": 0.002124999999978172,
+          "p95": 0.04791600000044127,
+          "max": 0.4984169999997903,
+          "floor": 0.0005
+        }
+      },
+      "failures": []
+    },
+    {
+      "revision": "516d032",
+      "script": "tests/perf/ten-mb.bench.mjs",
+      "metrics": {
+        "parse-10mb": {
+          "unit": "ms",
+          "p50": 799.0819580000002,
+          "min": 653.0487910000002,
+          "p95": 828.140375,
+          "max": 828.140375,
+          "floor": 36
+        },
+        "viewport-frame-10mb": {
+          "unit": "ms",
+          "p50": 0.016290999999910127,
+          "min": 0.002540999999837368,
+          "p95": 0.05645800000002055,
+          "max": 0.751709000000119,
+          "floor": 0.0005
+        }
+      },
+      "failures": []
+    },
+    {
+      "revision": "work",
+      "script": "tests/perf/ten-mb.bench.mjs",
+      "metrics": {
+        "parse-10mb": {
+          "unit": "ms",
+          "p50": 614.3732910000001,
+          "min": 606.7032909999998,
+          "p95": 819.0664160000001,
+          "max": 819.0664160000001,
+          "floor": 36
+        },
+        "viewport-frame-10mb": {
+          "unit": "ms",
+          "p50": 0.012042000000292319,
+          "min": 0.002375000000029104,
+          "p95": 0.07595799999944575,
+          "max": 1.3270419999998921,
+          "floor": 0.0005
+        }
+      },
+      "failures": []
+    },
+    {
+      "revision": "6e50d29",
+      "script": "tests/perf/ten-mb.bench.mjs",
+      "metrics": {
+        "parse-10mb": {
+          "unit": "ms",
+          "p50": 848.8188750000004,
+          "min": 749.2027079999998,
+          "p95": 895.4106669999996,
+          "max": 895.4106669999996,
+          "floor": 36
+        },
+        "viewport-frame-10mb": {
+          "unit": "ms",
+          "p50": 0.016167000000677945,
+          "min": 0.002334000000701053,
+          "p95": 0.06058300000040617,
+          "max": 0.6927500000001601,
+          "floor": 0.0005
+        }
+      },
+      "failures": []
+    },
+    {
+      "revision": "work",
+      "script": "tests/perf/ten-mb.bench.mjs",
+      "metrics": {
+        "parse-10mb": {
+          "unit": "ms",
+          "p50": 659.7586249999997,
+          "min": 575.6151249999998,
+          "p95": 710.5217919999996,
+          "max": 710.5217919999996,
+          "floor": 36
+        },
+        "viewport-frame-10mb": {
+          "unit": "ms",
+          "p50": 0.010957999999845924,
+          "min": 0.002207999999882304,
+          "p95": 0.0338329999999587,
+          "max": 0.51175000000012,
+          "floor": 0.0005
+        }
+      },
+      "failures": []
+    },
+    {
+      "revision": "6e50d29",
+      "script": "tests/perf/ten-mb.bench.mjs",
+      "metrics": {
+        "parse-10mb": {
+          "unit": "ms",
+          "p50": 622.9467500000001,
+          "min": 620.1550000000002,
+          "p95": 656.2038339999997,
+          "max": 656.2038339999997,
+          "floor": 36
+        },
+        "viewport-frame-10mb": {
+          "unit": "ms",
+          "p50": 0.016834000000017113,
+          "min": 0.0016660000001138542,
+          "p95": 0.06524999999965075,
+          "max": 1.5802079999998568,
+          "floor": 0.0005
+        }
+      },
+      "failures": []
+    },
+    {
+      "revision": "516d032",
+      "script": "tests/perf/ten-mb.bench.mjs",
+      "metrics": {
+        "parse-10mb": {
+          "unit": "ms",
+          "p50": 649.462542,
+          "min": 588.6885830000001,
+          "p95": 712.7311669999999,
+          "max": 712.7311669999999,
+          "floor": 36
+        },
+        "viewport-frame-10mb": {
+          "unit": "ms",
+          "p50": 0.016249999999672582,
+          "min": 0.0024999999995998223,
+          "p95": 0.054082999999991443,
+          "max": 0.5353329999998095,
+          "floor": 0.0005
+        }
+      },
+      "failures": []
+    }
+  ]
+}

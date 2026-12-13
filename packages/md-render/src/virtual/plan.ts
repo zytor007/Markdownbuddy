@@ -96,28 +96,19 @@ export function planMount(
   const nextStart = clampInt(next.start, 0, size);
   const nextEnd = clampInt(next.end, nextStart, size);
 
-  const shared = Math.max(0, Math.min(end, nextEnd) - Math.max(start, nextStart));
-  const remove = new Array<number>(end - start - shared);
-  const add = new Array<number>(nextEnd - nextStart - shared);
+  return {
+    remove: difference(start, end, nextStart, nextEnd),
+    add: difference(nextStart, nextEnd, start, end),
+  };
+}
 
-  // 区间差，两侧各一段。两段的先后顺序保证了结果天然升序：
-  // 左段的上界是 `min(end, nextStart)`，右段的下界是 `max(start, nextEnd)`，
-  // 而前者 ≤ 后者（`nextEnd >= nextStart`）—— 所以不会出现逆序或重叠。
-  let removed = 0;
-  for (let i = start; i < Math.min(end, nextStart); i += 1) {
-    remove[removed++] = i;
-  }
-  for (let i = Math.max(start, nextEnd); i < end; i += 1) {
-    remove[removed++] = i;
-  }
-
-  let added = 0;
-  for (let i = nextStart; i < Math.min(nextEnd, start); i += 1) {
-    add[added++] = i;
-  }
-  for (let i = Math.max(nextStart, end); i < nextEnd; i += 1) {
-    add[added++] = i;
-  }
-
-  return { remove, add };
+// At most two ascending runs. Resolve both bounds once, outside the hot loops.
+function difference(start: number, end: number, skipStart: number, skipEnd: number): number[] {
+  const leftEnd = Math.min(end, skipStart);
+  const rightStart = Math.max(start, skipEnd);
+  const result = new Array<number>(Math.max(0, leftEnd - start) + Math.max(0, end - rightStart));
+  let offset = 0;
+  for (let i = start; i < leftEnd; i++) result[offset++] = i;
+  for (let i = rightStart; i < end; i++) result[offset++] = i;
+  return result;
 }

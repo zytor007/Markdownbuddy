@@ -34,11 +34,11 @@
  * ## 守卫
  *
  * 高度值域守卫**不在这里再写一份**：`fenwick.set()` 已经会拒收非法值，而且它在
- * 自身发生任何改动**之前**就抛。所以这里按"先调 `set`、后写自己的两个数组"的
+ * 自身发生任何改动**之前**就抛。所以这里按"先调 `set`、后写实测标记"的
  * 顺序写 —— `set` 抛了的话，模型的实测标记还没被动过，不会留下半更新的状态。
  */
 
-import { createFenwick, type FenwickTree } from './fenwick.ts';
+import { indexLayout } from './fenwick.ts';
 
 /** 块高度的双轨模型。所有下标以块为单位，`[0, count)`。 */
 export interface HeightModel {
@@ -79,105 +79,78 @@ export interface HeightModel {
  * 由它决定，所以**第一屏的滚动条长度取决于这些数字准不准**。
  */
 export function createHeightModel(estimates: readonly number[]): HeightModel {
-  let estimatesValues = Float64Array.from(estimates);
-  /** 实测值。未测量时是 0，由 `measuredFlags` 区分"真的是 0"与"没量过"。 */
-  let measuredValues = new Float64Array(estimates.length);
-  /**
-   * 实测标记。
-   *
-   * 用 `Uint8Array` 而不是 `(number | null)[]`：后者每项是一个装箱对象，
-   * 10 万块时是一堆小对象要 GC，而这是滚动路径上的数据结构。
-   * 顺便它也避免"用 `NaN` 当哨兵"那种写法 —— 这个项目里 `NaN` 当哨兵
-   * 迟早会被某处忘了判断、然后一路传下去。
-   */
-  let measuredFlags = new Uint8Array(estimates.length);
-  let index: FenwickTree = createFenwick(estimatesValues);
-  let measuredTotal = 0;
+  return new IndexedHeights(estimates);
+}
 
-  const requireIndex = (at: number): number => {
-    if (!Number.isInteger(at) || at < 0 || at >= estimatesValues.length) {
-      throw new RangeError(`高度模型的块下标越界：${String(at)}，合法范围是 [0, ${estimatesValues.length})。`);
+// Share methods between documents and between successive layout passes.
+class IndexedHeights implements HeightModel {
+  private estimatesValues: Float64Array;
+  private layout: Float64Array;
+  private measuredFlags: Uint8Array;
+  private index: ReturnType<typeof indexLayout>;
+  private measuredTotal = 0;
+
+  constructor(estimates: readonly number[]) {
+    this.estimatesValues = Float64Array.from(estimates);
+    // The index owns the active layout, so no extra measured-height array is needed.
+    this.layout = this.estimatesValues.slice();
+    this.measuredFlags = new Uint8Array(estimates.length);
+    this.index = indexLayout(this.layout);
+  }
+
+  private requireIndex(at: number): number {
+    if (!Number.isInteger(at) || at < 0 || at >= this.layout.length) {
+      throw new RangeError(`高度模型的块下标越界：${String(at)}，合法范围是 [0, ${this.layout.length})。`);
     }
     return at;
-  };
+  }
 
-  return {
-    get count() {
-      return estimatesValues.length;
-    },
+  get count(): number { return this.layout.length; }
+  height(at: number): number { return this.layout[this.requireIndex(at)] ?? 0; }
+  estimate(at: number): number { return this.estimatesValues[this.requireIndex(at)] ?? 0; }
+  isMeasured(at: number): boolean { return this.measuredFlags[this.requireIndex(at)] === 1; }
+  measuredCount(): number { return this.measuredTotal; }
 
-    height(at) {
-      const i = requireIndex(at);
-      return (measuredFlags[i] === 1 ? measuredValues[i] : estimatesValues[i]) ?? 0;
-    },
+  measure(at: number, height: number): boolean {
+    const i = this.requireIndex(at);
+    const previous = this.layout[i];
+    // Check the height before marking the block as measured.
+    this.index.set(i, height);
+    if (this.measuredFlags[i] === 0) {
+      this.measuredFlags[i] = 1;
+      this.measuredTotal++;
+    }
+    return height !== previous;
+  }
 
-    estimate(at) {
-      const i = requireIndex(at);
-      return estimatesValues[i] ?? 0;
-    },
+  forget(at: number): void {
+    const i = this.requireIndex(at);
+    if (!this.measuredFlags[i]) return;
+    this.index.set(i, this.estimatesValues[i] ?? 0);
+    this.measuredFlags[i] = 0;
+    this.measuredTotal--;
+  }
 
-    isMeasured(at) {
-      return measuredFlags[requireIndex(at)] === 1;
-    },
+  forgetAll(): void {
+    this.layout.set(this.estimatesValues);
+    this.index = indexLayout(this.layout);
+    this.measuredFlags.fill(0);
+    this.measuredTotal = 0;
+  }
 
-    measuredCount() {
-      return measuredTotal;
-    },
+  reset(next: readonly number[]): void {
+    // Validate the whole replacement before discarding the active model.
+    const estimates = Float64Array.from(next);
+    const layout = estimates.slice();
+    const index = indexLayout(layout);
+    this.measuredFlags = new Uint8Array(next.length);
+    this.estimatesValues = estimates;
+    this.layout = layout;
+    this.index = index;
+    this.measuredTotal = 0;
+  }
 
-    measure(at, height) {
-      const i = requireIndex(at);
-      const previousLayout = (measuredFlags[i] === 1 ? measuredValues[i] : estimatesValues[i]) ?? 0;
-
-      // 先交给索引，它会在自身改动**之前**校验值域并拒收非法高度。
-      // 顺序很重要：先调它、再写自己那两个数组，抛了就不会留下半更新。
-      index.set(i, height);
-
-      if (measuredFlags[i] === 0) {
-        measuredFlags[i] = 1;
-        measuredTotal += 1;
-      }
-      measuredValues[i] = height;
-
-      return height !== previousLayout;
-    },
-
-    forget(at) {
-      const i = requireIndex(at);
-      if (measuredFlags[i] === 0) {
-        return;
-      }
-      measuredFlags[i] = 0;
-      measuredValues[i] = 0;
-      measuredTotal -= 1;
-      index.set(i, estimatesValues[i] ?? 0);
-    },
-
-    forgetAll() {
-      measuredFlags = new Uint8Array(estimatesValues.length);
-      measuredValues = new Float64Array(estimatesValues.length);
-      measuredTotal = 0;
-      index = createFenwick(estimatesValues);
-    },
-
-    reset(next) {
-      estimatesValues = Float64Array.from(next);
-      measuredFlags = new Uint8Array(estimatesValues.length);
-      measuredValues = new Float64Array(estimatesValues.length);
-      measuredTotal = 0;
-      index = createFenwick(estimatesValues);
-    },
-
-    offsetOf(at) {
-      // `prefix` 自带范围守卫，这里不再重复。
-      return index.prefix(at);
-    },
-
-    total() {
-      return index.total();
-    },
-
-    blockAt(offset) {
-      return index.indexAt(offset);
-    },
-  };
+  offsetOf(at: number): number { return this.index.prefix(at); }
+  total(): number { return this.index.total(); }
+  blockAt(offset: number): number { return this.index.indexAt(offset); }
 }

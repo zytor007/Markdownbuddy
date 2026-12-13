@@ -574,12 +574,12 @@ export function mountVirtualDocument(
   };
 
   /** 拆 / 挂，并把 `live` 推进到新窗口。 */
-  const applyWindow = (window: ViewportWindow): { added: number[]; removed: number[] } => {
+  const applyWindow = (window: ViewportWindow) => {
     const plan = planMount(live, window, model.count);
     detachBlocks(plan.remove);
     attachBlocks(plan.add);
-    live = { start: window.start, end: window.end };
-    return { added: [...plan.add], removed: [...plan.remove] };
+    live = window;
+    return plan;
   };
 
   /**
@@ -590,18 +590,19 @@ export function mountVirtualDocument(
    * （元素还没布局）没回填"的块 —— 它下一帧会被重量。
    */
   const measureWindow = (window: ViewportWindow, scrollTop: number): number => {
-    const wanted = new Set<number>();
+    let wanted: Set<number> | undefined;
     for (let index = window.start; index < window.end; index += 1) {
       if (model.isMeasured(index) || !elements.has(index)) {
         continue;
       }
+      wanted ??= new Set<number>();
       wanted.add(index);
       // 算 top 差要用下一块，所以它也得读一次矩形。
       if (index + 1 < window.end && elements.has(index + 1)) {
         wanted.add(index + 1);
       }
     }
-    if (wanted.size === 0) {
+    if (!wanted) {
       return scrollTop;
     }
 
@@ -619,7 +620,8 @@ export function mountVirtualDocument(
 
     // 从前往后：补偿是链式的，`applyMeasurement` 返回的位置要喂给下一块。
     let position = scrollTop;
-    for (const index of [...wanted].sort((a, b) => a - b)) {
+    // Insertion order is ascending: we only add i and possibly i + 1.
+    for (const index of wanted) {
       if (model.isMeasured(index)) {
         continue;
       }
@@ -649,7 +651,7 @@ export function mountVirtualDocument(
     refreshElements();
 
     const first = computeViewport(model, scrollTop, viewportHeight, options);
-    const actions = applyWindow(first);
+    let { add, remove } = applyWindow(first);
 
     const position = measureWindow(first, scrollTop);
 
@@ -658,8 +660,8 @@ export function mountVirtualDocument(
     const settled = computeViewport(model, position, viewportHeight, options);
     if (settled.start !== first.start || settled.end !== first.end) {
       const extra = applyWindow(settled);
-      actions.added.push(...extra.added);
-      actions.removed.push(...extra.removed);
+      add = add.concat(extra.add);
+      remove = remove.concat(extra.remove);
       // 这一轮补挂的块**不在这里量**：下一帧 `measureWindow` 会认领它们
       // （`isMeasured` 拦着已量过的，所以不会重复量）。
     }
@@ -668,8 +670,8 @@ export function mountVirtualDocument(
 
     return {
       window: settled,
-      added: actions.added,
-      removed: actions.removed,
+      added: add,
+      removed: remove,
       // 只有真的变了才让调用方去写 —— 写一个相同的值会打断滚动惯性。
       scrolledTo: position === scrollTop ? null : position,
     };

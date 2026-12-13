@@ -126,16 +126,22 @@ function requireIndex(index: number, size: number): number {
  * 转成普通数组（那等于白扔一次分配，且丢了这个类型存在的理由）。
  */
 export function createFenwick(heights: ArrayLike<number>): FenwickTree {
-  const size = heights.length;
-  /** 下标 1..size；`tree[i]` 覆盖 `(i - lowbit(i), i]`。 */
-  const tree = new Float64Array(size + 1);
-  /** 原值，供 `get` 与 `set` 算增量。0 下标。 */
-  const values = new Float64Array(size);
-
-  for (let index = 0; index < size; index += 1) {
-    values[index] = requireHeight(heights[index] ?? 0, index);
+  const values = new Float64Array(heights.length);
+  for (let i = 0; i < values.length; i += 1) {
+    values[i] = requireHeight(heights[i] ?? 0, i);
   }
+  return buildIndex(values);
+}
 
+/** @internal Caller provides a private layout. Only set() may modify it. */
+export function indexLayout(values: Float64Array): FenwickTree {
+  for (let i = 0; i < values.length; i++) requireHeight(values[i] ?? 0, i);
+  return buildIndex(values);
+}
+
+function buildIndex(values: Float64Array): FenwickTree {
+  const size = values.length;
+  const tree = new Float64Array(size + 1);
   // 自底向上：每个节点把自己的值并进"下一个父亲"，父亲是最小的大于 i 的
   // 覆盖者（i + lowbit(i)）。
   for (let index = 1; index <= size; index += 1) {
@@ -163,6 +169,8 @@ export function createFenwick(heights: ArrayLike<number>): FenwickTree {
     return sum;
   };
 
+  // Keep the same summation order as prefix(size), once per batch of changes.
+  let total: number | undefined;
   return {
     size,
 
@@ -179,6 +187,7 @@ export function createFenwick(heights: ArrayLike<number>): FenwickTree {
       }
       const delta = next - previous;
       values[index] = next;
+      total = undefined;
       for (let position = index + 1; position <= size; position += position & -position) {
         tree[position] = (tree[position] ?? 0) + delta;
       }
@@ -187,7 +196,7 @@ export function createFenwick(heights: ArrayLike<number>): FenwickTree {
     prefix,
 
     total() {
-      return prefix(size);
+      return total ??= prefix(size);
     },
 
     indexAt(offset) {

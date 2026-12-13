@@ -150,12 +150,16 @@ export function spacerHeights(
   // `Math.max(end, from)` 让反向区间不产出负高度；`end` 非有限时退化成 `from`
   // （`Math.max(NaN, from)` 是 `NaN`，会一路穿到 `offsetOf` 里去）。
   const to = clampIndex(Number.isFinite(end) ? Math.max(end, from) : from, size);
+  return boundedSpacers(model, from, to, model.total());
+}
+
+function boundedSpacers(model: HeightModel, from: number, to: number, total: number) {
   return {
     top: model.offsetOf(from),
     // `Math.max(0, …)` 是冗余防御（`offsetOf(to) <= total` 恒成立 —— 见突变验证里的
     // 等价条目）。留在原处是为了**任何**情况下都不产出负 spacer：负的占位高会让
     // 浏览器算出荒谬的滚动范围，而这类事故不值得靠"论证它不可能"来避免。
-    bottom: Math.max(0, model.total() - model.offsetOf(to)),
+    bottom: Math.max(0, total - model.offsetOf(to)),
   };
 }
 
@@ -213,15 +217,14 @@ export function computeViewport(
     }
   }
 
-  // 占位高走 `spacerHeights` —— 那条公式只有一处实现（见它的头注：
-  // DOM 层在回填之后也要用它重取一次，因为这里的返回值是**快照**）。
-  const spacers = spacerHeights(model, start, end);
-
+  // The window is already bounded. Read one consistent total for both spacers.
+  const total = model.total();
+  const spacers = boundedSpacers(model, start, end, total);
   return {
     start,
     end,
     topSpacer: spacers.top,
     bottomSpacer: spacers.bottom,
-    total: model.total(),
+    total,
   };
 }

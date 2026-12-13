@@ -461,3 +461,11 @@ test('接在 computeViewport 后面：连续滚动时每次只动两端各几块
   // 而且每块只被挂过一次 —— 重复挂载就是"拆了又建"，正是最小性要防的。
   assert.equal(new Set(totalAdded).size, totalAdded.length, '有块被重复挂载');
 });
+
+test('a split difference keeps earlier plans intact across later jumps', () => {
+  const prior = planMount(win(0, 60000), win(24, 59990), 60000);
+  const removed = [...indices(0, 24), ...indices(59990, 60000)];
+  const reversed = planMount(win(24, 59990), win(0, 60000), 60000);
+  assert.deepEqual(prior, { add: [], remove: removed });
+  assert.deepEqual(reversed, { add: removed, remove: [] });
+});

@@ -12,8 +12,7 @@
  * **2. 回填的守卫必须是"全有或全无"。**
  * `measure(i, NaN)` 该抛（`fenwick.set` 负责），但**抛完之后模型不能被改坏一半**
  * ——实测标记、实测值、`measuredCount`、索引，四者要么一起变要么都不变。
- * 这条靠的是 `heights.ts` 里"先调 `set`（它在改自身之前先校验）、再写自己
- * 那两个数组"的顺序。把顺序写反了不会有任何报错，只会在很久以后表现为
+ * 这条靠的是 `heights.ts` 里"先调 `set`（它在改自身之前先校验）、再写实测标记"的顺序。把顺序写反了不会有任何报错，只会在很久以后表现为
  * "这一块有时算实测、有时算估算"。所以下面有一条专门的用例。
  */
 
@@ -340,4 +339,36 @@ test('forget 之后再量、量了再 forget，索引值始终跟着走', () => 
       assert.equal(model.offsetOf(count), reference.offsetOf(count), `第 ${round} 轮前 ${count} 块`);
     }
   }
+});
+
+test('invalid replacement preserves the entire active height model', () => {
+  const model = createHeightModel([10, 20, 30]);
+  model.measure(1, 24);
+  assert.equal(model.total(), 64);
+  assert.throws(() => model.reset([1, -1]), HeightIndexError);
+  assert.equal(model.count, 3);
+  assert.equal(model.estimate(1), 20);
+  assert.equal(model.height(1), 24);
+  assert.equal(model.measuredCount(), 1);
+  assert.equal(model.blockAt(33), 1);
+  assert.equal(model.total(), 64);
+  model.forgetAll();
+  assert.equal(model.total(), 60);
+  assert.equal(model.height(1), 20);
+  assert.equal(model.measure(1, 20), false);
+  assert.equal(model.isMeasured(1), true);
+});
+
+test('layout and total track fractional updates across a non-power-of-two tree', () => {
+  const values = Array.from({ length: 60_000 }, (_, i) => 1 + (i % 13));
+  const model = createHeightModel(values);
+  const initial = model.total();
+  for (let i = 0; i < values.length; i += 97) {
+    model.measure(i, i / 101);
+    assert.equal(model.height(i), i / 101);
+    assert.equal(model.total(), model.offsetOf(model.count));
+  }
+  model.forgetAll();
+  assert.equal(model.total(), initial);
+  assert.equal(model.measuredCount(), 0);
 });
