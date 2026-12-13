@@ -1,0 +1,21 @@
+
+> markdownbuddy@0.1.0 licenses:js /Users/zytor/2026无限玩家/20260911——MarkdownBuddy
+> node tools/check-js-licenses.mjs
+
+✅ 生产依赖共 169 个，全部落在允许的许可证名单内。
+
+ℹ️  元数据兜底 1 项（包没声明许可证，但查明是允许的）：
+   khroma@2.1.0   → MIT
+
+⚠️  具名豁免 1 项（许可证不在名单里，按包放行）：
+   elkjs@0.9.3   → EPL-2.0
+     为什么修不了：它是 `mermaid@12.0.0` 的**直接 `dependencies`**，而 mermaid 是本产品的核心图引擎（```mermaid 围栏，T8c 定的），换不掉。上游没有"无 elk"的构建，我们也不该替用户禁掉 `flowchart-elk` 这个图型。**我们不修改 elkjs 的源码**（只 import 它），所以 EPL-2.0 的**文件级** copyleft不传染到本项目的代码 —— 但分发时要带上 EPL-2.0 的许可文本与来源声明，这一条记在 `docs/04` 的第三方许可清单里。
+     什么情况下回来复查：mermaid 升级后若不再依赖 elkjs（或改成 optional / peer）、我们不再分发 mermaid、或我们开始修改 elkjs 的源码（那时必须按 EPL 发布改动，这条豁免作废）。
+
+⚠️  名单里有 5 项这次没遇到：
+   Apache-2.0 WITH LLVM-exception
+   CC0-1.0
+   MIT-0
+   Unicode-3.0
+   Zlib
+   （不拦，但值得顺手确认一下是不是还有必要留着。）

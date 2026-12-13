@@ -1,0 +1,132 @@
+[
+  {
+    "processes": {
+      "22875": {
+        "name": "WebKitNetworkPr",
+        "Rss": 76852,
+        "Pss": 43566,
+        "Private_Clean": 3460,
+        "Private_Dirty": 25204
+      },
+      "22852": {
+        "name": "markdownbuddy-d",
+        "Rss": 179084,
+        "Pss": 110797,
+        "Private_Clean": 19144,
+        "Private_Dirty": 43316
+      },
+      "22879": {
+        "name": "WebKitWebProces",
+        "Rss": 177496,
+        "Pss": 130508,
+        "Private_Clean": 46680,
+        "Private_Dirty": 56356
+      }
+    },
+    "total_pss_kib": 284871
+  },
+  {
+    "processes": {
+      "22929": {
+        "name": "markdownbuddy-d",
+        "Rss": 177688,
+        "Pss": 109375,
+        "Private_Clean": 18632,
+        "Private_Dirty": 42432
+      },
+      "22939": {
+        "name": "WebKitNetworkPr",
+        "Rss": 76916,
+        "Pss": 43587,
+        "Private_Clean": 3460,
+        "Private_Dirty": 25204
+      },
+      "22943": {
+        "name": "WebKitWebProces",
+        "Rss": 176568,
+        "Pss": 129535,
+        "Private_Clean": 46700,
+        "Private_Dirty": 55364
+      }
+    },
+    "total_pss_kib": 282497
+  },
+  {
+    "processes": {
+      "23008": {
+        "name": "WebKitWebProces",
+        "Rss": 177292,
+        "Pss": 130287,
+        "Private_Clean": 46716,
+        "Private_Dirty": 56096
+      },
+      "22994": {
+        "name": "markdownbuddy-d",
+        "Rss": 177996,
+        "Pss": 109704,
+        "Private_Clean": 18440,
+        "Private_Dirty": 42932
+      },
+      "23004": {
+        "name": "WebKitNetworkPr",
+        "Rss": 76884,
+        "Pss": 43598,
+        "Private_Clean": 3460,
+        "Private_Dirty": 25236
+      }
+    },
+    "total_pss_kib": 283589
+  },
+  {
+    "processes": {
+      "23072": {
+        "name": "WebKitWebProces",
+        "Rss": 177252,
+        "Pss": 130230,
+        "Private_Clean": 46700,
+        "Private_Dirty": 56048
+      },
+      "23058": {
+        "name": "markdownbuddy-d",
+        "Rss": 177832,
+        "Pss": 109530,
+        "Private_Clean": 18632,
+        "Private_Dirty": 42576
+      },
+      "23068": {
+        "name": "WebKitNetworkPr",
+        "Rss": 76884,
+        "Pss": 43598,
+        "Private_Clean": 3460,
+        "Private_Dirty": 25236
+      }
+    },
+    "total_pss_kib": 283358
+  },
+  {
+    "processes": {
+      "23136": {
+        "name": "WebKitWebProces",
+        "Rss": 177808,
+        "Pss": 130841,
+        "Private_Clean": 46684,
+        "Private_Dirty": 56736
+      },
+      "23122": {
+        "name": "markdownbuddy-d",
+        "Rss": 177600,
+        "Pss": 109265,
+        "Private_Clean": 18440,
+        "Private_Dirty": 42496
+      },
+      "23132": {
+        "name": "WebKitNetworkPr",
+        "Rss": 78884,
+        "Pss": 45656,
+        "Private_Clean": 3524,
+        "Private_Dirty": 27288
+      }
+    },
+    "total_pss_kib": 285762
+  }
+]

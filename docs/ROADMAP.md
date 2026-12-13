@@ -7,10 +7,14 @@ until release evidence is available.
 
 The local desktop build supports batch opening, tab-specific save decisions,
 disk-change review, draft recovery and keyboard navigation in filtered outlines.
+On macOS, Command-Q now asks how to handle unsaved changes.
+The Linux app avoids reopening large files in response to reads.
+Short ECharts diagrams have room for their axes in light and dark themes.
 The [user guide](./site/en/index.html)
-describes these workflows. [Local verification](../artifacts/production/2026-12-12/README.md)
+describes these workflows. [Local verification](../artifacts/production/2026-12-13/README.md)
 tracks browser and native file tests separately from release acceptance.
 
+- Reduce Linux idle memory and the size of the self-contained AppImage. Recheck fast jumps in long documents on hardware.
 - Finish the review-gated CI candidate and obtain real Scoop / winget hashes.
 - Verify WebView2 editing, printing, accessibility and installation on Windows.
 - Repeat installation and signed updates on clean machines with reviewed

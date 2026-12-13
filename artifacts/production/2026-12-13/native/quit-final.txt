@@ -1,0 +1,17 @@
+2026-12-13 10:52:45.174 markdownbuddy-desktop[85569:30107882] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Inhibit
+2026-12-13 10:52:45.329 markdownbuddy-desktop[85569:30107882] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+2026-12-13 10:52:47.730 markdownbuddy-desktop[85602:30108415] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Inhibit
+PASS QA started
+PASS 编辑
+PASS 源码
+PASS editor ready
+PASS 继续使用
+PASS cancel preserved edit
+PASS 保留草稿并退出
+PASS quit after draft persisted
+PASS QA started
+PASS 恢复草稿
+PASS draft recovered
+PASS 保存并退出
+PASS quit after save
+PASS saved bytes /var/folders/hb/s2j0fv4n2d9c2fwz06mrrlvm0000gn/T/43205895-9EA4-46FC-A8B1-2A0570888693/quit-check.md

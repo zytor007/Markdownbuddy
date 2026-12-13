@@ -600,10 +600,14 @@ until release evidence is available.</p>
 <h2 id="current-010-release-readiness" class="h-2"><a class="anchor" href="#current-010-release-readiness" aria-label="Link to this section">#</a>Current 0.1.0 release readiness</h2>
 <p>The local desktop build supports batch opening, tab-specific save decisions,
 disk-change review, draft recovery and keyboard navigation in filtered outlines.
+On macOS, Command-Q now asks how to handle unsaved changes.
+The Linux app avoids reopening large files in response to reads.
+Short ECharts diagrams have room for their axes in light and dark themes.
 The <a href="./site/en/index.html">user guide</a>
-describes these workflows. <a href="../artifacts/production/2026-12-12/README.md">Local verification</a>
+describes these workflows. <a href="../artifacts/production/2026-12-13/README.md">Local verification</a>
 tracks browser and native file tests separately from release acceptance.</p>
 <ul>
+<li>Reduce Linux idle memory and the size of the self-contained AppImage. Recheck fast jumps in long documents on hardware.</li>
 <li>Finish the review-gated CI candidate and obtain real Scoop / winget hashes.</li>
 <li>Verify WebView2 editing, printing, accessibility and installation on Windows.</li>
 <li>Repeat installation and signed updates on clean machines with reviewed

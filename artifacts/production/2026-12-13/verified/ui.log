@@ -1,0 +1,5 @@
+
+> markdownbuddy@0.1.0 test:ui:smoke /Users/zytor/2026无限玩家/20260911——MarkdownBuddy
+> node apps/desktop/tests/tab-accessibility.mjs
+
+UI smoke passed: tabs, multiple-file drop, disk conflicts, draft recovery, save retry, clean close, create, HTML and Typst export, filtered outline navigation and bilingual samples.

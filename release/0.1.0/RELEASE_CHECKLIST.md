@@ -1,11 +1,13 @@
 # MarkdownBuddy 0.1.0 release checklist
 
-Local acceptance was updated on 2026-12-12. The signed CI candidate and external release are pending.
+Local acceptance was updated on 2026-12-13. The signed CI candidate and external release are pending.
 
-See the [local verification report](../../artifacts/production/2026-12-12/README.md)
+See the [local verification report](../../artifacts/production/2026-12-13/README.md)
 for the latest workflow checks, browser measurements and performance caveats.
 
 ## Candidate and workflow
+
+- [ ] Obtain the CI run and release-review artifacts for the tested source. The local source `f0a38c9` returned zero matching [GitHub Actions runs](../../artifacts/production/2026-12-13/verified/github-ci.json) on December 13. No workflow was dispatched.
 
 - [x] Version is `0.1.0` in Cargo, package, and Tauri metadata.
 - [x] Tag push creates a `release-review` artifact and does not publish.
@@ -56,6 +58,8 @@ for the latest workflow checks, browser measurements and performance caveats.
 
 ## Desktop export acceptance
 
+- [x] Opened a bilingual journal in the macOS QA app and read back HTML, Typst and a PDF produced with a locally cached Typst engine. The HTML image matches the source bytes, the Typst file refers to the image, and the PDF includes the expected image label, formula, rows and final paragraph. The incomplete chart configuration exported as code. [Recheck](../../artifacts/production/2026-12-13/native/verify.py) · [PDF](../../artifacts/production/2026-12-13/native/fixture/journal.pdf)
+
 - [x] Real macOS arm64 Tauri WebView opened the production sample containing
       Chinese, English, formulas, code, tables, Mermaid, ECharts, a relative
       image, footnote, inline annotation, malformed Markdown, and long text.
@@ -87,6 +91,10 @@ for the latest workflow checks, browser measurements and performance caveats.
 
 ## Editor acceptance
 
+- [x] Verified manual saving, Simplified Pinyin, undo/redo, conflict review, GBK conversion to a separate UTF-8 file, and rescue of a draft after moving its source on macOS. [Hashes](../../artifacts/production/2026-12-13/native/verified.json)
+- [x] Verified Command-Q cancellation, keeping a draft, restoring the last character and saving on quit in the macOS QA bundle. [Native regression](../../artifacts/production/2026-12-13/native/quit-final.txt)
+- [ ] Complete 400% magnification and assistive technology checks on the release builds. Narrow Chromium windows and a 150% document font are partial layout checks.
+
 - [x] Installed Debian arm64 application restored an unsaved draft after force-quit, preserved disk bytes before Save, showed a conflict after an external edit, and persisted a discard across restart. [Readback](../../artifacts/production/2026-11-22/editor/draft-recovery.log)
 - [x] Linux IBus Pinyin committed Chinese text, then round-tripped it through reading, source, undo, redo and explicit save. [Event log](../../artifacts/production/2026-11-22/editor/pinyin.json)
 - [x] macOS Simplified Pinyin committed Chinese text. Read, Source, Undo, Redo and Save passed on the local arm64 QA build. [Native AX and byte readback](../../artifacts/production/2026-11-22/editor/macos-pinyin.json)
@@ -104,16 +112,24 @@ for the latest workflow checks, browser measurements and performance caveats.
 
 ## Desktop performance
 
+- [x] The local production frontend at `f0a38c9` passed the unchanged 15% Node gate at 1.11× baseline. [Serial checks](../../artifacts/production/2026-12-13/verified/results.tsv) and [earlier variance](../../artifacts/production/2026-12-13/performance/README.md) document the limits of this measurement.
+- [x] Headless Chromium measured median first-paragraph times of 79.7 ms and 314.9 ms for 1 MB and 10 MB. Full reading and outline readiness took 264.8 ms and 882.8 ms. [Samples](../../artifacts/production/2026-12-13/first-screen/run-aijZOk/results.json) · [Scroll callbacks](../../artifacts/production/2026-12-13/first-screen/scroll.json)
+- [x] On Debian arm64 a read no longer causes repeated full-file refreshes. The same application still reads back an external write. [Native evidence](../../artifacts/production/2026-12-13/linux/README.md)
+
 - [x] The installed Debian arm64 build displayed a test document during a four-second system font scan. The welcome screen appeared within 500 ms on five fresh-profile launches. [Measurements and package hashes](../../artifacts/production/2026-11-22/startup/README.md)
 - [ ] Verify the 1.5 s large-document target on the official candidate. Nineteen of twenty fresh Linux launches met it at `87c76d2`. The median was 1.202 s and the slowest took 2.153 s. [Crossover, individual samples and first paint](../../artifacts/production/2026-11-22/first-screen/README.md)
 - [x] On a physical Apple M4, five fresh processes with the release frontend and a separate QA bundle identifier used 103.5–109.2 MB at the welcome screen after ten seconds. [Per-process physical footprint](../../artifacts/production/2026-11-22/first-screen/macos-idle.json)
 - [x] Local Chromium traces record a trusted click and first-paragraph presentation for the 1 MB and 10 MB corpora. Five-trial medians on Mac were 223 / 763 ms. The isolated Ubuntu run recorded 281 / 827 ms. Under concurrent load its 1 MB run failed the budget at 334 ms. [Traces and individual samples](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
 - [ ] Obtain the same-commit `desktop-first-screen` CI artifact and review the 300 ms and 1.5 s results. The isolated local Ubuntu run met 300 ms in three of five clicks.
-- [ ] Meet the 120 MB idle target on Linux. The local Debian software-rendered app used 259.2–263.5 MiB total PSS in five isolated runs. [Raw readings](../../artifacts/production/2026-11-22/first-screen/linux-idle.json)
+- [x] Five launches of the local macOS arm64 trial build used 104.0–110.5 MB total physical footprint after ten seconds. [Raw readings](../../artifacts/production/2026-12-13/native/idle/footprint.json)
+- [ ] Meet the 120 MB idle target on Linux. The December 13 Debian arm64 app used 275.9–279.1 MiB total PSS. A blank WebKitGTK window on the same software renderer used 213.9–215.2 MiB. [Application](../../artifacts/production/2026-12-13/linux/final/idle.json) · [Blank control](../../artifacts/production/2026-12-13/linux/blank-idle.json)
+- [ ] Confirm large-file readiness and rapid jumps on release hardware. In the WebKitGTK test, regular scrolling reached 59.94–60.42 callbacks per second. Two of three rapid full-document traversals missed 55. Median time to a paragraph in the DOM was 791.9 ms, and the full outline took 2,296.8 ms including launch. [Native results](../../artifacts/production/2026-12-13/linux/README.md)
 
-- [ ] Resolve the 15 MB Linux AppImage target. The self-contained WebKitGTK build was 90.0 MB. An alternative at 12.2 MB passed desktop launch on a system with WebKitGTK 4.1 installed. [Measurements and compatibility test](../../artifacts/production/2026-11-22/platform-packages/size/comparison.json)
+- [ ] Resolve the 15 MB Linux AppImage target. December 13 [readback of the two November builds](../../artifacts/production/2026-12-13/linux/appimage-readback.json) confirmed the original hashes. The self-contained WebKitGTK build was 90.0 MB. An alternative at 12.2 MB passed desktop launch on a system with WebKitGTK 4.1 installed. [Measurements and compatibility test](../../artifacts/production/2026-11-22/platform-packages/size/comparison.json)
 
 ## Installation acceptance
+
+- [x] Local arm64 trial ZIP was unpacked, its ad-hoc signature verified and all four fonts, NOTICE and three license files matched to source. [Readback](../../artifacts/production/2026-12-13/native/trial-check.txt)
 
 - [ ] Clean Windows machine: Scoop install, first launch, and opening a file.
 - [ ] Clean Windows machine: direct unsigned installer warning and documented

@@ -1,0 +1,437 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+     Running unittests src/lib.rs (target/debug/deps/markdownbuddy_desktop-cce2f65ce9329afb)
+
+running 219 tests
+test error::tests::an_io_failure_keeps_the_code_and_the_path ... ok
+test error::tests::a_plain_error_has_no_path_and_no_detected_encoding ... ok
+test error::tests::the_display_form_pairs_the_code_with_the_diagnostic ... ok
+test fonts::tests::config_dirs_ignores_a_relative_entry_without_a_prefix ... ok
+test error::tests::a_serialize_failure_is_not_reported_as_a_write_failure ... ok
+test error::tests::file_layer_errors_are_translated_rather_than_reinvented ... ok
+test fonts::tests::config_dirs_skips_an_entry_that_nests_another_tag ... ok
+test fonts::tests::config_dirs_ignores_an_unknown_prefix ... ok
+test fonts::tests::config_dirs_drops_an_xdg_entry_when_neither_home_nor_data_home_exists ... ok
+test fonts::tests::config_dirs_does_not_mistake_directory_for_dir ... ok
+test fonts::tests::detect_agrees_with_the_platform_it_reports ... ok
+test fonts::tests::config_dirs_ignores_entries_inside_xml_comments ... ok
+test fonts::tests::config_dirs_dedups_repeated_entries ... ok
+test fonts::tests::config_dirs_trims_whitespace_and_skips_empty ... ok
+test fonts::tests::config_dirs_resolves_the_xdg_prefix_against_home_when_data_home_is_missing ... ok
+test fonts::tests::config_dirs_resolves_the_xdg_prefix_against_data_home ... ok
+test fonts::tests::config_dirs_tolerates_single_quotes_and_missing_close_tag ... ok
+test fonts::tests::config_dirs_reads_plain_and_tilde_entries ... ok
+test fonts::tests::judge_counts_only_the_directories_it_really_read ... ok
+test fonts::tests::judge_lets_fc_list_override_a_directory_that_looks_full ... ok
+test fonts::tests::judge_lets_fc_list_override_a_directory_that_looks_empty ... ok
+test fonts::tests::judge_reports_missing_when_fc_list_ran_and_found_nothing ... ok
+test fonts::tests::judge_reports_available_when_fc_list_returns_matches ... ok
+test fonts::tests::judge_reports_available_from_a_directory_scan_when_fc_list_is_absent ... ok
+test fonts::tests::judge_reports_unknown_when_fc_list_failed_and_every_dir_is_unreadable ... ok
+test fonts::tests::judge_reports_unknown_instead_of_missing_when_fc_list_is_absent ... ok
+test fonts::tests::judge_reports_unknown_when_fc_list_failed_and_no_font_was_found ... ok
+test fonts::tests::linux_uses_the_collected_font_evidence ... ok
+test fonts::tests::looks_like_cjk_font_normalizes_case_and_separators ... ok
+test fonts::tests::looks_like_cjk_font_accepts_the_common_families ... ok
+test fonts::tests::looks_like_cjk_font_rejects_unrelated_fonts ... ok
+test fonts::tests::other_platforms_skip_all_font_io ... ok
+test fonts::tests::resolve_dedups_a_home_that_points_at_the_system_dir ... ok
+test fonts::tests::resolve_falls_back_to_home_local_share_when_xdg_data_home_is_unset ... ok
+test fonts::tests::resolve_ignores_a_relative_home_entirely ... ok
+test fonts::tests::resolve_ignores_a_relative_xdg_data_home ... ok
+test fonts::tests::resolve_keeps_every_config_candidate_because_they_are_additive ... ok
+test fonts::tests::resolve_puts_the_xdg_data_dir_first_and_drops_the_home_default ... ok
+test fonts::tests::resolve_treats_an_empty_variable_as_unset ... ok
+test fonts::tests::resolve_with_nothing_set_still_scans_the_system_dirs ... ok
+test fonts::tests::probe_reports_missing_directories_as_missing_not_unreadable ... ok
+test fonts::tests::probe_uses_the_injected_fc_list_and_not_the_real_one ... ok
+test ipc::document::tests::a_crlf_utf8_file_is_described_byte_for_byte ... ok
+test fonts::tests::probe_dedups_a_directory_declared_twice ... ok
+test ipc::document::tests::a_chinese_file_name_survives_the_trip_to_the_frontend ... ok
+test fonts::tests::probe_reads_dirs_declared_in_a_config_file ... ok
+test ipc::document::tests::an_undecodable_file_reports_lossy_decode_rather_than_non_utf8 ... ok
+test ipc::document::tests::a_utf16_file_stays_auto_savable_end_to_end ... ok
+test ipc::document::tests::a_mixed_line_ending_file_is_flagged_but_never_rewritten ... ok
+test fonts::tests::probe_reads_a_real_directory_tree ... ok
+test ipc::document::tests::encoding_info_maps_each_encoding_to_the_kind_the_ui_switches_on ... ok
+test ipc::document::tests::creating_a_markdown_file_never_truncates_an_existing_document ... ok
+test ipc::document::tests::a_blocked_save_serializes_the_code_the_ui_switches_on ... ok
+test ipc::document::tests::a_legacy_file_is_auto_save_blocked_and_says_which_encoding_it_is ... ok
+test ipc::document::tests::modified_ms_is_not_always_zero ... ok
+test ipc::document::tests::a_lossy_file_needs_permission_that_covers_the_data_loss_itself ... ok
+test ipc::document::tests::converting_an_edited_document_preserves_the_unsaved_text_in_the_copy ... ok
+test ipc::document::tests::deleted_source_can_be_rescued_only_with_an_explicit_buffer ... ok
+test ipc::document::tests::saving_a_file_that_is_no_longer_there_reports_read_failed ... ok
+test ipc::document::tests::save_as_utf8_rejects_the_original_without_touching_it ... ok
+test ipc::document::tests::save_as_utf8_makes_the_lost_bytes_visible_instead_of_hiding_them ... ok
+test ipc::document::tests::saving_detects_same_size_rewrites_with_identical_timestamps ... ok
+test ipc::document::tests::hash_tracks_raw_line_endings_and_successful_writes ... ok
+test ipc::document::tests::the_save_request_requires_camel_case_and_defaults_to_the_safe_side ... ok
+test ipc::document::tests::saving_is_refused_when_only_the_modified_time_moved ... ok
+test ipc::document::tests::overwriting_a_legacy_file_needs_explicit_permission ... ok
+test ipc::document::tests::utf16_is_not_reported_as_a_legacy_encoding ... ok
+test ipc::document::tests::saving_is_refused_when_the_file_grew_on_disk ... ok
+test fonts::tests::run_fc_list_reports_no_empty_lines ... ok
+test ipc::document::tests::save_as_utf8_writes_a_new_file_and_leaves_the_original_alone ... ok
+test ipc::document::tests::snapshotting_a_file_that_vanished_reports_read_failed ... ok
+test ipc::document::tests::the_snapshot_json_shape_is_camel_case ... ok
+test ipc::export::tests::pdf_and_markdown_targets_are_rejected ... ok
+test ipc::document::tests::utf8_copy_rejects_the_original_even_through_a_directory_alias ... ok
+test ipc::document::tests::saving_writes_the_edited_text_and_keeps_the_recorded_line_endings ... ok
+test ipc::export::tests::export_asset_read_rejects_oversized_files ... ok
+test ipc::pdf::tests::safe_relative_paths_reject_root_escape ... ok
+test ipc::export::tests::graph_export_never_follows_an_image_alias_to_markdown ... ok
+test ipc::pdf::tests::timeout_is_bounded_and_has_a_default ... ok
+test ipc::pdf::tests::a_missing_temporary_output_does_not_touch_an_existing_target ... ok
+test ipc::export::tests::symlink_alias_to_source_cannot_be_overwritten ... ok
+test ipc::session::tests::a_document_can_be_forgotten_without_losing_the_view_settings ... ok
+test ipc::export::tests::export_write_is_atomic_and_reports_verified_utf8_bytes ... ok
+test ipc::sample::tests::a_directory_at_the_sample_path_is_reported ... ok
+test ipc::export::tests::export_asset_read_is_limited_to_the_source_directory ... ok
+test ipc::session::tests::a_non_finite_scroll_ratio_is_dropped_not_stored ... ok
+test ipc::session::tests::a_partial_update_leaves_the_other_fields_alone ... ok
+test ipc::session::tests::a_view_update_only_carries_the_fields_the_user_touched ... ok
+test ipc::session::tests::an_active_tab_outside_the_list_leaves_last_path_alone ... ok
+test ipc::session::tests::an_empty_active_path_never_becomes_last_path ... ok
+test ipc::session::tests::an_explicit_null_theme_really_overwrites ... ok
+test ipc::session::tests::an_unknown_field_is_silently_ignored_which_is_a_trade_off ... ok
+test ipc::session::tests::an_empty_path_never_becomes_last_path ... ok
+test ipc::session::tests::an_update_that_does_change_them_replaces_rather_than_merges ... ok
+test ipc::pdf::tests::sibling_temp_path_is_next_to_the_target_and_does_not_equal_it ... ok
+test ipc::pdf::tests::output_replacement_keeps_the_target_directory_and_old_file_is_not_left_behind ... ok
+test ipc::session::tests::an_update_without_sync_dirs_leaves_them_alone ... ok
+test ipc::session::tests::an_update_with_an_empty_list_really_clears_the_sync_dirs ... ok
+test fonts::tests::run_fc_list_never_panics_and_agrees_with_itself ... ok
+test ipc::session::tests::closing_every_tab_clears_last_path ... ok
+test ipc::session::tests::closing_every_tab_clears_last_path_even_with_a_stale_active ... ok
+test ipc::session::tests::no_active_tab_leaves_last_path_alone ... ok
+test ipc::session::tests::setting_tabs_updates_last_path_when_the_active_tab_is_in_the_list ... ok
+test ipc::session::tests::the_scroll_ratio_is_clamped_into_zero_to_one ... ok
+test ipc::pdf::tests::rejected_replacement_leaves_the_original_file_readable ... ok
+test ipc::sample::tests::opening_the_sample_preserves_an_edited_or_empty_file ... ok
+test ipc::session::tests::the_theme_field_has_three_states_not_two ... ok
+test ipc::session::tests::with_a_document_both_the_path_and_the_ratio_are_stored ... ok
+test ipc::session::tests::without_a_document_a_scroll_ratio_is_ignored ... ok
+test ipc::session::tests::without_a_document_the_font_scale_is_still_remembered ... ok
+test ipc::session::tests::without_a_document_the_language_is_still_remembered ... ok
+test ipc::session::tests::without_a_document_the_mode_is_still_remembered ... ok
+test session::tests::forget_keeps_other_entries_intact ... ok
+test session::tests::forget_removes_the_entry_and_clears_last_path ... ok
+test ipc::sample::tests::concurrent_first_opens_publish_a_complete_sample ... ok
+test session::tests::loading_a_missing_file_yields_an_empty_session ... ok
+test session::tests::prune_clears_last_path_when_that_file_is_gone ... ok
+test session::tests::a_partial_file_falls_back_to_defaults_per_field ... ok
+test session::tests::remember_puts_the_newest_first ... ok
+test session::tests::reopening_a_file_moves_it_up_instead_of_duplicating ... ok
+test session::tests::a_session_written_before_tabs_existed_still_loads ... ok
+test session::tests::prune_drops_files_that_no_longer_exist ... ok
+test session::tests::loading_a_corrupt_file_yields_an_empty_session_instead_of_failing ... ok
+test session::tests::an_old_session_file_without_the_key_still_loads ... ok
+test session::tests::a_session_written_before_the_three_modes_existed_still_loads ... ok
+test session::tests::prune_drops_tabs_that_no_longer_exist ... ok
+test session::tests::set_sync_dirs_drops_empty_and_duplicate_entries ... ok
+test session::tests::set_sync_dirs_replaces_rather_than_merges ... ok
+test session::tests::set_sync_dirs_with_an_empty_list_really_clears_them ... ok
+test session::tests::set_sync_dirs_is_capped_and_keeps_the_leading_ones ... ok
+test session::tests::set_tabs_drops_empty_paths ... ok
+test session::tests::prune_keeps_last_path_when_the_file_is_alive_but_not_a_tab ... ok
+test session::tests::set_tabs_is_capped_and_keeps_the_leading_ones ... ok
+test session::tests::set_tabs_keeps_the_first_of_duplicates_and_the_order ... ok
+test session::tests::set_tabs_leaves_last_path_alone ... ok
+test session::tests::set_tabs_with_an_empty_list_really_clears_them ... ok
+test session::tests::set_tabs_replaces_rather_than_merges ... ok
+test sync::tests::a_path_that_is_only_a_disable_lookalike_stays_an_extra_directory ... ok
+test session::tests::the_list_is_capped ... ok
+test sync::tests::an_empty_user_entry_does_not_become_a_match_everything_rule ... ok
+test sync::tests::does_not_match_a_lone_cloudstorage_outside_library ... ok
+test sync::tests::does_not_match_a_lone_mobile_documents_outside_library ... ok
+test session::tests::save_leaves_the_previous_file_untouched_on_failure ... ok
+test sync::tests::does_not_match_a_marker_inside_a_file_name ... ok
+test sync::tests::does_not_match_a_word_that_merely_contains_a_marker ... ok
+test session::tests::save_then_load_round_trips ... ok
+test sync::tests::extra_directories_are_case_and_separator_insensitive_too ... ok
+test sync::tests::does_not_match_ordinary_directories ... ok
+test sync::tests::extra_directories_come_from_the_environment_variable ... ok
+test sync::tests::extra_directories_do_not_match_a_sibling_with_a_shared_prefix ... ok
+test sync::tests::extra_directories_match_themselves_and_things_below_them ... ok
+test sync::tests::extra_directories_report_the_custom_marker ... ok
+test sync::tests::fold_handles_unc_and_extended_length_prefixes ... ok
+test sync::tests::fold_drops_dot_but_keeps_dot_dot ... ok
+test session::tests::save_creates_the_config_directory ... ok
+test sync::tests::fold_lowercases_every_segment ... ok
+test sync::tests::fold_of_an_empty_path_is_empty ... ok
+test sync::tests::fold_splits_on_both_separators_and_drops_empty_segments ... ok
+test sync::tests::matches_chinese_providers ... ok
+test sync::tests::matches_dropbox_and_google_drive_with_their_decorated_names ... ok
+test sync::tests::matches_the_macos_icloud_drive_in_both_its_locations ... ok
+test session::tests::save_then_load_round_trips_the_sync_dirs ... ok
+test session::tests::save_then_load_round_trips_the_language ... ok
+test sync::tests::matches_the_onedrive_family_including_org_suffixes ... ok
+test sync::tests::matching_ignores_case_on_every_platform ... ok
+test sync::tests::matching_is_indifferent_to_the_separator_style ... ok
+test sync::tests::matching_survives_a_trailing_separator ... ok
+test sync::tests::matches_the_remaining_builtin_providers ... ok
+test sync::tests::matching_survives_combining_marks_in_other_components ... ok
+test sync::tests::plan_dedups_a_path_two_tabs_share ... ok
+test sync::tests::plan_follows_the_configured_directories_not_the_builtin_table_alone ... ok
+test sync::tests::plan_honours_a_disabled_builtin_table ... ok
+test sync::tests::plan_keeps_the_caller_order_in_both_lists ... ok
+test sync::tests::plan_puts_everything_in_the_poller_when_everything_is_a_sync_dir ... ok
+test sync::tests::plan_puts_everything_in_the_watcher_when_nothing_is_a_sync_dir ... ok
+test sync::tests::plan_reports_whether_the_builtin_table_was_in_effect ... ok
+test sync::tests::plan_with_no_paths_is_empty_on_both_sides ... ok
+test sync::tests::plan_splits_paths_between_the_watcher_and_the_poller ... ok
+test sync::tests::the_disable_token_is_case_insensitive_and_trimmed ... ok
+test sync::tests::the_environment_variable_also_accepts_newlines_and_ignores_blank_items ... ok
+test sync::tests::the_environment_variable_can_turn_the_builtin_table_off ... ok
+test sync::tests::the_environment_variable_merges_with_the_settings_list ... ok
+test sync::tests::the_wire_shape_keeps_the_two_lists_in_step_with_the_plan ... ok
+test watch::tests::opening_a_document_is_not_a_change_but_finishing_a_write_is ... ok
+test watch::tests::only_settled_changes_trigger_disk_reads ... ok
+test sync::tests::the_wire_shape_is_camel_case ... ok
+test watch::tests::plan_is_a_no_op_when_nothing_changed ... ok
+test watch::tests::plan_to_empty_stops_everything_and_registers_nothing ... ok
+test watch::tests::plan_watches_a_path_once_even_when_two_tabs_share_it ... ok
+test watch::tests::plan_registers_the_new_paths_and_stops_the_ones_that_left ... ok
+test watch::tests::plan_from_empty_registers_everything_and_stops_nothing ... ok
+test watch::tests::poll_step_does_not_report_the_same_fingerprint_twice ... ok
+test watch::tests::poll_step_drops_the_ledger_entry_of_a_path_that_left_the_list ... ok
+test watch::tests::poll_step_forgets_a_path_it_cannot_read ... ok
+test watch::tests::poll_step_keeps_the_paths_apart ... ok
+test watch::tests::poll_step_never_reports_an_untouched_file ... ok
+test watch::tests::poll_step_records_the_first_sighting_as_the_baseline ... ok
+test watch::tests::poll_step_reports_a_second_change_after_the_first_was_reported ... ok
+test watch::tests::poll_step_reports_once_the_new_fingerprint_settles ... ok
+test watch::tests::poll_step_treats_a_path_that_came_back_as_a_first_sighting ... ok
+test watch::tests::poll_step_waits_for_a_fingerprint_that_stops_moving ... ok
+test watch::tests::reading_after_a_change_does_not_trigger_another_refresh ... ok
+test watch::tests::a_write_is_reported_with_its_path ... ok
+test watch::tests::set_paths_makes_a_path_actually_watched ... ok
+test watch::tests::the_poll_interval_is_much_longer_than_the_debounce_window ... ok
+test watch::tests::set_paths_reports_which_channel_each_path_took ... ok
+test watch::tests::the_poller_reports_the_paths_it_was_last_given ... ok
+test watch::tests::set_paths_moves_a_path_between_the_channels_when_the_config_changes ... ok
+test watch::tests::set_paths_stops_watching_the_paths_that_left ... ok
+test watch::tests::the_poller_stops_reporting_after_stop ... ok
+test watch::tests::the_poller_reports_a_change_after_it_settles ... ok
+test watch::tests::a_burst_of_writes_collapses_into_a_single_report ... ok
+test watch::tests::set_paths_leaves_the_degraded_paths_off_the_watcher ... ok
+test watch::tests::set_paths_survives_a_path_that_cannot_be_watched ... ok
+test watch::tests::set_paths_is_idempotent_for_the_same_set ... ok
+test watch::tests::the_poller_stays_quiet_when_nothing_changed ... ok
+test watch::tests::atomic_replacements_keep_reporting_only_open_documents ... ok
+test watch::tests::set_paths_uses_the_production_debounce_window ... ok
+test watch::tests::unwatching_stops_the_reports ... ok
+
+test result: ok. 219 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.86s
+
+     Running unittests src/main.rs (target/debug/deps/markdownbuddy_desktop-ccbdd4522cbffd62)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/md_fs-327a54c88986eeab)
+
+running 67 tests
+test atomic::tests::verify_reports_a_read_error_for_a_missing_file ... ok
+test atomic::tests::verify_detects_a_mismatch ... ok
+test atomic::tests::a_failing_write_leaves_the_original_untouched ... ok
+test atomic::tests::long_file_names_do_not_overflow_the_temp_name ... ok
+test atomic::tests::empty_content_round_trips ... ok
+test bom::tests::detects_each_variant ... ok
+test atomic::tests::overwrites_an_existing_file_of_different_length ... ok
+test atomic::tests::guarded_create_does_not_replace_a_file_created_after_selection ... ok
+test bom::tests::lengths_are_right ... ok
+test bom::tests::partial_bom_is_not_a_bom ... ok
+test bom::tests::utf8_bom_wins_over_utf16_prefixes ... ok
+test atomic::tests::permissions_are_preserved ... ok
+test atomic::tests::guarded_write_detects_a_competing_edit_at_the_replace_boundary ... ok
+test atomic::tests::writes_a_new_file ... ok
+test atomic::tests::writing_without_verification_still_writes ... ok
+test document::tests::a_file_that_is_not_valid_utf8_is_never_auto_saved ... ok
+test atomic::tests::writing_through_a_symlink_keeps_the_symlink ... ok
+test document::tests::a_gbk_file_refuses_to_save_and_stays_untouched ... ok
+test document::tests::a_utf8_file_with_undecodable_bytes_refuses_to_save ... ok
+test document::tests::a_new_document_saves_as_plain_utf8 ... ok
+test document::tests::a_gbk_file_can_be_converted_to_utf8_explicitly ... ok
+test document::tests::an_empty_file_opens_and_saves_cleanly ... ok
+test document::tests::opening_a_missing_file_reports_read ... ok
+test document::tests::a_utf8_file_without_a_bom_does_not_gain_one ... ok
+test document::tests::editing_one_line_keeps_every_other_line_ending ... ok
+test document::tests::convert_line_endings_rewrites_the_whole_file ... ok
+test document::tests::forcing_a_legacy_save_stays_lossless_when_every_char_fits ... ok
+test document::tests::forcing_a_legacy_save_flips_lossless_when_a_char_cannot_be_encoded ... ok
+test document::tests::set_text_normalizes_pasted_line_endings ... ok
+test document::tests::file_permissions_survive_a_save ... ok
+test document::tests::to_bytes_matches_the_file_for_an_untouched_document ... ok
+test document::tests::new_lines_added_by_the_user_inherit_the_dominant_ending ... ok
+test document::tests::opening_and_saving_without_edits_is_byte_exact ... ok
+test encoding::tests::a_utf8_bom_followed_by_garbage_is_lossy ... ok
+test document::tests::save_to_keeps_the_encoding ... ok
+test encoding::tests::bom_does_not_leak_into_text ... ok
+test encoding::tests::bytes_that_are_not_valid_utf8_are_never_called_utf8 ... ok
+test encoding::tests::encoding_rs_encode_is_unusable_for_utf16_output ... ok
+test encoding::tests::legacy_guesses_that_are_utf16_still_encode_as_utf16 ... ok
+test encoding::tests::gbk_decodes_cleanly_and_its_bytes_are_recoverable ... ok
+test encoding::tests::pure_ascii_is_utf8 ... ok
+test encoding::tests::round_trips_rejects_a_text_that_does_not_match_the_bytes ... ok
+test document::tests::save_refuses_to_replace_a_disk_version_changed_since_open ... ok
+test encoding::tests::round_trips_detects_the_numeric_entity_substitution ... ok
+test document::tests::save_as_utf8_writes_to_a_new_path_without_touching_the_original ... ok
+test encoding::tests::utf16_handles_a_surrogate_pair ... ok
+test encoding::tests::utf16_output_really_is_two_bytes_per_unit ... ok
+test encoding::tests::utf8_bom_is_preserved ... ok
+test encoding::tests::utf16_variants_roundtrip ... ok
+test encoding::tests::utf8_roundtrip_is_exact ... ok
+test eol::tests::as_bytes_agrees_with_as_str ... ok
+test eol::tests::as_str_is_the_real_ending_and_escaped_is_the_visible_one ... ok
+test eol::tests::dominant_picks_the_majority ... ok
+test eol::tests::lone_cr_is_preserved ... ok
+test eol::tests::mixed_endings_survive_roundtrip ... ok
+test eol::tests::new_lines_inherit_the_dominant_ending ... ok
+test eol::tests::normalize_handles_all_three_styles ... ok
+test eol::tests::parse_then_reline_is_byte_exact ... ok
+test document::tests::saving_twice_is_idempotent ... ok
+test eol::tests::reline_tolerates_un_normalized_input ... ok
+test document::tests::utf8_bom_is_preserved_across_a_save ... ok
+test eol::tests::removed_lines_drop_their_recorded_endings ... ok
+test eol::tests::uniform_map_produces_a_single_style ... ok
+test error::tests::error_codes_are_stable ... ok
+test error::tests::only_non_utf8_carries_a_detected_encoding ... ok
+test document::tests::utf16_round_trips_and_survives_an_edit ... ok
+test atomic::tests::no_temp_file_survives_a_successful_write ... ok
+
+test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/roundtrip.rs (target/debug/deps/roundtrip-ccd9d929c4d94949)
+
+running 7 tests
+test the_manifest_covers_every_file_on_disk ... ok
+test editing_one_table_cell_leaves_the_ragged_layout_alone ... ok
+test a_view_only_save_leaves_the_ragged_table_byte_identical ... ok
+test editing_one_line_leaves_every_other_byte_alone ... ok
+test every_save_exit_refuses_a_lossy_document_with_the_same_reason ... ok
+test every_corpus_file_round_trips_byte_for_byte ... ok
+test a_large_crlf_document_round_trips ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s
+
+     Running unittests src/lib.rs (target/debug/deps/md_typst-35453e1da428d259)
+
+running 5 tests
+test compile::tests::compile_terminates_a_running_process_when_the_timeout_expires ... ok
+test compile::tests::compile_terminates_a_running_process_when_cancelled ... ok
+test fetch::tests::cancelling_a_stalled_response_closes_the_connection ... ok
+test compile::tests::compile_reports_nonzero_status_and_stderr ... ok
+test compile::tests::compile_accepts_a_verified_engine_and_checks_the_pdf_signature ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+
+     Running unittests src/bin/typst-fetch.rs (target/debug/deps/typst_fetch-cf41be9b1d5bebaf)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/archive.rs (target/debug/deps/archive-960383ada4099725)
+
+running 11 tests
+test sha256_is_lowercase_hex_of_the_right_shape ... ok
+test sha256_matches_the_system_tool_on_both_fixtures ... ok
+test zip_bytes_declared_as_tar_xz_are_rejected ... ok
+test tar_xz_bytes_declared_as_zip_are_rejected ... ok
+test a_missing_member_in_a_zip_reports_what_the_archive_actually_has ... ok
+test extracts_a_member_from_zip ... ok
+test a_truncated_archive_is_rejected_not_silently_empty ... ok
+test extracts_the_binary_and_the_attribution_files_in_one_pass ... ok
+test extracts_a_member_from_tar_xz ... ok
+test a_missing_member_reports_what_the_archive_actually_has ... ok
+test a_traversal_shaped_member_name_is_just_a_name ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/engine.rs (target/debug/deps/engine-2ba8addfd8de864b)
+
+running 19 tests
+test a_failing_fetcher_reports_the_url_it_tried ... ok
+test an_unknown_triple_is_a_manifest_problem ... ok
+test a_hand_made_engine_that_matches_the_manifest_is_accepted ... ok
+test cancelling_before_fetch_does_not_start_a_request ... ok
+test an_http_error_is_reported_as_a_network_problem ... ok
+test a_wrong_archive_hash_is_reported_as_integrity ... ok
+test nothing_is_written_when_the_fetch_fails ... ok
+test a_wrong_binary_hash_is_reported_as_integrity_not_as_a_download_problem ... ok
+test a_truncated_download_is_reported_as_integrity ... ok
+test installs_the_engine_from_a_local_http_server ... ok
+test a_second_call_never_touches_the_network ... ok
+test the_default_options_use_the_host_platform ... ok
+test the_zip_path_installs_too ... ok
+test a_missing_attribution_file_triggers_a_reinstall ... ok
+test a_corrupted_engine_on_disk_is_reinstalled ... ok
+test the_installed_binary_is_executable ... ok
+test force_refetches_even_when_the_disk_copy_matches ... ok
+test two_versions_land_in_two_directories ... ok
+test a_body_bigger_than_ureqs_default_limit_comes_back_whole ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running tests/error.rs (target/debug/deps/error-7188757601f9fc13)
+
+running 5 tests
+test only_network_is_worth_retrying ... ok
+test display_is_the_code ... ok
+test every_reason_has_its_own_stable_code ... ok
+test every_error_variant_lands_in_the_class_its_doc_claims ... ok
+test the_two_hash_failures_stay_two_distinct_variants ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/manifest.rs (target/debug/deps/manifest-91d52d4aada1134b)
+
+running 26 tests
+test attribution_file_name_keeps_the_upstream_basename ... ok
+test archive_root_is_the_first_segment_and_survives_a_flat_name ... ok
+test binary_file_name_carries_the_triple_and_only_windows_gets_dot_exe ... ok
+test host_triple_is_exactly_what_the_table_says_for_this_machine ... ok
+test maps_every_supported_platform_to_its_triple ... ok
+test refuses_platforms_it_has_no_artifact_for ... ok
+test embedded_manifest_is_valid ... ok
+test every_triple_the_table_returns_is_in_the_manifest ... ok
+test attribution_files_sit_next_to_the_binary_inside_the_archive ... ok
+test rejects_a_format_we_do_not_implement ... ok
+test every_target_keeps_the_upstream_license_and_notice ... ok
+test rejects_a_release_base_without_a_trailing_slash ... ok
+test embedded_manifest_covers_exactly_the_six_platforms ... ok
+test every_target_builds_a_url_that_carries_the_version ... ok
+test rejects_a_version_that_is_not_x_dot_y_dot_z ... ok
+test rejects_an_attribution_member_from_a_different_archive_root ... ok
+test rejects_an_empty_target_table ... ok
+test rejects_an_asset_whose_suffix_contradicts_its_format ... ok
+test rejects_attribution_members_that_would_overwrite_each_other ... ok
+test rejects_an_empty_asset_binary_or_attribution ... ok
+test rejects_malformed_json ... ok
+test rejects_unknown_fields_inside_a_target_as_well ... ok
+test rejects_hashes_that_are_not_sixty_four_lowercase_hex ... ok
+test rejects_unknown_fields_instead_of_ignoring_them ... ok
+test the_embedded_text_is_the_file_on_disk ... ok
+test the_version_we_fetch_is_the_version_the_facts_table_was_measured_on ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests markdownbuddy_desktop
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests md_fs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests md_typst
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

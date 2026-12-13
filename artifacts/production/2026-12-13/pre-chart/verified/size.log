@@ -1,0 +1,37 @@
+
+> markdownbuddy@0.1.0 perf:size /Users/zytor/2026无限玩家/20260911——MarkdownBuddy
+> node tests/perf/bundle-size.mjs
+
+前端资源体积 —— §6.3「安装包体积 < 15MB」的必要条件
+==============================================================================
+dist_status=PRESENT files=135 total=10.31 MB shippable=10.31 MB debug=0.00 MB budget_status=PASS maps_in_dist=0
+  量的是 `apps/desktop/dist`（来自 tauri.conf.json 的 frontendDist: "../dist"）
+
+按扩展名：
+  .js        9.19 MB  × 74
+  .ttf       0.49 MB  × 20
+  .woff      0.29 MB  × 20
+  .woff2     0.24 MB  × 19
+  .css       0.09 MB  ×  1
+  .html      0.00 MB  ×  1
+
+最大的 10 个：
+     1.98 MB  apps/desktop/dist/assets/math-CzmtDe6c.js
+     1.40 MB  apps/desktop/dist/assets/elk-276RUBZZ-D84ayOq2.js
+     1.08 MB  apps/desktop/dist/assets/index-DD2oQYP0.js
+     0.66 MB  apps/desktop/dist/assets/cynefin-OW5HDTMX-Ba34QHZ2.js
+     0.64 MB  apps/desktop/dist/assets/mermaid.core-CIzpCUAU.js
+     0.58 MB  apps/desktop/dist/assets/index-C6e6CrJz.js
+     0.46 MB  apps/desktop/dist/assets/tableReveal-BA6Ognpz.js
+     0.42 MB  apps/desktop/dist/assets/cytoscape.esm-BB4DxJjf.js
+     0.21 MB  apps/desktop/dist/assets/highlight.worker-BpTo0lOQ.js
+     0.18 MB  apps/desktop/dist/assets/usecaseDiagram-POWQR4AR-CzFRg4fX.js
+
+预算：15.00 MB（§6.3 的安装包门槛，当作**前端**的上限来用）
+  会发货的部分 10.31 MB → PASS（必要条件，会抛错）
+  调试产物     0.00 MB → 只报不判（结构问题，不是预算问题）
+
+  ⚠️ 这条秤给的是**必要条件**：它过了**不说明**安装包达标（Rust 二进制
+     与 WebView 运行时还要占地方）。它红了才说明安装包**必然**超标。
+
+✓ 会发货的前端资源在预算内。

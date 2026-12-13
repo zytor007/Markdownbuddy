@@ -1,0 +1,24 @@
+Release frontend source f0a38c9ec59f99e392e914fdaf7fe4c69b66a531
+/tmp/mb1213review/trial.pC3l8U/MarkdownBuddy Local 2026-12-13.app: valid on disk
+/tmp/mb1213review/trial.pC3l8U/MarkdownBuddy Local 2026-12-13.app: satisfies its Designated Requirement
+Executable=/private/tmp/mb1213review/trial.pC3l8U/MarkdownBuddy Local 2026-12-13.app/Contents/MacOS/markdownbuddy-desktop
+Identifier=com.markdownbuddy.local.trial.20261213
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=20927 flags=0x2(adhoc) hashes=647+3 location=embedded
+Signature=adhoc
+Info.plist entries=17
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=9
+Internal requirements count=0 size=12
+com.markdownbuddy.local.trial.20261213
+0.1.0
+11402032 bytes
+134b1a14b5d559fa0eab90b26fdcf5a83b58c97cb5c0f18c77c8db1678d0ddb4  /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/target/release/bundle/macos/MarkdownBuddy-Local-0.1.0-arm64-20261213.zip
+MATCH NOTICE
+MATCH LICENSES/EPL-2.0.txt
+MATCH LICENSES/SIL-OFL-1.1.txt
+MATCH LICENSES/CDLA-Permissive-2.0.txt
+MATCH NotoSansSC-Bold.otf
+MATCH NotoSansSC-Regular.otf
+MATCH NotoSerifSC-Bold.otf
+MATCH NotoSerifSC-Regular.otf

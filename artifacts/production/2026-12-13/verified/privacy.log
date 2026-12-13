@@ -1,0 +1,5 @@
+
+> markdownbuddy@0.1.0 check:privacy /Users/zytor/2026无限玩家/20260911——MarkdownBuddy
+> node tools/check-privacy-baseline.mjs
+
+privacy baseline passed: updater=https://github.com/zytor007/Markdownbuddy/releases/latest/download/latest.json, raw-html=disabled, telemetry-dependencies=0

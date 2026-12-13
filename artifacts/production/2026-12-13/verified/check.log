@@ -1,0 +1,15 @@
+
+> markdownbuddy@0.1.0 check /Users/zytor/2026无限玩家/20260911——MarkdownBuddy
+> pnpm -r --if-present run check
+
+Scope: 5 of 6 workspace projects
+packages/md-editor check$ tsc -p tsconfig.json
+packages/md-render check$ tsc -p tsconfig.json
+packages/md-tokens check$ tsc -p tsconfig.json
+packages/md-tokens check: Done
+packages/md-editor check: Done
+packages/md-render check: Done
+packages/md-export check$ tsc -p tsconfig.json
+packages/md-export check: Done
+apps/desktop check$ tsc -p tsconfig.json
+apps/desktop check: Done

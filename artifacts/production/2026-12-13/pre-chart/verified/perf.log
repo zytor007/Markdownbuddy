@@ -1,0 +1,43 @@
+
+> markdownbuddy@0.1.0 perf /Users/zytor/2026无限玩家/20260911——MarkdownBuddy
+> node tests/perf/parse.bench.mjs && node tests/perf/sort.bench.mjs && node tests/perf/ten-mb.bench.mjs && node tests/perf/render-phases.bench.mjs && node tests/perf/regression.mjs && node tests/perf/bundle-size.mjs
+
+Markdown 解析 + 建树 —— 性能基线
+==========================================================================
+1/8 节     125 节   2500 行    124510 B  min    6.2 ms  p50    7.1 ms  p95   11.3 ms  max   11.3 ms
+1/4 节     250 节   5000 行    249885 B  min   12.9 ms  p50   14.5 ms  p95   16.3 ms  max   16.3 ms
+1/2 节     500 节  10000 行    500635 B  min   26.9 ms  p50   28.3 ms  p95   37.0 ms  max   37.0 ms
+全量       1000 节  20000 行   1002143 B  min   56.8 ms  p50   61.4 ms  p95  100.4 ms  max  100.4 ms
+==========================================================================
+
+缩放（输入翻倍 → 耗时倍率，线性 ~2 / 二次 ~4）：
+  1/8 节 → 1/4 节：2.05×  ok
+  1/4 节 → 1/2 节：1.95×  ok
+  1/2 节 → 全量：2.17×  ok
+
+全量 p50：61.4 ms
+  M0 预算 300ms  → PASS（仅报告，不抛错）
+  回归天花板 2000ms → PASS（会抛错）
+  budget_status=PASS ceiling_status=PASS
+
+✓ 结构核对与缩放断言全部通过。
+GFM 表格排序 —— 性能基线
+==============================================================================
+ 1000 行    39938 B  数值排序 min   0.131 ms  p50   0.136 ms    文本排序 p50   0.306 ms    解析+排序 p50  17.267 ms
+ 2000 行    80693 B  数值排序 min   0.415 ms  p50   0.681 ms    文本排序 p50   0.741 ms    解析+排序 p50  34.991 ms
+ 4000 行   162208 B  数值排序 min   0.644 ms  p50   0.683 ms    文本排序 p50   1.319 ms    解析+排序 p50  63.102 ms
+==============================================================================
+
+缩放（输入翻倍 → 耗时倍率，n log n ~2.1 / 二次 ~4）：
+  1000 → 2000：5.01×  FAIL
+  2000 → 4000：1.00×  ok
+
+验收档（1000 行）排序 p50：0.136 ms
+  T3 预算 50ms → PASS（仅报告，不抛错）
+  回归天花板 300ms → PASS（会抛错）
+  解析+排序 p50 17.267 ms（参考：点表头时用户实际等的那一段）
+  budget_status=PASS ceiling_status=PASS
+
+✗ 1 项未达标：
+  - 缩放异常：1000 → 2000 耗时涨了 5.01×（上限 3×）—— 是不是引入了超线性的算法？
+ ELIFECYCLE  Command failed with exit code 1.

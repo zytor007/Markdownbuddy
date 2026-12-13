@@ -1,0 +1,18 @@
+{
+  "new_build": false,
+  "readback": "2026-12-13",
+  "previous_artifacts": [
+    {
+      "path": ".workbuddy/artifacts/2026-11-22/ubuntu-amd64/MarkdownBuddy_0.1.0_amd64.AppImage",
+      "bytes": 90003960,
+      "sha256": "0932a62a2ff37f8e8dd4ebb3108ff70546f76c0fe199c5f32807a937b6ac20e7",
+      "match_prior_evidence": true
+    },
+    {
+      "path": ".workbuddy/artifacts/2026-11-22/linux-system-webkit-experiment/MarkdownBuddy_0.1.0_amd64.AppImage",
+      "bytes": 12175864,
+      "sha256": "c3846ac3d2878a6f21a6defb492b3aa174d3c92d61b75d10d161db70cad3ef57",
+      "match_prior_evidence": true
+    }
+  ]
+}

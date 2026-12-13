@@ -1,0 +1,32 @@
+[
+  {
+    "run": 1,
+    "paragraph_dom_ms": 791.9,
+    "ready_ms": 2972.7,
+    "headings": 10000
+  },
+  {
+    "run": 2,
+    "paragraph_dom_ms": 834.8,
+    "ready_ms": 2296.8,
+    "headings": 10000
+  },
+  {
+    "run": 3,
+    "paragraph_dom_ms": 706.4,
+    "ready_ms": 1901.5,
+    "headings": 10000
+  },
+  {
+    "run": 4,
+    "paragraph_dom_ms": 715.0,
+    "ready_ms": 2102.4,
+    "headings": 10000
+  },
+  {
+    "run": 5,
+    "paragraph_dom_ms": 843.2,
+    "ready_ms": 2622.3,
+    "headings": 10000
+  }
+]
