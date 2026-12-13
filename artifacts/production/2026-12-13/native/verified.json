@@ -1,0 +1,20 @@
+{
+  "originals": {
+    "fixture/journal.md": "902f5d9c2b89b6837555edb7b2f30c1b699f2daabea3d05fb89aac950c633ba3",
+    "fixture/second.md": "ba93e1527b4cc78b83f756945b925d9c334786c83dd040bdd03f073e55eed5e0",
+    "fixture/readonly.md": "1172f685fda98f4e7b2bb65b5a50fd6764ad8204b6aeb703e75f28e386d404fa",
+    "fixture/legacy-gbk.md": "2f6d13af780f7dd5aa2b0d7c8dae9a58e3aa6aee7e301cedf49b9997dc15e75a",
+    "fixture/long-10mb.md": "3583d4d532ea039d1121649b9e41f563c2986d2d502783bfbf586a88da8c6616",
+    "fixture/media/relative-image.svg": "d50f8a904197954c5e497a167ce28b7b08520fcc8f4a7dc711278509cbc95166"
+  },
+  "ime": "f578c578b14be57424338ba969ed1bfe5fc1dd356e183ad332eb0801efc8d0d0",
+  "verified": {
+    "journal.html": "88c824174081e22aadf9bcd4eb437dc605a8167f8970f242ac0dfa9fcf573fb6",
+    "journal.pdf": "21180228f1c1b493252b90de79e3d8210c4e4fe3889513da45d579f07caadaf6",
+    "journal.typ": "1373af8ccde65913f14dbe13ec3317bc5891e4771c773d2f38104dff47ef3eb7",
+    "qa-writing.md": "31713582413f1b359518c2f35c0708be62e0eff64bdf34056f3094ff589def93",
+    "qa-writing-utf8.md": "85d28890fb2b7683edd9ffd07c4622ea8a716de09726ae37b81c6c61d94932ef",
+    "legacy-gbk-utf8.md": "cc8024aab671f4786ea935d129522e6f243ffa7018ecabd38cab820667705124",
+    "readonly-utf8.md": "c57e00c452ecb91138a204743a2a010878c059ec36c70976d1c6c523a77190ea"
+  }
+}
