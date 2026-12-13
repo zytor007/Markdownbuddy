@@ -29,6 +29,15 @@
   text-wrap: balance;
 }
 
+.start-hint {
+  margin: var(--mb-space-3) 0 0;
+  max-width: 40ch;
+  color: var(--mb-color-fg-muted);
+  font-size: var(--mb-text-sm);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
 .start-actions {
   margin-top: var(--mb-space-5);
   display: flex;
@@ -173,7 +182,8 @@
 }
 
 @media (max-width: 32rem) {
-  .start-page { padding: 1.5rem 1.1rem; }
+  .start-page { padding: 1.25rem 1rem; }
+  .start-actions { margin-top: var(--mb-space-3); }
   .start-actions .app-button { white-space: normal; flex: 1 1 auto; min-height: 2.75rem; }
   .start-sample { padding-block: var(--mb-space-2); }
   .start-intro-text h1 { font-size: 1.625rem; overflow-wrap: anywhere; }

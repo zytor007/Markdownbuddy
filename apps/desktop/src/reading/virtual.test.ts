@@ -248,6 +248,11 @@ test('文档第一屏：上占位是 0，下占位吃满', () => {
   assert.equal(result.window.start, 0, '前置自检：滚到顶时窗口应当从第 0 块开始');
   assert.equal(spacerPx(host, SPACER_TOP), 0);
   assert.ok(spacerPx(host, SPACER_BOTTOM) > 0);
+  assert.equal(spacerOf(host, SPACER_TOP).attrs['data-start'], '');
+  controller.sync(1200, 300);
+  assert.equal(spacerOf(host, SPACER_TOP).attrs['data-start'], undefined);
+  controller.sync(0, 300);
+  assert.equal(spacerOf(host, SPACER_TOP).attrs['data-start'], '');
 });
 
 test('空文档：什么都不挂，两个占位都是 0', () => {

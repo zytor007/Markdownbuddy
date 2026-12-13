@@ -54,7 +54,7 @@
  * 由 `store.focusEditor` 驱动，值只来自 `setMode` —— 也就是**用户主动切档**。
  * 启动时会话说"上次在编辑态"那一路碰不到它，所以不会抢焦点。
  *
- * ⚠️ 依赖数组是 `[autoFocus, mode]` 而不是只有 `autoFocus`：从编辑态切到源码态
+ * 重复选择同一模式时由 `focusRequest` 触发。切换编辑与源码模式
  * 时组件**不重建**（切档走 `Compartment` 重配），但用户刚点完工具栏按钮，
  * 焦点在按钮上 —— 不补一次的话他敲字什么都不会发生。而 `text` 不在依赖里：
  * 正文变化不该把焦点从别处抢回来。
@@ -153,6 +153,7 @@ export interface EditorPaneProps {
    * 启动时会话说"上次在编辑态"那一路碰不到它。判据见文件头注。
    */
   readonly autoFocus: boolean;
+  readonly focusRequest: number;
   /**
    * 阅读态点出来的那一格（T9c 第六批）。`null` = 没有待定位的东西。
    *
@@ -209,6 +210,7 @@ export function EditorPane({
   visible,
   onChange,
   autoFocus,
+  focusRequest,
   revealTo,
   onRevealSettled,
   annotateRequest,
@@ -375,7 +377,7 @@ export function EditorPane({
     }
 
     viewRef.current?.focus();
-  }, [autoFocus, mode, visible]);
+  }, [autoFocus, mode, visible, focusRequest]);
 
   // `display: none` 期间 CodeMirror 没有可测量的视口。切回编辑态后主动排一次
   // measure，保证 `.cm-scroller` 立刻按真实窗口高度恢复虚拟行与滚动条；ResizeObserver

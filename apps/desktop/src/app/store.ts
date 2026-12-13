@@ -304,6 +304,8 @@ interface AppState {
    * `commitPreferences`，碰不到它 —— 所以"启动即处于编辑态"天然是 `false`。
    */
   focusEditor: boolean;
+  /** Re-selecting the active editing mode also requests keyboard focus. */
+  editorFocusRequest: number;
 
   preferences: Preferences;
   outlineOpen: boolean;
@@ -1428,6 +1430,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   savedText: null,
   saving: false,
   focusEditor: false,
+  editorFocusRequest: 0,
   languageEpoch: 0,
 
   // 首屏先用缓存里的偏好，异步读到会话之后再覆盖。
@@ -2009,7 +2012,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 所以切档之后那一句就是错的。不清的症状很具体：在编辑态选到一段围栏里的
     // 代码、得到"这一行上放不下批注"，切回阅读态接着读 —— 状态栏一直挂着那句话，
     // 而它说的是你上一档干的事。与"换文档必清 `revealMiss`"是同一条纪律。
-    set({ focusEditor: mode !== 'read', annotateMiss: null });
+    set((state) => ({
+      focusEditor: mode !== 'read',
+      editorFocusRequest: state.editorFocusRequest + (mode === 'read' ? 0 : 1),
+      annotateMiss: null,
+    }));
 
     if (get().preferences.mode === mode) {
       // 已经在那一档了。**照样**要落一次盘 —— 这一档可能刚从缓存读出来、

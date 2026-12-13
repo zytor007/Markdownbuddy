@@ -34,6 +34,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 
 import { assetUrl, isTauri, onDocumentChanged, toError } from '../ipc/index.ts';
 import { currentPlatform, matchShortcut, type ShortcutName } from './accelerator.ts';
+import { isDirty } from './save.ts';
 import { useAppStore } from './store.ts';
 import { useT } from '../locales/useT.ts';
 import {
@@ -172,6 +173,8 @@ export function App() {
   const setMode = useAppStore((state) => state.setMode);
   const setDocumentText = useAppStore((state) => state.setDocumentText);
   const saveDocument = useAppStore((state) => state.saveDocument);
+  const editorFocusRequest = useAppStore((state) => state.editorFocusRequest);
+  const dirty = useAppStore((state) => isDirty(state.document, state.savedText));
   const focusEditor = useAppStore((state) => state.focusEditor);
   const consumeScrollRestore = useAppStore((state) => state.consumeScrollRestore);
   const selectCell = useAppStore((state) => state.selectCell);
@@ -466,7 +469,7 @@ export function App() {
         <Settings open={true} onClose={() => setSettingsOpen(false)} />
       ) : null}
       {exportOpen && document !== null ? (
-        <ExportDialog open={true} document={document} onClose={() => setExportOpen(false)} />
+        <ExportDialog open={true} document={document} dirty={dirty} onClose={() => setExportOpen(false)} />
       ) : null}
 
       {/* 命令面板。放在 `Banners` **之前**：它的遮罩是 `position: fixed`、
@@ -534,6 +537,7 @@ export function App() {
                 visible={isEditorMode(mode)}
                 onChange={setDocumentText}
                 autoFocus={focusEditor}
+                focusRequest={editorFocusRequest}
                 revealTo={pendingSelection}
                 onRevealSettled={settleSelection}
                 // 行内批注（T11e 的接线批）。⚠️ 占位内容**按当前语言查表**：

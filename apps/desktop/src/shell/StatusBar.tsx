@@ -4,8 +4,7 @@
  * 这一条是整个应用里**唯一**把文件层的判断摆到用户面前的地方，所以它值得
  * 认真做：
  *
- * * 编码不是 UTF-8 → 一个警示标记。用户必须知道"自动保存已关闭"，
- *   否则他会以为自己在别的编辑器里改了就能存。
+ * * 旧编码文件显示另存 UTF-8 的提示，保留原始字节。
  * * 行尾是混合的 → 一个温和的提示。绝不用红色 —— 混合行尾**不是错误**，
  *   是文件现状；很多文件天生如此（比如刚合并过分支）。
  * * 右侧常驻编码名与行尾符。这两个值平时不该占据注意力，但需要时应当伸手可及，
@@ -110,6 +109,7 @@ export function StatusBar() {
       {isEditorMode(mode) || dirty || saving ? (
         <span
           className="app-status-item"
+          role="status"
           data-tone={dirty ? 'warning' : undefined}
           title={
             saving
@@ -150,7 +150,7 @@ export function StatusBar() {
         {document.encoding.hasBom ? ' ·BOM' : ''}
       </span>
 
-      <span className="app-status-item">{formatBytes(document.byteLen)}</span>
+      {!dirty && <span className="app-status-item workspace-file-size">{formatBytes(document.byteLen)}</span>}
 
       {mode === 'read' ? (
         <span className="app-status-item" title={t(MESSAGE_KEYS.statusProgress)}>

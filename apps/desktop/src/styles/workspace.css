@@ -211,8 +211,34 @@
   background: var(--mb-color-bg-subtle);
 }
 
-.app .app-statusbar {
+.workspace-export-note {
+  margin: 0 0 var(--mb-space-4);
+  padding: var(--mb-space-2) var(--mb-space-3);
+  border-inline-start: 2px solid var(--mb-color-accent);
+  background: var(--mb-color-bg-subtle);
+  color: var(--mb-color-fg);
+  font-size: var(--mb-text-sm);
+  line-height: 1.5;
+}
+
+.app-prose [data-table-menu-toggle] {
   min-height: 1.75rem;
+  padding-inline: var(--mb-space-2);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-md);
+  color: var(--mb-color-fg);
+  background: var(--mb-color-bg-subtle);
+}
+
+/* The virtual document starts with a spacer, even at scroll position zero. */
+.app-prose > [data-spacer="top"][data-start] + :is(h1, h2, h3, h4, h5, h6) {
+  margin-top: 0;
+}
+
+.app .app-statusbar {
+  min-height: 1.9rem;
+  font-size: var(--mb-text-xs);
+  color: var(--mb-color-fg-muted);
   overflow-x: auto;
   scrollbar-width: thin;
 }

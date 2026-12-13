@@ -46,7 +46,7 @@ const errors = [];
 async function launch(options = {}) {
   const page = await browser.newPage({ viewport: { width: 1120, height: 800 }, locale: options.language ?? 'zh-CN' });
   page.setDefaultTimeout(10000);
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', error => errors.push(error.stack ?? error.message));
   await page.addInitScript(value => { window.__markdownBuddyOptions = value; }, options);
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.__markdownBuddyFixture?.windowCloseReady());
@@ -190,6 +190,7 @@ try {
   await page.reload();
   await page.getByRole('button', { name: '恢复草稿' }).click();
   await editor.filter({ hasText: 'LOCAL DRAFT REVIEW ME' }).waitFor();
+  await page.waitForFunction(() => document.activeElement?.classList.contains('cm-content'));
   await page.close();
 
   const multi = await launch();
@@ -270,11 +271,18 @@ try {
   await writing.keyboard.press('ControlOrMeta+N');
   const editable = writing.locator('.cm-content[contenteditable="true"]');
   await editable.waitFor();
-  await editable.click();
+  for (const name of ['编辑', '源码', '源码', '编辑']) {
+    await writing.getByRole('button', { name, exact: true }).click();
+    await writing.waitForFunction(() => document.activeElement?.classList.contains('cm-content'));
+  }
   const text = '# 年度回顾\n\n已经完成的 **修订**。';
   await writing.keyboard.insertText(text);
+  await writing.locator('.app-statusbar [role="status"]').filter({ hasText: '未保存' }).waitFor();
+  assert.equal(await writing.locator('.workspace-file-size').count(), 0);
+  await capture(writing, 'editor-dirty');
   await writing.keyboard.press('ControlOrMeta+S');
   await writing.waitForFunction(() => window.__markdownBuddyFixture.saves().length === 1);
+  await writing.locator('.workspace-file-size').waitFor();
   assert.deepEqual(await writing.evaluate(() => window.__markdownBuddyFixture.saves()), [
     { path: '/workspace/notes.md', text },
   ]);
@@ -288,6 +296,8 @@ try {
   });
   await writing.locator('.workspace-export').click();
   const dialog = writing.getByRole('dialog', { name: '导出文档' });
+  await dialog.getByText('导出会包含未保存的修改。原文仍需单独保存。').waitFor();
+  assert.equal(await dialog.getAttribute('aria-describedby'), 'export-unsaved');
   await dialog.getByRole('button', { name: '选择位置并导出' }).click();
   await dialog.getByRole('alert').filter({ hasText: '导出失败' }).waitFor();
   assert.deepEqual(await writing.evaluate(() => window.__markdownBuddyFixture.exportsWritten()), []);
@@ -413,6 +423,7 @@ try {
     const heading = language === 'zh-CN' ? '晨间观鸟手记' : 'Morning bird notes';
     const sample = start.getByRole('button', { name: new RegExp(heading) });
     await sample.waitFor();
+    assert.match(await start.locator('.start-hint').innerText(), language === 'zh-CN' ? /拖入/ : /Drop/);
     await capture(start, 'start-' + language);
     await start.setViewportSize({ width: 360, height: 640 });
     assert.ok(await start.locator('.start-page').evaluate(el => el.scrollWidth <= el.clientWidth));
@@ -420,6 +431,7 @@ try {
     await sample.click();
     await start.locator('.app-prose h1').filter({ hasText: heading }).waitFor();
     await start.locator('.app-prose table tbody tr').first().waitFor();
+    assert.equal(await start.locator('.app-prose h1').evaluate(el => getComputedStyle(el).marginTop), '0px');
     assert.equal(await start.locator('.app-prose table tbody tr').count(), 3);
     if (language === 'zh-CN') await capture(start, 'reading-at-360');
     await start.setViewportSize({ width: 1120, height: 800 });
@@ -430,6 +442,40 @@ try {
       await start.waitForFunction(() => getComputedStyle(document.querySelector('.app-main')).backgroundColor !== 'rgb(255, 255, 255)');
       await capture(start, 'reading-dark');
     }
+    const sort = start.locator('[data-table-sort="2"]');
+    await sort.press('Enter');
+    const counts = start.locator('.app-prose table tbody tr td:nth-child(3)');
+    assert.deepEqual(await counts.allTextContents(), ['3', '4', '7']);
+    await start.locator('[data-table-menu-toggle]').click();
+    await start.locator('[data-table-menu]:visible').waitFor();
+    await capture(start, 'table-' + language);
+    await start.locator('[data-table-menu-toggle]').click();
+    await start.locator('[data-table-sort="2"]').press('Enter');
+    assert.deepEqual(await counts.allTextContents(), ['7', '4', '3']);
+    await start.locator('[data-table-sort="2"]').press('Enter');
+    assert.deepEqual(await counts.allTextContents(), ['4', '7', '3']);
+    const math = start.locator('[data-math-state="rendered"]');
+    await start.locator('.app-prose h2').nth(1).evaluate(el => el.scrollIntoView());
+    await start.locator('figure[data-graph-state="rendered"] svg').first().waitFor();
+    await math.first().waitFor();
+    await capture(start, 'chart-formula-' + language);
+    await start.setViewportSize({ width: 320, height: 480 });
+    const settings = start.locator('[aria-controls="app-settings-dialog"]');
+    await settings.press('Enter');
+    const panel = start.locator('.app-settings-panel');
+    await panel.waitFor();
+    const size = panel.locator('input[type=range]').first();
+    await size.press('End');
+    assert.equal(await size.inputValue(), await size.getAttribute('max'));
+    await capture(start, 'settings-at-320-' + language);
+    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await start.keyboard.press('Escape');
+    await panel.waitFor({ state: 'hidden' });
+    assert.ok(await settings.evaluate(el => document.activeElement === el));
+    await start.locator('.app-doc-scroll').evaluate(el => { el.scrollTop = 0; });
+    await start.locator('.app-prose h1').waitFor();
+    await capture(start, 'large-text-at-320-' + language);
+    assert.ok(await start.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await start.close();
   }
   assert.deepEqual(errors, []);

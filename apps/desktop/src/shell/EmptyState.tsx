@@ -42,6 +42,7 @@ export function EmptyState({ waitingForPanes = false }: { waitingForPanes?: bool
         <div className="start-intro">
           <section className="start-intro-text" aria-labelledby="start-heading">
             <h1 id="start-heading">{t(MESSAGE_KEYS.emptyTagline)}</h1>
+            <p className="start-hint">{t(MESSAGE_KEYS.emptyHint)}</p>
             <div className="start-actions">
               <button ref={openButton} type="button" className="app-button app-button--primary" onClick={() => void openViaDialog()}>
                 <IconOpen size={19} />{t(MESSAGE_KEYS.emptyOpen)}

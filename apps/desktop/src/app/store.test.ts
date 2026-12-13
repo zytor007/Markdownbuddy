@@ -1007,6 +1007,10 @@ test('⚠️ focusEditor 只认"用户主动切档"：启动时会话恢复的�
   useAppStore.getState().setMode('source');
   assert.equal(useAppStore.getState().focusEditor, true, '编辑 ⇄ 源码之间切也要补焦点');
 
+  const request = useAppStore.getState().editorFocusRequest;
+  useAppStore.getState().setMode('source');
+  assert.equal(useAppStore.getState().editorFocusRequest, request + 1);
+
   // 回阅读态必须放掉。留一个 `true` 不会当场出事 —— 它会在**下一次**因为
   // 别的原因（换文档、窗口重新聚焦）挂载编辑面板时莫名其妙地抢一次焦点。
   useAppStore.getState().setMode('read');

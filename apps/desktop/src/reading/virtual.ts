@@ -352,6 +352,7 @@ export function mountVirtualDocument(
   topSpacer.setAttribute(SPACER_ATTR, SPACER_TOP);
   bottomSpacer.setAttribute(SPACER_ATTR, SPACER_BOTTOM);
   topSpacer.style.height = '0px';
+  topSpacer.setAttribute('data-start', '');
   bottomSpacer.style.height = '0px';
   host.replaceChildren(topSpacer, bottomSpacer);
 
@@ -391,6 +392,8 @@ export function mountVirtualDocument(
     const bottom = `${spacers.bottom}px`;
     if (topSpacer.style.height !== top) {
       topSpacer.style.height = top;
+      if (window.start === 0) topSpacer.setAttribute('data-start', '');
+      else topSpacer.removeAttribute('data-start');
     }
     if (bottomSpacer.style.height !== bottom) {
       bottomSpacer.style.height = bottom;
@@ -524,7 +527,9 @@ export function mountVirtualDocument(
    * 而"事后对齐"要拿 `elements` 里的引用去比对，那正是上一个版本踩坑的地方。
    */
   const attachBlocks = (indexes: readonly number[]): void => {
-    for (const index of [...indexes].reverse()) {
+    for (let cursor = indexes.length - 1; cursor >= 0; cursor -= 1) {
+      const index = indexes[cursor];
+      if (index === undefined) continue;
       const block = blocks[index];
       if (block === undefined) {
         continue;

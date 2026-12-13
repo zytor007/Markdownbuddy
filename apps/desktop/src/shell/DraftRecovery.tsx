@@ -68,7 +68,7 @@ export function DraftRecovery() {
     if (!draft || !doc || doc.path !== draft.path || isDirty(doc, state.savedText)) return;
     try {
       if (restore) {
-        if (state.preferences.mode === 'read') state.setMode('edit');
+        state.setMode(state.preferences.mode === 'read' ? 'edit' : state.preferences.mode);
         state.setDocumentText(draft.text);
         // Keep the original recovery record until the restored copy is durable.
         await saveDraft({ ...doc, text: draft.text }, await windowDraftOwner());

@@ -39,7 +39,7 @@ In a wide window, use the Up and Down arrows to move through headings, Home and 
 
 Drop several files together to open one tab per distinct path. Existing tabs are reused. For files with the same name, the tab shows the parent directory and the tooltip shows the full path. A batch stops at the 12-tab limit and keeps the documents and edits already open.
 
-When you close the main window, the confirmation lists every unsaved document, including background tabs. Check the full paths for files with the same name.
+When you close the main window or press ⌘Q on macOS, the confirmation lists every unsaved document, including background tabs. Check the full paths for files with the same name.
 
 | Choice | Result |
 |---|---|
@@ -47,22 +47,22 @@ When you close the main window, the confirmation lists every unsaved document, i
 | Save and quit | Write each file in turn. A conflict or failed write keeps the window open. Saved files leave the list, so retrying only saves the remaining edits |
 | Keep drafts and quit | Store edits on this device. Reopen the same path and choose **Restore draft** to review your edits before saving. Clearing the WebView profile removes its drafts |
 
-If the source file has moved or a write fails, choose **Save as UTF-8** in the alert. When closing a tab, **Save a UTF-8 copy and close** is available after a failed save or when the original encoding prevents direct saving. Cancelling the picker or failing to write keeps the tab open. Any changes made after the copy started stay in the original tab.
+If the app detects a legacy encoding such as GBK, check the text, save a UTF-8 copy and open the copy to continue editing. If the source file has moved or a write fails, choose **Save as UTF-8** in the alert. When closing a tab, **Save a UTF-8 copy and close** is available after a failed save or when the original encoding prevents direct saving. Cancelling the picker or failing to write keeps the tab open. Any changes made after the copy started stay in the original tab.
 
 You can check for updates with unsaved edits. Installation and restart stay paused until you have handled changes in all tabs. Return to settings to check for updates again.
 
 ## Export a document
 
-Exports include the current text, including unsaved edits. Use **Save** to write your changes to the original Markdown file.
+Exports include unsaved edits. Image paths are relative to the source folder. Use %20 for spaces and %23 for a hash in an image name. When moving a Typst file, take the referenced image folders with it. Use **Save** to write your changes to the original Markdown file.
 
 Select **Export** on the toolbar and choose a format.
 
 | Format | Use | How to export |
 |---|---|---|
 | HTML | Offline reading or sharing | Choose a destination for one web page with embedded styles and available local images |
-| Typst source | Further typesetting | Select a layout and template tier and save the `.typ` file |
-| PDF, Fast | System printing | Preview the document in the print dialog and choose Save as PDF |
-| PDF, Good or Fine | Typeset PDF | Good produces the body. Fine adds a cover and contents. The app downloads and verifies the Typst engine on first use |
+| Typst source | Further typesetting | Choose a layout and page setup and save the `.typ` file |
+| PDF, System print | System printing | Preview the document in the print dialog and choose Save as PDF |
+| PDF, with or without a cover | Typeset PDF | Choose Body only or Cover, contents and body. The app downloads and verifies the Typst engine on first use |
 
 If the Typst download fails, the system print dialog opens. Compatibility details identify missing images and graphs retained as source. After a file export, use **Open file** or **Show in folder** to reach the result.
 

@@ -210,6 +210,7 @@ export const MESSAGE_KEYS = {
 
   // ── 桌面导出 ─────────────────────────────────────────────────────────
   exportTitle: 'export.title',
+  exportUnsaved: 'export.unsaved',
   exportFormat: 'export.format',
   exportHtml: 'export.html',
   exportHtmlHint: 'export.html.hint',
@@ -380,6 +381,7 @@ export const MESSAGE_KEYS = {
   paletteEmpty: 'palette.empty',
   paletteList: 'palette.list',
   emptyTagline: 'empty.tagline',
+  emptyHint: 'empty.hint',
   emptyOpen: 'empty.open',
   emptySample: 'empty.sample',
   emptySampleTitle: 'empty.sampleTitle',

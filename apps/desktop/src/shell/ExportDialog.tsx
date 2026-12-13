@@ -34,6 +34,7 @@ type ExportState =
 
 interface ExportDialogProps {
   readonly open: boolean;
+  readonly dirty: boolean;
   readonly document: DocumentSnapshot | null;
   readonly onClose: () => void;
 }
@@ -61,7 +62,7 @@ const TIER_MESSAGE_KEYS = {
   fast: MESSAGE_KEYS.exportTierFast,
 } satisfies Record<TemplateTier, string>;
 
-export function ExportDialog({ open, document: snapshot, onClose }: ExportDialogProps) {
+export function ExportDialog({ open, document: snapshot, dirty, onClose }: ExportDialogProps) {
   const t = useT();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const initialFocusRef = useRef<HTMLButtonElement>(null);
@@ -216,6 +217,7 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
       className="app-export-backdrop"
       aria-modal="true"
       aria-labelledby="export-title"
+      aria-describedby={dirty ? 'export-unsaved' : undefined}
       onCancel={(event) => {
         event.preventDefault();
         dismiss();
@@ -243,6 +245,7 @@ export function ExportDialog({ open, document: snapshot, onClose }: ExportDialog
               <IconClose />
             </button>
           </header>
+          {dirty && <p className="workspace-export-note" id="export-unsaved">{t(MESSAGE_KEYS.exportUnsaved)}</p>}
 
           <fieldset className="app-field">
             <legend className="app-field-label">{t(MESSAGE_KEYS.exportFormat)}</legend>

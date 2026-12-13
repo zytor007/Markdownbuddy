@@ -633,7 +633,7 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <p>In a wide window, use the Up and Down arrows to move through headings, Home and End to reach the first and last entries, and Enter to jump. Tab leaves the heading list. In a narrow window, choose a heading from the dropdown.</p>
 <h2 id="multiple-files-and-closing-the-window" class="h-2"><a class="anchor" href="#multiple-files-and-closing-the-window" aria-label="Link to this section">#</a>Multiple files and closing the window</h2>
 <p>Drop several files together to open one tab per distinct path. Existing tabs are reused. For files with the same name, the tab shows the parent directory and the tooltip shows the full path. A batch stops at the 12-tab limit and keeps the documents and edits already open.</p>
-<p>When you close the main window, the confirmation lists every unsaved document, including background tabs. Check the full paths for files with the same name.</p>
+<p>When you close the main window or press ⌘Q on macOS, the confirmation lists every unsaved document, including background tabs. Check the full paths for files with the same name.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -656,10 +656,10 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 </tr>
 </tbody>
 </table></div>
-<p>If the source file has moved or a write fails, choose <strong>Save as UTF-8</strong> in the alert. When closing a tab, <strong>Save a UTF-8 copy and close</strong> is available after a failed save or when the original encoding prevents direct saving. Cancelling the picker or failing to write keeps the tab open. Any changes made after the copy started stay in the original tab.</p>
+<p>If the app detects a legacy encoding such as GBK, check the text, save a UTF-8 copy and open the copy to continue editing. If the source file has moved or a write fails, choose <strong>Save as UTF-8</strong> in the alert. When closing a tab, <strong>Save a UTF-8 copy and close</strong> is available after a failed save or when the original encoding prevents direct saving. Cancelling the picker or failing to write keeps the tab open. Any changes made after the copy started stay in the original tab.</p>
 <p>You can check for updates with unsaved edits. Installation and restart stay paused until you have handled changes in all tabs. Return to settings to check for updates again.</p>
 <h2 id="export-a-document" class="h-2"><a class="anchor" href="#export-a-document" aria-label="Link to this section">#</a>Export a document</h2>
-<p>Exports include the current text, including unsaved edits. Use <strong>Save</strong> to write your changes to the original Markdown file.</p>
+<p>Exports include unsaved edits. Image paths are relative to the source folder. Use %20 for spaces and %23 for a hash in an image name. When moving a Typst file, take the referenced image folders with it. Use <strong>Save</strong> to write your changes to the original Markdown file.</p>
 <p>Select <strong>Export</strong> on the toolbar and choose a format.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -678,17 +678,17 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <tr>
 <td>Typst source</td>
 <td>Further typesetting</td>
-<td>Select a layout and template tier and save the <code>.typ</code> file</td>
+<td>Choose a layout and page setup and save the <code>.typ</code> file</td>
 </tr>
 <tr>
-<td>PDF, Fast</td>
+<td>PDF, System print</td>
 <td>System printing</td>
 <td>Preview the document in the print dialog and choose Save as PDF</td>
 </tr>
 <tr>
-<td>PDF, Good or Fine</td>
+<td>PDF, with or without a cover</td>
 <td>Typeset PDF</td>
-<td>Good produces the body. Fine adds a cover and contents. The app downloads and verifies the Typst engine on first use</td>
+<td>Choose Body only or Cover, contents and body. The app downloads and verifies the Typst engine on first use</td>
 </tr>
 </tbody>
 </table></div>

@@ -6,7 +6,7 @@ At seven the lakeside path was already stirring. We spent ten minutes each at th
 
 ## Half an hour by the lake
 
-In Read mode, click the Sightings column heading to compare the three stops. Open the table menu to filter the records by location. To take the full table into a spreadsheet, choose Copy TSV and paste it into a sheet.
+In Read mode, click the Sightings column heading to compare the three stops. Click again for descending order and a third time for the original order. Sorting leaves the Markdown unchanged. Open the table menu to filter the records by location. To take the full table into a spreadsheet, choose Copy TSV and paste it into a sheet.
 
 | Start | Location | Sightings | Field note |
 | --- | --- | ---: | --- |
@@ -16,7 +16,7 @@ In Read mode, click the Sightings column heading to compare the three stops. Ope
 
 ## Plotting the counts
 
-This chart uses the same sample counts as the table. Switch to Source to see the ECharts configuration and try adding a unit to the vertical axis.
+This chart uses the same sample counts as the table. Switch to Source to see the ECharts configuration and add `"name": "Sightings"` inside `yAxis`. Switch back to Read to check the label. If you change a count, update both the table and chart.
 
 ```echarts
 {
