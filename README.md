@@ -108,4 +108,10 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 - 报告安全问题时，请按[安全政策](SECURITY.md)私下联系维护者。
 - 参与开发前，可以先了解[公开路线图](docs/ROADMAP.md)和[贡献指南](CONTRIBUTING.md)。
 
+### 联系作者
+
+想分享使用心得或聊聊合作，欢迎给 **神州** 写信，邮箱是 [kingzytor@gmail.com](mailto:kingzytor@gmail.com)。也可以在微信里搜索公众号 **「旧时白夜」**。
+
+## 许可证
+
 MarkdownBuddy 采用双许可证，可任选 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE)。第三方组件见 [NOTICE](NOTICE)。

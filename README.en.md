@@ -108,4 +108,10 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 - Report security concerns privately using the [security policy](SECURITY.md).
 - To help with development, start with the [roadmap](docs/ROADMAP.md) and [contributing guide](CONTRIBUTING.md).
 
+### Contact the author
+
+To share how you use MarkdownBuddy or discuss a collaboration, email **神州** at [kingzytor@gmail.com](mailto:kingzytor@gmail.com). On WeChat, search for the official account **旧时白夜**.
+
+## License
+
 MarkdownBuddy is available under your choice of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). See [NOTICE](NOTICE) for third-party credits.
