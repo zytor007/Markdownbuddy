@@ -9,9 +9,9 @@
     "uninstall": [
       "FAIL help documents the install destination [output lacks: MB_INSTALL_DIR]",
       "FAIL unknown arguments stop the uninstall [want exit 1, got 0]",
-      "FAIL the app itself is gone [/var/folders/hb/s2j0fv4n2d9c2fwz06mrrlvm0000gn/T//mb-uninstall-test.FKAR7y/home-keep/custom apps/MarkdownBuddy.app survived]",
+      "FAIL the app itself is gone [$TMPDIR/qa/home-keep/custom apps/MarkdownBuddy.app survived]",
       "FAIL explicit uninstall touched a different copy",
-      "FAIL the app is gone [/var/folders/hb/s2j0fv4n2d9c2fwz06mrrlvm0000gn/T//mb-uninstall-test.FKAR7y/home-purge/custom apps/MarkdownBuddy.app survived]",
+      "FAIL the app is gone [$TMPDIR/qa/home-purge/custom apps/MarkdownBuddy.app survived]",
       "18 passed, 5 failed"
     ]
   },

@@ -1,9 +1,9 @@
 # Tauri dev / 原生 WebView 证据
 
-- 平台：macOS Darwin 25.5.0；`uname -a`：`Darwin MacBook-Air.local 25.5.0 Darwin Kernel Version 25.5.0 ... ARM64_T8132`。
+- 平台：macOS Darwin 25.5.0；`uname -a`：`Darwin <hostname> 25.5.0 Darwin Kernel Version 25.5.0 ... ARM64_T8132`。
 - 应用配置：Tauri `2.11.4` CLI，应用版本 `0.1.0`，窗口配置 `1120x800`，dev URL `http://localhost:1420/`。
-- 命令：`PATH="$HOME/.cargo/bin:/Users/zytor/.workbuddy/binaries/node/versions/22.22.2-3/bin:/usr/local/bin:$PATH" pnpm --filter @markdownbuddy/desktop exec tauri dev`
-- 终端日志：`/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-05/export/tauri-dev/tauri-dev.log`
+- 命令：`pnpm --filter @markdownbuddy/desktop exec tauri dev`
+- 本地终端日志为 `artifacts/production/2026-10-05/export/tauri-dev/tauri-dev.log`
 
 ## 已观察步骤
 

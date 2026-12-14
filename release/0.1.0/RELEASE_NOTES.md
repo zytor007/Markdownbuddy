@@ -43,8 +43,8 @@ documents remain pleasant to read.
   259.2–263.5 MiB. [Native measurements](../../artifacts/production/2026-11-22/first-screen/README.md)
 - The installed Linux editor now restores code and math previews after mode
   switches and refreshes them after accepting same-length disk edits. Browser
-  traces are available for both document sizes. The 1 MB Ubuntu test exceeded
-  its 300 ms budget under concurrent load. [Local traces and editor readback](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
+  measurements cover both document sizes. The 1 MB Ubuntu test exceeded
+  its 300 ms budget under concurrent load. [Measurements and editor readback](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
 - A physical Mac running the dedicated QA app updated from 0.1.0 to 0.1.1,
   restarted, and rolled back to 0.1.0 with Markdown and session bytes preserved.
   The production-signed candidate still needs clean-machine acceptance.

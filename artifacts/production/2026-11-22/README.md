@@ -25,7 +25,7 @@ PDF 与图表使用 `f559232`，大纲优化使用 `b0eb595`，安装包证书�
 | 在 GTK 点取消 | 没有保存 PDF，返回应用。[截图](export/linux/tauri-cancel-panel.png) |
 | 初次下载时取消 | 用本地代理保持 CONNECT 等待，点击取消至连接关闭为 0.226 秒，面板显示取消。[截图](export/linux/typst-download-cancel.png) |
 | 编译运行超过 120 秒 | 暂停本次验收的 Typst 子进程，面板显示 `pdf_compile_timeout`，旧 PDF 字节保留。[截图](export/linux/typst-timeout.png) |
-| 替换失败 | 非特权用户尝试替换 sticky 目录中属于另一用户的文件，得到 `pdf_output_replace_failed`。与超时用例的旧 PDF 哈希相同，导出临时文件已清理。[截图](export/linux/typst-replace.png) · [两次哈希和计时记录](export/linux/faults.log) |
+| 替换失败 | 非特权用户尝试替换 sticky 目录中属于另一用户的文件，得到 `pdf_output_replace_failed`。与超时用例的旧 PDF 哈希相同，导出临时文件已清理。[截图](export/linux/typst-replace.png) · [文件哈希](readbacks.tsv) |
 
 ## 图表与编辑
 
@@ -33,7 +33,7 @@ PDF 与图表使用 `f559232`，大纲优化使用 `b0eb595`，安装包证书�
 
 在同一宿主编辑态按 Ctrl+F，输入 needle 和回车，关闭搜索后焦点回到 CodeMirror 正文，能够继续输入。[查找截图](editor/find.png) · [操作记录](editor/find.txt)
 
-在安装包中输入草稿后强制终止应用，从阅读态重开并恢复；显式保存前原文件的 SHA-256 保持一致。外部改写后重启会显示冲突提示，丢弃草稿后再次启动也会保留外部版本。[恢复提示](editor/draft-offered.png) · [外部变更](editor/draft-external.png) · [四次磁盘回读](editor/draft-recovery.log) · [复测脚本](editor/recovery.py) · [四项突变结果](editor/draft-mutations.txt)
+在安装包中输入草稿后强制终止应用，从阅读态重开并恢复；显式保存前原文件的 SHA-256 保持一致。外部改写后重启会显示冲突提示，丢弃草稿后再次启动也会保留外部版本。[恢复提示](editor/draft-offered.png) · [外部变更](editor/draft-external.png) · [四次磁盘回读](readbacks.tsv) · [复测脚本](editor/recovery.py) · [四项突变结果](editor/draft-mutations.txt)
 
 在 Debian 已安装的应用中使用 IBus 1.5.32 和 libpinyin 1.15.8 输入 `nihao` 并按空格选词。IBus 记录五次预编辑、五次候选列表变化、一次提交。WebView 收到可信的 `compositionend` 事件“你好”。切换阅读和源码、撤销、重做后再显式保存，文件 SHA-256 为 `a0485045e0bcd2af5b051ac4e86f517fb9218747ab2070795477fccff98ecea8`。[系统候选窗口](editor/ime-preedit.png) · [提交后的编辑器](editor/ime-committed.png) · [输入法事件](editor/pinyin.json)
 

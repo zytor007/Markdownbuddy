@@ -414,8 +414,8 @@ test('非 MatrixError 的异常直接往上抛（不许被吞成退出码 1）',
 // ---------------------------------------------------------------------------
 
 function cli(...args) {
-  // 必须走 `fileURLToPath`，不能用 `URL.pathname`：仓库路径里有非 ASCII 字符
-  // （`2026无限玩家`），`.pathname` 会给出百分号转义过的路径，于是 node
+  // 必须走 `fileURLToPath`，不能用 `URL.pathname`：仓库路径可能含有非 ASCII 字符
+  // （例如 `示例`），`.pathname` 会给出百分号转义过的路径，于是 node
   // 找不到文件、退出 1 —— 而"红"的原因是测试自己拼错了路径。
   const script = fileURLToPath(new URL('gen-structure-matrix.mjs', HERE));
   return spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });

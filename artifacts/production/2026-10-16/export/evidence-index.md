@@ -30,12 +30,12 @@
   frame。页面在 11:25:41 完成加载，11:25:44 GPUProcess 变为 `Unresponsive`，11:25:56
   RemoteLayerBuffers 超时，11:26:08 重复初始化 AX；本次没有新的负 geometry 日志。截图与过程记录见
   `process-state.txt` 中的 native3 段，截图绝对路径为
-  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/webview-native3-white-20261016.png`。
+  `artifacts/production/2026-10-16/export/webview-native3-white-20261016.png`。
 - 空态控制临时备份并恢复了 `com.markdownbuddy.app/session.json`，启动时不恢复任何文档仍在 11:46:50
   先出现 `viewWindow 0x0` / `window occluded 1`，11:46:54 GPUProcess `Unresponsive`，随后
   RemoteLayerBuffers 超时；因此恢复样本不是唯一触发条件，但当前证据仍不足以指向具体 AppKit
   代码行。空态白屏截图为
-  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/webview-native3-empty-white-20261016.png`。
+  `artifacts/production/2026-10-16/export/webview-native3-empty-white-20261016.png`。
 
 ## 本次 WebView 复验
 
@@ -104,7 +104,7 @@ curl -fsSL 'https://api.github.com/repos/zytor007/Markdownbuddy/tags?per_page=30
 - **截图**：首次失败运行的 CUA 白屏截图没有在当前证据目录中保留独立文件；`native6-unified.log` 和本段的
   PID / AX 记录仍是失败样本的可复现依据。后续成功运行的同名 `native6-start.png` / `native6-15s.png`
   已单独归入下一节，不能回指为首次失败截图。
-- **日志**：完整快照为 `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-unified.log`。启动过渡出现 `viewWindow 0x0` / `window occluded 1`，随后 GPUProcess `Unresponsive`（PID `3240`）退出，`RemoteRenderingBackendProxy` 在 12 秒后超时；之后日志虽有 `window visible 1, view hidden 0, window occluded 0`，截图仍全白。本次没有新的 `Invalid view geometry` 行，因此不能把 CSS 夹取或条件挂载误写成已恢复 WebView。
+- **本地日志**的完整快照为 `artifacts/production/2026-10-16/export/native6-unified.log`。启动过渡出现 `viewWindow 0x0` / `window occluded 1`，随后 GPUProcess `Unresponsive`（PID `3240`）退出，`RemoteRenderingBackendProxy` 在 12 秒后超时；之后日志虽有 `window visible 1, view hidden 0, window occluded 0`，截图仍全白。本次没有新的 `Invalid view geometry` 行，因此不能把 CSS 夹取或条件挂载误写成已恢复 WebView。
 - **结论**：这是首次启动的失败样本，必须与后续成功重试分开记录；它保留了 macOS AppKit / WebKit
   GPU / RemoteLayer frame 阻塞的真实日志和 AX 失败记录，不能代表后续 clean launch 的结果。
 
@@ -115,40 +115,40 @@ curl -fsSL 'https://api.github.com/repos/zytor007/Markdownbuddy/tags?per_page=30
   超过 15 秒后 AX 树和截图仍完整，点击“导出文档”打开面板。成功运行期间仍观察到
   `Invalid view geometry` 与 `window occluded` 交替日志，但没有再次白屏；这说明修复取得一次可操作
   成功，尚未隔离系统 AppKit / WebKit occlusion 根因。
-- **持续性截图**：[native6-start.png](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-start.png)
-  和 [native6-15s.png](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-15s.png)
+- **持续性截图**：[native6-start.png](native6-start.png)
+  和 [native6-15s.png](native6-15s.png)
   是本次 PID 4393 成功重试的可读 WebView 画面；完成态截图另见 `native6-pdf-complete.jpg`。
-- **真实样本**：打开 [sample.md](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/sample.md)，
+- **真实样本**：打开 [sample.md](../../2026-10-06/export/sample.md)，
   覆盖中文、英文、公式、代码、表格、Mermaid、ECharts、相对图片、脚注、批注和异常 Markdown。
-  HTML [native6-html-20261016.html](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-html-20261016.html)
-  为 1,471,274 字节；Typst [native6-typst-20261016.typ](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-typst-20261016.typ)
-  为 3,835 字节，面板报告 Mermaid / ECharts 两项降级。
-- **PDF 成功**：[native6-pdf-20261016.pdf](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-pdf-20261016.pdf)
+  HTML [native6-html-20261016.html](../../2026-10-06/export/native6-html-20261016.html)
+  为 1,471,274 字节；Typst [native6-typst-20261016.typ](../../2026-10-06/export/native6-typst-20261016.typ)
+  原件为 3,835 字节，公开样本的图片改为相对路径。面板报告 Mermaid / ECharts 两项降级。
+- **PDF 成功**：[native6-pdf-20261016.pdf](../../2026-10-06/export/native6-pdf-20261016.pdf)
   为 87,761 字节，SHA-256 `53aa253a11d2653b78d8606af42285fda61964c0ed85eff86ede552bc9f9dbb`。
   `pdfinfo` 显示 Typst 0.15.1、2 页 A4、PDF 1.7、tagged、未加密；`pdftotext` 可追踪中文、英文、
   公式、代码、表格、图表源码、相对图片、脚注 / 批注、异常 Markdown 和长文；`pdffonts` 显示
   NotoSansSC、DejaVuSansMono、NewCMMath、BIZUDGothic、AppleColorEmoji 均已嵌入。完成面板截图为
-  [native6-pdf-complete.jpg](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-pdf-complete.jpg)。
-  产物页面已用 Poppler 渲染为 [page-1.png](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-pdf-pages/page-1.png)
+  [native6-pdf-complete.jpg](native6-pdf-complete.jpg)。
+  产物页面已用 Poppler 渲染为 [page-1.png](native6-pdf-pages/page-1.png)
   （SHA-256 `4b15ccc4e6033196b5938a8897fdbf9757cad6b0a15103db24fd36c9115ef315`）和
-  [page-2.png](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-pdf-pages/page-2.png)
+  [page-2.png](native6-pdf-pages/page-2.png)
   （SHA-256 `8760046cc5b5ff831a6d786372109f7c17364091be8173125fb168674431da97`）。
 - **取消 / 覆盖 / 打开 / 定位**：再次导出在“准备内容 1%”点击“取消导出”后回到面板；随后保存到已有
-  `sample.pdf` 时真实出现 Replace 提示，确认后覆盖 [sample.pdf](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/sample.pdf)
+  `sample.pdf` 时真实出现 Replace 提示，确认后覆盖 [sample.pdf](../../2026-10-06/export/sample.pdf)
   （native6 覆盖产物 87,761 字节，SHA-256 `2e2fd6beaa5941dab1e56c8096c1522b48570bb2e15defc79556ee6f7f1a8eb5`；native8 覆盖后当前文件 SHA-256 为 `c0200fad795b9cfb02fca52918dc24012bce83788d371ba3f6d5c1d3a28f43c9`）。点击“打开文件”
   返回 `opener.open_path not allowed. Permissions associated with this command: opener:allow-open-path`，
   归类为权限失败；点击“定位文件”成功打开 Finder 的 `export` 目录并选中 `sample.pdf`。失败回滚、
   编译超时和首次下载阶段即时取消仍未完成。2026-10-06 的取消截图和取件日志仍见
   [`2026-10-06/export/evidence-index.md`](../../2026-10-06/export/evidence-index.md)。
-- **日志**：PID 4393 的统一日志为 [native6-retry-20261016.log](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-retry-20261016.log)，
-  PID 3239 的失败日志仍保留在 [native6-unified.log](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-unified.log)。
+- PID 4393 的本地统一日志为 `native6-retry-20261016.log`，
+  PID 3239 的失败日志仍保留在 `native6-unified.log`。
 
 ## native6 重复启动与 native8 权限修复复验（2026-10-16）
 
 - **重复启动**：同一 `com.markdownbuddy.debug.20261016.native6` bundle 再次 clean launch 后，超过 15 秒仍保留完整 HTML AX 树并可点击；这与 PID 4393 的成功重试一起构成两次可操作样本，但不能抵消 PID 3239 的首次 GPU / RemoteLayer 白屏失败。成功运行期间仍有 `Invalid view geometry` / `window occluded`，未找到可安全归因到 React 布局或 Tauri 生命周期的代码触发点。
 - **权限修复 bundle**：基于当前代码重建 `/tmp/MarkdownBuddy-native8.app`，bundle ID 为 `com.markdownbuddy.debug.20261016.native8`，应用 PID `37716`，WebProcess PID `37723`，GPUProcess PID `37721`。`capabilities/default.json` 新增 `opener:allow-open-path` 的 `$HOME/**` scope，并保留 `opener:allow-reveal-item-in-dir`。
-- **真实流程**：native8 保留完整 WebView AX 树，打开 `sample.md` 的 PDF 导出成功，覆盖旧 `sample.pdf` 后显示 87,761 字节；“打开文件”无错误提示并实际打开文件，“定位文件”打开 Finder。复验截图为 [native8-pdf-complete.png](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native8-pdf-complete.png)。
-- **覆盖后的文件字节**：工作树中的 [sample.pdf](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/sample.pdf) 仍为 87,761 字节，Typst 0.15.1、2 页 A4、tagged、未加密，当前 SHA-256 为 `c0200fad795b9cfb02fca52918dc24012bce83788d371ba3f6d5c1d3a28f43c9`；时间元数据变化使其不同于 native6 首次产物哈希，二者均保留。
+- **真实流程**：native8 保留完整 WebView AX 树，打开 `sample.md` 的 PDF 导出成功，覆盖旧 `sample.pdf` 后显示 87,761 字节；“打开文件”无错误提示并实际打开文件，“定位文件”打开 Finder。复验截图为 [native8-pdf-complete.png](native8-pdf-complete.png)。
+- **覆盖后的文件字节**：工作树中的 [sample.pdf](../../2026-10-06/export/sample.pdf) 仍为 87,761 字节，Typst 0.15.1、2 页 A4、tagged、未加密，当前 SHA-256 为 `c0200fad795b9cfb02fca52918dc24012bce83788d371ba3f6d5c1d3a28f43c9`；时间元数据变化使其不同于 native6 首次产物哈希，二者均保留。
 - **安全边界**：`opener:allow-open-path` 不是无 scope 放行，而是限制在用户主目录；目录外路径仍需另行决定产品契约并取得真实验证。
 
 ## 当前边界

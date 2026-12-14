@@ -1,7 +1,7 @@
 # MarkdownBuddy 本地商业化基线复核
 
 - **采集时间**：2026-10-07（Asia/Shanghai）
-- **工作区**：`/Users/zytor/2026无限玩家/20260911——MarkdownBuddy`
+- **工作区**为仓库根目录。
 - **分支**：`main`
 - **HEAD**：`b07b4ea93933a2db601dbeaca1302183b9eef592`
 - **环境**：Node `v22.20.0`；pnpm `10.28.2`；Cargo `1.92.0`
@@ -51,7 +51,7 @@
 - 没有真实 `SHA256SUMS`、`latest.json`、updater `.sig` 和三平台安装包；
 - 没有 Windows / macOS / Linux 干净机器安装、更新、卸载、回滚和数据保留记录；
 - 没有可复现 Typst 引擎取件、真实 PDF 字节、字体嵌入或 PDF 页面截图；
-- 现有 HTML / Typst WebView 证据仍以 [`2026-10-06/export/evidence-index.md`](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/evidence-index.md) 为准，不能扩展为 PDF 成功证据。
+- 现有 HTML / Typst WebView 证据仍以 [`2026-10-06/export/evidence-index.md`](../../2026-10-06/export/evidence-index.md) 为准，不能扩展为 PDF 成功证据。
 
 ## 下一步
 

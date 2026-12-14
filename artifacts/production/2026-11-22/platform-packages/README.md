@@ -36,10 +36,10 @@ python3 "$p/linux-lifecycle.py" update "$a/linux-updater-qa" packaging /tmp/mb-u
 
 - `05f84aa` 修复 Windows 便携包遗漏中文字体的问题。在 PowerShell 中执行修复前的打包步骤，ZIP 含零款字体。修复后的步骤在归档中回读四款原字体。如果 Tauri 输出单独的 WebView2Loader.dll，也将其随包交付并比对哈希。GNU 工具链的实物已解包，官方 CI 使用 MSVC，Windows 原生启动、输入法、读屏和系统打印仍待验收。[制品回读](windows.json)
 - `ad99d6b` 修复候选收集范围。Tauri 实际生成原始 AppImage 和更新归档两份签名。旧收集步骤会把额外签名交给要求签名集合精确匹配的门禁。用同一组真实文件执行修复后的 Bash 步骤，保留了原始 AppImage、归档和清单使用的归档签名。[修复前后的文件列表](collection.json)
-- 同一提交把安装脚本请求的 512×512 图标加入候选校验和。Linux 安装、卸载实测已回读图标哈希。修改可选图标的夹具后，安装器报告校验失败并保留先前的图标。旧版清单省略图标时仍可安装。[安装结果](install/result.json) · [脚本回归测试](install/installer-tests.log)
+- 同一提交把安装脚本请求的 512×512 图标加入候选校验和。Linux 安装、卸载实测已回读图标哈希。修改可选图标的夹具后，安装器报告校验失败并保留先前的图标。旧版清单省略图标时仍可安装。[安装结果](install/result.json)
 
 `a581ea3` 补上 Linux 首次安装需要的文件校验。即使签名更新归档与所有清单自洽，缺少安装脚本直接下载的原始 AppImage 时，候选检查也会失败。前端 3,483 项、Rust 346 项、性能测试 148 项和工具测试 272 项通过。另已运行同一套设置页签名更新与回滚探针两次。[门禁计数](checks.json) · [第二次更新记录](updater/repeat.json)
 
 ## 安装体积
 
-现有通用 AppImage 为 90.0 MB，超过计划的 15 MB。单个随包 WebKitGTK 动态库有 90,005,897 字节，单独使用 `xz -9` 压缩仍有 24,595,376 字节。使用相同的程序、字体和许可证，改由系统提供 WebKitGTK 的实验包为 12,175,864 字节。在缺少 libwebkit2gtk-4.1.so.0 的桌面中，系统加载器报告缺库。安装发行版的 WebKitGTK 4.1 后，同一包可以通过桌面入口打开正文，卸载保留会话及原文。当前发布流程使用通用 AppImage，首发的体积与依赖取舍待定。[体积与哈希](size/comparison.json) · [缺库记录](size/missing-library.log) · [安装回读](size/system-webkit.json) · [实验包截图](size/system-webkit.png)
+现有通用 AppImage 为 90.0 MB，超过计划的 15 MB。单个随包 WebKitGTK 动态库有 90,005,897 字节，单独使用 `xz -9` 压缩仍有 24,595,376 字节。使用相同的程序、字体和许可证，改由系统提供 WebKitGTK 的实验包为 12,175,864 字节。在缺少 libwebkit2gtk-4.1.so.0 的桌面中，系统加载器报告缺库。安装发行版的 WebKitGTK 4.1 后，同一包可以通过桌面入口打开正文，卸载保留会话及原文。当前发布流程使用通用 AppImage，首发的体积与依赖取舍待定。[体积与哈希](size/comparison.json) · [安装回读](size/system-webkit.json) · [实验包截图](size/system-webkit.png)

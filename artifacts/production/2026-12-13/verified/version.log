@@ -1,5 +1,0 @@
-
-> markdownbuddy@0.1.0 check:release-version /Users/zytor/2026无限玩家/20260911——MarkdownBuddy
-> node tools/check-release-manifests.mjs --versions-only
-
-release version=0.1.0 sources=Cargo,package.json,tauri.conf.json,Scoop,winget

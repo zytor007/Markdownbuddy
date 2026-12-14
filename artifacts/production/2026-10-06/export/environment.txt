@@ -1,7 +1,7 @@
 MarkdownBuddy production export evidence — environment
 captured_at=2026-10-06 09:27:01 CST
-pwd=/Users/zytor/2026无限玩家/20260911——MarkdownBuddy
-os=Darwin MacBook-Air.local 25.5.0 Darwin Kernel Version 25.5.0: Mon Apr 27 20:41:26 PDT 2026; root:xnu-12377.121.6~2/RELEASE_ARM64_T8132 arm64
+pwd=. (repository root)
+os=Darwin <hostname> 25.5.0 Darwin Kernel Version 25.5.0: Mon Apr 27 20:41:26 PDT 2026; root:xnu-12377.121.6~2/RELEASE_ARM64_T8132 arm64
 arch=arm64
 node=v22.20.0
 cargo=cargo 1.92.0 (344c4567c 2025-10-21)

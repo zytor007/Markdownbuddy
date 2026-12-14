@@ -32,9 +32,33 @@ __pycache__/
 *.p12
 *.pfx
 *.key
-!packaging/**/*.key
+*.pem
+*.p8
+*.jks
+*.keystore
+*.mobileprovision
+*.keychain
+*.keychain-db
+*.kdbx
+*.agekey
+.npmrc.local
+.npmrc.private
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+.ssh/
+.aws/
+.azure/
+/.config/gcloud/
+.netrc
+.secrets/
 .env
-.env.local
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+.envrc
 
 # Test and benchmark artifacts
 tests/roundtrip/**/actual/
@@ -72,3 +96,32 @@ tests/perf/results/
 #
 # 产物是 4 个文件 5.56MB，生成脚本 `tools/subset-fonts.py`（上游版本、字表口径、
 # 体积上限都写在里面），门禁是 `python3 tools/subset-fonts.py --check`。
+
+# Local Python caches and environments
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Browser test recordings and authentication state
+test-results/
+playwright-report/
+blob-report/
+**/playwright/.auth/
+
+# Local agent state
+/.screenshots/
+/.claude/settings.local.json
+/.claude/worktrees/
+/.codex/sessions/
+
+# Private handoff notes and local copies of planning documents
+/docs/04-后续计划.md
+/docs/05-*交接提示词.md
+/docs/0[1-4]-*.html
+
+# Local UI iterations and raw QA logs or traces
+/artifacts/ui-refresh/**/*.png
+/artifacts/production/**/*.log
+/artifacts/production/**/*.zip

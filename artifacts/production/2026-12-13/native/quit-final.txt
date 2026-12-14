@@ -14,4 +14,4 @@ PASS 恢复草稿
 PASS draft recovered
 PASS 保存并退出
 PASS quit after save
-PASS saved bytes /var/folders/hb/s2j0fv4n2d9c2fwz06mrrlvm0000gn/T/43205895-9EA4-46FC-A8B1-2A0570888693/quit-check.md
+PASS saved bytes $TMPDIR/qa/quit-check.md

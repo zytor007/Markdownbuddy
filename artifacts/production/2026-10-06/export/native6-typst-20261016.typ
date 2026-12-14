@@ -54,7 +54,7 @@ $ integral_0^1 x^2 thin d x = frac(1, 3) $
 == 本地相对图片
 
 #figure(
-  image("/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/sample-image.svg"),
+  image("sample-image.svg"),
   caption: [相对路径图片],
 )
 

@@ -5,7 +5,7 @@
 ## 文稿与字节
 
 1. 从工作台[新建](screenshots/new-document.png)，打开[中英文文稿](fixture/journal.md)和[第二份文稿](fixture/second.md)，多标签切换，在[阅读区](screenshots/journal-read.png)查找[回归观察点](screenshots/find.png)，切换编辑和源码模式。
-2. 输入英文并用 macOS 简体拼音提交「你好」。撤销移除中文，重做恢复，手动保存。核对[输入及回读](ime-result.log)、[保存时的字节副本](ime-saved.md)和[界面](screenshots/ime-saved.png)。
+2. 输入英文并用 macOS 简体拼音提交「你好」。撤销移除中文，重做恢复，手动保存。核对[保存时的字节副本](ime-saved.md)和[界面](screenshots/ime-saved.png)。
 3. 本地追加 QA draft，外部追加 External change。查看[行差异](screenshots/conflict.png)，拒绝后[再次保存仍被拦截](screenshots/conflict-save.png)。[磁盘文件](fixture/qa-writing.md)保留外部内容，[另存副本](fixture/qa-writing-utf8.md)保留本地编辑。[保留草稿退出](screenshots/quit.png)后重开会[提示磁盘已改变](screenshots/recover.png)，[恢复草稿](screenshots/recovered.png)未覆盖磁盘。
 4. [GBK 文件](screenshots/legacy.png)另存为 UTF-8，回读等于原始 GBK 解码加上输入的 GBK-test。另一次在编辑期间临时移走测试原件，[保存失败](screenshots/save-failure.png)后[另存成功](screenshots/save-recovered.png)，副本保留末尾的 Safe retry，原件移回后 SHA-256 一致。
 5. 用目录名包含空格、井号和字面量 %20 的文稿验证相对图片。引用 `media/封面%20%231.svg` 时，[修复前](screenshots/path-before.png)丢失目录，[修复后](screenshots/path-after.png)正确显示。跨平台路径单测包括 Windows 盘符。

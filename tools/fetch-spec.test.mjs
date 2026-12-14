@@ -65,8 +65,8 @@ const SHA256_EMPTY = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b78
 const SHA256_ABC = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
 
 function cli(...args) {
-  // 必须走 `fileURLToPath`，不能用 `URL.pathname`：仓库路径里有非 ASCII 字符
-  // （`2026无限玩家`），`.pathname` 会给出百分号转义过的 `2026%E6%97%A0...`，
+  // 必须走 `fileURLToPath`，不能用 `URL.pathname`：仓库路径可能含有非 ASCII 字符
+  // （例如 `示例`），`.pathname` 会给出百分号转义过的 `%E7%A4%BA%E4%BE%8B`，
   // 于是 node 找不到文件、退出 1。这是实测踩过的。
   const script = fileURLToPath(new URL('fetch-spec.mjs', HERE));
   return spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });

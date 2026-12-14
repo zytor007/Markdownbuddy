@@ -9,9 +9,9 @@
 | 操作 | 结果 |
 |---|---|
 | 安装 `61f8e39` | 应用打开带 UTF-8 BOM 和 CRLF 的中文 Markdown。[首次打开](open-old.png) |
-| 给已安装的应用目录设置 macOS 用户不可变标志，安装 `e5c9e1f` | 新包通过 SHA-256，系统拒绝替换。旧可执行文件哈希保留，原版重新启动并显示正文。[失败日志](refused-update.log) · [重新打开](open-after-refusal.png) |
-| 解除不可变标志，重试安装 | 新可执行文件哈希变为 `d4108e72…`，应用正常显示同一份正文。[安装日志](install-new.log) · [新构建](open-new.png) |
-| 重新安装旧包并卸载 | 回滚后可执行文件哈希恢复到 `2c8d9db0…`。卸载移除了指定目录下的应用，文档与会话哈希均保留。[回滚截图](open-rollback.png) · [卸载日志](uninstall.log) |
+| 给已安装的应用目录设置 macOS 用户不可变标志，安装 `e5c9e1f` | 新包通过 SHA-256，系统拒绝替换。旧可执行文件哈希保留，原版重新启动并显示正文。[重新打开](open-after-refusal.png) |
+| 解除不可变标志，重试安装 | 新可执行文件哈希变为 `d4108e72…`，应用正常显示同一份正文。[新构建](open-new.png) |
+| 重新安装旧包并卸载 | 回滚后可执行文件哈希恢复到 `2c8d9db0…`。卸载移除了指定目录下的应用，文档与会话哈希均保留。[回滚截图](open-rollback.png) |
 
 每次安装及卸载都在应用关闭时对比操作前后的完整 `session.json`。正常打开文档会更新最近使用时间，记录逐次列出对应哈希。两份生产标识的构建版本均为 `0.1.0`。本轮未使用系统 `/Applications` 安装位置，宿主原有会话文件在测试前后的哈希相同。
 
@@ -41,6 +41,6 @@ python3 artifacts/production/2026-11-22/installation-lifecycle/updater/serve-qa.
 
 ## Linux 分发脚本
 
-Debian 13 arm64 以普通用户执行四份测试脚本。在包含中文、空格、引号、百分号、反斜杠和换行的 XDG 目录中，GIO 读取安装生成的桌面入口并将选定文档的完整路径传给测试载荷。x86_64 在 Apple Silicon 上使用 Debian amd64 容器，验证了生产使用的 `amd64.AppImage` 文件名。两项均使用夹具载荷。正式 x86_64 AppImage 的安装和更新仍待候选制品。[arm64 记录](linux-arm64-packaging.log) · [amd64 记录](linux-amd64-packaging.log)
+Debian 13 arm64 以普通用户执行四份测试脚本。在包含中文、空格、引号、百分号、反斜杠和换行的 XDG 目录中，GIO 读取安装生成的桌面入口并将选定文档的完整路径传给测试载荷。x86_64 在 Apple Silicon 上使用 Debian amd64 容器，验证了生产使用的 `amd64.AppImage` 文件名。两项均使用夹具载荷。正式 x86_64 AppImage 的安装和更新仍待候选制品。
 
-macOS 126 项、Debian arm64 118 项、Debian amd64 117 项分发断言通过。JavaScript 工具测试 199 项、Python 工具测试 71 项通过，另已运行 ShellCheck、actionlint 和更新签名检查。[修复前反例与门禁计数](checks.json) · [macOS 测试输出](macos-packaging.log)
+macOS 126 项、Debian arm64 118 项、Debian amd64 117 项分发断言通过。JavaScript 工具测试 199 项、Python 工具测试 71 项通过，另已运行 ShellCheck、actionlint 和更新签名检查。[修复前反例与门禁计数](checks.json)

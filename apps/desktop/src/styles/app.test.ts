@@ -104,8 +104,8 @@ import { contrastRequirements, themes } from '@markdownbuddy/md-tokens';
 /**
  * 读 `app.css` 的原文，并**去掉注释**。
  *
- * ⚠️ 路径必须过 `fileURLToPath(import.meta.url)`：本仓库的根目录含非 ASCII 字符
- * （`2026无限玩家/…`），`new URL(...).pathname` 给出的会是百分号转义过的路径，
+ * ⚠️ 路径必须过 `fileURLToPath(import.meta.url)`：仓库所在路径可能含有非 ASCII 字符
+ * （例如 `示例/…`），`new URL(...).pathname` 给出的会是百分号转义过的路径，
  * 于是这里读不到文件 —— 而那看起来像"CSS 文件不见了"，不是"路径拼错了"。
  *
  * 去注释不是洁癖：这个文件里的注释是**成段的散文**（它们在解释每一条取舍），

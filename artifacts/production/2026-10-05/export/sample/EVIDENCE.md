@@ -3,8 +3,8 @@
 - 平台：macOS Darwin 25.5.0，主机 arm64；同一会话的 bash 取件记录以 Rosetta `x86_64` shell 启动，但取件器按目标选择 `aarch64-apple-darwin`。
 - 应用版本：MarkdownBuddy `0.1.0`，Tauri 配置版本 `0.1.0`。
 - 日期：2026-10-05，Asia/Shanghai。
-- 样本：`/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-05/export/sample/markdownbuddy-real-export-sample.md`
-- 本地图片：`/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-05/export/sample/assets/source.png`
+- 样本：`artifacts/production/2026-10-05/export/sample/markdownbuddy-real-export-sample.md`
+- 本地图片：`artifacts/production/2026-10-05/export/sample/assets/source.png`
 - SHA-256：Markdown `905de29ee66c7a91393b5da8d1b42fb66febafb9b3fe57a256bcb8188e12ac65`；图片 `0ab5f74e583d47566b40b8c8f0fc3ef6c6b7b8f9108362e05a6ba7d4ce933e96`。
 
 ## 覆盖内容

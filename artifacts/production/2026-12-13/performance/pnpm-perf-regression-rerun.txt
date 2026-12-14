@@ -1,5 +1,5 @@
 
-> markdownbuddy@0.1.0 perf:regression /Users/zytor/2026无限玩家/20260911——MarkdownBuddy
+> markdownbuddy@0.1.0 perf:regression .
 > node tests/perf/regression.mjs
 
 本机：Apple M4 / darwin-arm64 / Node v22.20.0

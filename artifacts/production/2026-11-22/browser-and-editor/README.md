@@ -12,7 +12,7 @@
 | Ubuntu 24.04 arm64，单独复测 | 281.4 ms | 3/5 | 826.6 ms | 5/5 |
 | 同一 Ubuntu 镜像，首次与构建并行 | 333.8 ms | 0/5 | 1,091.3 ms | 5/5 |
 
-门禁以每档五次的中位数判定，单轮和超限轮次一并保存。Ubuntu 首次执行因 1 MB 超限退出 1。单独复测的最慢一轮仍为 457.6 ms。三组共 30 份压缩包均已打开，逐包核对点击、连续画面、含末尾标题的 DOM 快照及文档响应字节。原始 trace 与 PNG 的本地路径、每轮读数和哈希在清单中。[逐轮记录](measurements.json) · [Ubuntu 1 MB 中位样本](ubuntu-isolated-first-screen-1mb.zip) · [超限组中位样本](ubuntu-parallel-first-screen-1mb.zip) · [Ubuntu 10 MB 中位样本](ubuntu-isolated-open-10mb.zip)
+门禁以每档五次的中位数判定，单轮和超限轮次一并保存。Ubuntu 首次执行因 1 MB 超限退出 1。单独复测的最慢一轮仍为 457.6 ms。三组共 30 份压缩包均已打开，逐包核对点击、连续画面、含末尾标题的 DOM 快照及文档响应字节。[逐轮记录](measurements.json)包含测量结果和文件哈希。原始追踪包仅保存在本地。
 
 在仓库根目录执行以下命令。每次运行会在 `tests/perf/results/first-screen/` 下创建独立目录。CI 的 frontend 作业在门禁失败时也上传该目录。Linux 首次安装 Chromium 时可给 `install` 加 `--with-deps`。
 
@@ -21,8 +21,10 @@ pnpm install --frozen-lockfile
 pnpm build:desktop
 pnpm exec playwright install --only-shell chromium
 pnpm perf:first-screen
-pnpm exec playwright show-trace artifacts/production/2026-11-22/browser-and-editor/ubuntu-isolated-first-screen-1mb.zip
+pnpm exec playwright show-trace
 ```
+
+在 Trace Viewer 中打开本次生成的 `tests/perf/results/first-screen/run-*/first-screen-1mb/run-1/trace.zip`，可复查 1 MB 样本的第一轮操作。
 
 ## 原生编辑器
 

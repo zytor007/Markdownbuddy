@@ -2,9 +2,15 @@
 
 [12 月 13 日报告](2026-12-13/README.md) · [12 月 12 日报告](2026-12-12/README.md) · [首发清单](../../release/0.1.0/RELEASE_CHECKLIST.md)
 
-本地验收记录保留了测试时的提交号。下表列出 2026 年 12 月 14 日同步到 GitHub 时编号有变的提交。各版本的应用源码和测试材料均与本地记录一致。
+此目录保留验收摘要、逐轮数据、截图和复测脚本。原始日志和 Playwright 追踪包仅在本地保存。报告中的文件大小和哈希对应验收时的原件。公开样本和记录已将本机路径换成相对路径或占位符。[11 月 22 日的校验清单](2026-11-22/SHA256SUMS)可用于校验该目录下的公开文件。
 
-The reports retain the commit IDs recorded during testing. Use the first seven characters to find the corresponding public revision. The application source and test files match the local snapshots.
+Reports, measurements, screenshots and test scripts are available here. Raw logs and Playwright traces stay local. Sizes and hashes in the reports describe the original test files. Public copies use relative paths or placeholders. The [November 22 checksums](2026-11-22/SHA256SUMS) cover the published files in that directory.
+
+## 提交对照 / Commit mapping
+
+报告保留验收时的提交号。下表列出 2026 年 12 月 14 日同步到 GitHub 时编号有变的提交。
+
+The reports retain the original commit IDs. Use the first seven characters to find the corresponding public revision.
 
 | 验收时的提交 / Local | 公开提交 / Public |
 | --- | --- |

@@ -48,7 +48,7 @@ import { PRISM, requirePrism } from './prism.ts';
 
 /**
  * ⚠️ 路径必须过 `fileURLToPath`，不能读 `.pathname` ——
- * 这个仓库的目录名里有中文（`20260911——MarkdownBuddy`），
+ * 当目录名含有中文时（例如 `示例项目`），
  * `.pathname` 会把它们百分号编码，于是读到的是一个不存在的文件。
  */
 const SOURCE_PATH = fileURLToPath(new URL('./prism.ts', import.meta.url));

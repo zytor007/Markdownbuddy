@@ -1,9 +1,9 @@
-# MarkdownBuddy 研究补充与后续窗口提示词
+# MarkdownBuddy 研究补充与发布评估
 
 - 采集日期：2026-10-07（Asia/Shanghai）
 - 当前 HEAD：`b07b4ea93933a2db601dbeaca1302183b9eef592`
-- 工作区：`/Users/zytor/2026无限玩家/20260911——MarkdownBuddy`
-- 相关主报告：[`docs/06-商业化品质审计与后续计划.md`](../../../docs/06-商业化品质审计与后续计划.md)
+- 从仓库根目录运行。
+- 相关主报告：[`docs/06-商业化品质审计与后续计划.md`](../../../../docs/06-商业化品质审计与后续计划.md)
 
 ## 1. 结论
 
@@ -92,105 +92,17 @@ MarkdownBuddy 已经有一个很强的渲染和文件层内核，但还不是可
 5. 收口字号/行高/宽度/字体/颜色/阴影 token；正文建议 16px、1.70-1.80、66-74ch，标题/代码/说明采用固定阶梯，字间距为 0。
 6. 实测浅深色、中文/英文/混排、400% 放大、400px 窄窗、键盘和屏幕阅读器。
 
-## 5. 新窗口总控提示词
+## 5. 收口判断
 
-```text
-你现在负责 MarkdownBuddy 的商业化品质推进。工作目录：
-/Users/zytor/2026无限玩家/20260911——MarkdownBuddy
+建议优先处理 **P0 发布准入** 或 **P1 核心编辑体验**。视觉和排版工作应在核心语义契约确定后执行，但可以先做 token、空状态和信息架构的低风险收口。当前不能称为 L4/L5 商业化候选。
 
-先读 .workbuddy/memory/MEMORY.md（如果存在）、当前 HEAD、最新 artifacts/production 证据、
-docs/04-后续计划.md、docs/06-商业化品质审计与后续计划.md，以及本补充文件。
-
-硬规则：不回滚既有修改；不把 L0/L1/L2 写成 L3/L4/L5；没有真实 WebView、候选制品、
-干净机器、签名或网络资源时明确写“未验证”和解除条件；只做本批目标；手工编辑用
-apply_patch；除非本批明确需要，不新增或运行测试；结束时给完成项、未完成项、证据绝对路径、
-外部阻塞和下一批建议。
-
-本批目标：<只填一个专项>
-本批不做：<明确排除项>
-验收输出必须包含：用户影响、根因、涉及文件、自动化判据、真实 WebView/制品判据、
-证据等级、日志/截图/哈希绝对路径和未验证边界。
-```
-
-## 6. 可复制专项提示词
-
-### A. 发布、安装、更新、回滚
-
-```text
-完成 P0 发布准入。先读 release/0.1.0、.github/workflows、tauri.conf.json、现有 evidence index。
-目标：从同一 reviewed commit 取得三平台 candidate、SHA256SUMS、latest.json、签名和版本一致性证据；
-在干净机器完成安装、打开 Markdown、保存、跨版本更新、失败更新、卸载、重装和回滚。
-缺少 remote、secret、设备或 CI 权限时只记录阻塞，不虚构完成；同步 release 证据和 docs/04、docs/06。
-```
-
-### B. 保存安全、冲突与恢复
-
-```text
-完成保存安全专项。先读 app/store.ts、app/save.ts、shell/external.ts、Banners.tsx、DiffView.tsx、
-crates/md-fs 和相关证据。实现或验证未保存、保存失败、外部变更、冲突三选一、恢复草稿和重启恢复。
-真实 WebView 走查交错写入、慢磁盘、进程中断、重试、保留本地/载入磁盘/查看 diff；记录前后字节哈希、
-用户可见文案和恢复动作。不得把 store 单测当作完成证据。
-```
-
-### C. 编辑态连续性与搜索
-
-```text
-完成编辑器核心体验。先读 T9a-T9e、EditorPane.tsx、editorExtensions.ts、livePreview.ts、FindBar.tsx。
-复核已接入的 @codemirror/search；定义公式、图片、HTML block、列表、任务列表、表格的可逆编辑契约；真实验证
-中文 IME、撤销/重做、光标、滚动、标签切换、阅读态表格定位和焦点恢复。输出 20 结构差异矩阵，
-真实 WebView 截图/录屏和输入延迟、CLS、焦点证据；不以 CSS 隐藏源码冒充所见即所得。
-```
-
-### D. 表格、图表与导出
-
-```text
-完成内容交付专项。先读 md-render table/graph、apps/desktop/src/export、ExportDialog.tsx、md-export、
-crates/md-typst 和 2026-10-06 evidence index。先定宽表横滚/sticky、当前视图复制与原始数据复制、
-Mermaid/ECharts SVG/PNG 2x、Viewer、HTML/Typst/PDF 降级契约，再实现。真实输出必须有字节、尺寸、页面
-截图、字体/图片报告；导出报告默认只显示结果/影响/动作，技术详情折叠，不出现 kind/detail、body:not-found
-或 engine threw 等内部字段。
-```
-
-### E. UX、UI、视觉和排版
-
-```text
-完成商业级界面收口。先读 packages/md-tokens、Toolbar.tsx、Settings.tsx、EmptyState.tsx、StatusBar.tsx、
-ExportDialog.tsx、app.css 和本补充的 P2。按文档/视图/查找/内容/交付重组工具栏；补标题/路径/保存状态；
-设置改正式 modal/drawer；统一 Esc、外部关闭、Tab、焦点恢复；空状态加入查看样例。建立正文 16px、行高
-1.70-1.80、66-74ch、稳定标题/代码/说明字阶、平台字体回退和 token 颜色；删除硬编码颜色和负字间距。
-验收 320/400px、200%/400%、浅深色、中英混排、键盘和真实截图绝对路径。
-```
-
-### F. 性能、无障碍与国际化
-
-```text
-完成真实体验基线。先读 tests/perf、reading/virtual、workers、WCAG 2.2 Quick Reference 和 locales。
-固定设备、WebView、Node/Rust 和样本，测 10MB 打开、首屏、输入、滚动、搜索、切换标签、Worker、内存、
-长任务和导出；只有有基线才做优化。验证 4.5:1 对比度、200% 放大、reflow、24px/32px 目标、键盘、
-焦点可见/不被遮挡、读屏名称、状态播报和中英文长度。输出 p50/p95、trace、截图和回归阈值。
-```
-
-### G. 文档、样例与最终发布
-
-```text
-完成发布收口。先读 docs/site、README、PRIVACY.md、SUPPORT.md、release/0.1.0 和 docs/06。
-把文档改成任务入口：打开、编辑表格、公式、图表、导出、恢复、回滚、隐私和脱敏反馈；维护一份覆盖
-中英混排、长文、公式、代码、表格、图片、Mermaid、ECharts、脚注、批注和异常输入的样例。发布说明区分
-新增、修复、平台差异和未完成项。最后更新 docs/04、docs/06、docs/ROADMAP.md 和证据索引，只有 P0/P1/P2
-准入清单满足时才给出 candidate/release 建议。
-```
-
-## 7. 收口判断
-
-当前建议：下一窗口优先执行 **A（P0 发布准入）** 或 **C（编辑核心）**，不要继续堆叠边缘功能。视觉和排版工作应在核心语义契约确定后执行，但可以先做 token、空状态和信息架构的低风险收口。当前不能称为 L4/L5 商业化候选。
-
-## 8. Goal 首批推进：发布身份与文档入口收口（2026-10-07）
+## 6. 发布身份与文档入口（2026-10-07）
 
 - **优先级**：P0/P3
 - **用户问题**：应用更新器、安装脚本、包管理器清单、隐私/安全文档和使用指南指向旧的 `markdownbuddy/markdownbuddy`；文档站的英文页面还声明了 `lang="zh-CN"`；Scoop 命令指向一个并不存在于当前 checkout 的公开 bucket，用户会得到失败安装路径。
 - **当前状态**：已修复本地入口。运行时默认仓库、Tauri updater、Cargo metadata、隐私/安全链接、安装/卸载脚本、Scoop/winget URL、发布证据检查器和中英文使用指南统一为当前 origin `zytor007/Markdownbuddy`。文档生成器新增 `--lang`，英文生成 `en-US`，中文生成 `zh-CN`。Scoop 使用说明改为明确“manifest 已准备、公开 bucket 尚未发布”，不再提供未经验证的 bucket 命令。
 - **涉及文件**：`Cargo.toml`、`apps/desktop/src-tauri/tauri.conf.json`、`PRIVACY.md`、`SECURITY.md`、`packaging/install.sh`、`packaging/uninstall.sh`、`packaging/README.md`、`packaging/scoop/markdownbuddy.json`、`packaging/winget/manifests/m/MarkdownBuddy/MarkdownBuddy/0.1.0/*`、`tools/check-release-evidence.mjs`、`tools/build.py`、`docs/site/{en,zh}/index.md`、`docs/site/{en,zh}/index.html`。
-- **自动化判据**：`tools/build.py` 使用项目配置 Python 成功生成中英文自包含 HTML；`git diff --check` 通过；静态搜索只剩 `docs/04` 历史审计记录中的旧仓库名；生成页面的 `lang` 属性分别为 `en-US` / `zh-CN`。
+- **自动化判据**：`tools/build.py` 使用项目配置 Python 成功生成中英文自包含 HTML；`git diff --check` 通过；静态搜索只剩 内部审计记录中的旧仓库名；生成页面的 `lang` 属性分别为 `en-US` / `zh-CN`。
 - **真实制品或设备判据**：远端仓库可匿名访问；真实 Release 的 `latest.json`、安装资产和签名与新 URL 一致；干净 macOS/Linux 安装脚本和 Windows 包管理器安装成功；Scoop bucket 发布后再恢复可复制的 Scoop 安装命令。
 - **证据等级**：当前为 L1（本地文件、静态搜索和文档生成）；没有升级为 L3/L4/L5。
 - **仍未验证**：GitHub `origin` 在当前环境无法连接 `github.com:443`；没有 candidate artifact、签名、真实 `SHA256SUMS`、公开 Scoop bucket 或三平台安装记录。Scoop/winget 仍保留全零哈希占位，不能作为发布值。

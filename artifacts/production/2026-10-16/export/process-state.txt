@@ -12,7 +12,7 @@ Result:
   HTML element with a frame to click. The native3 app was terminated after the retry.
 
 Screenshot:
-  /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/webview-native3-white-20261016.png
+  artifacts/production/2026-10-16/export/webview-native3-white-20261016.png
 
 Unified log excerpt (filtered to markdownbuddy-desktop):
   11:25:41.620 WebPageProxy::didFinishLoadForFrame; 11:25:44.678 GPUProcess PID 83453 became
@@ -32,7 +32,7 @@ Empty-session control (2026-10-16 11:46-11:50 Asia/Shanghai)
   as the sole trigger, but does not identify a code-level AppKit cause.
 
 Screenshot:
-  /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/webview-native3-empty-white-20261016.png
+  artifacts/production/2026-10-16/export/webview-native3-empty-white-20261016.png
 
 Command:
   open -n /private/tmp/MarkdownBuddy-debug-20261016-native2.app
@@ -110,7 +110,7 @@ Screenshots:
   documented below; they must not be read as PID 3239 failure screenshots.
 
 Unified log capture:
-  /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-unified.log
+  artifacts/production/2026-10-16/export/native6-unified.log
 
 Relevant native6 lines:
   13:15:03.948 first reported `viewWindow 0x0`, `window visible 0`, `window occluded 1`;
@@ -138,10 +138,10 @@ Result:
   Typst and PDF export actions.
 
 Screenshots and outputs:
-  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-pdf-complete.jpg`
-  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-html-20261016.html`
-  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-typst-20261016.typ`
-  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-06/export/native6-pdf-20261016.pdf`
+  `artifacts/production/2026-10-16/export/native6-pdf-complete.jpg`
+  `artifacts/production/2026-10-06/export/native6-html-20261016.html`
+  `artifacts/production/2026-10-06/export/native6-typst-20261016.typ`
+  `artifacts/production/2026-10-06/export/native6-pdf-20261016.pdf`
 
 PDF result:
   87,761 bytes, SHA-256 `53aa253a11d2653b78d8606af42285fda61964c0ed85eff86ede552bc9f9dbb`;
@@ -156,7 +156,7 @@ Interactive paths:
   capability had no path scope. `定位文件` opened Finder in the `export` directory with `sample.pdf` selected.
 
 Unified log:
-  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-retry-20261016.log`
+  `artifacts/production/2026-10-16/export/native6-retry-20261016.log`
   retains PID 4393 activity. It still contains `Invalid view geometry` and `window occluded` transitions,
   but no GPUProcess unresponsive / RemoteLayer timeout that caused the first run's white screen. The
   successful run proves one continuous clickable session, not that the AppKit/WebKit occlusion root cause
@@ -164,9 +164,9 @@ Unified log:
   evidence remain open; repeated-launch has two usable samples but is not yet a stability claim.
 
 Successful retry screenshots:
-  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-start.png`
-  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-15s.png`
-  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native6-pdf-complete.jpg`
+  `artifacts/production/2026-10-16/export/native6-start.png`
+  `artifacts/production/2026-10-16/export/native6-15s.png`
+  `artifacts/production/2026-10-16/export/native6-pdf-complete.jpg`
 
 Native6 repeated clean launch and native8 opener scope repair (2026-10-16)
 
@@ -186,7 +186,7 @@ Native8 result:
   The WebView AX tree stayed complete. The production sample PDF was exported and the existing
   `sample.pdf` was replaced after the native Replace prompt; the panel reported 87,761 bytes. `打开文件`
   completed without the previous permission error, and `定位文件` opened Finder. Screenshot:
-  `/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-16/export/native8-pdf-complete.png`.
+  `artifacts/production/2026-10-16/export/native8-pdf-complete.png`.
 
 Security boundary:
   The opener path permission is scoped to the user's home directory, not an unrestricted path grant.

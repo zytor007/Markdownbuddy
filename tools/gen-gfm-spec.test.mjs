@@ -262,8 +262,8 @@ test('已提交语料与锁定的哈希一致', () => {
 // ---------------------------------------------------------------------------
 
 function cli(...args) {
-  // 必须走 `fileURLToPath`，不能用 `URL.pathname`：仓库路径里有非 ASCII 字符
-  // （`2026无限玩家`），`.pathname` 会给出百分号转义过的 `2026%E6%97%A0...`，
+  // 必须走 `fileURLToPath`，不能用 `URL.pathname`：仓库路径可能含有非 ASCII 字符
+  // （例如 `示例`），`.pathname` 会给出百分号转义过的 `%E7%A4%BA%E4%BE%8B`，
   // 于是 node 找不到文件、退出 1 —— 三条 CLI 用例会一起红，而"红"的原因是
   // 测试自己拼错了路径。实测踩过。
   const script = fileURLToPath(new URL('gen-gfm-spec.mjs', HERE));

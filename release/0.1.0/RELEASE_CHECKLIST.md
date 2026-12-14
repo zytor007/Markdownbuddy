@@ -81,7 +81,7 @@ for the latest workflow checks, browser measurements and performance caveats.
 - [x] Cancelling a PDF job produced the visible cancelled state in the app.
 - [x] Cancelling a stalled initial download closed the connection in 0.226 s.
 - [x] The native timeout after 120 s and failed output replacement both retained
-      the previous file hash. [Fault logs](../../artifacts/production/2026-11-22/export/linux/faults.log)
+      the previous file hash. [File hashes](../../artifacts/production/2026-11-22/readbacks.tsv)
 - [x] Four Linux GTK print layouts preserved all 85 sections. System cancellation
       and download fallback were exercised. [PDF matrix](../../artifacts/production/2026-11-22/README.md)
 - [ ] Validate system PDF print and layout on Windows WebView2.
@@ -95,7 +95,7 @@ for the latest workflow checks, browser measurements and performance caveats.
 - [x] Verified Command-Q cancellation, keeping a draft, restoring the last character and saving on quit in the macOS QA bundle. [Native regression](../../artifacts/production/2026-12-13/native/quit-final.txt)
 - [ ] Complete 400% magnification and assistive technology checks on the release builds. Narrow Chromium windows and a 150% document font are partial layout checks.
 
-- [x] Installed Debian arm64 application restored an unsaved draft after force-quit, preserved disk bytes before Save, showed a conflict after an external edit, and persisted a discard across restart. [Readback](../../artifacts/production/2026-11-22/editor/draft-recovery.log)
+- [x] Installed Debian arm64 application restored an unsaved draft after force-quit, preserved disk bytes before Save, showed a conflict after an external edit, and persisted a discard across restart. [Readback](../../artifacts/production/2026-11-22/readbacks.tsv)
 - [x] Linux IBus Pinyin committed Chinese text, then round-tripped it through reading, source, undo, redo and explicit save. [Event log](../../artifacts/production/2026-11-22/editor/pinyin.json)
 - [x] macOS Simplified Pinyin committed Chinese text. Read, Source, Undo, Redo and Save passed on the local arm64 QA build. [Native AX and byte readback](../../artifacts/production/2026-11-22/editor/macos-pinyin.json)
 - [x] Clicking a cell in a distant second table selected its own source cell on first editor activation, and changes survived mode switches and undo/redo. [Installed Debian test](../../artifacts/production/2026-11-22/startup/distant-table.json)
@@ -119,7 +119,7 @@ for the latest workflow checks, browser measurements and performance caveats.
 - [x] The installed Debian arm64 build displayed a test document during a four-second system font scan. The welcome screen appeared within 500 ms on five fresh-profile launches. [Measurements and package hashes](../../artifacts/production/2026-11-22/startup/README.md)
 - [ ] Verify the 1.5 s large-document target on the official candidate. Nineteen of twenty fresh Linux launches met it at `87c76d2`. The median was 1.202 s and the slowest took 2.153 s. [Crossover, individual samples and first paint](../../artifacts/production/2026-11-22/first-screen/README.md)
 - [x] On a physical Apple M4, five fresh processes with the release frontend and a separate QA bundle identifier used 103.5–109.2 MB at the welcome screen after ten seconds. [Per-process physical footprint](../../artifacts/production/2026-11-22/first-screen/macos-idle.json)
-- [x] Local Chromium traces record a trusted click and first-paragraph presentation for the 1 MB and 10 MB corpora. Five-trial medians on Mac were 223 / 763 ms. The isolated Ubuntu run recorded 281 / 827 ms. Under concurrent load its 1 MB run failed the budget at 334 ms. [Traces and individual samples](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
+- [x] Local Chromium traces record a trusted click and first-paragraph presentation for the 1 MB and 10 MB corpora. Five-trial medians on Mac were 223 / 763 ms. The isolated Ubuntu run recorded 281 / 827 ms. Under concurrent load its 1 MB run failed the budget at 334 ms. [Measurements and reproduction steps](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
 - [ ] Obtain the same-commit `desktop-first-screen` CI artifact and review the 300 ms and 1.5 s results. The isolated local Ubuntu run met 300 ms in three of five clicks.
 - [x] Five launches of the local macOS arm64 trial build used 104.0–110.5 MB total physical footprint after ten seconds. [Raw readings](../../artifacts/production/2026-12-13/native/idle/footprint.json)
 - [ ] Meet the 120 MB idle target on Linux. The December 13 Debian arm64 app used 275.9–279.1 MiB total PSS. A blank WebKitGTK window on the same software renderer used 213.9–215.2 MiB. [Application](../../artifacts/production/2026-12-13/linux/final/idle.json) · [Blank control](../../artifacts/production/2026-12-13/linux/blank-idle.json)

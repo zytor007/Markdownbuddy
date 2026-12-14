@@ -1,5 +1,5 @@
 
-> markdownbuddy@0.1.0 perf /Users/zytor/2026无限玩家/20260911——MarkdownBuddy
+> markdownbuddy@0.1.0 perf .
 > node tests/perf/parse.bench.mjs && node tests/perf/sort.bench.mjs && node tests/perf/ten-mb.bench.mjs && node tests/perf/render-phases.bench.mjs && node tests/perf/regression.mjs && node tests/perf/bundle-size.mjs
 
 Markdown 解析 + 建树 —— 性能基线

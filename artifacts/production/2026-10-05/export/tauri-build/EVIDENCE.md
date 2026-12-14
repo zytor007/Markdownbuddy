@@ -2,9 +2,9 @@
 
 - 平台：macOS Darwin 25.5.0，当前主机 arm64。
 - 命令：`pnpm --filter @markdownbuddy/desktop exec tauri build --debug --bundles app`
-- 日志：`/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-05/export/tauri-build/build.log`
-- 应用包：`/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/target/debug/bundle/macos/MarkdownBuddy.app`
-- 更新器归档：`/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/target/debug/bundle/macos/MarkdownBuddy.app.tar.gz`
+- 本地日志为 `artifacts/production/2026-10-05/export/tauri-build/build.log`
+- 应用包：`target/debug/bundle/macos/MarkdownBuddy.app`
+- 更新器归档：`target/debug/bundle/macos/MarkdownBuddy.app.tar.gz`
 
 ## 结果
 

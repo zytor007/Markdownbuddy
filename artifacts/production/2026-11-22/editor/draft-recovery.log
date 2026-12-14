@@ -1,9 +1,0 @@
-dbus-daemon[8262]: [session uid=1000 pid=8262 pidfd=5] Activating service name='org.a11y.Bus' requested by ':1.0' (uid=1000 pid=8263 comm="python3 -u /qa/final-recovery.py /qa/final/drafts")
-dbus-daemon[8262]: [session uid=1000 pid=8262 pidfd=5] Successfully activated service 'org.a11y.Bus'
-dbus-daemon[8273]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1000 pid=8263 comm="python3 -u /qa/final-recovery.py /qa/final/drafts")
-dbus-daemon[8273]: Successfully activated service 'org.a11y.atspi.Registry'
-SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
-Before crash 57a0f8489fcf1b4d0300882076df597cc89315b83b220d03f225f0225bf38338
-After restoration, before Save 57a0f8489fcf1b4d0300882076df597cc89315b83b220d03f225f0225bf38338
-After explicit Save e9b2d7809aea99aef923bcac9f20374da6bf97689f76088e0b1ec4e182dcb283
-After discard and restart b5f70424bdecd9f688d2a5c3c060ed09f1ed9d08a6dc86d991915b6459297dae

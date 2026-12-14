@@ -24,7 +24,7 @@
 | [1 MB](first-screen/first-screen-1mb.png) | 1,000 | 115.7 ms | 5/5 < 300 ms | 431.3 ms | 339–475.1 ms |
 | [10 MB](first-screen/open-10mb.png) | 10,000 | 411.1 ms | 5/5 < 1,500 ms | 1,174 ms | 1,142.7–1,288.2 ms |
 
-[每轮数据、语料哈希与运行环境](first-screen/results.json) · [1 MB 第 4 轮 trace](first-screen/first-screen-1mb.zip) · [10 MB 第 2 轮 trace](first-screen/open-10mb.zip)
+[每轮数据、语料哈希与运行环境](first-screen/results.json)。1 MB 第 4 轮和 10 MB 第 2 轮的追踪包仅保存在本地。
 
 另行运行 `pnpm perf:scroll`。在同一份 10 MB 文稿中连续滚动三轮，每轮记录 180 个动画帧间隔，每次推进 32 CSS 像素。三轮 Chromium 回调频率均为 60 次/秒，帧间隔 p95 在 16.7–16.8 ms 之间。通过筛选跳转到第 10,000 节后，正文标题在视口内，大纲标出同一节。该测量记录无头浏览器回调，原生 WebView 与实际屏幕呈现需单独评估。
 

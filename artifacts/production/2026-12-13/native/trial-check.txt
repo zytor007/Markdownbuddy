@@ -13,7 +13,7 @@ Internal requirements count=0 size=12
 com.markdownbuddy.local.trial.20261213
 0.1.0
 11402032 bytes
-134b1a14b5d559fa0eab90b26fdcf5a83b58c97cb5c0f18c77c8db1678d0ddb4  /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/target/release/bundle/macos/MarkdownBuddy-Local-0.1.0-arm64-20261213.zip
+134b1a14b5d559fa0eab90b26fdcf5a83b58c97cb5c0f18c77c8db1678d0ddb4  target/release/bundle/macos/MarkdownBuddy-Local-0.1.0-arm64-20261213.zip
 MATCH NOTICE
 MATCH LICENSES/EPL-2.0.txt
 MATCH LICENSES/SIL-OFL-1.1.txt

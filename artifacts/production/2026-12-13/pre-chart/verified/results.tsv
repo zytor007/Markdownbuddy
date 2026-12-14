@@ -12,8 +12,8 @@ build	0	36s	pnpm build:desktop
 chunks	0	1s	pnpm chunks:check
 ui	0	8s	pnpm test:ui:smoke
 perf-tests	0	2s	pnpm test:perf
-first-screen	0	16s	pnpm perf:first-screen /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-12-13/first-screen
-scroll	0	12s	pnpm perf:scroll /Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-12-13/first-screen
+first-screen	0	16s	pnpm perf:first-screen artifacts/production/2026-12-13/first-screen
+scroll	0	12s	pnpm perf:scroll artifacts/production/2026-12-13/first-screen
 perf	1	6s	pnpm perf
 regression	1	30s	pnpm perf:regression
 size	0	1s	pnpm perf:size

@@ -18,13 +18,13 @@ macOS arm64 试用包已解压验签并核对资源。正式候选仍需同提�
 
 ## 11 月 22 日复核
 
-本地提交 `8840923` 修复了编辑预览切档崩溃和同长度外部修改后部件内容过时的问题。Debian 安装包验收通过。Playwright 首屏测量已接入 CI 并在 Mac 和 Ubuntu 本地执行，Ubuntu 的 1 MB 结果仍有超限轮次。3,486 项前端测试、346 项 Rust 测试通过。正式候选仍等待远端运行。[源码、trace、截图和制品](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
+本地提交 `8840923` 修复了编辑预览切档崩溃和同长度外部修改后部件内容过时的问题。Debian 安装包验收通过。Playwright 首屏测量已接入 CI 并在 Mac 和 Ubuntu 本地执行，Ubuntu 的 1 MB 结果仍有超限轮次。3,486 项前端测试、346 项 Rust 测试通过。正式候选仍等待远端运行。[源码、首屏测量和原生编辑验收](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
 
 Linux x86_64 本地 AppImage 已通过普通用户桌面启动、签名版本不匹配拒绝、0.1.0 → 0.1.1 更新、重启和固定版本回滚。macOS Intel 包在 M4 上通过 Rosetta 验收。Windows GNU 交叉构建的 ZIP 和 NSIS 已解包，原生 Windows 设备仍待验收。实物暴露的便携包字体、Linux 桌面图标及候选收集额外签名问题已修复。通用 AppImage 为 90.0 MB，依赖系统 WebKitGTK 的实验包为 12.2 MB。[制品、截图及体积测量](../../artifacts/production/2026-11-22/platform-packages/README.md)
 
 `06f1c9f` 修复安装替换失败时丢失旧包、自定义路径卸载和 macOS 更新归档签名缺少版本的问题。Apple M4 在设置页完成独立 QA 身份的 0.1.0 → 0.1.1 更新和手动回滚。生产签名候选与干净平台验收仍待完成。[回读记录与制品](../../artifacts/production/2026-11-22/installation-lifecycle/README.md)
 
-本地源码版本 `535c538` 已通过草稿恢复门禁。Debian 13 arm64 安装包在强制终止后恢复未保存文本，显式保存前原文的 SHA-256 保持一致。另一组实测通过真实 IBus 拼音选词、阅读与源码模式切换、撤销、重做及保存。[草稿回读](../../artifacts/production/2026-11-22/editor/draft-recovery.log) · [输入法事件](../../artifacts/production/2026-11-22/editor/pinyin.json)
+本地源码版本 `535c538` 已通过草稿恢复门禁。Debian 13 arm64 安装包在强制终止后恢复未保存文本，显式保存前原文的 SHA-256 保持一致。另一组实测通过真实 IBus 拼音选词、阅读与源码模式切换、撤销、重做及保存。[草稿回读](../../artifacts/production/2026-11-22/readbacks.tsv) · [输入法事件](../../artifacts/production/2026-11-22/editor/pinyin.json)
 
 Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均有桌面证据。Debian 全新安装后可以在线取得引擎，卸载后原文与会话均保留。macOS arm64 本地产物已解包验签，已将包内的 NOTICE 和三份许可证与源码逐字节比对。[验收索引](../../artifacts/production/2026-11-22/README.md)
 
@@ -95,7 +95,7 @@ Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均�
 - **用户问题**：用户在文件读盘或会话读取尚未返回时切换标签，旧请求可能迟到并覆盖当前正文、标签列表、滚动位置或错误状态，造成静默错文档甚至误操作保存。
 - **当前状态**：已修复。所有文档读入请求使用模块级单调序号；读盘返回、会话读取返回、最终状态提交和异常提交前均检查序号。离开标签的缓存快照延迟到最终提交前计算，保留等待期间编辑；切换已缓存标签、切换到未读标签和关闭后切换都会递增同一序号；外部变更读盘异常按路径守卫，使旧请求只能安静结束。
 - **目标**：任意异步导航交错下，最后一次用户选择保持为唯一活动文档；迟到请求不得写入正文、标签列表、会话、滚动恢复、错误或监听集合。
-- **涉及文件**：`apps/desktop/src/app/store.ts`、`apps/desktop/src/app/store.test.ts`、本状态表、`docs/04-后续计划.md`。
+- **涉及文件**：`apps/desktop/src/app/store.ts`、`apps/desktop/src/app/store.test.ts`、本状态表和内部开发记录。
 - **实现方案**：新增 `beginNavigation()` / `isCurrentNavigation()`；`loadDocument` 接收请求序号并在每个异步边界前后拒绝过期请求；`activateTab` 在每次用户切换时开始新请求世代；保留现有路径级保存回包守卫。
 - **自动化判据**：`pnpm --filter @markdownbuddy/desktop test`；新增“挂住 A 的 `session_remember`、切换到缓存 C、放行 A 后仍为 C”、“关闭最后一个标签后 A 不得复活”、“外部变更 A 的迟到读盘错误不得写到 B”以及“等待期间编辑 B，切回仍保留 B 编辑”的交错用例；`pnpm --filter @markdownbuddy/desktop check`。
 - **真实设备或真实制品判据**：在真实 Tauri WebView 中连续执行“打开 A → 打开 B → 切回 B → 快速打开 C / 切回 B”，并在慢盘或调试延迟下确认正文、标签、滚动位置和错误提示始终对应最后一次选择；保存与外部变更流程不得出现跨标签串台。
@@ -149,9 +149,9 @@ Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均�
 - **完成证据**：本机审计从 17 个漏洞（12 high）收敛为 `No known vulnerabilities found`；许可证检查通过；`check:privacy` 与测试通过。隐私基线现在还会逐项核对 `img-src`：允许 `https:` 远程图片和 Tauri `http://asset.localhost`，拒绝任意外部 `http:`，并要求 `PRIVACY.md` 明确这一边界；CI 和 release workflow 已接入同样的门禁。正式 CI、制品和设备证据仍未产生。
 - **是否仍受外部条件阻塞**：是，代码和本机验证不阻塞；正式 remote、CI 日志、真实制品和 WebView 复核仍阻塞。
 
-**本地复核补充（2026-10-07）**：npm registry 新增报告了 `katex@0.16.47` 的 `GHSA-238p-pmpm-9mq7` / `CVE-2026-103923` low 漏洞，路径为 `mermaid@12.0.0` 的嵌套依赖。根 `package.json` 已增加 pnpm override，将依赖树统一到已修复的 `katex@0.18.7`；锁文件和本地解析结果已同步。复核后 `pnpm audit --prod --json` 的四个严重等级均为 0，`md-render` `1452/1452`、桌面 TypeScript、隐私基线和许可证门禁通过。完整命令、环境和未验证边界见 [`local-baseline.md`](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-07/audit/local-baseline.md)。这仍不构成正式 CI、候选制品或真实设备证据。
+**本地复核补充（2026-10-07）**：npm registry 新增报告了 `katex@0.16.47` 的 `GHSA-238p-pmpm-9mq7` / `CVE-2026-103923` low 漏洞，路径为 `mermaid@12.0.0` 的嵌套依赖。根 `package.json` 已增加 pnpm override，将依赖树统一到已修复的 `katex@0.18.7`；锁文件和本地解析结果已同步。复核后 `pnpm audit --prod --json` 的四个严重等级均为 0，`md-render` `1452/1452`、桌面 TypeScript、隐私基线和许可证门禁通过。完整命令、环境和未验证边界见 [`local-baseline.md`](../../artifacts/production/2026-10-07/audit/local-baseline.md)。这仍不构成正式 CI、候选制品或真实设备证据。
 
-**远端配置补充（2026-10-07）**：已按项目所有者提供的地址配置 `origin` 的 fetch / push URL。`GIT_TERMINAL_PROMPT=0 git ls-remote --symref origin HEAD refs/heads/main refs/heads/master refs/tags/0.1.0` 经过 75 秒后因当前环境无法连接 `github.com:443` 失败；未执行 push、tag 或 workflow dispatch。因此远端仓库是否可访问、默认分支、现有 tag、Actions 权限和候选 artifact 仍未验证，记录见 [`local-baseline.md`](/Users/zytor/2026无限玩家/20260911——MarkdownBuddy/artifacts/production/2026-10-07/audit/local-baseline.md)。
+**远端配置补充（2026-10-07）**：已按项目所有者提供的地址配置 `origin` 的 fetch / push URL。`GIT_TERMINAL_PROMPT=0 git ls-remote --symref origin HEAD refs/heads/main refs/heads/master refs/tags/0.1.0` 经过 75 秒后因当前环境无法连接 `github.com:443` 失败；未执行 push、tag 或 workflow dispatch。因此远端仓库是否可访问、默认分支、现有 tag、Actions 权限和候选 artifact 仍未验证，记录见 [`local-baseline.md`](../../artifacts/production/2026-10-07/audit/local-baseline.md)。
 
 ## 下一阶段入口
 
