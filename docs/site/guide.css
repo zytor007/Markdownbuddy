@@ -1,0 +1,37 @@
+/* Match the interactive reader while keeping the shared renderer unchanged. */
+html[data-theme="light"] {
+  --bg: #fff;
+  --bg-rail: #f7f9fc;
+  --bg-code: #f3f7fc;
+  --fg: #152941;
+  --fg-soft: #485e73;
+  --fg-faint: #566e85;
+  --line: #dbe3ee;
+  --line-soft: #e2eaf2;
+  --accent: #1856c5;
+  --accent-soft: #eaf2ff;
+  --sel: #cce0fc;
+}
+html[data-theme="dark"] {
+  --bg: #0e1621;
+  --bg-rail: #101b2a;
+  --bg-elev: #172335;
+  --bg-code: #172335;
+  --fg: #eef5ff;
+  --fg-soft: #bbcce0;
+  --fg-faint: #a5b7cd;
+  --line: #32455c;
+  --line-soft: #2a394f;
+  --accent: #94bdff;
+  --accent-soft: #203451;
+  --sel: #234f87;
+}
+h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
+.anchor:focus-visible { opacity: 1; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.page { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .page { padding-top: 4.6rem; }
+  h1.h-1, .page > h1:first-of-type { font-size: var(--fs-h2); }
+  .tools { flex-wrap: wrap; max-width: 96vw; }
+}

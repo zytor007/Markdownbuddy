@@ -1,19 +1,22 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/wordmark-dark.png">
-    <img src=".github/assets/wordmark.png" width="372" alt="MarkdownBuddy">
-  </picture>
+  <a href="https://zytor007.github.io/Markdownbuddy/?lang=zh">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.webp">
+      <img src=".github/assets/banner.webp" width="100%" alt="MarkdownBuddy">
+    </picture>
+  </a>
 </p>
 
 <p align="center">
-  <strong>本地 Markdown 阅读器与编辑器，支持交互表格、图表和 PDF 导出。</strong>
+  <strong>本地 Markdown 阅读器与编辑器，支持交互表格、图表、公式和 PDF 排版。</strong>
 </p>
 
 <p align="center">
-  <a href="#从源码运行"><strong>快速开始</strong></a> ·
-  <a href="#试读观鸟手记">样例文稿</a> ·
-  <a href="docs/site/zh/index.md">使用指南</a> ·
-  <a href="docs/ROADMAP.md">路线图</a> ·
+  <a href="https://zytor007.github.io/Markdownbuddy/?lang=zh"><strong>在线体验</strong></a> ·
+  <a href="#功能演示">功能演示</a> ·
+  <a href="#从源码运行">从源码运行</a> ·
+  <a href="https://zytor007.github.io/Markdownbuddy/site/zh/">使用指南</a> ·
+  <a href="https://zytor007.github.io/Markdownbuddy/ROADMAP.html">路线图</a> ·
   <a href="https://github.com/zytor007/Markdownbuddy/issues">反馈</a> ·
   <a href="README.en.md"><strong>English</strong></a>
 </p>
@@ -27,11 +30,55 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/reader-zh-dark.webp">
-    <img src=".github/assets/reader-zh.webp" width="100%" alt="MarkdownBuddy 阅读模式，左侧是章节大纲，正文是带湖景插图和观测表格的《晨间观鸟手记》">
+    <img src=".github/assets/reader-zh.webp" width="100%" alt="MarkdownBuddy 中的《晨间观鸟手记》，展示章节大纲、湖景插图、观测表格、柱状图和公式">
   </picture>
 </p>
 
-MarkdownBuddy 直接打开电脑上的 `.md` 文件。写技术文档、整理研究记录或校对长文时，可以在**阅读、编辑、源码**之间切换。文件留在原来的目录，继续用 Git 或同步盘管理，无需注册账号。
+MarkdownBuddy 直接打开电脑里的 `.md` 文件。用它读长文、核对数据、修改原稿，再导出网页或 PDF 分享给别人。文件留在原目录，无需注册账号，可以继续用 Git 或同步盘管理。
+
+**第一次来？** [在浏览器里试读《晨间观鸟手记》](https://zytor007.github.io/Markdownbuddy/?lang=zh)，点表头排序，再切到源码核对原文。桌面版 0.1.0 正在测试，目前可以[从源码运行](#从源码运行)。
+
+## 主要功能
+
+- **长文阅读**　按大纲跳转、查找正文。标题达到 12 个时，还能按关键词筛选章节。
+- **三种视图**　在阅读、编辑和源码之间切换。编辑时可以直接看到图片和公式。
+- **交互表格**　按列排序、筛选或隐藏列。复制为 TSV、CSV 或 Markdown 时保留完整原表。
+- **图表与公式**　在正文中查看 Mermaid 流程图、ECharts 图表和数学公式。
+- **本地草稿**　退出时可以保留未保存的修改。遇到外部改动，先逐行比较，再决定如何保存。
+- **导出与打印**　分享单文件 HTML、用系统打印或 Typst 导出 PDF，也可以保存 Typst 源码继续排版。
+
+## 功能演示
+
+[在线试读](https://zytor007.github.io/Markdownbuddy/?lang=zh) · [Markdown 原文](docs/examples/lakeside.zh-CN.md) · [湖景插图](docs/examples/lake.webp) · [PDF 样张](https://zytor007.github.io/Markdownbuddy/examples/lakeside.zh-CN.pdf)
+
+### 哪一站的目击次数最多？
+
+在[交互表格](https://zytor007.github.io/Markdownbuddy/?lang=zh#section)里点两次「目击次数」，柳树林就会排在最上面。三站共记录了 14 次，柳树林占了 7 次。再点一次恢复时间顺序，切到「源码」仍能看到原来的行序。
+
+<p align="center">
+  <a href="https://zytor007.github.io/Markdownbuddy/?lang=zh#section">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset=".github/assets/sort-zh-still.webp">
+      <img src=".github/assets/sort-zh.webp" width="100%" alt="按目击次数先升序排列为 3、4、7，再降序排列为 7、4、3，最后恢复原顺序 4、7、3。点击进入交互表格。">
+    </picture>
+  </a>
+</p>
+
+### 对照排版修改原文
+
+将[文稿和插图](docs/examples/)放在同一目录，用桌面版打开文稿。按 <kbd>Ctrl</kbd> + <kbd>E</kbd> 依次切换阅读、编辑和源码，macOS 用 <kbd>⌘</kbd> + <kbd>E</kbd>。
+
+![左侧在编辑视图预览湖景插图，右侧在源码视图查看图片路径和表格标记](.github/assets/modes-zh.webp)
+
+在「源码」里把 `#3975dc` 改成 `#16866b`，再切回「阅读」，柱状图就会从蓝色变为绿色。图表和表格分别保存数据，修改次数时请同步更新两处。
+
+### 把手记排成一页 PDF
+
+选择「导出 → PDF → 技术文档 → 仅正文」，就能得到这份 [A4 样张](docs/examples/lakeside.zh-CN.pdf)。插图、表格和分式都排在同一页，ECharts 和 Mermaid 在这份 PDF 中保留为代码。
+
+[![左侧是 PDF 导出选项，右侧是《晨间观鸟手记》的单页排版成品](.github/assets/export-zh.webp)](https://zytor007.github.io/Markdownbuddy/examples/lakeside.zh-CN.pdf)
+
+首次排版时，应用会下载并校验 Typst 引擎。若下载失败，会打开系统打印窗口。导出包含当前未保存的修改，记得[单独保存原稿](docs/site/zh/index.md#导出文稿)。
 
 ## 从源码运行
 
@@ -53,35 +100,12 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 
 [验收记录](artifacts/production/2026-12-13/README.md) · [首发检查清单](release/0.1.0/RELEASE_CHECKLIST.md) · [GitHub Releases](https://github.com/zytor007/Markdownbuddy/releases)
 
-## 试读观鸟手记
-
-打开仓库里的 [`docs/examples/lakeside.zh-CN.md`](docs/examples/lakeside.zh-CN.md)，将[湖景插图](docs/examples/lake.webp) 留在同一目录。也可以在欢迎页选择「查看样例」，试用内置的文字版。
-
-**哪一站的目击次数最多？** 点击两次「目击次数」，柳树林的 7 次记录就会排到第一行。再点一次恢复时间顺序。排序、筛选和隐藏列只改变阅读视图，复制为 TSV、CSV 或 Markdown 时会保留整张原表。
-
-![左侧按目击次数降序排列，右侧用 ECharts 柱状图和公式展示柳树林占全部目击次数的一半](.github/assets/data-zh.webp)
-
-用左侧大纲跳到「哪一站最热闹？」，查看 ECharts 柱状图和公式。切到「源码」，把图表颜色 `#3975dc` 改为 `#16866b`，再回到「阅读」查看效果。表格和图表各自保存数据，改动数值时需要同步修改两处。
-
-## 写作与导出
-
-- **用大纲跳转章节**，或按 `Ctrl+F` 查找正文。文稿至少有 12 个标题时，可以直接筛选标题。Mermaid 流程图、数学公式和代码块都能在正文中查看。
-- **按 `Ctrl+E` 切换模式**，依次进入阅读、编辑和源码视图。编辑时可预览图片和公式。按 `Ctrl+S` 保存。macOS 使用 `⌘` 代替 `Ctrl`。
-- 选择「**保留草稿并退出**」，下次打开同一文件就能接着写。其他程序修改了同一个文件时，可以先查看差异，再决定保留哪个版本。
-
-| 你想做什么 | 在「导出」里选择 |
-| --- | --- |
-| 发一份能离线打开的网页 | **HTML**，将样式和可嵌入的本地图片打包进一个文件 |
-| 打印或快速保存 PDF | **PDF → 系统打印**，在打印窗口选择保存位置 |
-| 给报告添加封面和目录 | **PDF → 封面、目录与正文**，也可选择「仅正文」 |
-| 继续调整版式 | **Typst 源码**，保留 `.typ` 文件与图片的相对路径 |
-
-排版 PDF 首次使用时会下载并校验 Typst 引擎，下载失败时会打开系统打印窗口。导出包含当前未保存的修改，原稿仍需单独保存。请在导出报告中检查缺失的图片和保留为源码的图表。
-
 ## 文档与社区
 
 [使用指南](docs/site/zh/index.md) · [快捷键](docs/site/zh/index.md#快捷键) · [常见问题](docs/site/zh/index.md#faq) · [隐私与网络请求](PRIVACY.md)
 
-遇到问题时，请参照[反馈指南](SUPPORT.md)提交 [Issue](https://github.com/zytor007/Markdownbuddy/issues/new/choose)。安全问题请按[安全政策](SECURITY.md)私下报告。想参与开发，可以从[贡献指南](CONTRIBUTING.md)和[公开路线图](docs/ROADMAP.md)开始。
+- 遇到问题或有功能建议，请查看[反馈指南](SUPPORT.md)，然后[提交 Issue](https://github.com/zytor007/Markdownbuddy/issues/new/choose)。
+- 报告安全问题时，请按[安全政策](SECURITY.md)私下联系维护者。
+- 参与开发前，可以先了解[公开路线图](docs/ROADMAP.md)和[贡献指南](CONTRIBUTING.md)。
 
-MarkdownBuddy 可按 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE) 许可使用，由你选择。第三方组件见 [NOTICE](NOTICE)。
+MarkdownBuddy 采用双许可证，可任选 [MIT](LICENSE-MIT) 或 [Apache-2.0](LICENSE-APACHE)。第三方组件见 [NOTICE](NOTICE)。

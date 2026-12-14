@@ -566,6 +566,43 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
   tr { break-inside: avoid; }
   a { color: #000; border-bottom: 0; }
 }
+/* Match the interactive reader while keeping the shared renderer unchanged. */
+html[data-theme="light"] {
+  --bg: #fff;
+  --bg-rail: #f7f9fc;
+  --bg-code: #f3f7fc;
+  --fg: #152941;
+  --fg-soft: #485e73;
+  --fg-faint: #566e85;
+  --line: #dbe3ee;
+  --line-soft: #e2eaf2;
+  --accent: #1856c5;
+  --accent-soft: #eaf2ff;
+  --sel: #cce0fc;
+}
+html[data-theme="dark"] {
+  --bg: #0e1621;
+  --bg-rail: #101b2a;
+  --bg-elev: #172335;
+  --bg-code: #172335;
+  --fg: #eef5ff;
+  --fg-soft: #bbcce0;
+  --fg-faint: #a5b7cd;
+  --line: #32455c;
+  --line-soft: #2a394f;
+  --accent: #94bdff;
+  --accent-soft: #203451;
+  --sel: #234f87;
+}
+h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
+.anchor:focus-visible { opacity: 1; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.page { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .page { padding-top: 4.6rem; }
+  h1.h-1, .page > h1:first-of-type { font-size: var(--fs-h2); }
+  .tools { flex-wrap: wrap; max-width: 96vw; }
+}
 </style>
 </head>
 <body>
@@ -602,7 +639,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#首发进度" data-target="首发进度">首发进度</a>
     </nav>
     <div class="rail-meta">
-      2,761 字 · 约 7 分钟
+      2,984 字 · 约 7 分钟
     </div>
   </aside>
 
@@ -611,7 +648,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <h1 id="markdownbuddy-使用指南" class="h-1"><a class="anchor" href="#markdownbuddy-使用指南" aria-label="本节链接">#</a>MarkdownBuddy 使用指南</h1>
 <p>用 MarkdownBuddy 打开本地 Markdown 文件，就能阅读长文、查看图表、编辑原文或导出排版后的文稿。文件保存在你选择的目录里。</p>
 <p><code>0.1.0</code> 正在进行首发验收。目前可以从源码启动桌面应用。</p>
-<p><a href="../en/index.html">English version</a> · <a href="../../ROADMAP.html">公开路线图</a> · <a href="../../../PRIVACY.md">隐私</a> · <a href="../../../SUPPORT.md">支持</a></p>
+<p><a href="https://zytor007.github.io/Markdownbuddy/?lang=zh" target="_blank" rel="noopener noreferrer" class="external">在线试读</a> · <a href="../en/index.html">English version</a> · <a href="../../ROADMAP.html">公开路线图</a> · <a href="https://github.com/zytor007/Markdownbuddy/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" class="external">隐私</a> · <a href="https://github.com/zytor007/Markdownbuddy/blob/main/SUPPORT.md" target="_blank" rel="noopener noreferrer" class="external">支持</a></p>
 <h2 id="运行开发版" class="h-2"><a class="anchor" href="#运行开发版" aria-label="本节链接">#</a>运行开发版</h2>
 <p>准备 Node.js 22、pnpm 10.28.2、Rust 1.92.0 和系统对应的桌面开发依赖。环境配置见 <a href="https://v2.tauri.app/start/prerequisites/" target="_blank" rel="noopener noreferrer" class="external">Tauri 2 环境要求</a>。</p>
 <p>在仓库根目录运行以下命令。</p>
@@ -620,6 +657,7 @@ pnpm<span class="w"> </span>tokens
 pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/desktop<span class="w"> </span>tauri<span class="w"> </span>dev
 </code></pre></div>
 <h2 id="从一份文稿开始" class="h-2"><a class="anchor" href="#从一份文稿开始" aria-label="本节链接">#</a>从一份文稿开始</h2>
+<p>想先看看效果？打开<a href="https://zytor007.github.io/Markdownbuddy/?lang=zh#section" target="_blank" rel="noopener noreferrer" class="external">《晨间观鸟手记》</a>，点两次「目击次数」按降序排列。切到「源码」查看原始表格。要在桌面版继续编辑，请把页面下方的 Markdown 和插图下载到同一目录，再打开文稿。</p>
 <ol>
 <li><strong>打开或新建。</strong> 在文稿工作台选择「打开文件」，也可以把 <code>.md</code>、<code>.markdown</code>、<code>.mdown</code> 或 <code>.mkd</code> 文件拖进窗口。「新建 Markdown 文件…」会让你先选位置和文件名，再进入空白编辑页。「查看样例」会打开一份可编辑的《晨间观鸟手记》。</li>
 <li><strong>阅读和查找。</strong> 在「阅读」中点击大纲标题跳转，使用查找按钮定位文字。点击表头可以排序，表格菜单支持筛选、隐藏列和复制整张原表。</li>
@@ -691,6 +729,7 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 </tr>
 </tbody>
 </table></div>
+<p><a href="../../examples/lakeside.zh-CN.pdf">单页 PDF 样张</a>使用「技术文档」和「仅正文」选项。插图、表格与分式按版式排版，ECharts 和 Mermaid 保留为代码。</p>
 <p>如果 Typst 下载失败，应用会打开系统打印窗口。导出面板会列出缺失图片、保留为源码的图表等兼容性细节。文件导出成功后可从面板打开成品或定位到所在文件夹。相对图片路径从原稿目录算起。图片名里的空格可写作 %20，井号写作 %23。移动 Typst 源码时也请带上相应的图片目录。</p>
 <h2 id="快捷键" class="h-2"><a class="anchor" href="#快捷键" aria-label="本节链接">#</a>快捷键</h2>
 <p><code>Mod</code> 在 Windows / Linux 上是 <code>Ctrl</code>，在 macOS 上是 <code>⌘</code>。</p>
@@ -915,7 +954,7 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <li>第一次批量迁移前先复制文件或提交 Git，确认保存后的 diff 只包含你的实际编辑。</li>
 </ol>
 <h2 id="首发进度" class="h-2"><a class="anchor" href="#首发进度" aria-label="本节链接">#</a>首发进度</h2>
-<p>正式安装包和包管理器通道正在验收。签名候选制品、干净设备安装和跨版本更新的最新进展见 <a href="../../../release/0.1.0/PRODUCTION_STATUS.md">发布状态</a> 和 <a href="../../../release/0.1.0/RELEASE_CHECKLIST.md">首发清单</a>。</p>
+<p>正式安装包和包管理器通道正在验收。签名候选制品、干净设备安装和跨版本更新的最新进展见 <a href="https://github.com/zytor007/Markdownbuddy/blob/main/release/0.1.0/PRODUCTION_STATUS.md" target="_blank" rel="noopener noreferrer" class="external">发布状态</a> 和 <a href="https://github.com/zytor007/Markdownbuddy/blob/main/release/0.1.0/RELEASE_CHECKLIST.md" target="_blank" rel="noopener noreferrer" class="external">首发清单</a>。</p>
 
     </article>
   </main>

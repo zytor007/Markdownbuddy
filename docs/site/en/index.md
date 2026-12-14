@@ -4,7 +4,7 @@ Open a local Markdown file to read long documents, explore tables and diagrams, 
 
 Version `0.1.0` is undergoing release testing. You can run the desktop app from source.
 
-[中文版](../zh/index.html) · [Public roadmap](../../ROADMAP.html) · [Privacy](../../../PRIVACY.md) · [Support](../../../SUPPORT.md)
+[Try the sample](https://zytor007.github.io/Markdownbuddy/?lang=en) · [中文版](../zh/index.md) · [Public roadmap](../../ROADMAP.md) · [Privacy](../../../PRIVACY.md) · [Support](../../../SUPPORT.md)
 
 ## Run the development build
 
@@ -19,6 +19,8 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 ```
 
 ## Start with one document
+
+Open [Morning bird notes](https://zytor007.github.io/Markdownbuddy/?lang=en#section) and click **Sightings** twice to put the highest count first. Switch to **Source** to check the original table. To edit the note in the desktop app, download the Markdown and image into the same folder and open the Markdown file.
 
 1. **Open or create a file.** Choose **Open a file** in the document workspace, or drop a `.md`, `.markdown`, `.mdown` or `.mkd` file into the window. **New Markdown file…** lets you choose a name and location, then opens the blank file for editing. **View sample** opens an editable copy of *Morning bird notes*.
 2. **Read and find.** In **Read**, select a heading in the outline to jump to it, or use Find to locate text. Click a table heading to sort. The table menu lets you filter, hide columns and copy the complete original table.
@@ -63,6 +65,8 @@ Select **Export** on the toolbar and choose a format.
 | Typst source | Further typesetting | Choose a layout and page setup and save the `.typ` file |
 | PDF, System print | System printing | Preview the document in the print dialog and choose Save as PDF |
 | PDF, with or without a cover | Typeset PDF | Choose Body only or Cover, contents and body. The app downloads and verifies the Typst engine on first use |
+
+The [one-page sample PDF](../../examples/lakeside.en-US.pdf) uses **Technical** and **Body only**. It shows the illustration, table and typeset equation, with ECharts and Mermaid preserved as code.
 
 If the Typst download fails, the system print dialog opens. Compatibility details identify missing images and graphs retained as source. After a file export, use **Open file** or **Show in folder** to reach the result.
 

@@ -43,4 +43,5 @@ apps/desktop/src-tauri/icons/** -text -diff
 
 # 由 Markdown 生成的文档和验收导出样本不计入 GitHub 源码语言统计。
 docs/**/*.html linguist-generated=true
+docs/site/demo.template.html -linguist-generated
 artifacts/production/**/*.html linguist-generated=true

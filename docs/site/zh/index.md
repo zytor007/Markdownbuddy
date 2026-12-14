@@ -4,7 +4,7 @@
 
 `0.1.0` 正在进行首发验收。目前可以从源码启动桌面应用。
 
-[English version](../en/index.html) · [公开路线图](../../ROADMAP.html) · [隐私](../../../PRIVACY.md) · [支持](../../../SUPPORT.md)
+[在线试读](https://zytor007.github.io/Markdownbuddy/?lang=zh) · [English version](../en/index.md) · [公开路线图](../../ROADMAP.md) · [隐私](../../../PRIVACY.md) · [支持](../../../SUPPORT.md)
 
 ## 运行开发版
 
@@ -19,6 +19,8 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 ```
 
 ## 从一份文稿开始
+
+想先看看效果？打开[《晨间观鸟手记》](https://zytor007.github.io/Markdownbuddy/?lang=zh#section)，点两次「目击次数」按降序排列。切到「源码」查看原始表格。要在桌面版继续编辑，请把页面下方的 Markdown 和插图下载到同一目录，再打开文稿。
 
 1. **打开或新建。** 在文稿工作台选择「打开文件」，也可以把 `.md`、`.markdown`、`.mdown` 或 `.mkd` 文件拖进窗口。「新建 Markdown 文件…」会让你先选位置和文件名，再进入空白编辑页。「查看样例」会打开一份可编辑的《晨间观鸟手记》。
 2. **阅读和查找。** 在「阅读」中点击大纲标题跳转，使用查找按钮定位文字。点击表头可以排序，表格菜单支持筛选、隐藏列和复制整张原表。
@@ -61,6 +63,8 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 | Typst 源码 | 继续排版 | 选择版式和排版方式，保存为 `.typ` 文件 |
 | PDF · 系统打印 | 使用系统打印 | 在打印窗口预览，选择存储为 PDF |
 | PDF · 仅正文或含封面 | 生成排版后的 PDF | 选择「仅正文」或「封面、目录与正文」。首次使用会下载并校验 Typst 引擎 |
+
+[单页 PDF 样张](../../examples/lakeside.zh-CN.pdf)使用「技术文档」和「仅正文」选项。插图、表格与分式按版式排版，ECharts 和 Mermaid 保留为代码。
 
 如果 Typst 下载失败，应用会打开系统打印窗口。导出面板会列出缺失图片、保留为源码的图表等兼容性细节。文件导出成功后可从面板打开成品或定位到所在文件夹。相对图片路径从原稿目录算起。图片名里的空格可写作 %20，井号写作 %23。移动 Typst 源码时也请带上相应的图片目录。
 

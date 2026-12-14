@@ -25,7 +25,7 @@
   header div,.wrap { max-width:1384px; margin:auto; padding-inline:4vw }
   header div,.brand,.row,.modes { display:flex; align-items:center; gap:14px }
   header div { height:68px; font-size:14px }
-  .brand { margin-right:auto; color:var(--ink); font-size:20px; letter-spacing:-.8px; gap:9px }
+  .brand { margin-right:auto; color:var(--ink); font-size:20px; gap:9px }
   .brand em { font-style:normal; color:var(--blue) }
   a { color:var(--blue); text-decoration:none; font-weight:550 }
   a:hover { text-decoration:underline; text-underline-offset:.22em }
@@ -39,8 +39,8 @@
   aside a[aria-current],nav a:first-of-type { color:var(--blue); font-weight:660 }
   small { font-size:12px; display:block; color:var(--muted); font-weight:650; letter-spacing:.085em; margin:0 0 9px }
   nav hr { border:0; border-top:1px solid var(--rule); margin:24px 0; width:90% }
-  h1,h2 { line-height:1.25; text-wrap:balance; letter-spacing:-.025em; margin:0 0 16px }
-  h1 { font-size:clamp(28px,3.1vw,42px) }
+  h1,h2 { line-height:1.25; text-wrap:balance; margin:0 0 16px }
+  h1 { font-size:42px }
   h2 { margin:34px 0 12px; font-size:23px }
   p { margin:14px 0 18px }
   #lake { width:100%; height:auto; display:block; border-radius:14px; margin:22px 0 }
@@ -69,11 +69,14 @@
   pre { white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.75 ui-monospace,monospace }
   .downloads { display:flex; gap:18px; flex-wrap:wrap; font-size:15px }
   footer { color:var(--muted); font-size:14px; margin-top:40px; border-top:1px solid var(--rule); padding-top:20px }
+  .mobile-links { display:none }
   @media(max-width:1100px) {
     .wrap { grid-template-columns:168px minmax(0,1fr) }
     aside { display:none }
   }
   @media(max-width:850px) {
+    .mobile-links { display:block }
+    h1 { font-size:34px }
     .wrap { display:block; padding-block:24px 48px }
     nav { position:static; display:flex; flex-wrap:wrap; gap:0 20px; border-bottom:1px solid var(--rule); padding-bottom:14px; margin-bottom:20px }
     nav small,nav hr,nav a:nth-of-type(n+4) { display:none }
@@ -81,7 +84,8 @@
   }
   @media(max-width:580px) {
     body { font-size:15px }
-    .brand { font-size:17px; gap:5px }
+    h1 { font-size:28px }
+    .brand { font-size:16px; gap:5px }
     .brand img { width:24px; height:24px }
     .row { gap:6px }
     .file { font-size:11px }
@@ -119,7 +123,7 @@
     <a id="faq"><span class="zh">常见问题</span><span class="en">FAQ</span></a>
     <hr>
     <small><span class="zh">项目</span><span class="en">PROJECT</span></small>
-    <a href="https://github.com/zytor007/Markdownbuddy/blob/main/docs/ROADMAP.md"><span class="zh">路线图</span><span class="en">Roadmap</span></a>
+    <a href="https://zytor007.github.io/Markdownbuddy/ROADMAP.html"><span class="zh">路线图</span><span class="en">Roadmap</span></a>
     <a href="https://github.com/zytor007/Markdownbuddy/issues/new/choose"><span class="zh">反馈问题</span><span class="en">Send feedback</span></a>
     <a href="https://github.com/zytor007/Markdownbuddy">GitHub ↗</a>
   </nav>
@@ -171,6 +175,7 @@
       <a id="pdf"><span class="zh">PDF 样张 ↗</span><span class="en">Sample PDF ↗</span></a>
     </div>
     <footer>
+      <p class="mobile-links"><a href="https://github.com/zytor007/Markdownbuddy">GitHub</a> · <a href="https://zytor007.github.io/Markdownbuddy/ROADMAP.html"><span class="zh">路线图</span><span class="en">Roadmap</span></a> · <a href="https://github.com/zytor007/Markdownbuddy/issues"><span class="zh">反馈</span><span class="en">Feedback</span></a></p>
       <span class="zh">此页仅演示样例文稿。桌面版 0.1.0 正在测试，现可<a id="runZh">从源码运行</a>。</span>
       <span class="en">This page demonstrates a single sample. Desktop version 0.1.0 is in testing. <a id="runEn">Run from source</a>.</span>
     </footer>
@@ -188,6 +193,7 @@ const samples = @@SAMPLES@@;
 const root = document.documentElement;
 const get = id => document.getElementById(id);
 const repo = 'https://github.com/zytor007/Markdownbuddy/blob/main/';
+const site = 'https://zytor007.github.io/Markdownbuddy/';
 const language = new URLSearchParams(location.search).get('lang') || navigator.language;
 let zh = language.startsWith('zh');
 let order = 0;
@@ -235,8 +241,8 @@ function render() {
   get('download').download = filename + '.md';
   get('download').href = 'data:text/markdown;charset=utf-8,' + encodeURIComponent(sample.source);
   get('image').href = get('lake').src;
-  get('pdf').href = repo + 'docs/examples/' + filename + '.pdf';
-  get('guide').href = repo + 'docs/site/' + (zh ? 'zh' : 'en') + '/index.md';
+  get('pdf').href = site + 'examples/' + filename + '.pdf';
+  get('guide').href = site + 'site/' + (zh ? 'zh' : 'en') + '/';
   get('faq').href = get('guide').href + '#faq';
   get('keys').href = get('guide').href + (zh ? '#快捷键' : '#shortcuts');
   themeLabel();
@@ -265,7 +271,16 @@ window.addEventListener('resize', highlight);
 get('runZh').href = repo + 'README.md#从源码运行';
 get('runEn').href = repo + 'README.en.md#run-from-source';
 get('sort').onclick = () => { order = (order + 1) % 3; showTable(); };
-get('language').onclick = () => { zh = !zh; render(); highlight(); };
+get('language').onclick = () => {
+  zh = !zh;
+  if (location.protocol === 'https:' || location.protocol === 'http:') {
+    const url = new URL(location.href);
+    url.searchParams.set('lang', zh ? 'zh' : 'en');
+    history.replaceState(null, '', url);
+  }
+  render();
+  highlight();
+};
 get('theme').onclick = () => { root.classList.toggle('dark'); themeLabel(); };
 get('read').onclick = () => setSource(false);
 get('raw').onclick = () => setSource(true);

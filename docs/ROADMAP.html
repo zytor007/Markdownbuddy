@@ -566,6 +566,43 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
   tr { break-inside: avoid; }
   a { color: #000; border-bottom: 0; }
 }
+/* Match the interactive reader while keeping the shared renderer unchanged. */
+html[data-theme="light"] {
+  --bg: #fff;
+  --bg-rail: #f7f9fc;
+  --bg-code: #f3f7fc;
+  --fg: #152941;
+  --fg-soft: #485e73;
+  --fg-faint: #566e85;
+  --line: #dbe3ee;
+  --line-soft: #e2eaf2;
+  --accent: #1856c5;
+  --accent-soft: #eaf2ff;
+  --sel: #cce0fc;
+}
+html[data-theme="dark"] {
+  --bg: #0e1621;
+  --bg-rail: #101b2a;
+  --bg-elev: #172335;
+  --bg-code: #172335;
+  --fg: #eef5ff;
+  --fg-soft: #bbcce0;
+  --fg-faint: #a5b7cd;
+  --line: #32455c;
+  --line-soft: #2a394f;
+  --accent: #94bdff;
+  --accent-soft: #203451;
+  --sel: #234f87;
+}
+h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
+.anchor:focus-visible { opacity: 1; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.page { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .page { padding-top: 4.6rem; }
+  h1.h-1, .page > h1:first-of-type { font-size: var(--fs-h2); }
+  .tools { flex-wrap: wrap; max-width: 96vw; }
+}
 </style>
 </head>
 <body>
@@ -588,7 +625,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#principles" data-target="principles">Principles</a>
     </nav>
     <div class="rail-meta">
-      294 words · 1 min read
+      380 words · 2 min read
     </div>
   </aside>
 
@@ -597,6 +634,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <h1 id="markdownbuddy-public-roadmap" class="h-1"><a class="anchor" href="#markdownbuddy-public-roadmap" aria-label="Link to this section">#</a>MarkdownBuddy public roadmap</h1>
 <p>This roadmap describes user-facing direction. Dates are intentionally omitted
 until release evidence is available.</p>
+<p><a href="https://zytor007.github.io/Markdownbuddy/" target="_blank" rel="noopener noreferrer" class="external">Interactive sample</a> · <a href="site/zh/index.html">中文指南</a> · <a href="site/en/index.html">English guide</a> · <a href="https://github.com/zytor007/Markdownbuddy" target="_blank" rel="noopener noreferrer" class="external">GitHub</a></p>
 <h2 id="current-010-release-readiness" class="h-2"><a class="anchor" href="#current-010-release-readiness" aria-label="Link to this section">#</a>Current 0.1.0 release readiness</h2>
 <p>The local desktop build supports batch opening, tab-specific save decisions,
 disk-change review, draft recovery and keyboard navigation in filtered outlines.
@@ -604,7 +642,7 @@ On macOS, Command-Q now asks how to handle unsaved changes.
 The Linux app avoids reopening large files in response to reads.
 Short ECharts diagrams have room for their axes in light and dark themes.
 The <a href="./site/en/index.html">user guide</a>
-describes these workflows. <a href="../artifacts/production/2026-12-13/README.md">Local verification</a>
+describes these workflows. <a href="https://github.com/zytor007/Markdownbuddy/blob/main/artifacts/production/2026-12-13/README.md" target="_blank" rel="noopener noreferrer" class="external">Local verification</a>
 tracks browser and native file tests separately from release acceptance.</p>
 <ul>
 <li>Reduce Linux idle memory and the size of the self-contained AppImage. Recheck fast jumps in long documents on hardware.</li>
@@ -612,8 +650,8 @@ tracks browser and native file tests separately from release acceptance.</p>
 <li>Verify WebView2 editing, printing, accessibility and installation on Windows.</li>
 <li>Repeat installation and signed updates on clean machines with reviewed
 release artifacts. The earlier macOS and Linux runs used QA builds.</li>
-<li>Publish the bilingual user guide, release notes, and security policy with
-the known limitations kept visible.</li>
+<li>Keep the bilingual guides and security policy current. Document known
+limitations in the release notes before shipping the first installer.</li>
 </ul>
 <h2 id="dependable-daily-reading" class="h-2"><a class="anchor" href="#dependable-daily-reading" aria-label="Link to this section">#</a>Dependable daily reading</h2>
 <ul>

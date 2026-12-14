@@ -3,6 +3,8 @@
 This roadmap describes user-facing direction. Dates are intentionally omitted
 until release evidence is available.
 
+[Interactive sample](https://zytor007.github.io/Markdownbuddy/) · [中文指南](site/zh/index.md) · [English guide](site/en/index.md) · [GitHub](https://github.com/zytor007/Markdownbuddy)
+
 ## Current 0.1.0 release readiness
 
 The local desktop build supports batch opening, tab-specific save decisions,
@@ -10,7 +12,7 @@ disk-change review, draft recovery and keyboard navigation in filtered outlines.
 On macOS, Command-Q now asks how to handle unsaved changes.
 The Linux app avoids reopening large files in response to reads.
 Short ECharts diagrams have room for their axes in light and dark themes.
-The [user guide](./site/en/index.html)
+The [user guide](./site/en/index.md)
 describes these workflows. [Local verification](../artifacts/production/2026-12-13/README.md)
 tracks browser and native file tests separately from release acceptance.
 
@@ -19,8 +21,8 @@ tracks browser and native file tests separately from release acceptance.
 - Verify WebView2 editing, printing, accessibility and installation on Windows.
 - Repeat installation and signed updates on clean machines with reviewed
   release artifacts. The earlier macOS and Linux runs used QA builds.
-- Publish the bilingual user guide, release notes, and security policy with
-  the known limitations kept visible.
+- Keep the bilingual guides and security policy current. Document known
+  limitations in the release notes before shipping the first installer.
 
 ## Dependable daily reading
 

@@ -1,19 +1,22 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/wordmark-dark.png">
-    <img src=".github/assets/wordmark.png" width="372" alt="MarkdownBuddy">
-  </picture>
+  <a href="https://zytor007.github.io/Markdownbuddy/?lang=en">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.webp">
+      <img src=".github/assets/banner.webp" width="100%" alt="MarkdownBuddy">
+    </picture>
+  </a>
 </p>
 
 <p align="center">
-  <strong>Read and edit local Markdown files, explore tables and charts, and export to PDF.</strong>
+  <strong>Read and edit local Markdown, explore data in tables and charts, and export a typeset PDF.</strong>
 </p>
 
 <p align="center">
-  <a href="#run-from-source"><strong>Quick start</strong></a> ·
-  <a href="#try-the-field-notes">Sample</a> ·
-  <a href="docs/site/en/index.md">User guide</a> ·
-  <a href="docs/ROADMAP.md">Roadmap</a> ·
+  <a href="https://zytor007.github.io/Markdownbuddy/?lang=en"><strong>Try the demo</strong></a> ·
+  <a href="#feature-tour">Feature tour</a> ·
+  <a href="#run-from-source">Run from source</a> ·
+  <a href="https://zytor007.github.io/Markdownbuddy/site/en/">User guide</a> ·
+  <a href="https://zytor007.github.io/Markdownbuddy/ROADMAP.html">Roadmap</a> ·
   <a href="https://github.com/zytor007/Markdownbuddy/issues">Feedback</a> ·
   <a href="README.md"><strong>简体中文</strong></a>
 </p>
@@ -27,11 +30,55 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/reader-en-dark.webp">
-    <img src=".github/assets/reader-en.webp" width="100%" alt="MarkdownBuddy in Read mode showing the outline, lake illustration and sightings table in Morning bird notes">
+    <img src=".github/assets/reader-en.webp" width="100%" alt="Morning bird notes in MarkdownBuddy, showing the document outline, sightings table, bar chart and equation">
   </picture>
 </p>
 
-MarkdownBuddy opens the `.md` files already on your computer. Switch between **Read**, **Edit** and **Source** while reviewing a technical guide, writing a report or checking field notes. Your files stay in their original folders, ready for Git or your own sync tool. No account required.
+MarkdownBuddy opens the `.md` files on your computer. Read a long document, check the numbers, edit the source and share the result as a web page or PDF. Files stay in their original folders so you can keep using Git or your own sync tool. No account required.
+
+**New here?** [Open *Morning bird notes* in your browser](https://zytor007.github.io/Markdownbuddy/?lang=en), sort the table and check the original Markdown. Desktop version 0.1.0 is in testing. You can [run it from source](#run-from-source).
+
+## Features
+
+- **Navigate long documents** by heading or text search. With 12 or more headings, you can filter the outline by keyword.
+- **Switch between Read, Edit and Source.** Edit mode previews images and equations inline.
+- **Sort and filter tables** or hide columns. Copying as TSV, CSV or Markdown preserves the complete original table.
+- **Read diagrams and math** alongside the text, including Mermaid flowcharts, ECharts plots and equations.
+- **Keep local drafts** when you quit. If another app changes the file, compare the two versions line by line before saving.
+- **Share a single HTML file**, print or typeset a PDF, or save Typst source to refine the layout.
+
+## Feature tour
+
+[Interactive sample](https://zytor007.github.io/Markdownbuddy/?lang=en) · [Markdown](docs/examples/lakeside.en-US.md) · [Lake illustration](docs/examples/lake.webp) · [Sample PDF](https://zytor007.github.io/Markdownbuddy/examples/lakeside.en-US.pdf)
+
+### Find the busiest stop
+
+Click **Sightings** twice in the [interactive table](https://zytor007.github.io/Markdownbuddy/?lang=en#section). The willows move to the top with seven of the fourteen sightings. Click again to restore chronological order. Switch to **Source** to check that the rows in the file stayed in place.
+
+<p align="center">
+  <a href="https://zytor007.github.io/Markdownbuddy/?lang=en#section">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset=".github/assets/sort-en-still.webp">
+      <img src=".github/assets/sort-en.webp" width="100%" alt="Sort by Sightings to see 3, 4, 7, then 7, 4, 3, then the original 4, 7, 3. Open the interactive table.">
+    </picture>
+  </a>
+</p>
+
+### Compare the preview with the source
+
+Save the [note and illustration](docs/examples/) in the same folder and open the note in the desktop app. Press <kbd>Ctrl</kbd> + <kbd>E</kbd> to cycle through Read, Edit and Source. On macOS, use <kbd>⌘</kbd> + <kbd>E</kbd>.
+
+![Edit previews the lake illustration on the left. Source shows its relative path and the Markdown table on the right.](.github/assets/modes-en.webp)
+
+In **Source**, change `#3975dc` to `#16866b`. Return to **Read** to see the bars turn from blue to green. The table and chart store their data separately, so update both when you change a count.
+
+### Fit the notes on one page
+
+Choose **Export → PDF → Technical → Body only** to reproduce the [A4 sample](docs/examples/lakeside.en-US.pdf). The illustration, table and equation fit on a single page. This PDF preserves ECharts and Mermaid as code.
+
+[![PDF export settings alongside a one-page copy of Morning bird notes](.github/assets/export-en.webp)](https://zytor007.github.io/Markdownbuddy/examples/lakeside.en-US.pdf)
+
+MarkdownBuddy downloads and verifies the Typst engine on the first typeset export. If the download fails, the system print dialog opens. Exports include unsaved edits. [Save the original separately](docs/site/en/index.md#export-a-document).
 
 ## Run from source
 
@@ -53,35 +100,12 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 
 [Local test results](artifacts/production/2026-12-13/README.md) · [Release checklist](release/0.1.0/RELEASE_CHECKLIST.md) · [GitHub Releases](https://github.com/zytor007/Markdownbuddy/releases)
 
-## Try the field notes
-
-Open [`docs/examples/lakeside.en-US.md`](docs/examples/lakeside.en-US.md) from your checkout. Keep the [lake illustration](docs/examples/lake.webp) in the same folder. You can also choose **View sample** on the welcome screen for the built-in version without the illustration.
-
-**Which stop had the most sightings?** Click **Sightings** twice to put the willows first with seven sightings. Click once more to restore chronological order. Sorting, filtering and hiding columns affect only the view. Copying as TSV, CSV or Markdown gives you the full original table.
-
-![The table sorted by sightings, alongside an ECharts bar chart and an equation showing that the willows accounted for half the sightings](.github/assets/data-en.webp)
-
-Select **Where were the birds?** in the outline to see the chart and the equation. In **Source**, change the chart color from `#3975dc` to `#16866b`, then return to **Read** to see the result. The chart and table store their values separately. Update both when you change a count.
-
-## Write and export
-
-- **Navigate a long document.** Jump to a heading or press `Ctrl+F` to find text. The outline adds a filter at 12 headings. Read Mermaid diagrams, math and code blocks alongside the text.
-- **Edit the original.** Press `Ctrl+E` to cycle through Read, Edit and Source. Edit mode previews images and formulas inline. Press `Ctrl+S` to save. On macOS, use `⌘` in place of `Ctrl`.
-- **Pick up where you left off.** Keep unsaved drafts locally when quitting. If another program changes an open file, review the differences before choosing which version to keep.
-
-| What you need | Choose in Export |
-| --- | --- |
-| A page to share offline | **HTML** bundles styles and supported local images into one file |
-| A quick PDF or printout | **PDF → System print** opens your system print dialog |
-| A typeset report | **PDF → Cover, contents and body** adds front matter. Choose **Body only** to skip it |
-| A layout you can refine | **Typst source** saves a `.typ` file. Keep its image paths intact |
-
-The first time you export a typeset PDF, MarkdownBuddy downloads and verifies the Typst engine. If the download fails, the system print dialog opens. Exports include unsaved edits. Save the original separately and check the export report for missing images or charts preserved as source.
-
 ## Documentation and community
 
 [User guide](docs/site/en/index.md) · [Shortcuts](docs/site/en/index.md#shortcuts) · [FAQ](docs/site/en/index.md#faq) · [Privacy and network requests](PRIVACY.md)
 
-See the [support guide](SUPPORT.md) before [opening an issue](https://github.com/zytor007/Markdownbuddy/issues/new/choose). Report security concerns privately using the [security policy](SECURITY.md). To contribute, start with the [contributing guide](CONTRIBUTING.md) and the [public roadmap](docs/ROADMAP.md).
+- Read the [support guide](SUPPORT.md) to [report a bug or request a feature](https://github.com/zytor007/Markdownbuddy/issues/new/choose).
+- Report security concerns privately using the [security policy](SECURITY.md).
+- To help with development, start with the [roadmap](docs/ROADMAP.md) and [contributing guide](CONTRIBUTING.md).
 
 MarkdownBuddy is available under your choice of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). See [NOTICE](NOTICE) for third-party credits.

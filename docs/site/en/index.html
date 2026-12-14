@@ -566,6 +566,43 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
   tr { break-inside: avoid; }
   a { color: #000; border-bottom: 0; }
 }
+/* Match the interactive reader while keeping the shared renderer unchanged. */
+html[data-theme="light"] {
+  --bg: #fff;
+  --bg-rail: #f7f9fc;
+  --bg-code: #f3f7fc;
+  --fg: #152941;
+  --fg-soft: #485e73;
+  --fg-faint: #566e85;
+  --line: #dbe3ee;
+  --line-soft: #e2eaf2;
+  --accent: #1856c5;
+  --accent-soft: #eaf2ff;
+  --sel: #cce0fc;
+}
+html[data-theme="dark"] {
+  --bg: #0e1621;
+  --bg-rail: #101b2a;
+  --bg-elev: #172335;
+  --bg-code: #172335;
+  --fg: #eef5ff;
+  --fg-soft: #bbcce0;
+  --fg-faint: #a5b7cd;
+  --line: #32455c;
+  --line-soft: #2a394f;
+  --accent: #94bdff;
+  --accent-soft: #203451;
+  --sel: #234f87;
+}
+h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
+.anchor:focus-visible { opacity: 1; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.page { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .page { padding-top: 4.6rem; }
+  h1.h-1, .page > h1:first-of-type { font-size: var(--fs-h2); }
+  .tools { flex-wrap: wrap; max-width: 96vw; }
+}
 </style>
 </head>
 <body>
@@ -602,7 +639,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <a class="toc-link lvl-1" href="#release-status" data-target="release-status">Release status</a>
     </nav>
     <div class="rail-meta">
-      1,747 words · 8 min read
+      1,899 words · 9 min read
     </div>
   </aside>
 
@@ -611,7 +648,7 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 <h1 id="markdownbuddy-user-guide" class="h-1"><a class="anchor" href="#markdownbuddy-user-guide" aria-label="Link to this section">#</a>MarkdownBuddy User Guide</h1>
 <p>Open a local Markdown file to read long documents, explore tables and diagrams, edit the source or export a formatted copy. Your files stay in the folders you choose.</p>
 <p>Version <code>0.1.0</code> is undergoing release testing. You can run the desktop app from source.</p>
-<p><a href="../zh/index.html">中文版</a> · <a href="../../ROADMAP.html">Public roadmap</a> · <a href="../../../PRIVACY.md">Privacy</a> · <a href="../../../SUPPORT.md">Support</a></p>
+<p><a href="https://zytor007.github.io/Markdownbuddy/?lang=en" target="_blank" rel="noopener noreferrer" class="external">Try the sample</a> · <a href="../zh/index.html">中文版</a> · <a href="../../ROADMAP.html">Public roadmap</a> · <a href="https://github.com/zytor007/Markdownbuddy/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" class="external">Privacy</a> · <a href="https://github.com/zytor007/Markdownbuddy/blob/main/SUPPORT.md" target="_blank" rel="noopener noreferrer" class="external">Support</a></p>
 <h2 id="run-the-development-build" class="h-2"><a class="anchor" href="#run-the-development-build" aria-label="Link to this section">#</a>Run the development build</h2>
 <p>Install Node.js 22, pnpm 10.28.2, Rust 1.92.0 and the desktop development dependencies for your operating system. <a href="https://v2.tauri.app/start/prerequisites/" target="_blank" rel="noopener noreferrer" class="external">Tauri 2 prerequisites</a></p>
 <p>Run these commands at the root of the repository.</p>
@@ -620,6 +657,7 @@ pnpm<span class="w"> </span>tokens
 pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/desktop<span class="w"> </span>tauri<span class="w"> </span>dev
 </code></pre></div>
 <h2 id="start-with-one-document" class="h-2"><a class="anchor" href="#start-with-one-document" aria-label="Link to this section">#</a>Start with one document</h2>
+<p>Open <a href="https://zytor007.github.io/Markdownbuddy/?lang=en#section" target="_blank" rel="noopener noreferrer" class="external">Morning bird notes</a> and click <strong>Sightings</strong> twice to put the highest count first. Switch to <strong>Source</strong> to check the original table. To edit the note in the desktop app, download the Markdown and image into the same folder and open the Markdown file.</p>
 <ol>
 <li><strong>Open or create a file.</strong> Choose <strong>Open a file</strong> in the document workspace, or drop a <code>.md</code>, <code>.markdown</code>, <code>.mdown</code> or <code>.mkd</code> file into the window. <strong>New Markdown file…</strong> lets you choose a name and location, then opens the blank file for editing. <strong>View sample</strong> opens an editable copy of <em>Morning bird notes</em>.</li>
 <li><strong>Read and find.</strong> In <strong>Read</strong>, select a heading in the outline to jump to it, or use Find to locate text. Click a table heading to sort. The table menu lets you filter, hide columns and copy the complete original table.</li>
@@ -692,6 +730,7 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 </tr>
 </tbody>
 </table></div>
+<p>The <a href="../../examples/lakeside.en-US.pdf">one-page sample PDF</a> uses <strong>Technical</strong> and <strong>Body only</strong>. It shows the illustration, table and typeset equation, with ECharts and Mermaid preserved as code.</p>
 <p>If the Typst download fails, the system print dialog opens. Compatibility details identify missing images and graphs retained as source. After a file export, use <strong>Open file</strong> or <strong>Show in folder</strong> to reach the result.</p>
 <h2 id="shortcuts" class="h-2"><a class="anchor" href="#shortcuts" aria-label="Link to this section">#</a>Shortcuts</h2>
 <p><code>Mod</code> means <code>Ctrl</code> on Windows / Linux and <code>⌘</code> on macOS.</p>
@@ -916,7 +955,7 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <li>Before a batch migration, copy the files or create a Git commit so the first save diff is easy to review.</li>
 </ol>
 <h2 id="release-status" class="h-2"><a class="anchor" href="#release-status" aria-label="Link to this section">#</a>Release status</h2>
-<p>Official installers and package-manager channels are undergoing release testing. Follow the signed candidate, clean installation and cross-version update checks in the <a href="../../../release/0.1.0/PRODUCTION_STATUS.md">release status</a> and <a href="../../../release/0.1.0/RELEASE_CHECKLIST.md">release checklist</a>.</p>
+<p>Official installers and package-manager channels are undergoing release testing. Follow the signed candidate, clean installation and cross-version update checks in the <a href="https://github.com/zytor007/Markdownbuddy/blob/main/release/0.1.0/PRODUCTION_STATUS.md" target="_blank" rel="noopener noreferrer" class="external">release status</a> and <a href="https://github.com/zytor007/Markdownbuddy/blob/main/release/0.1.0/RELEASE_CHECKLIST.md" target="_blank" rel="noopener noreferrer" class="external">release checklist</a>.</p>
 
     </article>
   </main>
