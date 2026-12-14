@@ -1,0 +1,21 @@
+name: 功能建议 / Feature request
+description: 分享你想改进的阅读或写作体验。Suggest an improvement to your workflow.
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: 你在做什么？ / What are you trying to do?
+      description: 哪一步最费时间？请避免贴出私人文稿。Describe what gets in the way. Leave out private document text.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 期望的结果 / Desired outcome
+      description: 举例说明改进后如何完成这件事。Give an example of how the improved workflow would work.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: 目前的做法 / Current workaround

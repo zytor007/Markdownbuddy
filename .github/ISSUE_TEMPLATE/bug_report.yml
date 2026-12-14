@@ -1,0 +1,36 @@
+name: 问题反馈 / Bug report
+description: 打开、编辑、保存、导出或安装时遇到问题。Report a reproducible problem.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        如果文稿内容丢失，请先保留原文件副本。请移除私人文稿、令牌和本机路径。安全问题请按[安全政策](https://github.com/zytor007/Markdownbuddy/blob/main/SECURITY.md)私下报告。
+
+        If you lost data, keep a copy of the original file. Remove private text, tokens and local paths. Report security concerns [privately](https://github.com/zytor007/Markdownbuddy/blob/main/SECURITY.md).
+  - type: input
+    id: environment
+    attributes:
+      label: 环境 / Environment
+      description: 应用版本或提交号、操作系统与安装方式。Include the version or commit, OS and installation method.
+      placeholder: macOS 15 arm64 · 0.1.0 · tauri dev
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: 可附最小 Markdown 示例。A short Markdown example helps.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期与实际结果 / Expected and actual behavior
+      description: 请说明是否有其他程序同时修改了文件。Mention any changes made by other apps or sync tools.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 已脱敏的日志或截图 / Redacted logs or screenshots
+      description: 仅添加与问题有关的内容。Share only what is needed to explain the problem.
