@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Try MarkdownBuddy with illustrated field notes. Sort a table, compare a chart and inspect the original Markdown.">
+<title>MarkdownBuddy · 交互样例 / Interactive sample</title>
+<link rel="icon" href="@@ICON@@">
+<style>
+  :root {
+    color-scheme: light;
+    --bg:#fff; --ink:#152941; --muted:#54687e; --rule:#dbe3ee; --wash:#f3f7fc;
+    --blue:#1856c5; --tint:#eaf2ff; --bar:#3172df;
+  }
+  :root.dark {
+    color-scheme: dark;
+    --bg:#0e1621; --ink:#eef5ff; --muted:#abbcd2; --rule:#2a394f; --wash:#172335;
+    --blue:#94bdff; --tint:#203451; --bar:#80aeff;
+  }
+  * { box-sizing:border-box }
+  [hidden],html[lang="zh-CN"] .en,html[lang="en-US"] .zh { display:none !important }
+  html { scroll-padding-top:94px }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.75 system-ui,sans-serif }
+  header { background:var(--bg); position:sticky; top:0; z-index:2; border-bottom:1px solid var(--rule) }
+  header div,.wrap { max-width:1384px; margin:auto; padding-inline:4vw }
+  header div,.brand,.row,.modes { display:flex; align-items:center; gap:14px }
+  header div { height:68px; font-size:14px }
+  .brand { margin-right:auto; color:var(--ink); font-size:20px; letter-spacing:-.8px; gap:9px }
+  .brand em { font-style:normal; color:var(--blue) }
+  a { color:var(--blue); text-decoration:none; font-weight:550 }
+  a:hover { text-decoration:underline; text-underline-offset:.22em }
+  button { cursor:pointer; color:inherit; background:none; font:inherit; border:0; padding:5px 8px; border-radius:6px }
+  button:hover { background:var(--tint); color:var(--blue) }
+  :focus-visible { outline:3px solid var(--blue); outline-offset:2px }
+  .wrap { display:grid; grid-template-columns:178px minmax(0,760px) 154px; justify-content:space-between; gap:3.5vw; padding-block:46px 80px }
+  nav,aside { position:sticky; top:110px; align-self:start; font-size:14px; color:var(--muted) }
+  nav a,aside a { display:block; padding:6px 0; color:inherit; font-weight:470 }
+  aside { border-left:1px solid var(--rule); padding-left:22px }
+  aside a[aria-current],nav a:first-of-type { color:var(--blue); font-weight:660 }
+  small { font-size:12px; display:block; color:var(--muted); font-weight:650; letter-spacing:.085em; margin:0 0 9px }
+  nav hr { border:0; border-top:1px solid var(--rule); margin:24px 0; width:90% }
+  h1,h2 { line-height:1.25; text-wrap:balance; letter-spacing:-.025em; margin:0 0 16px }
+  h1 { font-size:clamp(28px,3.1vw,42px) }
+  h2 { margin:34px 0 12px; font-size:23px }
+  p { margin:14px 0 18px }
+  #lake { width:100%; height:auto; display:block; border-radius:14px; margin:22px 0 }
+  .row { justify-content:space-between; flex-wrap:wrap; font-size:14px }
+  .file { font:13px ui-monospace,monospace; letter-spacing:.02em; color:var(--muted) }
+  .modes { background:var(--wash); padding:4px; border-radius:9px; gap:3px }
+  .modes button { padding:4px 15px; font-weight:550 }
+  .modes [aria-pressed="true"] { background:var(--bg); color:var(--blue); box-shadow:0 1px 4px #0e28481a }
+  .top { margin-bottom:22px }
+  .help,#state { font-size:14px; color:var(--muted); margin:6px 0 14px }
+  #state { min-height:1.8em; color:var(--blue) }
+  table { width:100%; border-collapse:collapse; font-size:15px; text-align:left; font-variant-numeric:tabular-nums }
+  th,td { border-bottom:1px solid var(--rule); padding:9px 13px }
+  th { background:var(--wash); font-weight:570 }
+  th:first-child { border-top-left-radius:9px }
+  th:last-child { border-top-right-radius:9px }
+  th:nth-child(3),td:nth-child(3) { text-align:right }
+  [aria-sort] { color:var(--blue); padding:0 6px }
+  [aria-sort] button { font-weight:670; white-space:nowrap }
+  tbody tr:hover { background:var(--wash) }
+  #bars { display:grid; gap:12px; background:var(--wash); padding:22px; border-radius:12px }
+  .bar { display:grid; align-items:center; gap:14px; grid-template-columns:6.3em 1fr 1.2em; font-size:14px }
+  .bar i { display:block; height:18px; background:var(--bar); border-radius:0 5px 5px 0 }
+  .code { background:#101e31; color:#e2edff; padding:14px 18px; border-radius:12px }
+  .code button { background:#233852; color:#edf5ff; padding:4px 12px }
+  pre { white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.75 ui-monospace,monospace }
+  .downloads { display:flex; gap:18px; flex-wrap:wrap; font-size:15px }
+  footer { color:var(--muted); font-size:14px; margin-top:40px; border-top:1px solid var(--rule); padding-top:20px }
+  @media(max-width:1100px) {
+    .wrap { grid-template-columns:168px minmax(0,1fr) }
+    aside { display:none }
+  }
+  @media(max-width:850px) {
+    .wrap { display:block; padding-block:24px 48px }
+    nav { position:static; display:flex; flex-wrap:wrap; gap:0 20px; border-bottom:1px solid var(--rule); padding-bottom:14px; margin-bottom:20px }
+    nav small,nav hr,nav a:nth-of-type(n+4) { display:none }
+    header div { height:60px; gap:8px }
+  }
+  @media(max-width:580px) {
+    body { font-size:15px }
+    .brand { font-size:17px; gap:5px }
+    .brand img { width:24px; height:24px }
+    .row { gap:6px }
+    .file { font-size:11px }
+    .modes button { padding:4px 9px }
+    header div { gap:2px }
+    header div>a:last-child { display:none }
+    table { font-size:13px }
+    td,th { padding:9px 4px }
+    th:last-child,td:last-child { display:none }
+    #lake { border-radius:8px; margin:15px 0 }
+    #bars { padding:14px }
+    .help { font-size:13px }
+    h2 { margin-top:26px; font-size:20px }
+    nav { gap:0 12px }
+    .downloads { gap:10px }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <a class="brand" href="#demo"><img src="@@ICON@@" alt="" width="32" height="32"><b>Markdown<em>Buddy</em></b></a>
+    <button id="language" type="button"><span class="zh" lang="en">English</span><span class="en" lang="zh">简体中文</span></button>
+    <button id="theme" type="button"></button>
+    <a href="https://github.com/zytor007/Markdownbuddy">GitHub ↗</a>
+  </div>
+</header>
+<noscript>请启用 JavaScript 使用交互样例。 Enable JavaScript for the interactive demo.</noscript>
+<div class="wrap">
+  <nav>
+    <small>MARKDOWNBUDDY</small>
+    <a href="#demo"><span class="zh">交互样例</span><span class="en">Interactive sample</span></a>
+    <a id="guide"><span class="zh">使用指南</span><span class="en">User guide</span></a>
+    <a id="keys"><span class="zh">快捷键</span><span class="en">Shortcuts</span></a>
+    <a id="faq"><span class="zh">常见问题</span><span class="en">FAQ</span></a>
+    <hr>
+    <small><span class="zh">项目</span><span class="en">PROJECT</span></small>
+    <a href="https://github.com/zytor007/Markdownbuddy/blob/main/docs/ROADMAP.md"><span class="zh">路线图</span><span class="en">Roadmap</span></a>
+    <a href="https://github.com/zytor007/Markdownbuddy/issues/new/choose"><span class="zh">反馈问题</span><span class="en">Send feedback</span></a>
+    <a href="https://github.com/zytor007/Markdownbuddy">GitHub ↗</a>
+  </nav>
+  <main id="demo">
+    <div class="row top">
+      <span class="file" id="filename"></span>
+      <div class="modes">
+        <button id="read" aria-pressed="true"><span class="zh">阅读</span><span class="en">Read</span></button>
+        <button id="raw" aria-pressed="false"><span class="zh">源码</span><span class="en">Source</span></button>
+      </div>
+    </div>
+    <article id="article">
+      <h1 id="title"></h1>
+      <img id="lake" src="@@LAKE@@" width="1920" height="480" alt="">
+      <p id="intro"></p>
+      <h2 id="section"></h2>
+      <p class="help">
+        <span class="zh">点两次「目击次数」，找出最热闹的一站。再点一次恢复原顺序。</span>
+        <span class="en">Select Sightings twice to find the busiest stop. Select it again to restore the original order.</span>
+      </p>
+      <table aria-labelledby="section">
+        <thead><tr>
+          <th scope="col"></th><th scope="col"></th>
+          <th scope="col" aria-sort="none"><button id="sort"><span id="label"></span> <span aria-hidden="true" id="arrow"></span></button></th>
+          <th scope="col"></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="state" role="status"></p>
+      <h2 id="question"></h2>
+      <div id="bars"></div>
+      <p id="answer"></p>
+    </article>
+    <section class="code" hidden id="code">
+      <div class="row">
+        <strong>Markdown</strong>
+        <button id="copy" aria-live="polite"><span class="zh">复制原文</span><span class="en">Copy source</span></button>
+      </div>
+      <pre id="source" tabindex="0"></pre>
+    </section>
+    <h2 id="files"><span class="zh">在桌面端打开</span><span class="en">Open in the desktop app</span></h2>
+    <p>
+      <span class="zh">把 Markdown 和插图下载到同一个文件夹，再用 MarkdownBuddy 打开文稿。PDF 样张来自 Typst 排版，文中的图表保留为源码。</span>
+      <span class="en">Save the Markdown and image in the same folder. Open the note in MarkdownBuddy. The sample PDF shows the Typst layout with diagrams preserved as code.</span>
+    </p>
+    <div class="downloads">
+      <a id="download">Markdown ↓</a>
+      <a id="image" download="lake.webp">lake.webp ↓</a>
+      <a id="pdf"><span class="zh">PDF 样张 ↗</span><span class="en">Sample PDF ↗</span></a>
+    </div>
+    <footer>
+      <span class="zh">此页仅演示样例文稿。桌面版 0.1.0 正在测试，现可<a id="runZh">从源码运行</a>。</span>
+      <span class="en">This page demonstrates a single sample. Desktop version 0.1.0 is in testing. <a id="runEn">Run from source</a>.</span>
+    </footer>
+  </main>
+  <aside>
+    <small><span class="zh">本页内容</span><span class="en">ON THIS PAGE</span></small>
+    <a href="#demo"><span class="zh">文稿</span><span class="en">Document</span></a>
+    <a href="#section"><span class="zh">表格排序</span><span class="en">Sort the table</span></a>
+    <a href="#question"><span class="zh">对比图表</span><span class="en">Compare counts</span></a>
+    <a href="#files"><span class="zh">下载样例</span><span class="en">Sample files</span></a>
+  </aside>
+</div>
+<script>
+const samples = @@SAMPLES@@;
+const root = document.documentElement;
+const get = id => document.getElementById(id);
+const repo = 'https://github.com/zytor007/Markdownbuddy/blob/main/';
+const language = new URLSearchParams(location.search).get('lang') || navigator.language;
+let zh = language.startsWith('zh');
+let order = 0;
+
+function showTable() {
+  const rows = samples[root.lang].rows.slice();
+  if (order) rows.sort((a, b) => (a[2] - b[2]) * (order === 1 ? 1 : -1));
+  const body = document.querySelector('tbody');
+  body.replaceChildren();
+  for (const cells of rows) {
+    const row = body.insertRow();
+    for (const text of cells) row.insertCell().textContent = text;
+  }
+  get('arrow').textContent = ['↕', '↑', '↓'][order];
+  get('sort').parentElement.setAttribute('aria-sort', ['none','ascending','descending'][order]);
+  const states = zh ? ['原始顺序','从少到多','从多到少'] : ['Original order','Lowest first','Highest first'];
+  get('state').textContent = states[order] + (zh ? ' · Markdown 原文保持不变' : ' · Markdown source unchanged');
+}
+
+function themeLabel() {
+  get('theme').textContent = root.classList.contains('dark') ? (zh ? '浅色' : 'Light') : (zh ? '深色' : 'Dark');
+}
+
+function render() {
+  root.lang = zh ? 'zh-CN' : 'en-US';
+  const sample = samples[root.lang];
+  document.title = sample.title + ' · MarkdownBuddy';
+  for (const key of ['title','intro','section','question','answer','source']) get(key).textContent = sample[key];
+  get('lake').alt = sample.alt;
+  const cols = document.querySelectorAll('th');
+  sample.columns.forEach((s, i) => { (i === 2 ? get('label') : cols[i]).textContent = s; });
+  showTable();
+  get('bars').replaceChildren();
+  const largest = Math.max(...sample.rows.map(r => Number(r[2])));
+  for (const [,place,count] of sample.rows) {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    const fill = document.createElement('i');
+    fill.style.width = 100 * count / largest + '%';
+    bar.append(place, fill, count);
+    get('bars').append(bar);
+  }
+  const filename = 'lakeside.' + root.lang;
+  get('filename').textContent = filename + '.md';
+  get('download').download = filename + '.md';
+  get('download').href = 'data:text/markdown;charset=utf-8,' + encodeURIComponent(sample.source);
+  get('image').href = get('lake').src;
+  get('pdf').href = repo + 'docs/examples/' + filename + '.pdf';
+  get('guide').href = repo + 'docs/site/' + (zh ? 'zh' : 'en') + '/index.md';
+  get('faq').href = get('guide').href + '#faq';
+  get('keys').href = get('guide').href + (zh ? '#快捷键' : '#shortcuts');
+  themeLabel();
+}
+function setSource(active) {
+  get('article').hidden = active;
+  get('code').hidden = !active;
+  get('read').setAttribute('aria-pressed', String(!active));
+  get('raw').setAttribute('aria-pressed', String(active));
+  highlight();
+}
+
+const links = Array.from(document.querySelectorAll('aside a'));
+function highlight() {
+  const targets = links.filter(link => document.querySelector(link.hash).offsetHeight);
+  const atEnd = window.innerHeight + scrollY >= root.scrollHeight - 2;
+  const current = atEnd ? targets.at(-1) : targets.filter(link => document.querySelector(link.hash).getBoundingClientRect().top <= 115).at(-1);
+  for (const link of links) {
+    if (link === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+for (const link of links.slice(1,3)) link.onclick = () => setSource(false);
+window.addEventListener('scroll', highlight, { passive: true });
+window.addEventListener('resize', highlight);
+get('runZh').href = repo + 'README.md#从源码运行';
+get('runEn').href = repo + 'README.en.md#run-from-source';
+get('sort').onclick = () => { order = (order + 1) % 3; showTable(); };
+get('language').onclick = () => { zh = !zh; render(); highlight(); };
+get('theme').onclick = () => { root.classList.toggle('dark'); themeLabel(); };
+get('read').onclick = () => setSource(false);
+get('raw').onclick = () => setSource(true);
+get('copy').onclick = async () => {
+  const label = get('copy').querySelector(zh ? '.zh' : '.en');
+  const caption = zh ? '复制原文' : 'Copy source';
+  try {
+    await navigator.clipboard.writeText(get('source').textContent);
+    label.textContent = zh ? '已复制' : 'Copied';
+  } catch {
+    window.getSelection().selectAllChildren(get('source'));
+    label.textContent = zh ? '已选中，请手动复制' : 'Selected. Copy manually.';
+  }
+  setTimeout(() => { label.textContent = caption; }, 2200);
+};
+root.classList.toggle('dark', matchMedia('(prefers-color-scheme: dark)').matches);
+render();
+highlight();
+</script>
+</body>
+</html>

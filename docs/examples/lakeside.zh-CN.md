@@ -14,19 +14,22 @@
 
 ## 哪一站最热闹？
 
-三站各停留十分钟。柳树林的目击次数正好占总数的一半。
+三站各停留十分钟。柳树林的目击次数正好占总数的一半（50%）。
 
 ```echarts
 {
   "color": ["#3975dc"],
   "xAxis": { "type": "category", "data": ["桥头", "柳树林", "芦苇荡"] },
   "yAxis": { "type": "value", "minInterval": 1 },
-  "series": [{ "type": "bar", "data": [4, 7, 3], "barWidth": "36%", "itemStyle": { "borderRadius": [6, 6, 0, 0] } }]
+  "series": [{
+    "type": "bar", "data": [4, 7, 3], "barWidth": "36%",
+    "itemStyle": { "borderRadius": [6, 6, 0, 0] }
+  }]
 }
 ```
 
 $$
-\frac{7}{4 + 7 + 3} = \frac{1}{2} = 50\%
+\frac{7}{4 + 7 + 3} = \frac{1}{2} = 0.5
 $$
 
 ## 下次出发

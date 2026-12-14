@@ -14,19 +14,22 @@ We set out at seven. A flock of sparrows kept returning to the same willow, so w
 
 ## Where were the birds?
 
-We spent ten minutes at each stop. The willows accounted for exactly half of all sightings.
+Each stop lasted ten minutes. Half the sightings (50%) were at the willows.
 
 ```echarts
 {
   "color": ["#3975dc"],
   "xAxis": { "type": "category", "data": ["Footbridge", "Willows", "Reed bed"] },
   "yAxis": { "type": "value", "minInterval": 1 },
-  "series": [{ "type": "bar", "data": [4, 7, 3], "barWidth": "36%", "itemStyle": { "borderRadius": [6, 6, 0, 0] } }]
+  "series": [{
+    "type": "bar", "data": [4, 7, 3], "barWidth": "36%",
+    "itemStyle": { "borderRadius": [6, 6, 0, 0] }
+  }]
 }
 ```
 
 $$
-\frac{7}{4 + 7 + 3} = \frac{1}{2} = 50\%
+\frac{7}{4 + 7 + 3} = \frac{1}{2} = 0.5
 $$
 
 ## Next time out
