@@ -110,7 +110,12 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 
 ### Contact the author
 
-To share how you use MarkdownBuddy or discuss a collaboration, email **神州** at [kingzytor@gmail.com](mailto:kingzytor@gmail.com). On WeChat, search for the official account **旧时白夜**.
+To share how you use MarkdownBuddy or discuss a collaboration, email **神州** at [kingzytor@gmail.com](mailto:kingzytor@gmail.com).
+
+<p align="center">
+  <img src=".github/assets/wechat-jiushibaiye.jpg" width="172" height="172" alt="WeChat QR code for the official account 旧时白夜"><br>
+  Scan with WeChat or search for <strong>旧时白夜</strong> under Official Accounts.
+</p>
 
 ## License
 

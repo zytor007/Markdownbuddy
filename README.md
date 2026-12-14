@@ -110,7 +110,12 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 
 ### 联系作者
 
-想分享使用心得或聊聊合作，欢迎给 **神州** 写信，邮箱是 [kingzytor@gmail.com](mailto:kingzytor@gmail.com)。也可以在微信里搜索公众号 **「旧时白夜」**。
+想分享使用心得或聊聊合作，欢迎给 **神州** 写信，邮箱是 [kingzytor@gmail.com](mailto:kingzytor@gmail.com)。
+
+<p align="center">
+  <img src=".github/assets/wechat-jiushibaiye.jpg" width="172" height="172" alt="微信公众号「旧时白夜」关注二维码"><br>
+  用微信扫码，或搜索公众号 <strong>旧时白夜</strong>
+</p>
 
 ## 许可证
 
