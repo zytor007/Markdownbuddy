@@ -25,7 +25,7 @@ func wait(_ label: String, _ condition: () -> Bool) {
     let deadline = Date().addingTimeInterval(15)
     while !condition() {
         require(Date() < deadline, label)
-        Thread.sleep(forTimeInterval: 0.15)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.15))
     }
     print("PASS", label)
 }
@@ -37,6 +37,9 @@ func launch() throws -> NSRunningApplication {
     wait("QA started") { instances().contains { $0.processIdentifier == process.processIdentifier } }
     let app = NSRunningApplication(processIdentifier: process.processIdentifier)!
     app.activate()
+    wait("QA window accessible") {
+        return (attribute(AXUIElementCreateApplication(app.processIdentifier), "AXWindows") as? [AXUIElement])?.isEmpty == false
+    }
     return app
 }
 func attribute(_ item: AXUIElement, _ name: String) -> AnyObject? {
@@ -78,7 +81,18 @@ let first = try launch()
 press(first, "编辑", role: "AXCheckBox")
 press(first, "源码", role: "AXCheckBox")
 wait("editor ready") { find(first, "AXTextArea", "Quit check") != nil }
-key(first, 125, .maskCommand)
+// The webview can expose its text before the mode change has focused it.
+// Confirm the actual insertion point before the intentional type → quit race.
+wait("editor caret at end") {
+    guard let editor = find(first, "AXTextArea", "Quit check") else { return false }
+    if let value = attribute(editor, "AXSelectedTextRange"), CFGetTypeID(value) == AXValueGetTypeID() {
+        var selection = CFRange()
+        if AXValueGetValue(value as! AXValue, .cfRange, &selection),
+           selection.location == initial.utf16.count && selection.length == 0 { return true }
+    }
+    key(first, 125, .maskCommand)
+    return false
+}
 key(first, 18) // 1, immediately followed by Command-Q
 key(first, 12, .maskCommand)
 press(first, "继续使用")

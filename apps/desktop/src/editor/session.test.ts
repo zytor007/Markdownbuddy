@@ -342,3 +342,42 @@ test('`documentSyncExtension` 交回的是一批扩展（真行为要有 view �
   const state = EditorState.create({ doc: 'x', extensions });
   assert.equal(state.doc.toString(), 'x');
 });
+
+test('on tab switch only history, document and selection move to a fresh view', async () => {
+  const { historyField, undo, redo } = await import('@codemirror/commands');
+  const { getSearchQuery } = await import('@codemirror/search');
+  const session = createEditorSession({ port: stubPort() });
+  const first = initialStateFor(session, { text: 'one', mode: 'source' });
+  const edited = first.update({ changes: { from: 3, insert: ' two' }, selection: { anchor: 4, head: 7 } }).state;
+  let state = initialStateFor(createEditorSession({ port: stubPort() }), {
+    text: 'one two', mode: 'edit', memory: {
+      doc: edited.doc, selection: edited.selection, history: edited.field(historyField),
+      query: getSearchQuery(edited), top: 300, left: 0, searchOpen: false,
+    },
+  });
+  assert.equal(state.selection.main.from, 4);
+  assert.equal(undoDepth(state), 1);
+  undo({ state, dispatch: tr => { state = tr.state; } });
+  assert.equal(state.doc.toString(), 'one');
+  redo({ state, dispatch: tr => { state = tr.state; } });
+  assert.equal(state.doc.toString(), 'one two');
+});
+
+test('a reported edit echo does not need to flatten the document a second time', () => {
+  let reads = 0;
+  const state = { doc: { length: 5, toString: () => { reads++; return 'large'; } } };
+  assert.equal(replaceDocumentFor(state as unknown as Parameters<typeof replaceDocumentFor>[0], 'large', 'large'), null);
+  assert.equal(reads, 0);
+});
+
+test('incremental editor mirror matches simultaneous UTF-16 edits and reverse edits', async () => {
+  const { matchesText, spliceText } = await import('./session.ts');
+  const state = EditorState.create({doc: '🪶湖岸\n\n一二三\n' + 'x\n'.repeat(60000)});
+  const original = state.doc.toString();
+  const tx = state.update({changes: [{from:2,to:4,insert:'岛'}, {from:6,insert:'insert\n'}, {from:9,to:11}]});
+  const next = spliceText(original, tx.changes);
+  assert.equal(next, tx.newDoc.toString());
+  assert.ok(matchesText(tx.newDoc, next));
+  assert.ok(!matchesText(tx.newDoc, 'Z' + next.slice(1)));
+  assert.equal(spliceText(next, tx.changes.invert(state.doc)), original);
+});

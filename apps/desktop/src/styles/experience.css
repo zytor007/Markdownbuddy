@@ -1,0 +1,290 @@
+/* Desktop chrome and editor controls. Color, type and motion stay on the shared tokens. */
+.app-tabstrip {
+  min-height: 2.4rem;
+  gap: .12rem;
+  padding-inline: .75rem;
+  background: var(--mb-color-bg-subtle);
+}
+.app-tab {
+  min-width: 7rem;
+  max-width: 17rem;
+}
+.app-tab-label {
+  gap: .42rem;
+  padding-inline: .7rem 2rem;
+  border-radius: 3px 3px 0 0;
+  font-size: var(--mb-text-xs);
+}
+.app-tab-label[aria-selected='true'] {
+  background: var(--mb-color-bg);
+  box-shadow: 0 1px var(--mb-color-bg);
+  font-weight: var(--mb-weight-medium);
+}
+.app-tab-close {
+  opacity: 0;
+}
+.app-tab:hover .app-tab-close,
+.app-tab-label[aria-selected='true'] + .app-tab-close,
+.app-tab-close:focus-visible {
+  opacity: .78;
+}
+.app-tab-close:hover {
+  opacity: 1;
+}
+.app-body {
+  background: var(--mb-color-bg);
+}
+.app .app-outline {
+  flex-basis: clamp(13rem, 20vw, 16rem);
+  width: clamp(13rem, 20vw, 16rem);
+  padding: 1.15rem .85rem;
+  border-inline-end-color: var(--mb-color-border);
+  background: var(--mb-color-bg-subtle);
+}
+.workspace-outline-head {
+  margin-inline: .45rem;
+  font-size: var(--mb-text-2xs);
+  letter-spacing: .035em;
+}
+.workspace-outline-filter {
+  min-height: 2.15rem;
+  margin-block: .55rem .6rem;
+  border-radius: var(--mb-radius-md);
+}
+.app .app-outline .app-outline-item {
+  padding-block: .4rem;
+  padding-inline: calc(.55rem + var(--depth) * .7rem);
+  border-radius: 4px;
+  font-size: var(--mb-text-xs);
+}
+.app .app-outline .app-outline-item[aria-current='location'] {
+  background: color-mix(in srgb, var(--mb-color-accent) 8%, var(--mb-color-bg));
+  box-shadow: inset 2px 0 var(--mb-color-accent);
+  color: var(--mb-color-accent);
+}
+.app .app-statusbar {
+  min-height: 1.8rem;
+  gap: .55rem;
+  padding-inline: .8rem;
+  border-top: 1px solid var(--mb-color-border);
+  background: var(--mb-color-bg-subtle);
+  font-size: var(--mb-text-2xs);
+}
+.app .app-status-path {
+  color: var(--mb-color-fg-muted);
+  font-weight: var(--mb-weight-medium);
+}
+.app .workspace-close-file {
+  min-width: 1.7rem;
+  border-radius: var(--mb-radius-sm);
+}
+.app .workspace-close-file:hover {
+  background: color-mix(in srgb, var(--mb-color-fg) 6%, var(--mb-color-bg));
+}
+.app[data-mode='edit'] .app-editor {
+  background: var(--mb-color-bg-subtle);
+}
+.app[data-mode='edit'] .app-editor > .cm-editor > .cm-scroller {
+  width: 100%;
+  max-width: 60rem;
+  border-inline: 1px solid color-mix(in srgb, var(--mb-color-border) 70%, transparent);
+  background: var(--mb-color-bg);
+  box-shadow: 0 0 2.5rem color-mix(in srgb, var(--mb-color-fg) 4%, transparent);
+  margin-inline: auto;
+  padding: 3rem clamp(2.5rem, 7vw, 4rem) min(18vh, 9rem);
+}
+.app .app-editor > .cm-editor.cm-focused {
+  outline: none;
+}
+.app[data-mode='source'] .app-editor > .cm-editor > .cm-scroller {
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.5rem, 8vw, 7rem);
+  font-family: var(--mb-font-mono);
+}
+.app .app-editor > .cm-editor .cm-cursor {
+  border-left-width: 2px;
+}
+@media (max-width: 36rem) {
+  .app[data-mode='edit'] .app-editor > .cm-editor > .cm-scroller {
+    width: 100%;
+    max-width: 68rem;
+    border-inline: 0;
+    box-shadow: none;
+    padding: 1.8rem clamp(1.1rem, 7vw, 5.5rem) 5rem;
+  }
+}
+/* The caption is also the sizing container for the controls. This keeps
+   filters usable in the narrower paper layout and next to the outline. */
+.app .app-prose caption[data-table-toolbar] {
+  container-type: inline-size;
+  font: var(--mb-text-xs)/var(--mb-leading-ui) var(--mb-font-sans);
+  color: var(--mb-color-fg-muted);
+}
+.app .app-prose [data-table-menu-toggle] {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 1.9rem;
+  padding: .22rem .7rem;
+  white-space: nowrap;
+}
+.app .app-prose [data-table-menu-toggle]::after {
+  content: '';
+  width: .42rem;
+  height: .42rem;
+  margin-top: -.2rem;
+  transform: rotate(45deg);
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transition: transform var(--mb-motion-duration-base) var(--mb-motion-ease-standard);
+}
+.app .app-prose [data-table-menu-toggle][aria-expanded='true']::after {
+  transform: translateY(.18rem) rotate(225deg);
+}
+.app .app-prose [data-table-menu-toggle]:is(:hover,[aria-expanded='true']),
+.app .app-prose [data-table-copy='idle']:hover,
+.app .app-prose [data-table-chart]:hover {
+  border-color: color-mix(in srgb, var(--mb-color-accent) 32%, var(--mb-color-border));
+  background: color-mix(in srgb, var(--mb-color-accent) 6%, var(--mb-color-bg));
+  color: var(--mb-color-accent);
+}
+.app .app-prose [data-table-menu] {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: .75rem 1.15rem;
+  border-radius: var(--mb-radius-lg);
+  padding: .9rem;
+}
+.app .app-prose [data-table-menu-column] {
+  display: grid;
+  min-width: 0;
+  gap: .35rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.app .app-prose [data-table-menu-column] > label {
+  min-width: 0;
+  gap: .45rem;
+  overflow-wrap: anywhere;
+}
+.app .app-prose label:has(> [data-table-visible]) {
+  color: var(--mb-color-fg);
+  font-weight: var(--mb-weight-medium);
+  cursor: pointer;
+}
+.app .app-prose [data-table-menu] [data-table-visible] {
+  width: .95rem;
+  height: .95rem;
+  margin: 0;
+  flex: none;
+}
+/* The checkbox already names the column. Keep the filter's full name
+   available to assistive technology and in tables with filters only. */
+.app .app-prose label:has(> [data-table-visible]) + label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.app .app-prose [data-table-menu] :is(input:not([type='checkbox']), select) {
+  width: 0;
+  min-height: 2.05rem;
+  flex: 1 1 0;
+  padding: .3rem .55rem;
+  border-radius: var(--mb-radius-md);
+  font-size: var(--mb-text-xs);
+}
+.app .app-prose [data-table-menu] select {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 65%;
+}
+.app .app-prose [data-table-menu] :is(input, select):focus-visible {
+  outline: 2px solid var(--mb-color-accent);
+  outline-offset: 1px;
+}
+.app .app-prose [data-table-copy-group] {
+  gap: .4rem;
+}
+.app .app-prose :is([data-table-copy], [data-table-chart]) {
+  min-height: 2rem;
+  padding: .28rem .65rem;
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-md);
+  background: var(--mb-color-bg);
+  color: var(--mb-color-fg-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.app .app-prose [data-table-copy='done'] {
+  color: var(--mb-color-accent);
+  border-color: currentColor;
+}
+.app .app-prose [data-table-copy='failed'] {
+  color: var(--mb-color-danger);
+  background: var(--mb-color-danger-bg);
+  border-color: currentColor;
+}
+.app .app-prose [data-table-chart] {
+  justify-self: start;
+  color: var(--mb-color-accent);
+}
+@container (min-width: 37rem) {
+  .app .app-prose [data-table-menu] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app .app-prose [data-table-copy-group] {
+    grid-column: 1;
+  }
+  .app .app-prose [data-table-copy-group] + [data-table-chart] {
+    justify-self: end;
+    grid-column: 2;
+  }
+}
+@media (max-width: 40rem) {
+  /* Cards switch the table to block layout. A native table-caption would
+     otherwise be placed in its own anonymous, shrink-to-fit table. */
+  .app .app-prose table:has(td[data-table-label]) > caption[data-table-toolbar] {
+    display: block;
+    width: 100%;
+  }
+  .app .app-prose [data-table-menu] {
+    padding: .7rem;
+  }
+}
+
+/* Document-first workspace refinements. */
+
+.app[data-mode='read'] .app-main { background: var(--mb-color-bg-subtle); }
+.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) {
+  padding: 1.25rem clamp(.75rem, 3.2vw, 2.5rem) 1rem;
+  background: color-mix(in srgb, var(--mb-color-bg-subtle) 78%, var(--mb-color-fg) 2%);
+}
+.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose {
+  width: 100%;
+  max-width: calc(var(--app-measure) + 6rem);
+  min-height: 100%;
+  padding: clamp(2.6rem, 5vw, 4.25rem) clamp(2rem, 5vw, 3rem) min(38vh, 20rem);
+  border: 1px solid color-mix(in srgb, var(--mb-color-border) 78%, transparent);
+  border-radius: var(--mb-radius-lg) var(--mb-radius-lg) 0 0;
+  background: var(--mb-color-bg);
+}
+.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose h2 {
+  padding-bottom: .4rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--mb-color-border) 72%, transparent);
+}
+
+@media (max-width: 36rem) {
+  .app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) {
+    padding: .65rem .55rem .75rem;
+  }
+  .app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose {
+    width: 100%;
+    max-width: var(--app-measure);
+    min-height: 100%;
+    padding: 1.65rem clamp(1.1rem, 6vw, 1.6rem) 5rem;
+    border-radius: var(--mb-radius-md) var(--mb-radius-md) 0 0;
+  }
+}

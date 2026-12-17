@@ -9,13 +9,13 @@
 <style>
   :root {
     color-scheme: light;
-    --bg:#fff; --ink:#152941; --muted:#54687e; --rule:#dbe3ee; --wash:#f3f7fc;
-    --blue:#1856c5; --tint:#eaf2ff; --bar:#3172df;
+    --bg:#fbf8f1; --ink:#292a23; --muted:#625f55; --rule:#e4ddcf; --wash:#f1ede4;
+    --blue:#98432f; --tint:#f4e6dc; --bar:#3172df;
   }
   :root.dark {
     color-scheme: dark;
-    --bg:#0e1621; --ink:#eef5ff; --muted:#abbcd2; --rule:#2a394f; --wash:#172335;
-    --blue:#94bdff; --tint:#203451; --bar:#80aeff;
+    --bg:#191916; --ink:#ece7db; --muted:#b7b0a1; --rule:#38352c; --wash:#22221d;
+    --blue:#e09b78; --tint:#392821; --bar:#80aeff;
   }
   * { box-sizing:border-box }
   [hidden],html[lang="zh-CN"] .en,html[lang="en-US"] .zh { display:none !important }
@@ -144,6 +144,9 @@
         <span class="zh">点两次「目击次数」，找出最热闹的一站。再点一次恢复原顺序。</span>
         <span class="en">Select Sightings twice to find the busiest stop. Select it again to restore the original order.</span>
       </p>
+      <label><span class="zh">筛选地点</span><span class="en">Filter by place</span>
+        <input id="filter-place" type="search" style="font:inherit;color:inherit;background:transparent;padding:.25em .5em;border:1px solid currentColor;border-radius:.4em;width:10em;max-width:100%">
+      </label>
       <table aria-labelledby="section">
         <thead><tr>
           <th scope="col"></th><th scope="col"></th>
@@ -199,7 +202,10 @@ let zh = language.startsWith('zh');
 let order = 0;
 
 function showTable() {
-  const rows = samples[root.lang].rows.slice();
+  const sample = samples[root.lang];
+  const query = get('filter-place').value.trim().toLowerCase();
+  const rows = sample.rows.filter(row => row[1].toLowerCase().includes(query));
+  get('answer').hidden = !!query;
   if (order) rows.sort((a, b) => (a[2] - b[2]) * (order === 1 ? 1 : -1));
   const body = document.querySelector('tbody');
   body.replaceChildren();
@@ -210,7 +216,17 @@ function showTable() {
   get('arrow').textContent = ['↕', '↑', '↓'][order];
   get('sort').parentElement.setAttribute('aria-sort', ['none','ascending','descending'][order]);
   const states = zh ? ['原始顺序','从少到多','从多到少'] : ['Original order','Lowest first','Highest first'];
-  get('state').textContent = states[order] + (zh ? ' · Markdown 原文保持不变' : ' · Markdown source unchanged');
+  get('bars').replaceChildren();
+  const largest = Math.max(...sample.rows.map(r => Number(r[2])));
+  for (const [,place,count] of rows) {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    const fill = document.createElement('i');
+    fill.style.width = 100 * count / largest + '%';
+    bar.append(place, fill, count);
+    get('bars').append(bar);
+  }
+  get('state').textContent = rows.length + ' / ' + sample.rows.length + ' · ' + states[order] + (zh ? ' · Markdown 原文保持不变' : ' · Markdown source unchanged');
 }
 
 function themeLabel() {
@@ -225,17 +241,8 @@ function render() {
   get('lake').alt = sample.alt;
   const cols = document.querySelectorAll('th');
   sample.columns.forEach((s, i) => { (i === 2 ? get('label') : cols[i]).textContent = s; });
+  get('filter-place').value = '';
   showTable();
-  get('bars').replaceChildren();
-  const largest = Math.max(...sample.rows.map(r => Number(r[2])));
-  for (const [,place,count] of sample.rows) {
-    const bar = document.createElement('div');
-    bar.className = 'bar';
-    const fill = document.createElement('i');
-    fill.style.width = 100 * count / largest + '%';
-    bar.append(place, fill, count);
-    get('bars').append(bar);
-  }
   const filename = 'lakeside.' + root.lang;
   get('filename').textContent = filename + '.md';
   get('download').download = filename + '.md';
@@ -270,6 +277,7 @@ window.addEventListener('scroll', highlight, { passive: true });
 window.addEventListener('resize', highlight);
 get('runZh').href = repo + 'README.md#从源码运行';
 get('runEn').href = repo + 'README.en.md#run-from-source';
+get('filter-place').oninput = showTable;
 get('sort').onclick = () => { order = (order + 1) % 3; showTable(); };
 get('language').onclick = () => {
   zh = !zh;

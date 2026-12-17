@@ -334,3 +334,13 @@ test('GTK 提供纸张边距时保留版式，用同一个原生页面区域分�
     assert.equal(css, exportCssFor(layout, 'print').slice(exportCssFor(layout, 'print').indexOf('@media print')));
   }
 });
+
+test('all print paths wrap code and table cells, preserve rows and repeat table headers', () => {
+  for (const layout of LAYOUT_IDS) for (const media of ['all', 'print', 'native-print'] as const) {
+    const print = exportCssFor(layout, media).split('@media print').at(-1) ?? '';
+    assert.match(print, /\.mb-export pre[^}]+white-space: pre-wrap/);
+    assert.match(print, /\.mb-export table[^}]+display: table/);
+    assert.match(print, /\.mb-export thead[^}]+display: table-header-group/);
+    assert.match(print, /\.mb-export tr[^}]+break-inside: avoid/);
+  }
+});

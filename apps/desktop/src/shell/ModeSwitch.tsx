@@ -18,10 +18,7 @@
  *
  * ## 没有文档时**不禁用**（与字号控件同一个立场）
  *
- * 空窗口里点"编辑"看不出变化（正文面板本来就还没渲染），但这一档会**被记住**
- * —— 打开文件时直接落在编辑态。工具栏头注里那条"字号控件在空窗口下依然可用"
- * 的理由在这里同样成立：这是一个会落盘的偏好，不是"对当前文档的操作"。
- * 灰掉它反而会让用户以为"必须先打开文件才能切"。
+ * 空窗口的示例与打开的文件使用同一项模式偏好。
  */
 
 import { currentPlatform, resolveAccelerator, SHORTCUTS } from '../app/accelerator.ts';
@@ -31,6 +28,10 @@ import { shortcutForMode } from '../editor/modes.ts';
 
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import { useT } from '../locales/useT.ts';
+import { IconEdit, IconRead, IconSource } from './icons.tsx';
+
+const modeIcons = { read: IconRead, edit: IconEdit, source: IconSource };
+
 export function ModeSwitch() {
   const t = useT();
   const mode = useAppStore((state) => state.preferences.mode);
@@ -43,6 +44,7 @@ export function ModeSwitch() {
         const shortcut = shortcutForMode(choice);
         const hint = shortcut === null ? null : resolveAccelerator(platform, SHORTCUTS[shortcut]);
         const label = viewModeLabel(choice);
+        const Icon = modeIcons[choice];
 
         return (
           <button
@@ -57,7 +59,7 @@ export function ModeSwitch() {
             }}
             title={hint === null ? label : t(MESSAGE_KEYS.modeTitleWithHint, { label: label, hint: hint })}
           >
-            {label}
+            <Icon />{label}
           </button>
         );
       })}

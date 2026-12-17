@@ -9,7 +9,7 @@ PNG 的最小可用写法就是 IHDR + IDAT + IEND，用标准库 `zlib` 压缩�
 
 ## 为什么颜色要从令牌里读
 
-图标的蓝色就是 `--mb-color-accent`。如果这里再写一遍十六进制，
+图标的陶红色就是 `--mb-color-accent`。如果这里再写一遍十六进制，
 调色板一改图标就不跟着变了 —— 那正是令牌体系要消灭的那类问题。
 所以优先读 `packages/md-tokens/dist/tokens.json`；读不到时才退回内置值并**明说**，
 免得"悄悄用了一份过期的颜色"。
@@ -36,7 +36,7 @@ OUT = REPO / "apps" / "desktop" / "src-tauri" / "icons" / "source.png"
 SIZE = 1024
 
 # 读不到令牌产物时的兜底值（与 tokens.ts 的 light 主题一致）。
-FALLBACK = {"accent": "#2563eb", "bg": "#ffffff", "bgSubtle": "#f7f7f8"}
+FALLBACK = {"accent": "#98432f", "bg": "#fbf8f1", "bgSubtle": "#f1ede4"}
 
 
 def load_palette() -> tuple[dict[str, str], str]:
@@ -98,66 +98,26 @@ def blend_into(buf: bytearray, offset: int, src: tuple[int, int, int], alpha: fl
 def build_pixels(palette: dict[str, str]) -> bytearray:
     accent = rgb(palette["accent"])
     page = rgb(palette["bg"])
-    line = rgb(palette["bgSubtle"])
-
-    # 图层：从下到上依次覆盖。每层是 (圆角矩形, 颜色)。
-    # 形状刻意做得极简 —— 图标最常出现在 32px，那里只容得下"一块蓝底 + 一张白纸 +
-    # 一个表格栅格"。多画一根线都会糊成一团。
-    margin = SIZE * 0.09
-    radius = SIZE * 0.225
-    squircle = (margin, margin, SIZE - margin, SIZE - margin)
-
-    page_left, page_top = SIZE * 0.285, SIZE * 0.215
-    page_right, page_bottom = SIZE - page_left, SIZE - page_top
-    page_radius = SIZE * 0.035
-
-    # 表格栅格：3 列 × 2 行。
-    grid_left, grid_right = page_left + SIZE * 0.11, page_right - SIZE * 0.11
-    grid_top = page_top + SIZE * 0.30
-    grid_bottom = page_bottom - SIZE * 0.135
-    cols = 3
-    rows = 2
-    cell_gap = SIZE * 0.028
-    grid_radius = SIZE * 0.014
-
+    # A compact serif m. The three feet stay separate at 16 px.
     pixels = bytearray(SIZE * SIZE * 4)
     for py in range(SIZE):
         y = py + 0.5
-        row_base = py * SIZE * 4
         for px in range(SIZE):
             x = px + 0.5
-            i = row_base + px * 4
-
-            # 1) 圆角蓝底
-            a = rounded_rect_coverage(x, y, *squircle, radius)
-            if a <= 0:
+            i = (py * SIZE + px) * 4
+            blend_into(pixels, i, accent, rounded_rect_coverage(x, y, 65, 65, 959, 959, 202))
+            if not (145 < x < 880 and 280 < y < 742):
                 continue
-            blend_into(pixels, i, accent, a)
-
-            # 2) 白色纸面
-            a = rounded_rect_coverage(x, y, page_left, page_top, page_right, page_bottom, page_radius)
-            blend_into(pixels, i, page, a)
-
-            # 3) 纸面上的两个假标题条
-            for bar_top, bar_bottom, bar_right_ratio in (
-                (page_top + SIZE * 0.115, page_top + SIZE * 0.165, 0.62),
-                (page_top + SIZE * 0.205, page_top + SIZE * 0.245, 0.44),
-            ):
-                a = rounded_rect_coverage(
-                    x, y, grid_left, bar_top, grid_left + (grid_right - grid_left) * bar_right_ratio, bar_bottom, SIZE * 0.018
-                )
-                blend_into(pixels, i, accent, a * 0.92)
-
-            # 4) 表格栅格
-            cell_w = (grid_right - grid_left - cell_gap * (cols - 1)) / cols
-            cell_h = (grid_bottom - grid_top - cell_gap * (rows - 1)) / rows
-            for r in range(rows):
-                for c in range(cols):
-                    cl = grid_left + c * (cell_w + cell_gap)
-                    ct = grid_top + r * (cell_h + cell_gap)
-                    a = rounded_rect_coverage(x, y, cl, ct, cl + cell_w, ct + cell_h, grid_radius)
-                    # 第一行当作表头，用强调色；第二行当作数据行，用浅底。
-                    blend_into(pixels, i, accent if r == 0 else line, a)
+            ink = rounded_rect_coverage(x, y, 166, 337, 300, 394, 10)
+            for stem in (255, 498, 741):
+                ink = max(ink, rounded_rect_coverage(x, y, stem - 54, 455 if stem > 255 else 337, stem + 54, 701, 6))
+                ink = max(ink, rounded_rect_coverage(x, y, stem - 96, 678, stem + 96, 730, 10))
+            if y < 480:
+                for center in (381, 624):
+                    outer = 157 - (((x - center) * 1.04) ** 2 + (y - 480) ** 2) ** 0.5
+                    inner = (((x - center + 9) * 1.13) ** 2 + (y - 480) ** 2) ** 0.5 - 83
+                    ink = max(ink, min(1.0, outer + 0.5, inner + 0.5))
+            blend_into(pixels, i, page, ink)
 
     return pixels
 

@@ -1573,7 +1573,7 @@ test('反馈会自己复位，而且只排了**一只**定时器', async () => {
 
     timers.fire();
     assert.equal(copyStateOf(tsv), COPY_IDLE);
-    assert.equal(textOf(tsv), 'copy.idle');
+    assert.equal(textOf(tsv), 'table.copy.tsv', '复位后仍标明复制格式');
   } finally {
     timers.restore();
   }

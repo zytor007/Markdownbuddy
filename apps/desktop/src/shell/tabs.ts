@@ -45,6 +45,7 @@
  * 只在切换那一刻读写一次。
  */
 export interface TabRef {
+  readonly saveError?: import('../ipc/index.ts').MarkdownBuddyError;
   /** 绝对路径。**这是标签的身份**，不是文件名（两个目录下可以有同名文件）。 */
   readonly path: string;
   /** 文件名。存下来是为了让标签栏不必为了显示去读磁盘。 */

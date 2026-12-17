@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { useAppStore } from '../app/store.ts';
 import { isEditorMode } from '../editor/modes.ts';
 import { useT } from '../locales/useT.ts';
-import { revealMissCopy } from '../editor/tableReveal.ts';
+import { revealMissCopy } from '../editor/revealMessage.ts';
 import { annotationMissCopy } from '../editor/annotation-placement.ts';
 import { HIGHLIGHT } from '../reading/highlight.ts';
 

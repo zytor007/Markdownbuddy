@@ -1,5 +1,7 @@
 # MarkdownBuddy public roadmap
 
+Local candidate, December 2026. Multi-version recovery, deferred math and editor loading, windowed outlines and destination checks are in verification. The release decision remains open pending memory, accessibility and platform testing. See [the acceptance record](../release/0.1.0/ROUND3_REMEDIATION.md).
+
 This roadmap describes user-facing direction. Dates are intentionally omitted
 until release evidence is available.
 

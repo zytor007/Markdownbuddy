@@ -29,6 +29,16 @@ Open [Morning bird notes](https://zytor007.github.io/Markdownbuddy/?lang=en#sect
 
 The sample lives in the application cache. Reopening it preserves your saved edits. Clearing the cache may remove the sample, so use **New Markdown file…** to keep long-term work in a folder of your choice.
 
+### Try the sample
+
+Open **Filter and columns** to narrow the table and chart or hide columns. Select a cell to edit its Markdown. View settings leave the source intact. Use `Mod+S` to save the sample as a new Markdown file. The draft stays in this window when you open other documents. If the file was written but could not be opened, retry opening it or choose a different name with Save As. Closing the window prompts you about unsaved samples. Separate recovery copies for English and Chinese stay on this device. After an interruption, return to the home page in the same language to restore, save or discard a draft. Starting a new trial hides the prompt and retains independent copies.
+
+If a file has several recovery copies, check the time, window identifier and first difference. Copies older than 30 days are marked for review. Restoring to a new document keeps the source version. Discard removes only the selected revision. Save the restored text to keep it on disk, especially if local storage is full.
+
+### Resume your work
+
+Each file has its own reading position. Open tabs also keep undo, redo, the selection, cursor and search. In Read, use Enter or Shift+Enter to navigate all matches. When a background save fails, return to the marked tab to see the reason and retry or save a copy. `Mod+Shift+S` opens the current text in a new file and keeps the original tab with its unsaved edits. Choose a new filename to protect existing files.
+
 ## Navigate a long document
 
 The opening paragraphs of a large file may appear while the full document loads. When loading finishes, you can scroll, use the outline and search the document. When restoring a previous reading position, MarkdownBuddy prepares the full document directly.
@@ -70,6 +80,8 @@ The [one-page sample PDF](../../examples/lakeside.en-US.pdf) uses **Technical** 
 
 If the Typst download fails, the system print dialog opens. Compatibility details identify missing images and graphs retained as source. After a file export, use **Open file** or **Show in folder** to reach the result.
 
+The export dialog lists charts, formulas and unavailable images. HTML, system print, Typst and typeset PDFs try to embed static Mermaid and ECharts diagrams. HTML includes expandable source. The Typst file contains both the graphic and the code. Unsupported labels, rendering failures and size limits can cause a diagram to appear as code.
+
 ## Shortcuts
 
 `Mod` means `Ctrl` on Windows / Linux and `⌘` on macOS.
@@ -79,18 +91,20 @@ If the Typst download fails, the system print dialog opens. Compatibility detail
 | New file | `Ctrl+N` | `⌘N` |
 | Open file | `Ctrl+O` | `⌘O` |
 | Save current file | `Ctrl+S` | `⌘S` |
+| Save as a new file | `Ctrl+Shift+S` | `⇧⌘S` |
+| Bold / italic in the editor | `Ctrl+B` / `Ctrl+I` | `⌘B` / `⌘I` |
+| Inline code / link in the editor | Ctrl + backtick / `Ctrl+Shift+L` | ⌘ + backtick / `⇧⌘L` |
 | Command palette | `Ctrl+K` | `⌘K` |
 | Find in document | `Ctrl+F` | `⌘F` |
 | Next mode | `Ctrl+E` | `⌘E` |
 | Previous mode | `Ctrl+Shift+E` | `⇧⌘E` |
 | Zoom in / out | `Ctrl++` / `Ctrl+-` | `⌘+` / `⌘-` |
 | Reset zoom | `Ctrl+0` | `⌘0` |
-| Toggle outline | `Ctrl+B` | `⌘B` |
+| Toggle outline in Read | `Ctrl+B` | `⌘B` |
 | Open a file in a new tab | `Ctrl+T` | `⌘T` |
 | Close current tab | `Ctrl+W` | `⌘W` |
 | Activate tabs 1–9 | `Ctrl+1` … `Ctrl+9` | `⌘1` … `⌘9` |
 
-`Ctrl/Cmd+Shift+S`, `Ctrl/Cmd+Shift+F`, and `Ctrl/Cmd+Shift+T` are intentionally unbound in `0.1.0`; save, find, and new-tab commands do not consume those gestures.
 
 ## FAQ
 

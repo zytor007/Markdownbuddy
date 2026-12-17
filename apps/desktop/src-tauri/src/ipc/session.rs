@@ -215,7 +215,7 @@ fn apply_view_update(data: &mut SessionData, path: &str, update: &ViewUpdate) {
         return;
     }
 
-    data.view.last_path = Some(path.to_owned());
+    session::activate(data, Some(path.to_owned()));
 
     if let Some(ratio) = update.scroll_ratio {
         // 存进 JSON 之前先夹到 0–1：越界值会让下次启动的滚动恢复算出一个荒唐的位置。
@@ -226,7 +226,9 @@ fn apply_view_update(data: &mut SessionData, path: &str, update: &ViewUpdate) {
         // 所以这里三者一律**不接收、保留原值** —— 比"夹到边界"诚实得多：
         // 无穷大的滚动位置没有任何合理解释，编一个 1.0 出来只是让它看起来像真的。）
         if ratio.is_finite() {
-            data.view.scroll_ratio = Some(ratio.clamp(0.0, 1.0));
+            let ratio = ratio.clamp(0.0, 1.0);
+            data.view.scroll_ratio = Some(ratio);
+            data.view.positions.insert(path.to_owned(), ratio);
         }
     }
 }
@@ -257,7 +259,7 @@ fn apply_set_tabs(data: &mut SessionData, tabs: &[String], active: Option<&str>)
     // （`tabs` 为空、`last_path` 有值）**不会**调这个命令 —— TS 侧的 `bootstrap`
     // 在那条路上走的是"打开 `lastPath` 那一个标签"，而那次调用带的是非空列表。
     if data.view.tabs.is_empty() {
-        data.view.last_path = None;
+        session::activate(data, None);
         return;
     }
 
@@ -269,7 +271,7 @@ fn apply_set_tabs(data: &mut SessionData, tabs: &[String], active: Option<&str>)
     // ⚠️ 判据用**清洗之后**的列表（`set_tabs` 会丢掉空路径与重复项），
     // 不是传进来的那一份 —— 传进来的可能含空串，而空串永远不会在清洗后的列表里。
     if data.view.tabs.iter().any(|entry| entry == path) {
-        data.view.last_path = Some(path.to_owned());
+        session::activate(data, Some(path.to_owned()));
     }
 }
 
@@ -278,6 +280,22 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
     use super::*;
+
+    #[test]
+    fn reading_position_belongs_to_its_file_even_after_closing_all_tabs() {
+        let mut data = SessionData::default();
+        session::remember(&mut data, "/b.md".as_ref(), 1);
+        apply_view_update(&mut data, "/b.md", &parse(r#"{"scrollRatio":0.788}"#));
+        session::remember(&mut data, "/a.md".as_ref(), 2);
+        assert_eq!(data.view.scroll_ratio, None);
+        apply_view_update(&mut data, "/a.md", &parse(r#"{"scrollRatio":1.0}"#));
+        apply_set_tabs(&mut data, &[], None);
+        assert_eq!(data.view.scroll_ratio, None);
+        session::remember(&mut data, "/b.md".as_ref(), 3);
+        assert_eq!(data.view.scroll_ratio, Some(0.788));
+        session::remember(&mut data, "/new.md".as_ref(), 4);
+        assert_eq!(data.view.scroll_ratio, None);
+    }
 
     fn parse(json: &str) -> ViewUpdate {
         serde_json::from_str(json).unwrap()
@@ -441,7 +459,7 @@ mod tests {
     fn a_partial_update_leaves_the_other_fields_alone() {
         // 只改主题不应该顺手把字号和滚动位置重置掉 —— 那会让用户"每换一次主题
         // 就丢一次阅读位置"。路径没传时 last_path 却要更新：它来自参数而不是 update。
-        let data = merge("/a.md", r#"{"theme":"light"}"#);
+        let data = merge("/prev.md", r#"{"theme":"light"}"#);
 
         assert_eq!(data.view.theme, Some("light".to_owned()));
         assert_eq!(data.view.font_scale, Some(1.25), "字号不该被顺手重置");
@@ -451,7 +469,7 @@ mod tests {
             "三态不该被顺手重置"
         );
         assert_eq!(data.view.scroll_ratio, Some(0.5), "滚动位置不该被顺手重置");
-        assert_eq!(data.view.last_path, Some("/a.md".to_owned()));
+        assert_eq!(data.view.last_path, Some("/prev.md".to_owned()));
     }
 
     #[test]
@@ -504,17 +522,17 @@ mod tests {
         }
 
         assert_eq!(
-            merge_ratio("/a.md", f64::NAN).view.scroll_ratio,
+            merge_ratio("/prev.md", f64::NAN).view.scroll_ratio,
             Some(0.5),
             "NaN 不该覆盖已有的位置"
         );
         assert_eq!(
-            merge_ratio("/a.md", f64::INFINITY).view.scroll_ratio,
+            merge_ratio("/prev.md", f64::INFINITY).view.scroll_ratio,
             Some(0.5),
             "无穷大不该被编成一个看起来合法的 1.0"
         );
         assert_eq!(
-            merge_ratio("/a.md", f64::NEG_INFINITY).view.scroll_ratio,
+            merge_ratio("/prev.md", f64::NEG_INFINITY).view.scroll_ratio,
             Some(0.5)
         );
     }

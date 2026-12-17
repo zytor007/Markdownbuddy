@@ -621,6 +621,8 @@ h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
     <nav class="rail-nav">
 <a class="toc-link lvl-1" href="#run-the-development-build" data-target="run-the-development-build">Run the development build</a>
 <a class="toc-link lvl-1" href="#start-with-one-document" data-target="start-with-one-document">Start with one document</a>
+<a class="toc-link lvl-2" href="#try-the-sample" data-target="try-the-sample">Try the sample</a>
+<a class="toc-link lvl-2" href="#resume-your-work" data-target="resume-your-work">Resume your work</a>
 <a class="toc-link lvl-1" href="#navigate-a-long-document" data-target="navigate-a-long-document">Navigate a long document</a>
 <a class="toc-link lvl-1" href="#multiple-files-and-closing-the-window" data-target="multiple-files-and-closing-the-window">Multiple files and closing the window</a>
 <a class="toc-link lvl-1" href="#export-a-document" data-target="export-a-document">Export a document</a>
@@ -639,7 +641,7 @@ h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
 <a class="toc-link lvl-1" href="#release-status" data-target="release-status">Release status</a>
     </nav>
     <div class="rail-meta">
-      1,899 words · 9 min read
+      2,212 words · 10 min read
     </div>
   </aside>
 
@@ -665,6 +667,11 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <li><strong>Pick up where you left off.</strong> Recently opened files show their paths and dates in the workspace. Remove an entry to clear it from this list. The file stays in its folder.</li>
 </ol>
 <p>The sample lives in the application cache. Reopening it preserves your saved edits. Clearing the cache may remove the sample, so use <strong>New Markdown file…</strong> to keep long-term work in a folder of your choice.</p>
+<h3 id="try-the-sample" class="h-3"><a class="anchor" href="#try-the-sample" aria-label="Link to this section">#</a>Try the sample</h3>
+<p>Open <strong>Filter and columns</strong> to narrow the table and chart or hide columns. Select a cell to edit its Markdown. View settings leave the source intact. Use <code>Mod+S</code> to save the sample as a new Markdown file. The draft stays in this window when you open other documents. If the file was written but could not be opened, retry opening it or choose a different name with Save As. Closing the window prompts you about unsaved samples. Separate recovery copies for English and Chinese stay on this device. After an interruption, return to the home page in the same language to restore, save or discard a draft. Starting a new trial hides the prompt and retains independent copies.</p>
+<p>If a file has several recovery copies, check the time, window identifier and first difference. Copies older than 30 days are marked for review. Restoring to a new document keeps the source version. Discard removes only the selected revision. Save the restored text to keep it on disk, especially if local storage is full.</p>
+<h3 id="resume-your-work" class="h-3"><a class="anchor" href="#resume-your-work" aria-label="Link to this section">#</a>Resume your work</h3>
+<p>Each file has its own reading position. Open tabs also keep undo, redo, the selection, cursor and search. In Read, use Enter or Shift+Enter to navigate all matches. When a background save fails, return to the marked tab to see the reason and retry or save a copy. <code>Mod+Shift+S</code> opens the current text in a new file and keeps the original tab with its unsaved edits. Choose a new filename to protect existing files.</p>
 <h2 id="navigate-a-long-document" class="h-2"><a class="anchor" href="#navigate-a-long-document" aria-label="Link to this section">#</a>Navigate a long document</h2>
 <p>The opening paragraphs of a large file may appear while the full document loads. When loading finishes, you can scroll, use the outline and search the document. When restoring a previous reading position, MarkdownBuddy prepares the full document directly.</p>
 <p>With 12 or more headings, <strong>Filter headings</strong> appears above the outline. Type part of a heading to see the match count and total. Enter jumps to the first match. Escape clears the filter, as does switching documents. Use Find to search the body text.</p>
@@ -732,6 +739,7 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 </table></div>
 <p>The <a href="../../examples/lakeside.en-US.pdf">one-page sample PDF</a> uses <strong>Technical</strong> and <strong>Body only</strong>. It shows the illustration, table and typeset equation, with ECharts and Mermaid preserved as code.</p>
 <p>If the Typst download fails, the system print dialog opens. Compatibility details identify missing images and graphs retained as source. After a file export, use <strong>Open file</strong> or <strong>Show in folder</strong> to reach the result.</p>
+<p>The export dialog lists charts, formulas and unavailable images. HTML, system print, Typst and typeset PDFs try to embed static Mermaid and ECharts diagrams. HTML includes expandable source. The Typst file contains both the graphic and the code. Unsupported labels, rendering failures and size limits can cause a diagram to appear as code.</p>
 <h2 id="shortcuts" class="h-2"><a class="anchor" href="#shortcuts" aria-label="Link to this section">#</a>Shortcuts</h2>
 <p><code>Mod</code> means <code>Ctrl</code> on Windows / Linux and <code>⌘</code> on macOS.</p>
 <div class="table-wrap"><table>
@@ -757,6 +765,21 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <td>Save current file</td>
 <td><code>Ctrl+S</code></td>
 <td><code>⌘S</code></td>
+</tr>
+<tr>
+<td>Save as a new file</td>
+<td><code>Ctrl+Shift+S</code></td>
+<td><code>⇧⌘S</code></td>
+</tr>
+<tr>
+<td>Bold / italic in the editor</td>
+<td><code>Ctrl+B</code> / <code>Ctrl+I</code></td>
+<td><code>⌘B</code> / <code>⌘I</code></td>
+</tr>
+<tr>
+<td>Inline code / link in the editor</td>
+<td>Ctrl + backtick / <code>Ctrl+Shift+L</code></td>
+<td>⌘ + backtick / <code>⇧⌘L</code></td>
 </tr>
 <tr>
 <td>Command palette</td>
@@ -789,7 +812,7 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <td><code>⌘0</code></td>
 </tr>
 <tr>
-<td>Toggle outline</td>
+<td>Toggle outline in Read</td>
 <td><code>Ctrl+B</code></td>
 <td><code>⌘B</code></td>
 </tr>
@@ -810,7 +833,6 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 </tr>
 </tbody>
 </table></div>
-<p><code>Ctrl/Cmd+Shift+S</code>, <code>Ctrl/Cmd+Shift+F</code>, and <code>Ctrl/Cmd+Shift+T</code> are intentionally unbound in <code>0.1.0</code>; save, find, and new-tab commands do not consume those gestures.</p>
 <h2 id="faq" class="h-2"><a class="anchor" href="#faq" aria-label="Link to this section">#</a>FAQ</h2>
 <h3 id="will-markdownbuddy-rewrite-my-markdown" class="h-3"><a class="anchor" href="#will-markdownbuddy-rewrite-my-markdown" aria-label="Link to this section">#</a>Will MarkdownBuddy rewrite my Markdown?</h3>
 <p>Reading operations such as table sorting, filtering, column visibility, copying, and chart viewing do not change the file. The editor writes only after an explicit edit and save; it does not reformat the whole document.</p>

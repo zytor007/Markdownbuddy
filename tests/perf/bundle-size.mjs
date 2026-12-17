@@ -290,6 +290,12 @@ export function main(argv = process.argv.slice(2), io = {}) {
     log(`<<<PERF-JSON>>>\n${JSON.stringify(payload)}\n<<<END-PERF-JSON>>>`);
   }
 
+  const strict = io.ci ?? (argv.includes('--require-dist') || ['1', 'true'].includes(process.env.CI));
+  const entry = statSync(join(absolute, 'index.html'), { throwIfNoEntry: false });
+  if (strict && (!entry?.isFile() || entry.size === 0)) {
+    log('✗ Missing built desktop entry point dist/index.html. Run pnpm build:desktop first.');
+    return 1;
+  }
   if (!distExists) {
     log('');
     log('✓ 没有 dist，本项跳过（只报不判）。');

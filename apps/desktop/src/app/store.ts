@@ -46,44 +46,36 @@
 
 import {
   MESSAGE_KEYS,
-  blockText,
   insertChartFence,
-  renderDocument,
-  splitBlocks,
   type BlockRange,
-  type GlobalInputs,
-  type Heading,
   type RenderNode,
 } from '@markdownbuddy/md-render';
 import { create } from 'zustand';
+import { useTrials } from './trials.ts';
+import { trackEdit } from './draftJournal.ts';
+import { clearOwnDraft, trialDraftPath, windowDraftOwner } from './drafts.ts';
 
 import { detectLanguage, normalizeLanguage, t, type LanguageChoice } from '../locales/i18n.ts';
 import { type RevealMiss } from '../editor/tableReveal.ts';
 import { type AnnotationMiss } from '../editor/annotation-placement.ts';
-import { carryBlockTexts, moveBlockIndex, type ReuseDecision } from './reparse.ts';
-import { findInBlocks, type FindHit, type FindResults } from '../shell/find.ts';
+import { type FindHit } from '../shell/find.ts';
 import { clampSelection, moveSelection } from '../shell/selection.ts';
 import {
   canOpenTab,
   closeTab as closeTabList,
   hasTab,
   MAX_TABS,
-  openTab,
-  replaceTab,
   tabDirtyOf,
   tabFromPath,
   tabIndexForNumber,
-  tabOf,
   withTabDirty,
   type TabRef,
 } from '../shell/tabs.ts';
 import {
-  assetUrl,
   createMarkdownFile,
   ensureSample,
   initialDocumentPath,
   MarkdownBuddyError,
-  openDocument,
   pickDocument,
   pickSaveTarget,
   probeFonts as probeFontsIpc,
@@ -92,25 +84,12 @@ import {
   saveDocument as saveDocumentIpc,
   sessionForget,
   sessionLoad,
-  sessionRemember,
-  sessionSaveView,
-  sessionSetTabs,
   toError,
-  watchSet,
 } from '../ipc/index.ts';
-import type { DocumentSnapshot, FontReport, SessionData, ViewUpdate, WatchPlan } from '../ipc/types.ts';
-import {
-  classifyChange,
-  promptFor,
-  type ChangePrompt,
-  type ChangeVerdict,
-} from '../shell/external.ts';
+import type { DocumentSnapshot, FontReport, SessionData, WatchPlan } from '../ipc/types.ts';
 import { applySaveReport, CHANGED_ON_DISK_CODE, isDirty } from './save.ts';
-import { openingBlocks, yieldForReadingStart } from './readingStart.ts';
 import { type CellSelection } from './table-selection.ts';
 import {
-  applyPreferences,
-  cachePreferences,
   clampFontScale,
   DEFAULT_PREFERENCES,
   FONT_SCALE_STEP,
@@ -125,138 +104,32 @@ import {
   type ViewMode,
 } from './preferences.ts';
 
-/** 一次解析的产物：正文节点 + 大纲。 */
-interface RenderedDocument {
-  /**
-   * 产出这份树的**那份源码**（2026-10-27 第七批）。
-   *
-   * ⚠️ 没有它就算不出"这次编辑改了哪一段" —— `blockRanges` 只知道位置、不知道
-   * 字节。而 `reparse.ts` 的 `changeBetween` 要的正是"上一份源码"与"这一份"。
-   *
-   * 它与 `document.text` **可能不同**：编辑态重解析有 250ms 去抖，窗口里用户
-   * 接着打字时，树上挂的是上一次解析时的文本。
-   */
-  readonly text: string;
-  readonly nodes: readonly RenderNode[];
-  readonly headings: readonly Heading[];
-  /**
-   * 每一块的源码区间（与 `nodes` 等长），**下一轮算增量要用**。
-   *
-   * 它是 `md-render` 的 `blockRanges` 原样带过来的一列 —— 不派生、不加工。
-   */
-  readonly ranges: readonly (BlockRange | null)[];
-  /**
-   * 这一次解析的**全局输入指纹**（跨块状态：引用定义 / 脚注 / 标题锚点）。
-   *
-   * 下一轮拿它与新的那一份比，就知道"别的块会不会被我改坏"。它是
-   * `planReuse` 的第二个输入，与 `ranges` 来自**同一次**解析。
-   */
-  readonly globals: GlobalInputs;
-  /**
-   * 这一轮"哪些块的可见文字是沿用上一轮的"（T14 第七批的**第一个生产消费者**）。
-   *
-   * ⚠️ 它只是**诊断 + 判据**的载荷：最终那一列已经落在 `blockTexts` 里了。
-   * 留在这里是为了让"这一次到底复用了几个块"能被断言 —— 否则"一个都没复用"
-   * 与"全都复用对了"在结果上无法区分（工作约定 §二十）。
-   */
-  readonly reuse: ReuseDecision;
-  /**
-   * 每一块的**可见文字**（T9d 第二批），下标与块号一致。
-   *
-   * ⚠️ 它必须与 `nodes` **同一次解析**产出的：切块用的是 `splitBlocks`，
-   * 而虚拟化控制器在 `mountVirtualDocument` 里也会切一次。两处同源、同序，
-   * 所以"查找命中第 3 块"与"控制器挂的第 3 块"是同一块。
-   *
-   * 写在这里（而不是让正文组件现算）有两个理由：解析那一次已经遍历过整棵树，
-   * 顺手摊平是零额外成本；而**放进这个对象里**意味着它不可能与 `nodes` 分家
-   * —— 两个属性永远来自同一次 `renderOf`。
-   */
-  readonly blockTexts: readonly string[];
-}
+import { deferSearch } from './findSession.ts';
+import { findResultsOf } from './findIndex.ts';
+import type { DocumentSession } from './documentSession.ts';
+import { renderOf, type RenderedDocument } from './renderedDocument.ts';
+import { externalReads, reconcileExternal, staleTabs, type ExternalChange } from './externalChanges.ts';
+import { loadDocument } from './documentNavigation.ts';
+import { flushRender, runRender, scheduleRender } from './renderQueue.ts';
+import { beginNavigation, navigationRequest, isCurrentNavigation, leaveActiveTab, persistTabs, savingPaths, syncWatch, tabStash } from './tabSessions.ts';
+import { commitPreferences, flushViewSave, saveViewNow, scheduleViewSave } from './viewPersistence.ts';
 
-/**
- * 把一份快照解析成渲染树。**这是"正文变成渲染树"的唯一口径。**
- *
- * 打开文档与编辑态重解析都走这里。各写一遍的症状是"某一处忘了把图片路径
- * 换成 asset 地址"—— 那一路的图片会静默消失（WebView 加载不了本地文件）。
- *
- * ## 第二个参数是"上一份"（2026-10-27 第七批）
- *
- * 给了它就顺手算一次增量：`reparse.ts` 的 `carryBlockTexts` 决定"哪几块的
- * 可见文字还能照搬"。**不给就是全量**（第一次打开、换文档）。
- *
- * ⚠️ 它**不省解析** —— `renderDocument` 仍然是整篇的，理由见 `reparse.ts` 头注
- * （块的渲染树不是它自己源码的函数）。省的是"逐块摊平文字"那一遍。
- * ⚠️ 上一份来自**别的文档**时不需要特别处理：认块靠的是"区间 + 指纹"，
- * 两样都对上才沿用，而那时两边的字节本来就是一回事。
- */
-function renderOf(
-  snapshot: DocumentSnapshot,
-  previous: RenderedDocument | null = null,
-): RenderedDocument {
-  const rendered = renderDocument(snapshot.text, {
-    resolveImage: (src) => assetUrl(src, snapshot.directory),
-  });
+export { externalPromptOf, type ExternalChange } from './externalChanges.ts';
+export { findResultsOf } from './findIndex.ts';
+export { RENDER_DELAY_MS } from './renderQueue.ts';
+export { VIEW_SAVE_DELAY_MS } from './viewPersistence.ts';
 
-  const blocks = splitBlocks(rendered.nodes, rendered.blockRanges);
-
-  const reuse = carryBlockTexts(
-    previous === null
-      ? null
-      : {
-          text: previous.text,
-          ranges: previous.ranges,
-          globals: previous.globals,
-          blockTexts: previous.blockTexts,
-        },
-    {
-      text: snapshot.text,
-      ranges: rendered.blockRanges,
-      globals: rendered.globalInputs,
-      blockCount: blocks.length,
-    },
-  );
-
-  return {
-    text: snapshot.text,
-    nodes: rendered.nodes,
-    headings: rendered.headings,
-    ranges: rendered.blockRanges,
-    globals: rendered.globalInputs,
-    reuse,
-    // ⚠️ 与 `nodes` 必须用**同一次** `splitBlocks` 的口径（见 `RenderedDocument`
-    // 里 `blockTexts` 的注）。沿用的那一格直接用上一轮的字符串，其余现算 ——
-    // 两边**同源**是这条增量唯一的前提（`reparse.test.ts` 逐项对账）。
-    blockTexts: blocks.map((block, at) => reuse.carried[at] ?? blockText(block)),
-  };
-}
-
-/** 加载状态。 */
+let fontProbeRequest = 0;
 export type Status = 'idle' | 'starting' | 'loading' | 'ready' | 'error';
 
-/**
- * 当前的查找结果 —— **唯一的计算入口**（组件与动作都从这里取）。
- *
- * 抽成函数而不是让两边各调一次 `findInBlocks`：口径（大小写、码点、非重叠、
- * 上限）全在那边，但**喂进去的两个输入**必须一致，而"从哪两个字段取"正是
- * 这里回答的。组件那边只多一层 `useMemo`（查询词每敲一个字都变，块文字表
- * 只在重新解析时变）。
- *
- * ⚠️ 结果**不进 store**（不存成状态）：那样就必须在"改查询词"与"重解析"
- * 两处都记得重算一次，而漏掉任何一处都会留下一份**陈旧的命中表** ——
- * 症状是"列表里的位置按上一版正文算的"，不报错。现算不可能陈旧。
- */
-export function findResultsOf(
-  query: string,
-  blockTexts: readonly string[] | null,
-): FindResults {
-  return blockTexts === null ? { hits: [], truncated: false } : findInBlocks(query, blockTexts);
-}
-
-interface AppState {
+export interface AppState {
+  memory: DocumentSession;
+  finding: boolean;
   status: Status;
   readingStart: readonly RenderNode[] | null;
   document: DocumentSnapshot | null;
+  /** Unique to one open-document lifetime, since the same path may be reopened mid-save. */
+  documentSessionId: number | null;
   rendered: RenderedDocument | null;
   session: SessionData | null;
   error: MarkdownBuddyError | null;
@@ -536,7 +409,8 @@ interface AppState {
   openPaths: (paths: readonly string[]) => Promise<void>;
   /** 打开应用缓存里的内置样例，让空状态可以直接展示真实能力。 */
   openSample: () => Promise<void>;
-  createDocument: () => Promise<void>;
+  createDocument: (initialText?: string, language?: LanguageChoice, suggestedName?: string) => Promise<void>;
+  saveTrial: (language: LanguageChoice, retry?: boolean) => Promise<void>;
   /** 在当前标签里打开另一个文件（`Mod+O`）—— 老行为，替换掉当前这一份。 */
   openInCurrentTab: (path: string) => Promise<void>;
   /**
@@ -615,7 +489,7 @@ interface AppState {
    * 这里再挡一次，是因为这个 action 是 store 的公共入口，
    * 将来还会有别的生产者（T9c 的表格原地编辑）。
    */
-  setDocumentText: (text: string) => void;
+  setDocumentText: (text: string, changes?: import('@codemirror/state').ChangeSet) => void;
   /**
    * 表格"生成图表"的落盘（T10d）：把围栏插到该表格源码区间之后，走 `setDocumentText`
    * （标 dirty、重解析去抖），**不自动保存** —— 与编辑态同一条"用户显式保存"口径。
@@ -778,631 +652,25 @@ interface AppState {
   setSyncDirs: (dirs: readonly string[]) => void;
 }
 
-// ── 标签的正文缓存（T9d 第三批）──────────────────────────────────────────
-
-/**
- * 非活动标签的正文快照。
- *
- * ## 为什么不进 store
- *
- * 它**不影响渲染正确性**：正文面板读的永远是 store 里那份（活动标签的）。
- * 这份缓存只在"切走"与"切回来"两个时刻被读写，而那两个时刻本来就要 `set`
- * 一次。放进 store 的代价是每次 `setDocumentText` 都要多改一处，
- * 而多出来的那一处只会制造"两个地方谁先谁后"的问题。
- *
- * ## 为什么键是**路径**
- *
- * 路径就是标签的身份（`shell/tabs.ts` 头注）。用下标当键的话，关掉中间一个
- * 标签之后**后面所有标签的缓存都会错位** —— 而那个症状是"切到某个标签，
- * 看到的是另一个文件的正文"，不报错。
- *
- * ## 为什么滚动位置也在这里
- *
- * 它是"切回来还看到原来的位置"这条行为的全部实现。放进 `TabRef` 是不行的：
- * 那个数每秒会变几十次（`setProgress`），进了列表就是整棵标签栏跟着重渲染。
- */
-interface TabStash {
-  readonly snapshot: DocumentSnapshot;
-  readonly rendered: RenderedDocument;
-  readonly savedText: string;
-  readonly progress: number;
-}
-
-const tabStash = new Map<string, TabStash>();
-const savingPaths = new Set<string>();
-
-/**
- * 当前文档导航请求的单调序号。
- *
- * 读盘与会话读取都跨越异步边界。用户在这两个边界之间切换标签时，旧请求
- * 仍可能回来；没有这个序号，它会把较新的正文、标签列表和滚动位置整个盖掉。
- */
-let navigationRequest = 0;
-let fontProbeRequest = 0;
-
-function beginNavigation(): number {
-  navigationRequest += 1;
-  return navigationRequest;
-}
-
-function isCurrentNavigation(request: number): boolean {
-  return request === navigationRequest;
-}
-
-/**
- * 离开当前活动标签：把它的正文存进缓存，并把它**此刻**的脏标记写进列表。
- *
- * ⚠️ 脏标记只能在这里算。非活动标签的正文不在 store 里（只有一份 `document`，
- * 属于活动标签），所以"切走之后那个标签脏不脏"现算不出来 —— 必须在离开
- * 那一刻记下来。见 `shell/tabs.ts` 的 `tabDirtyOf`。
- *
- * 交回更新后的 `tabs`（脏标记可能变了，也可能原引用不动）。
- */
-function leaveActiveTab(state: AppState): readonly TabRef[] {
-  const { document, rendered, savedText } = state;
-  if (document === null || rendered === null || savedText === null) {
-    return state.tabs;
-  }
-
-  // ⚠️ 这个标签**已经不在列表里了**（正在被关掉）就不存缓存。
-  //
-  // 这一支真的会走到：`closeTab` 先把列表更新掉、再切到下一个标签，而切标签
-  // 会调到这里。存了的话，用户**下一次打开同一个文件**会看到上次那份未保存的
-  // 内容 —— 他以为打开的是磁盘上那一份，而屏幕上写着别的。
-  if (!hasTab(state.tabs, document.path)) {
-    return state.tabs;
-  }
-
-  if (state.external?.path === document.path || externalReads.has(document.path)) {
-    staleTabs.add(document.path);
-    externalReads.delete(document.path);
-  }
-  tabStash.set(document.path, {
-    snapshot: document,
-    rendered,
-    savedText,
-    progress: state.progress,
-  });
-
-  return withTabDirty(state.tabs, document.path, isDirty(document, savedText));
-}
-
-/**
- * 把标签列表写进会话。
- *
- * 失败**不提示** —— 与 `scheduleViewSave` 同一条理由：一份记不住的标签列表
- * 不值得在用户读书的时候弹一条横幅。代价是"下次启动标签栏是空的"，
- * 而那件事用户自己看得见。
- *
- * ⚠️ `active` 传 `null` 表示"这次不动活动标签"（关掉的是一个后台标签）。
- */
-function persistTabs(tabs: readonly TabRef[], active: string | null): void {
-  void sessionSetTabs(
-    tabs.map((tab) => tab.path),
-    active,
-  ).catch(() => undefined);
-}
-
-/**
- * 让 Rust 侧的监听集合与标签列表完全一致。
- *
- * **全量**语义（与 `persistTabs` 同一条规矩）：传什么就是什么，差集在 Rust 侧
- * 算（`src-tauri/src/watch.rs`，那里有用例）。前端**不维护**"已经监听过的路径"
- * 那份镜像 —— 那种镜像状态迟早与真相对不上，而它对不上时的症状是"某个文件
- * 的外部变更永远收不到"。
- *
- * ⚠️ 调用点只有"标签列表真的变了"那三处（`loadDocument` / `closeTab` /
- * `bootstrap`）。**不要在每次 store 变化时调** —— 那会在滚动、打字这些每秒
- * 几十次的路径上反复发 IPC。
- *
- * 失败**不提示**，与 `persistTabs` / `scheduleViewSave` 同一条理由：一份装不上
- * 的监听不值得在用户读书的时候弹一条横幅。代价是那个文件的外部变更不再被察觉，
- * 而这条通路**几乎到不了** —— Rust 侧的 `set_paths` 对单个路径的失败只记日志、
- * 不整体失败（见那里的注）。
- */
-function syncWatch(
-  set: (partial: Partial<AppState>) => void,
-  tabs: readonly TabRef[],
-  syncDirs: readonly string[],
-): void {
-  const paths = tabs.map((tab) => tab.path);
-
-  // ⚠️ `syncDirs` **每一次**都要传。少了它 Rust 侧会按"用户没有自定义目录"
-  // 处理 —— 于是用户在设置里加的那个网盘目录会被当成普通目录，
-  // 走回那个会漏事件的 watcher，而界面上什么都不会变。
-  void watchSet(paths, syncDirs)
-    .then((plan) => {
-      set({ watchPlan: plan });
-    })
-    .catch(() => {
-      // 监听同步失败不该让用户看到一条错误横幅：它没有用户能做的动作。
-      // 但**也不能留着上一次的计划** —— 那份计划对应的路径集合已经过期了，
-      // 留在状态栏上就是一句假话。
-      set({ watchPlan: null });
-    });
-}
-
-
-// ── 外部变更（T9e）──────────────────────────────────────────────────────
-
-/**
- * 一次待用户处理的磁盘变更。
- *
- * ⚠️ 装的是**整份快照**，不只是正文。理由是"接受"那一步要拿它当下一份
- * `document`：快照里的 `byteLen` / `modifiedMs` / `contentHash` 是刚读回来的磁盘事实，也就是
- * 下一次保存要比的并发令牌。只存正文的话，用户接受完磁盘版本、接着一保存就撞上
- * "文件被别的程序改过了" —— 而那个提示此时毫无道理。
- */
-export interface ExternalChange {
-  readonly path: string;
-  readonly snapshot: DocumentSnapshot;
-  readonly verdict: ChangeVerdict;
-  /**
-   * 差异视图开着没有。
-   *
-   * ⚠️ 它**不**是"要不要弹横幅"（那是 `promptFor(verdict).show`）。两件事分开
-   * 是因为它们的寿命不同：横幅活到用户处理掉这次变更为止，而差异视图是用户
-   * 按一下「查看差异」才展开的一层，随时可以收起。
-   */
-  readonly diffOpen: boolean;
-}
-
-/**
- * 这次变更在界面上表现成什么。`null` = 没有待处理的变更。
- *
- * ⚠️ **派生**，不是存进状态的第二个字段：`promptFor` 是 `verdict` 的纯函数，
- * 存两份的话它们迟早会分叉，而分叉的症状是"横幅上的按钮与它说的话对不上"。
- * 组件一律走这里，**不许自己判"要不要给接受按钮"**（见 `shell/external.ts`）。
- */
-export function externalPromptOf(external: ExternalChange | null): ChangePrompt | null {
-  return external === null ? null : promptFor(external.verdict);
-}
-
-/**
- * 后台标签的磁盘变更 —— 只记路径，不进 store。
- *
- * ## 为什么后台标签要单独记一笔
- *
- * 判定要用的三个文本里有两个（`localText` / `savedText`）只有**活动**文档才有：
- * 其余标签的正文住在 `tabStash` 里（模块级的 `Map`，见那里的注）。所以一条
- * "后台标签的文件被改了"的通知在收到的那一刻**判定不了**。
- *
- * 而它必须被记下来。不记的话：AI 改了某个后台标签的文件，用户切过去看到的是
- * 离开时那份内容，而屏幕上**没有任何东西**提示它已经在磁盘上被改过 ——
- * 他会以为这就是文件现在的样子。
- *
- * ## 为什么键是路径、以及什么时候被清
- *
- * 路径就是标签的身份（同 `tabStash`）。清除有四处：切到它（走一次判定）、
- * 它被关掉、它被重新读盘（`loadDocument` 读的就是磁盘，不陈旧了），
- * 以及一次运行的开始（`bootstrap`）。
- */
-const staleTabs = new Set<string>();
-const externalReads = new Map<string, symbol>();
-
-// 磁盘通知、继续编辑和撤销都要用同一组版本判定。正文一致时只更新磁盘元数据。
-function reconcileExternal(
-  state: AppState,
-  document: DocumentSnapshot,
-  snapshot: DocumentSnapshot,
-): Partial<AppState> {
-  const verdict = classifyChange({
-    diskText: snapshot.text,
-    savedText: state.savedText,
-    localText: document.text,
-  });
-  if (verdict === 'same' || verdict === 'converged') {
-    return {
-      document: { ...snapshot, text: document.text },
-      savedText: snapshot.text,
-      external: null,
-      ...(verdict === 'converged' && state.error?.code === CHANGED_ON_DISK_CODE ? { error: null } : {}),
-    };
-  }
-
-  return {
-    document,
-    external: {
-      path: document.path,
-      snapshot,
-      verdict,
-      diffOpen: state.external?.path === document.path && state.external.diffOpen,
-    },
-  };
-}
-
-function copyPath(path: string): string {
+export function copyPath(path: string, suffix = '-utf8'): string {
   const start = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1;
   const dot = path.lastIndexOf('.');
   const end = dot > start ? dot : path.length;
-  return path.slice(0, end) + '-utf8' + path.slice(end);
+  return path.slice(0, end) + suffix + path.slice(end);
 }
 
-/**
- * 把一个文件读进来，并让它成为活动标签。
- *
- * `mode` 决定新标签怎么进列表：
- *
- * * `'append'` —— 追加（打开一个新文件、启动恢复、切到一个还没读过的标签）。
- * * `'replace'` —— 换掉当前活动标签（`Mod+O`）。当前没有文档时退化成追加。
- *
- * 每次读入都带一个单调序号。读盘、会话读取和错误处理前后都检查它；用户在
- * 等待期间切到另一份文档时，旧请求只能安静结束，不能覆盖较新的状态。
- */
-async function loadDocument(
-  get: () => AppState,
-  set: (partial: Partial<AppState>) => void,
-  path: string,
-  mode: 'append' | 'replace',
-  request = beginNavigation(),
-): Promise<void> {
-  set({ status: 'loading', readingStart: null, error: null, notice: null });
-
-  // Cache the edited text and its matching reading tree together when switching tabs.
-  flushRender(get, set);
-
-  try {
-    if (!isCurrentNavigation(request)) {
-      return;
-    }
-
-    const snapshot = await openDocument(path);
-
-    if (!isCurrentNavigation(request)) {
-      return;
-    }
-
-    const session = await sessionRemember(path);
-
-    if (!isCurrentNavigation(request)) {
-      return;
-    }
-
-    const lastPath = session.view.lastPath;
-    const restored = lastPath === snapshot.path ? session.view.scrollRatio : null;
-
-    // Keep this read-only prefix out of document, tab history, search and saves.
-    if (snapshot.byteLen >= 512 * 1024 && !get().document && get().preferences.mode === 'read' &&
-        !restored && typeof requestAnimationFrame === 'function' && !globalThis.document?.hidden) {
-      const nodes = openingBlocks(snapshot.text);
-      if (nodes.length > 0) {
-        set({ readingStart: nodes });
-        await yieldForReadingStart();
-        if (!isCurrentNavigation(request)) return;
-      }
-    }
-    // 正式正文和大纲共用全文解析结果，锚点和图片路径都以全文为准。
-    const rendered = renderOf(snapshot);
-
-    if (!isCurrentNavigation(request)) {
-      return;
-    }
-
-    // ⚠️ 读盘或会话读取期间状态可能已经变了（用户编辑、切换或关闭了标签）。
-    // 列表、缓存和脏标记一律按**最终提交前**的 `get()` 算；过早调用
-    // `leaveActiveTab` 会把旧正文放进缓存，迟到提交后切回来就会丢掉等待期间的编辑。
-    const state = get();
-    // 读取新文件期间仍可输入。提交替换前再核对一次，保留刚写的草稿。
-    if (mode === 'replace' && isDirty(state.document, state.savedText)) {
-      set({
-        status: 'ready',
-        notice: t(MESSAGE_KEYS.noticeUnsavedOpen, { name: state.document?.fileName ?? '' }),
-      });
-      if (state.document) persistTabs(state.tabs, state.document.path);
-      return;
-    }
-    const leaving = leaveActiveTab(state);
-    const tab = tabOf(snapshot);
-    const currentPath = state.document?.path ?? null;
-    const tabs =
-      mode === 'replace' && currentPath !== null && hasTab(leaving, currentPath)
-        ? replaceTab(leaving, currentPath, tab)
-        : openTab(leaving, tab);
-
-    if (!isCurrentNavigation(request)) {
-      return;
-    }
-
-    set({
-      status: 'ready',
-      readingStart: null,
-      tabs,
-      document: snapshot,
-      rendered,
-      // 刚打开的正文就是"磁盘上的那一份" —— 它是脏判断的基准。
-      savedText: snapshot.text,
-      // 上一份文档的保存可能还在飞。它回来时会按**路径**认出自己不属于
-      // 新文档，然后安静退出（见 `saveDocument`）；这里把标志放掉，
-      // 免得新文档的状态栏一直写着"保存中…"。
-      saving: savingPaths.has(snapshot.path),
-      session,
-      progress: 0,
-      activeHeading: rendered.headings[0]?.id ?? null,
-      pendingScrollRestore: typeof restored === 'number' ? restored : null,
-      // ⚠️ 换文档必须丢掉上一份的待定位坐标：它是**源码偏移**，而新文档的
-      // 偏移空间是另一套。留着的症状是"打开新文件、切到编辑态，光标落在
-      // 一段莫名其妙的位置上" —— 旧文档的偏移在新文档里仍然是一个合法下标。
-      pendingSelection: null,
-      // 上一份文档的定位结论同理：它说的是**那一份**的行写得窄不窄。
-      revealMiss: null,
-      // 批注结论同理：它说的是**那一份**里那一段选区行不行（围栏、表格分隔行……
-      // 在新文档里是别的位置）。⚠️ `annotateRequest` **不清** —— 它是一个
-      // **单调递增**的序号，"当前值"才是它唯一有意义的读法（见那个字段的注）。
-      annotateMiss: null,
-      // ⚠️ 查找的跳转目标也是**块号**，而新文档的块号空间是另一套。留着的症状
-      // 是"打开新文件之后屏幕自己跳了一下"—— 旧文档的块号在新文档里仍然是一个
-      // 合法下标，所以它跳得成、只是跳到了一个没人要的位置。
-      //
-      // `findQuery` / `findIndex` **不清**：它们是用户自己打的字，而新文档上
-      // 立刻给出命中数是件有用的事（栏没开时它们也看不见，不会造成困惑）。
-      //
-      // ⚠️ 但**当前那一处**要清：它同样是块号，而正文那边的逐字高亮会拿它去
-      // `blockElement` 取节点 —— 不清的话，新文档的第 N 块上会亮起一段
-      // **属于上一份文档**的文字区间。
-      pendingFindTarget: null,
-      findSpot: null,
-      // ⚠️ 上一份文档的"磁盘变了"横幅说的是**另一个文件**。留着的症状是
-      // "刚打开的文件上挂着一条说别的文件的横幅"，而用户点接受就会拿那份
-      // 磁盘内容替换掉这一份 —— 静默丢数据。`acceptExternal` 里还有一道
-      // 按路径核对的守卫，但那是兜底，这里清掉才是正解。
-      external: null,
-    });
-
-    // 这个路径刚刚**从磁盘读出来**，所以"它在后台被改过"那条标记过时了。
-    if (currentPath && !hasTab(tabs, currentPath)) {
-      tabStash.delete(currentPath);
-      staleTabs.delete(currentPath);
-    }
-    staleTabs.delete(path);
-    persistTabs(tabs, snapshot.path);
-    syncWatch(set, tabs, get().preferences.syncDirs);
-  } catch (reason) {
-    if (!isCurrentNavigation(request)) {
-      return;
-    }
-
-    set({ status: get().document ? 'ready' : 'error', readingStart: null, error: toError(reason) });
-  }
-}
-
-/**
- * 视图设置的落盘去抖。
- *
- * 滚动时进度每秒会变几十次，每次都写一次 IPC + 落盘既浪费又会让会话文件频繁
- * 重写。拖到停手之后再写一次就够了 —— 这里存的是"上次看到哪儿"，
- * 差最后半秒的滚动位置没有任何影响。
- *
- * 导出是为了让测试能**只接管这一只定时器**：测试里不能去动全局 `setTimeout`
- * （那会连 `node:test` 自己的超时机制一起接管），所以它需要一个能和别的定时器
- * 区分开的时长。
- */
-export const VIEW_SAVE_DELAY_MS = 600;
-let viewSaveTimer: ReturnType<typeof setTimeout> | null = null;
-
-/**
- * 组装一次视图更新的载荷。
- *
- * ⚠️ 两条落盘路径（去抖的与立刻的）**共用**这一份 —— 各写一份必然分叉，
- * 而分叉的症状是"某一条路径少带了一个字段"：某个设置只在**某几种**操作下才记得住。
- */
-function viewUpdateOf(state: AppState): ViewUpdate {
-  return {
-    // 契约：跟随系统 = **没有值**（`null`），不是字符串 `'system'`。
-    theme: state.preferences.theme === 'system' ? null : state.preferences.theme,
-    fontScale: state.preferences.fontScale,
-    mode: state.preferences.mode,
-    // ⚠️ 与 `mode` 同一档：**每一档都有值**，没有"清空"这种状态。
-    language: state.preferences.language,
-    scrollRatio: state.progress,
-    // 用户自定义的同步目录也落盘（T12e）。它是**偏好**、与滚动位置不同，
-    // 所以不跟着 `scheduleViewSave` 那 600ms 去抖 —— 见 `setSyncDirs`。
-    syncDirs: state.preferences.syncDirs,
-  };
-}
-
-function scheduleViewSave(get: () => AppState): void {
-  if (viewSaveTimer !== null) {
-    clearTimeout(viewSaveTimer);
-  }
-
-  viewSaveTimer = setTimeout(() => {
-    viewSaveTimer = null;
-    const { document } = get();
-
-    // 失败不提示：视图设置写不进去不值得打断阅读。
-    void sessionSaveView(document?.path ?? '', viewUpdateOf(get())).catch(() => undefined);
-  }, VIEW_SAVE_DELAY_MS);
-}
-
-/**
- * 立刻落盘，不等去抖。
- *
- * ⚠️ 只有**单次刻意动作**才走这条路，今天只有 `setMode`。
- *
- * 去抖存在的理由是"滚动时进度每秒会变几十次"（见 `VIEW_SAVE_DELAY_MS` 的注释）。
- * 切三态不是那种事件：用户点一下、然后可能马上就关窗口。走 600ms 去抖意味着
- * "切到编辑态、立刻退出"会**丢掉这一档** —— 下次启动又回到阅读态，
- * 而用户只会觉得"这个按钮有时候不灵"。
- */
-function saveViewNow(get: () => AppState): void {
-  if (viewSaveTimer !== null) {
-    // 待发的那次已经冗余了：它的载荷正是我们现在要发的这一份（同一个 `viewUpdateOf`）。
-    clearTimeout(viewSaveTimer);
-    viewSaveTimer = null;
-  }
-
-  const { document } = get();
-  void sessionSaveView(document?.path ?? '', viewUpdateOf(get())).catch(() => undefined);
-}
-
-/** 应用并缓存一组偏好。 */
-function commitPreferences(
-  set: (partial: Partial<AppState>) => void,
-  preferences: Preferences,
-): void {
-  applyPreferences(preferences);
-  cachePreferences(preferences);
-  set({ preferences });
-}
-
-// ── 编辑态重解析的去抖 ────────────────────────────────────────────────────
-
-/**
- * 编辑态重解析的去抖窗口。
- *
- * 打字时正文每个字符都会变，而"正文节点 + 大纲"要重算一整篇。1MB / 2 万行的
- * 文档解析一次是几百毫秒量级 —— 每个字符都算一遍，编辑器会明显卡顿。
- *
- * ⚠️ 这个定时器**不是为了省事**，它是一条功能通路：切回阅读态时正文面板
- * 读的就是 `rendered`。没有它，用户在编辑态打的字在阅读态**根本不出现**
- * （正文面板拿的是打开时解析的那一份）；有它但不去抖，就是打字卡顿。
- *
- * 导出理由与 `VIEW_SAVE_DELAY_MS` 相同：测试要能**只接管这两只**定时器。
- */
-export const RENDER_DELAY_MS = 250;
-let renderTimer: ReturnType<typeof setTimeout> | null = null;
-
-function runRender(
-  get: () => AppState,
-  set: (partial: Partial<AppState>) => void,
-): void {
-  renderTimer = null;
-
-  // 文档可能在窗口还没到点时就没了（今天没有"关闭文档"这条路径，
-  // 但 `runRender` 也会被 `flushRender` 直接从 `setMode` 里叫起来）。
-  const { document, rendered } = get();
-  if (document === null) {
-    return;
-  }
-
-  const next = renderOf(document, rendered);
-  const state = get();
-  const hadSpot = state.findSpot !== null;
-  const moved = moveSpot(state.findSpot, next.reuse.sources);
-  // ⚠️ `findIndex` 与 `findSpot` 是**两份真源**（"第几处" vs "哪一处"）。重解析
-  // 之后前者是旧数字、后者是新坐标 —— 只搬后者的话，栏里写"第 2 / 共 4 处"
-  // 而正文亮着第 4 处，"下一处"又从第 2 处往后走（第九批）。
-  //
-  // 反查用的是**新**结果表：`hits` 是现算的（结果不进状态），所以它永远与
-  // `next.blockTexts` 同源。
-  //
-  // ⚠️ 这一遍扫描只在"确实有当前命中"时发生。`findSpot === null`（栏关着）
-  // 就整段跳过 —— 否则它会把上一批省下来的 `blockTexts` 那一遍**吃回去**
-  // （`findInBlocks` 是 O(全部块文字)）。空查询由 `findResultsOf` 自己早退。
-  const at = moved === null ? -1 : indexOfHit(moved, state.findQuery, next.blockTexts);
-
-  // 三档，**不能合并成两档**：
-  //  ① 认回来且表里有它 ⇒ 两样都更新
-  //  ② 本来有命中、现在认不回来（含"认回来了但表里没有"）⇒ 两样**一起**收
-  //  ③ 本来就没有命中（栏关着）⇒ `findIndex` 是"上次走到第几处"的记忆，**不许动**
-  // ⚠️ ② 与 ③ 在 `moved === null` 上是同一件事，只看它就必然把 ③ 也归零 ——
-  // 而那是**静默丢状态**（重开栏回不到第 5 处）。
-  const spotPatch =
-    moved !== null && at >= 0
-      ? { findSpot: moved, findIndex: at }
-      : hadSpot
-        ? { findSpot: null, findIndex: 0 }
-        : { findSpot: null };
-
-  set({
-    // ⚠️ 把上一份传下去：这是增量唯一的输入。传 `null` 会退回全量（正确但更贵），
-    // 所以这里**不许**写成 `renderOf(document)` 省事 —— 那样 `reuse.kind` 永远是
-    // `fresh`，而"一个都没复用"与"复用对了"在结果上分不出来（判据会红）。
-    rendered: next,
-    // ⚠️ **块号跟着 `rendered` 一起换坐标系**，所以那个装块号的字段要一起处理。
-    // 留着一个没跟过去的旧块号，症状是"编辑完切回阅读态，某个块上亮着一段不属于
-    // 它的高亮"—— 旧块号在新文档里仍然是一个合法下标，所以它画得出，只是画在了
-    // 没人要的位置上。
-    //
-    // 第八批起**先试着平移**（`moveBlockIndex`：旧块号 → 新块号）。认得回来就留着，
-    // 认不回来（那一块被改到了 / 被删了 / 被合并了）才清掉。
-    // ⚠️ 旧口径是**一律清掉**，症状是"编辑一个字，查找高亮就没了" —— 而用户眼睛
-    // 还盯着那一处，查找栏还写着"第 3 / 共 12 处"。
-    //
-    // ⚠️ `start` / `end` 不用动：它们是**块内**码点下标，而"认得回来"的前提是
-    // 那一块的字节一个字没变 ⇒ 可见文字也没变 ⇒ 区间仍然落在同一个词上。
-    //
-    // 用户自己打的那个查询词（`findQuery`）**不清**：它是用户的输入，不是坐标。
-    ...spotPatch,
-    pendingFindTarget: null,
-  });
-}
-
-/**
- * 这一处命中在新结果表里是**第几处**（0 基）；不在表里交 `-1`。
- *
- * ⚠️ 用"块号 + 块内区间"三样全等来认，而不是"块号相同就算"。同一个块里可能
- * 有两处命中（`'甲甲'` 查 `'甲'`），只比块号会把当前这一处挪到**块里另一处**上。
- */
-function indexOfHit(
-  hit: FindHit,
-  query: string,
-  blockTexts: readonly string[],
-): number {
-  return findResultsOf(query, blockTexts).hits.findIndex(
-    (candidate) =>
-      candidate.block === hit.block &&
-      candidate.start === hit.start &&
-      candidate.end === hit.end,
-  );
-}
-
-/**
- * 把当前这一处查找命中搬到新坐标系。**认不回来就交 `null`**（清掉）。
- *
- * 抽出来是因为它有两个"看起来能省"的错法，而两个都**不报错**：
- *
- * * **拿 `findIndex` 重算**（`findResultsOf(query, 新 blockTexts)[findIndex]`）：
- *   正文一改，命中总数就变了，"第 3 处"于是指向**另一个词**。用户盯的是那一块，
- *   不是"第 3 处"。
- * * **只搬块号、不查那一块还在不在**：块号是合法的，画出来的是**别人的文字**。
- */
-function moveSpot(
-  spot: FindHit | null,
-  sources: readonly (number | null)[],
-): FindHit | null {
-  if (spot === null) {
-    return null;
-  }
-  const at = moveBlockIndex(spot.block, sources);
-  return at === null ? null : { block: at, start: spot.start, end: spot.end };
-}
-
-function scheduleRender(
-  get: () => AppState,
-  set: (partial: Partial<AppState>) => void,
-): void {
-  if (renderTimer !== null) {
-    clearTimeout(renderTimer);
-  }
-
-  renderTimer = setTimeout(() => {
-    runRender(get, set);
-  }, RENDER_DELAY_MS);
-}
-
-/**
- * 把还没到点的那次重解析**立刻**做完。
- *
- * 调用点只有一处：`setMode` 里"目标是阅读态"那一支。理由很具体 ——
- * 去抖窗口是 250ms，而"打完字马上按 `Mod+E` 回阅读"完全落在窗口里。
- * 不补这一次，正文面板会先挂上**上一版**的渲染树，250ms 后才换成新的：
- * 用户看到自己刚打的字消失了一下又出现。
- */
-function flushRender(
-  get: () => AppState,
-  set: (partial: Partial<AppState>) => void,
-): void {
-  if (renderTimer === null) {
-    return;
-  }
-
-  clearTimeout(renderTimer);
-  runRender(get, set);
+export function saveCurrentAs(): Promise<void> {
+  const state = useAppStore.getState();
+  const doc = state.document;
+  return doc
+    ? state.createDocument(doc.text, undefined, copyPath(doc.path, '-copy'))
+    : state.saveTrial(state.preferences.language);
 }
 
 export const useAppStore = create<AppState>()((set, get) => ({
   status: 'idle',
+  memory: {},
+  finding: false,
   readingStart: null,
   closeRequest: null,
   dirtyDocuments() {
@@ -1419,9 +687,13 @@ export const useAppStore = create<AppState>()((set, get) => ({
         if (stashed) documents.push(stashed.snapshot);
       }
     }
+    if (activeDirty && state.document && !documents.includes(state.document)) {
+      documents.push(state.document);
+    }
     return documents;
   },
   document: null,
+  documentSessionId: null,
   rendered: null,
   session: null,
   error: null,
@@ -1643,7 +915,32 @@ export const useAppStore = create<AppState>()((set, get) => ({
     }
   },
 
-  async createDocument() {
+  async saveTrial(language, retry = false) {
+    const { drafts, busy, update } = useTrials.getState();
+    const draft = drafts[language];
+    if (!draft?.dirty || busy) return;
+    useTrials.setState({ busy: true });
+    try {
+      if (retry && draft.written) {
+        await get().openPath(draft.written);
+        if (get().document?.path === draft.written && get().document?.text === draft.value &&
+            useTrials.getState().drafts[language] === draft) update(language);
+      } else {
+        await get().createDocument(draft.value, language);
+      }
+      if (!useTrials.getState().drafts[language]) {
+        try {
+          await clearOwnDraft(trialDraftPath(language), await windowDraftOwner());
+        } catch (reason) {
+          set({ error: toError(reason) });
+        }
+      }
+    } finally {
+      useTrials.setState({ busy: false });
+    }
+  },
+
+  async createDocument(initialText, language, suggestedName) {
     const atCapacity = () => {
       if (get().tabs.length < MAX_TABS) return false;
       set({ notice: t(MESSAGE_KEYS.noticeTooManyTabs, { count: String(MAX_TABS) }) });
@@ -1651,11 +948,20 @@ export const useAppStore = create<AppState>()((set, get) => ({
     };
     if (atCapacity()) return;
     try {
-      const target = await pickSaveTarget(t(MESSAGE_KEYS.newFileName));
+      const target = await pickSaveTarget(suggestedName ?? t(MESSAGE_KEYS.newFileName));
       if (!target || atCapacity()) return;
-      await createMarkdownFile(target);
+      await createMarkdownFile(target, initialText);
+      const { drafts, update } = useTrials.getState();
+      if (language && drafts[language]?.value === initialText && initialText !== undefined) {
+        update(language, { value: initialText, dirty: true, written: target });
+      }
       await get().openPath(target);
-      if (get().status === 'ready' && get().document?.path === target) get().setMode('edit');
+      const opened = get();
+      if (opened.status !== 'ready' || opened.document?.path !== target) return;
+      if (language && opened.document.text === initialText &&
+          useTrials.getState().drafts[language]?.written === target) update(language);
+      opened.setMode('edit');
+      if (suggestedName && !language) set({ notice: t(MESSAGE_KEYS.copyOpened) });
     } catch (reason) {
       set({ error: toError(reason) });
     }
@@ -1746,7 +1052,6 @@ export const useAppStore = create<AppState>()((set, get) => ({
       return;
     }
 
-    const tabs = leaveActiveTab(state);
     const stashed = tabStash.get(path);
 
     // 缓存里没有 → 这个标签还没被读过（启动恢复只铺了路径）。
@@ -1755,22 +1060,34 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // ⚠️ 这条路上**不**补一次判定：`loadDocument` 读的就是磁盘，正文不陈旧，
     // 那个标记由它自己清掉（见那里）。
     if (stashed === undefined) {
-      set({ tabs });
       await loadDocument(get, set, path, 'append', request);
       return;
     }
 
+    const rendered = stashed.rendered ?? renderOf(stashed.snapshot);
+    const finding = stashed.find.findOpen && deferSearch(get, rendered, stashed.find.findQuery, results => {
+      set({ finding: false, findSpot: results.hits[stashed.find.findIndex] ?? null });
+    });
+    tabStash.delete(path);
+    if (stashed.memory.reading) stashed.memory.restoreReading = stashed.memory.reading;
+    flushViewSave(get);
+    const tabs = leaveActiveTab(state);
     set({
       status: 'ready',
       tabs,
+      error: tabs.find(tab => tab.path === path)?.saveError ?? null,
+      notice: null,
       document: stashed.snapshot,
-      rendered: stashed.rendered,
+      documentSessionId: stashed.sessionId,
+      memory: stashed.memory,
+      finding,
+      rendered,
       savedText: stashed.savedText,
       // 保存状态按路径归属。切换到别的标签时不会显示上一份的保存状态，
       // 切回仍在保存中的标签时则继续显示进行中状态。
       saving: savingPaths.has(path),
       progress: stashed.progress,
-      activeHeading: stashed.rendered.headings[0]?.id ?? null,
+      activeHeading: rendered.headings[0]?.id ?? null,
       // ⚠️ 回到离开时那个位置。传 `stashed.progress` 而不是 `null` ——
       // `null` 的语义是"没记录过"，而这里明确记录过（哪怕记的是 0）。
       pendingScrollRestore: stashed.progress,
@@ -1782,7 +1099,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 同理：上一条批注结论说的是上一份文档里那一段选区。
       annotateMiss: null,
       pendingFindTarget: null,
-      findSpot: null,
+      ...stashed.find,
       // 同理：上一条横幅说的是上一份文档。
       external: null,
     });
@@ -1835,15 +1152,19 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const activePath = state.document?.path ?? null;
     const result = closeTabList(state.tabs, path, activePath);
 
-    // ⚠️ 缓存跟着标签一起丢。关的是**后台**标签时这一步是唯一清它的地方
-    //（活动标签那条路由 `leaveActiveTab` 挡住不存）。
-    // 不丢的话，用户重新打开同一个文件会看到**上次那份未保存的内容** ——
-    // 而他以为打开的是磁盘上那一份。
+    // Keep the current tab, watcher and draft intact until its replacement is ready.
+    // A second click (including reselecting this tab) invalidates the pending read.
+    flushViewSave(get);
+    beginNavigation();
+    if (result.activePath && activePath === path && !tabStash.has(result.activePath)) {
+      void loadDocument(get, set, result.activePath, 'close');
+      return;
+    }
     tabStash.delete(path);
-    // "它在后台被改过"那条标记同理：这个标签已经不在了。
     staleTabs.delete(path);
+    externalReads.delete(path);
 
-    if (result.activePath === null) {
+    if (result.tabs.length === 0) {
       // 没有下一个标签可激活时也要结束当前导航世代。否则一个仍在等待会话
       // 读取的旧 `loadDocument` 会在空态之后迟到，把已经关闭的文档重新写回来。
       beginNavigation();
@@ -1851,9 +1172,17 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 一个都不剩：退回空状态（正文面板据此显示 `EmptyState`）。
       set({
         tabs: [],
+        error: null,
+        notice: null,
         status: 'idle',
         readingStart: null,
         document: null,
+        documentSessionId: null,
+        memory: {},
+        finding: false,
+        findOpen: false,
+        findQuery: '',
+        findIndex: 0,
         rendered: null,
         savedText: null,
         saving: false,
@@ -1873,27 +1202,21 @@ export const useAppStore = create<AppState>()((set, get) => ({
       return;
     }
 
-    if (result.activePath === activePath) {
+    if (result.activePath === activePath || !result.activePath) {
       // 关掉的是**后台**标签：正文一动不动。这一条由 `closeTabList` 算好
       // （关的不是活动标签就照原样交回它），这里只负责照做。
       //
       // ⚠️ 但**监听集合要同步**：少了一条路径就少一份监听，而"那个文件后来
       // 被改了"这件事从此收不到。`external` 不用动 —— 横幅说的是活动文档。
-      set({ tabs: result.tabs });
+      set({ tabs: result.tabs, status: state.document ? 'ready' : 'idle' });
       persistTabs(result.tabs, result.activePath);
       syncWatch(set, result.tabs, get().preferences.syncDirs);
       return;
     }
 
-    // 关掉的是**活动**标签：切到算出来的那一个。
-    set({ tabs: result.tabs });
-    // ⚠️ 先清横幅再切：它说的是刚被关掉的那份文档。`activateTab` 也会清一次
-    //（那条路要挡的是"切走"），两处都写是因为这里的 `set` 与那里的 `set`
-    // 之间隔着一次异步读盘 —— 不清的话，那段时间里屏幕上挂着一条说别的
-    // 文件的横幅。
-    set({ external: null });
-    syncWatch(set, result.tabs, get().preferences.syncDirs);
+    // Cached activation commits synchronously before any external recheck awaits.
     void get().activateTab(result.activePath);
+    if (get().document?.path === result.activePath) get().closeTab(path);
   },
 
   async resolveClose(choice) {
@@ -1992,6 +1315,17 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   setMode(mode) {
+    const { memory, preferences, pendingSelection } = get();
+    if (preferences.mode === 'read' && mode !== 'read') {
+      if (memory.reading && !pendingSelection && (memory.reading.source > 0 || memory.editor)) {
+        memory.enterEditor = memory.reading.source;
+      }
+      delete memory.editPosition;
+    } else if (mode === 'read' && preferences.mode !== 'read') {
+      if (memory.editPosition !== undefined) {
+        memory.restoreReading = { source: memory.editPosition, offset: 0, end: false, fromEditor: true };
+      } else if (memory.reading) memory.restoreReading = memory.reading;
+    }
     // ⚠️ 切**回阅读态**之前，把还没到点的那次重解析补上。
     //
     // 去抖窗口是 250ms，而"打完字马上按 Mod+E 回阅读"完全落在窗口里。
@@ -2064,7 +1398,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     get().setDocumentText(next);
   },
 
-  setDocumentText(text) {
+  setDocumentText(text, changes) {
     const state = get();
     const { document, external } = state;
 
@@ -2082,10 +1416,13 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 它们是下一次保存的并发令牌，说的是"打开（或上次保存）时磁盘上的
     // 那一份长什么样"。跟着正文一起变的话，保存闸门就永远比不过，
     // 而用户看到的是一句"文件被别的程序改过了"。
-    const edited = { ...document, text };
+    // Undo can flatten a second multi-megabyte copy of exactly the saved
+    // document. Share the original bytes again without touching editor history.
+    const edited = { ...document, text: text === state.savedText ? state.savedText : text };
     const change = external?.path === edited.path
       ? reconcileExternal(state, edited, external.snapshot)
       : { document: edited };
+    if (changes && change.document === edited) trackEdit(edited, document.text.length, changes);
     set({ ...change, pendingSelection: null });
     scheduleRender(get, set);
   },
@@ -2093,6 +1430,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   async saveDocument() {
     const before = get();
     const document = before.document;
+    if (!document) return get().saveTrial(before.preferences.language);
 
     // 三件事各挡一种：没有文档、已经有一次在飞、没有改动。
     //
@@ -2105,7 +1443,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 而两次并发的保存会带**同一份**磁盘快照出去 —— 第一次成功之后，
     // 第二次必然撞上 `file_changed_on_disk`。用户按住一个键，换来一条
     // "文件被别的程序改过了"的红色横幅。
-    if (document === null || savingPaths.has(document.path) || !isDirty(document, before.savedText)) {
+    if (before.documentSessionId === null || savingPaths.has(document.path) || !isDirty(document, before.savedText)) {
       return;
     }
 
@@ -2113,6 +1451,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 还可以接着打字，而磁盘上留下的是这一份。`savedText` 收的就是它。
     const sent = document.text;
     const path = document.path;
+    const sessionId = before.documentSessionId;
 
     savingPaths.add(path);
     set({ saving: true });
@@ -2124,25 +1463,49 @@ export const useAppStore = create<AppState>()((set, get) => ({
         expectedByteLen: document.byteLen,
         expectedModifiedMs: document.modifiedMs,
         expectedContentHash: document.contentHash,
+        ...(document.fileRevision ? { expectedFileRevision: document.fileRevision } : {}),
         // `allowNonUtf8` / `allowLossy` 刻意不传：两者的默认都是"不放行"，
         // 而放行必须由用户在编码对话框里明确选择（那条通路今天还没有）。
         // 传了等于替用户做决定 —— 而代价是永久丢掉原始字节。
       });
 
       const after = get();
+      const tabs = after.tabs.map(tab => {
+        if (tab.path !== path || !tab.saveError) return tab;
+        const { saveError: _error, ...clean } = tab;
+        return clean;
+      });
+
+      const activeSessionMatches = after.document?.path === path && after.documentSessionId === sessionId;
 
       // ⚠️ 保存期间用户可能换了一份文档。那时这份报告说的是**别人**的字节数、
       // 修改时间和摘要 —— 套到新文档上，新文档的第一次保存就会被闸门拦下，
-      // 而且拦得毫无道理。所以这里按**路径**认人。
-      if (after.document === null || after.document.path !== path) {
+      // 而且拦得毫无道理。路径相同也不够：用户可以关掉旧标签、再打开同一路径，
+      // 那是一个全新的文稿会话。
+      if (!activeSessionMatches) {
         const cached = tabStash.get(path);
-        if (cached && hasTab(after.tabs, path)) {
+        if (cached?.sessionId === sessionId && hasTab(after.tabs, path)) {
           const snapshot = applySaveReport(cached.snapshot, report, sent);
           tabStash.set(path, { ...cached, snapshot, savedText: sent });
-          set({ tabs: withTabDirty(after.tabs, path, isDirty(snapshot, sent)) });
+          // Background saves bypass the active editor subscription. Recheck
+          // ownership after resolving the window lock, before scheduling cleanup.
+          if (!isDirty(snapshot, sent) && typeof indexedDB !== 'undefined') {
+            void windowDraftOwner().then(owner => {
+              if (tabStash.get(path)?.snapshot === snapshot) return clearOwnDraft(path, owner);
+            }).catch(() => { /* A failed cleanup retains a redundant copy. */ });
+          }
+          set({ tabs: withTabDirty(tabs, path, isDirty(snapshot, sent)) });
+        }
+        if (hasTab(after.tabs, path)) {
+          if (after.document?.path === path) set({ saving: false });
+          // A fresh session may have opened before this save finished. Re-read the disk
+          // and let the usual external-change policy preserve its text and metadata.
+          await get().refreshExternal(path);
         }
         return;
       }
+
+      if (after.document === null) return;
 
       const recheck = externalReads.delete(path) || after.external !== null;
       set({
@@ -2150,6 +1513,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
         error: null,
         external: null,
         savedText: sent,
+        tabs,
         document: applySaveReport(after.document, report, sent),
       });
       if (recheck) void get().refreshExternal(path);
@@ -2162,9 +1526,16 @@ export const useAppStore = create<AppState>()((set, get) => ({
       //（`app/save.ts` 的 `saveFailureMessage`）。今天那条通路还差一个
       // "确认编码后重试"的对话框 —— 见 `docs/04` §2.3。
       const failure = toError(reason);
-      if (get().document?.path === path) {
-        set({ saving: false, error: failure });
-      }
+      const current = get();
+      const activeSessionMatches = current.document?.path === path && current.documentSessionId === sessionId;
+      const cached = tabStash.get(path);
+      const cachedSessionMatches = cached?.sessionId === sessionId && hasTab(current.tabs, path);
+      set(state => ({
+        tabs: state.tabs.map(tab => tab.path === path && (activeSessionMatches || cachedSessionMatches)
+          ? { ...tab, saveError: failure } : tab),
+        ...(activeSessionMatches ? { saving: false, error: failure } :
+          state.document?.path === path ? { saving: false } : {}),
+      }));
 
       // ⚠️ **第二条"知道磁盘变了"的通路**（T9e）。
       //
@@ -2186,7 +1557,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 连同善后都结束了"这个事实。不等的话，调用方紧接着读状态会看到一份
       // 还没善后的快照 —— 而"刚失败、横幅还没出现"那一瞬间正是最容易被
       // 误判成"什么都没发生"的时刻。
-      if (failure.code === CHANGED_ON_DISK_CODE) {
+      if (failure.code === CHANGED_ON_DISK_CODE && (activeSessionMatches ||
+          current.document?.path === path || hasTab(current.tabs, path))) {
         await get().refreshExternal(path);
       }
     } finally {
@@ -2301,20 +1673,15 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   openFind() {
-    // 只开栏：查询词与当前处都留着（见接口上那条注）。序号每次都要 +1 ——
-    // 它是"栏已经开着时再按一次"唯一能看见的信号。
-    //
-    // ⚠️ `findSpot` 要在这里**重算**一次，不能只靠"上次关栏时清掉的那个值"：
-    // 关栏会清它（见 `closeFind`），所以不重算的话，重新打开栏会看到
-    // "第 1 / 共 5 处"而正文里一处都没亮 —— 那与"查询词与当前处都留着"这句话
-    // 是两回事。这里是全篇唯一一次为了重开栏而扫一遍正文，`Mod+F` 的频率撑得住。
     const state = get();
-    const results = findResultsOf(state.findQuery, state.rendered?.blockTexts ?? null);
-
+    const finding = deferSearch(get, state.rendered, state.findQuery, results => {
+      set({ finding: false, findSpot: results.hits[state.findIndex] ?? null });
+    });
     set({
       findOpen: true,
+      finding,
       findFocusRequest: state.findFocusRequest + 1,
-      findSpot: results.hits[state.findIndex] ?? null,
+      findSpot: finding ? null : findResultsOf(state.findQuery, state.rendered?.blockTexts ?? null).hits[state.findIndex] ?? null,
     });
   },
 
@@ -2325,14 +1692,23 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 正文里那一处高亮也一起清：留着的话它会**永远**亮在那里（没有任何一条路
     // 能把它去掉，因为清除它的唯一入口就是"换一处命中"），而用户按 Esc 的
     // 意思正是"这一轮找完了"。重开栏时 `openFind` 会把它算回来。
-    set({ findOpen: false, pendingFindTarget: null, findSpot: null });
+    set({ findOpen: false, finding: false, pendingFindTarget: null, findSpot: null });
   },
 
   setFindQuery(query) {
+    const rendered = get().rendered;
+    if (deferSearch(get, rendered, query, results => {
+      const first = results.hits[0] ?? null;
+      set({ finding: false, findSpot: first, pendingFindTarget: first });
+    })) {
+      set({ findQuery: query, finding: true, findIndex: 0, findSpot: null, pendingFindTarget: null });
+      return;
+    }
     const results = findResultsOf(query, get().rendered?.blockTexts ?? null);
 
     set({
       findQuery: query,
+      finding: false,
       // 每次改查询都回到**第一处**（浏览器也是这个行为：一边打字一边跳到第一处）。
       findIndex: 0,
       pendingFindTarget: results.hits[0] ?? null,
@@ -2342,6 +1718,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   stepFind(delta) {
+    if (get().finding) return;
     const state = get();
     const results = findResultsOf(state.findQuery, state.rendered?.blockTexts ?? null);
     const next = moveSelection(state.findIndex, delta, results.hits.length);
@@ -2354,6 +1731,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   selectFind(index) {
+    if (get().finding) return;
     const state = get();
     const results = findResultsOf(state.findQuery, state.rendered?.blockTexts ?? null);
     const next = clampSelection(index, results.hits.length);
@@ -2457,6 +1835,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 是刚读回来的磁盘事实 —— 也就是下一次保存要比的并发令牌。只换正文的话，
       // 用户接受完磁盘版本、接着一保存就撞上"文件被别的程序改过了"，
       // 而那个提示此时毫无道理（磁盘上就是他刚接受的那一份）。
+      memory: {},
       document: external.snapshot,
       savedText: external.snapshot.text,
       pendingSelection: null,

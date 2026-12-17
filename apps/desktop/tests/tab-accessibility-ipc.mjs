@@ -3,10 +3,18 @@ import { mockIPC, mockWindows } from './tauri-mocks.js';
 const paths = ['/workspace/a/same.md', '/workspace/b/same.md'];
 const originalText = window.__markdownBuddyOptions?.text ?? '# Duplicate name\n\nKeyboard-accessible tab test.\n';
 const documents = new Map();
-const { startEmpty = false, language = 'zh-CN', blockedPath } = window.__markdownBuddyOptions ?? {};
+const {
+  startEmpty = false,
+  language = 'zh-CN',
+  blockedPath,
+  recent = [],
+  initialPaths = paths,
+  pressurePaths = [],
+} = window.__markdownBuddyOptions ?? {};
 let failSave = null;
 let failExport = false;
 const exportsWritten = [];
+let suggestedPath;
 let saveTarget = '/workspace/b/same-utf8.md';
 function snapshot(path, text = originalText, version = 1) {
   const blocked = path === blockedPath;
@@ -33,9 +41,22 @@ const saves = [];
 let windowCloseReady = false;
 let windowDestroyed = 0;
 const session = {
-  recent: [],
-  view: { tabs: startEmpty ? [] : paths, lastPath: startEmpty ? null : paths[1], mode: 'read', language, syncDirs: [] },
+  recent,
+  view: {
+    tabs: startEmpty ? [] : initialPaths,
+    lastPath: startEmpty ? null : initialPaths.at(-1) ?? null,
+    mode: 'read',
+    language,
+    syncDirs: [],
+  },
 };
+
+async function loadPressureDocument(path) {
+  if (!pressurePaths.includes(path) || documents.has(path)) return;
+  const response = await fetch('/__pressure/' + encodeURIComponent(path));
+  if (!response.ok) throw new Error('Missing pressure document ' + path);
+  documents.set(path, snapshot(path, await response.text()));
+}
 
 mockWindows('main');
 mockIPC(async (command, args) => {
@@ -51,6 +72,9 @@ mockIPC(async (command, args) => {
     case 'session_set_tabs':
     case 'session_save_view':
       return session;
+    case 'session_forget':
+      session.recent = session.recent.filter(entry => entry.path !== args.path);
+      return session;
     case 'probe_fonts':
       return { verdict: 'available', reason: null, dirsScanned: 1, matches: 1, remedies: [] };
     case 'watch_set':
@@ -64,13 +88,17 @@ mockIPC(async (command, args) => {
     }
     case 'open_document':
     case 'read_document':
+      await loadPressureDocument(args.path);
       return fromDisk(args.path);
     case 'plugin:dialog|save':
+      suggestedPath = args.options.defaultPath;
       return saveTarget;
     case 'create_markdown_file':
       if (documents.has(args.path)) throw { code: 'file_exists', path: args.path, message: 'File exists' };
-      documents.set(args.path, snapshot(args.path, ''));
+      documents.set(args.path, snapshot(args.path, args.text ?? ''));
+      if (args.text !== undefined) saves.push({ path: args.path, text: args.text });
       return null;
+    case 'export_revision': return '';
     case 'write_export':
       if (failExport) throw { code: 'write_failed', path: args.targetPath, message: 'Disk full' };
       exportsWritten.push(args);
@@ -139,6 +167,7 @@ window.__markdownBuddyFixture = {
   windowCloseReady: () => windowCloseReady,
   windowDestroyed: () => windowDestroyed,
   saves: () => saves,
+  suggestedPath: () => suggestedPath,
   chooseTarget: target => { saveTarget = target; },
   failExport: value => { failExport = value; },
   exportsWritten: () => exportsWritten,

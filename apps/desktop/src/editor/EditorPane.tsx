@@ -83,9 +83,12 @@
  * 所以状态栏显示它时不按当前档过滤（见 `store.annotateMiss` 那条注）。
  */
 
-import { closeSearchPanel, openSearchPanel, searchPanelOpen } from '@codemirror/search';
+import type { DocumentSession } from '../app/documentSession.ts';
+import { getSearchQuery, setSearchQuery, closeSearchPanel, openSearchPanel, searchPanelOpen } from '@codemirror/search';
+import { historyField } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
-import { useEffect, useRef } from 'react';
+import { EditorState } from '@codemirror/state';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { type CellSelection } from '../app/table-selection.ts';
 import { type LanguageChoice } from '../locales/languages.ts';
@@ -107,8 +110,12 @@ import {
   type EditorSession,
 } from './session.ts';
 import { revealInDocument, revealOutcome, type RevealMiss } from './tableReveal.ts';
+import { EditorToolbar } from '../shell/EditorToolbar.tsx';
+import { editorActions, formatKeys, runEditorCommand } from './actions.ts';
+import { type MarkdownFormat, type MarkdownEditorCommand } from './formatting.ts';
 
 export interface EditorPaneProps {
+  readonly memory: DocumentSession;
   readonly findRequest: number;
   /** 当前正文。外部换文档时从这里来（走 `replaceDocumentFor` 的判据）。 */
   readonly text: string;
@@ -145,7 +152,7 @@ export interface EditorPaneProps {
    * 正文变了。**只在 `docChanged` 时被调用**（判据在
    * `session.ts` 的 `documentSyncExtension`）—— 光标移动、选区变化都不报。
    */
-  readonly onChange: (text: string) => void;
+  readonly onChange: (text: string, changes?: import('@codemirror/state').ChangeSet) => void;
   /**
    * 进入 / 切换编辑面板时把焦点交给编辑器。
    *
@@ -203,6 +210,7 @@ export interface EditorPaneProps {
 }
 
 export function EditorPane({
+  memory,
   findRequest,
   text,
   mode,
@@ -218,19 +226,16 @@ export function EditorPane({
   onAnnotationSettled,
   resolveImage,
 }: EditorPaneProps) {
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const sessionRef = useRef<EditorSession | null>(null);
+  const [history, setHistory] = useState({ inTable: false, canUndo: false, canRedo: false, active: [] as MarkdownFormat[] });
+  function onFormat(command: MarkdownEditorCommand) {
+    if (visible && viewRef.current) runEditorCommand(viewRef.current, command);
+  }
 
-  /**
-   * 回调与"当前值"都过一手 ref。
-   *
-   * `onChange` 每次渲染都是新函数（store 的 action 是稳定的，但包装它的箭头
-   * 函数不是），进依赖数组会把编辑器反复拆了重建。而 `text` / `mode` 要给
-   * **只跑一次**的挂载 effect 读，所以也要一个不受闭包捕获影响的口子。
-   *
-   * 与 `reading/DocumentBody.tsx` 里那几个 `*Ref` 是同一个手法。
-   */
   const onChangeRef = useRef(onChange);
   const textRef = useRef(text);
   const modeRef = useRef(mode);
@@ -275,6 +280,7 @@ export function EditorPane({
       return;
     }
 
+    let mirror = textRef.current;
     const session = createEditorSession({
       // 端口用**宿主自己的文档**（不是全局 `document`）：一个窗口里将来可能
       // 有多个文档视图（T9d 的多标签），各自属于不同的 `Document` 时
@@ -290,36 +296,103 @@ export function EditorPane({
       // 文档同步是**接线**，不是某一档的特性 ⇒ 走 `extra`（在 `Compartment` 之外）。
       // 两档都要它，否则切到源码态之后打字就不上报了。
       extra: [
+        formatKeys,
+        // A simple edit in a very large document need not enter both the
+        // native contenteditable undo stack and CodeMirror history. Leave
+        // composition, corrections, paste, multiple ranges and mobile input
+        // with the normal DOM change reader.
+        EditorView.domEventHandlers({
+          beforeinput(event, view) {
+            const { state } = view;
+            if (state.doc.length < 512 * 1024 || state.readOnly || !state.facet(EditorView.editable) ||
+                !event.isTrusted || !event.cancelable || view.composing || event.isComposing ||
+                event.inputType !== 'insertText' || !event.data || !/^[ -~]$/.test(event.data) ||
+                state.selection.ranges.length !== 1 || typeof event.getTargetRanges !== 'function') return false;
+            const ranges = event.getTargetRanges();
+            const target = ranges[0];
+            if (ranges.length !== 1 || !target || !view.contentDOM.contains(target.startContainer) ||
+                !view.contentDOM.contains(target.endContainer)) return false;
+            const { from, to } = state.selection.main;
+            if (view.posAtDOM(target.startContainer, target.startOffset) !== from ||
+                view.posAtDOM(target.endContainer, target.endOffset) !== to) return false;
+            event.preventDefault();
+            view.dispatch({ ...state.replaceSelection(event.data), scrollIntoView: true, userEvent: 'input.type' });
+            return true;
+          },
+        }),
         EditorView.contentAttributes.of({ 'aria-labelledby': 'mb:current-file' }),
-        documentSyncExtension((next) => {
+        EditorView.updateListener.of(({ state, docChanged, selectionSet }) => {
+          if ((docChanged || selectionSet) && visibleRef.current) memory.editPosition = state.selection.main.head;
+          if (docChanged || selectionSet) setHistory(editorActions(state));
+        }),
+        documentSyncExtension((next, changes) => {
           // ⚠️ 顺序要紧：先记下"我们报了什么"，再通知出去。
           // 反过来的话，父组件同步写 store、同步重渲染、同步跑到 effect 3 时，
           // `reportedRef` 还是旧的 —— 那一帧的判据就用错了数。
+          mirror = next;
           reportedRef.current = next;
-          onChangeRef.current(next);
-        }),
+          onChangeRef.current(next, changes);
+        }, () => mirror),
       ],
     });
 
     const view = new EditorView({
-      state: initialStateFor(session, { text: textRef.current, mode: modeRef.current }),
+      state: initialStateFor(session, { text: textRef.current, mode: modeRef.current, memory: memory.editor }),
       parent: host,
     });
 
     sessionRef.current = session;
     viewRef.current = view;
-  }, [visible]);
+    const saved = memory.editor;
+    if (saved && saved.doc === view.state.doc) {
+      setHistory(editorActions(view.state));
+      view.dispatch({ effects: setSearchQuery.of(saved.query) });
+      if (saved.searchOpen) openSearchPanel(view);
+      view.scrollDOM.scrollTop = saved.top;
+      view.scrollDOM.scrollLeft = saved.left;
+    } else {
+      setHistory(editorActions(view.state));
+    }
+    delete memory.editor;
+  }, [visible, memory]);
 
-  // 此处只在组件卸载或 StrictMode 重挂时清理，切回阅读态保留同一份编辑历史。
+  // Capture before React detaches the scroll container. Keep immutable state only.
+  useLayoutEffect(() => () => {
+    const view = viewRef.current;
+    if (view) {
+      const { state, scrollDOM } = view;
+      memory.editor = {
+        doc: state.doc, history: state.field(historyField), selection: state.selection,
+        query: getSearchQuery(state), searchOpen: searchPanelOpen(state),
+        top: scrollDOM.scrollTop, left: scrollDOM.scrollLeft,
+      };
+      // Native editing/selection queues can outlive the contenteditable tree.
+      // After preserving the tab state, release the parser, callbacks and Text
+      // from the detached view. Never dispatch a synthetic edit to the store.
+      if (state.doc.length >= 512 * 1024) view.setState(EditorState.create());
+      view.destroy();
+    }
+    viewRef.current = null;
+    sessionRef.current = null;
+    reportedRef.current = null;
+  }, [memory]);
+
   useEffect(() => {
-    return () => {
-      viewRef.current?.destroy();
-      viewRef.current = null;
-      sessionRef.current = null;
-      reportedRef.current = null;
-    };
-  }, []);
+    const view = viewRef.current;
+    if (!visible || !view || memory.enterEditor === undefined) return;
+    const anchor = Math.min(memory.enterEditor, view.state.doc.length);
+    delete memory.enterEditor;
+    if (revealTo) return;
+    const old = view.state.selection.main;
+    const same = view.state.doc.lineAt(anchor).number === view.state.doc.lineAt(old.head).number;
+    view.dispatch({
+      ...(same ? {} : { selection: { anchor } }),
+      effects: EditorView.scrollIntoView(anchor, { y: 'start', yMargin: 16 }),
+    });
+    delete memory.editPosition;
+  }, [visible, memory, revealTo]);
 
+  const previousLanguage = useRef(language);
   // 搜索面板是 CodeMirror 自己挂载的 DOM。语言切换时只重配短语并关闭当前面板，
   // 这样下一次打开会使用新语言，同时保留正文、撤销历史和编辑滚动位置。
   useEffect(() => {
@@ -328,6 +401,8 @@ export function EditorPane({
     if (view === null || session === null) {
       return;
     }
+    if (language === previousLanguage.current) return;
+    previousLanguage.current = language;
     if (searchPanelOpen(view.state)) {
       closeSearchPanel(view);
     }
@@ -481,11 +556,14 @@ export function EditorPane({
   }, [annotateRequest, visible]);
 
   return (
-    <div
-      className="app-editor"
-      data-visible={visible ? 'true' : 'false'}
-      aria-hidden={visible ? undefined : true}
-      ref={hostRef}
-    />
+    <>
+      {visible ? <EditorToolbar editor={viewRef} {...history} onCommand={onFormat} /> : null}
+      <div
+        className="app-editor"
+        data-visible={visible ? 'true' : 'false'}
+        aria-hidden={visible ? undefined : true}
+        ref={hostRef}
+      />
+    </>
   );
 }

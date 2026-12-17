@@ -35,7 +35,10 @@ import { type GraphSvgParser } from '@markdownbuddy/md-render';
 
 /** 应用唯一的 SVG 解析器。正文与 Viewer 共用这一个。 */
 export const parseSvg: GraphSvgParser = (svg, doc) => {
-  const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  // Mermaid serializes XHTML line breaks using the HTML void syntax.
+  // Normalize bare breaks only. Keep strict XML parsing for the SVG tree.
+  const xml = svg.replace(/<br\s*>/gi, '<br/>');
+  const parsed = new DOMParser().parseFromString(xml, 'image/svg+xml');
 
   // 见上：解析失败不抛异常，交回的是含 parsererror 的文档。
   if (parsed.getElementsByTagName('parsererror').length > 0) {

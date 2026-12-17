@@ -42,6 +42,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { currentPlatform, type ShortcutName } from '../app/accelerator.ts';
+import { useAppStore } from '../app/store.ts';
+import { useTrials } from '../app/trials.ts';
 import { commandHint, filterCommands } from './commands.ts';
 import { activeElementOf, focusStack, restoreFocus } from './focus.ts';
 import { highlightSegments } from './fuzzy.ts';
@@ -86,7 +88,11 @@ export function CommandPalette({ open, onClose, onRun }: CommandPaletteProps) {
   }, [open]);
 
   const platform = currentPlatform();
-  const hits = useMemo(() => filterCommands(query), [query]);
+  const file = useAppStore(state => !!state.document);
+  const language = useAppStore(state => state.preferences.language);
+  const editing = useAppStore(state => state.preferences.mode !== 'read');
+  const trial = useTrials(state => !!state.drafts[language]?.dirty);
+  const hits = useMemo(() => filterCommands(query, { file, editing, trial }), [query, file, editing, trial, language]);
 
   // ⚠️ `selected` 可能是**上一份更长的清单**留下的值（用户又打了一个字，
   // 结果从 8 条变成 2 条）。渲染与判定一律用夹取后的它 —— 而不是去维护
@@ -139,6 +145,7 @@ export function CommandPalette({ open, onClose, onRun }: CommandPaletteProps) {
             setQuery(event.target.value);
           }}
           onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
             if (event.key === 'Escape') {
               event.preventDefault();
               onClose();

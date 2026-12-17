@@ -111,6 +111,8 @@ export function checkMathHtml(produced: unknown): MathHtmlCheck {
 
 /** 公式注册表。 */
 export interface MathRegistry {
+  /** Optional local engines can become available after a synchronous first paint. */
+  prepareNext?: () => Promise<void> | undefined;
   /**
    * 追加一个渲染器。**按注册顺序**尝试。
    *

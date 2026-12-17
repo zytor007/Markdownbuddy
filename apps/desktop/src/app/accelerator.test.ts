@@ -204,10 +204,11 @@ test('⚠️ `Mod+Shift+S` 不许触发保存 —— 那是各平台通用的"�
 
   assert.equal(matchesAccelerator(plain, 'windows', SHORTCUTS.saveDocument), true);
   assert.equal(matchesAccelerator(shifted, 'windows', SHORTCUTS.saveDocument), false);
-  assert.equal(matchShortcut(shifted, 'windows'), null, '`Mod+Shift+S` 今天应当什么都不做');
+  assert.equal(matchShortcut(shifted, 'windows'), 'saveAs');
 
   // macOS 侧同样：⌘S 命中、⇧⌘S 不命中。
   const onMac = { key: 's', metaKey: true, ctrlKey: false, altKey: false, shiftKey: false };
+  assert.equal(matchShortcut({ ...onMac, shiftKey: true }, 'macos'), 'saveAs');
   assert.equal(matchesAccelerator(onMac, 'macos', SHORTCUTS.saveDocument), true);
   assert.equal(matchesAccelerator({ ...onMac, shiftKey: true }, 'macos', SHORTCUTS.saveDocument), false);
 });

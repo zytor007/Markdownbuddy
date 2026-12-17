@@ -21,13 +21,9 @@ import { applyPreferences, readFirstPaintPreferences } from './app/preferences.t
 // 应用自己的样式全部写在 app.css 里，并且只用 var(--mb-*) 取值。
 import '@markdownbuddy/md-tokens/css';
 
-// KaTeX 的样式表带**自己的字体文件**（数学字形的度量与正文字体不通用，
-// 换字体等于公式排版全错），Vite 会把那些 woff2 一起打包进来。
-//
-// 它的位置**必须**在 app.css 之前：app.css 里有几条针对 `.katex` 的覆盖
-// （字号、块级公式的居中与横向滚动），靠的就是"后来者胜"。
-import 'katex/dist/katex.min.css';
 import './styles/app.css';
+import './styles/experience.css';
+import './styles/studio.css';
 
 import { App } from './app/App.tsx';
 

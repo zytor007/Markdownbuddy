@@ -270,17 +270,23 @@ test('挂上之后点一格会回调一次；卸载之后不再回调', () => {
   // "冒泡那条路通"与"委托的位置对"。
   doc.fake.click(cell);
   assert.deepEqual(seen, [{ table: { from: 10, to: 19 }, ref: { row: 1, column: 2 } }]);
+  assert.equal(cell.getAttribute('data-cell-selected'), 'true', '当前单元格有清晰的点击反馈');
+
+  const anotherCell = doc.cell(row, '1', '1');
+  doc.fake.click(anotherCell);
+  assert.equal(cell.getAttribute('data-cell-selected'), null, '新选区会清除旧高亮');
+  assert.equal(anotherCell.getAttribute('data-cell-selected'), 'true');
 
   // 点非格子不该产生回调。
   const paragraph = fakeElement(doc.fake, 'p');
   doc.article.append(paragraph);
   doc.fake.click(paragraph);
-  assert.equal(seen.length, 1, '点段落不该回调');
+  assert.equal(seen.length, 2, '点段落不该回调');
 
   // 反向：卸载之后同一个点击不再回调（漏卸载的症状是"切档之后点一下报一次旧状态"）。
   detach();
   doc.fake.click(cell);
-  assert.equal(seen.length, 1);
+  assert.equal(seen.length, 2);
 });
 
 test('换文档之后在点击时读取当前源码区间', () => {
@@ -309,4 +315,25 @@ test('换文档之后在点击时读取当前源码区间', () => {
     ],
     '闭包捕获旧数组的症状是"换文档之后点到上一份文档的偏移上"',
   );
+});
+
+test('点表格排序按钮时不会把表头单元格误当成编辑目标', () => {
+  const doc = makeDoc();
+  const table = doc.table();
+  const header = doc.row(table);
+  const cell = doc.cell(header, '0', '2');
+  const sortButton = fakeElement(doc.fake, 'button');
+  cell.append(sortButton);
+  const seen: unknown[] = [];
+
+  attachTableCellClicks({
+    root: asElement(doc.scroll),
+    article: asElement(doc.article),
+    rangeOf: () => ({ from: 10, to: 19 }),
+    onSelect: (selection) => seen.push(selection),
+  });
+
+  doc.fake.click(sortButton);
+  assert.deepEqual(seen, []);
+  assert.equal(cell.getAttribute('data-cell-selected'), null);
 });

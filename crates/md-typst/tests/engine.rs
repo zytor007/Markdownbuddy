@@ -649,3 +649,35 @@ fn cancelling_before_fetch_does_not_start_a_request() {
     assert!(matches!(result, Err(Error::Cancelled)));
     assert_eq!(server.hits(), 0);
 }
+
+#[test]
+fn offline_archive_must_match_embedded_manifest_before_install() {
+    struct Unreachable;
+    impl Fetcher for Unreachable {
+        fn fetch(&self, _: &str) -> Result<Vec<u8>, Error> {
+            panic!("local archive must not trigger a request");
+        }
+    }
+    let home = TempDir::new("offline-engine");
+    let manifest = Manifest::embedded().unwrap();
+    let archive = &manifest.targets[TAR_TRIPLE].asset;
+    let directory = home.path().join("offline");
+    std::fs::create_dir(&directory).unwrap();
+    std::fs::write(directory.join(archive), TAR_XZ).unwrap();
+    let transport = md_typst::OfflineFirst {
+        home: home.path(),
+        fallback: &Unreachable,
+    };
+    let url = manifest.download_url(&manifest.targets[TAR_TRIPLE]);
+    assert_eq!(transport.fetch(&url).unwrap(), TAR_XZ);
+    let options = EnsureOptions {
+        triple: Some(TAR_TRIPLE.into()),
+        ..EnsureOptions::default()
+    };
+    assert_eq!(
+        md_typst::ensure(home.path(), &transport, &options)
+            .unwrap_err()
+            .reason(),
+        Reason::Integrity
+    );
+}

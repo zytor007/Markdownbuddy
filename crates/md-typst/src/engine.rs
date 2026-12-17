@@ -31,6 +31,7 @@
 //! 下一次调用会重新装一遍，而不是对着一个残缺的引擎发呆。
 
 use std::collections::BTreeMap;
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
 use crate::archive;
@@ -228,4 +229,58 @@ fn make_executable(path: &Path) -> Result<()> {
 #[cfg(not(unix))]
 fn make_executable(_path: &Path) -> Result<()> {
     Ok(())
+}
+
+/// Load a provisioned official archive before attempting the normal download.
+/// This transport never bypasses the manifest or executable checks in ensure.
+pub struct OfflineFirst<'a> {
+    /// Same engine directory passed to ensure.
+    pub home: &'a Path,
+    /// Used only when the requested local archive is absent.
+    pub fallback: &'a dyn Fetcher,
+}
+
+impl Fetcher for OfflineFirst<'_> {
+    fn fetch(&self, url: &str) -> Result<Vec<u8>> {
+        let manifest = Manifest::embedded()?;
+        let Some(asset) = manifest
+            .targets
+            .values()
+            .find(|target| manifest.download_url(target) == url)
+            .map(|target| &target.asset)
+        else {
+            return self.fallback.fetch(url);
+        };
+        // Optional site-provisioned archive for the first export on an offline
+        // machine. The file name is pinned, never supplied by a Markdown document.
+        // A broken local pack must fail visibly, without a silent network fallback.
+        let pack = self.home.join("offline").join(asset);
+        let archive_bytes = match std::fs::symlink_metadata(&pack) {
+            Ok(metadata) => {
+                if !metadata.is_file() || metadata.len() > 64 * 1024 * 1024 {
+                    return Err(Error::io(
+                        &pack,
+                        &std::io::Error::other("invalid offline engine archive"),
+                    ));
+                }
+                let mut bytes = Vec::new();
+                std::fs::File::open(&pack)
+                    .and_then(|file| file.take(64 * 1024 * 1024 + 1).read_to_end(&mut bytes))
+                    .map_err(|e| Error::io(&pack, &e))?;
+                bytes
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => self.fallback.fetch(url)?,
+            Err(e) => return Err(Error::io(&pack, &e)),
+        };
+
+        Ok(archive_bytes)
+    }
+}
+
+impl std::fmt::Debug for OfflineFirst<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OfflineFirst")
+            .field("home", &self.home)
+            .finish_non_exhaustive()
+    }
 }

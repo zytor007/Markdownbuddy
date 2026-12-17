@@ -1,6 +1,7 @@
 import {
   isElement,
   readGraphBlock,
+  readMath,
   renderDocument,
   type RenderNode,
 } from '@markdownbuddy/md-render';
@@ -15,7 +16,9 @@ import {
 export interface TypstOptions {
   readonly layout: LayoutId;
   readonly tier: TypstTier;
+  readonly pictures?: ReadonlyMap<RenderNode, string>;
   readonly title: string;
+  readonly language?: string;
 }
 
 export function exportNodes(markdown: string): readonly RenderNode[] {
@@ -66,8 +69,9 @@ export function typstSource(
 ): TypstExport {
   return exportTypst(nodes, {
     layout: options.layout,
+    pictures: options.pictures,
     tier: options.tier,
-    template: { title: options.title },
+    template: { title: options.title, language: options.language === 'en-US' ? 'en' : 'zh' },
     resolveImage: (source) => {
       if (/^(?:data:|https?:)/i.test(source)) {
         return null;
@@ -76,4 +80,21 @@ export function typstSource(
       return prepared ?? null;
     },
   });
+}
+
+/** Read the parsed snapshot so code examples cannot masquerade as diagrams. */
+export function exportInventory(nodes: readonly RenderNode[]) {
+  const graphs: string[] = [];
+  let formulas = 0;
+  function visit(items: readonly RenderNode[]) {
+    for (const node of items) {
+      if (!isElement(node)) continue;
+      const graph = readGraphBlock(node);
+      if (graph) graphs.push(graph.engine);
+      if (readMath(node)) formulas++;
+      visit(node.children);
+    }
+  }
+  visit(nodes);
+  return { graphs, formulas, images: localImageReferences(nodes) };
 }

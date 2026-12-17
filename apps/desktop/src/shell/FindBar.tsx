@@ -45,7 +45,7 @@
  * 纪律）：另造一个类名的症状是"类名说选中、无障碍说没选中"，而两者各自看着都对。
  */
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { findResultsOf, useAppStore } from '../app/store.ts';
 import { FIND_LIMIT, findCountLabel, rangePositions, snippetAround } from './find.ts';
@@ -78,7 +78,10 @@ export function FindBar() {
 
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const results = useMemo(() => findResultsOf(findQuery, blockTexts), [findQuery, blockTexts]);
+  const finding = useAppStore(state => state.finding);
+  const [composition, setComposition] = useState<string | null>(null);
+  const results = useMemo(() => finding || !findOpen ? findResultsOf('', null) : findResultsOf(findQuery, blockTexts),
+    [findQuery, blockTexts, finding, findOpen]);
 
   // ⚠️ `findIndex` 可能是**上一份更长的结果表**留下的值（用户又打了一个字，
   // 命中从 30 处变成 2 处）。渲染与判定一律用夹取后的它 —— 而不是去维护
@@ -126,6 +129,7 @@ export function FindBar() {
     return null;
   }
 
+  const first = Math.max(0, active - 12);
   const hasHits = results.hits.length > 0;
 
   return (
@@ -151,9 +155,15 @@ export function FindBar() {
           placeholder={t(MESSAGE_KEYS.findPlaceholder)}
           autoComplete="off"
           spellCheck={false}
-          value={findQuery}
+          value={composition ?? findQuery}
+          onCompositionStart={event => setComposition(event.currentTarget.value)}
+          onCompositionEnd={event => {
+            setComposition(null);
+            setFindQuery(event.currentTarget.value);
+          }}
           onChange={(event) => {
-            setFindQuery(event.target.value);
+            if (composition !== null || (event.nativeEvent as InputEvent).isComposing) setComposition(event.target.value);
+            else setFindQuery(event.target.value);
           }}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
@@ -172,8 +182,8 @@ export function FindBar() {
 
         {/* `role="status"`：计数变化要让屏幕阅读器念出来 —— 查找的全部反馈
             就是这一行字。 */}
-        <span className="app-find-count" role="status">
-          {findCountLabel(findQuery, active, results)}
+        <span className="app-find-count" role="status" aria-busy={finding}>
+          {finding ? '…' : findCountLabel(findQuery, active, results)}
         </span>
 
         <button
@@ -218,7 +228,8 @@ export function FindBar() {
 
       {hasHits ? (
         <ul className="app-find-list" id={LIST_ID} role="listbox" aria-label={t(MESSAGE_KEYS.findResults)}>
-          {results.hits.map((hit, index) => {
+          {results.hits.slice(first, first + 25).map((hit, offset) => {
+            const index = first + offset;
             const snippet = snippetAround(blockTexts?.[hit.block] ?? '', hit.start, hit.end);
             return (
               <li
@@ -227,6 +238,8 @@ export function FindBar() {
                 id={`${ITEM_ID_PREFIX}${String(index)}`}
                 className="app-find-item"
                 role="option"
+                aria-setsize={results.hits.length}
+                aria-posinset={index + 1}
                 aria-selected={index === active}
                 onClick={() => {
                   selectFind(index);

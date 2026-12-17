@@ -404,6 +404,7 @@ test('PDF job 的启动、轮询、取消和释放使用同一组命令与驼峰
   const request = {
     sourcePath: '/tmp/note.md',
     outputPath: '/tmp/note.pdf',
+    revision: '',
     typstSource: '= 中文\n',
     assets: [{ sourcePath: '/tmp/image.png', relativePath: 'assets/0-image.png' }],
   };

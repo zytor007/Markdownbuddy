@@ -1,3 +1,5 @@
+import { currentLanguage } from '../locales/i18n.ts';
+import { typstPictures } from './graphSnapshot.ts';
 import { dataUri, MARGIN_TOP_MM, MARGIN_BOTTOM_MM, pageMarginMm, type DegradedItem, type HtmlExport, type LayoutId, type MissingAsset } from '@markdownbuddy/md-export';
 import type { ExportFormat, ExportWriteReport, PdfAsset, PdfExportStatus } from '../ipc/types.ts';
 import {
@@ -12,11 +14,11 @@ import {
   readExportAsset,
   revealExportFile,
   startPdfExport,
-  writeExport,
+  writeExport, exportRevision,
 } from '../ipc/index.ts';
 
 import { currentPlatform } from '../app/accelerator.ts';
-import { exportNodes, htmlSourceDegradations, localImageReferences, typstSource } from './prepare.ts';
+import { exportNodes, localImageReferences, typstSource } from './prepare.ts';
 import { nativePathToFileUrl, resolveLocalPath, typstImagePath } from './paths.ts';
 import { pdfTerminalOutcome } from './pdf-state.ts';
 import { printHtmlDocument } from './print.ts';
@@ -115,6 +117,21 @@ async function fetchBytes(url: string, reference: string, signal: AbortSignal): 
   }
 }
 
+// Check local references sequentially. Do not contact remote hosts or retain
+// the file contents. Export still re-reads assets in case a file changed.
+export async function unavailableImages(
+  references: readonly string[], directory: string, sourcePath: string, signal: AbortSignal,
+) {
+  const missing: string[] = [];
+  for (const reference of references) {
+    if (signal.aborted) break;
+    if (reference.startsWith('data:')) continue;
+    const resource = await readLocalResource(reference, directory, sourcePath, signal);
+    if (!resource) missing.push(reference);
+  }
+  return missing;
+}
+
 async function readLocalResource(
   reference: string,
   directory: string,
@@ -204,11 +221,12 @@ async function compilePdfExport(
   source: string,
   assets: readonly PdfAsset[],
   degraded: readonly DegradedItem[],
+  revision: string,
 ): Promise<ExportedFile | null> {
   const started = await startPdfExport({
     sourcePath: options.sourcePath,
     outputPath,
-    typstSource: source,
+    typstSource: source, revision,
     assets,
   });
   let terminal = false;
@@ -276,7 +294,7 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
     report('write', 90);
     await yieldToUi();
     assertNotCancelled(options.signal);
-    const written: ExportWriteReport = await writeExport(outputPath, options.sourcePath, format, contents);
+    const written: ExportWriteReport = await writeExport(outputPath, options.sourcePath, format, contents, revision);
     report('write', 100);
     return {
       kind: 'file', format, outputPath: written.path, bytesWritten: written.bytesWritten,
@@ -284,13 +302,15 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
     };
   }
 
+  const target = options.target;
+  assertNotCancelled(options.signal);
+  const revision = target.kind === 'print' ? '' : await exportRevision(target.outputPath);
+  assertNotCancelled(options.signal);
   report('prepare', 3);
   await yieldToUi();
   assertNotCancelled(options.signal);
   const nodes = exportNodes(options.markdown);
   const title = titleFromName(options.sourceName);
-  const target = options.target;
-
   if (target.kind === 'typst') {
     const images = localImageReferences(nodes);
     const available = new Map<string, string>();
@@ -318,11 +338,19 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
       report('assets', 12 + (images.length === 0 ? 45 : 45 * (index + 1) / images.length), index + 1, images.length);
     }
     assertNotCancelled(options.signal);
-    const prepared = typstSource(nodes, { layout: options.layout, tier: target.tier, title }, available);
-    if (!target.pdf) {
-      return saveFile('typst', target.outputPath, prepared.source, { degraded: prepared.degraded, missingAssets: [] }, null);
+    const { pictures, failed } = await typstPictures(nodes, options.signal);
+    const settings = { layout: options.layout, tier: target.tier, title, language: currentLanguage() };
+    let prepared = typstSource(nodes, { ...settings, pictures }, available);
+    // Avoid pushing a previously exportable PDF over the native 16 MiB limit.
+    if (target.pdf && pictures.size && new TextEncoder().encode(prepared.source).length > 16 * 1024 * 1024) {
+      prepared = typstSource(nodes, settings, available);
+      failed.push('PDF · 16 MiB');
     }
-    const file = await compilePdfExport(options, target.outputPath, prepared.source, pdfAssets, prepared.degraded);
+    const degraded: DegradedItem[] = [...prepared.degraded, ...failed.map(detail => ({ kind: 'graph' as const, detail }))];
+    if (!target.pdf) {
+      return saveFile('typst', target.outputPath, prepared.source, { degraded, missingAssets: [] }, null);
+    }
+    const file = await compilePdfExport(options, target.outputPath, prepared.source, pdfAssets, degraded, revision);
     if (file !== null) {
       return file;
     }
@@ -341,7 +369,7 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
     signal: options.signal,
     onProgress: (completed, total) => report('render', 10 + (total === 0 ? 34 : 34 * completed / total), completed, total),
   });
-  const degraded = [...htmlSourceDegradations(nodes), ...rendered.degraded];
+  const degraded = rendered.degraded;
   assertNotCancelled(options.signal);
   const gtkPrint = target.kind !== 'html' && isTauri() && currentPlatform() === 'linux';
   const packaged = await inlineHtmlAssets({

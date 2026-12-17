@@ -7,7 +7,7 @@ import { preview } from 'vite';
 const desktop = fileURLToPath(new URL('../', import.meta.url));
 
 export async function serveFixture(markdown, size) {
-  const html = await readFile(join(desktop, 'dist/index.html'), 'utf8');
+  const html = await readFile(join(process.env.MB_DIST || join(desktop, 'dist'), 'index.html'), 'utf8');
   assert.match(html, /<script type="module"[^>]+src="\/assets\//, 'Build the desktop frontend first');
   const files = new Map([
     ['/', ['text/html', html.replace('<head>', '<head><script type="module" src="/__test/ipc.js"></script>')]],
@@ -23,6 +23,7 @@ export async function serveFixture(markdown, size) {
   ]);
   return preview({
     root: desktop,
+    build: { outDir: process.env.MB_DIST || 'dist' },
     configFile: false,
     logLevel: 'error',
     preview: { host: '127.0.0.1', port: 0 },

@@ -34,6 +34,9 @@
  * `top` 之差**，不是元素自己的 `height`（后者不含外边距）。
  */
 
+import { ensureMath } from '../reading/math.ts';
+await ensureMath();
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -620,7 +623,7 @@ test('reflow：整篇重排之后滚动位置按锚点摆回去（不跳）', ()
   );
 });
 
-test('refit：丢掉实测值回落到估算，并把窗口重挂一遍', () => {
+test('refit：按新尺寸重新测量，保留仍在视口内的交互节点', () => {
   const { fake, host, controller } = mount(paragraphs(3), { buffer: 0, maxLive: 32 });
   controller.sync(0, 5000);
 
@@ -632,15 +635,16 @@ test('refit：丢掉实测值回落到估算，并把窗口重挂一遍', () => 
   controller.sync(0, 5000);
   assert.equal(controller.model.measuredCount(), 3, '前置自检：先要真的量到几块');
 
+  blocks.forEach((element, index) => {
+    fake.setRect(element, { top: index * 140, height: 120 });
+  });
   const result = controller.refit(0, 5000);
-
-  assert.equal(controller.model.measuredCount(), 0, 'refit 必须丢掉全部实测值');
-  assert.equal(
-    controller.model.height(0),
-    controller.model.estimate(0),
-    '丢掉实测之后高度应当回落到估算',
-  );
-  assert.ok(result.window.end > result.window.start, '重挂之后仍然要有块在窗口里');
+  assert.equal(controller.model.measuredCount(), 3);
+  assert.equal(controller.model.height(0), 140, '更新行宽后不能沿用旧的 100px 实测高度');
+  assert.equal(controller.model.height(2), 120);
+  assert.deepEqual(result.added, []);
+  assert.deepEqual(result.removed, []);
+  liveBlocks(host).forEach((element, index) => assert.equal(element, blocks[index]));
   assert.deepEqual(mountedIndexes(host), rangeOf(result.window));
 });
 
@@ -1100,9 +1104,7 @@ test('拆块时摘掉的是 DOM 里**真实**那个节点（mounter 换过标签
   assert.equal(figureCount(host), 0, '换过标签的块也要摘得掉');
 });
 
-test('refit 之后不重复：换过标签的块也要被拆干净', () => {
-  // `refit` 先 `detachAll` 再重挂。拆的时候拿的若是游离的旧引用，
-  // `<figure>` 会留在正文里，而重挂又插一份新的 —— 同一块内容出现两次。
+test('refit 之后不重复：重测换过标签的块时不再插入一份', () => {
   const { host, controller } = mountWithFigure();
   controller.sync(0, 300);
 

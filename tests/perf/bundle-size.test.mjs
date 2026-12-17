@@ -61,7 +61,7 @@ function makeRepo({ dist = null, frontendDist = '../dist' } = {}) {
 /** 跑 `main` 并把输出收成数组。 */
 function runMain(argv, io) {
   const lines = [];
-  const code = main(argv, { ...io, log: (line) => lines.push(line) });
+  const code = main(argv, { ci: false, ...io, log: (line) => lines.push(line) });
   return { code, text: lines.join('\n'), lines };
 }
 
@@ -320,4 +320,13 @@ test('formatReport 的"按扩展名"会把调试产物标出来', () => {
   );
   assert.match(text, /\.map.*← 调试产物，不该发货/);
   assert.match(text, /release_map_gate=FAIL/);
+});
+
+test('CI requires a built non-empty desktop entry point', () => {
+  for (const dist of [null, {}, { 'assets/index.js': 100 }, { 'index.html': 0 }]) {
+    const { code, text } = runMain([], { repoRoot: makeRepo({ dist }), ci: true });
+    assert.equal(code, 1);
+    assert.match(text, /index\.html/);
+  }
+  assert.equal(runMain([], { repoRoot: makeRepo({ dist: { 'index.html': 46 } }), ci: true }).code, 0);
 });

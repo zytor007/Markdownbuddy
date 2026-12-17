@@ -25,6 +25,7 @@ pub mod environment;
 pub mod export;
 pub mod pdf;
 pub mod print;
+pub mod recovery;
 pub mod sample;
 pub mod session;
 pub mod watch;

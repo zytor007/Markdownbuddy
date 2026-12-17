@@ -4,6 +4,12 @@ MarkdownBuddy is a desktop Markdown reader and editor for people who want
 source files to stay simple while tables, diagrams, formulas, and long
 documents remain pleasant to read.
 
+## Local candidate under review
+
+Version 0.1.0 remains in testing. Recovery now lists independent window drafts and highlights the first difference. Save As opens a separate file and keeps the original tab. Multiple selections can be formatted and undone together. The welcome table supports filtering and hidden columns. Long outlines render a limited set of buttons, and ordinary reading defers math engines and the editor. Generated file exports check for changes to their destination. Long code in PDF can include visual line breaks when copied.
+
+Linux memory, Windows hardware validation, native printing, assistive technology and signed update recovery remain open. Do not distribute this build as a final release.
+
 ## Included
 
 - Reading, editing, and explicit source modes for Markdown files.

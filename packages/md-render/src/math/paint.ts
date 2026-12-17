@@ -76,18 +76,30 @@ export function isInlineMath(node: RenderNode): boolean {
  * 返回 `MathResult` 时元素一定被写过（成功写 HTML，失败写源码），
  * 并带上 `data-math-state` —— 调用方不需要、也不应该自己去判断成功与否。
  */
+const pending = new WeakMap<Element, RenderNode>();
+
 export function paintMath(el: Element, node: RenderNode, math: MathRegistry): MathResult | null {
   const formula = readMath(node);
   if (formula === null) {
     return null;
   }
 
+  pending.delete(el);
   const result = math.render(formula.source, { displayMode: formula.displayMode });
 
   if (result.html === null) {
     // 见文件头：必须**主动**写回源码，否则 `update()` 会把上一次的产物留在屏幕上。
     el.textContent = result.source;
     el.setAttribute(MATH_STATE_ATTR, MATH_STATE_DEGRADED);
+    const loading = math.prepareNext?.();
+    if (loading) {
+      pending.set(el, node);
+      void loading.then(() => {
+        if (!el.isConnected || pending.get(el) !== node) return;
+        paintMath(el, node, math);
+        el.dispatchEvent(new Event('mb-math-painted', { bubbles: true }));
+      }, () => { if (pending.get(el) === node) pending.delete(el); });
+    }
   } else {
     el.innerHTML = result.html;
     el.setAttribute(MATH_STATE_ATTR, MATH_STATE_RENDERED);

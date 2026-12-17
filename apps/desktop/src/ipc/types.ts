@@ -57,6 +57,7 @@ export interface DocumentSnapshot {
   readonly byteLen: number;
   readonly modifiedMs: number;
   readonly contentHash: string;
+  readonly fileRevision?: string;
 }
 
 /**
@@ -82,6 +83,7 @@ export interface SaveRequest {
   readonly expectedByteLen: number;
   readonly expectedModifiedMs: number;
   readonly expectedContentHash: string;
+  readonly expectedFileRevision?: string;
   readonly allowNonUtf8?: boolean;
   readonly allowLossy?: boolean;
 }
@@ -94,6 +96,7 @@ export interface SaveReport {
   readonly encodingChanged: boolean;
   readonly modifiedMs: number;
   readonly contentHash: string;
+  readonly fileRevision?: string;
 }
 
 /** 桌面端支持的导出格式。PDF 可通过 Typst 编译或系统打印生成。 */
@@ -107,6 +110,7 @@ export interface PdfAsset {
 
 /** 启动 PDF 编译 job 的 IPC 请求。 */
 export interface StartPdfRequest {
+  readonly revision: string;
   readonly sourcePath: string;
   readonly outputPath: string;
   readonly typstSource: string;
@@ -184,6 +188,7 @@ export interface ViewState {
   readonly language: string | null;
   readonly lastPath: string | null;
   readonly scrollRatio: number | null;
+  readonly positions?: Readonly<Record<string, number>>;
   /**
    * 打开着的标签（有序），存**路径**。空 = 没有多标签（旧版本写下的会话、
    * 或者用户把标签全关掉了）。

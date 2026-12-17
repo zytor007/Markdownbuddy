@@ -978,10 +978,14 @@ function buildTableMenu(
 
     if (onFilter !== undefined) {
       const label = doc.createElement('label');
-      label.append(doc.createTextNode(t(message(MENU_KEYS.filter, { column: nameOf(column.column) }))));
+      const filterName = t(message(MENU_KEYS.filter, { column: nameOf(column.column) }));
+      const filterLabel = doc.createElement('span');
+      filterLabel.append(doc.createTextNode(filterName));
+      label.append(filterLabel);
 
       if (column.predicate === 'compare') {
         op = doc.createElement('select');
+        op.setAttribute(ARIA_LABEL_ATTR, t(message(MESSAGE_KEYS.tableMenuCompare, { column: nameOf(column.column) })));
         op.setAttribute(TABLE_OP_ATTR, String(column.column));
         for (const item of COMPARE_OP_ITEMS) {
           const option = doc.createElement('option');
@@ -993,6 +997,7 @@ function buildTableMenu(
 
         value = doc.createElement('input');
         value.setAttribute('type', 'text');
+        value.setAttribute(ARIA_LABEL_ATTR, filterName);
         // `text` 而不是 `number`：`number` 会**拒绝**非数字的输入（读回来的
         // `value` 是空串），于是"输入框里有字、表格没变"这条**看得见的**失败
         // 形态根本出现不了 —— 而它正是 `filter.ts` 选"不生效"而不是"筛掉全部"
@@ -1078,7 +1083,7 @@ function buildTableMenu(
         resetTimer = setTimeout(() => {
           resetTimer = null;
           button.setAttribute(TABLE_COPY_ATTR, COPY_IDLE);
-          setText(button, t(message(COPY_KEYS[COPY_IDLE])));
+          setText(button, t(message(item.key)));
         }, COPY_RESET_MS);
       };
 

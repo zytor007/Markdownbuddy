@@ -279,20 +279,8 @@ export const SHORTCUTS = {
   /** 打开文件对话框。 */
   openDocument: { key: 'o' },
   createDocument: { key: 'n' },
-  /**
-   * 把当前正文写回磁盘（编辑态唯一一条落盘的路）。
-   *
-   * ⚠️ `shift: false` 是**刻意写出来**的，不是顺手抄的：
-   *
-   * `Mod+Shift+S` 是各平台通用的"另存为"，而今天还没有那条绑定。省略 `shift`
-   * 表示"按不按 Shift 都算"，于是这一条会**把 `Mod+Shift+S` 也吃掉** ——
-   * 用户按着"另存为"的肌肉记忆，得到的是**原地覆盖原文件**。
-   * 那是一次静默的、方向危险的错（`Mod+X` 与 `Mod+Shift+X` 同时存在时两条都要
-   * 写清 `shift`，`accelerator.test.ts` 里有专门钉这件事的用例）。
-   *
-   * 写成 `false` 之后 `Mod+Shift+S` 什么都不做 —— 用户会知道"另存为还没做"，
-   * 而不是被骗着覆盖了一次。
-   */
+  /** Explicit modifiers keep Save As independent of in-place writes. */
+  saveAs: { key: 's', shift: true },
   saveDocument: { key: 's', shift: false },
   /** 放大正文字号。Shift 变体 `'+'` 由 `SHIFTED` 认。 */
   zoomIn: { key: '=' },
@@ -456,4 +444,9 @@ export function matchShortcut(
     }
   }
   return null;
+}
+
+/** Reserve desktop tab/window switching for the system on every platform. */
+export function isDialogTab(event: AcceleratorEvent): boolean {
+  return event.key === 'Tab' && !event.metaKey && !event.ctrlKey;
 }

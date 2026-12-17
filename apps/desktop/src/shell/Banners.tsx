@@ -70,7 +70,10 @@ export function Banners() {
   const explained = error && saveFailureMessage(error);
   // 判定 → 界面动作走纯数据那一份（见头注）。
   const change = externalPromptOf(external);
-  const offerCopy = dirty && !blocked && !change?.conflict && error?.path === document?.path &&
+  const failed = useAppStore(state => state.tabs.find(tab => tab.path === state.document?.path)?.saveError);
+  const saving = useAppStore(state => state.saving);
+  const retry = dirty && !blocked && !!failed && failed === error && !change?.conflict;
+  const offerCopy = retry || dirty && !blocked && !change?.conflict && error?.path === document?.path &&
     (error?.code === 'read_failed' || error?.code === 'write_failed');
   const fontBanner = fontNoticeDismissed ? null : fontNotice(font);
 
@@ -195,6 +198,8 @@ export function Banners() {
               <p className="app-banner-text app-banner-diagnostic">{error.code} · {error.message}</p>
             </details>
           </div>
+          {retry && <button type="button" className="app-button" disabled={saving}
+            onClick={() => void useAppStore.getState().saveDocument()}>{t(MESSAGE_KEYS.retrySave)}</button>}
           {offerCopy ? (
             <button type="button" className="app-button" onClick={() => void convertToUtf8()}>
               {t(MESSAGE_KEYS.bannerSaveAsUtf8)}

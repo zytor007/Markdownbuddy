@@ -32,10 +32,7 @@
  *
  * ## 已知限制（不是漏做，是有意不做）
  *
- * * **图表围栏**（`mermaid` / `echarts` / `chartjs`）会**作为代码块**出现在
- *   PDF 里 —— 源码一字不丢、肉眼可辨。这与应用内的既有降级路径一致
- *   （`graph/kind.ts` 头注：图块插件不在时落到代码插件、源码天然可读）。
- *   把图表渲染成图片属于后续批次（要把引擎产物变成可嵌入的字节）。
+ * * 调用方可按节点提供已验证的静态 SVG。缺图时完整保留代码块。
  * * **脚注**在引用处展开成 `#footnote[…]`（Typst 会把注排到页脚）。原先文末那一段
  *   定义**不再单独输出**，返回链接也丢弃 —— 它们指向的编号体系在分页排版里不存在了。
  *   没有引用过的定义会追加到文末，不让内容消失。
@@ -112,6 +109,9 @@ export interface DegradedItem {
 
 /** 导出参数。**纯数据**：生成器只吃它，不读全局状态。 */
 export interface ExportOptions {
+  /** Only figures rendered from this exact parse tree can replace a code block. */
+  readonly pictures?: ReadonlyMap<RenderNode, string> | undefined;
+
   /**
    * 图片路径改写。
    *
@@ -205,7 +205,7 @@ export function exportTypst(
   };
 
   const blocks: string[] = [];
-  for (const node of nodes) {
+  for (const [index, node] of nodes.entries()) {
     if (!isElement(node)) {
       // 顶层出现纯文本不是渲染器的常态（块都是元素），但**丢掉它等于丢内容**。
       const raw = escapeTypst(node.text);
@@ -216,7 +216,11 @@ export function exportTypst(
     }
     const text = renderBlock(node, ctx, 0);
     if (text !== '') {
-      blocks.push(text);
+      // Keep a short introduction with the following code example.
+      const following = nodes[index + 1];
+      const lead = node.tag === 'p' && text.length <= 160 && !text.includes('\n')
+        && following && isElement(following) && following.tag === 'pre';
+      blocks.push(lead ? `#block(sticky: true)[${text}]` : text);
     }
   }
 
@@ -354,8 +358,17 @@ function renderBlock(node: ElementNode, ctx: Ctx, depth: number): string {
       //    它是**通过**的一格 —— 证明 `---` 确实会渲染成破折号）。
       return '#line(length: 100%)';
 
-    case 'pre':
-      return renderCodeBlock(node);
+    case 'pre': {
+      const svg = ctx.options.pictures?.get(node);
+      if (!svg) return renderCodeBlock(node);
+      const code = node.children.find(child => isElement(child) && child.tag === 'code');
+      if (!isElement(code)) return renderCodeBlock(node);
+      const source = escapeTypstString(flattenText(code.children));
+      const language = escapeTypstString(code.attrs[CODE_LANGUAGE_ATTR] ?? '');
+      // The source lives in a string literal. Comments could accidentally end
+      // inside a diagram and expose arbitrary user text as Typst instructions.
+      return `#let mb-graph-source = "${source}"\n#align(center, image(bytes("${escapeTypstString(svg)}"), format: "svg", width: 100%, alt: "${language}"))`;
+    }
 
     case 'ul':
     case 'ol':
@@ -423,12 +436,27 @@ function renderCodeBlock(node: ElementNode): string {
     content = content.slice(0, -1);
   }
 
-  const args = [`"${escapeTypstString(content)}"`];
+  // Insert print-only line breaks. Never turn a user-authored U+200B into
+  // a newline. Typst clusters() preserves combining marks and emoji sequences.
+  const literal = `"${escapeTypstString(content)}"`;
+  let printed = literal;
+  if (/[!-~]{64}/.test(content) && !content.includes('\u200b')) {
+    printed += '.replace(regex("[!-~]{32}"), m => m.text + "\\u{200b}").replace("\\u{200b}", "\\n")';
+  }
+  if (/[^\s]{32,}/u.test(content) && /[^\x00-\x7F]/.test(content)) {
+    printed += '.replace(regex("\\\\S{32,}"), m => m.text.clusters().chunks(24).map(c => c.join()).join("\\n"))';
+  }
+  // The template keeps short code together. Allow page breaks between
+  // bounded groups for long listings, also counting wrapped identifiers.
+  const long = content.split('\n').reduce((lines, row) => lines + 1 + Math.floor(row.length / 48), 0) > 24;
+  const args = [long ? 'lines.join("\\n")' : printed];
   if (language !== '') {
     args.push(`lang: "${escapeTypstString(language)}"`);
   }
   args.push('block: true');
-  return `#raw(${args.join(', ')})`;
+  return long
+    ? `#for lines in ${printed}.split("\\n").chunks(16) { raw(${args.join(', ')}) }`
+    : `#raw(${args.join(', ')})`;
 }
 
 /** 列表。嵌套靠缩进，有序列表的起始序号走 `#enum(start: n)`。 */
@@ -533,6 +561,25 @@ function renderTable(node: ElementNode, ctx: Ctx): string {
   }
 
   const aligns = alignmentOf(header, columnCount);
+
+  if (columnCount > 6) {
+    // Keep row identity when a wide table has to be read in several panels.
+    // Materialize cells only once so footnotes and degradation reports are stable.
+    const values = rows.map(row => cellsOf(row).map(cell => cellSource(cell, ctx)));
+    const panels: string[] = [];
+    for (let first = 1; first < columnCount; first += 5) {
+      const columns = [0, ...Array.from({ length: Math.min(5, columnCount - first) }, (_, i) => first + i)];
+      const panel = ['#table(', '  inset: 4pt,',
+        `  columns: (${columns.map(() => '1fr').join(', ')}),`,
+        `  align: (${columns.map(i => aligns[i]).join(', ')}),`];
+      for (const [i, cells] of values.entries()) {
+        const row = columns.map(column => cells[column] ?? '[]').join(', ');
+        panel.push(header && i === 0 ? `  table.header(${row}),` : `  ${row},`);
+      }
+      panels.push([...panel, ')'].join('\n'));
+    }
+    return panels.join('\n\n');
+  }
 
   const lines = [
     '#table(',

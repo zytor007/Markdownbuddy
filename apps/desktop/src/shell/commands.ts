@@ -87,6 +87,7 @@ export const COMMANDS: readonly CommandEntry[] = [
   { id: 'openDocument', titleKey: MESSAGE_KEYS.commandOpen },
   { id: 'createDocument', titleKey: MESSAGE_KEYS.commandCreate },
   { id: 'saveDocument', titleKey: MESSAGE_KEYS.commandSave },
+  { id: 'saveAs', titleKey: MESSAGE_KEYS.saveAs },
   /**
    * ⚠️ 标题里写"**在新标签中**"而不是"新建标签"：本批的标签**必然**对应一个
    * 真实文件（`shell/tabs.ts` 头注讲了为什么不做空白草稿），所以这一条点下去
@@ -190,17 +191,37 @@ export function compareCommandHits(a: CommandHit, b: CommandHit): number {
  * 一条都没匹配上时交回**空数组**，而不是"全都交回来"：面板据此显示一行
  * "没有匹配的命令"，那比给一份不相关的清单诚实。
  */
-export function filterCommands(query: string): readonly CommandHit[] {
+interface CommandContext { file: boolean; trial: boolean; editing: boolean }
+
+export function available(id: ShortcutName, context: CommandContext) {
+  switch (id) {
+    case 'saveDocument': return context.file || context.trial;
+    case 'saveAs':
+    case 'closeTab':
+    case 'findInDocument':
+    case 'zoomIn':
+    case 'zoomOut':
+    case 'resetZoom': return context.file;
+    case 'insertAnnotation': return context.file && context.editing;
+    case 'toggleOutline': return context.file && !context.editing;
+    default: return true;
+  }
+}
+
+export function filterCommands(query: string, context?: CommandContext): readonly CommandHit[] {
+  const commands = context ? COMMANDS.filter(command => available(command.id, context)).map(command =>
+    !context.file && command.id === 'saveDocument' ? { ...command, titleKey: MESSAGE_KEYS.startDemoSave } : command)
+    : COMMANDS;
   // ⚠️ 先 `trim`：只打了空格时按"什么都没输入"处理。不 trim 的话清单会瞬间
   // 空掉（空格在标题里几乎不出现），而用户只是手滑按了一下空格键。
   const wanted = query.trim();
 
   if (wanted.length === 0) {
-    return COMMANDS.map((command) => ({ command, match: { score: 0, positions: [] } }));
+    return commands.map((command) => ({ command, match: { score: 0, positions: [] } }));
   }
 
   const hits: CommandHit[] = [];
-  for (const command of COMMANDS) {
+  for (const command of commands) {
     const match = fuzzyMatch(wanted, t(command.titleKey));
     if (match !== null) {
       hits.push({ command, match });

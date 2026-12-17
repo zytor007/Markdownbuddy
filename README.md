@@ -30,7 +30,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/reader-zh-dark.webp">
-    <img src=".github/assets/reader-zh.webp" width="100%" alt="MarkdownBuddy 中的《晨间观鸟手记》，展示章节大纲、湖景插图、观测表格、柱状图和公式">
+    <img src=".github/assets/reader-zh.webp" width="100%" alt="MarkdownBuddy 中的《晨间观鸟手记》，展示章节大纲、湖景插图和观测表格">
   </picture>
 </p>
 
@@ -44,8 +44,10 @@ MarkdownBuddy 直接打开电脑里的 `.md` 文件。用它读长文、核对�
 - **三种视图**　在阅读、编辑和源码之间切换。编辑时可以直接看到图片和公式。
 - **交互表格**　按列排序、筛选或隐藏列。复制为 TSV、CSV 或 Markdown 时保留完整原表。
 - **图表与公式**　在正文中查看 Mermaid 流程图、ECharts 图表和数学公式。
-- **本地草稿**　退出时可以保留未保存的修改。遇到外部改动，先逐行比较，再决定如何保存。
+- **本地草稿**　可按时间、来源窗口和首处差异选择恢复版本，也可恢复为新文稿。草稿只存在本机，清理应用数据前请保存文件。遇到外部改动，先逐行比较，再决定如何保存。
 - **导出与打印**　分享单文件 HTML、用系统打印或 Typst 导出 PDF，也可以保存 Typst 源码继续排版。
+
+在首页修改示例数字，按 `⌘S` 或 `Ctrl+S` 保存为自己的文稿。正式文稿可用 `⇧⌘S` 或 `Ctrl+Shift+S` 另存为新文件。详见[快捷键和恢复说明](docs/site/zh/index.md)。
 
 ## 功能演示
 

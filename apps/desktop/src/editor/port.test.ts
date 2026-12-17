@@ -28,6 +28,9 @@
  *    同款（屏幕上是一段纯文本 LaTeX），只是它发生在一个**块**上（2026-10-09）。
  */
 
+import { ensureMath } from '../reading/math.ts';
+await ensureMath();
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 

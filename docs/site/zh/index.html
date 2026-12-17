@@ -621,6 +621,8 @@ h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
     <nav class="rail-nav">
 <a class="toc-link lvl-1" href="#运行开发版" data-target="运行开发版">运行开发版</a>
 <a class="toc-link lvl-1" href="#从一份文稿开始" data-target="从一份文稿开始">从一份文稿开始</a>
+<a class="toc-link lvl-2" href="#在首页试写" data-target="在首页试写">在首页试写</a>
+<a class="toc-link lvl-2" href="#继续上次的工作" data-target="继续上次的工作">继续上次的工作</a>
 <a class="toc-link lvl-1" href="#在长文中定位" data-target="在长文中定位">在长文中定位</a>
 <a class="toc-link lvl-1" href="#多份文稿与退出" data-target="多份文稿与退出">多份文稿与退出</a>
 <a class="toc-link lvl-1" href="#导出文稿" data-target="导出文稿">导出文稿</a>
@@ -639,7 +641,7 @@ h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
 <a class="toc-link lvl-1" href="#首发进度" data-target="首发进度">首发进度</a>
     </nav>
     <div class="rail-meta">
-      2,984 字 · 约 7 分钟
+      3,531 字 · 约 9 分钟
     </div>
   </aside>
 
@@ -665,6 +667,11 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <li><strong>下次继续。</strong> 工作台会列出最近打开的文件、路径和打开日期。用列表里的移除按钮清理记录，原文件保存在原目录。</li>
 </ol>
 <p>样例保存在本机应用缓存里。下次打开时仍能看到已保存的修改。清理缓存可能删除样例，长期使用的文稿建议通过「新建 Markdown 文件…」保存在自己的目录中。</p>
+<h3 id="在首页试写" class="h-3"><a class="anchor" href="#在首页试写" aria-label="本节链接">#</a>在首页试写</h3>
+<p>展开「筛选与列显示」，可按列筛选和隐藏列，筛选会同步到图表。点击任一单元格即可选中对应源码。查看选项不会修改 Markdown。按 <code>Mod+S</code> 把试写另存为新的 Markdown 文件。切到自己的文稿后，试写内容仍保留在本窗口。若文件已经写入但打开失败，请用「重新打开已写入的文件」重试。选择「另存为」可换一个新文件名。试写尚未保存时，退出窗口会提示确认。中英文试写分别在本机保留恢复副本。意外退出后，回到对应语言的首页可恢复、另存或丢弃草稿。新试写会收起提示，其他窗口的副本会继续保留。</p>
+<p>同一路径有多份可恢复草稿时，按时间和窗口标识选择版本，展开首处差异查看文本。超过 30 天的副本会标记为旧稿。「恢复为新文稿」会提示选择新路径并保留来源版本。「丢弃草稿」只删除当前所选版本。恢复到编辑器后还需保存。清理 WebView 数据会删除本机草稿，空间不足时请立即另存。</p>
+<h3 id="继续上次的工作" class="h-3"><a class="anchor" href="#继续上次的工作" aria-label="本节链接">#</a>继续上次的工作</h3>
+<p>每份文稿分别记住阅读位置。标签打开期间还会保留撤销、重做、光标、选区和查找。阅读态查找可按 Enter 和 Shift+Enter 遍历全部结果。后台保存失败时，切回带错误标记的标签查看原因，然后重试或另存。按 <code>Mod+Shift+S</code> 将当前内容保存到新文件并打开它，原标签及未写回的改动会保留。已有文件受保护，请选择新的文件名。</p>
 <h2 id="在长文中定位" class="h-2"><a class="anchor" href="#在长文中定位" aria-label="本节链接">#</a>在长文中定位</h2>
 <p>大文件可能先显示开头几段。加载完成后，正文可以滚动，大纲和查找也可以使用。恢复到上次阅读位置时，应用会直接准备完整文稿。</p>
 <p>有 12 个或更多标题时，大纲上方会显示「筛选标题」。输入标题中的词，计数会显示匹配数和标题总数。按回车跳到首个匹配项，按 Esc 清空筛选。切换文稿也会清空筛选。需要查找段落内容时，请用文档内查找。</p>
@@ -731,6 +738,7 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 </table></div>
 <p><a href="../../examples/lakeside.zh-CN.pdf">单页 PDF 样张</a>使用「技术文档」和「仅正文」选项。插图、表格与分式按版式排版，ECharts 和 Mermaid 保留为代码。</p>
 <p>如果 Typst 下载失败，应用会打开系统打印窗口。导出面板会列出缺失图片、保留为源码的图表等兼容性细节。文件导出成功后可从面板打开成品或定位到所在文件夹。相对图片路径从原稿目录算起。图片名里的空格可写作 %20，井号写作 %23。移动 Typst 源码时也请带上相应的图片目录。</p>
+<p>导出面板会先列出图表、公式和无法嵌入的图片。HTML、系统打印、Typst 和排版 PDF 都会尝试将 Mermaid、ECharts 转成静态图。HTML 可展开图表源码，Typst 源文件直接包含图形和对应代码。复杂标签、无法绘制或超出容量的图表会保留为源码。</p>
 <h2 id="快捷键" class="h-2"><a class="anchor" href="#快捷键" aria-label="本节链接">#</a>快捷键</h2>
 <p><code>Mod</code> 在 Windows / Linux 上是 <code>Ctrl</code>，在 macOS 上是 <code>⌘</code>。</p>
 <div class="table-wrap"><table>
@@ -756,6 +764,21 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <td>保存当前文件</td>
 <td><code>Ctrl+S</code></td>
 <td><code>⌘S</code></td>
+</tr>
+<tr>
+<td>另存为新文件</td>
+<td><code>Ctrl+Shift+S</code></td>
+<td><code>⇧⌘S</code></td>
+</tr>
+<tr>
+<td>编辑器内加粗 / 斜体</td>
+<td><code>Ctrl+B</code> / <code>Ctrl+I</code></td>
+<td><code>⌘B</code> / <code>⌘I</code></td>
+</tr>
+<tr>
+<td>编辑器内行内代码 / 链接</td>
+<td>Ctrl + 反引号 / <code>Ctrl+Shift+L</code></td>
+<td>⌘ + 反引号 / <code>⇧⌘L</code></td>
 </tr>
 <tr>
 <td>命令面板</td>
@@ -788,7 +811,7 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <td><code>⌘0</code></td>
 </tr>
 <tr>
-<td>打开 / 关闭大纲</td>
+<td>阅读态打开 / 关闭大纲</td>
 <td><code>Ctrl+B</code></td>
 <td><code>⌘B</code></td>
 </tr>
@@ -809,7 +832,6 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 </tr>
 </tbody>
 </table></div>
-<p><code>Ctrl/Cmd+Shift+S</code>、<code>Ctrl/Cmd+Shift+F</code> 和 <code>Ctrl/Cmd+Shift+T</code> 在 <code>0.1.0</code> 中没有绑定，不会被保存、查找或新标签命令抢走。</p>
 <h2 id="faq" class="h-2"><a class="anchor" href="#faq" aria-label="本节链接">#</a>FAQ</h2>
 <h3 id="markdownbuddy-会改写我的-markdown-吗" class="h-3"><a class="anchor" href="#markdownbuddy-会改写我的-markdown-吗" aria-label="本节链接">#</a>MarkdownBuddy 会改写我的 Markdown 吗？</h3>
 <p>阅读层的排序、筛选、列显隐、复制和图表查看都不改文件。编辑器只在你明确编辑并保存时写回原文；保存通道不会把整篇文档重新格式化。</p>

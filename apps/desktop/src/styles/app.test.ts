@@ -1015,14 +1015,14 @@ test('⚠️ 块级公式 widget：编辑态版式与降级态都在，钩子是
 test('⚠️ 编辑态的图片解析与阅读态同口径（各写一份 = 同一张图一边显示一边是破图）', () => {
   const app = codeOnly(readSource('../app/App.tsx'));
   const editor = codeOnly(readSource('../editor/EditorPane.tsx'));
-  const store = codeOnly(readSource('../app/store.ts'));
+  const store = codeOnly(readSource('../app/renderedDocument.ts'));
 
   // ⓪ 前置自检：阅读态那一半是老代码，在这里只当**对照物** —— 它要是没了，
   //    下面"两处同口径"就失去了可比的一方，整套断言会变成空对空。
   assert.match(
     store,
     /resolveImage: \(src\) => assetUrl\(src, snapshot\.directory\)/,
-    '前置自检：store.ts 里阅读态那条解析不见了 —— 下面的"同口径"没有对照物',
+    '前置自检：renderedDocument.ts 里阅读态那条解析不见了 —— 下面的"同口径"没有对照物',
   );
 
   // ① 目录取自**当前文档**（`document.directory`），不是工作目录、也不是空串。
@@ -2514,11 +2514,11 @@ test('⚠️ 环境探测的接线：设置项 → store → watchSet → 会话
   // 1. 自定义同步目录**每一次**都要跟着 `watch_set` 下去。少了它，
   //    用户在设置里加的目录对 Rust 侧完全不可见 —— 那个目录会走回
   //    会漏事件的 watcher，而界面上看不出任何异样。
-  assert.match(store, /watchSet\(paths, syncDirs\)/, 'watchSet 必须带上 syncDirs');
+  assert.match(codeOnly(readSource('../app/tabSessions.ts')), /watchSet\(paths, syncDirs\)/, 'watchSet 必须带上 syncDirs');
   assert.match(store, /get\(\)\.preferences\.syncDirs/g, '每个调用点都要传当前清单');
 
   // 2. 它也要落盘：重启之后还得算同一件事。
-  assert.match(store, /syncDirs: state\.preferences\.syncDirs/, 'viewUpdateOf 要带上它');
+  assert.match(codeOnly(readSource('../app/viewPersistence.ts')), /syncDirs: state\.preferences\.syncDirs/, 'viewUpdateOf 要带上它');
   assert.match(store, /normalizeSyncDirs\(session\.view\.syncDirs\)/, '会话里读回来要过一遍规范化');
 
   // 3. 字体探测的结论进 store，且**不**写成 error（那是一条"出事了"的横幅，

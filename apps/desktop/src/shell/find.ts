@@ -109,9 +109,21 @@ export function findInBlocks(
   }
 
   const hits: FindHit[] = [];
+  // Exact UTF-16 search is equivalent for uncased BMP characters. Avoid
+  // allocating an array for every paragraph in a large Chinese document.
+  const literal = /^[^a-zA-Z\uD800-\uDFFF]+$/.test(needle) &&
+    needle.toLowerCase() === needle.toUpperCase();
 
   for (let block = 0; block < blocks.length; block += 1) {
-    const chars = codePoints(blocks[block] ?? '');
+    const text = blocks[block] ?? '';
+    if (literal && !/[\uD800-\uDFFF]/.test(text)) {
+      for (let start = text.indexOf(needle); start !== -1; start = text.indexOf(needle, start + needle.length)) {
+        if (hits.length >= limit) return { hits, truncated: true };
+        hits.push({ block, start, end: start + needle.length });
+      }
+      continue;
+    }
+    const chars = codePoints(text);
     let start = 0;
 
     // 块内逐位试。命中之后**跳过整个命中**（非重叠），没命中就挪一格。
@@ -166,12 +178,12 @@ export function snippetAround(
   end: number,
   padding: number = SNIPPET_PADDING,
 ): Snippet {
-  const chars = codePoints(text);
+  const chars = /[\uD800-\uDFFF]/.test(text) ? codePoints(text) : text;
   const from = Math.max(0, start - padding);
   const to = Math.min(chars.length, end + padding);
 
   return {
-    text: chars.slice(from, to).join(''),
+    text: typeof chars === 'string' ? chars.slice(from, to) : chars.slice(from, to).join(''),
     start: start - from,
     end: end - from,
     clippedStart: from > 0,

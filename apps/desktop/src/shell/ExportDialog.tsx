@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { exportInventory, exportNodes } from '../export/prepare.ts';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_LAYOUT,
   DEFAULT_TIER,
@@ -14,6 +15,7 @@ import { formatBytes } from '../app/format.ts';
 import {
   defaultExportPath,
   exportDocument,
+  unavailableImages,
   openExportResult,
   revealExportResult,
   type DesktopExportResult,
@@ -121,6 +123,17 @@ export function ExportDialog({ open, document: snapshot, dirty, onClose }: Expor
     restoreFocus(focusStack.dismiss('export'));
   }, []);
 
+  const inventory = useMemo(() => exportInventory(exportNodes(snapshot?.text ?? '')), [snapshot?.text]);
+  const [unavailable, setUnavailable] = useState<readonly string[]>([]);
+  useEffect(() => {
+    setUnavailable([]);
+    if (!open || !snapshot || !inventory.images.length) return;
+    const check = new AbortController();
+    void unavailableImages(inventory.images, snapshot.directory, snapshot.path, check.signal)
+      .then(paths => { if (!check.signal.aborted) setUnavailable(paths); })
+      .catch(() => { if (!check.signal.aborted) setUnavailable(inventory.images); });
+    return () => check.abort();
+  }, [open, snapshot, inventory]);
   const currentSnapshot = snapshot;
 
   const running = state.kind === 'running';
@@ -272,6 +285,21 @@ export function ExportDialog({ open, document: snapshot, dirty, onClose }: Expor
               ))}
             </div>
             <p id="app-export-format-hint" className="app-field-hint">{t(formatHints[format])}</p>
+            {state.kind === 'idle' && <div className="export-inventory" role="status">
+              {inventory.graphs.length > 0 && <p>
+                {t(format === 'html' || plan.kind === 'print' ? MESSAGE_KEYS.exportStatic : MESSAGE_KEYS.exportCode,
+                  { count: String(inventory.graphs.length) })} {inventory.graphs.join(' · ')}
+              </p>}
+              {unavailable.length > 0 && <div className="export-unavailable">
+                {t(MESSAGE_KEYS.exportUnavailable, { count: String(unavailable.length) })}
+                {unavailable.slice(0, 3).map(src => <div key={src}>{src.slice(0, 160)}</div>)}
+              </div>}
+              {inventory.images.length > 0 && <details>
+                <summary>{t(MESSAGE_KEYS.exportAssetsHint, { count: String(inventory.images.length) })}</summary>
+                {inventory.images.map((src, index) => <div key={index}>{src.slice(0, 160)}</div>)}
+              </details>}
+              {inventory.formulas > 0 && <p>{t(MESSAGE_KEYS.exportMathHint, { count: String(inventory.formulas) })}</p>}
+            </div>}
           </fieldset>
 
           {formatOptions.layout || formatOptions.tier ? (

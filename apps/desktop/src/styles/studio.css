@@ -1,0 +1,176 @@
+/* MarkdownBuddy's visual signature is a quiet writing desk, a warm paper,
+   and one decisive ink accent. All colors come from the shared token palette. */
+
+.app .app-tabstrip {
+  min-height: 2.65rem;
+  padding-inline: 1rem;
+  border-bottom-color: var(--mb-color-border);
+  background: var(--mb-color-bg-subtle);
+}
+
+.app-tab-label[aria-selected='true'] {
+  color: var(--mb-color-fg);
+}
+
+.app .app-statusbar {
+  min-height: 2rem;
+  border-top-color: var(--mb-color-border);
+  background: var(--mb-color-bg-raised);
+  font-variant-numeric: var(--mb-font-features-tabular);
+}
+
+.app .app-outline {
+  padding: 1.45rem .95rem;
+  background: var(--mb-color-bg-subtle);
+}
+
+.workspace-outline-head {
+  margin-bottom: .8rem;
+  color: var(--mb-color-fg-subtle);
+  font-size: var(--mb-text-2xs);
+  font-weight: var(--mb-weight-semibold);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.app .app-outline .app-outline-item {
+  min-height: 2rem;
+  padding-block: .44rem;
+  border-radius: var(--mb-radius-md);
+}
+
+.app .app-outline .app-outline-item[aria-current='location'] {
+  background: color-mix(in srgb, var(--mb-color-accent) 8%, var(--mb-color-bg));
+  box-shadow: inset 2px 0 var(--mb-color-accent);
+  color: var(--mb-color-accent);
+}
+
+.app .app-outline .app-outline-item[data-level='1'] { font-weight: var(--mb-weight-medium); }
+
+.app[data-mode='edit'] .app-editor,
+.app[data-mode='source'] .app-editor {
+  padding: 1.25rem clamp(1rem, 3vw, 2.6rem);
+  background-color: var(--mb-color-bg-subtle);
+  background-image: radial-gradient(color-mix(in srgb, var(--mb-color-fg) 8%, transparent) .7px, transparent .7px);
+  background-size: 20px 20px;
+}
+
+.app[data-mode='edit'] .app-editor > .cm-editor > .cm-scroller,
+.app[data-mode='source'] .app-editor > .cm-editor > .cm-scroller {
+  min-height: 100%;
+  border: 1px solid color-mix(in srgb, var(--mb-color-border) 78%, transparent);
+  border-radius: var(--mb-radius-lg);
+  background: var(--mb-color-bg-raised);
+  box-shadow: 0 .7rem 2rem color-mix(in srgb, var(--mb-color-fg) 7%, transparent),
+    0 2px 5px color-mix(in srgb, var(--mb-color-fg) 3%, transparent);
+}
+
+.app[data-mode='edit'] .app-editor > .cm-editor > .cm-scroller {
+  padding: 3rem clamp(2rem, 7vw, 4.7rem) min(18vh, 9rem);
+}
+
+.app[data-mode='source'] .app-editor > .cm-editor > .cm-scroller {
+  padding-block: 2.5rem;
+}
+
+.app .cm-editor .cm-activeLine,
+.app .cm-editor .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--mb-color-accent) 5%, transparent);
+}
+
+.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) {
+  padding: 1.5rem clamp(1rem, 3.3vw, 2.75rem) 1.75rem;
+  background: color-mix(in srgb, var(--mb-color-bg-subtle) 88%, var(--mb-color-fg) 2%);
+}
+
+.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose {
+  max-width: calc(var(--app-measure) + 8rem);
+  padding: clamp(3rem, 5.5vw, 4.8rem) clamp(2rem, 6vw, 4.5rem) min(40vh, 22rem);
+  border-color: color-mix(in srgb, var(--mb-color-border) 90%, transparent);
+  border-radius: var(--mb-radius-lg);
+  background: var(--mb-color-bg-raised);
+}
+
+.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose > [data-spacer='top'][data-start] + h1 {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--mb-color-accent) 30%, var(--mb-color-border));
+  font-family: var(--mb-font-serif);
+  font-size: calc(var(--mb-text-h1) * 1.1 * var(--app-doc-scale));
+  letter-spacing: .015em;
+}
+
+.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose h2 {
+  padding-bottom: .48rem;
+  border-bottom-color: color-mix(in srgb, var(--mb-color-border) 76%, transparent);
+  letter-spacing: -.02em;
+}
+
+.app .app-editor .cm-editor .cm-md-heading[data-md-level='1'],
+.app .app-editor .cm-editor .cm-md-heading[data-md-level='2'] {
+  font-family: var(--mb-font-serif);
+}
+
+.app .app-editor .cm-editor .cm-md-heading[data-md-level='1'] { letter-spacing: .01em; }
+.app .app-editor .cm-editor .cm-md-heading[data-md-level='2'] { letter-spacing: .005em; }
+
+.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose blockquote {
+  padding: .5rem 1.15rem;
+  border-inline-start-color: var(--mb-color-accent);
+  border-radius: 0 var(--mb-radius-sm) var(--mb-radius-sm) 0;
+  background: color-mix(in srgb, var(--mb-color-accent) 4%, var(--mb-color-bg));
+}
+
+.app .app-editor .cm-editor .cm-md-blockquote {
+  background: color-mix(in srgb, var(--mb-color-accent) 5%, var(--mb-color-bg-subtle));
+  box-shadow: inset 2px 0 var(--mb-color-accent);
+}
+
+.app .app-prose :is(th, td)[data-row] { cursor: pointer; }
+
+.app .app-prose :is(th, td)[data-row]:hover {
+  background-color: color-mix(in srgb, var(--mb-color-accent) 6%, var(--mb-color-bg));
+}
+
+.app .app-prose :is(th, td)[data-cell-selected='true'] {
+  background-color: color-mix(in srgb, var(--mb-color-accent) 12%, var(--mb-color-bg)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mb-color-accent) 65%, transparent);
+}
+
+@media (max-width: 36rem) {
+  .app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose {
+    padding: 1.45rem 1.12rem 4rem;
+  }
+
+  .app[data-mode='edit'] .app-editor,
+  .app[data-mode='source'] .app-editor { padding: .55rem; }
+
+  .app[data-mode='edit'] .app-editor > .cm-editor > .cm-scroller {
+    padding: 1.5rem 1.1rem 4rem;
+  }
+}
+
+.app .app-progress-fill {
+  box-shadow: 0 0 8px color-mix(in srgb, var(--mb-color-accent) 44%, transparent);
+}
+
+.export-inventory { font-size: var(--mb-text-xs); color: var(--mb-color-fg-muted); overflow-wrap: anywhere; }
+.export-inventory p, .export-inventory details { margin: .45rem 0 0; }
+.export-inventory summary { cursor: pointer; }
+.export-unavailable { margin-block: .4rem; color: var(--mb-color-danger); }
+
+/* Recovery controls are shared by the notebook and the document banner. */
+.draft-versions { margin-top: .35rem; font-size: var(--mb-text-xs); color: var(--mb-color-fg-muted); overflow-wrap: anywhere; }
+.draft-versions select { display: block; max-width: 100%; width: min(100%, 28rem); border: 1px solid var(--mb-color-border); border-radius: var(--mb-radius-sm); background: var(--mb-color-bg); color: var(--mb-color-fg); font: inherit; padding: .3rem; }
+.draft-versions summary { color: var(--mb-color-accent); cursor: pointer; margin-block: .25rem; }
+.draft-versions code { white-space: pre-wrap; color: var(--mb-color-fg); }
+.start-trial-recovery-copy { flex: 1 1 auto; max-width: 100%; }
+.draft-banner { max-height: 50vh; overflow: auto; }
+.draft-banner .app-banner-body { min-width: min(100%, 18rem); }
+
+.app-outline-list[data-windowed] { overflow-anchor: none; }
+.app-outline-list[data-windowed] > :is(.app-outline-placeholder, .app-outline-group) {
+  flex: none;
+  height: calc(var(--rows) * 2.125rem);
+  content-visibility: visible;
+}
+.app .app-outline-list[data-windowed] .app-outline-item { flex: none; height: 2.125rem; }

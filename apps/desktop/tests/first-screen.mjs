@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { verifyOutline } from './verify-outline.mjs';
 import { serveFixture } from './reading-fixture.mjs';
 
 import {
@@ -45,7 +46,8 @@ function observeParagraph(button, { firstParagraph, sections }) {
       const paragraph = document.querySelector('.app-doc-scroll:not(.app-reading-start) .app-prose p');
       if (paragraph?.textContent !== firstParagraph ||
           document.querySelector('.app-main[data-loading="true"]') ||
-          document.querySelectorAll('.app-outline-item').length !== sections) return;
+          (Number(document.querySelector('.app-outline-list[data-windowed]')?.dataset.count) ||
+           document.querySelectorAll('.app-outline-item').length) !== sections) return;
       ready.disconnect();
       requestAnimationFrame(() => { window.readingReady = performance.now() - clicked; });
     });
@@ -79,8 +81,12 @@ async function measure(browser, url, directory, sections, firstParagraph) {
     // points and verify the final paragraph and complete navigable outline.
     const full = await page.waitForFunction(() => window.readingReady, null, { timeout: 15000 });
     const outline = page.locator('.app-outline-item');
-    assert.equal(await outline.count(), sections);
+    if (await page.locator('.app-outline-list[data-windowed]').count()) {
+      await verifyOutline(page, sections);
+    } else {
+      assert.equal(await outline.count(), sections);
     assert.equal(await outline.last().textContent(), `第 ${sections} 节 · 压测语料`);
+    }
     assert.equal(await page.locator('.app').getAttribute('data-mode'), 'read');
     await page.screenshot({ path: join(directory, 'readable.png') });
     assert.deepEqual(errors, []);
@@ -106,7 +112,7 @@ try {
     playwright: require('playwright/package.json').version,
     source: 'production frontend, fixture Tauri IPC, new browser context per click',
     measurement: 'Trusted recent-file click to first paragraph Element Timing renderTime',
-    readyMeasurement: 'Same click to animation frame after the reading view and all outline buttons mount',
+    readyMeasurement: 'Same click to animation frame after the reading view and full navigable outline are ready, verified row by row after timing',
     cases: {},
   };
   for (const [id, sections] of [['first-screen-1mb', LARGE_SECTIONS], ['open-10mb', TEN_MB_SECTIONS]]) {

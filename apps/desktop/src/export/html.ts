@@ -1,9 +1,12 @@
+import { snapshotSvg } from './graphSnapshot.ts';
 import katexCss from 'katex/dist/katex.min.css?inline';
 import {
   createNode,
   isElement,
   paintMath,
   readMath,
+  readGraphBlock,
+  MESSAGE_KEYS,
   type RenderNode,
 } from '@markdownbuddy/md-render';
 import {
@@ -15,8 +18,8 @@ import {
   type LayoutId,
 } from '@markdownbuddy/md-export';
 
-import { MATH } from '../reading/math.ts';
-import { currentLanguage } from '../locales/i18n.ts';
+import { MATH, ensureMath } from '../reading/math.ts';
+import { currentLanguage, t } from '../locales/i18n.ts';
 import { resolveLocalUrl } from './paths.ts';
 import { yieldToUi } from './yield.ts';
 
@@ -72,15 +75,20 @@ function defaultYield(document: Document): Promise<void> {
   return yieldToUi(document.defaultView?.requestAnimationFrame);
 }
 
-function paintMathTree(
+function prepareVisuals(
   model: RenderNode,
   mounted: Node,
   degraded: ExportDegradedItem[],
+  graphs: [RenderNode, Node][],
 ): void {
   if (!isElement(model) || mounted.nodeType !== 1) {
     return;
   }
 
+  if (readGraphBlock(model)) {
+    graphs.push([model, mounted]);
+    return;
+  }
   const formula = readMath(model);
   if (formula !== null) {
     const result = paintMath(mounted as Element, model, MATH);
@@ -95,7 +103,7 @@ function paintMathTree(
     const child = model.children[index];
     const childNode = children.item(index);
     if (child !== undefined && childNode !== null) {
-      paintMathTree(child, childNode, degraded);
+      prepareVisuals(child, childNode, degraded, graphs);
     }
   }
 }
@@ -113,10 +121,45 @@ function rewriteRelativeLinks(article: Element, sourcePath: string): void {
   }
 }
 
+// Never insert graph markup into the exported document. An image URL
+// preserves the offline graphic and isolates the renderer from the page.
+async function snapshotGraph(model: RenderNode, mounted: Node, options: HtmlBodyOptions,
+  degraded: ExportDegradedItem[]) {
+  const graph = readGraphBlock(model);
+  if (!graph) return;
+  try {
+    const svg = await snapshotSvg(model, options.document, options.signal);
+    const figure = options.document.createElement('figure');
+    figure.className = 'mb-static-graph';
+    const image = options.document.createElement('img');
+    image.alt = graph.engine;
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    // An inert export document cannot load images. Verify the isolated SVG
+    // in the live webview, then serialize only the data URL in the export.
+    const probe = new Image();
+    probe.src = image.src;
+    await probe.decode();
+    cancelled(options.signal);
+    const details = options.document.createElement('details');
+    const summary = options.document.createElement('summary');
+    summary.textContent = t(MESSAGE_KEYS.exportGraphSource);
+    mounted.parentNode?.replaceChild(figure, mounted);
+    details.append(summary, mounted);
+    figure.append(image, details);
+  } catch {
+    cancelled(options.signal);
+    degraded.push({ kind: 'graph', detail: graph.engine + ' · ' + graph.source.slice(0, 96) });
+  }
+}
+
 export async function renderHtmlBody(
   nodes: readonly RenderNode[],
   options: HtmlBodyOptions,
 ): Promise<HtmlBodyResult> {
+  const containsMath = (node: RenderNode): boolean =>
+    isElement(node) && (readMath(node) !== null || node.children.some(containsMath));
+  if (nodes.some(containsMath)) await ensureMath();
+  cancelled(options.signal);
   const article = options.document.createElement('article');
   article.className = 'mb-export';
   const degraded: ExportDegradedItem[] = [];
@@ -130,7 +173,9 @@ export async function renderHtmlBody(
     }
     const mounted = createNode(model, options.document);
     article.append(mounted);
-    paintMathTree(model, mounted, degraded);
+    const graphs: [RenderNode, Node][] = [];
+    prepareVisuals(model, mounted, degraded, graphs);
+    for (const [node, target] of graphs) await snapshotGraph(node, target, options, degraded);
     options.onProgress?.(index + 1, nodes.length);
     if ((index + 1) % 24 === 0 && index + 1 < nodes.length) {
       await yieldToUi();
@@ -147,7 +192,9 @@ export async function inlineHtmlAssets(input: HtmlAssetsInput): Promise<HtmlExpo
   // 两次各算一遍的话，`Math.max` / `toFixed` 这类写法一旦不是纯函数，
   // 扫描与产物就会看到两份不同的 CSS（今天不会，但那是运气不是保证）。
   const layoutCss = exportCssFor(input.layout, input.standalone ? 'all' : input.nativePrintMargins ? 'native-print' : 'print');
-  const css = input.standalone && input.usesKatex ? `${layoutCss}\n${katexCss}` : layoutCss;
+  const css = (input.standalone && input.usesKatex ? `${layoutCss}\n${katexCss}` : layoutCss) +
+    '.mb-static-graph{margin:1em 0;break-inside:avoid}.mb-static-graph img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain}' +
+    '.mb-static-graph summary{cursor:pointer;font-size:.85em}@media print{.mb-static-graph details{display:none}.mb-static-graph{margin:.65em 0}.mb-static-graph img{max-height:64mm}}';
   const scan = `<style>${css}</style>${input.body}`;
   const references = new Map<string, 'css' | 'body'>();
   for (const reference of externalRefs(scan)) {

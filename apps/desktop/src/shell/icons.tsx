@@ -192,10 +192,53 @@ export function IconCommand({ size = 16 }: IconProps) {
   );
 }
 
+/** 更多操作。 */
+export function IconMore({ size = 16 }: IconProps) {
+  return (
+    <svg {...svgProps(size)}>
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+    </svg>
+  );
+}
+
 export function IconSave({ size = 16 }: IconProps) {
   return (
     <svg {...svgProps(size)}>
       <path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6" />
     </svg>
   );
+}
+
+export function IconRead({ size = 16 }: IconProps) {
+  return <svg {...svgProps(size)}><path d="M12 6C9 4 6 4 2.5 5v14Q7 17 12 20q5-3 9.5-1V5Q16 3 12 6Zm0 0v14" /></svg>;
+}
+
+export function IconEdit({ size = 16 }: IconProps) {
+  return <svg {...svgProps(size)}><path d="m4 14-1 6 6-1L21 7q1-1-1-3t-3-1L4 14Zm10-8 4 4m-14 4 5 5" /></svg>;
+}
+
+export function IconSource({ size = 16 }: IconProps) {
+  return <svg {...svgProps(size)}><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16" /></svg>;
+}
+
+export function IconGrid({ size = 16 }: IconProps) {
+  return <svg {...svgProps(size)}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18m-18 5h18M10 10v10" /></svg>;
+}
+
+export function IconBars({ size = 16 }: IconProps) {
+  return <svg {...svgProps(size)}><path d="M4 3v17h16M8 6h8M8 11h12M8 16h5" strokeWidth="2.2" /></svg>;
+}
+
+export function IconLocal({ size = 16 }: IconProps) {
+  return <svg {...svgProps(size)}><path d="M12 2 4 5v6q0 6 8 11 8-5 8-11V5Z"/><path d="m8.5 11.5 2.5 2.6 5-5.3" /></svg>;
+}
+
+export function IconLaunch({ size = 16 }: IconProps) {
+  return <svg {...svgProps(size)}><path d="M5 19 19 5M6 5h13v13" /></svg>;
+}
+
+export function IconRestore({ size = 16 }: IconProps) {
+  return <svg {...svgProps(size)}><path d="M4 5v5h5M4 10a8 8 0 1 1 1 7" /></svg>;
 }

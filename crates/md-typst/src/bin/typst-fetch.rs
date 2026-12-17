@@ -91,7 +91,14 @@ fn fetch(into: &Path, options: &EnsureOptions, check: bool) -> Result<()> {
     }
 
     println!("取件到 {} …", into.display());
-    let engine = ensure(into, &HttpFetcher::new(), options)?;
+    let engine = ensure(
+        into,
+        &md_typst::OfflineFirst {
+            home: into,
+            fallback: &HttpFetcher::new(),
+        },
+        options,
+    )?;
     if engine.from_cache {
         println!("✓ 磁盘上已经有一份，且与清单相符（没有联网）");
     } else {

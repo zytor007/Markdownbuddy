@@ -136,6 +136,7 @@ export function editorBaseExtensions(options: {
     ...(options.phrases === undefined ? [] : [EditorState.phrases.of(options.phrases)]),
 
     // 撤销 / 重做。一个没有 `Mod+Z` 的文本框是坏的，不是"少个功能"。
+    EditorState.allowMultipleSelections.of(true),
     history(),
 
     // ⚠️ `markdown()` **自带** `markdownKeymap`（`addKeymap` 默认为 `true`），

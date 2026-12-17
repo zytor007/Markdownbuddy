@@ -6,8 +6,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../app/store.ts';
 import { isDirty, saveFailureMessage } from '../app/save.ts';
 import { isTauri } from '../ipc/index.ts';
-import { windowDraftOwner, saveDraft } from '../app/drafts.ts';
+import { clearOwnDraft, windowDraftOwner, saveDraft, saveTrialDraft, trialDraftPath } from '../app/drafts.ts';
 import { useT } from '../locales/useT.ts';
+import { useTrials, unsavedTrials } from '../app/trials.ts';
 import './document-dialogs.css';
 
 export function AppCloseDialog() {
@@ -17,6 +18,7 @@ export function AppCloseDialog() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const trials = unsavedTrials(useTrials(state => state.drafts));
   const dirty = useAppStore(useShallow((state) => open ? state.dirtyDocuments() : []));
 
   useEffect(() => {
@@ -25,7 +27,7 @@ export function AppCloseDialog() {
     let unlisten: (() => void) | undefined;
     void getCurrentWindow().onCloseRequested((event) => {
       const state = useAppStore.getState();
-      if (!busyRef.current && !state.closeRequest && state.dirtyDocuments().length === 0) return;
+      if (!busyRef.current && !state.closeRequest && state.dirtyDocuments().length === 0 && !unsavedTrials(useTrials.getState().drafts).length) return;
       event.preventDefault();
       if (busyRef.current || state.closeRequest) return;
       setOpen(true);
@@ -54,11 +56,43 @@ export function AppCloseDialog() {
     try {
       const owner = await windowDraftOwner();
       const copies = useAppStore.getState().dirtyDocuments();
+      const trialCopies = Object.entries(useTrials.getState().drafts)
+        .flatMap(([language, draft]) => draft?.dirty ? [{ language: language as 'zh-CN' | 'en-US', value: draft.value }] : []);
       for (const snapshot of copies) {
         await saveDraft(snapshot, owner);
       }
-      if (useAppStore.getState().dirtyDocuments().some((doc) => !copies.includes(doc))) {
+      for (const trial of trialCopies) {
+        await saveTrialDraft(trial.language, trial.value, owner);
+      }
+      if (useAppStore.getState().dirtyDocuments().some((doc) => !copies.includes(doc)) ||
+          trialCopies.some((trial) => useTrials.getState().drafts[trial.language]?.value !== trial.value)) {
         throw new Error('Draft changed while closing');
+      }
+      await getCurrentWindow().destroy();
+    } catch {
+      setFailure(t(MESSAGE_KEYS.appCloseFailure));
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function discardTrialsAndQuit(): Promise<void> {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setFailure(null);
+    const trials = useTrials.getState().drafts;
+    const discarded = unsavedTrials(trials)
+      .flatMap(language => trials[language] ? [[language, trials[language]] as const] : []);
+    try {
+      const owner = await windowDraftOwner();
+      for (const [language] of discarded) {
+        await clearOwnDraft(trialDraftPath(language), owner);
+      }
+      const latestTrials = useTrials.getState().drafts;
+      if (useAppStore.getState().dirtyDocuments().length !== 0 ||
+          discarded.some(([language, draft]) => latestTrials[language]?.value !== draft.value || !latestTrials[language]?.dirty)) {
+        throw new Error('Unsaved documents remain');
       }
       await getCurrentWindow().destroy();
     } catch {
@@ -77,6 +111,10 @@ export function AppCloseDialog() {
     const previousPath = store.document?.path;
     let explanation: string | null = null;
     try {
+      for (const language of unsavedTrials(useTrials.getState().drafts)) {
+        await store.saveTrial(language);
+        if (useTrials.getState().drafts[language]?.dirty) throw new Error('Trial not saved');
+      }
       for (const snapshot of store.dirtyDocuments()) {
         await useAppStore.getState().activateTab(snapshot.path);
         let current = useAppStore.getState();
@@ -102,7 +140,7 @@ export function AppCloseDialog() {
       if (previousPath && current.document?.path !== previousPath && current.tabs.some((tab) => tab.path === previousPath)) {
         await current.activateTab(previousPath);
       }
-      if (useAppStore.getState().dirtyDocuments().length > 0) throw new Error('Unsaved documents remain');
+      if (unsavedTrials(useTrials.getState().drafts).length || useAppStore.getState().dirtyDocuments().length > 0) throw new Error('Unsaved documents remain');
       await getCurrentWindow().destroy();
     } catch {
       setFailure(explanation ?? t(MESSAGE_KEYS.appCloseFailure));
@@ -133,8 +171,9 @@ export function AppCloseDialog() {
       onCancel={(event) => { event.preventDefault(); continueWorking(); }}
     >
       <h2 id="mb-quit-title">{t(MESSAGE_KEYS.appCloseTitle)}</h2>
-      <p id="mb-quit-description">{t(MESSAGE_KEYS.appCloseDescription)}</p>
+      <p id="mb-quit-description">{t(trials.length ? MESSAGE_KEYS.quitTrial : MESSAGE_KEYS.appCloseDescription)}</p>
       <ul className="app-quit-documents">
+        {trials.map(key => <li key={key}>{t(MESSAGE_KEYS.trialName)} · {key}</li>)}
         {dirty.map((snapshot) => (
           <li key={snapshot.path}>
             <strong>{snapshot.fileName}</strong>
@@ -150,6 +189,11 @@ export function AppCloseDialog() {
         <button className="app-button" type="button" disabled={busy} onClick={() => void keepDraftsAndQuit()}>
           {t(MESSAGE_KEYS.appCloseKeepDraftsAndExit)}
         </button>
+        {trials.length > 0 && dirty.length === 0 ? (
+          <button className="app-button" type="button" disabled={busy} onClick={() => void discardTrialsAndQuit()}>
+            {t(MESSAGE_KEYS.discardTrial)}
+          </button>
+        ) : null}
         <button className="app-button app-button--primary" type="button" disabled={busy} onClick={() => void saveAndQuit()}>
           {t(MESSAGE_KEYS.appCloseSaveAndExit)}
         </button>

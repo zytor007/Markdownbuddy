@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { describeDocument, makeTenMbDocument, TEN_MB_SECTIONS } from '../../../tests/perf/corpus.mjs';
 import { metricById } from '../../../tests/perf/metrics.mjs';
+import { verifyOutline } from './verify-outline.mjs';
 import { serveFixture } from './reading-fixture.mjs';
 
 const path = resolve(process.argv[2] ?? 'tests/perf/results/scroll');
@@ -21,7 +22,8 @@ try {
   await page.locator('.app-recent-open').click();
   const view = page.locator('.app-doc-scroll:not(.app-reading-start)');
   await view.locator('.app-prose p').first().waitFor();
-  assert.equal(await page.locator('.app-outline-item').count(), TEN_MB_SECTIONS);
+  if (await page.locator('.app-outline-list[data-windowed]').count()) await verifyOutline(page, TEN_MB_SECTIONS);
+  else assert.equal(await page.locator('.app-outline-item').count(), TEN_MB_SECTIONS);
 
   // Count rAF opportunities while driving the production scroll handler.
   // This is browser cadence, not proof of what a physical WebView displays.

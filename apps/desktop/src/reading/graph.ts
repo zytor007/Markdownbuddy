@@ -143,10 +143,11 @@ function rememberVersion(engine: GraphEngine, version: unknown): void {
  * 缓存的是 Promise（不是它的结果）：两块图同时进视口时只会加载一次引擎 ——
  * 缓存结果的话，第二个调用会在第一个还没 resolve 时又加载一遍。
  */
-const ADAPTERS = new Map<GraphEngine, Promise<unknown>>();
+type AdapterKey = GraphEngine | 'echarts-print';
+const ADAPTERS = new Map<AdapterKey, Promise<unknown>>();
 
 /** 只加载一次。`loader` 里写**字面量**的说明符（见文件头那条注）。 */
-function loadEngine(engine: GraphEngine, loader: () => Promise<unknown>): Promise<unknown> {
+function loadEngine(engine: AdapterKey, loader: () => Promise<unknown>): Promise<unknown> {
   const existing = ADAPTERS.get(engine);
   if (existing !== undefined) {
     return existing;
@@ -197,15 +198,15 @@ function loadMermaid(): Promise<MermaidAdapter> {
  * 每块泄漏一个（挂着定时器与事件），而"这篇文档有 800 张图"是完全正常的输入。
  * 产物是**字符串**，所以回收实例不影响它。
  */
-function loadECharts(): Promise<EChartsAdapter> {
-  return loadEngine('echarts', async () => {
+function loadECharts(print = false): Promise<EChartsAdapter> {
+  return loadEngine(print ? 'echarts-print' : 'echarts', async () => {
     const echarts = (await import('echarts')) as EChartsLike & { readonly default?: EChartsLike };
     // ESM / CJS 两种形状都兜住（理由与 mermaid 那一处相同）。
     const api = echarts.default ?? echarts;
     rememberVersion('echarts', api.version);
 
     const render: EChartsRender = async (config, viewport) => {
-      const chart = api.init(null, GRAPH_RUNTIME.theme() === 'dark' ? 'dark' : null, {
+      const chart = api.init(null, !print && GRAPH_RUNTIME.theme() === 'dark' ? 'dark' : null, {
         renderer: 'svg',
         ssr: true,
         width: viewport.width,
@@ -256,6 +257,13 @@ function loadFailure(engine: GraphEngine, error: unknown): GraphFailure {
  *
  * 写法与 `graph/echarts.ts` 里 `Object.assign(renderOnce, { version })` 同款。
  */
+// Export independently of live theme changes. Do not disturb the reading cache.
+export async function renderExportGraph(input: GraphRenderInput): Promise<GraphRenderOutcome> {
+  if (input.engine !== 'echarts') return renderGraph(input);
+  const adapter = await loadECharts(true);
+  return adapter({ id: input.id, source: input.source, viewport: input.viewport });
+}
+
 const renderGraph: GraphRenderSource = Object.assign(
   async (input: GraphRenderInput): Promise<GraphRenderOutcome> => {
     const { engine } = input;

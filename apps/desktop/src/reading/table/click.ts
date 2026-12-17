@@ -19,7 +19,9 @@ function pathOf(target: Element | null, article: Element): CellPath | null {
   // Table controls may replace the clicked node before the event bubbles.
   // Stop at the article or a detached tree's non-element parent.
   while (cursor && cursor !== article && typeof cursor.getAttribute === 'function') {
-    if (cursor.tagName === 'A') {
+    // Sorting and menu controls own their clicks. Bubbling through the parent
+    // header cell must not replace the edit target with that heading.
+    if (['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY'].includes(cursor.tagName)) {
       return null;
     }
     if (cell === null && cursor.getAttribute(ROW_ATTR) !== null) {
@@ -66,13 +68,17 @@ export interface TableClickOptions {
  * 且只在滚动之后出现）。
  */
 export function attachTableCellClicks(options: TableClickOptions): () => void {
+  let activeCell: Element | null = null;
   const onClick = (event: Event): void => {
-    const selection = cellSelectionAt(
-      event.target as Element | null,
-      options.article,
-      options.rangeOf,
-    );
+    const target = event.target as Element | null;
+    const selection = cellSelectionAt(target, options.article, options.rangeOf);
     if (selection !== null) {
+      const cell = pathOf(target, options.article)?.cell;
+      if (cell) {
+        activeCell?.removeAttribute('data-cell-selected');
+        cell.setAttribute('data-cell-selected', 'true');
+        activeCell = cell;
+      }
       options.onSelect(selection);
     }
   };

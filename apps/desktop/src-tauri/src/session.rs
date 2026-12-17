@@ -86,10 +86,7 @@ pub struct RecentFile {
 /// * **只存"打开着哪些"，不存"哪个是活动的"** —— 活动标签就是
 ///   [`ViewState::last_path`]。再存一份 `active_tab` 等于同一个事实写两处，
 ///   而两处对不上的症状是"启动后标签栏亮着 A、正文显示着 B"。
-/// * **不存滚动位置** —— [`ViewState::scroll_ratio`] 说的是"**活动标签**上次
-///   看到哪儿"，一份就够。其余标签的位置是**本次运行内**的事，住在 TS 侧的
-///   内存缓存里（`store.ts` 的 `tabStash`）：它每秒会变几十次，写进会话文件
-///   既浪费、又会让那个文件被反复重写。
+/// * 滚动位置保留最近文稿和当前标签的路径，兼容旧会话中的活动位置。
 ///
 /// 而 `mode` 放在这里不会有这个代价：它是**全局一档**（不按文档记），
 /// 所以将来要加"按文档覆盖"时是**增量**的 —— 没有记录就退回全局值，格式不用动。
@@ -117,6 +114,7 @@ pub struct ViewState {
     pub last_path: Option<String>,
     /// 上次的滚动位置，取值 0–1。
     pub scroll_ratio: Option<f64>,
+    pub positions: std::collections::BTreeMap<String, f64>,
     /// 打开着的标签（有序），存**路径**。空 = 没有多标签（旧版本写下的会话、
     /// 或者用户把标签全关掉了）。
     ///
@@ -195,6 +193,23 @@ pub fn save(path: &Path, data: &SessionData) -> Result<(), SessionError> {
     md_fs::write_bytes(path, &json).map_err(SessionError::Write)
 }
 
+/// Move the legacy active ratio and its owner together. Keep only known paths.
+pub fn activate(data: &mut SessionData, next: Option<String>) {
+    let view = &mut data.view;
+    if view.last_path != next {
+        if let (Some(key), Some(ratio)) = (&view.last_path, view.scroll_ratio) {
+            view.positions.insert(key.clone(), ratio);
+        }
+        view.scroll_ratio = next
+            .as_ref()
+            .and_then(|key| view.positions.get(key).copied());
+        view.last_path = next;
+    }
+    view.positions.retain(|key, _| {
+        data.recent.iter().any(|entry| &entry.path == key) || view.tabs.contains(key)
+    });
+}
+
 /// 把 `path` 记入最近文件：去重、置顶、截断。
 ///
 /// 重复打开同一个文件时是"移到最前"而不是"再加一条" —— 否则来回切换两个文档
@@ -216,15 +231,16 @@ pub fn remember(data: &mut SessionData, path: &Path, timestamp_ms: u64) {
         },
     );
     data.recent.truncate(MAX_RECENT);
-    data.view.last_path = Some(key);
+    activate(data, Some(key));
 }
 
 /// 从最近文件里移除 `path`。
 pub fn forget(data: &mut SessionData, path: &Path) {
     let key = path.to_string_lossy();
     data.recent.retain(|entry| entry.path != key);
+    data.view.positions.remove(key.as_ref());
     if data.view.last_path.as_deref() == Some(key.as_ref()) {
-        data.view.last_path = None;
+        activate(data, None);
     }
 }
 
@@ -307,7 +323,7 @@ pub fn prune_missing(data: &mut SessionData) {
         .as_deref()
         .is_some_and(|path| !Path::new(path).is_file());
     if last_is_stale {
-        data.view.last_path = None;
+        activate(data, None);
     }
 
     // 标签栏里挂着一串被删掉的文件**比最近文件更显眼** —— 最近文件要点开菜单
@@ -317,6 +333,7 @@ pub fn prune_missing(data: &mut SessionData) {
     // 处理过它了。而"标签被清掉"与"文件不存在"是两件事 ——
     // 这个函数只认后者（`last_path` 指向的文件还在、只是没开成标签，是合法的）。
     data.view.tabs.retain(|path| Path::new(path).is_file());
+    activate(data, data.view.last_path.clone());
 }
 
 #[cfg(test)]

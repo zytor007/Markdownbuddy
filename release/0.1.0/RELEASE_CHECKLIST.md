@@ -1,9 +1,26 @@
 # MarkdownBuddy 0.1.0 release checklist
 
-Local acceptance was updated on 2026-12-13. The signed CI candidate and external release are pending.
+## 第五轮交付后的独立门禁
 
-See the [local verification report](../../artifacts/production/2026-12-13/README.md)
-for the latest workflow checks, browser measurements and performance caveats.
+- [x] 固定 0.1.0 和启动树，区分首次封存与再次封存。保留第一次扩展粘贴失败，后二次封存的 50 组各 3 次、原生 20 次全部按全文校验，详见[复验报告](ROUND5_REMEDIATION.md)。
+- [ ] 在每个平台分开复查大段替换、合并和事务边界、同路径两窗、冻结、写满和强退。查找每个独立版本并核对原稿。任何已确认修订回退或可复现末笔丢失阻止发行。回退前先按[手册](ROLLBACK_RUNBOOK.md)导出未归并草稿。
+- [ ] 在 APFS、NTFS、Linux 本地文件系统及受限卷验证冲突保全、没有交换能力时的拒绝、恢复副本路径和权限。确认旧包无法识别的新日志已转成可读副本。
+- [ ] 用同一最终程序对照 108 MiB 长测、前后冷启动、300 秒空闲、双向历史与 180 帧滚动。120 MB 预算、55 次/秒和 15% 回归容差各自审查，保留慢轮与所有失败。
+- [ ] 核验该平台离线引擎来源、摘要与再分发许可，在冷机断网下检查导出、逐页复制和打印。手动预置包与默认安装体验分开记录。
+- [ ] 补齐 Windows WebView2 / NVDA、macOS VoiceOver / 400% 和实体 Linux Wayland / X11 / Orca，再用同一签发候选走安装、带草稿升级、拒绝坏包、回滚及卸载。任一平台缺证均保留待验状态。
+
+## 较早轮次记录
+
+- [ ] 按[第四轮复现记录](ROUND4_REMEDIATION.md) 重跑首笔与 70 / 160 ms 合并时强杀，核对最后确认的所有者、序号、草稿与原稿。复验外部替换与不支持排他创建的卷。
+- [ ] 对同一最终二进制重跑 30 分钟混合负载和 5 分钟空闲，分别提交进程树 PSS、WebContent、JS 堆、DOM 和完整撤销重做证据。
+- [ ] 复验离线首次导出、系统打印孤标题与中文复制、Windows WebView2、真实 Linux 桌面、读屏和真实跨版本安装回滚。不得用历史 QA 演练替代正式包验收。
+- [ ] 复核[第三轮记录](ROUND3_REMEDIATION.md)，确认同路径双窗口恢复、写入冲突和目标文件竞争均已通过平台实测。
+- [ ] 在交付硬件复验 Linux 120 MB 空闲预算、55 次/秒跨段目标、系统输入法和完整的更新回退链。
+
+Local acceptance was updated on 2026-12-15. The signed CI candidate and external release are pending.
+
+See the [December 15 remediation results](REMEDIATION.md) for current measurements, open issues and candidate requirements. See the [December 13 verification report](../../artifacts/production/2026-12-13/README.md)
+for earlier workflow checks, browser measurements and performance caveats.
 
 ## Candidate and workflow
 
@@ -122,7 +139,7 @@ for the latest workflow checks, browser measurements and performance caveats.
 - [x] Local Chromium traces record a trusted click and first-paragraph presentation for the 1 MB and 10 MB corpora. Five-trial medians on Mac were 223 / 763 ms. The isolated Ubuntu run recorded 281 / 827 ms. Under concurrent load its 1 MB run failed the budget at 334 ms. [Measurements and reproduction steps](../../artifacts/production/2026-11-22/browser-and-editor/README.md)
 - [ ] Obtain the same-commit `desktop-first-screen` CI artifact and review the 300 ms and 1.5 s results. The isolated local Ubuntu run met 300 ms in three of five clicks.
 - [x] Five launches of the local macOS arm64 trial build used 104.0–110.5 MB total physical footprint after ten seconds. [Raw readings](../../artifacts/production/2026-12-13/native/idle/footprint.json)
-- [ ] Meet the 120 MB idle target on Linux. The December 13 Debian arm64 app used 275.9–279.1 MiB total PSS. A blank WebKitGTK window on the same software renderer used 213.9–215.2 MiB. [Application](../../artifacts/production/2026-12-13/linux/final/idle.json) · [Blank control](../../artifacts/production/2026-12-13/linux/blank-idle.json)
+- [ ] Meet the 120 MB idle target on Linux. The December 15 Debian arm64 release build measured 300.1–303.8 MiB total PSS across five launches. The December 13 Debian arm64 app used 275.9–279.1 MiB total PSS. A blank WebKitGTK window on the same software renderer used 213.9–215.2 MiB. [Application](../../artifacts/production/2026-12-13/linux/final/idle.json) · [Blank control](../../artifacts/production/2026-12-13/linux/blank-idle.json)
 - [ ] Confirm large-file readiness and rapid jumps on release hardware. In the WebKitGTK test, regular scrolling reached 59.94–60.42 callbacks per second. Two of three rapid full-document traversals missed 55. Median time to a paragraph in the DOM was 791.9 ms, and the full outline took 2,296.8 ms including launch. [Native results](../../artifacts/production/2026-12-13/linux/README.md)
 
 - [ ] Resolve the 15 MB Linux AppImage target. December 13 [readback of the two November builds](../../artifacts/production/2026-12-13/linux/appimage-readback.json) confirmed the original hashes. The self-contained WebKitGTK build was 90.0 MB. An alternative at 12.2 MB passed desktop launch on a system with WebKitGTK 4.1 installed. [Measurements and compatibility test](../../artifacts/production/2026-11-22/platform-packages/size/comparison.json)

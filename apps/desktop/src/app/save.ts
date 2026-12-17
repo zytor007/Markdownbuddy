@@ -106,6 +106,7 @@ export function applySaveReport(
     byteLen: report.bytesWritten,
     modifiedMs: report.modifiedMs,
     contentHash: report.contentHash,
+    ...(report.fileRevision ? { fileRevision: report.fileRevision } : {}),
     encoding: report.encoding,
     lineEndings: { ...document.lineEndings, breaks: countBreaks(savedText) },
   };
@@ -140,6 +141,7 @@ export const CHANGED_ON_DISK_CODE = 'file_changed_on_disk';
 const SAVE_FAILURES: Readonly<Record<string, (detected: string | null) => string>> = {
   [CHANGED_ON_DISK_CODE]: () =>
     t(MESSAGE_KEYS.saveChangedOnDisk),
+  displaced_file: () => t(MESSAGE_KEYS.saveDisplaced),
   read_failed: () => t(MESSAGE_KEYS.saveReadFailed),
   write_failed: () => t(MESSAGE_KEYS.saveWriteFailed),
   copy_source_overwrite: () => t(MESSAGE_KEYS.saveCopySource),

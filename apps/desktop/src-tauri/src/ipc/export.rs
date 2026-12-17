@@ -84,14 +84,33 @@ fn validate_target(target: &Path, source: &Path, format: &str) -> Result<(), Ipc
     Ok(())
 }
 
+/// Snapshot only supported file outputs, before any rendering or asset work.
+#[tauri::command]
+pub async fn export_revision(target_path: String) -> Result<String, IpcError> {
+    let path = Path::new(&target_path);
+    let extension = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if !matches!(extension.as_str(), "html" | "htm" | "typ" | "pdf") {
+        return Err(IpcError::new(
+            "export_target_invalid",
+            "Invalid output format",
+        ));
+    }
+    md_fs::output_revision(path).map_err(IpcError::from)
+}
+
 fn write_export_to(
     target: &Path,
     source: &Path,
     format: &str,
     contents: &str,
+    revision: &str,
 ) -> Result<ExportWriteReport, IpcError> {
     validate_target(target, source, format)?;
-    write_bytes(target, contents.as_bytes()).map_err(IpcError::from)?;
+    md_fs::write_output(target, contents.as_bytes(), revision).map_err(IpcError::from)?;
     Ok(ExportWriteReport {
         path: target.to_string_lossy().into_owned(),
         bytes_written: contents.len(),
@@ -105,12 +124,14 @@ pub fn write_export(
     source_path: String,
     format: String,
     contents: String,
+    revision: String,
 ) -> Result<ExportWriteReport, IpcError> {
     write_export_to(
         Path::new(&target_path),
         Path::new(&source_path),
         &format,
         &contents,
+        &revision,
     )
 }
 
@@ -231,7 +252,14 @@ mod tests {
         let target = directory.join("note.html");
         std::fs::write(&source, "# 原文\n").unwrap();
 
-        let report = write_export_to(&target, &source, "html", "<!doctype html>\n中文\n").unwrap();
+        let report = write_export_to(
+            &target,
+            &source,
+            "html",
+            "<!doctype html>\n中文\n",
+            &md_fs::output_revision(&target).unwrap(),
+        )
+        .unwrap();
 
         assert_eq!(report.path, target.to_string_lossy());
         assert_eq!(report.bytes_written, "<!doctype html>\n中文\n".len());

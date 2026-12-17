@@ -30,7 +30,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/reader-en-dark.webp">
-    <img src=".github/assets/reader-en.webp" width="100%" alt="Morning bird notes in MarkdownBuddy, showing the document outline, sightings table, bar chart and equation">
+    <img src=".github/assets/reader-en.webp" width="100%" alt="Morning bird notes in MarkdownBuddy, showing the document outline, lake illustration and sightings table">
   </picture>
 </p>
 
@@ -38,13 +38,15 @@ MarkdownBuddy opens the `.md` files on your computer. Read a long document, chec
 
 **New here?** [Open *Morning bird notes* in your browser](https://zytor007.github.io/Markdownbuddy/?lang=en), sort the table and check the original Markdown. Desktop version 0.1.0 is in testing. You can [run it from source](#run-from-source).
 
+Edit a number in the welcome sample and press `⌘S` or `Ctrl+S` to keep it. Use `⇧⌘S` or `Ctrl+Shift+S` to save an open document as a new file. See the [shortcut and recovery guide](docs/site/en/index.md).
+
 ## Features
 
 - **Navigate long documents** by heading or text search. With 12 or more headings, you can filter the outline by keyword.
 - **Switch between Read, Edit and Source.** Edit mode previews images and equations inline.
 - **Sort and filter tables** or hide columns. Copying as TSV, CSV or Markdown preserves the complete original table.
 - **Read diagrams and math** alongside the text, including Mermaid flowcharts, ECharts plots and equations.
-- **Keep local drafts** when you quit. If another app changes the file, compare the two versions line by line before saving.
+- **Review local drafts** by time, window and first difference. Restore a version into the editor or create a new file. Save important drafts before clearing app data. If another app changes the file, compare the two versions line by line before saving.
 - **Share a single HTML file**, print or typeset a PDF, or save Typst source to refine the layout.
 
 ## Feature tour

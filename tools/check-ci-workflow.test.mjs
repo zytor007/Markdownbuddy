@@ -20,3 +20,12 @@ test('Rust license CI overrides cargo-deny-action default arguments', () => {
     /EmbarkStudios\/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2\.1\.1/,
   );
 });
+
+test('the same desktop build must pass size, lazy chunks and cross-engine recovery gates', () => {
+  const build = workflow.indexOf('run: pnpm build:desktop');
+  assert.ok(build > 0);
+  for (const task of ['pnpm perf:size', 'pnpm chunks:check', 'pnpm test:ui:recovery', 'pnpm perf\n']) {
+    assert.ok(workflow.indexOf(task) > build, task);
+  }
+  assert.match(workflow, /cargo test --locked -p md-typst/);
+});

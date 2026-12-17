@@ -9,8 +9,31 @@ export async function printHtmlDocument(
   // and export stylesheet belong in the host window.
   const article = document.importNode(source.querySelector('article.mb-export')!, true);
   article.classList.add('app-print-document');
+  // AppKit can ignore break-after on a heading. Give short heading/lead
+  // pairs one printable box, while leaving long paragraphs free to paginate.
+  for (const heading of Array.from(article.children ?? [])) {
+    const lead = heading.nextElementSibling;
+    if (!/^H[1-6]$/.test(heading.tagName) || lead?.tagName !== 'P' ||
+        (lead.textContent?.length ?? 0) > 240 || lead.querySelector('img,svg,video')) continue;
+    const pair = document.createElement('div');
+    pair.className = 'mb-heading-lead';
+    heading.before(pair);
+    pair.append(heading, lead);
+  }
   const style = document.createElement('style');
   style.textContent = source.querySelector('style')!.textContent;
+  // Some AppKit system fonts map shared CJK glyphs to Kangxi radicals
+  // in the PDF ToUnicode table. This subset maps 水 only to U+6C34.
+  // Limit its use to ideographs on the native print surface.
+  if (printWithMargins) {
+    const subset = new URL('../../src-tauri/fonts/NotoSansSC-Regular.otf', import.meta.url);
+    style.textContent += `
+      @font-face { font-family: MBPrintHan; src: url("${subset.href}") format("opentype");
+        unicode-range: U+3400-4DBF,U+4E00-9FFF; }
+      .app-print-document.mb-export { font-family: MBPrintHan, var(--mb-font-body); }
+      .app-print-document.mb-export code { font-family: MBPrintHan, ui-monospace, monospace; }
+    `;
+  }
   const previousTitle = document.title;
 
   function dispose(): void {

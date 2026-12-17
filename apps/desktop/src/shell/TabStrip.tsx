@@ -112,19 +112,21 @@ export function TabStrip() {
         const active = tab.path === activePath;
         const dirty = tabDirtyOf(tab, activePath, activeDirty);
 
+        const suffix = (dirty ? t(MESSAGE_KEYS.tabUnsavedMark) : '') +
+          (tab.saveError ? ' · ' + t(MESSAGE_KEYS.saveFailed) : '');
         return (
-          <div className="app-tab" key={tab.path} role="presentation">
+          <div className="app-tab"  key={tab.path} role="presentation">
             <button
               type="button"
               role="tab"
               className="app-tab-label"
               aria-selected={active}
-              aria-label={tab.fileName + ' — ' + tab.path + (dirty ? t(MESSAGE_KEYS.tabUnsavedMark) : '')}
+              aria-label={tab.fileName + ' — ' + tab.path + suffix}
               tabIndex={active || (activePath === null && index === 0) ? 0 : -1}
               onKeyDown={(event) => navigate(event, index)}
               // `title` 给的是**完整路径**：标签栏上放不下它，而两个目录下的
               // 同名文件正是标签栏最容易让人搞混的一处。
-              title={`${tab.path}${dirty ? t(MESSAGE_KEYS.tabUnsavedMark) : ''}`}
+              title={tab.path + suffix}
               onClick={() => {
                 void activateTab(tab.path);
               }}
@@ -133,7 +135,7 @@ export function TabStrip() {
               {/* 未保存点。`aria-hidden` 是**必须**的：它是一个纯视觉标记，
                   而"有没有未保存的改动"已经写进上面那句 `title` 里了 ——
                   让屏幕阅读器把同一个事实念两遍只是噪音。 */}
-              {dirty ? <span className="app-tab-dot" aria-hidden="true" /> : null}
+              {tab.saveError ? <strong className="app-tab-error">{t(MESSAGE_KEYS.saveFailed)}</strong> : dirty ? <span className="app-tab-dot" aria-hidden="true" /> : null}
             </button>
 
             <button

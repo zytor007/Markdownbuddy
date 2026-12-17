@@ -11,6 +11,7 @@
  *   缩进量跟着令牌走。
  */
 
+import { flushSync } from 'react-dom';
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { Heading } from '@markdownbuddy/md-render';
 
@@ -44,6 +45,7 @@ const HeadingGroup = memo(function HeadingGroup({ headings, activeId, tabStop, o
           className="app-outline-item"
           tabIndex={heading.id === tabStop ? 0 : -1}
           data-index={offset + index}
+          data-level={heading.level}
           value={heading.id}
           style={{ '--depth': heading.level - 1 } as CSSProperties}
           data-active={heading.id === activeId ? 'true' : undefined}
@@ -76,6 +78,7 @@ const CompactOptions = memo(function CompactOptions({ headings }: Pick<OutlinePr
 export const Outline = memo(function Outline({ headings, activeId }: OutlineProps) {
   const t = useT();
   const compact = useSyncExternalStore(subscribeToWidth, () => compactOutline.matches);
+  const [viewport, setViewport] = useState({ first: 0, last: 1 });
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState<string | null>(null);
   const list = useRef<HTMLElement>(null);
@@ -100,6 +103,24 @@ export const Outline = memo(function Outline({ headings, activeId }: OutlineProp
   const tabStop = focused && groupOf.has(focused) ? focused : selected ?? visible[0]?.id;
   const tabGroup = tabStop ? groupOf.get(tabStop) : undefined;
 
+  const virtual = !compact && visible.length > 512;
+  // Preserve the focused group across scroll. All other offscreen groups
+  // reserve their exact height without keeping thousands of buttons alive.
+  function updateViewport(nav: HTMLElement) {
+    const step = nav.firstElementChild?.getBoundingClientRect().height;
+    if (!step) return;
+    const first = Math.max(0, Math.floor(nav.scrollTop / step) - 1);
+    const last = Math.ceil((nav.scrollTop + nav.clientHeight) / step);
+    setViewport(old => old.first === first && old.last === last ? old : { first, last });
+  }
+  useEffect(() => {
+    const nav = list.current;
+    if (!virtual || !nav) return;
+    const observer = new ResizeObserver(() => updateViewport(nav));
+    observer.observe(nav);
+    updateViewport(nav);
+    return () => observer.disconnect();
+  }, [virtual, visible]);
   useEffect(() => {
     // Keep the current section visible without moving keyboard focus while browsing other headings.
     const nav = list.current;
@@ -124,6 +145,10 @@ export const Outline = memo(function Outline({ headings, activeId }: OutlineProp
   }, [selected, needle, compact, groups, activeGroup]);
 
   function focusItem(index: number) {
+    if (virtual && visible[index]) {
+      const id = visible[index].id;
+      flushSync(() => setFocused(id));
+    }
     const item = list.current?.querySelector<HTMLButtonElement>(`[data-index="${index}"]`);
     item?.focus({ preventScroll: true });
     item?.scrollIntoView({ block: 'nearest' });
@@ -185,6 +210,9 @@ export const Outline = memo(function Outline({ headings, activeId }: OutlineProp
         <nav
           ref={list}
           className="app-outline-list"
+          data-count={visible.length}
+          data-windowed={virtual || undefined}
+          onScroll={virtual ? event => updateViewport(event.currentTarget) : undefined}
           data-short={visible.length <= GROUP_SIZE || undefined}
           aria-label={t(MESSAGE_KEYS.outlineTitle)}
           onFocus={event => {
@@ -211,7 +239,11 @@ export const Outline = memo(function Outline({ headings, activeId }: OutlineProp
             event.preventDefault();
           }}
         >
-          {groups.map((group, index) => (
+          {groups.map((group, index) => virtual && index !== activeGroup && index !== tabGroup &&
+            (index < viewport.first || index > viewport.last) ? (
+              <div key={group[0]?.id} className="app-outline-placeholder" aria-hidden="true"
+                style={{ '--rows': group.length } as CSSProperties} />
+            ) : (
             <HeadingGroup key={group[0]?.id} headings={group}
               offset={index * GROUP_SIZE}
               tabStop={index === tabGroup && tabStop ? tabStop : null}

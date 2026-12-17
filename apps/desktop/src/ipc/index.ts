@@ -8,7 +8,7 @@
  *    字符串，天真的实现会 `String(error)` 得到 `[object Object]`
  */
 
-import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { convertFileSrc, invoke, isTauri as isNative } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { openPath, revealItemInDir } from '@tauri-apps/plugin-opener';
@@ -123,9 +123,9 @@ export async function initialDocumentPath(): Promise<string | null> {
 }
 
 /** Create a blank Markdown file without replacing an existing file. */
-export async function createMarkdownFile(path: string): Promise<void> {
+export async function createMarkdownFile(path: string, text?: string): Promise<void> {
   requireTauri('create_markdown_file');
-  await invoke('create_markdown_file', { path });
+  await invoke('create_markdown_file', { path, text });
 }
 
 /** 打开文档。路径来自对话框、拖拽、最近文件列表或命令行。 */
@@ -181,15 +181,21 @@ export async function saveGraphExport(blob: Blob, filename: string): Promise<voi
   });
 }
 
+export async function exportRevision(targetPath: string): Promise<string> {
+  requireTauri('export_revision');
+  return invoke<string>('export_revision', { targetPath });
+}
+
 /** 原子写入生成的 HTML 或 Typst 源码。Rust 侧会拒绝覆盖源 Markdown。 */
 export async function writeExport(
   targetPath: string,
   sourcePath: string,
   format: ExportFormat,
   contents: string,
+  revision: string,
 ): Promise<ExportWriteReport> {
   requireTauri('write_export');
-  return invoke<ExportWriteReport>('write_export', { targetPath, sourcePath, format, contents });
+  return invoke<ExportWriteReport>('write_export', { targetPath, sourcePath, format, contents, revision });
 }
 
 /** 读取文档目录内的导出资源；避免 WebKit 对 `fetch(asset:)` 的限制。 */
@@ -474,4 +480,15 @@ export async function openExportFile(path: string): Promise<void> {
 export async function revealExportFile(path: string): Promise<void> {
   requireTauri('opener.reveal_item_in_dir');
   await revealItemInDir(path);
+}
+
+/** Short handoffs have their own native storage. No user file is writable here. */
+export async function recoveryHandoff(request:
+  | { action: 'stage'; json: string }
+  | { action: 'read'; path: string }
+  | { action: 'retire'; path: string; owner: string; sequence: number },
+): Promise<string[]> {
+  if (!isNative()) return [];
+  requireTauri('recovery_handoff');
+  return invoke<string[]>('recovery_handoff', { request });
 }

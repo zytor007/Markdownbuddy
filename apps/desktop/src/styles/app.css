@@ -195,38 +195,6 @@ body {
 
 /* ── 工具栏 ───────────────────────────────────────────────────────── */
 
-.app-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--mb-space-2);
-  height: 2.75rem;
-  padding: 0 var(--mb-space-3);
-  border-bottom: 1px solid var(--mb-color-border);
-  background: var(--mb-color-bg-subtle);
-  /* 工具栏不参与滚动，长文档滚动时它永远在原地。 */
-  flex: 0 0 auto;
-}
-
-.app-toolbar-group {
-  display: flex;
-  align-items: center;
-  gap: var(--mb-space-1);
-}
-
-.app-toolbar-spacer {
-  flex: 1;
-}
-
-.app-brand {
-  font-size: var(--mb-text-xs);
-  font-weight: var(--mb-weight-semibold);
-  letter-spacing: 0;
-  color: var(--mb-color-fg-muted);
-  padding-inline: var(--mb-space-1);
-  /* 品牌名不该被选中 —— 误拖出一片蓝色选区是很嘈杂的体验。 */
-  user-select: none;
-}
-
 /* ── 标签栏（T9d 第三批） ────────────────────────────────────────────
  *
  * 排在工具栏**下面**、正文之上（挂载点在 `App.tsx`）。⚠️ 标签数 < 2 时整条
@@ -685,36 +653,6 @@ body {
 }
 
 /* 字号控件 */
-.app-fontsize {
-  gap: 0;
-  border: 1px solid var(--mb-color-border);
-  border-radius: var(--mb-radius-md);
-  overflow: hidden;
-}
-
-.app-fontsize .app-button {
-  height: 1.75rem;
-  border: 0;
-  border-radius: 0;
-  background: var(--mb-color-bg);
-}
-
-.app-fontsize-value {
-  min-width: 3rem;
-  height: 1.75rem;
-  border: 0;
-  border-inline: 1px solid var(--mb-color-border);
-  background: var(--mb-color-bg);
-  color: var(--mb-color-fg-muted);
-  font: inherit;
-  font-size: var(--mb-text-xs);
-  font-variant-numeric: var(--mb-font-features-tabular);
-  cursor: pointer;
-}
-
-.app-fontsize-value:hover {
-  color: var(--mb-color-fg);
-}
 
 /* ── 阅读进度 ─────────────────────────────────────────────────────── */
 
@@ -1267,7 +1205,7 @@ body {
 
 /* 公式的观感有两层来源，别混：
  *
- * 1. KaTeX 自己的 `katex.min.css`（在 main.tsx 里 import）—— 字形、间距、
+ * 1. KaTeX 自己的 `katex.min.css`（第一次排版公式时加载）—— 字形、间距、
  *    上下标位置。这些**不要**在这里重写，那等于重写库的词法。
  * 2. 这里 —— 只管**排布**与**降级态的外观**：显示公式怎么摆、长公式怎么不撑破
  *    版心、渲染失败时怎么让用户看得出来。
@@ -2189,17 +2127,6 @@ body {
 /* 工具栏上的三态切换器（`shell/ModeSwitch.tsx`）。
    复用 `.app-segmented` 那套，只覆盖两处 —— 分段控件在设置面板里是"撑满一行"，
    在工具栏上要按内容定宽；而且三档的宽度必须**一样**，否则切换时整组会左右抖。 */
-.app-mode-switch {
-  flex: 0 0 auto;
-  gap: var(--mb-space-1);
-}
-
-.app-mode-switch .app-segmented-item {
-  flex: 0 0 auto;
-  /* 三个中文标签同宽同高，宽度按最长那个（"源码"）定死。 */
-  min-width: 3.4rem;
-  padding-inline: var(--mb-space-2);
-}
 
 /* ── 编辑态：藏掉大纲侧栏 ─────────────────────────────────────────────
    编辑态的正文由 CodeMirror 渲染，里面**没有**标题的 `id` 锚点。大纲里那一项
@@ -2776,11 +2703,11 @@ body {
   text-underline-offset: 0.22em;
 }
 
-/* 编辑态的**批注**（2026-10-10）。`<!-- 批注 -->` 就是批注的**持久化形态**
+/* 编辑态的**批注**（2026-10-10）。`\3c !-- 批注 -->` 就是批注的**持久化形态**
    （`docs/04` §3 T11e 的决策 3），所以编辑态要让它一眼看出来"这是旁注、
    不是正文" —— 底色 + 弱化色，源码一个字符都不替换。
 
-   ⚠️ 刻意**不藏** `<!--` / `-->`（`mapping.ts` 的 `RENDER_MODES` 里那条注
+   ⚠️ 刻意**不藏** `\3c !--` / `-->`（`mapping.ts` 的 `RENDER_MODES` 里那条注
    写了理由）：删掉那串注释是"取消批注"的**唯一**手法，看不见的定界符
    等于没法取消。
 
@@ -2885,7 +2812,6 @@ body {
  * 这一条缺口由 `editor/mapping.ts` 的 `CLASSES_WITHOUT_STYLE` 显式记着，
  * 并由 `styles/app.test.ts` 机器检查 —— 免得它看起来像"忘了写"。
  */
-
 
 /* ── 命令面板（T9d 第一批） ─────────────────────────────────────────
  *
@@ -2999,7 +2925,6 @@ body {
   font-size: var(--mb-text-xs);
   color: var(--mb-color-fg-muted);
 }
-
 
 /* ── 查找栏（T9d 第二批） ────────────────────────────────────────────
  *
@@ -3364,3 +3289,5 @@ body {
     padding-block: var(--mb-space-2);
   }
 }
+
+.app-tab-error { font-size: var(--mb-text-xs); color: var(--mb-color-danger); white-space: nowrap; }

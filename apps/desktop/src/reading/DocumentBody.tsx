@@ -96,6 +96,8 @@ import { mountVirtualDocument, type VirtualDocument, type VirtualDocumentOptions
 
 /** 判定"当前章节"时，从容器顶部往下算的偏移量上限。 */
 const ACTIVE_LINE_MAX_PX = 120;
+/** 10,000 项大纲快速跳段时，全局位置状态最多每 50ms 更新一次。 */
+const LARGE_OUTLINE_REPORT_INTERVAL_MS = 50;
 
 /**
  * 正文里此刻写着的字号倍数。
@@ -139,7 +141,62 @@ function revealModelTop(
   }
 }
 
+function alignEditedBlock(
+  root: HTMLElement,
+  host: Element,
+  controller: VirtualDocument,
+  block: number,
+  initial: Element,
+) {
+  // The virtual model is approximate until the real block and its neighbours
+  // have been measured. Use the block's scroll margin once mounted. Stop as
+  // soon as the user navigates, including keyboard or scrollbar gestures.
+  let frame = 0;
+  let stopped = false;
+  let targetBlock = initial;
+  const align = () => {
+    if (stopped) return;
+    // Refitting a long document can evict the original node. Resolve the same
+    // source block against the new height model before using its DOM margin.
+    if (!root.contains(targetBlock)) {
+      const top = controller.blockTop(block);
+      if (top === null) return;
+      revealModelTop(root, host, controller, top);
+      const current = controller.blockElement(block);
+      if (!(current instanceof Element)) return;
+      size.unobserve(targetBlock);
+      targetBlock = current;
+      size.observe(targetBlock);
+    }
+    const margin = Number.parseFloat(getComputedStyle(targetBlock).scrollMarginTop) || 0;
+    const delta = targetBlock.getBoundingClientRect().top - root.getBoundingClientRect().top - margin;
+    if (Math.abs(delta) > 0.75) root.scrollTop += delta;
+  };
+  const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(align); };
+  const size = new ResizeObserver(schedule);
+  const events = ['pointerdown', 'wheel', 'keydown', 'touchstart'];
+  const stop = (event?: Event) => {
+    if (event?.target instanceof Element && event.target.closest(
+      '#app-settings-dialog, [aria-controls="app-settings-dialog"], .app-fontsize, .workspace-overflow-zoom',
+    )) return;
+    stopped = true;
+    size.disconnect();
+    cancelAnimationFrame(frame);
+    for (const type of events) root.ownerDocument.removeEventListener(type, stop, true);
+  };
+  for (const type of events) root.ownerDocument.addEventListener(type, stop, { capture: true, passive: true });
+  size.observe(root);
+  size.observe(host);
+  size.observe(targetBlock);
+  align();
+  schedule();
+  return stop;
+}
+
+import { sourceBlock, type DocumentSession } from '../app/documentSession.ts';
+
 interface DocumentBodyProps {
+  readonly memory: DocumentSession;
   readonly nodes: readonly RenderNode[];
   readonly headings: readonly Heading[];
   /** 顶层块源码区间（T10d 生成图表的插入点）。与 nodes 等长。 */
@@ -195,6 +252,7 @@ interface DocumentBodyProps {
 }
 
 export function DocumentBody({
+  memory,
   nodes,
   headings,
   blockRanges,
@@ -371,9 +429,8 @@ export function DocumentBody({
     // Some headings have no top-level anchor. Membership is fixed for this
     // controller. Heights change as blocks mount, so read offsets at lookup.
     const anchors = headings.filter((heading) => controller.anchorTop(heading.id) !== null);
-    const activeAt = (scrollTop: number): string | null => {
-      const line = scrollTop - contentOrigin(root, article) +
-        Math.min(ACTIVE_LINE_MAX_PX, root.clientHeight * 0.2);
+    const activeAt = (top: number, height: number): string | null => {
+      const line = top + Math.min(ACTIVE_LINE_MAX_PX, height * 0.2);
       let low = 0;
       let high = anchors.length;
       while (low < high) {
@@ -386,12 +443,52 @@ export function DocumentBody({
       return anchors[low - 1]?.id ?? null;
     };
 
+    let lastUiReportAt = 0;
+    let uiReportTimer = 0;
+    let pendingProgress = 0;
+    let pendingActive: string | null = null;
+    const flushUiReport = (): void => {
+      uiReportTimer = 0;
+      lastUiReportAt = performance.now();
+      progressRef.current(pendingProgress);
+      activeRef.current(pendingActive);
+    };
+    const scheduleUiReport = (progress: number, active: string | null): void => {
+      if (anchors.length < 1000) {
+        progressRef.current(progress);
+        activeRef.current(active);
+        return;
+      }
+      pendingProgress = progress;
+      pendingActive = active;
+      if (uiReportTimer !== 0) return;
+      const elapsed = performance.now() - lastUiReportAt;
+      const delay = Math.max(0, LARGE_OUTLINE_REPORT_INTERVAL_MS - elapsed);
+      if (delay === 0) {
+        flushUiReport();
+      } else {
+        uiReportTimer = window.setTimeout(flushUiReport, delay);
+      }
+    };
+
     const report = (): void => {
-      const scrollable = root.scrollHeight - root.clientHeight;
-      progressRef.current(scrollable > 0 ? root.scrollTop / scrollable : 1);
+      const height = root.clientHeight;
+      const position = root.scrollTop;
+      const scrollable = root.scrollHeight - height;
+      const progress = scrollable > 0 ? position / scrollable : 1;
       // The final heading may never cross the active line when the last section is short.
-      const atEnd = scrollable > 1 && root.scrollTop >= scrollable - 1;
-      activeRef.current(atEnd ? anchors.at(-1)?.id ?? null : activeAt(root.scrollTop));
+      const atEnd = scrollable > 1 && position >= scrollable - 1;
+      const top = position - contentOrigin(root, article);
+      const anchor = scrollAnchorAt(controller.model, top + Math.min(40, height * 0.12));
+      const range = anchor && blockRanges[atEnd ? blockRanges.length - 1 : anchor.block];
+      if (anchor && range) {
+        memory.reading = {
+          source: atEnd ? Math.max(range.from, range.to - 1) : range.from,
+          offset: top - controller.model.offsetOf(anchor.block),
+          end: atEnd,
+        };
+      }
+      scheduleUiReport(progress, atEnd ? anchors.at(-1)?.id ?? null : activeAt(top, height));
     };
 
     /** 一帧：先按视口重算窗口（可能报回一个新位置），再重新定位与上报。 */
@@ -445,6 +542,11 @@ export function DocumentBody({
       report();
     };
 
+    let mathFrame = 0;
+    const onMath = () => {
+      if (!mathFrame) mathFrame = requestAnimationFrame(() => { mathFrame = 0; reflow(); });
+    };
+    article.addEventListener('mb-math-painted', onMath);
     const html = article.ownerDocument.documentElement;
 
     // ── 主题：把**真值**推给图块运行时 ──────────────────────────────────
@@ -511,11 +613,16 @@ export function DocumentBody({
     schedule();
 
     return () => {
+      article.removeEventListener('mb-math-painted', onMath);
+      cancelAnimationFrame(mathFrame);
       root.removeEventListener('scroll', schedule);
       unsubscribeDrive();
       resizeObserver.disconnect();
       scaleObserver.disconnect();
       stopTheme();
+      if (uiReportTimer !== 0) {
+        window.clearTimeout(uiReportTimer);
+      }
       if (frame !== 0) {
         cancelAnimationFrame(frame);
       }
@@ -525,6 +632,24 @@ export function DocumentBody({
   // ── 3. 恢复上次的阅读位置 ────────────────────────────────────────────
   useEffect(() => {
     const root = scrollRef.current;
+    const saved = memory.restoreReading;
+    const host = articleRef.current;
+    const controller = controllerRef.current;
+    if (saved && root && host && controller) {
+      delete memory.restoreReading;
+      const block = sourceBlock(blockRanges, saved.source);
+      const top = controller.blockTop(block);
+      if (top !== null) {
+        revealModelTop(root, host, controller, top + saved.offset);
+        if (saved.end) root.scrollTop = root.scrollHeight;
+        consumedRef.current();
+        const element = saved.fromEditor && controller.blockElement(block);
+        if (element instanceof Element && !saved.end) {
+          return alignEditedBlock(root, host, controller, block, element);
+        }
+        return;
+      }
+    }
     if (restoreTo === null || !root) {
       return;
     }

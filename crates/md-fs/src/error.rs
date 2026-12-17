@@ -43,6 +43,13 @@ pub enum Error {
         path: PathBuf,
     },
 
+    /// A concurrent writer won the final race. Its entry remains at this path.
+    #[error("concurrent replacement preserved at {path}")]
+    Displaced {
+        /// Recovery path in the destination directory.
+        path: PathBuf,
+    },
+
     /// 写后回读校验失败。
     ///
     /// 这是最后一道防线：写下去的字节与预期不符时立刻报错，
@@ -86,6 +93,7 @@ impl Error {
             Self::Read { .. } => "read_failed",
             Self::Write { .. } => "write_failed",
             Self::FileChanged { .. } => "file_changed_on_disk",
+            Self::Displaced { .. } => "displaced_file",
             Self::VerifyMismatch { .. } => "verify_mismatch",
             // 注意是"非 UTF-8 所以拒绝自动保存"，不是"读取失败"。前端据此弹
             // 「需要你确认编码」的提示条，而不是一个红色错误。
@@ -100,6 +108,7 @@ impl Error {
         match self {
             Self::Read { path, .. }
             | Self::Write { path, .. }
+            | Self::Displaced { path }
             | Self::FileChanged { path }
             | Self::VerifyMismatch { path }
             | Self::LossyDecode { path } => Some(path),

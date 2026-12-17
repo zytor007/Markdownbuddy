@@ -131,6 +131,9 @@ pub struct Document {
     content_hash: String,
     /// 这份摘要代表的磁盘状态。`from_bytes` 不知道目标路径是否存在。
     disk_state: DiskState,
+    // A symlink can be redirected to an identical copy while a tab is open.
+    opened_target: Option<PathBuf>,
+    revision: Option<String>,
     /// 每个换行对应的原始行尾。
     eol: LineEndingMap,
     /// 文件编码。
@@ -156,6 +159,12 @@ impl Document {
         &self.content_hash
     }
 
+    /// Identity of the opened file, including the original content digest.
+    #[must_use]
+    pub fn revision(&self) -> &str {
+        self.revision.as_deref().unwrap_or(&self.content_hash)
+    }
+
     /// 新建一份空文档，尚未落盘。
     ///
     /// 用 UTF-8 + `LF`，这是新文件最合理的默认；用户随时可以显式转换。
@@ -166,6 +175,8 @@ impl Document {
             path: path.into(),
             original: text.clone(),
             content_hash: format!("{:x}", Sha256::digest([])),
+            opened_target: None,
+            revision: None,
             disk_state: DiskState::Missing,
             text,
             eol: LineEndingMap::default(),
@@ -179,11 +190,33 @@ impl Document {
     /// 只读：这一步绝不修改文件，哪怕文件是 GBK 或有非法字节。
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let path = path.as_ref();
-        let bytes = fs::read(path).map_err(|source| Error::Read {
+        let resolved = fs::canonicalize(path).map_err(|source| Error::Read {
+            path: path.to_path_buf(),
+            source,
+        })?;
+        let meta = fs::metadata(&resolved).map_err(|source| Error::Read {
+            path: path.to_owned(),
+            source,
+        })?;
+        let bytes = fs::read(&resolved).map_err(|source| Error::Read {
             path: path.to_path_buf(),
             source,
         })?;
         let mut document = Self::from_bytes(path, &bytes);
+        let token = crate::atomic::revision_token(&meta, document.content_hash());
+        let now = fs::metadata(path).map_err(|source| Error::Read {
+            path: path.to_owned(),
+            source,
+        })?;
+        if crate::atomic::revision_token(&now, document.content_hash()) != token
+            || meta.modified().ok() != now.modified().ok()
+        {
+            return Err(Error::FileChanged {
+                path: path.to_owned(),
+            });
+        }
+        document.revision = Some(token);
+        document.opened_target = Some(resolved);
         document.disk_state = DiskState::Present;
         Ok(document)
     }
@@ -201,6 +234,8 @@ impl Document {
             path: path.to_path_buf(),
             original: text.clone(),
             content_hash: format!("{:x}", Sha256::digest(bytes)),
+            opened_target: None,
+            revision: None,
             disk_state: DiskState::Unknown,
             text,
             eol,
@@ -365,10 +400,19 @@ impl Document {
             match self.disk_state {
                 DiskState::Unknown => TargetExpectation::Unconditional,
                 DiskState::Missing => TargetExpectation::Missing,
-                DiskState::Present => TargetExpectation::Sha256(&self.content_hash),
+                DiskState::Present => {
+                    if let Some(expected) = &self.opened_target
+                        && fs::canonicalize(path).as_ref().ok() != Some(expected)
+                    {
+                        return Err(Error::FileChanged {
+                            path: path.to_owned(),
+                        });
+                    }
+                    TargetExpectation::Sha256(self.revision())
+                }
             }
         } else {
-            TargetExpectation::Unconditional
+            TargetExpectation::Missing
         };
         write_atomic_with_expectation(path, &bytes, opts.into(), expectation)?;
 
@@ -387,6 +431,10 @@ impl Document {
         self.lossless = lossless;
         self.original.clone_from(&self.text);
         self.content_hash = format!("{:x}", Sha256::digest(&bytes));
+        self.revision = fs::metadata(path)
+            .ok()
+            .map(|meta| crate::atomic::revision_token(&meta, &self.content_hash));
+        self.opened_target = fs::canonicalize(path).ok();
         self.disk_state = DiskState::Present;
 
         Ok(SaveOutcome {
@@ -762,6 +810,21 @@ mod tests {
         // 逃生通道是显式转换，绝不能是"顺手保存"。
         assert!(matches!(doc.save(), Err(Error::LossyDecode { .. })));
         assert_eq!(fs::read(&path).unwrap(), original, "file must stay intact");
+    }
+
+    #[test]
+    fn utf8_copy_does_not_replace_an_existing_destination() {
+        let dir = TempDir::new("copy-existing");
+        let source = dir.path().join("source.md");
+        let other = dir.path().join("other.md");
+        std::fs::write(&source, b"source").unwrap();
+        std::fs::write(&other, b"independent").unwrap();
+        let mut doc = Document::open(&source).unwrap();
+        doc.set_text("new text");
+        assert!(doc.save_as_utf8(Some(&other)).is_err());
+        assert_eq!(std::fs::read(&other).unwrap(), b"independent");
+        assert_eq!(std::fs::read(&source).unwrap(), b"source");
+        assert!(doc.is_dirty());
     }
 
     #[test]

@@ -45,6 +45,9 @@
  * （`@markdownbuddy/md-render/fake-dom`），它在运行时链路上没有任何位置。
  */
 
+import { ensureMath } from '../reading/math.ts';
+await ensureMath();
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 

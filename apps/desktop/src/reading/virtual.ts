@@ -186,11 +186,11 @@ export interface VirtualDocument {
     estimates: readonly number[],
   ): SyncResult;
   /**
-   * 丢掉全部实测高度、回落到估算值，再把锚点摆回去。
+   * 让已挂载的块按当前尺寸重新测量，再把锚点摆回去。
    *
    * 用于"估算公式不变、但实测值整体作废"的场合（今天就是**容器宽度变了**：
-   * 段落按新宽度重排，旧实测值全错）。哪天估算公式吃上了真实行宽，这里应该
-   * 换成 `reflow` 并传新估算 —— 见 `DEFAULT_BLOCK_METRICS` 的注。
+   * 段落按新宽度重排，旧实测值全错）。保留现有 DOM 与块句柄能让表格筛选、
+   * 排序和焦点继续工作。视口之外的块仍按估算值计算。
    */
   refit(scrollTop: number, viewportHeight: number): SyncResult;
   /** 块数（诊断 / 测试）。 */
@@ -527,6 +527,21 @@ export function mountVirtualDocument(
    * 而"事后对齐"要拿 `elements` 里的引用去比对，那正是上一个版本踩坑的地方。
    */
   const attachBlocks = (indexes: readonly number[]): void => {
+    // A jump or first paint usually replaces the entire visible range.
+    // Insert contiguous static nodes together. Interactive blocks must be
+    // connected before their mount hook runs, so keep the mixed path below.
+    if (indexes.length > 2 && doc.defaultView && typeof doc.createDocumentFragment === 'function' &&
+        indexes.every((index, i) => index === indexes[0]! + i &&
+          blocks[index] && BLOCKS.resolve(blocks[index]!).mount === undefined)) {
+      const fragment = doc.createDocumentFragment();
+      for (const index of indexes) {
+        const element = asChildNode(createNode(blocks[index]!.node, doc, MOUNT_OPTIONS));
+        fragment.appendChild(element);
+        elements.set(index, element);
+      }
+      host.insertBefore(fragment, elements.get(indexes[indexes.length - 1]! + 1) ?? bottomSpacer);
+      return;
+    }
     for (let cursor = indexes.length - 1; cursor >= 0; cursor -= 1) {
       const index = indexes[cursor];
       if (index === undefined) continue;
@@ -655,14 +670,20 @@ export function mountVirtualDocument(
     // 先把映射从 DOM 里对回来（mounter 可能换过元素，见 `refreshElements`）。
     refreshElements();
 
-    const first = computeViewport(model, scrollTop, viewportHeight, options);
+    // A disjoint jump discards the entire old buffer. Keep the visible
+    // range plus two neighbours and restore overscan on the next local move.
+    const jumping = live && options.buffer === 'viewport' &&
+      (scrollTop > model.offsetOf(live.end) + viewportHeight ||
+       scrollTop + 2 * viewportHeight < model.offsetOf(live.start));
+    const windowOptions = jumping ? { ...options, buffer: 2 } : options;
+    const first = computeViewport(model, scrollTop, viewportHeight, windowOptions);
     let { add, remove } = applyWindow(first);
 
     const position = measureWindow(first, scrollTop);
 
     // 回填改变了布局：`total()` 变了（滚动条长度），视口落在哪几块也可能变了。
     // 不重算的症状是"滚动条长度按估算走、内容按实测摆"，两者对不上且不报错。
-    const settled = computeViewport(model, position, viewportHeight, options);
+    const settled = computeViewport(model, position, viewportHeight, windowOptions);
     if (settled.start !== first.start || settled.end !== first.end) {
       const extra = applyWindow(settled);
       add = add.concat(extra.add);
@@ -771,7 +792,9 @@ export function mountVirtualDocument(
     refit(scrollTop, viewportHeight) {
       const anchor = readAnchor(model, scrollTop);
       model.forgetAll();
-      detachAll();
+      // The document has not changed. Re-measure the live nodes in place so
+      // resizing keeps focus, text selection, table filters and sort order.
+      // sync() still removes blocks that leave the new viewport.
       return restart(viewportHeight, anchor);
     },
     count: model.count,

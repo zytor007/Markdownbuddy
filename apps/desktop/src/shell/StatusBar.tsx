@@ -83,9 +83,11 @@ export function StatusBar() {
   const watchPlan = useAppStore((state) => state.watchPlan);
 
   if (!document) {
+    // 空白首页没有文件状态可展示。只在轮询降级需要解释时保留这条状态栏。
+    if (pollingLabel(watchPlan) === null) return null;
+
     return (
       <footer className="app-statusbar">
-        <span className="app-status-muted">{t(MESSAGE_KEYS.statusNoDocument)}</span>
         <PollingItem plan={watchPlan} />
       </footer>
     );

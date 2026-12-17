@@ -124,6 +124,7 @@ pub struct DocumentSnapshot {
     pub modified_ms: u64,
     /// 磁盘原始字节的 SHA-256。
     pub content_hash: String,
+    pub file_revision: String,
 }
 
 /// 保存请求。
@@ -138,6 +139,7 @@ pub struct SaveRequest {
     pub expected_modified_ms: u64,
     /// 打开或上一次保存时的字节摘要。
     pub expected_content_hash: String,
+    pub expected_file_revision: Option<String>,
     /// 允许以非 UTF-8 编码写回。
     ///
     /// **只有当用户在编码对话框里明确选了某个传统编码时才该为真。**
@@ -165,6 +167,7 @@ pub struct SaveReport {
     pub modified_ms: u64,
     /// 磁盘原始字节的 SHA-256。
     pub content_hash: String,
+    pub file_revision: String,
 }
 
 /// 按「用户真的打开了这个文件」放行 asset 协议的目录。
@@ -226,6 +229,7 @@ fn snapshot(document: &Document) -> Result<DocumentSnapshot, IpcError> {
         byte_len: meta.len(),
         modified_ms: modified_ms(&meta),
         content_hash: document.content_hash().to_owned(),
+        file_revision: document.revision().to_owned(),
     })
 }
 
@@ -302,7 +306,12 @@ pub fn save_document(path: String, request: SaveRequest) -> Result<SaveReport, I
     }
 
     let mut document = Document::open(&path)?;
-    if document.content_hash() != request.expected_content_hash {
+    if document.content_hash() != request.expected_content_hash
+        || request
+            .expected_file_revision
+            .as_deref()
+            .is_some_and(|rev| rev != document.revision())
+    {
         return Err(changed());
     }
     document.set_text(&request.text);
@@ -320,16 +329,25 @@ pub fn save_document(path: String, request: SaveRequest) -> Result<SaveReport, I
         encoding: EncodingInfo::of(outcome.encoding),
         encoding_changed: outcome.encoding_changed,
         content_hash: document.content_hash().to_owned(),
+        file_revision: document.revision().to_owned(),
         modified_ms: std::fs::metadata(&outcome.path).map_or(0, |meta| modified_ms(&meta)),
     })
 }
 
-/// A new document starts empty. The exclusive create also handles a competing
-/// process creating the same file after the native picker closes.
+/// Publish the complete UTF-8 snapshot once. A cancelled or failed write
+/// must never expose an empty placeholder or replace a competing file.
 #[tauri::command]
-pub fn create_markdown_file(path: String) -> Result<(), IpcError> {
+pub fn create_markdown_file(path: String, text: Option<String>) -> Result<(), IpcError> {
+    use std::io::Write as _;
     let path = Path::new(&path);
-    std::fs::File::create_new(path).map(drop).map_err(|error| {
+    let write = || -> std::io::Result<()> {
+        let mut file = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
+        file.write_all(text.as_deref().unwrap_or_default().as_bytes())?;
+        file.as_file().sync_all()?;
+        file.persist_noclobber(path).map_err(|e| e.error)?;
+        Ok(())
+    };
+    write().map_err(|error| {
         let code = if error.kind() == std::io::ErrorKind::AlreadyExists {
             "file_exists"
         } else {
@@ -380,6 +398,7 @@ pub fn save_as_utf8(
         encoding: EncodingInfo::of(outcome.encoding),
         encoding_changed: outcome.encoding_changed,
         content_hash: document.content_hash().to_owned(),
+        file_revision: document.revision().to_owned(),
         modified_ms: std::fs::metadata(&outcome.path).map_or(0, |meta| modified_ms(&meta)),
     })
 }
@@ -423,6 +442,7 @@ mod tests {
             expected_byte_len: meta.len(),
             expected_modified_ms: modified_ms(&meta),
             expected_content_hash: snapshot_of(path).content_hash,
+            expected_file_revision: Some(snapshot_of(path).file_revision),
             allow_non_utf8: false,
             allow_lossy: false,
         }
@@ -757,6 +777,7 @@ mod tests {
                 expected_byte_len: 0,
                 expected_modified_ms: 0,
                 expected_content_hash: String::new(),
+                expected_file_revision: None,
                 allow_non_utf8: false,
                 allow_lossy: false,
             },
@@ -831,13 +852,25 @@ mod tests {
     // ── 另存为 UTF-8（逃生通道） ──────────────────────────────────────────
 
     #[test]
+    fn trial_is_published_complete_and_never_overwrites_or_leaks_a_temp_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("试写.md");
+        let create =
+            |value: &str| create_markdown_file(path.display().to_string(), Some(value.into()));
+        create("# 柳树林 13\n").unwrap();
+        assert_eq!(create("other").unwrap_err().code, "file_exists");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "# 柳树林 13\n");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
     fn creating_a_markdown_file_never_truncates_an_existing_document() {
         let dir = TempDir::new("new-markdown");
         let path = dir.join("文档.md");
-        create_markdown_file(path.display().to_string()).unwrap();
+        create_markdown_file(path.display().to_string(), None).unwrap();
         assert_eq!(snapshot_of(&path).byte_len, 0);
         fs::write(&path, "user text").unwrap();
-        let error = create_markdown_file(path.display().to_string()).unwrap_err();
+        let error = create_markdown_file(path.display().to_string(), None).unwrap_err();
         assert_eq!(error.code, "file_exists");
         assert_eq!(fs::read_to_string(&path).unwrap(), "user text");
     }

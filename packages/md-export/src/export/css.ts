@@ -309,7 +309,18 @@ body { margin: 0; color: #202526; font-family: var(--mb-font-body); }
   /* 打印时栏宽交给 @page 的边距，屏幕上那个 rem 宽度必须让开 ——
      留着它就是"印出来左右各留 194.7mm 之外的那点空"，也就是没边距。 */
   .mb-export { max-width: none; padding: 0; }
-  .mb-export pre, .mb-export table { break-inside: avoid; }
+  .mb-export p { orphans: 3; widows: 3; margin-block: .7em; }
+  .mb-export h1, .mb-export h2, .mb-export h3 { break-after: avoid; }
+  .mb-export .mb-heading-lead { display: inline-block; vertical-align: top; width: 100%; break-inside: avoid; page-break-inside: avoid; }
+  .mb-export .katex:not(.katex-display .katex) { display: inline-block; white-space: nowrap; overflow-wrap: normal; }
+  .mb-export h2 { margin-block: 1.35em .6em; }
+  .mb-export pre, .mb-export pre code { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+  .mb-export pre { break-inside: avoid; padding: .65em .85em; }
+  .mb-export table { display: table; table-layout: fixed; overflow: visible; }
+  .mb-export thead { display: table-header-group; }
+  .mb-export th, .mb-export td { overflow-wrap: anywhere; padding: .35em .55em; }
+  .mb-export tr, .mb-export img { break-inside: avoid; }
+  .mb-export img { max-height: 70vh; object-fit: contain; }
   /* 段首缩进在纸上是常态，屏幕上才是选项 —— 所以这里**不覆盖**它，
      版式说要缩进就缩进。⚠️ 别顺手加 text-indent: 0：那会让"论文"
      在纸上与屏幕上不一致，而两份都叫"论文"。 */

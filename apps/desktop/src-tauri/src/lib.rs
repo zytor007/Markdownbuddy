@@ -54,6 +54,17 @@ pub fn run() -> Result<(), tauri::Error> {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
+            // This WebView hosts one local document UI for its entire lifetime.
+            // Tabs are app state, so WebKit need not cache a browser back-list.
+            #[cfg(target_os = "linux")]
+            if let Some(window) = app.get_webview_window("main") {
+                window.with_webview(|platform| {
+                    use webkit2gtk::{CacheModel, WebContextExt as _, WebViewExt as _};
+                    if let Some(context) = platform.inner().context() {
+                        context.set_cache_model(CacheModel::DocumentViewer);
+                    }
+                })?;
+            }
             // 文件监听器挂在应用上，而不是每次命令现建一个：它背后是平台句柄
             // 与一条后台线程，生命周期本来就该与窗口同长（见 `watch.rs` 的头注）。
             //
@@ -66,10 +77,12 @@ pub fn run() -> Result<(), tauri::Error> {
         .invoke_handler(tauri::generate_handler![
             ipc::document::initial_document_path,
             ipc::document::open_document,
+            ipc::recovery::recovery_handoff,
             ipc::document::create_markdown_file,
             ipc::document::read_document,
             ipc::document::save_document,
             ipc::document::save_as_utf8,
+            ipc::export::export_revision,
             ipc::export::write_export,
             ipc::export::save_graph_export,
             ipc::export::read_export_asset,

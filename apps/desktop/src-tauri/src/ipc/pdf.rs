@@ -44,6 +44,8 @@ pub struct StartPdfRequest {
     pub source_path: String,
     /// User-selected destination PDF path.
     pub output_path: String,
+    /// Expected destination digest, empty for a new output.
+    pub revision: String,
     /// Complete generated Typst source.
     pub typst_source: String,
     /// Images referenced by `typst_source` and copied into the job root.
@@ -417,7 +419,7 @@ fn sibling_temp_path(target: &Path, job_id: &str, suffix: &str) -> Result<PathBu
         ".{}-markdownbuddy-{job_id}-{stamp}.{suffix}",
         file_name.to_string_lossy()
     ));
-    if candidate.exists() {
+    if std::fs::symlink_metadata(&candidate).is_ok() {
         return Err(IpcError::new(
             "pdf_temp_unavailable",
             "a PDF export temporary path already exists",
@@ -445,17 +447,57 @@ fn stage_assets(root: &Path, request: &StartPdfRequest) -> Result<(), IpcError> 
     Ok(())
 }
 
-fn replace_output(temp: &Path, target: &Path) -> Result<u64, IpcError> {
-    let bytes = std::fs::metadata(temp)
-        .map_err(|error| IpcError::io("pdf_output_missing", &error, temp))?
-        .len();
+fn replace_output(temp: &Path, target: &Path, revision: &str) -> Result<u64, IpcError> {
+    let metadata = std::fs::symlink_metadata(temp).map_err(|error| {
+        let code = if error.kind() == std::io::ErrorKind::NotFound {
+            "pdf_output_missing"
+        } else {
+            "pdf_output_replace_failed"
+        };
+        IpcError::io(code, &error, temp)
+    })?;
+    if !metadata.is_file() {
+        return Err(IpcError::new(
+            "pdf_output_replace_failed",
+            "Invalid staged PDF",
+        ));
+    }
+    md_fs::install_output(temp, target, revision).map_err(IpcError::from)
+}
 
-    // Both paths are siblings. On Unix rename(2) and on Windows MoveFileExW
-    // replace the destination in a single operation. A failed replacement
-    // keeps the original directory entry available to readers.
-    std::fs::rename(temp, target)
-        .map_err(|error| IpcError::io("pdf_output_replace_failed", &error, target))?;
-    Ok(bytes)
+fn reserve_output(output_temp: &Path) -> Result<impl Fn() -> bool + '_, IpcError> {
+    // Reserve a private sibling before handing it to Typst. Never unlink a
+    // path that was independently replaced during cancellation or compilation.
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        options.mode(0o600);
+    }
+    let reservation = options
+        .open(output_temp)
+        .map_err(|e| IpcError::io("pdf_temp_unavailable", &e, output_temp))?;
+    Ok(move || -> bool {
+        let (Ok(a), Ok(b)) = (
+            reservation.metadata(),
+            std::fs::symlink_metadata(output_temp),
+        ) else {
+            return false;
+        };
+        if !b.is_file() {
+            return false;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt as _;
+            a.dev() == b.dev() && a.ino() == b.ino()
+        }
+        #[cfg(not(unix))]
+        {
+            a.created().is_ok() && a.created().ok() == b.created().ok()
+        }
+    })
 }
 
 fn compile_job(
@@ -477,7 +519,10 @@ fn compile_job(
     let engine_home = app_data_dir.join("typst");
     let engine = ensure(
         &engine_home,
-        &HttpFetcher::with_cancellation(&job.cancel),
+        &md_typst::OfflineFirst {
+            home: &engine_home,
+            fallback: &HttpFetcher::with_cancellation(&job.cancel),
+        },
         &EnsureOptions::default(),
     )
     .map_err(|error| {
@@ -494,7 +539,12 @@ fn compile_job(
 
     set_progress(job, PdfPhase::Staging, 30);
     let output_temp = sibling_temp_path(Path::new(&request.output_path), job_id, "pdf-tmp")?;
-    let root = temp_root(cache_dir, job_id)?;
+    let is_reserved = reserve_output(&output_temp)?;
+    let root = temp_root(cache_dir, job_id).inspect_err(|_| {
+        if is_reserved() {
+            let _ = std::fs::remove_file(&output_temp);
+        }
+    })?;
     let result = (|| {
         stage_assets(&root, &request)?;
         let source = root.join("document.typ");
@@ -521,6 +571,12 @@ fn compile_job(
             font_paths,
             timeout,
         };
+        if !is_reserved() {
+            return Err(IpcError::new(
+                "pdf_temp_unavailable",
+                "PDF staging file changed",
+            ));
+        }
         let report = compile_pdf(&engine, &compile, &job.cancel).map_err(|error| {
             let (code, message) = typst_error(error);
             IpcError::new(code, message)
@@ -533,10 +589,20 @@ fn compile_job(
             ));
         }
         set_progress(job, PdfPhase::Finalizing, 90);
-        let bytes = replace_output(&report.output, Path::new(&request.output_path))?;
+        if !is_reserved() {
+            return Err(IpcError::new(
+                "pdf_temp_unavailable",
+                "PDF staging file changed",
+            ));
+        }
+        let bytes = replace_output(
+            &report.output,
+            Path::new(&request.output_path),
+            &request.revision,
+        )?;
         Ok((request.output_path, bytes))
     })();
-    if result.is_err() {
+    if result.as_ref().is_err_and(|e| e.code != "displaced_file") && is_reserved() {
         let _ = std::fs::remove_file(&output_temp);
     }
     let _ = std::fs::remove_dir_all(&root);
@@ -710,7 +776,8 @@ mod tests {
         std::fs::write(&target, b"old pdf").expect("old output should be writable");
         std::fs::write(&temp, b"%PDF-1.7 new pdf").expect("new output should be writable");
 
-        let bytes = replace_output(&temp, &target).expect("replacement should succeed");
+        let bytes = replace_output(&temp, &target, &md_fs::output_revision(&target).unwrap())
+            .expect("replacement should succeed");
 
         assert_eq!(bytes, b"%PDF-1.7 new pdf".len() as u64);
         assert_eq!(
@@ -738,7 +805,8 @@ mod tests {
         let missing = dir.join("missing.pdf-tmp");
         std::fs::write(&target, b"existing pdf").expect("old output should be writable");
 
-        let error = replace_output(&missing, &target).expect_err("missing output should fail");
+        let error = replace_output(&missing, &target, &md_fs::output_revision(&target).unwrap())
+            .expect_err("missing output should fail");
 
         assert_eq!(error.code, "pdf_output_missing");
         assert_eq!(
@@ -756,7 +824,12 @@ mod tests {
         std::fs::write(&target, b"previous PDF").unwrap();
         // An existing regular file cannot be replaced by a directory on any target.
         std::fs::create_dir(&invalid_temp).unwrap();
-        let error = replace_output(&invalid_temp, &target).unwrap_err();
+        let error = replace_output(
+            &invalid_temp,
+            &target,
+            &md_fs::output_revision(&target).unwrap(),
+        )
+        .unwrap_err();
         assert_eq!(error.code, "pdf_output_replace_failed");
         assert_eq!(std::fs::read(&target).unwrap(), b"previous PDF");
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);

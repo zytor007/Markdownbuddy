@@ -85,6 +85,8 @@ export const TEMPLATE_TIERS: readonly TypstTier[] = ['good', 'fine'];
  * （封面用兜底标题、页眉用兜底文字），而不是产出半截语法。
  */
 export interface TemplateOptions {
+  /** Typst hyphenation and Latin font preference. */
+  readonly language?: 'zh' | 'en';
   /** 封面标题。缺省时用 `未命名文档`。 */
   readonly title?: string;
   /** 封面副标题。 */
@@ -184,10 +186,11 @@ function marginClause(tokens: LayoutTokens): string {
 }
 
 /** `#set text(...)`。字体栈逐项转义（字体名里出现 `"` 会截断字符串）。 */
-function textClause(tokens: LayoutTokens): string {
+function textClause(tokens: LayoutTokens, language = 'zh'): string {
   const stack = FONT_STACKS[tokens.fontRole].map((name) => `"${name.replaceAll('"', '\\"')}"`);
+  if (language === 'en') stack.unshift('"Libertinus Serif"');
   const features = tokens.tabularFigures ? ', features: ("tnum",)' : '';
-  return `#set text(font: (${stack.join(', ')}), size: ${num(tokens.fontSizePt)}pt, lang: "zh"${features})`;
+  return `#set text(font: (${stack.join(', ')}), size: ${num(tokens.fontSizePt)}pt, lang: "${language}"${features})`;
 }
 
 /**
@@ -251,7 +254,7 @@ function headerClause(headerText: string): string {
  * 计数，而 `#pagebreak()` 只能断开 —— 那样封面会带上页眉和页码。
  */
 function coverClause(options: TemplateOptions): string {
-  const title = escapeTypst(options.title?.trim() || FALLBACK_TITLE);
+  const title = escapeTypst(options.title?.trim() || (options.language === 'en' ? 'Untitled document' : FALLBACK_TITLE));
   const lines = [
     '  #v(45mm)',
     `  #align(center)[#text(size: 24pt, weight: "bold")[${title}]]`,
@@ -306,7 +309,7 @@ export function buildPreamble(
     lines.push(`#set page(fill: rgb("${tokens.background}"))`);
   }
 
-  lines.push(textClause(tokens));
+  lines.push(textClause(tokens, options.language));
   lines.push(parClause(tokens));
   if (tokens.textIndentEm > 0) {
     // 列表项段落豁免首行缩进（与 CSS 出口 li > p 同口径）。理由见 LIST_INDENT_GUARD。
@@ -328,7 +331,7 @@ export function buildPreamble(
 
   if (fine) {
     const headerText = escapeTypst(
-      (options.headerText ?? options.title)?.trim() || FALLBACK_TITLE,
+      (options.headerText ?? options.title)?.trim() || (options.language === 'en' ? 'Untitled document' : FALLBACK_TITLE),
     );
     lines.push('');
     lines.push('// 页眉：封面那页不显示（判据是物理页号 > 1，见下面注释）。');
@@ -345,7 +348,7 @@ export function buildPreamble(
 
     if (options.outline !== false) {
       lines.push('');
-      lines.push('#outline(title: [目录], indent: auto)');
+      lines.push(options.language === 'en' ? '#outline(title: [Contents], indent: auto)' : '#outline(title: [目录], indent: auto)');
     }
   }
 

@@ -198,6 +198,16 @@ test('任务列表的勾选框出成 ☑ / ☐', () => {
 // 代码块
 // ────────────────────────────────────────────────────────────────────────────
 
+test('长标识符在 Typst 排版时提供软换行机会，源字符串仍可完整复制', () => {
+  const identifier = 'abcdefghijklmnop'.repeat(14) + 'END-B';
+  const source = exportOf('~~~typescript\n' + identifier + '\n~~~\n');
+  assert.ok(source.includes('"' + identifier + '"'));
+  assert.ok(source.includes('.replace(regex("[!-~]{32}")'));
+  assert.ok(source.includes('\\u{200b}'));
+  assert.ok(source.includes('lang: "typescript", block: true'));
+  assert.ok(!exportOf('~~~\n' + 'test '.repeat(50) + '\n~~~\n').includes('.replace('));
+});
+
 test('代码块 → `#raw(…)`；结尾那个换行**正好去掉一个**', () => {
   // 渲染器保证代码块内容以换行结尾（CommonMark 的块终止符），交给 `#raw`
   // 会多出一行 —— 所以这里正好去掉一个，而不是 rtrim（rtrim 会吃掉作者

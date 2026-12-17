@@ -292,3 +292,14 @@ test('比较器：先比分数（降序），再比标题长度（升序）', ()
 // ---------------------------------------------------------------------------
 // 选中项的夹取与移动 —— **搬到 `selection.test.ts` 了**（T9d 第二批）
 // ---------------------------------------------------------------------------
+
+test('home and editing commands reflect the current document and available actions', () => {
+  const home = filterCommands('', { file: false, trial: false, editing: false }).map(hit => hit.command.id);
+  assert.equal(home.includes('saveDocument'), false);
+  assert.equal(home.includes('closeTab'), false);
+  const trial = filterCommands('', { file: false, trial: true, editing: true });
+  assert.ok(trial.some(hit => hit.command.id === 'saveDocument'));
+  const editor = filterCommands('', { file: true, trial: false, editing: true });
+  assert.equal(editor.some(hit => hit.command.id === 'toggleOutline'), false);
+  assert.ok(editor.some(hit => hit.command.id === 'saveAs'));
+});

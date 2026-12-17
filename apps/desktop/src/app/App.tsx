@@ -35,7 +35,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { assetUrl, isTauri, onDocumentChanged, toError } from '../ipc/index.ts';
 import { currentPlatform, matchShortcut, type ShortcutName } from './accelerator.ts';
 import { isDirty } from './save.ts';
-import { useAppStore } from './store.ts';
+import { saveCurrentAs, useAppStore } from './store.ts';
 import { useT } from '../locales/useT.ts';
 import {
   isEditorMode,
@@ -43,6 +43,7 @@ import {
   nextViewMode,
   previousViewMode,
 } from '../editor/modes.ts';
+import { containDialogFocus } from '../shell/dialogFocus.ts';
 import { DraftRecovery } from '../shell/DraftRecovery.tsx';
 import { CloseDocumentDialog } from '../shell/CloseDocumentDialog.tsx';
 import { AppCloseDialog } from '../shell/AppCloseDialog.tsx';
@@ -73,14 +74,8 @@ function ReadingStart({ nodes }: { nodes: readonly RenderNode[] }) {
   );
 }
 
-// The reading and editing modules share their math and block renderers.
-async function loadDocumentPanes() {
-  const [{ DocumentBody }, { EditorPane }] = await Promise.all([
-    import('../reading/DocumentBody.tsx'),
-    import('../editor/EditorPane.tsx'),
-  ]);
-  return { DocumentBody, EditorPane };
-}
+const loadDocumentPanes = () => import('../reading/DocumentBody.tsx');
+const loadEditor = () => import('../editor/EditorPane.tsx');
 
 /**
  * 穷尽检查：`SHORTCUTS` 里加了新键而这里没接上时，**`pnpm check` 会在这里报错**。
@@ -98,6 +93,10 @@ function unwired(shortcut: never): never {
 }
 
 export function App() {
+  useEffect(() => {
+    window.addEventListener('keydown', containDialogFocus, true);
+    return () => window.removeEventListener('keydown', containDialogFocus, true);
+  }, []);
   const t = useT();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -114,7 +113,8 @@ export function App() {
     if (status === 'loading') setStagedOpening(readingStart);
     else if (panes || status !== 'ready') setStagedOpening(null);
   }, [panes, readingStart, status]);
-  const EditorPane = panes?.EditorPane;
+  const [editor, setEditor] = useState<Awaited<ReturnType<typeof loadEditor>> | null>(null);
+  const EditorPane = editor?.EditorPane;
   const DocumentBody = panes?.DocumentBody;
   useEffect(() => {
     if (panes || (status !== 'loading' && status !== 'ready')) return;
@@ -146,6 +146,17 @@ export function App() {
   const pendingFindTarget = useAppStore((state) => state.pendingFindTarget);
   const findSpot = useAppStore((state) => state.findSpot);
   const mode = useAppStore((state) => state.preferences.mode);
+  useEffect(() => {
+    if (editor || !isEditorMode(mode) || status !== 'ready' || !document) return;
+    let current = true;
+    void loadEditor().then(module => { if (current) setEditor(module); }, reason => {
+      if (!current) return;
+      useAppStore.getState().setMode('read');
+      useAppStore.setState({ error: toError(reason) });
+    });
+    return () => { current = false; };
+  }, [mode, status, editor, document?.path]);
+
   const language = useAppStore((state) => state.preferences.language);
   const diffOpen = useAppStore((state) => (
     state.external?.diffOpen === true &&
@@ -180,6 +191,7 @@ export function App() {
   const selectCell = useAppStore((state) => state.selectCell);
   const settleSelection = useAppStore((state) => state.settleSelection);
   const consumeFindTarget = useAppStore((state) => state.consumeFindTarget);
+  const memory = useAppStore(state => state.memory);
   const setProgress = useAppStore((state) => state.setProgress);
   const setActiveHeading = useAppStore((state) => state.setActiveHeading);
   const refreshExternal = useAppStore((state) => state.refreshExternal);
@@ -301,6 +313,9 @@ export function App() {
         //
         // 阅读态按下去也照样调 —— 那个 action 自己会判断"没有改动就什么都不做"。
         // 在组件里再判一次等于把同一条规则写两遍，而两份迟早只改一处。
+        case 'saveAs':
+          void saveCurrentAs();
+          break;
         case 'saveDocument':
           void saveDocument();
           break;
@@ -314,7 +329,7 @@ export function App() {
           resetFontScale();
           break;
         case 'toggleOutline':
-          toggleOutline();
+          if (mode === 'read' && useAppStore.getState().document) toggleOutline();
           break;
         // 三态往前一档：阅读 → 编辑 → 源码 → 阅读。
         //
@@ -341,6 +356,7 @@ export function App() {
         // 序号），所以栏已经开着时再按一次是"我要打字"，不是"关掉它" ——
         // 关掉它走 `Esc` 或栏上那个 ×。
         case 'findInDocument':
+          if (!useAppStore.getState().document) break;
           if (mode === 'read') openFind();
           else setEditorFindRequest((n) => n + 1);
           break;
@@ -400,6 +416,7 @@ export function App() {
   // `tools/check-mod-keys.mjs` 扫着"有人绕开这一层"这件事。
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.isComposing || event.keyCode === 229) return;
       const shortcut = matchShortcut(event, currentPlatform());
       if (shortcut === null) {
         return;
@@ -436,8 +453,8 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [diffOpen, exportOpen, paletteOpen, runCommand, settingsOpen]);
 
-  const waitingForPanes = status === 'ready' && panes === null;
-  const ready = status === 'ready' && panes !== null && document !== null && rendered !== null;
+  const waitingForPanes = status === 'ready' && (!panes || (isEditorMode(mode) && !editor));
+  const ready = status === 'ready' && !waitingForPanes && document !== null && rendered !== null;
   const loading = status === 'starting' || status === 'loading' || waitingForPanes;
   const opening = mode !== 'read' ? null
     : status === 'loading' ? readingStart : waitingForPanes ? stagedOpening : null;
@@ -515,7 +532,7 @@ export function App() {
               里的 `@codemirror/search` 面板接管 `Mod+F`。 */}
           {ready && mode === 'read' ? <FindBar /> : null}
 
-          {ready && EditorPane && DocumentBody ? (
+          {ready && DocumentBody ? (
             <>
               {/* 编辑 / 源码两档共用**同一个** `EditorPane`：切档走
                  `Compartment` 重配，不重建 view —— 重建会丢掉撤销历史、
@@ -528,8 +545,9 @@ export function App() {
                  写 —— 也就是**用户主动切档**。⚠️ 别在这里写死 `true`：
                  启动时会话说"上次在编辑态"那一路也走这个挂载点，写死就会
                  让一个刚打开的应用去抢键盘焦点（`store.ts` 那条注释）。 */}
-              <EditorPane
+              {EditorPane && <EditorPane
                 key={document.path}
+                memory={memory}
                 findRequest={editorFindRequest}
                 text={document.text}
                 mode={mountedEditorMode(mode)}
@@ -552,13 +570,14 @@ export function App() {
                 // 一张显示、一张是破图"——而两处各写一份的话，这种分叉不会有任何报错。
                 // 这里给的是 `document.directory`（当前文档的目录），不是工作目录。
                 resolveImage={(src) => assetUrl(src, document.directory)}
-              />
+              />}
               {mode === 'read' ? (
                 <DocumentBody
                   // ⚠️ 这个 `key` 只有一个作用：切语言时把整棵正文重建一次。
                   // 它不是 `rendered` 的引用 —— 那样每次编辑重解析都会重挂，
                   // 滚动位置与选区都会丢。理由见 `store.ts` 的 `languageEpoch`。
-                  key={languageEpoch}
+                  key={document.path + languageEpoch}
+                  memory={memory}
                   nodes={rendered.nodes}
                   headings={rendered.headings}
                   blockRanges={rendered.ranges}

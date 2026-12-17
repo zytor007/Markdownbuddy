@@ -360,6 +360,10 @@ export interface ThemeColors {
   accent: string;
   /** 压在强调色上的文字（实心按钮）。 */
   onAccent: string;
+  /** 写作工作台的深色主题面。 */
+  studioInk: string;
+  /** 写作工作台深色面上的主文字。 */
+  studioPaper: string;
   /** 链接。 */
   link: string;
   /** 行内代码/代码块底色。 */
@@ -395,19 +399,21 @@ export interface ThemeColors {
 
 export const themes = {
   light: {
-    bg: '#ffffff',
-    bgSubtle: '#f7f7f8',
-    bgRaised: '#ffffff',
-    fg: '#1b1b1f',
-    fgMuted: '#5b5f66',
-    fgSubtle: '#8a8f98',
-    border: '#e4e4e7',
-    borderStrong: '#d1d1d6',
-    accent: '#2563eb',
+    bg: '#fbf8f1',
+    bgSubtle: '#f1ede4',
+    bgRaised: '#fffdf8',
+    fg: '#292a23',
+    fgMuted: '#625f55',
+    fgSubtle: '#696458',
+    border: '#e4ddcf',
+    borderStrong: '#c9bfad',
+    accent: '#98432f',
     onAccent: '#ffffff',
-    link: '#1a5fd6',
-    codeBg: '#f4f4f5',
-    selection: '#cfe3ff',
+    studioInk: '#292a23',
+    studioPaper: '#fbf8f1',
+    link: '#85412e',
+    codeBg: '#f0ece2',
+    selection: '#ead8aa',
     danger: '#b91c1c',
     dangerBg: '#fef2f2',
     warning: '#92400e',
@@ -416,19 +422,21 @@ export const themes = {
     successBg: '#f0fdf4',
   },
   dark: {
-    bg: '#16181c',
-    bgSubtle: '#1d2026',
-    bgRaised: '#1f232a',
-    fg: '#e6e6e9',
-    fgMuted: '#a1a7b3',
-    fgSubtle: '#7a8089',
-    border: '#2a2e35',
-    borderStrong: '#3a3f48',
-    accent: '#7aa8ff',
-    onAccent: '#0f1115',
-    link: '#8ab4ff',
-    codeBg: '#1b1e23',
-    selection: '#2b4a7d',
+    bg: '#191916',
+    bgSubtle: '#22221d',
+    bgRaised: '#282720',
+    fg: '#ece7db',
+    fgMuted: '#b7b0a1',
+    fgSubtle: '#a19a8c',
+    border: '#38352c',
+    borderStrong: '#4b473b',
+    accent: '#e09b78',
+    onAccent: '#24150f',
+    studioInk: '#302d25',
+    studioPaper: '#ece7db',
+    link: '#f0ad88',
+    codeBg: '#22211b',
+    selection: '#56422c',
     danger: '#f87171',
     dangerBg: '#2a1416',
     warning: '#fbbf24',
@@ -456,6 +464,8 @@ export const decorativeRoles: readonly ColorRole[] = [
   'bg',
   'bgSubtle',
   'bgRaised',
+  // The writing-desk cover is a background surface too.
+  'studioInk',
   // 分隔线：1px 的线不承载文字。
   'border',
   'borderStrong',
@@ -487,10 +497,11 @@ export const contrastRequirements: readonly ContrastRequirement[] = [
   { theme: 'light', fg: 'fg', bg: 'bg', min: 4.5, why: '正文（WCAG AA）' },
   { theme: 'light', fg: 'fg', bg: 'bgSubtle', min: 4.5, why: '侧边栏里的正文' },
   { theme: 'light', fg: 'fgMuted', bg: 'bg', min: 4.5, why: '次要文字仍是正文，不能放宽' },
-  { theme: 'light', fg: 'fgSubtle', bg: 'bg', min: 3.0, why: '占位符：非文字主体，可降到 3:1' },
+  { theme: 'light', fg: 'fgSubtle', bg: 'bg', min: 4.5, why: '小字提示和快捷键满足普通文字对比度' },
   { theme: 'light', fg: 'link', bg: 'bg', min: 4.5, why: '链接是正文的一部分' },
   { theme: 'light', fg: 'accent', bg: 'bg', min: 4.5, why: '强调色会当文字用' },
   { theme: 'light', fg: 'onAccent', bg: 'accent', min: 4.5, why: '实心按钮上的文字' },
+  { theme: 'light', fg: 'studioPaper', bg: 'studioInk', min: 4.5, why: '工作台深色封面上的文字' },
 
   // 状态色相对**自己的底色**，不是相对页面底色 —— 它们总是成对出现在一块提示条里。
   // 浅色主题用深色文字配浅色底，暗色主题反过来，两条路都要过 4.5:1。
@@ -501,10 +512,11 @@ export const contrastRequirements: readonly ContrastRequirement[] = [
   { theme: 'dark', fg: 'fg', bg: 'bg', min: 4.5, why: '正文（WCAG AA）' },
   { theme: 'dark', fg: 'fg', bg: 'bgSubtle', min: 4.5, why: '侧边栏里的正文' },
   { theme: 'dark', fg: 'fgMuted', bg: 'bg', min: 4.5, why: '次要文字仍是正文，不能放宽' },
-  { theme: 'dark', fg: 'fgSubtle', bg: 'bg', min: 3.0, why: '占位符：非文字主体，可降到 3:1' },
+  { theme: 'dark', fg: 'fgSubtle', bg: 'bg', min: 4.5, why: '小字提示和快捷键满足普通文字对比度' },
   { theme: 'dark', fg: 'link', bg: 'bg', min: 4.5, why: '链接是正文的一部分' },
   { theme: 'dark', fg: 'accent', bg: 'bg', min: 4.5, why: '强调色会当文字用' },
   { theme: 'dark', fg: 'onAccent', bg: 'accent', min: 4.5, why: '实心按钮上的文字' },
+  { theme: 'dark', fg: 'studioPaper', bg: 'studioInk', min: 4.5, why: '工作台深色封面上的文字' },
 
   { theme: 'dark', fg: 'danger', bg: 'dangerBg', min: 4.5, why: '「已阻止自动保存」提示条' },
   { theme: 'dark', fg: 'warning', bg: 'warningBg', min: 4.5, why: '「保存会改变编码」提示条' },

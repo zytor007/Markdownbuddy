@@ -106,7 +106,10 @@ jobs:
         run: python3 tools/run-tests.py
 
       - name: Byte-level round-trip tests
-        run: cargo test -p md-fs
+        run: cargo test --locked -p md-fs
+
+      - name: Independent Typst export tests
+        run: cargo test --locked -p md-typst
 
   # ---------------------------------------------------------------------------
   # 2. 前端（设计令牌 + 渲染器 + 外壳 + JS 依赖许可证）
@@ -176,6 +179,16 @@ jobs:
       - name: Frontend tests
         run: pnpm test
 
+      # 类型检查**不能**替代真正的打包：模块解析（tokens CSS 子路径、workspace 链接）、
+      # CSS 处理、以及 Vite 的 target 降级都只在打包时才会暴露。
+      - name: Build desktop frontend
+        run: pnpm build:desktop
+
+      - name: Check production assets and lazy imports
+        run: |
+          pnpm perf:size --require-dist
+          pnpm chunks:check
+
       # 裸 Node 基准量解析与建树。构建完成后另用 Chromium 量首段实际绘制。
       #
       # 它**刻意不因为 runner 忙就随机红**：300ms 那个真实预算只打印、只判定、
@@ -211,13 +224,8 @@ jobs:
       - name: Tool script tests (JS)
         run: pnpm test:tools:js
 
-      # 类型检查**不能**替代真正的打包：模块解析（tokens CSS 子路径、workspace 链接）、
-      # CSS 处理、以及 Vite 的 target 降级都只在打包时才会暴露。
-      - name: Build desktop frontend
-        run: pnpm build:desktop
-
       - name: Install Chromium for the document rendering trace
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+        run: pnpm exec playwright install --with-deps chromium webkit
 
       - name: Trace the first paragraph of the 1 MB and 10 MB documents
         id: first_screen
@@ -225,6 +233,15 @@ jobs:
 
       - name: Check desktop editing, recovery, export and keyboard navigation
         run: pnpm test:ui:smoke
+
+      - name: Exercise recovery in both browser engines
+        run: pnpm test:ui:recovery
+      - name: Verify deferred reading modules, version recovery and modal focus
+        run: |
+          for engine in chromium webkit; do
+            node apps/desktop/tests/lazy-reading.mjs "$engine"
+            node apps/desktop/tests/round3.mjs "$engine"
+          done
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() && steps.first_screen.outcome != 'skipped' }}

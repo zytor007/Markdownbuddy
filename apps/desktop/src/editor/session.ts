@@ -33,10 +33,14 @@
 import {
   Compartment,
   EditorState,
+  type ChangeSet,
+  type Text,
   type Extension,
   type StateEffect,
   type TransactionSpec,
 } from '@codemirror/state';
+import type { EditorMemory } from '../app/documentSession.ts';
+import { historyField } from '@codemirror/commands';
 import { EditorView } from '@codemirror/view';
 
 import {
@@ -82,12 +86,15 @@ export function createEditorSession(options: EditorExtensionOptions): EditorSess
  */
 export function initialStateFor(
   session: EditorSession,
-  input: { readonly text: string; readonly mode: EditorMode },
+  input: { readonly text: string; readonly mode: EditorMode; memory?: EditorMemory | undefined },
 ): EditorState {
+  const saved = input.memory && matchesText(input.memory.doc, input.text) ? input.memory : undefined;
   return EditorState.create({
-    doc: input.text,
+    doc: saved?.doc ?? input.text,
+    ...(saved ? { selection: saved.selection } : {}),
     extensions: [
       ...editorBaseExtensions(),
+      ...(saved ? [historyField.init(() => saved.history)] : []),
       session.phrases.of(EditorState.phrases.of(session.options.phrases ?? {})),
       session.mode.of(modeExtensionsFor(input.mode, session.options)),
       ...(session.options.extra ?? []),
@@ -191,10 +198,12 @@ export function replaceDocumentFor(
   text: string,
   reported: string | null = null,
 ): TransactionSpec | null {
-  if (text === state.doc.toString()) {
+  // Most updates are our own onChange echo. Avoid rebuilding the entire
+  // CodeMirror text a second time on every keystroke.
+  if (reported !== null && text === reported) {
     return null;
   }
-  if (reported !== null && text === reported) {
+  if (matchesText(state.doc, text)) {
     return null;
   }
   return {
@@ -213,12 +222,38 @@ export function replaceDocumentFor(
  *
  * 不上报也没关系的那种情况（纯选区变化）本来就不该产生正文变更。
  */
-export function documentSyncExtension(onChange: (text: string) => void): Extension[] {
+export function documentSyncExtension(onChange: (text: string, changes: ChangeSet) => void,
+  current?: () => string): Extension[] {
   return [
     EditorView.updateListener.of((update) => {
       if (update.docChanged) {
-        onChange(update.state.doc.toString());
+        const previous = current?.();
+        const next = previous === undefined || previous.length !== update.startState.doc.length
+          ? update.state.doc.toString() : spliceText(previous, update.changes);
+        onChange(next, update.changes);
       }
     }),
   ];
+}
+
+
+// Compare slices without creating an extra, contiguous copy of a multi-MiB tab.
+export function matchesText(doc: Text, text: string): boolean {
+  if (doc.length !== text.length) return false;
+  let offset = 0;
+  for (const part of doc) {
+    if (!text.startsWith(part, offset)) return false;
+    offset += part.length;
+  }
+  return offset === text.length;
+}
+
+// Keep the store synchronous. Only visit the changed ranges, in old coordinates.
+export function spliceText(text: string, changes: ChangeSet): string {
+  let next = '', offset = 0;
+  changes.iterChanges((from, to, _a, _b, insert) => {
+    next += text.slice(offset, from) + insert.toString();
+    offset = to;
+  });
+  return next + text.slice(offset);
 }

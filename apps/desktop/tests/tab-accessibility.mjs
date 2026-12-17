@@ -1,70 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
-import { preview } from 'vite';
+import { launch, capture, appendText, selectEditorText, browser, server, errors } from './browser-fixture.mjs';
 
-const desktop = fileURLToPath(new URL('../', import.meta.url));
-const screenshotDir = process.env.MARKDOWNBUDDY_UI_SMOKE_SCREENSHOT_DIR;
-// Tauri's onCloseRequested calls destroy even on the clean-window path.
-// mockIPC cannot detect missing native permissions.
-const capability = JSON.parse(await readFile(join(desktop, 'src-tauri/capabilities/default.json'), 'utf8'));
-assert.deepEqual(capability.windows, ['main']);
-assert.ok(capability.permissions.includes('core:window:allow-destroy'));
-
-const html = await readFile(join(desktop, 'dist/index.html'), 'utf8');
-const files = new Map([
-  ['/', ['text/html', html.replace('<head>', '<head><script type="module" src="/__test/ipc.js"></script>')]],
-  ['/__test/ipc.js', ['text/javascript', await readFile(new URL('tab-accessibility-ipc.mjs', import.meta.url))]],
-  ['/__test/tauri-mocks.js', ['text/javascript', await readFile(fileURLToPath(import.meta.resolve('@tauri-apps/api/mocks')))]],
-]);
-for (const locale of ['zh-CN', 'en-US']) {
-  const name = 'field-notes.' + locale + '.md';
-  files.set('/samples/' + name, ['text/plain', await readFile(join(desktop, 'samples', name))]);
-}
-const server = await preview({
-  root: desktop,
-  configFile: false,
-  logLevel: 'error',
-  preview: { host: '127.0.0.1', port: 0 },
-  plugins: [{
-    name: 'tab-accessibility-fixture',
-    configurePreviewServer({ middlewares }) {
-      middlewares.use((request, response, next) => {
-        const fixture = files.get(request.url);
-        if (!fixture) return next();
-        const [type, content] = fixture;
-        response.setHeader('Content-Type', type + '; charset=utf-8');
-        response.end(content);
-      });
-    },
-  }],
-});
-const browser = await chromium.launch();
-const errors = [];
-async function launch(options = {}) {
-  const page = await browser.newPage({ viewport: { width: 1120, height: 800 }, locale: options.language ?? 'zh-CN' });
-  page.setDefaultTimeout(10000);
-  page.on('pageerror', error => errors.push(error.stack ?? error.message));
-  await page.addInitScript(value => { window.__markdownBuddyOptions = value; }, options);
-  await page.goto(server.resolvedUrls.local[0]);
-  await page.waitForFunction(() => window.__markdownBuddyFixture?.windowCloseReady());
-  return page;
-}
-async function capture(page, name) {
-  if (screenshotDir) {
-    await mkdir(screenshotDir, { recursive: true });
-    await page.screenshot({ path: join(screenshotDir, name + '.png'), animations: 'disabled' });
-  }
-}
-async function appendText(page, text) {
-  const editor = page.locator('.cm-content[contenteditable="true"]');
-  await editor.click();
-  await page.keyboard.press('Control+End');
-  await page.keyboard.type(text);
-  assert.ok((await editor.innerText()).includes(text));
-}
 try {
   const page = await launch();
   await page.waitForFunction(() => document.querySelectorAll('[role="tab"]').length === 2);
@@ -253,7 +189,8 @@ try {
   await drop.getByRole('alert').getByRole('button', { name: '另存为 UTF-8' }).click();
   assert.match((await drop.evaluate(() => window.__markdownBuddyFixture.savedCopy())).text, /edited B/);
   await drop.getByRole('tab', { name: firstName }).click();
-  await drop.getByRole('button', { name: '阅读设置' }).click();
+  await drop.getByRole('button', { name: '更多操作' }).click();
+  await drop.getByRole('button', { name: '阅读设置', exact: true }).click();
   await drop.getByRole('button', { name: '检查更新' }).click();
   const install = drop.getByRole('button', { name: '下载并安装' });
   await install.waitFor();
@@ -262,6 +199,8 @@ try {
   await drop.close();
 
   const writing = await launch({ startEmpty: true });
+  assert.equal(await writing.locator('.app-statusbar').count(), 0,
+    'an empty start page should not reserve a status bar for the missing document');
   const create = writing.getByRole('button', { name: '新建 Markdown 文件…' });
   await create.waitFor();
   await writing.evaluate(() => window.__markdownBuddyFixture.chooseTarget(null));
@@ -275,8 +214,97 @@ try {
     await writing.getByRole('button', { name, exact: true }).click();
     await writing.waitForFunction(() => document.activeElement?.classList.contains('cm-content'));
   }
+  const undoButton = writing.getByRole('button', { name: '撤销' });
+  const redoButton = writing.getByRole('button', { name: '重做' });
+  assert.ok(await undoButton.isDisabled());
+  assert.ok(await redoButton.isDisabled());
   const text = '# 年度回顾\n\n已经完成的 **修订**。';
   await writing.keyboard.insertText(text);
+  await selectEditorText(writing, '已经完成的');
+  assert.equal(await writing.evaluate(() => document.activeElement?.classList.contains('cm-content')), true);
+  await capture(writing, 'editor-selection');
+  await writing.getByRole('button', { name: '加粗所选文字' }).click();
+  assert.equal(await writing.evaluate(() => document.activeElement?.classList.contains('cm-content')), true,
+    'formatting must keep keyboard focus in the editor');
+  assert.equal(await writing.evaluate(() => window.getSelection()?.toString()), '已经完成的',
+    'toolbar mouse interaction must preserve the editor selection');
+  const formatted = '# 年度回顾\n\n**已经完成的** **修订**。';
+  assert.ok(await undoButton.isEnabled());
+  assert.ok(await redoButton.isDisabled());
+  await writing.getByRole('button', { name: '加粗所选文字' }).click();
+  await writing.getByRole('button', { name: '撤销' }).waitFor();
+  await writing.getByRole('button', { name: '源码', exact: true }).click();
+  assert.deepEqual(await editable.locator('.cm-line').allTextContents(), text.split('\n'),
+    'clicking bold a second time should remove its wrapper without losing the selection text');
+  await writing.getByRole('button', { name: '撤销' }).click();
+  assert.deepEqual(await editable.locator('.cm-line').allTextContents(), formatted.split('\n'),
+    'undo should restore the prior bold span as one distinct toolbar action');
+  await writing.getByRole('button', { name: '编辑', exact: true }).click();
+  await capture(writing, 'editor-format');
+  assert.ok(await writing.getByRole('button', { name: '更多操作' }).isVisible(),
+    'secondary actions should be grouped behind a menu at tablet and compact desktop widths');
+  assert.equal(await writing.locator('.app-fontsize').isVisible(), false);
+  assert.equal(await writing.locator('.workspace-tools').isVisible(), false);
+  const moreActions = writing.getByRole('button', { name: '更多操作' });
+  await moreActions.click();
+  await writing.getByRole('button', { name: '阅读设置', exact: true }).waitFor();
+  await writing.keyboard.press('Escape');
+  assert.equal(await writing.evaluate(() => document.activeElement?.getAttribute('aria-label')), '更多操作');
+  await writing.setViewportSize({ width: 900, height: 800 });
+  assert.equal(await writing.locator('.workspace-export').isVisible(), false);
+  assert.equal(await writing.locator('.workspace-outline-toggle').isVisible(), false);
+  await moreActions.click();
+  await writing.locator('.workspace-overflow-panel').getByRole('button', { name: '导出文档' }).waitFor();
+  await writing.keyboard.press('Escape');
+  await writing.setViewportSize({ width: 360, height: 640 });
+  assert.ok(await writing.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'the editor toolbar should wrap without widening the mobile workspace');
+  assert.ok(await writing.locator('.app-toolbar').evaluate(el => el.clientHeight <= 52),
+    'the mobile workspace header should stay on one compact row');
+  await moreActions.click();
+  await writing.getByRole('button', { name: '打开', exact: true }).waitFor();
+  await writing.getByRole('button', { name: '导出文档' }).waitFor();
+  await capture(writing, 'more-actions-at-360');
+  await writing.keyboard.press('Escape');
+  assert.equal(await writing.evaluate(() => document.activeElement?.getAttribute('aria-label')), '更多操作',
+    'Escape should close the mobile actions panel and restore focus');
+  const formatButtons = writing.locator('.workspace-formatbar-tools .workspace-format-button');
+  assert.equal(await formatButtons.count(), 11);
+  const formatbar = writing.locator('.workspace-formatbar');
+  assert.ok(await formatbar.evaluate(el => el.clientHeight <= 48),
+    'formatting controls should fit in one compact mobile row');
+  assert.equal(await writing.locator('.workspace-formatbar-hint').isVisible(), false,
+    'the mobile formatting row should prioritize document space');
+  const formatGroupRows = await writing.locator('.workspace-formatbar-group').evaluateAll(groups =>
+    groups.map(group => Math.round(group.getBoundingClientRect().top)));
+  assert.equal(new Set(formatGroupRows).size, 1,
+    'formatting groups should stay on one aligned row');
+  assert.ok(await formatbar.evaluate(el => el.scrollWidth > el.clientWidth),
+    'the compact formatting row should expose overflow through horizontal scrolling');
+  await capture(writing, 'editor-format-at-360');
+  await formatbar.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+  assert.ok(await formatButtons.last().evaluate(el => {
+    const bar = el.closest('.workspace-formatbar').getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    return rect.left >= bar.left && rect.right <= bar.right && rect.bottom <= bar.bottom;
+  }), 'horizontal scrolling should reveal the final formatting action');
+  await writing.setViewportSize({ width: 1120, height: 800 });
+  await writing.getByRole('button', { name: '源码', exact: true }).click();
+  // All three source lines fit in the viewport. innerText would count the
+  // placeholder <br> in CodeMirror's empty line as an extra newline.
+  const sourceLines = () => editable.locator('.cm-line').allTextContents();
+  assert.deepEqual(await sourceLines(), formatted.split('\n'));
+  await writing.getByRole('button', { name: '撤销' }).click();
+  assert.ok(await redoButton.isEnabled());
+  assert.deepEqual(await sourceLines(), text.split('\n'));
+  await writing.getByRole('button', { name: '重做' }).click();
+  assert.ok(await redoButton.isEnabled(), 'the second formatting action should still be available to redo');
+  assert.deepEqual(await sourceLines(), formatted.split('\n'));
+  await writing.getByRole('button', { name: '重做' }).click();
+  await writing.waitForFunction(() =>
+    document.querySelector('.workspace-formatbar-history [aria-label="重做"]')?.disabled === true);
+  assert.deepEqual(await sourceLines(), text.split('\n'));
+  await writing.getByRole('button', { name: '编辑', exact: true }).click();
   await writing.locator('.app-statusbar [role="status"]').filter({ hasText: '未保存' }).waitFor();
   assert.equal(await writing.locator('.workspace-file-size').count(), 0);
   await capture(writing, 'editor-dirty');
@@ -286,6 +314,7 @@ try {
   assert.deepEqual(await writing.evaluate(() => window.__markdownBuddyFixture.saves()), [
     { path: '/workspace/notes.md', text },
   ]);
+  await writing.keyboard.press('ControlOrMeta+End');
   await writing.keyboard.insertText('追加在草稿中的内容。');
   await writing.getByRole('button', { name: '阅读', exact: true }).click();
   await writing.locator('.app-prose strong').filter({ hasText: '修订' }).waitFor();
@@ -294,7 +323,8 @@ try {
     window.__markdownBuddyFixture.chooseTarget('/workspace/notes.html');
     window.__markdownBuddyFixture.failExport(true);
   });
-  await writing.locator('.workspace-export').click();
+  await writing.getByRole('button', { name: '更多操作' }).click();
+  await writing.getByRole('button', { name: '导出文档' }).click();
   const dialog = writing.getByRole('dialog', { name: '导出文档' });
   await dialog.getByText('导出会包含未保存的修改。原文仍需单独保存。').waitFor();
   assert.equal(await dialog.getAttribute('aria-describedby'), 'export-unsaved');
@@ -308,9 +338,9 @@ try {
     const [file] = window.__markdownBuddyFixture.exportsWritten();
     const doc = new DOMParser().parseFromString(file.contents, 'text/html');
     return [file.sourcePath, file.targetPath, file.format, doc.querySelector('h1')?.textContent,
-      doc.querySelector('strong')?.textContent, doc.body.textContent.includes('追加在草稿中的内容。')];
+      [...doc.querySelectorAll('strong')].map(el => el.textContent), doc.body.textContent.includes('追加在草稿中的内容。')];
   });
-  assert.deepEqual(exported, ['/workspace/notes.md', '/workspace/notes.html', 'html', '年度回顾', '修订', true]);
+  assert.deepEqual(exported, ['/workspace/notes.md', '/workspace/notes.html', 'html', '年度回顾', ['修订'], true]);
   assert.equal(await writing.evaluate(() => window.__markdownBuddyFixture.saves().length), 1);
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
   await capture(writing, 'export-at-360');
@@ -325,7 +355,8 @@ try {
   assert.match(typst.contents, /追加在草稿中的内容/);
   await writing.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
-  assert.ok(await writing.locator('.workspace-export').evaluate(el => document.activeElement === el));
+  assert.equal(await writing.evaluate(() => document.activeElement?.getAttribute('aria-label')), '更多操作',
+    'closing the mobile export dialog should return focus to its visible toolbar trigger');
   await writing.close();
 
   const outlinePage = await launch({
@@ -418,46 +449,285 @@ try {
   assert.equal(await select.locator('option').count(), 131);
   await outlinePage.close();
 
+  const trial = await launch({ startEmpty: true });
+  await trial.locator('.start-count').nth(1).click();
+  await trial.waitForFunction(() => window.getSelection()?.toString() === '7');
+  await trial.keyboard.insertText('13');
+  const copy = trial.locator('.start-save-draft');
+  await trial.evaluate(() => window.__markdownBuddyFixture.chooseTarget(null));
+  await copy.click();
+  assert.deepEqual(await trial.locator('.start-count strong').allTextContents(), ['4', '13', '3']);
+  assert.deepEqual(await trial.evaluate(() => window.__markdownBuddyFixture.saves()), []);
+  await trial.evaluate(() => window.__markdownBuddyFixture.chooseTarget('/workspace/scratch.md'));
+  await trial.getByRole('textbox', { name: '编辑示例 Markdown' }).press('ControlOrMeta+s');
+  await trial.waitForFunction(() => document.querySelector('.app-status-path')?.title === '/workspace/scratch.md'
+    && window.__markdownBuddyFixture.saves().length === 1);
+  const [saved] = await trial.evaluate(() => window.__markdownBuddyFixture.saves());
+  assert.equal(saved.path, '/workspace/scratch.md');
+  assert.match(saved.text, /柳树林 \| 13 \|/);
+  assert.doesNotMatch(saved.text, /echarts/);
+  await trial.close();
+
   for (const language of ['zh-CN', 'en-US']) {
-    const start = await launch({ startEmpty: true, language });
+    const recent = language === 'zh-CN' ? [
+      { path: '/workspace/guide/setup.md', fileName: 'setup.md', openedAt: 1786500000000 },
+      { path: '/workspace/notes.md', fileName: 'notes.md', openedAt: 1786413600000 },
+    ] : [];
+    const start = await launch({ startEmpty: true, language, recent });
     const heading = language === 'zh-CN' ? '晨间观鸟手记' : 'Morning bird notes';
-    const sample = start.getByRole('button', { name: new RegExp(heading) });
+    const sample = start.locator('.start-open-sample');
     await sample.waitFor();
-    assert.match(await start.locator('.start-hint').innerText(), language === 'zh-CN' ? /拖入/ : /Drop/);
+    const workspaceColumns = await start.evaluate(() => {
+      const recentRect = document.querySelector('.start-recent').getBoundingClientRect();
+      const introRect = document.querySelector('.start-demo-card').getBoundingClientRect();
+      return { recentRight: recentRect.right, introLeft: introRect.left };
+    });
+    assert.ok(workspaceColumns.recentRight < workspaceColumns.introLeft,
+      'the desktop welcome screen should read as a file workspace with a recent-documents rail');
+    const modeSwitch = start.locator('.app-toolbar .app-mode-switch');
+    await modeSwitch.getByRole('button').nth(2).waitFor();
+    assert.equal(await modeSwitch.getByRole('button').count(), 3,
+      'the welcome screen should expose the preferred mode without requiring an open document');
+    const title = start.locator('.start-cover h1');
+    assert.equal(await title.innerText(), heading);
+    assert.equal(await start.locator('.start-records tbody tr').count(), 3);
+    const readLabel = language === 'zh-CN' ? '阅读' : 'Read';
+    const editLabel = language === 'zh-CN' ? '编辑' : 'Edit';
+    const sourceLabel = language === 'zh-CN' ? '源码' : 'Source';
+    const mode = name => modeSwitch.getByRole('button', { name, exact: true });
+    await start.evaluate(() => document.fonts.ready);
     await capture(start, 'start-' + language);
+    if (language === 'en-US') {
+      await start.emulateMedia({ colorScheme: 'dark' });
+      await start.waitForFunction(() => document.querySelector('.app-main') &&
+        getComputedStyle(document.querySelector('.app-main')).backgroundColor !== 'rgb(255, 255, 255)');
+      await capture(start, 'start-dark');
+      await start.emulateMedia({ colorScheme: 'light' });
+    }
+    const sortByCount = start.locator('.start-records th button').nth(2);
+    const values = start.locator('.start-count strong');
+    for (const expected of [['3', '4', '7'], ['7', '4', '3'], ['4', '7', '3']]) {
+      await sortByCount.click();
+      assert.deepEqual(await values.allTextContents(), expected);
+    }
+    const views = start.locator('.start-data-switch button');
+    await views.last().click();
+    const bars = start.locator('.start-bar strong');
+    assert.deepEqual(await bars.allTextContents(), ['4', '7', '3']);
+    await start.mouse.move(1, 1);
+    await capture(start, 'start-chart-' + language);
+    await views.first().click();
+    await sortByCount.click();
+    await sortByCount.click();
+    await views.last().click();
+    assert.deepEqual(await bars.allTextContents(), ['7', '4', '3']);
+    await start.locator('.start-bar').first().click();
+    const scratch = start.getByRole('textbox', { name: language === 'zh-CN'
+      ? '编辑示例 Markdown' : 'Edit sample Markdown' });
+    await scratch.waitFor();
+    await start.waitForFunction(() => window.getSelection()?.toString() === '7');
+    assert.equal(await mode(editLabel).getAttribute('aria-pressed'), 'true');
+    await start.mouse.move(1, 1);
+    await capture(start, 'start-edit-' + language);
+    await start.keyboard.insertText('11');
+    await bars.filter({ hasText: /^11$/ }).waitFor();
+    assert.deepEqual(await bars.allTextContents(), ['11', '4', '3']);
+    await capture(start, 'start-edited-' + language);
+    await mode(sourceLabel).click();
+    await start.locator('.start-notebook[data-view="source"] .start-demo-code .cm-content').waitFor();
+    assert.ok((await scratch.innerText()).includes(heading));
+    assert.match(await scratch.innerText(), /\| 11 \|/);
+    assert.equal(await mode(sourceLabel).getAttribute('aria-pressed'), 'true');
+    await capture(start, 'start-source-' + language);
+    await mode(readLabel).click();
+    await start.locator('.start-notebook[data-view="read"] .start-demo-reading').waitFor();
+    assert.deepEqual(await bars.allTextContents(), ['11', '4', '3']);
+    await mode(editLabel).click();
+    await scratch.press('ControlOrMeta+a');
+    const testTitle = language === 'zh-CN' ? '实时预览测试' : 'Live preview test';
+    const testBody = language === 'zh-CN' ? '这段文字来自页面内的草稿。' : 'This text comes from the page-only draft.';
+    await start.keyboard.insertText('# ' + testTitle + '\n\n' + testBody);
+    await title.filter({ hasText: testTitle }).waitFor();
+    assert.equal(await start.locator('.start-prose p').innerText(), testBody);
+    await mode(readLabel).click();
+    assert.equal(await title.innerText(), testTitle);
+    const resetSample = start.locator('.start-reset');
+    await resetSample.click();
+    assert.equal(await title.innerText(), heading);
+    await resetSample.click();
+    assert.equal(await title.innerText(), testTitle);
+    await resetSample.click();
+    await views.first().click();
+    assert.deepEqual(await values.allTextContents(), ['7', '4', '3']);
+    await start.reload();
+    await title.waitFor();
+    if (language === 'zh-CN') {
+      const recentSearch = start.getByRole('searchbox', { name: '搜索最近打开的文档' });
+      await recentSearch.fill('missing-document');
+      await start.locator('.start-empty-match').waitFor();
+      await recentSearch.press('Escape');
+      assert.equal(await recentSearch.inputValue(), '');
+      await start.getByRole('button', { name: '从最近打开中移除 /workspace/guide/setup.md' }).click();
+      await start.waitForFunction(() => document.querySelectorAll('.start-recent li').length === 1);
+      assert.ok(await start.locator('.app-recent-open').evaluate(el => document.activeElement === el));
+      await recentSearch.fill('/workspace/notes.md');
+      await recentSearch.press('Enter');
+      await start.waitForFunction(() => document.querySelector('.app-status-path')?.title === '/workspace/notes.md');
+      await start.getByRole('button', { name: '关闭 notes.md' }).waitFor();
+      await start.getByRole('button', { name: '关闭 notes.md' }).click();
+      await start.locator('.start-page').waitFor();
+      assert.equal(await start.getByRole('searchbox', { name: '搜索最近打开的文档' }).inputValue(), '',
+        'the recent search should reset after opening a file');
+    }
+    await start.setViewportSize({ width: 520, height: 420 });
+    if (recent.length) {
+      const first = start.locator('.app-recent-open').first();
+      assert.ok(await first.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+      assert.equal(await start.locator('.start-notebook').isVisible(), false);
+      await capture(start, 'returning-minimum-' + language);
+      await start.locator('.start-expand').click();
+    }
+    await start.setViewportSize({ width: 520, height: 800 });
+    assert.ok(await start.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.ok(await start.locator('.start-demo-card').evaluate(el => el.getBoundingClientRect().width >= 380));
+    assert.equal(await modeSwitch.getByRole('button').count(), 3);
+    assert.ok(await start.locator('.start-demo-reading').evaluate(el => el.scrollWidth <= el.clientWidth));
+    if (language === 'zh-CN') {
+      const recentButton = start.locator('.start-recent .app-recent-open').first();
+      assert.equal(await recentButton.evaluate(el => getComputedStyle(el).flexDirection), 'row');
+      const recentParts = await recentButton.evaluate(el => {
+        const icon = el.querySelector('.start-file-icon').getBoundingClientRect();
+        const detail = el.querySelector('.start-file-detail').getBoundingClientRect();
+        return { iconCenter: icon.top + icon.height / 2, detailCenter: detail.top + detail.height / 2 };
+      });
+      assert.ok(Math.abs(recentParts.iconCenter - recentParts.detailCenter) < 2, JSON.stringify(recentParts));
+    }
+    await capture(start, 'start-minimum-' + language);
     await start.setViewportSize({ width: 360, height: 640 });
     assert.ok(await start.locator('.start-page').evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.ok(await start.locator('.start-demo-card').evaluate(el => el.getBoundingClientRect().width >= 280));
+    assert.notEqual(await start.locator('.app-brand span').evaluate(el => getComputedStyle(el).display), 'none',
+      'the welcome toolbar should retain its app name on small screens');
     await capture(start, 'start-narrow-' + language);
     await sample.click();
     await start.locator('.app-prose h1').filter({ hasText: heading }).waitFor();
     await start.locator('.app-prose table tbody tr').first().waitFor();
     assert.equal(await start.locator('.app-prose h1').evaluate(el => getComputedStyle(el).marginTop), '0px');
     assert.equal(await start.locator('.app-prose table tbody tr').count(), 3);
-    if (language === 'zh-CN') await capture(start, 'reading-at-360');
+    if (language === 'zh-CN') {
+      const tableActions = start.locator('[data-table-menu-toggle]');
+      assert.equal(await tableActions.evaluate(el => getComputedStyle(el).writingMode), 'horizontal-tb');
+      assert.ok(await tableActions.evaluate(el => el.getBoundingClientRect().width >= 72));
+      await capture(start, 'reading-at-360');
+      await tableActions.click();
+      const mobileMenu = start.locator('[data-table-menu]:visible');
+      await mobileMenu.waitFor();
+      assert.ok(await mobileMenu.evaluate(el => el.scrollWidth <= el.clientWidth),
+        'table controls should fit the narrow document width');
+      assert.ok(await mobileMenu.evaluate(el => {
+        const caption = el.closest('caption');
+        return caption && el.getBoundingClientRect().width >= caption.getBoundingClientRect().width * .9;
+      }), 'the table menu should use the full reading column on narrow screens');
+      await capture(start, 'table-at-360');
+      const numericFilter = mobileMenu.locator('[data-table-value="2"]');
+      assert.equal(await numericFilter.getAttribute('aria-label'), '筛选 目击次数');
+      const locationFilter = mobileMenu.locator('[data-table-filter="1"]');
+      await locationFilter.fill('柳树林');
+      await start.waitForFunction(() => document.querySelectorAll('.app-prose table tbody tr').length === 1);
+      await start.setViewportSize({ width: 1120, height: 800 });
+      const resizedLocationFilter = start.locator('[data-table-filter="1"]');
+      assert.equal(await resizedLocationFilter.inputValue(), '柳树林',
+        'table filters should survive a reading-column resize');
+      assert.ok(await start.locator('[data-table-menu]').evaluate(el => !el.hidden),
+        'the open table menu should stay open after resizing');
+      await resizedLocationFilter.fill('');
+      await start.waitForFunction(() => document.querySelectorAll('.app-prose table tbody tr').length === 3);
+      await start.setViewportSize({ width: 360, height: 640 });
+      assert.equal(await start.locator('[data-table-filter="1"]').inputValue(), '');
+      await tableActions.click();
+    }
     await start.setViewportSize({ width: 1120, height: 800 });
     await start.locator('.app-prose table').waitFor();
+    await start.locator('.app-doc-scroll').evaluate(el => { el.scrollTop = 0; });
+    await start.waitForFunction(() => document.querySelector('.app-prose h1')?.getBoundingClientRect().top > 0);
     await capture(start, 'reading-' + language);
+    await start.getByRole('button', { name: language === 'zh-CN' ? '编辑' : 'Edit', exact: true }).click();
+    await start.locator('.workspace-formatbar').waitFor();
+    await start.waitForFunction(() => document.querySelectorAll('.app-editor .cm-line').length > 8);
+    const writingSheet = await start.locator('.app-editor > .cm-editor > .cm-scroller').boundingBox();
+    assert.ok(writingSheet && writingSheet.width <= 960 && writingSheet.width >= 850,
+      `the writing sheet should keep a comfortable line length on desktop: ${JSON.stringify(writingSheet)}`);
+    assert.ok(Math.abs(writingSheet.x - (1120 - writingSheet.width) / 2) < 1,
+      `the writing sheet should stay centered: ${JSON.stringify(writingSheet)}`);
+    await capture(start, 'editor-sample-' + language);
+    await start.getByRole('button', { name: language === 'zh-CN' ? '阅读' : 'Read', exact: true }).click();
+    await start.locator('.app-prose table').waitFor();
+    await start.setViewportSize({ width: 520, height: 800 });
+    assert.ok(await start.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.ok(await start.locator('.app-toolbar').evaluate(el => el.scrollWidth <= el.clientWidth));
+    if (language === 'zh-CN') await capture(start, 'reading-minimum');
+    await start.setViewportSize({ width: 1120, height: 800 });
     if (language === 'en-US') {
       await start.emulateMedia({ colorScheme: 'dark' });
+      await start.locator('.app-doc-scroll').evaluate(el => { el.scrollTop = 0; });
       await start.waitForFunction(() => getComputedStyle(document.querySelector('.app-main')).backgroundColor !== 'rgb(255, 255, 255)');
       await capture(start, 'reading-dark');
     }
     const sort = start.locator('[data-table-sort="2"]');
-    await sort.press('Enter');
+    await sort.click();
     const counts = start.locator('.app-prose table tbody tr td:nth-child(3)');
+    const waitForCounts = values => start.waitForFunction(expected => {
+      const actual = [...document.querySelectorAll('.app-prose table tbody tr td:nth-child(3)')]
+        .map(cell => cell.textContent.trim());
+      return actual.length === expected.length && actual.every((value, index) => value === expected[index]);
+    }, values);
+    await waitForCounts(['3', '4', '7']);
     assert.deepEqual(await counts.allTextContents(), ['3', '4', '7']);
     await start.locator('[data-table-menu-toggle]').click();
     await start.locator('[data-table-menu]:visible').waitFor();
+    const tableMenuControls = start.locator('[data-table-menu] [data-table-copy]').first();
+    assert.ok(await tableMenuControls.evaluate(el => el.getBoundingClientRect().height >= 30),
+      'table actions should use a readable, consistent control height');
+    const chartAction = start.locator('[data-table-chart]');
+    assert.equal(await chartAction.evaluate(el => getComputedStyle(el).fontFamily),
+      await start.locator('[data-table-copy]').first().evaluate(el => getComputedStyle(el).fontFamily));
+    assert.equal(await start.locator('[data-table-menu]').evaluate(el =>
+      getComputedStyle(el).gridTemplateColumns.match(/\d+(?:\.\d+)?px/g)?.length ?? 0), 2,
+      'the wide table panel should use two balanced control columns');
+    assert.ok(await start.locator('[data-table-menu]').evaluate(el => el.scrollWidth <= el.clientWidth));
     await capture(start, 'table-' + language);
     await start.locator('[data-table-menu-toggle]').click();
-    await start.locator('[data-table-sort="2"]').press('Enter');
+    await sort.focus();
+    await sort.press('Enter');
+    await waitForCounts(['7', '4', '3']);
     assert.deepEqual(await counts.allTextContents(), ['7', '4', '3']);
-    await start.locator('[data-table-sort="2"]').press('Enter');
+    await start.setViewportSize({ width: 360, height: 640 });
+    await start.setViewportSize({ width: 1120, height: 800 });
+    await waitForCounts(['7', '4', '3']);
+    assert.equal(await start.locator('.app-prose thead th').nth(2).getAttribute('aria-sort'), 'descending');
+    await sort.click();
+    await waitForCounts(['4', '7', '3']);
     assert.deepEqual(await counts.allTextContents(), ['4', '7', '3']);
+    const selectedCell = start.locator('.app-prose td[data-row="2"][data-column="2"]');
+    await selectedCell.click();
+    assert.equal(await selectedCell.getAttribute('data-cell-selected'), 'true',
+      'reading a document should show which table cell will be selected for editing');
+    if (language === 'zh-CN') await capture(start, 'reading-cell-selected');
+    await start.getByRole('button', { name: language === 'zh-CN' ? '编辑' : 'Edit', exact: true }).click();
+    await start.waitForFunction(() => window.getSelection()?.toString() === '7');
+    await start.getByRole('button', { name: language === 'zh-CN' ? '阅读' : 'Read', exact: true }).click();
+    await start.locator('.app-prose table').waitFor();
     const math = start.locator('[data-math-state="rendered"]');
     await start.locator('.app-prose h2').nth(1).evaluate(el => el.scrollIntoView());
     const chart = start.locator('figure[data-graph-state="rendered"] svg').first();
     await chart.waitFor();
+    await start.waitForFunction(() => {
+      const svg = document.querySelector('figure[data-graph-state="rendered"] svg');
+      return svg && [...svg.querySelectorAll('path')].filter(path => {
+        const box = path.getBBox();
+        return box.width > 20 && box.height > 50 && path.getAttribute('fill') !== 'none';
+      }).length >= 3;
+    }, undefined, { timeout: 8000 });
     const geometry = await chart.evaluate(svg => ({
       bars: [...svg.querySelectorAll('path')].filter(p => {
         const box = p.getBBox();
@@ -465,6 +735,9 @@ try {
       }).length,
       ticks: [...svg.querySelectorAll('text')].filter(el => /^[0-9]$/.test(el.textContent))
         .map(el => el.getBoundingClientRect().top).sort((a, b) => a - b),
+      shapes: [...svg.querySelectorAll('path,rect')].map(el => ({
+        tag: el.tagName, fill: el.getAttribute('fill'), box: (() => { const b = el.getBBox(); return [b.width,b.height]; })(),
+      })),
     }));
     assert.ok(geometry.bars >= 3, JSON.stringify(geometry));
     assert.ok(geometry.ticks.length > 1 && geometry.ticks.every((y, i, a) => !i || y - a[i-1] >= 10));
@@ -475,8 +748,12 @@ try {
     });
     await capture(start, 'chart-formula-' + language);
     await start.setViewportSize({ width: 320, height: 480 });
-    const settings = start.locator('[aria-controls="app-settings-dialog"]');
-    await settings.press('Enter');
+    const moreActionsLabel = language === 'zh-CN' ? '更多操作' : 'More actions';
+    const moreActions = start.getByRole('button', { name: moreActionsLabel });
+    await moreActions.click();
+    await start.getByRole('button', {
+      name: language === 'zh-CN' ? '阅读设置' : 'Reading settings', exact: true,
+    }).click();
     const panel = start.locator('.app-settings-panel');
     await panel.waitFor();
     const size = panel.locator('input[type=range]').first();
@@ -486,7 +763,8 @@ try {
     assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));
     await start.keyboard.press('Escape');
     await panel.waitFor({ state: 'hidden' });
-    assert.ok(await settings.evaluate(el => document.activeElement === el));
+    assert.equal(await start.evaluate(() => document.activeElement?.getAttribute('aria-label')), moreActionsLabel,
+      'closing mobile settings should restore focus to its visible toolbar trigger');
     await start.locator('.app-doc-scroll').evaluate(el => { el.scrollTop = 0; });
     await start.locator('.app-prose h1').waitFor();
     await capture(start, 'large-text-at-320-' + language);
