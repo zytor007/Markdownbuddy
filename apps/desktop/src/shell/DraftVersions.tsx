@@ -1,3 +1,4 @@
+import { formatCount } from '../app/format.ts';
 import { useMemo } from 'react';
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import type { Draft } from '../app/drafts.ts';
@@ -29,7 +30,7 @@ export function DraftVersions({ drafts, selected, saved, disabled, onChoose }: {
   return (
     <div className="draft-versions">
       {drafts.length === 1 ? <span>{labels[0]}</span> :
-        <label>{t(MESSAGE_KEYS.draftVersions, { count: String(drafts.length) })}
+        <label>{t(MESSAGE_KEYS.draftVersions, { count: formatCount(drafts.length) })}
           <select disabled={disabled} value={selected.revision} onChange={event => {
             const next = drafts[event.currentTarget.selectedIndex];
             if (next) onChoose(next);

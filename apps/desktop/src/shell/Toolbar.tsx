@@ -1,3 +1,4 @@
+import { formatCount, formatPercent } from '../app/format.ts';
 import { useEffect, useRef, useState } from 'react';
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import { currentPlatform, resolveAccelerator, SHORTCUTS } from '../app/accelerator.ts';
@@ -45,7 +46,7 @@ export function Toolbar({ settingsOpen, onToggleSettings, onExport, onFind, onOp
   const paletteHint = resolveAccelerator(currentPlatform(), SHORTCUTS.openPalette);
   const newTabHint = resolveAccelerator(platform, SHORTCUTS.newTab);
   const outlineLabel = t(outlineOpen ? MESSAGE_KEYS.toolbarOutlineHide : MESSAGE_KEYS.toolbarOutlineShow);
-  const zoom = String(Math.round(fontScale * 100)) + '%';
+  const zoom = formatPercent(fontScale);
   const saveLabel = t(MESSAGE_KEYS.toolbarSave);
 
   useEffect(() => {
@@ -79,8 +80,8 @@ export function Toolbar({ settingsOpen, onToggleSettings, onExport, onFind, onOp
 
   return (
     <header className="app-toolbar" data-document={hasDocument ? 'true' : undefined}>
-      <div className="app-brand" aria-label="MarkdownBuddy">
-        <span>MarkdownBuddy</span>
+      <div className="app-brand" aria-label={t(MESSAGE_KEYS.brandName)}>
+        <span>{t(MESSAGE_KEYS.brandName)}</span>
       </div>
 
       {hasDocument ? (
@@ -101,7 +102,7 @@ export function Toolbar({ settingsOpen, onToggleSettings, onExport, onFind, onOp
           onClick={() => void openInNewTab()}
           disabled={!canOpenNewTab}
           aria-label={t(MESSAGE_KEYS.toolbarOpenInNewTab)}
-          title={canOpenNewTab ? t(MESSAGE_KEYS.toolbarOpenInNewTabHint, { hint: newTabHint }) : t(MESSAGE_KEYS.toolbarTabLimit, { count: String(MAX_TABS) })}
+          title={canOpenNewTab ? t(MESSAGE_KEYS.toolbarOpenInNewTabHint, { hint: newTabHint }) : t(MESSAGE_KEYS.toolbarTabLimit, { count: formatCount(MAX_TABS) })}
           >
             <IconNewTab size={18} />
           </button>
@@ -162,7 +163,7 @@ export function Toolbar({ settingsOpen, onToggleSettings, onExport, onFind, onOp
             <button
               type="button"
               className="app-button workspace-export"
-              onClick={onExport}
+              onClick={event => { event.currentTarget.focus({ preventScroll: true }); onExport(); }}
               aria-controls="app-export-dialog"
               aria-label={t(MESSAGE_KEYS.toolbarExport)}
               title={t(MESSAGE_KEYS.toolbarExport)}
@@ -220,7 +221,7 @@ export function Toolbar({ settingsOpen, onToggleSettings, onExport, onFind, onOp
         <button
           type="button"
           className="app-button app-button--icon"
-          onClick={onToggleSettings}
+          onClick={event => { event.currentTarget.focus({ preventScroll: true }); onToggleSettings(); }}
           aria-expanded={settingsOpen}
           aria-controls="app-settings-dialog"
           aria-label={t(MESSAGE_KEYS.toolbarSettings)}
@@ -258,7 +259,7 @@ export function Toolbar({ settingsOpen, onToggleSettings, onExport, onFind, onOp
                 <IconOpen size={17} /><span>{t(MESSAGE_KEYS.toolbarOpen)}</span>
               </button>
               <button type="button" className="workspace-overflow-action" disabled={!canOpenNewTab}
-                title={canOpenNewTab ? t(MESSAGE_KEYS.toolbarOpenInNewTabHint, { hint: newTabHint }) : t(MESSAGE_KEYS.toolbarTabLimit, { count: String(MAX_TABS) })}
+                title={canOpenNewTab ? t(MESSAGE_KEYS.toolbarOpenInNewTabHint, { hint: newTabHint }) : t(MESSAGE_KEYS.toolbarTabLimit, { count: formatCount(MAX_TABS) })}
                 onClick={() => runOverflowAction(() => void openInNewTab())}>
                 <IconNewTab size={17} /><span>{t(MESSAGE_KEYS.toolbarOpenInNewTab)}</span>
               </button>

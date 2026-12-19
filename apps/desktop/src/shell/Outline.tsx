@@ -1,3 +1,4 @@
+import { formatCount } from '../app/format.ts';
 /**
  * 大纲侧栏。
  *
@@ -161,7 +162,7 @@ export const Outline = memo(function Outline({ headings, activeId }: OutlineProp
         <span>{t(MESSAGE_KEYS.outlineTitle)}</span>
         {headings.length >= FILTER_THRESHOLD && (
           <span className="workspace-outline-count" role="status">
-            {needle ? `${visible.length} / ` : ''}{headings.length}
+            {needle ? `${formatCount(visible.length)} / ` : ''}{formatCount(headings.length)}
           </span>
         )}
       </div>

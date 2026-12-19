@@ -1,6 +1,6 @@
+import { noticeFor } from './notice.ts';
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import { openDocument, sessionRemember, toError } from '../ipc/index.ts';
-import { t } from '../locales/i18n.ts';
 import { hasTab, openTab, replaceTab, tabOf } from '../shell/tabs.ts';
 import { staleTabs } from './externalChanges.ts';
 import { openingBlocks, yieldForReadingStart } from './readingStart.ts';
@@ -30,7 +30,7 @@ export async function loadDocument(
   request = beginNavigation(),
 ): Promise<void> {
   flushViewSave(get);
-  set({ status: 'loading', readingStart: null, error: null, notice: null });
+  set({ status: 'loading', readingStart: null, error: null, notice: null, noticeMessage: null });
 
   // Cache the edited text and its matching reading tree together when switching tabs.
   flushRender(get, set);
@@ -84,7 +84,7 @@ export async function loadDocument(
     if (mode !== 'append' && isDirty(state.document, state.savedText)) {
       set({
         status: 'ready',
-        notice: t(MESSAGE_KEYS.noticeUnsavedOpen, { name: state.document?.fileName ?? '' }),
+        ...noticeFor(MESSAGE_KEYS.noticeUnsavedOpen, { name: state.document?.fileName ?? '' }),
       });
       if (state.document) persistTabs(state.tabs, state.document.path);
       return;

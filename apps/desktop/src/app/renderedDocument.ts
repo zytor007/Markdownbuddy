@@ -37,7 +37,7 @@ export interface RenderedDocument {
    * 留在这里是为了让"这一次到底复用了几个块"能被断言 —— 否则"一个都没复用"
    * 与"全都复用对了"在结果上无法区分（工作约定 §二十）。
    */
-  readonly reuse: ReuseDecision;
+  readonly reuse: Pick<ReuseDecision, 'kind' | 'sources'> & { readonly reused: readonly number[] };
   /**
    * 每一块的**可见文字**（T9d 第二批），下标与块号一致。
    *
@@ -101,7 +101,9 @@ export function renderOf(
     headings: rendered.headings,
     ranges: rendered.blockRanges,
     globals: rendered.globalInputs,
-    reuse,
+    // carried duplicates blockTexts and the planning maps are transient.
+    // Only the coordinates are needed for the next navigation or render.
+    reuse: { kind: reuse.kind, sources: reuse.sources, reused: reuse.kind === 'fresh' ? [] : reuse.reused },
     // ⚠️ 与 `nodes` 必须用**同一次** `splitBlocks` 的口径（见 `RenderedDocument`
     // 里 `blockTexts` 的注）。沿用的那一格直接用上一轮的字符串，其余现算 ——
     // 两边**同源**是这条增量唯一的前提（`reparse.test.ts` 逐项对账）。

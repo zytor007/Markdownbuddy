@@ -7,6 +7,7 @@ import { useAppStore } from '../app/store.ts';
 import { isDirty, saveFailureMessage } from '../app/save.ts';
 import { isTauri } from '../ipc/index.ts';
 import { clearOwnDraft, windowDraftOwner, saveDraft, saveTrialDraft, trialDraftPath } from '../app/drafts.ts';
+import type { LanguageChoice } from '../locales/languages.ts';
 import { useT } from '../locales/useT.ts';
 import { useTrials, unsavedTrials } from '../app/trials.ts';
 import './document-dialogs.css';
@@ -57,7 +58,7 @@ export function AppCloseDialog() {
       const owner = await windowDraftOwner();
       const copies = useAppStore.getState().dirtyDocuments();
       const trialCopies = Object.entries(useTrials.getState().drafts)
-        .flatMap(([language, draft]) => draft?.dirty ? [{ language: language as 'zh-CN' | 'en-US', value: draft.value }] : []);
+        .flatMap(([language, draft]) => draft?.dirty ? [{ language: language as LanguageChoice, value: draft.value }] : []);
       for (const snapshot of copies) {
         await saveDraft(snapshot, owner);
       }

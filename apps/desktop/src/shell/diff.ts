@@ -1,3 +1,4 @@
+import { formatCount } from '../app/format.ts';
 /**
  * 行级差异 —— **纯数据、零 DOM**（T9e）。
  *
@@ -363,7 +364,7 @@ export function collapseUnchanged(
  * 拼在组件里的话，它唯一的判据是"打开一个真实的大文件看一眼"。
  */
 export function skipLabel(hidden: number): string {
-  return t(MESSAGE_KEYS.diffSkipLabel, { count: String(hidden) });
+  return t(MESSAGE_KEYS.diffSkipLabel, { count: formatCount(hidden) });
 }
 
 /**

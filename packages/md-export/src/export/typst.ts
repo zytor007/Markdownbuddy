@@ -1,3 +1,4 @@
+import { copyFor } from './copy.ts';
 /**
  * 渲染树 → Typst 源码。
  *
@@ -180,6 +181,7 @@ const BLOCK_TAGS: ReadonlySet<string> = new Set([
 
 /** 渲染过程中的共享状态。 */
 interface Ctx {
+  readonly copy: ReturnType<typeof copyFor>;
   readonly options: ExportOptions;
   readonly degraded: DegradedItem[];
   /** 脚注 `id` → 定义体（已经剥掉返回链接）。 */
@@ -198,6 +200,7 @@ export function exportTypst(
   options: ExportOptions = {},
 ): TypstExport {
   const ctx: Ctx = {
+    copy: copyFor(options.template?.language),
     options,
     degraded: [],
     footnotes: collectFootnotes(nodes),
@@ -300,11 +303,11 @@ function appendUnreferencedFootnotes(blocks: string[], ctx: Ctx): void {
     orphans.push(`#footnote[${renderFootnoteBody(body, ctx)}]`);
     ctx.degraded.push({
       kind: 'unreferenced-footnote',
-      detail: `脚注定义 \`${id}\` 没有任何引用，已追加到文末`,
+      detail: ctx.copy.orphan(id),
     });
   }
   if (orphans.length > 0) {
-    blocks.push(`未被引用的脚注：\n\n${orphans.join('\n\n')}`);
+    blocks.push(`${ctx.copy.orphans}\n\n${orphans.join('\n\n')}`);
   }
 }
 
@@ -724,14 +727,14 @@ function renderDiv(node: ElementNode, ctx: Ctx, depth: number): string {
     const source = flattenText(node.children);
     ctx.degraded.push({
       kind: 'graph',
-      detail: `图表块未嵌入（本批不渲染图表）：${truncate(source)}`,
+      detail: ctx.copy.graphDetail + truncate(ctx, source),
     });
-    return degradedBlock('图表未嵌入，按源码显示', source);
+    return degradedBlock(ctx, ctx.copy.graph, source);
   }
   if (RAW_HTML_ATTR in node.attrs) {
     const source = flattenText(node.children);
-    ctx.degraded.push({ kind: 'html', detail: `原始 HTML 未解析：${truncate(source)}` });
-    return degradedBlock('原始 HTML 未解析，按源码显示', source);
+    ctx.degraded.push({ kind: 'html', detail: ctx.copy.htmlBlockDetail + truncate(ctx, source) });
+    return degradedBlock(ctx, ctx.copy.rawBlock, source);
   }
   return renderChildrenAsBlocks(node.children, ctx, depth);
 }
@@ -766,8 +769,8 @@ function renderInlineElement(node: ElementNode, ctx: Ctx): string {
 
   if (RAW_HTML_ATTR in node.attrs) {
     const source = flattenText(node.children);
-    ctx.degraded.push({ kind: 'html', detail: `行内原始 HTML 未解析：${truncate(source)}` });
-    return degradedInline('原始 HTML', source);
+    ctx.degraded.push({ kind: 'html', detail: ctx.copy.htmlInlineDetail + truncate(ctx, source) });
+    return degradedInline(ctx, ctx.copy.rawInline, source);
   }
 
   const inner = (): string => renderInline(node.children, ctx);
@@ -831,7 +834,7 @@ function renderFootnoteRef(node: ElementNode, ctx: Ctx): string {
   if (body === undefined) {
     ctx.degraded.push({
       kind: 'footnote',
-      detail: `脚注引用 ${href || '（无 href）'} 找不到对应定义，已退化成上标编号`,
+      detail: ctx.copy.missingNote(href),
     });
     return `#super[${escapeTypst(flattenText(node.children))}]`;
   }
@@ -848,14 +851,14 @@ function renderImage(node: ElementNode, ctx: Ctx, mode: ExprMode): string {
   if (resolved === null) {
     ctx.degraded.push({
       kind: 'image',
-      detail: '图片不在可读取的文档目录内，已保留为占位',
+      detail: ctx.copy.blocked,
     });
-    return degradedInline('图片无法读取', '', mode);
+    return degradedInline(ctx, ctx.copy.unavailable, '', mode);
   }
 
   if (resolved === '') {
-    ctx.degraded.push({ kind: 'image', detail: '图片没有 src' });
-    return degradedInline('图片缺少 src', '', mode);
+    ctx.degraded.push({ kind: 'image', detail: ctx.copy.missingSrcDetail });
+    return degradedInline(ctx, ctx.copy.missingSrc, '', mode);
   }
 
   // `data:` 要字节、`http(s):` 要网络 —— Typst 源码里都表达不了。
@@ -863,9 +866,9 @@ function renderImage(node: ElementNode, ctx: Ctx, mode: ExprMode): string {
   if (resolved.startsWith('data:') || /^https?:/i.test(resolved)) {
     ctx.degraded.push({
       kind: 'image',
-      detail: `图片 ${truncate(resolved)} 需要在导出前排成文件（data: / 网络地址无法直接嵌入）`,
+      detail: ctx.copy.embedDetail(truncate(ctx, resolved)),
     });
-    return degradedInline('图片无法嵌入', truncate(resolved), mode);
+    return degradedInline(ctx, ctx.copy.embed, truncate(ctx, resolved), mode);
   }
 
   return `${prefixOf(mode)}image("${escapeTypstString(resolved)}")`;
@@ -883,12 +886,12 @@ function renderMath(node: ElementNode, ctx: Ctx, display: boolean): string {
 
   ctx.degraded.push({
     kind: 'math',
-    detail: `公式含未支持的 TeX 命令 ${conversion.degraded.join(' ')}：${truncate(source)}`,
+    detail: ctx.copy.mathDetail(conversion.degraded.join(' ')) + truncate(ctx, source),
   });
 
   return display
-    ? degradedBlock('公式未能转换，按源码显示', source)
-    : degradedInline('公式未能转换', source);
+    ? degradedBlock(ctx, ctx.copy.mathBlock, source)
+    : degradedInline(ctx, ctx.copy.mathInline, source);
 }
 
 /**
@@ -947,24 +950,24 @@ function longestBacktickRun(content: string): number {
  * 只负责产**标记**，不负责记账 —— 记账（`ctx.degraded.push`）留在调用点上，
  * 因为只有调用点知道"为什么"（命令名是什么、src 长什么样）。
  */
-function degradedBlock(label: string, source: string): string {
+function degradedBlock(ctx: Ctx, label: string, source: string): string {
   return [
     '#block(stroke: 0.4pt, inset: 6pt)[',
-    `  ${escapeTypst(label)}：`,
-    `  #raw("${escapeTypstString(truncate(source, 2000))}")`,
+    `  ${escapeTypst(label)}`,
+    `  #raw("${escapeTypstString(truncate(ctx, source, 2000))}")`,
     ']',
   ].join('\n');
 }
 
 /** 行内的可见降级：`#box` 不打断段落。 */
-function degradedInline(label: string, source: string, mode: ExprMode = 'markup'): string {
-  const shown = source === '' ? '' : ` #raw("${escapeTypstString(truncate(source, 200))}")`;
+function degradedInline(ctx: Ctx, label: string, source: string, mode: ExprMode = 'markup'): string {
+  const shown = source === '' ? '' : ` #raw("${escapeTypstString(truncate(ctx, source, 200))}")`;
   return `${prefixOf(mode)}box(stroke: 0.4pt, inset: 3pt)[${escapeTypst(label)}${shown}]`;
 }
 
 /** 截断一段可能很长的东西（`data:` URI 可以几十万字符）。 */
-function truncate(text: string, limit = 120): string {
-  return text.length <= limit ? text : `${text.slice(0, limit)}…（共 ${text.length} 字符）`;
+function truncate(ctx: Ctx, text: string, limit = 120): string {
+  return text.length <= limit ? text : `${text.slice(0, limit)}${ctx.copy.length(text.length)}`;
 }
 
 /** 一层缩进两个空格 —— Typst 的嵌套列表按缩进分级。 */

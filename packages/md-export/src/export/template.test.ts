@@ -402,3 +402,17 @@ test('字体名里的双引号被转义（否则字符串会提前闭合）', ()
   const stack = /#set text\(font: \((.*?)\), size/.exec(src)?.[1] ?? '';
   assert.equal(stack.split('"').length % 2, 1, `字体栈的引号不成对：${stack}`);
 });
+
+test('中英混排正文分开西文和汉字字形，保留所选字族和语言', () => {
+  for (const [layout, name] of [[LAYOUTS.technical, 'Noto Sans SC'], [LAYOUTS.paper, 'Noto Serif SC']] as const) {
+    for (const tier of ['good', 'fine'] as const) {
+      const zh = buildPreamble(tier, layout, {language: 'zh'});
+      assert.ok(zh.includes('#show par: set text(font: ("Libertinus Serif", "' + name + '"'));
+      assert.ok(zh.includes('lang: "zh"'));
+      const en = buildPreamble(tier, layout, {language: 'en'});
+      assert.ok(en.includes('#set text(font: ("Libertinus Serif", "' + name + '"'));
+      assert.ok(en.includes('lang: "en"'));
+      assert.ok(!en.includes('#show par:'));
+    }
+  }
+});

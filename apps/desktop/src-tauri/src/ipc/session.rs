@@ -91,6 +91,10 @@ pub fn session_load(app: AppHandle) -> Result<SessionData, IpcError> {
     let mut data = session::load(&path);
     // 顺手清掉已经被删掉或挪走的条目，免得最近文件里挂着一串点了就报错的死链。
     session::prune_missing(&mut data);
+    #[cfg(target_os = "macos")]
+    if let Some(tag) = &data.view.language {
+        crate::macos::sync_language(&app, tag);
+    }
     Ok(data)
 }
 
@@ -152,6 +156,10 @@ pub fn session_save_view(
     let file = session_path(&app)?;
     let mut data = session::load(&file);
 
+    #[cfg(target_os = "macos")]
+    if let Some(tag) = &update.language {
+        crate::macos::sync_language(&app, tag);
+    }
     apply_view_update(&mut data, &path, &update);
 
     session::save(&file, &data)?;

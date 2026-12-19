@@ -46,6 +46,7 @@ const session = {
     tabs: startEmpty ? [] : initialPaths,
     lastPath: startEmpty ? null : initialPaths.at(-1) ?? null,
     mode: 'read',
+    fontScale: window.__markdownBuddyOptions?.fontScale,
     language,
     syncDirs: [],
   },

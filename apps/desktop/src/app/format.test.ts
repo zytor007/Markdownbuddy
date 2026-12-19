@@ -18,7 +18,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { formatBytes, formatPercent } from './format.ts';
+import { currentLanguage, setLanguage, LANGUAGES } from '../locales/i18n.ts';
+import { formatCount, formatBytes, formatPercent } from './format.ts';
 
 /** 按**指定的**单位与小数位算期望值 —— 单位不进被测代码，由这里喂进去。 */
 function expectedBytes(
@@ -26,7 +27,7 @@ function expectedBytes(
   value: number,
   digits: number,
 ): string {
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(currentLanguage(), {
     style: 'unit',
     unit,
     unitDisplay: 'short',
@@ -88,7 +89,7 @@ test('没有 GB 一档 —— 再大也按兆字节显示', () => {
 
 test('百分比取整，不带小数位', () => {
   for (const ratio of [0, 0.5, 1]) {
-    assert.equal(formatPercent(ratio), new Intl.NumberFormat(undefined, {
+    assert.equal(formatPercent(ratio), new Intl.NumberFormat(currentLanguage(), {
       style: 'percent',
       maximumFractionDigits: 0,
     }).format(ratio));
@@ -107,4 +108,19 @@ test('0 与 1 的写法是干净的整数', () => {
   // 状态栏右边常驻这两个值。`0.0000001%` 那种形态会让人以为进度坏了。
   assert.match(formatPercent(0), /^0\s*%$/u);
   assert.match(formatPercent(1), /^100\s*%$/u);
+});
+
+test('units and compact counters follow the selected language across switches', () => {
+  const saved = currentLanguage();
+  try {
+    for (const tag of [...LANGUAGES, saved]) {
+      setLanguage(tag);
+      assert.equal(formatCount(50000), new Intl.NumberFormat(tag, { useGrouping: false }).format(50000));
+      assert.equal(formatBytes(25), new Intl.NumberFormat(tag, { style: 'unit', unit: 'byte',
+        unitDisplay: 'short', maximumFractionDigits: 0 }).format(25));
+      assert.equal(formatPercent(0.754), new Intl.NumberFormat(tag, {style: 'percent'}).format(0.754));
+    }
+  } finally {
+    setLanguage(saved);
+  }
 });

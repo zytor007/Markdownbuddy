@@ -1,3 +1,4 @@
+import { formatCount } from '../app/format.ts';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   flattenText, isElement, MESSAGE_KEYS, nextSortDirection, renderDocument, renderInto, applyView, EMPTY_VIEW, filterFromQuery, withColumnFilter, withToggledColumn,
@@ -10,13 +11,14 @@ import { useAppStore } from '../app/store.ts';
 import type { CellSelection } from '../app/table-selection.ts';
 import type { LanguageChoice } from '../locales/languages.ts';
 import { useT } from '../locales/useT.ts';
-import sampleEn from '../../samples/field-notes.en-US.md?raw';
-import sampleZh from '../../samples/field-notes.zh-CN.md?raw';
+import { examples } from '../locales/examples.ts';
 import birdMorning from './bird-morning.svg';
 import {
   IconBars, IconEdit, IconGrid, IconLaunch, IconRestore, IconSample, IconSave, IconSource,
 } from './icons.tsx';
 import { notebookTable, sampleExcerpt } from './sampleNotes.ts';
+
+import type { NotebookMemory } from './SampleEditor.tsx';
 
 const SampleEditor = lazy(() => import('./SampleEditor.tsx'));
 
@@ -71,7 +73,7 @@ function Observations({ data, heading, edit, view, onView, sort, onSort }: {
         </div>
       </div>
       <details className="start-view-tools">
-        <summary>{t(MESSAGE_KEYS.sampleViewTools)} <span role="status">{rows.length} / {table.body.length}</span></summary>
+        <summary>{t(MESSAGE_KEYS.sampleViewTools)} <span role="status">{formatCount(rows.length)} / {formatCount(table.body.length)}</span></summary>
         <div>
           <select aria-label={t(MESSAGE_KEYS.sampleViewTools)} value={column} onChange={e => setColumn(Number(e.target.value))}>
             {table.header?.cells.map((cell, i) => <option value={i} key={i}>{cell.text}</option>)}
@@ -155,9 +157,10 @@ export function SampleNotebook({ language }: { language: LanguageChoice }) {
   const [view, setView] = useState<DataView>('table');
   const [sort, setSort] = useState<SortState | null>(null);
   const [selection, setSelection] = useState<{ cell: CellSelection; request: number }>();
+  const notebookMemory = useRef<NotebookMemory>({});
   const [editorMounted, setEditorMounted] = useState(false);
   const [recoveryBusy, setRecoveryBusy] = useState(false);
-  const original = useMemo(() => sampleExcerpt(language === 'en-US' ? sampleEn : sampleZh), [language]);
+  const original = useMemo(() => sampleExcerpt(examples[language]), [language]);
   const draft = drafts[language]?.value ?? original;
   const previous = drafts[language]?.previous;
   const changed = draft !== original;
@@ -351,9 +354,9 @@ export function SampleNotebook({ language }: { language: LanguageChoice }) {
         <div className="start-demo-card">
           {editorMounted || mode !== 'read' ? (
             <div className="start-demo-code" hidden={mode === 'read'}>
-              <div className="start-pane-label"><IconSource /> Markdown <small>UTF-8</small></div>
+              <div className="start-pane-label"><IconSource /> {t(MESSAGE_KEYS.fileMarkdown)} <small>{t(MESSAGE_KEYS.fileUtf8)}</small></div>
               <Suspense fallback={<div className="start-loading">{t(MESSAGE_KEYS.emptyOpening)}</div>}>
-                <SampleEditor key={language} text={draft} language={language} onChange={updateDraft}
+                <SampleEditor key={language} memory={notebookMemory.current} text={draft} language={language} onChange={updateDraft}
                   selection={selection?.request === focus ? selection.cell : null}
                   focusRequest={mode === 'read' ? 0 : focus} />
               </Suspense>
@@ -368,7 +371,7 @@ export function SampleNotebook({ language }: { language: LanguageChoice }) {
                   <div className="start-cover">
                     <img className="start-heron" src={birdMorning} alt="" />
                     <div className="start-cover-copy">
-                      <div className="start-folio" aria-hidden="true">FIELD NOTES <span /> 01</div>
+                      <div className="start-folio" aria-hidden="true">{t(MESSAGE_KEYS.sampleFolio)} <span /> {formatCount(1, 2)}</div>
                       <h1>{title}</h1>
                       <div className="start-metadata">
                         <span>{t(MESSAGE_KEYS.startDemoSceneLabel)}</span>
@@ -396,7 +399,7 @@ export function SampleNotebook({ language }: { language: LanguageChoice }) {
           <IconEdit size={15} />
           <span>{t(mode !== 'read' || changed || !data ? MESSAGE_KEYS.startDemoHint
             : view === 'chart' ? MESSAGE_KEYS.startDemoChartHint : MESSAGE_KEYS.startDemoTableHint)}</span>
-          <span className="start-file-format">Markdown</span>
+          <span className="start-file-format">{t(MESSAGE_KEYS.fileMarkdown)}</span>
         </footer>
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { copyFor, type PublicationLanguage } from './copy.ts';
 /**
  * 模板 preamble：把「档位 × 版式」翻译成 Typst 源码的前导部分。
  *
@@ -86,7 +87,7 @@ export const TEMPLATE_TIERS: readonly TypstTier[] = ['good', 'fine'];
  */
 export interface TemplateOptions {
   /** Typst hyphenation and Latin font preference. */
-  readonly language?: 'zh' | 'en';
+  readonly language?: PublicationLanguage;
   /** 封面标题。缺省时用 `未命名文档`。 */
   readonly title?: string;
   /** 封面副标题。 */
@@ -165,7 +166,7 @@ export const LIST_INDENT_GUARD = '#show list.item: it => { set par(first-line-in
 export const CODE_BLOCK_GUARD = '#show raw.where(block: true): it => block(breakable: false, it)';
 
 /** 缺省封面标题。**不猜用户的标题**，只保证语法完整。 */
-const FALLBACK_TITLE = '未命名文档';
+
 
 /** 封面与版心之间的固定边距（mm）。封面本来就该比正文松。 */
 const COVER_MARGIN_MM = 30;
@@ -186,11 +187,15 @@ function marginClause(tokens: LayoutTokens): string {
 }
 
 /** `#set text(...)`。字体栈逐项转义（字体名里出现 `"` 会截断字符串）。 */
-function textClause(tokens: LayoutTokens, language = 'zh'): string {
+function fontStack(tokens: LayoutTokens, latinFirst: boolean): string {
   const stack = FONT_STACKS[tokens.fontRole].map((name) => `"${name.replaceAll('"', '\\"')}"`);
-  if (language === 'en') stack.unshift('"Libertinus Serif"');
+  if (latinFirst) stack.unshift('"Libertinus Serif"');
+  return stack.join(', ');
+}
+
+function textClause(tokens: LayoutTokens, language = 'zh'): string {
   const features = tokens.tabularFigures ? ', features: ("tnum",)' : '';
-  return `#set text(font: (${stack.join(', ')}), size: ${num(tokens.fontSizePt)}pt, lang: "${language}"${features})`;
+  return `#set text(font: (${fontStack(tokens, language === 'en')}), size: ${num(tokens.fontSizePt)}pt, lang: "${language}"${features})`;
 }
 
 /**
@@ -254,7 +259,7 @@ function headerClause(headerText: string): string {
  * 计数，而 `#pagebreak()` 只能断开 —— 那样封面会带上页眉和页码。
  */
 function coverClause(options: TemplateOptions): string {
-  const title = escapeTypst(options.title?.trim() || (options.language === 'en' ? 'Untitled document' : FALLBACK_TITLE));
+  const title = escapeTypst(options.title?.trim() || copyFor(options.language).untitled);
   const lines = [
     '  #v(45mm)',
     `  #align(center)[#text(size: 24pt, weight: "bold")[${title}]]`,
@@ -311,6 +316,12 @@ export function buildPreamble(
 
   lines.push(textClause(tokens, options.language));
   lines.push(parClause(tokens));
+  if ((options.language ?? 'zh') === 'zh') {
+    // Separate Latin and Han runs in mixed paragraphs. PDFKit can otherwise
+    // extract a short wrapped CJK line before the Latin-led line above it.
+    // Keep the CJK role, language, raw blocks and math fonts intact.
+    lines.push(`#show par: set text(font: (${fontStack(tokens, true)}))`);
+  }
   if (tokens.textIndentEm > 0) {
     // 列表项段落豁免首行缩进（与 CSS 出口 li > p 同口径）。理由见 LIST_INDENT_GUARD。
     lines.push(LIST_INDENT_GUARD);
@@ -331,7 +342,7 @@ export function buildPreamble(
 
   if (fine) {
     const headerText = escapeTypst(
-      (options.headerText ?? options.title)?.trim() || (options.language === 'en' ? 'Untitled document' : FALLBACK_TITLE),
+      (options.headerText ?? options.title)?.trim() || copyFor(options.language).untitled,
     );
     lines.push('');
     lines.push('// 页眉：封面那页不显示（判据是物理页号 > 1，见下面注释）。');
@@ -348,7 +359,7 @@ export function buildPreamble(
 
     if (options.outline !== false) {
       lines.push('');
-      lines.push(options.language === 'en' ? '#outline(title: [Contents], indent: auto)' : '#outline(title: [目录], indent: auto)');
+      lines.push(`#outline(title: [${copyFor(options.language).contents}], indent: auto)`);
     }
   }
 

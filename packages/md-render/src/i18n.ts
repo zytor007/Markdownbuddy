@@ -101,6 +101,30 @@ export const MESSAGE_KEYS = {
    * 用了一个 code 的键"变成一个每次读代码都要重新解释一遍的问题。
    */
   copyIdle: 'copy.idle',
+  cmFind: 'editor.phrase.find',
+  cmReplaceLabel: 'editor.phrase.replaceLabel',
+  cmNext: 'editor.phrase.next',
+  cmPrevious: 'editor.phrase.previous',
+  cmAll: 'editor.phrase.all',
+  cmCase: 'editor.phrase.case',
+  cmRegexp: 'editor.phrase.regexp',
+  cmWord: 'editor.phrase.word',
+  cmReplace: 'editor.phrase.replace',
+  cmReplaceAll: 'editor.phrase.replaceAll',
+  cmClose: 'editor.phrase.close',
+  cmMatch: 'editor.phrase.match',
+  cmLine: 'editor.phrase.line',
+  cmReplaced: 'editor.phrase.replaced',
+  cmReplacedLine: 'editor.phrase.replacedLine',
+  cmGoToLine: 'editor.phrase.goToLine',
+  cmGo: 'editor.phrase.go',
+  cmControl: 'editor.phrase.control',
+  brandName: 'brand.name',
+  sampleFolio: 'sample.folio',
+  fileMarkdown: 'file.markdown',
+  fileUtf8: 'file.utf8',
+  printPage: 'print.page',
+
   /** 复制按钮：写成功。 */
   copyDone: 'copy.done',
   /** 复制按钮：写失败（权限 / 非安全上下文 / 宿主没实现）。 */

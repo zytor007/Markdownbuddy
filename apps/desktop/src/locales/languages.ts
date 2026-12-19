@@ -68,3 +68,8 @@ export function detectLanguage(tag: string | null | undefined): LanguageChoice {
   }
   return tag.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US';
 }
+
+const publicationCodes = { 'zh-CN': 'zh', 'en-US': 'en' } as const satisfies Record<LanguageChoice, string>;
+export function publicationLanguage(tag: unknown) {
+  return publicationCodes[normalizeLanguage(tag) ?? DEFAULT_LANGUAGE];
+}

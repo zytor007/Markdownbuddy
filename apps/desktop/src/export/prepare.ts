@@ -13,6 +13,8 @@ import {
   type TypstExport,
 } from '@markdownbuddy/md-export';
 
+import { publicationLanguage } from '../locales/languages.ts';
+
 export interface TypstOptions {
   readonly layout: LayoutId;
   readonly tier: TypstTier;
@@ -71,7 +73,7 @@ export function typstSource(
     layout: options.layout,
     pictures: options.pictures,
     tier: options.tier,
-    template: { title: options.title, language: options.language === 'en-US' ? 'en' : 'zh' },
+    template: { title: options.title, language: publicationLanguage(options.language) },
     resolveImage: (source) => {
       if (/^(?:data:|https?:)/i.test(source)) {
         return null;

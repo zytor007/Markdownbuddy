@@ -6,6 +6,21 @@
  * 会在加英文界面时全部返工。
  */
 
+import { currentLanguage } from '../locales/i18n.ts';
+
+// Keep compact counters (including search positions) free of grouping separators.
+const counts = new Map<string, Intl.NumberFormat>();
+export function formatCount(value: number, digits = 1): string {
+  const language = currentLanguage();
+  const key = language + '/' + digits;
+  let formatter = counts.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(language, { useGrouping: false, minimumIntegerDigits: digits });
+    counts.set(key, formatter);
+  }
+  return formatter.format(value);
+}
+
 /** 把字节数格式化成人读的形式。 */
 export function formatBytes(bytes: number): string {
   const format = (
@@ -13,7 +28,7 @@ export function formatBytes(bytes: number): string {
     value: number,
     maximumFractionDigits: number,
   ): string =>
-    new Intl.NumberFormat(undefined, {
+    new Intl.NumberFormat(currentLanguage(), {
       style: 'unit',
       unit,
       unitDisplay: 'short',
@@ -31,7 +46,7 @@ export function formatBytes(bytes: number): string {
 
 /** 把 0–1 的进度格式化成百分比整数。 */
 export function formatPercent(ratio: number): string {
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(currentLanguage(), {
     style: 'percent',
     maximumFractionDigits: 0,
   }).format(ratio);

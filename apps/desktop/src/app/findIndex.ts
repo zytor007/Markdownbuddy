@@ -32,16 +32,32 @@ function* scan(query: string, blocks: readonly string[], hits: FindHit[]) {
     prefix[i] = match;
   }
   let remaining = 16384;
-  for (const [block, text] of blocks.entries()) {
+  const pair = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
+  for (let block = 0; block < blocks.length; block++) {
+    const text = blocks[block]!;
     if (text.length < 16384 && word.length <= 64) {
-      // A plain BMP paragraph uses identical UTF-16 and code point
-      // offsets. Avoid constructing a result array and matcher per block.
-      const exact = literal && !/[\uD800-\uDFFF]/.test(text);
-      if (exact || (ascii && /^[\x00-\x7F]*$/.test(text))) {
-        const source = exact ? text : text.toLowerCase();
-        const target = exact ? query : lower;
-        for (let start = source.indexOf(target); start !== -1; start = source.indexOf(target, start + target.length)) {
-          hits.push({ block, start, end: start + target.length });
+      // A BMP literal cannot begin inside a surrogate pair. Look for the
+      // first hit before scanning for pairs. Count each preceding pair
+      // just once, even when the same paragraph has thousands of matches.
+      if (literal) {
+        let start = text.indexOf(query);
+        if (start >= 0) {
+          pair.lastIndex = 0;
+          let next = pair.exec(text);
+          let skipped = 0;
+          do {
+            while (next && next.index < start) {
+              skipped++;
+              next = pair.exec(text);
+            }
+            hits.push({ block, start: start - skipped, end: start + query.length - skipped });
+            start = text.indexOf(query, start + query.length);
+          } while (start !== -1);
+        }
+      } else if (ascii && /^[\x00-\x7F]*$/.test(text)) {
+        const source = text.toLowerCase();
+        for (let start = source.indexOf(lower); start !== -1; start = source.indexOf(lower, start + lower.length)) {
+          hits.push({ block, start, end: start + lower.length });
         }
       } else {
         for (const { start, end } of findInBlocks(query, [text], Infinity).hits) hits.push({ block, start, end });

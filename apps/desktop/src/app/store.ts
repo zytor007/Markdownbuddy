@@ -1,3 +1,5 @@
+import { noticeFor } from './notice.ts';
+import { formatCount } from './format.ts';
 /**
  * 应用状态。
  *
@@ -134,6 +136,7 @@ export interface AppState {
   session: SessionData | null;
   error: MarkdownBuddyError | null;
   notice: string | null;
+  noticeMessage: ReturnType<typeof noticeFor>['noticeMessage'] | null;
   closeRequest: TabRef | null;
   resolveClose: (choice: 'keep' | 'discard' | 'save' | 'copy') => Promise<void>;
   /** 当前所有未保存标签的文档快照，包含缓存中的后台标签。 */
@@ -697,7 +700,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   rendered: null,
   session: null,
   error: null,
-  notice: null,
+  notice: null, noticeMessage: null,
 
   savedText: null,
   saving: false,
@@ -862,7 +865,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     for (const path of unique) {
       // A batch must never replace a tab opened earlier in the same batch.
       if (unique.size > 1 && !canOpenTab(get().tabs, path)) {
-        set({ notice: t(MESSAGE_KEYS.noticeTooManyTabs, { count: String(MAX_TABS) }) });
+        set(noticeFor(MESSAGE_KEYS.noticeTooManyTabs, { count: formatCount(MAX_TABS) }));
         break;
       }
       const pending = get().openPath(path);
@@ -898,7 +901,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // （"先保存，再打开别的文件"）—— 无条件覆盖会把"为什么什么都没发生"
       // 的解释盖掉。
       if (get().document?.path === path) {
-        set({ notice: t(MESSAGE_KEYS.noticeTabLimit, { count: String(MAX_TABS) }) });
+        set(noticeFor(MESSAGE_KEYS.noticeTabLimit, { count: formatCount(MAX_TABS) }));
       }
       return;
     }
@@ -943,7 +946,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   async createDocument(initialText, language, suggestedName) {
     const atCapacity = () => {
       if (get().tabs.length < MAX_TABS) return false;
-      set({ notice: t(MESSAGE_KEYS.noticeTooManyTabs, { count: String(MAX_TABS) }) });
+      set(noticeFor(MESSAGE_KEYS.noticeTooManyTabs, { count: formatCount(MAX_TABS) }));
       return true;
     };
     if (atCapacity()) return;
@@ -961,7 +964,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       if (language && opened.document.text === initialText &&
           useTrials.getState().drafts[language]?.written === target) update(language);
       opened.setMode('edit');
-      if (suggestedName && !language) set({ notice: t(MESSAGE_KEYS.copyOpened) });
+      if (suggestedName && !language) set(noticeFor(MESSAGE_KEYS.copyOpened));
     } catch (reason) {
       set({ error: toError(reason) });
     }
@@ -983,7 +986,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
     if (isDirty(state.document, state.savedText)) {
       set({
-        notice: t(MESSAGE_KEYS.noticeUnsavedOpen, { name: state.document?.fileName ?? '' }),
+        ...noticeFor(MESSAGE_KEYS.noticeUnsavedOpen, { name: state.document?.fileName ?? '' }),
       });
       return;
     }
@@ -1015,7 +1018,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 点不动 + 说明为什么"，这一层兜的是键盘入口（以及将来别的调用方）。
     // 只留一层的话，另一条入口会漏。
     if (get().tabs.length >= MAX_TABS) {
-      set({ notice: t(MESSAGE_KEYS.noticeTooManyTabs, { count: String(MAX_TABS) }) });
+      set(noticeFor(MESSAGE_KEYS.noticeTooManyTabs, { count: formatCount(MAX_TABS) }));
       return;
     }
 
@@ -1076,7 +1079,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       status: 'ready',
       tabs,
       error: tabs.find(tab => tab.path === path)?.saveError ?? null,
-      notice: null,
+      notice: null, noticeMessage: null,
       document: stashed.snapshot,
       documentSessionId: stashed.sessionId,
       memory: stashed.memory,
@@ -1173,7 +1176,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       set({
         tabs: [],
         error: null,
-        notice: null,
+        notice: null, noticeMessage: null,
         status: 'idle',
         readingStart: null,
         document: null,
@@ -1269,7 +1272,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       return false;
     }
 
-    set({ notice: null });
+    set({ notice: null, noticeMessage: null });
     try {
       const target = await pickSaveTarget(copyPath(current.path));
       if (!target) {
@@ -1280,7 +1283,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // 转换后原文件一个字节都没动，所以这里不做"已保存"的暗示，只说事实：
       // 新文件在哪、用的是哪个编码。
       set({
-        notice: t(MESSAGE_KEYS.noticeSavedAsUtf8, { path: report.path }),
+        ...noticeFor(MESSAGE_KEYS.noticeSavedAsUtf8, { path: report.path }),
         error: null,
       });
       return true;
@@ -1380,7 +1383,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
     runRender(get, set);
     // ② 把正文整棵重挂：只有这一步会重跑 mounter，把装具上已经
     // 翻好的字换成新语言（理由见 `languageEpoch` 的注释）。
-    set({ languageEpoch: get().languageEpoch + 1 });
+    const { languageEpoch, noticeMessage } = get();
+    set({
+      languageEpoch: languageEpoch + 1,
+      ...(noticeMessage && noticeFor(noticeMessage.key, noticeMessage.params)),
+    });
 
     // 立刻落盘，不走 600ms 去抖：与 `setMode` 同一条理由。
     saveViewNow(get);
@@ -1874,6 +1881,6 @@ export const useAppStore = create<AppState>()((set, get) => ({
   },
 
   dismissNotice() {
-    set({ notice: null });
+    set({ notice: null, noticeMessage: null });
   },
 }));

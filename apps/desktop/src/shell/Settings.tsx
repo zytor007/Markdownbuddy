@@ -1,3 +1,4 @@
+import { formatPercent } from '../app/format.ts';
 /**
  * 阅读设置面板。
  *
@@ -196,10 +197,10 @@ export function Settings({ open, onClose }: SettingsProps) {
               step={FONT_SCALE_STEP * 100}
               value={fontScale * 100}
               aria-label={t(MESSAGE_KEYS.settingsFontScale)}
-              aria-valuetext={`${Math.round(fontScale * 100)}%`}
+              aria-valuetext={formatPercent(fontScale)}
               onChange={(event) => setFontScale(Number(event.currentTarget.value) / 100)}
             />
-            <span className="app-settings-value">{Math.round(fontScale * 100)}%</span>
+            <span className="app-settings-value">{formatPercent(fontScale)}</span>
             <button type="button" className="app-button" onClick={resetFontScale}>
               {t(MESSAGE_KEYS.settingsReset)}
             </button>

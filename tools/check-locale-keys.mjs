@@ -47,6 +47,7 @@ import { fileURLToPath } from 'node:url';
 // 仓库根目录没有它 —— 而 `tools/` 跑在根上，包名解析不到。
 // 两张语言表**可以**用包名（它们在 `apps/desktop` 里，那里解析得了），所以那不是分叉，
 // 只是"从哪一层看"的差别。真源仍然是这两个文件本身。
+import ts from 'typescript';
 import { MESSAGE_KEYS } from '../packages/md-render/src/i18n.ts';
 import { GRAPH_NOTE_KEYS } from '../packages/md-render/src/graph/fallback.ts';
 
@@ -125,7 +126,10 @@ export function compareTables(tables, expected) {
     for (const { id, table } of tables) {
       const template = table[key];
       if (typeof template !== 'string') continue;
-      perTable.push({ id, names: placeholdersOf(template) });
+      const names = placeholdersOf(template);
+      if (key.startsWith('editor.phrase.')) names.push(...(template.match(/\$/g) ?? []));
+      if (!template.trim()) problems.push({ kind: 'empty', id, key, message: '空译文' });
+      perTable.push({ id, names });
     }
     const [first, ...rest] = perTable;
     if (first === undefined) continue;
@@ -151,12 +155,41 @@ function fail(problems) {
   throw new Error(`语言表门禁没过（${String(problems.length)} 条）：\n${lines.join('\n')}`);
 }
 
+// Object evaluation erases duplicate keys. Resolve the computed names in
+// the source first, including aliases expressed as string literals.
+export function duplicateKeys(source) {
+  const file = ts.createSourceFile('catalog.ts', source, ts.ScriptTarget.Latest);
+  const repeated = [];
+  const registries = { MESSAGE_KEYS, GRAPH_NOTE_KEYS };
+  function visit(node) {
+    if (ts.isObjectLiteralExpression(node)) {
+      const seen = new Set();
+      for (const entry of node.properties) {
+        if (!ts.isPropertyAssignment(entry)) continue;
+        const name = ts.isComputedPropertyName(entry.name) ? entry.name.expression : entry.name;
+        const key = ts.isPropertyAccessExpression(name) && ts.isIdentifier(name.expression)
+          ? registries[name.expression.text]?.[name.name.text] : name.text;
+        if (!key) continue;
+        if (seen.has(key)) repeated.push(key);
+        seen.add(key);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+  return repeated;
+}
+
 export function main() {
   const { keys, duplicates, count } = expectedKeys();
   const tables = LANGUAGES.map((id) => ({ id, table: LOCALES[id]?.table }));
 
   const problems = [];
   for (const entry of tables) {
+    const source = readFileSync(resolve(REPO_ROOT, 'apps/desktop/src/locales', entry.id + '.ts'), 'utf8');
+    for (const key of duplicateKeys(source)) {
+      problems.push({ kind: 'duplicate', id: entry.id, key, message: '同一张表重复登记' });
+    }
     if (entry.table === undefined) {
       problems.push({ kind: 'fixture', message: `LOCALES 里没有 ${entry.id} 的表` });
     }

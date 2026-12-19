@@ -1,3 +1,4 @@
+import { formatCount } from '../app/format.ts';
 /**
  * `shell/environment.ts` —— 环境探测的**决策层**（T12e）。
  *
@@ -109,7 +110,7 @@ export function pollingLabel(plan: WatchPlan | null): Message | null {
     return null;
   }
 
-  return { key: MESSAGE_KEYS.statusPolling, params: { count: String(plan.polled.length) } };
+  return { key: MESSAGE_KEYS.statusPolling, params: { count: formatCount(plan.polled.length) } };
 }
 
 /**

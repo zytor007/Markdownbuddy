@@ -4,10 +4,11 @@ import { makeTenMbDocument } from '../../../tests/perf/corpus.mjs';
 import { launch, browser, capture, server, errors } from './browser-fixture.mjs';
 
 const median = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+let page;
 try {
   const text = makeTenMbDocument();
   const recent = [{ path: '/workspace/notes.md', fileName: 'notes.md', openedAt: Date.now() }];
-  const page = await launch({ text, startEmpty: true, recent });
+  page = await launch({ text, startEmpty: true, recent });
   await page.locator('.app-recent-open').click();
   await page.locator('.app-doc-scroll:not(.app-reading-start) .app-prose p').first().waitFor();
   await page.waitForTimeout(700);
@@ -49,12 +50,45 @@ try {
   };
   console.log(JSON.stringify(result, null, 2));
   if (process.env.MB_FIND_RESULT) await writeFile(process.env.MB_FIND_RESULT, JSON.stringify(result, null, 2));
+  for (const sample of samples) {
+    const expected = sample.query === '第' ? 50000 : sample.query.startsWith('不存在') ? 0 : 4;
+    const total = Number(sample.label.match(/共 (\d+) 处/)?.[1] ?? (sample.label === '没有找到' ? 0 : NaN));
+    assert.equal(total, expected, sample.query);
+    assert.ok(sample.frame >= 0 && sample.full > 0);
+  }
   assert.ok(result.medianFrame < 100);
   assert.match(samples.at(-1).label, /50000/);
   await field.press('Shift+Enter');
   await page.waitForFunction(() => document.querySelector('.app-find-item[aria-selected=true]')?.textContent.includes('10000'));
   await capture(page, result.engine + '-find-last');
+  const last = page.locator('.app-find-item[aria-selected=true]');
+  const visible = await last.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return { text: el.textContent, index: el.getAttribute('aria-posinset'), visible: !!hit && el.contains(hit) };
+  });
+  assert.ok(visible.visible, JSON.stringify(visible));
+  assert.equal(visible.index, '50000');
+  const checks = [];
+  for (const query of [missing[0], '第 10000 节']) {
+    await field.fill(query);
+    await page.waitForFunction(q => window.samples.at(-1)?.query === q && window.samples.at(-1)?.full, query);
+    if (query === missing[0]) {
+      assert.equal(await page.locator('.app-find-item').count(), 0);
+      checks.push({ query, count: 0, last: null });
+    } else {
+      await field.press('Shift+Enter');
+      await page.waitForFunction(() => document.querySelector('.app-find-item[aria-selected=true]')?.getAttribute('aria-posinset') === '4');
+      assert.ok(await last.isVisible());
+      checks.push({ query, count: 4, last: await last.innerText() });
+      await capture(page, result.engine + '-find-tail');
+    }
+  }
+  if (process.env.MB_FIND_RESULT) await writeFile(process.env.MB_FIND_RESULT, JSON.stringify({ ...result, visible, checks }, null, 2));
   assert.deepEqual(errors, []);
+} catch (error) {
+  if (page) await capture(page, browser.browserType().name() + '-find-failed');
+  throw error;
 } finally {
   await browser.close();
   await server.close();

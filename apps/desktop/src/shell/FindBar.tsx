@@ -1,3 +1,4 @@
+import { formatCount } from '../app/format.ts';
 /**
  * 文档内查找栏（`Mod+F`，T9d 第二批）。
  *
@@ -223,7 +224,7 @@ export function FindBar() {
       {/* ⚠️ 被截断时必须说出来。列表只有前 200 行而计数写着 `200+`，两句
           一起看才是完整的事实。 */}
       {results.truncated ? (
-        <p className="app-find-note">{t(MESSAGE_KEYS.findLimitNote, { limit: String(FIND_LIMIT) })}</p>
+        <p className="app-find-note">{t(MESSAGE_KEYS.findLimitNote, { limit: formatCount(FIND_LIMIT) })}</p>
       ) : null}
 
       {hasHits ? (

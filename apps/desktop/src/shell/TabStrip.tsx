@@ -1,3 +1,4 @@
+import { formatCount } from '../app/format.ts';
 /**
  * 标签栏（T9d 第三批）。
  *
@@ -164,7 +165,7 @@ export function TabStrip() {
         className="app-tab-new"
         aria-label={t(MESSAGE_KEYS.tabNewTab)}
         disabled={tabs.length === MAX_TABS}
-        title={tabs.length === MAX_TABS ? t(MESSAGE_KEYS.toolbarTabLimit, { count: String(MAX_TABS) }) : t(MESSAGE_KEYS.tabNewTabHint, { hint: newTabHint })}
+        title={tabs.length === MAX_TABS ? t(MESSAGE_KEYS.toolbarTabLimit, { count: formatCount(MAX_TABS) }) : t(MESSAGE_KEYS.tabNewTabHint, { hint: newTabHint })}
         // ⚠️ 与工具栏那个按钮走**同一个** store 动作（`openInNewTab`）——
         // 两处各写一遍 `openViaDialog` 的话，行为分叉时没有任何症状。
         onClick={() => {

@@ -1,3 +1,4 @@
+import { formatCount } from '../app/format.ts';
 import { useTrials } from '../app/trials.ts';
 import { useRef, useState } from 'react';
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
@@ -50,7 +51,7 @@ function FileRail() {
         <div className="start-recent-head">
           <h2 id="start-recent-heading">
             {t(MESSAGE_KEYS.recentTitle)}
-            {recent?.length ? <span>{matches.length}</span> : null}
+            {recent?.length ? <span>{formatCount(matches.length)}</span> : null}
           </h2>
           {recent?.length ? (
             <label className="start-recent-search">

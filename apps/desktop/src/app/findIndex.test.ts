@@ -40,3 +40,21 @@ test('mixed ASCII, surrogate pairs and repeated literals keep code point offsets
     assert.deepEqual(await indexInSlices(q, blocks, () => true), findResultsOf(q, [...blocks]));
   }
 });
+
+test('literal offsets count only valid surrogate pairs preceding a match, independently per block', async () => {
+  const blocks = ['🪶第😀第第🪶', '第😀', '🚀🚀🚀', '第', '\ud800第\udc00第', '水水水𠮷水水水水', '第🪶'.repeat(5000)];
+  for (const query of ['第', '水水', '不存在', '😀', '第第']) {
+    assert.deepEqual(await indexInSlices(query, blocks, () => true), findResultsOf(query, [...blocks]));
+  }
+});
+
+test('a stale high-hit search does not poison the next query', async () => {
+  const blocks = Array.from({ length: 50 }, () => '甲'.repeat(1000));
+  let current = true;
+  const pending = indexInSlices('甲', blocks, () => current);
+  current = false;
+  const result = await indexInSlices('乙', blocks, () => true);
+  assert.equal((await pending), null);
+  assert.equal(cachedResults('甲', blocks), null);
+  assert.deepEqual(result, { hits: [], truncated: false });
+});

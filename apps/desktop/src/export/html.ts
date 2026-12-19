@@ -193,6 +193,7 @@ export async function inlineHtmlAssets(input: HtmlAssetsInput): Promise<HtmlExpo
   // 扫描与产物就会看到两份不同的 CSS（今天不会，但那是运气不是保证）。
   const layoutCss = exportCssFor(input.layout, input.standalone ? 'all' : input.nativePrintMargins ? 'native-print' : 'print');
   const css = (input.standalone && input.usesKatex ? `${layoutCss}\n${katexCss}` : layoutCss) +
+    '.mb-export:lang(zh){line-break:strict;word-break:normal}.mb-export:lang(en){word-break:normal;hyphens:manual}' +
     '.mb-static-graph{margin:1em 0;break-inside:avoid}.mb-static-graph img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain}' +
     '.mb-static-graph summary{cursor:pointer;font-size:.85em}@media print{.mb-static-graph details{display:none}.mb-static-graph{margin:.65em 0}.mb-static-graph img{max-height:64mm}}';
   const scan = `<style>${css}</style>${input.body}`;

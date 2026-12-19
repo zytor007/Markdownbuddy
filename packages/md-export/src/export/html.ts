@@ -1,3 +1,4 @@
+import { copyFor } from './copy.ts';
 /**
  * 渲染结果 → **自包含单文件 HTML**。
  *
@@ -475,7 +476,7 @@ export function inlineBody(body: string, resolve?: AssetResolver): { html: strin
 export function buildHtmlDocument(options: HtmlDocumentOptions): HtmlExport {
   const meta = options.meta ?? {};
   const lang = meta.lang ?? 'zh-CN';
-  const title = meta.title ?? 'MarkdownBuddy 导出';
+  const title = meta.title ?? copyFor(/^en(?:-|$)/i.test(lang) ? 'en' : 'zh').htmlTitle;
 
   const bodyResult = inlineBody(options.body, options.resolveAsset);
   const cssResult = inlineCss(options.css ?? '', options.resolveAsset);

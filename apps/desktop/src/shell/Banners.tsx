@@ -1,3 +1,4 @@
+import { formatCount } from '../app/format.ts';
 /**
  * 提示条。
  *
@@ -162,7 +163,7 @@ export function Banners() {
               <>
                 <p className="app-banner-text">
                   {t(MESSAGE_KEYS.bannerFontInstallHint, {
-                    count: String(fontBanner.remedies.length),
+                    count: formatCount(fontBanner.remedies.length),
                   })}
                 </p>
                 <ul className="app-banner-commands">

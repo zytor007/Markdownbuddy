@@ -2,6 +2,7 @@ import { editorActions, formatKeys, runEditorCommand } from '../editor/actions.t
 import type { MarkdownFormat } from '../editor/formatting.ts';
 import { EditorToolbar } from './EditorToolbar.tsx';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { historyField } from '@codemirror/commands';
 import { EditorState } from '@codemirror/state';
 import { EditorView, highlightActiveLine, lineNumbers } from '@codemirror/view';
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
@@ -11,7 +12,16 @@ import { revealInDocument } from '../editor/tableReveal.ts';
 import { t } from '../locales/i18n.ts';
 import type { LanguageChoice } from '../locales/languages.ts';
 
+// Each localized notebook has a distinct draft. Save only the immutable
+// history and selection, never a view or extensions closing over React.
+export type NotebookMemory = Partial<Record<LanguageChoice, {
+  doc: EditorState['doc'];
+  selection: EditorState['selection'];
+  history: unknown;
+}>>;
+
 interface Props {
+  memory: NotebookMemory;
   language: LanguageChoice;
   text: string;
   onChange: (text: string) => void;
@@ -21,18 +31,23 @@ interface Props {
 
 // Loaded on the first edit. Keeping one view alive preserves history, scroll and
 // the IME composition across source / split view / reading.
-export default function SampleEditor({ language, text, onChange, selection, focusRequest }: Props) {
+export default function SampleEditor({ memory, language, text, onChange, selection, focusRequest }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
   const initial = useRef(text);
   const [tools, setTools] = useState({ inTable: false, canUndo: false, canRedo: false, active: [] as MarkdownFormat[] });
   useLayoutEffect(() => {
     if (!host.current) return;
+    const entry = memory[language];
+    const saved = entry?.doc.toString() === initial.current ? entry : undefined;
+    delete memory[language];
     const view = new EditorView({
       parent: host.current,
       state: EditorState.create({
-        doc: initial.current,
+        doc: saved?.doc ?? initial.current,
+        ...(saved ? { selection: saved.selection } : {}),
         extensions: [
+          ...(saved ? [historyField.init(() => saved.history)] : []),
           formatKeys,
           ...editorBaseExtensions({ phrases: searchPhrasesFor(language) }),
           EditorView.contentAttributes.of({ 'aria-label': t(MESSAGE_KEYS.startDemoEditor), spellcheck: 'false' }),
@@ -45,11 +60,14 @@ export default function SampleEditor({ language, text, onChange, selection, focu
       }),
     });
     editor.current = view;
+    setTools(editorActions(view.state));
     return () => {
+      const { doc, selection } = view.state;
+      memory[language] = { doc, selection, history: view.state.field(historyField) };
       view.destroy();
       editor.current = null;
     };
-  }, [language, onChange]);
+  }, [language, memory, onChange]);
 
   useLayoutEffect(() => {
     const view = editor.current;

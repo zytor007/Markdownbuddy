@@ -1,3 +1,4 @@
+import { formatGantt, ganttSource } from './gantt.ts';
 import { isElement, readGraphBlock, type RenderNode } from '@markdownbuddy/md-render';
 import { yieldToUi } from './yield.ts';
 
@@ -12,19 +13,14 @@ export async function snapshotSvg(node: RenderNode, doc: Document, signal?: Abor
   // A daily Gantt at print width should not show two overlapping dates per day.
   // Preserve the author's explicit scale and format.
   const gantt = /^\s*gantt\s*$/im.test(graph.source);
-  const source = gantt && !/^\s*axisFormat\s/im.test(graph.source)
-    ? graph.source.replace(/^(\s*gantt)[ \t]*$/im, '$1\n    axisFormat %m-%d') : graph.source;
+  const source = gantt ? ganttSource(graph.source) : graph.source;
   const result = await renderExportGraph({
-    id: 'mb-export-' + ++graphId, engine: graph.engine, source, viewport: { width: gantt ? 720 : 900, height: 420 },
+    id: 'mb-export-' + ++graphId, engine: graph.engine, source, viewport: { width: gantt ? 640 : 900, height: 420 },
   });
   signal?.throwIfAborted();
   const svg = result.ok && parseSvg(result.svg, doc);
   if (!svg) throw new Error('No static image');
-  if (gantt) {
-    for (const label of svg.querySelectorAll<SVGTextElement>('.taskText, .taskTextOutsideLeft, .taskTextOutsideRight, .sectionTitle')) {
-      label.style.fontSize = '14px';
-    }
-  }
+  if (gantt) formatGantt(svg, !/^\s*axisFormat\s/im.test(graph.source));
   return svg;
 }
 

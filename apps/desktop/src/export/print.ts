@@ -1,8 +1,11 @@
+import type { LayoutId } from '@markdownbuddy/md-export';
+import { numberAppKitPages } from './folios.ts';
 import { detectPlatform } from '../app/accelerator.ts';
 
 /** Print the complete export in the main WebView, including blocks outside the reading viewport. */
 export async function printHtmlDocument(
   html: string, signal: AbortSignal, host = window, printWithMargins?: () => Promise<boolean>,
+  layout?: LayoutId,
 ): Promise<void> {
   signal.throwIfAborted();
   const { document } = host;
@@ -10,6 +13,7 @@ export async function printHtmlDocument(
   // The input is the document from buildHtmlDocument. Only its rendered article
   // and export stylesheet belong in the host window.
   const article = document.importNode(source.querySelector('article.mb-export')!, true);
+  if (source.documentElement?.lang) article.setAttribute('lang', source.documentElement.lang);
   article.classList.add('app-print-document');
   // AppKit can ignore break-after on a heading. Give short heading/lead
   // pairs one printable box, while leaving long paragraphs free to paginate.
@@ -49,9 +53,11 @@ export async function printHtmlDocument(
       .app-print-document.mb-export, .app-print-document.mb-export :is(h1,h2,h3,h4,h5,h6,th,td,p,li,blockquote) {
         font-family: MBPrintHan, ${radicals}var(--mb-font-body, system-ui), sans-serif;
       }
-      @page { @bottom-center { content: counter(page); font: 9pt system-ui; } }
       .app-print-document.mb-export code { font-family: MBPrintHan, ${radicals}ui-monospace, monospace; }
     `;
+  }
+  if (!appKit && layout) {
+    style.textContent += '@page { @bottom-center { content: counter(page); font: 9pt system-ui; } }';
   }
   const previousTitle = document.title;
 
@@ -97,6 +103,7 @@ export async function printHtmlDocument(
       void Promise.allSettled([...images, ...fonts, document.fonts.ready]).then(done);
     });
     signal.throwIfAborted();
+    if (appKit && layout) numberAppKitPages(article, style, layout);
     document.title = source.title;
     // GTK resolves only after the native panel has finished.
     if (printWithMargins) {

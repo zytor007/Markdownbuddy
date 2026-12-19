@@ -1,3 +1,4 @@
+import { formatCount } from '../app/format.ts';
 /**
  * 导出报告的**人话层**（P1-06）。
  *
@@ -170,7 +171,7 @@ export function severityLabel(severity: ExportReportSeverity): Message {
  * 英文写"N places"），拼接会把语序写死在代码里。
  */
 export function reportCountMessage(count: number): Message {
-  return message(MESSAGE_KEYS.exportReportCount, { count: String(count) });
+  return message(MESSAGE_KEYS.exportReportCount, { count: formatCount(count) });
 }
 
 /**

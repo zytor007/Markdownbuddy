@@ -60,7 +60,7 @@ export function translateWith<K extends string>(
   message: Message,
 ): string {
   const template = (table as Readonly<Record<string, string | undefined>>)[message.key];
-  if (template === undefined) {
+  if (!Object.hasOwn(table, message.key) || typeof template !== 'string') {
     return message.key;
   }
   return formatMessage(template, message.params);

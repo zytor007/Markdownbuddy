@@ -1,3 +1,5 @@
+import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
+import { LOCALES } from '../locales/i18n.ts';
 /**
  * 三态 → CodeMirror 扩展。**这是"编辑器该带什么"的唯一口径。**
  *
@@ -84,29 +86,29 @@ export interface EditorExtensionOptions {
   readonly extra?: readonly Extension[];
 }
 
-/** CodeMirror 搜索面板使用的短语；英文交回原词，避免维护两份英文表。 */
+// CodeMirror uses its original English phrase as the lookup key. Keep its
+// positional dollar placeholders intact until EditorState.phrase is called.
 export function searchPhrasesFor(language: LanguageChoice): Readonly<Record<string, string>> {
-  if (language === 'en-US') {
-    return {};
-  }
+  const { table } = LOCALES[language];
   return {
-    Find: '查找',
-    Replace: '替换',
-    next: '下一处',
-    previous: '上一处',
-    all: '全部',
-    'match case': '区分大小写',
-    regexp: '正则表达式',
-    'by word': '全字匹配',
-    replace: '替换',
-    'replace all': '全部替换',
-    close: '关闭查找',
-    'current match': '当前匹配',
-    'on line': '位于第',
-    'replaced $ matches': '已替换 $ 处匹配',
-    'replaced match on line $': '已替换第 $ 行的匹配',
-    'Go to line': '跳转到行',
-    go: '跳转',
+    'Find': table[MESSAGE_KEYS.cmFind],
+    'Replace': table[MESSAGE_KEYS.cmReplaceLabel],
+    'next': table[MESSAGE_KEYS.cmNext],
+    'previous': table[MESSAGE_KEYS.cmPrevious],
+    'all': table[MESSAGE_KEYS.cmAll],
+    'match case': table[MESSAGE_KEYS.cmCase],
+    'regexp': table[MESSAGE_KEYS.cmRegexp],
+    'by word': table[MESSAGE_KEYS.cmWord],
+    'replace': table[MESSAGE_KEYS.cmReplace],
+    'replace all': table[MESSAGE_KEYS.cmReplaceAll],
+    'close': table[MESSAGE_KEYS.cmClose],
+    'current match': table[MESSAGE_KEYS.cmMatch],
+    'on line': table[MESSAGE_KEYS.cmLine],
+    'replaced $ matches': table[MESSAGE_KEYS.cmReplaced],
+    'replaced match on line $': table[MESSAGE_KEYS.cmReplacedLine],
+    'Go to line': table[MESSAGE_KEYS.cmGoToLine],
+    'go': table[MESSAGE_KEYS.cmGo],
+    'Control character': table[MESSAGE_KEYS.cmControl],
   };
 }
 

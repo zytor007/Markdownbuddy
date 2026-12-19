@@ -1,3 +1,4 @@
+import { formatCount } from '../app/format.ts';
 /**
  * 文档内查找（`Mod+F`）—— **纯数据**。
  *
@@ -232,6 +233,6 @@ export function findCountLabel(query: string, index: number, results: FindResult
     return t(MESSAGE_KEYS.findNoResults);
   }
 
-  const total = results.truncated ? `${String(results.hits.length)}+` : String(results.hits.length);
-  return t(MESSAGE_KEYS.findCount, { index: String(index + 1), total: String(total) });
+  const total = results.truncated ? `${formatCount(results.hits.length)}+` : formatCount(results.hits.length);
+  return t(MESSAGE_KEYS.findCount, { index: formatCount(index + 1), total: String(total) });
 }

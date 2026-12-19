@@ -404,7 +404,7 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
   const printWithMargins = gtkPrint ? () => printWithPageSetup({
     top: MARGIN_TOP_MM, bottom: MARGIN_BOTTOM_MM, side: pageMarginMm(options.layout),
   }) : undefined;
-  await printHtmlDocument(packaged.html, options.signal, window, printWithMargins);
+  await printHtmlDocument(packaged.html, options.signal, window, printWithMargins, options.layout);
   return { kind: 'print', fallback: printFallback, ...notes };
 }
 

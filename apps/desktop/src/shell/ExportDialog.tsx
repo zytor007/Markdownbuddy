@@ -11,7 +11,7 @@ import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import type { DocumentSnapshot, ExportFormat } from '../ipc/types.ts';
 import { importTypstArchive, pickExportTarget, toError } from '../ipc/index.ts';
 import { useT } from '../locales/useT.ts';
-import { formatBytes } from '../app/format.ts';
+import { formatBytes, formatCount } from '../app/format.ts';
 import {
   defaultExportPath,
   exportDocument,
@@ -303,17 +303,17 @@ export function ExportDialog({ open, document: snapshot, dirty, onClose }: Expor
             {state.kind === 'idle' && <div className="export-inventory" role="status">
               {inventory.graphs.length > 0 && <p>
                 {t(format === 'html' || plan.kind === 'print' ? MESSAGE_KEYS.exportStatic : MESSAGE_KEYS.exportCode,
-                  { count: String(inventory.graphs.length) })} {inventory.graphs.join(' · ')}
+                  { count: formatCount(inventory.graphs.length) })} {inventory.graphs.join(' · ')}
               </p>}
               {unavailable.length > 0 && <div className="export-unavailable">
-                {t(MESSAGE_KEYS.exportUnavailable, { count: String(unavailable.length) })}
+                {t(MESSAGE_KEYS.exportUnavailable, { count: formatCount(unavailable.length) })}
                 {unavailable.slice(0, 3).map(src => <div key={src}>{src.slice(0, 160)}</div>)}
               </div>}
               {inventory.images.length > 0 && <details>
-                <summary>{t(MESSAGE_KEYS.exportAssetsHint, { count: String(inventory.images.length) })}</summary>
+                <summary>{t(MESSAGE_KEYS.exportAssetsHint, { count: formatCount(inventory.images.length) })}</summary>
                 {inventory.images.map((src, index) => <div key={index}>{src.slice(0, 160)}</div>)}
               </details>}
-              {inventory.formulas > 0 && <p>{t(MESSAGE_KEYS.exportMathHint, { count: String(inventory.formulas) })}</p>}
+              {inventory.formulas > 0 && <p>{t(MESSAGE_KEYS.exportMathHint, { count: formatCount(inventory.formulas) })}</p>}
             </div>}
           </fieldset>
 

@@ -78,7 +78,7 @@ export function currentLanguage(): LanguageChoice {
  * 但"没变就不通知"这条保证了订阅者不会因为一次无关的偏好变更（比如改字号）重渲染。
  */
 export function setLanguage(language: LanguageChoice): void {
-  if (language === current) {
+  if (!normalizeLanguage(language) || language === current) {
     return;
   }
   current = language;

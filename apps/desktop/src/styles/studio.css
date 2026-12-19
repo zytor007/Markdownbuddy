@@ -142,7 +142,7 @@
   }
 
   /* Leave room for a whole word when the reader increases the type size. */
-  .app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose > [data-spacer='top'][data-start] + h1:lang(en) {
+  .app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose > [data-spacer='top'][data-start] + h1 {
     font-size: calc(min(var(--mb-text-h1) * 1.1, 9vw) * var(--app-doc-scale));
     letter-spacing: normal;
   }
@@ -180,3 +180,14 @@
   content-visibility: visible;
 }
 .app .app-outline-list[data-windowed] .app-outline-item { flex: none; height: 2.125rem; }
+
+/* Apply language rules to prose without overriding code and formula layout. */
+:is(.app-prose, .start-cover, .cm-content):lang(zh) {
+  line-break: strict;
+  word-break: normal;
+}
+:is(.app-prose, .start-cover, .cm-content):lang(en) {
+  line-break: auto;
+  word-break: normal;
+  hyphens: manual;
+}

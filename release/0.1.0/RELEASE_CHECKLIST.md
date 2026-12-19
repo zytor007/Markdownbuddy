@@ -1,5 +1,24 @@
 # MarkdownBuddy 0.1.0 release checklist
 
+## 2026-12-19 · Round 7 · HOLD
+
+**Release remains on hold at 0.1.0.** The final folio executable completed 270 reopenings over 1804.90 active seconds. Full process-tree PSS at loop exit, 60 s and 300 s was 904.16, 651.34 and 651.29 MiB against 114.44 MiB. Of 36 final scroll runs, 6 were below 55 fps. Of 88 matched search pairs, 32 exceeded the 15% first-frame tolerance and 15 exceeded it for complete results. The original folio locale matrix passed 46 of 48 combinations. WebKit reported intermittent errors during quota and recovery testing.
+
+- [x] Preserve all prior work, isolate the evidence directory and verify both foreground language catalogs with 417 keys each.
+- [x] Check three-page system PDFs, page numbers, heading 9, code, CJK and punctuation in both readers. Record actual fonts and the multiline Gantt labels.
+- [x] Test offline Typst import, damage, wrong architecture, missing packages and cold/warm output in two languages.
+- [ ] Copy formulas exactly in both readers. Preserve source carets and mathematical characters.
+- [ ] Pass every language and recovery scenario without ResizeObserver errors.
+- [ ] Meet 114.44 MiB Linux process-tree PSS, 55 fps every run and the 15% search tolerance on every matched sample.
+- [ ] Verify Windows WebView2, NTFS, Microsoft Pinyin, NVDA, 400% magnification, VoiceOver and Orca with per-control evidence.
+- [ ] Complete clean installation, upgrade with drafts, invalid package rejection, rollback, re-upgrade and configuration retention on uninstall for each target platform.
+- [ ] Obtain same-candidate remote CI, formal signatures, notarization and explicit release approval.
+
+See [round-seven remediation](ROUND7_REMEDIATION.md) for the program hashes and detailed failure analysis.
+
+## Earlier checkpoints
+
+<!-- R7:history -->
 ## 第六轮门禁 · 仍暂缓正式发行
 
 - [x] 核实启动树、隔离索引、0.1.0、离线冻结、缺产物拒绝、两次构建一致及本机测试。批次和限制见[第六轮报告](ROUND6_REMEDIATION.md)。
