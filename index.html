@@ -6,17 +6,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Try MarkdownBuddy with illustrated field notes. Sort a table, compare a chart and inspect the original Markdown.">
 <title>MarkdownBuddy · 交互样例 / Interactive sample</title>
-<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD10lEQVR42s1Xy29MYRQ/57uPMR4lMkqTKpogiAq1sygL6g+wFLGzsBNERNJ0IRKsJDYkiI1HumchYcRWaNkgtGkkqkj6MJ3Hvfc7zvnu3Jnb0c70kjI3uZm53z3f+f2+8742NLw0Qh8g/MnVDwSgqJ7I/Ir7tOp5llXZ7AEf/uLq6XlqZ/f3aOhXesEEzKYycPuR0XR6hW5TaDsl5RLpUl1rIMu4LKPJ9/LT6svngY58rc76BPjkwnbLsbEusvAsKTgAhK0IZCU5OQEGgDSOGp5iQJff3103FOmen0BZYPPxr6fRSV1RzjLQ3gxr8wATRgGJ59EB5SxlHTlWUTzz4c7aq7UksNbsAm4tb70S5L8TK/ERyRZlRS8ZgZQDhjQRsg6wrXQGg5/jhkTcHVhrdkgtGSTtEe8kVKj8IFTWscYKT1UvdMvvBXj0W2BI2+w40qR5EVE5CMXCrrg7bHN6iXbON/G5xWb3CxPMmu3Hlx8QXD/ZAoe7UxCw4VQDV2gmYSmAxy+LcOLaFBNAYaSYvMe6ncAvnmWxoxGmLXmezSpfol0CTnzOAWfLMTUDpl2EnRsNFwMupwtiYSTPcVKq/Ct7ZK/IiozoFN2CIVhZkx0aVVRkJNUk2okDrmJiDK1aLFHldHLJCaNbIVRdA9X/sofi7jJyrJsxDJZxPaBdYc55riXV5qhbUQYI4PiEhievSmCxb0usr7PNgn3bHQNs5HD2ntoYkXQWrGipQkCKjK2pYXS//uTDqZvTsGqZgskZDQd3u0xgpeG90EwVrN8IhBXOaRhgh/a48O5mxjznigSuXefE8yVLrJraSXJb/D3yNYCHzwvgcXr2druwd7NjglWpP+sVibdNzRC8+ujDILtCyETpL/XCxEFCfYksICBdm2y4d27lrHUrdgxJOwsXyQJS1T6NBXDxfg7GJ7VxxcCLAvyY0nDpQQ6G+Z2lFtECcg0N+3CBs0CC8cYj02lhQ6sF529Mw7YOGzatsxaXQC8Dv72Vga3tNtw+1WLW2lZbZq0zIXhiApKGaU7hHR3ahN76DFUqTLimWAYb9os5YwBjxaHe/Ma9CfKFkEyRm6bcurwWLDALcK5CZMaoBoWITMQrSKfdsOe7VfloTS+AhBsrRKpqXt8Lx6h5pptYv48/1ryqytDcJhQMwaoS6A+3yABpZjgZAyjePOSkOKvcxhrcrP9xGdmDNWyNbsYwWOWxXRoqyYgk06sMkDLDMUszLkl5zXNbfTPiVcxLDe6on8ke2RuVaNEpugVDsARTsP/7SNYkQ2kzjOXN8WHSFJ9mzfBx+i8/z38BEV14FXh16CsAAAAASUVORK5CYII=">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFTUlEQVR42s1Xa2xURRT+Zu5jt49tS6GoaC1t0wKJoQoGg0YjjQ2hGEJMSoyKmkh8JyaGP5qYpuGf0R8+g4pGKybYmmiiNEEj2gSJP0Db2mhAkCJRK1Vsu+2yu/cxnjN3d7u7XRYtNDDJbe/snDnfmXO+c+ZcEwVGT0eHwf+39PZ6uAijmD6RPfFp3tVJTxe/Am+sXm0Zoalw3DLUXIDDjie8RHn8kcOHHZ53dkJ2dkFJQM0yoBOQXQiAX113XbuEeFRIsZJESwWEUlDi/4Bn9gjElK+GfKidT3413JePJdInT1v1WmtLd8QytvLE8WmbujD3C0KwpNRAUcd7/4n9g/dnYxqp48v+figGrw5bW6OO47i+T4YHZl7Iw24gXV6SngVh+4bW2prGvhN/fpzGFEwQJge7vcK29067rkN+szAPg2xxykzTmkwmN3I4GFumFznmKoiJwDwN1q1SWDkkZLb7Vc7PFKs6lzyvZeZn+KYUkrh1Uo5bTZwdGohTjdnOhFPMGyKNNIych39LM1LwXMzYqNeJbYrW+T/PC4dApwa/lGpMGib/4Tw3A+/okZiKwnddrSwbxC6PQFFmxCfGYdohWCUlWu4sz0M0D5fCicfgJhIIkWzaqEIpmq4tZhZBBJ9KkcLlGzah4qprSLmjT+7G46hpXoFFTcvgex7GjvyIwZ7dGDv6E0KRCqy650HU39qKcGUVEtFJ/NL/JYY/6YFP4IZpzjIiu6aY+TWRsgVrHnoclUsaacaV0wicl8XNmuYWNN7ehi92PIMV7ZvpfWMOwJKWtahdsxb7nttO+vyc8OUPHaz2pTU2ceMpQ8oy8gNGh74X1Q0NKF1YjeT0BKQpcOrQN/hu95s4Oz6G6qV1MGwbTXdswMKGJiRjkxjq7cbRzz+lPVXkiQgW1C2HtCRGDnwNM1ySMUCSn8kzMaX8l/pOjiXNHNeQEMf61KFvEfvrNL1fD7tMYnR4EJ9tf4xim8TAh92aA6vu3UZcmaD1chx4+XkM7OnWRh3bvw93vf4eGVCP5rZ2MvodMnCaDmEW9ILMT1SWYaXSsnQtE9LCxG+/wk0mUVazmMhVQSfdC8+Ja6WKQnbmxDGEKyoRueJKTJ0excjBftproaSqGrc9/SyK1XOzULVgpTObyCumpdOOSZku8EzGIDtMAq/SazpzyIPBmk5oVNc3FuXAfys4qeRNMThzyWSqCxucJinXgiy+e5SSxYY5h3KaqSoFm4p8aSnmYoAoOr2YQ+bXyhn3itkXe7qOCVHgmsmXK7T3PAZoOWoC3ESciOSmKphP5PJ0NdTxJrJxqeU1pRsWnzIiSY+jDdF7iYyaLbSmPF//xrKimAEixWy7vBwdu/bg2ptuod8MLdK4rg0db32gjWhefyc2v/I2FZcw7NIynR3rd7yAGx94GLF//samF3di5Zb7tAGGaevyffe7H6Hy6lqdyiKPE2b2BZFhMaXNmZHj8GiDFiIwIY3UbSeJ2XH88cMAJMmx0WWLFut3SgddyKKjvyNJFxo3XZJaDoMurvzLKIdeu25eFnHCoeOmIWtcjxoCJ6mv5HRgdSjInaxIh4ZA2aAMdXS9F7peaKNFNk+Uvg8MWiMrlUkL1KKNWfFE47aDR6LaA9w6o8SJiSAUygiFxbnqAYPAtM5ZL4xQqHCcg2ZDCe5PqVPWmLzGfRl3Jtw6W/rUKmiFCz0ZRXNY1/5WPmMwFmPm9ITct4sgE9V85TzrFimsjHe4I+YvFu5SuW+vCtkWd68k6wZJWfTM532C7ly5rJN1MwZjMSZjX/IPk8vj0+yy+Di9VJ/n/wJTqBOErtxcIgAAAABJRU5ErkJggg==">
 <style>
   :root {
     color-scheme: light;
-    --bg:#fff; --ink:#152941; --muted:#54687e; --rule:#dbe3ee; --wash:#f3f7fc;
-    --blue:#1856c5; --tint:#eaf2ff; --bar:#3172df;
+    --bg:#fbf8f1; --ink:#292a23; --muted:#625f55; --rule:#e4ddcf; --wash:#f1ede4;
+    --blue:#98432f; --tint:#f4e6dc; --bar:#3172df;
   }
   :root.dark {
     color-scheme: dark;
-    --bg:#0e1621; --ink:#eef5ff; --muted:#abbcd2; --rule:#2a394f; --wash:#172335;
-    --blue:#94bdff; --tint:#203451; --bar:#80aeff;
+    --bg:#191916; --ink:#ece7db; --muted:#b7b0a1; --rule:#38352c; --wash:#22221d;
+    --blue:#e09b78; --tint:#392821; --bar:#80aeff;
   }
   * { box-sizing:border-box }
   [hidden],html[lang="zh-CN"] .en,html[lang="en-US"] .zh { display:none !important }
@@ -53,6 +53,10 @@
   .top { margin-bottom:22px }
   .help,#state { font-size:14px; color:var(--muted); margin:6px 0 14px }
   #state { min-height:1.8em; color:var(--blue) }
+  .filter { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; font-size:14px }
+  .filter input { min-width:0; width:11em; max-width:100%; padding:6px 10px; color:inherit; background:transparent; border:1px solid var(--muted); border-radius:6px; font:inherit }
+  .filter button { color:var(--blue) }
+  #bars:empty { display:none }
   table { width:100%; border-collapse:collapse; font-size:15px; text-align:left; font-variant-numeric:tabular-nums }
   th,td { border-bottom:1px solid var(--rule); padding:9px 13px }
   th { background:var(--wash); font-weight:570 }
@@ -108,7 +112,7 @@
 <body>
 <header>
   <div>
-    <a class="brand" href="#demo"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD10lEQVR42s1Xy29MYRQ/57uPMR4lMkqTKpogiAq1sygL6g+wFLGzsBNERNJ0IRKsJDYkiI1HumchYcRWaNkgtGkkqkj6MJ3Hvfc7zvnu3Jnb0c70kjI3uZm53z3f+f2+8742NLw0Qh8g/MnVDwSgqJ7I/Ir7tOp5llXZ7AEf/uLq6XlqZ/f3aOhXesEEzKYycPuR0XR6hW5TaDsl5RLpUl1rIMu4LKPJ9/LT6svngY58rc76BPjkwnbLsbEusvAsKTgAhK0IZCU5OQEGgDSOGp5iQJff3103FOmen0BZYPPxr6fRSV1RzjLQ3gxr8wATRgGJ59EB5SxlHTlWUTzz4c7aq7UksNbsAm4tb70S5L8TK/ERyRZlRS8ZgZQDhjQRsg6wrXQGg5/jhkTcHVhrdkgtGSTtEe8kVKj8IFTWscYKT1UvdMvvBXj0W2BI2+w40qR5EVE5CMXCrrg7bHN6iXbON/G5xWb3CxPMmu3Hlx8QXD/ZAoe7UxCw4VQDV2gmYSmAxy+LcOLaFBNAYaSYvMe6ncAvnmWxoxGmLXmezSpfol0CTnzOAWfLMTUDpl2EnRsNFwMupwtiYSTPcVKq/Ct7ZK/IiozoFN2CIVhZkx0aVVRkJNUk2okDrmJiDK1aLFHldHLJCaNbIVRdA9X/sofi7jJyrJsxDJZxPaBdYc55riXV5qhbUQYI4PiEhievSmCxb0usr7PNgn3bHQNs5HD2ntoYkXQWrGipQkCKjK2pYXS//uTDqZvTsGqZgskZDQd3u0xgpeG90EwVrN8IhBXOaRhgh/a48O5mxjznigSuXefE8yVLrJraSXJb/D3yNYCHzwvgcXr2druwd7NjglWpP+sVibdNzRC8+ujDILtCyETpL/XCxEFCfYksICBdm2y4d27lrHUrdgxJOwsXyQJS1T6NBXDxfg7GJ7VxxcCLAvyY0nDpQQ6G+Z2lFtECcg0N+3CBs0CC8cYj02lhQ6sF529Mw7YOGzatsxaXQC8Dv72Vga3tNtw+1WLW2lZbZq0zIXhiApKGaU7hHR3ahN76DFUqTLimWAYb9os5YwBjxaHe/Ma9CfKFkEyRm6bcurwWLDALcK5CZMaoBoWITMQrSKfdsOe7VfloTS+AhBsrRKpqXt8Lx6h5pptYv48/1ryqytDcJhQMwaoS6A+3yABpZjgZAyjePOSkOKvcxhrcrP9xGdmDNWyNbsYwWOWxXRoqyYgk06sMkDLDMUszLkl5zXNbfTPiVcxLDe6on8ke2RuVaNEpugVDsARTsP/7SNYkQ2kzjOXN8WHSFJ9mzfBx+i8/z38BEV14FXh16CsAAAAASUVORK5CYII=" alt="" width="32" height="32"><b>Markdown<em>Buddy</em></b></a>
+    <a class="brand" href="#demo"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFTUlEQVR42s1Xa2xURRT+Zu5jt49tS6GoaC1t0wKJoQoGg0YjjQ2hGEJMSoyKmkh8JyaGP5qYpuGf0R8+g4pGKybYmmiiNEEj2gSJP0Db2mhAkCJRK1Vsu+2yu/cxnjN3d7u7XRYtNDDJbe/snDnfmXO+c+ZcEwVGT0eHwf+39PZ6uAijmD6RPfFp3tVJTxe/Am+sXm0Zoalw3DLUXIDDjie8RHn8kcOHHZ53dkJ2dkFJQM0yoBOQXQiAX113XbuEeFRIsZJESwWEUlDi/4Bn9gjElK+GfKidT3413JePJdInT1v1WmtLd8QytvLE8WmbujD3C0KwpNRAUcd7/4n9g/dnYxqp48v+figGrw5bW6OO47i+T4YHZl7Iw24gXV6SngVh+4bW2prGvhN/fpzGFEwQJge7vcK29067rkN+szAPg2xxykzTmkwmN3I4GFumFznmKoiJwDwN1q1SWDkkZLb7Vc7PFKs6lzyvZeZn+KYUkrh1Uo5bTZwdGohTjdnOhFPMGyKNNIych39LM1LwXMzYqNeJbYrW+T/PC4dApwa/lGpMGib/4Tw3A+/okZiKwnddrSwbxC6PQFFmxCfGYdohWCUlWu4sz0M0D5fCicfgJhIIkWzaqEIpmq4tZhZBBJ9KkcLlGzah4qprSLmjT+7G46hpXoFFTcvgex7GjvyIwZ7dGDv6E0KRCqy650HU39qKcGUVEtFJ/NL/JYY/6YFP4IZpzjIiu6aY+TWRsgVrHnoclUsaacaV0wicl8XNmuYWNN7ehi92PIMV7ZvpfWMOwJKWtahdsxb7nttO+vyc8OUPHaz2pTU2ceMpQ8oy8gNGh74X1Q0NKF1YjeT0BKQpcOrQN/hu95s4Oz6G6qV1MGwbTXdswMKGJiRjkxjq7cbRzz+lPVXkiQgW1C2HtCRGDnwNM1ySMUCSn8kzMaX8l/pOjiXNHNeQEMf61KFvEfvrNL1fD7tMYnR4EJ9tf4xim8TAh92aA6vu3UZcmaD1chx4+XkM7OnWRh3bvw93vf4eGVCP5rZ2MvodMnCaDmEW9ILMT1SWYaXSsnQtE9LCxG+/wk0mUVazmMhVQSfdC8+Ja6WKQnbmxDGEKyoRueJKTJ0excjBftproaSqGrc9/SyK1XOzULVgpTObyCumpdOOSZku8EzGIDtMAq/SazpzyIPBmk5oVNc3FuXAfys4qeRNMThzyWSqCxucJinXgiy+e5SSxYY5h3KaqSoFm4p8aSnmYoAoOr2YQ+bXyhn3itkXe7qOCVHgmsmXK7T3PAZoOWoC3ESciOSmKphP5PJ0NdTxJrJxqeU1pRsWnzIiSY+jDdF7iYyaLbSmPF//xrKimAEixWy7vBwdu/bg2ptuod8MLdK4rg0db32gjWhefyc2v/I2FZcw7NIynR3rd7yAGx94GLF//samF3di5Zb7tAGGaevyffe7H6Hy6lqdyiKPE2b2BZFhMaXNmZHj8GiDFiIwIY3UbSeJ2XH88cMAJMmx0WWLFut3SgddyKKjvyNJFxo3XZJaDoMurvzLKIdeu25eFnHCoeOmIWtcjxoCJ6mv5HRgdSjInaxIh4ZA2aAMdXS9F7peaKNFNk+Uvg8MWiMrlUkL1KKNWfFE47aDR6LaA9w6o8SJiSAUygiFxbnqAYPAtM5ZL4xQqHCcg2ZDCe5PqVPWmLzGfRl3Jtw6W/rUKmiFCz0ZRXNY1/5WPmMwFmPm9ITct4sgE9V85TzrFimsjHe4I+YvFu5SuW+vCtkWd68k6wZJWfTM532C7ly5rJN1MwZjMSZjX/IPk8vj0+yy+Di9VJ/n/wJTqBOErtxcIgAAAABJRU5ErkJggg==" alt="" width="32" height="32"><b>Markdown<em>Buddy</em></b></a>
     <button id="language" type="button"><span class="zh" lang="en">English</span><span class="en" lang="zh">简体中文</span></button>
     <button id="theme" type="button"></button>
     <a href="https://github.com/zytor007/Markdownbuddy">GitHub ↗</a>
@@ -124,6 +128,7 @@
     <a id="faq"><span class="zh">常见问题</span><span class="en">FAQ</span></a>
     <hr>
     <small><span class="zh">项目</span><span class="en">PROJECT</span></small>
+    <a href="https://github.com/zytor007/Markdownbuddy/blob/main/CHANGELOG.md"><span class="zh">变更记录</span><span class="en">Changelog</span></a>
     <a href="https://zytor007.github.io/Markdownbuddy/ROADMAP.html"><span class="zh">路线图</span><span class="en">Roadmap</span></a>
     <a href="https://github.com/zytor007/Markdownbuddy/issues/new/choose"><span class="zh">反馈问题</span><span class="en">Send feedback</span></a>
     <a href="https://github.com/zytor007/Markdownbuddy">GitHub ↗</a>
@@ -145,13 +150,18 @@
         <span class="zh">点两次「目击次数」，找出最热闹的一站。再点一次恢复原顺序。</span>
         <span class="en">Select Sightings twice to find the busiest stop. Select it again to restore the original order.</span>
       </p>
+      <div class="filter">
+        <label for="filter-place"><span class="zh">筛选地点</span><span class="en">Filter by place</span></label>
+        <input id="filter-place" type="search" aria-controls="observations bars">
+        <button id="clear-filter" type="button" hidden><span class="zh">清空筛选</span><span class="en">Clear filter</span></button>
+      </div>
       <table aria-labelledby="section">
         <thead><tr>
           <th scope="col"></th><th scope="col"></th>
           <th scope="col" aria-sort="none"><button id="sort"><span id="label"></span> <span aria-hidden="true" id="arrow"></span></button></th>
           <th scope="col"></th>
         </tr></thead>
-        <tbody></tbody>
+        <tbody id="observations"></tbody>
       </table>
       <p id="state" role="status"></p>
       <h2 id="question"></h2>
@@ -200,7 +210,15 @@ let zh = language.startsWith('zh');
 let order = 0;
 
 function showTable() {
-  const rows = samples[root.lang].rows.slice();
+  const sample = samples[root.lang];
+  const query = get('filter-place').value.trim().toLowerCase();
+  const rows = sample.rows.filter(row => row[1].toLowerCase().includes(query));
+  get('answer').hidden = !!query && rows.length > 0;
+  get('answer').textContent = rows.length ? sample.answer : (zh ? '暂无可展示的数据。' : 'No sightings to display.');
+  get('clear-filter').hidden = !get('filter-place').value;
+  get('question').textContent = query
+    ? (zh ? '筛选后的目击次数' : 'Sightings by matching place')
+    : sample.question;
   if (order) rows.sort((a, b) => (a[2] - b[2]) * (order === 1 ? 1 : -1));
   const body = document.querySelector('tbody');
   body.replaceChildren();
@@ -211,7 +229,19 @@ function showTable() {
   get('arrow').textContent = ['↕', '↑', '↓'][order];
   get('sort').parentElement.setAttribute('aria-sort', ['none','ascending','descending'][order]);
   const states = zh ? ['原始顺序','从少到多','从多到少'] : ['Original order','Lowest first','Highest first'];
-  get('state').textContent = states[order] + (zh ? ' · Markdown 原文保持不变' : ' · Markdown source unchanged');
+  get('bars').replaceChildren();
+  const largest = Math.max(...sample.rows.map(r => Number(r[2])));
+  for (const [,place,count] of rows) {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    const fill = document.createElement('i');
+    fill.style.width = 100 * count / largest + '%';
+    bar.append(place, fill, count);
+    get('bars').append(bar);
+  }
+  get('state').textContent = rows.length
+    ? rows.length + ' / ' + sample.rows.length + ' · ' + states[order] + (zh ? ' · Markdown 原文保持不变' : ' · Markdown source unchanged')
+    : (zh ? '没有匹配的地点。请换个关键词或清空筛选。' : 'No matching places. Try another name or clear the filter.');
 }
 
 function themeLabel() {
@@ -222,21 +252,12 @@ function render() {
   root.lang = zh ? 'zh-CN' : 'en-US';
   const sample = samples[root.lang];
   document.title = sample.title + ' · MarkdownBuddy';
-  for (const key of ['title','intro','section','question','answer','source']) get(key).textContent = sample[key];
+  for (const key of ['title','intro','section','source']) get(key).textContent = sample[key];
   get('lake').alt = sample.alt;
   const cols = document.querySelectorAll('th');
   sample.columns.forEach((s, i) => { (i === 2 ? get('label') : cols[i]).textContent = s; });
+  get('filter-place').value = '';
   showTable();
-  get('bars').replaceChildren();
-  const largest = Math.max(...sample.rows.map(r => Number(r[2])));
-  for (const [,place,count] of sample.rows) {
-    const bar = document.createElement('div');
-    bar.className = 'bar';
-    const fill = document.createElement('i');
-    fill.style.width = 100 * count / largest + '%';
-    bar.append(place, fill, count);
-    get('bars').append(bar);
-  }
   const filename = 'lakeside.' + root.lang;
   get('filename').textContent = filename + '.md';
   get('download').download = filename + '.md';
@@ -271,6 +292,12 @@ window.addEventListener('scroll', highlight, { passive: true });
 window.addEventListener('resize', highlight);
 get('runZh').href = repo + 'README.md#从源码运行';
 get('runEn').href = repo + 'README.en.md#run-from-source';
+get('filter-place').oninput = showTable;
+get('clear-filter').onclick = () => {
+  get('filter-place').value = '';
+  get('filter-place').focus();
+  showTable();
+};
 get('sort').onclick = () => { order = (order + 1) % 3; showTable(); };
 get('language').onclick = () => {
   zh = !zh;

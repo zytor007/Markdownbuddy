@@ -568,31 +568,31 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 }
 /* Match the interactive reader while keeping the shared renderer unchanged. */
 html[data-theme="light"] {
-  --bg: #fff;
-  --bg-rail: #f7f9fc;
-  --bg-code: #f3f7fc;
-  --fg: #152941;
-  --fg-soft: #485e73;
-  --fg-faint: #566e85;
-  --line: #dbe3ee;
-  --line-soft: #e2eaf2;
-  --accent: #1856c5;
-  --accent-soft: #eaf2ff;
-  --sel: #cce0fc;
+  --bg: #fbf8f1;
+  --bg-rail: #f1ede4;
+  --bg-code: #f1ede4;
+  --fg: #292a23;
+  --fg-soft: #534e45;
+  --fg-faint: #625f55;
+  --line: #e4ddcf;
+  --line-soft: #eae3d9;
+  --accent: #98432f;
+  --accent-soft: #f4e6dc;
+  --sel: #f4d4c4;
 }
 html[data-theme="dark"] {
-  --bg: #0e1621;
-  --bg-rail: #101b2a;
-  --bg-elev: #172335;
-  --bg-code: #172335;
-  --fg: #eef5ff;
-  --fg-soft: #bbcce0;
-  --fg-faint: #a5b7cd;
-  --line: #32455c;
-  --line-soft: #2a394f;
-  --accent: #94bdff;
-  --accent-soft: #203451;
-  --sel: #234f87;
+  --bg: #191916;
+  --bg-rail: #201f1b;
+  --bg-elev: #22221d;
+  --bg-code: #22221d;
+  --fg: #ece7db;
+  --fg-soft: #c8c1b3;
+  --fg-faint: #b7b0a1;
+  --line: #38352c;
+  --line-soft: #332f29;
+  --accent: #e09b78;
+  --accent-soft: #392821;
+  --sel: #643922;
 }
 h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
 .anchor:focus-visible { opacity: 1; }
@@ -621,9 +621,14 @@ h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
     <nav class="rail-nav">
 <a class="toc-link lvl-1" href="#运行开发版" data-target="运行开发版">运行开发版</a>
 <a class="toc-link lvl-1" href="#从一份文稿开始" data-target="从一份文稿开始">从一份文稿开始</a>
+<a class="toc-link lvl-2" href="#切换界面语言" data-target="切换界面语言">切换界面语言</a>
+<a class="toc-link lvl-2" href="#在首页试写" data-target="在首页试写">在首页试写</a>
+<a class="toc-link lvl-2" href="#继续上次的工作" data-target="继续上次的工作">继续上次的工作</a>
 <a class="toc-link lvl-1" href="#在长文中定位" data-target="在长文中定位">在长文中定位</a>
 <a class="toc-link lvl-1" href="#多份文稿与退出" data-target="多份文稿与退出">多份文稿与退出</a>
 <a class="toc-link lvl-1" href="#导出文稿" data-target="导出文稿">导出文稿</a>
+<a class="toc-link lvl-2" href="#离线导出-pdf" data-target="离线导出-pdf">离线导出 PDF</a>
+<a class="toc-link lvl-2" href="#核对图表和图片" data-target="核对图表和图片">核对图表和图片</a>
 <a class="toc-link lvl-1" href="#快捷键" data-target="快捷键">快捷键</a>
 <a class="toc-link lvl-1" href="#faq" data-target="faq">FAQ</a>
 <a class="toc-link lvl-2" href="#markdownbuddy-会改写我的-markdown-吗" data-target="markdownbuddy-会改写我的-markdown-吗">MarkdownBuddy 会改写我的 Markdown 吗？</a>
@@ -639,7 +644,7 @@ h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
 <a class="toc-link lvl-1" href="#首发进度" data-target="首发进度">首发进度</a>
     </nav>
     <div class="rail-meta">
-      2,984 字 · 约 7 分钟
+      3,800 字 · 约 10 分钟
     </div>
   </aside>
 
@@ -665,6 +670,14 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <li><strong>下次继续。</strong> 工作台会列出最近打开的文件、路径和打开日期。用列表里的移除按钮清理记录，原文件保存在原目录。</li>
 </ol>
 <p>样例保存在本机应用缓存里。下次打开时仍能看到已保存的修改。清理缓存可能删除样例，长期使用的文稿建议通过「新建 Markdown 文件…」保存在自己的目录中。</p>
+<h3 id="切换界面语言" class="h-3"><a class="anchor" href="#切换界面语言" aria-label="本节链接">#</a>切换界面语言</h3>
+<p>打开工具栏「阅读设置 → 语言」，选择「简体中文」或「English」。窄窗口里先打开「更多操作」。从英文界面切回来时，选择「Reading settings → Language → 简体中文」。</p>
+<p>切换后，当前文稿、选区和撤销历史会保留。界面语言会影响菜单、日期、数字和导出提示，正文保持原样。首页试写有两份独立草稿。切换语言后如果看到了另一份样例，切回原来的语言即可继续编辑。</p>
+<h3 id="在首页试写" class="h-3"><a class="anchor" href="#在首页试写" aria-label="本节链接">#</a>在首页试写</h3>
+<p>展开「筛选与列显示」，可按列筛选和隐藏列，筛选会同步到图表。点击任一单元格即可选中对应源码。查看选项不会修改 Markdown。按 <code>Mod+S</code> 把试写另存为新的 Markdown 文件。切到自己的文稿后，试写内容仍保留在本窗口。若文件已经写入但打开失败，请用「重新打开已写入的文件」重试。选择「另存为」可换一个新文件名。试写尚未保存时，退出窗口会提示确认。中英文试写分别在本机保留恢复副本。意外退出后，回到对应语言的首页可恢复、另存或丢弃草稿。新试写会收起提示，其他窗口的副本会继续保留。</p>
+<p>同一路径有多份可恢复草稿时，按时间和窗口标识选择版本，展开首处差异查看文本。超过 30 天的副本会标记为旧稿。「恢复为新文稿」会提示选择新路径并保留来源版本。「丢弃草稿」只删除当前所选版本。恢复到编辑器后还需保存。清理 WebView 数据会删除本机草稿，空间不足时请立即另存。</p>
+<h3 id="继续上次的工作" class="h-3"><a class="anchor" href="#继续上次的工作" aria-label="本节链接">#</a>继续上次的工作</h3>
+<p>每份文稿分别记住阅读位置。标签打开期间还会保留撤销、重做、光标、选区和查找。阅读态查找可按 Enter 和 Shift+Enter 遍历全部结果。后台保存失败时，切回带错误标记的标签查看原因，然后重试或另存。按 <code>Mod+Shift+S</code> 将当前内容保存到新文件并打开它，原标签及未写回的改动会保留。已有文件受保护，请选择新的文件名。</p>
 <h2 id="在长文中定位" class="h-2"><a class="anchor" href="#在长文中定位" aria-label="本节链接">#</a>在长文中定位</h2>
 <p>大文件可能先显示开头几段。加载完成后，正文可以滚动，大纲和查找也可以使用。恢复到上次阅读位置时，应用会直接准备完整文稿。</p>
 <p>有 12 个或更多标题时，大纲上方会显示「筛选标题」。输入标题中的词，计数会显示匹配数和标题总数。按回车跳到首个匹配项，按 Esc 清空筛选。切换文稿也会清空筛选。需要查找段落内容时，请用文档内查找。</p>
@@ -729,8 +742,12 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 </tr>
 </tbody>
 </table></div>
-<p><a href="../../examples/lakeside.zh-CN.pdf">单页 PDF 样张</a>使用「技术文档」和「仅正文」选项。插图、表格与分式按版式排版，ECharts 和 Mermaid 保留为代码。</p>
-<p>如果 Typst 下载失败，应用会打开系统打印窗口。导出面板会列出缺失图片、保留为源码的图表等兼容性细节。文件导出成功后可从面板打开成品或定位到所在文件夹。相对图片路径从原稿目录算起。图片名里的空格可写作 %20，井号写作 %23。移动 Typst 源码时也请带上相应的图片目录。</p>
+<h3 id="离线导出-pdf" class="h-3"><a class="anchor" href="#离线导出-pdf" aria-label="本节链接">#</a>离线导出 PDF</h3>
+<p>已有经过校验的 Typst 引擎时，可以直接断网排版。首次使用也可以提前准备与操作系统和处理器匹配的 <a href="https://github.com/typst/typst/releases/tag/v0.15.1" target="_blank" rel="noopener noreferrer" class="external">Typst 0.15.1 官方压缩包</a>。在「导出 → PDF」选择「仅正文」或「封面、目录与正文」，点击「导入 Typst 0.15.1 离线包」，选择未经解压的原包。导入时会校验压缩包和其中的程序。</p>
+<p>没有合适的包时可直接选择「系统打印」。在线下载失败时，应用也会打开系统打印窗口。请预览页码和分页，再选择存储为 PDF。复制排版后的公式时，上标可能丢失源码里的 <code>^</code>。需要原始表达式时，请从 Markdown 源码复制。</p>
+<h3 id="核对图表和图片" class="h-3"><a class="anchor" href="#核对图表和图片" aria-label="本节链接">#</a>核对图表和图片</h3>
+<p><a href="../../examples/lakeside.zh-CN.pdf">单页 PDF 样张</a>使用「技术文档」和「仅正文」选项，ECharts 和 Mermaid 在这份样张里保留为代码。当前版本会尝试将图表嵌入 HTML、系统打印、Typst 和排版 PDF，实际分页可能不同。复杂标签、绘制失败或超出容量的图表会保留为源码。</p>
+<p>从导出面板查看缺失图片和兼容性提示，导出后可打开成品或定位到所在文件夹。相对图片路径从原稿目录算起。图片名里的空格可写作 %20，井号写作 %23。移动 Typst 源码时也请带上相应的图片目录。</p>
 <h2 id="快捷键" class="h-2"><a class="anchor" href="#快捷键" aria-label="本节链接">#</a>快捷键</h2>
 <p><code>Mod</code> 在 Windows / Linux 上是 <code>Ctrl</code>，在 macOS 上是 <code>⌘</code>。</p>
 <div class="table-wrap"><table>
@@ -756,6 +773,21 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <td>保存当前文件</td>
 <td><code>Ctrl+S</code></td>
 <td><code>⌘S</code></td>
+</tr>
+<tr>
+<td>另存为新文件</td>
+<td><code>Ctrl+Shift+S</code></td>
+<td><code>⇧⌘S</code></td>
+</tr>
+<tr>
+<td>编辑器内加粗 / 斜体</td>
+<td><code>Ctrl+B</code> / <code>Ctrl+I</code></td>
+<td><code>⌘B</code> / <code>⌘I</code></td>
+</tr>
+<tr>
+<td>编辑器内行内代码 / 链接</td>
+<td>Ctrl + 反引号 / <code>Ctrl+Shift+L</code></td>
+<td>⌘ + 反引号 / <code>⇧⌘L</code></td>
 </tr>
 <tr>
 <td>命令面板</td>
@@ -788,7 +820,7 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <td><code>⌘0</code></td>
 </tr>
 <tr>
-<td>打开 / 关闭大纲</td>
+<td>阅读态打开 / 关闭大纲</td>
 <td><code>Ctrl+B</code></td>
 <td><code>⌘B</code></td>
 </tr>
@@ -809,7 +841,6 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 </tr>
 </tbody>
 </table></div>
-<p><code>Ctrl/Cmd+Shift+S</code>、<code>Ctrl/Cmd+Shift+F</code> 和 <code>Ctrl/Cmd+Shift+T</code> 在 <code>0.1.0</code> 中没有绑定，不会被保存、查找或新标签命令抢走。</p>
 <h2 id="faq" class="h-2"><a class="anchor" href="#faq" aria-label="本节链接">#</a>FAQ</h2>
 <h3 id="markdownbuddy-会改写我的-markdown-吗" class="h-3"><a class="anchor" href="#markdownbuddy-会改写我的-markdown-吗" aria-label="本节链接">#</a>MarkdownBuddy 会改写我的 Markdown 吗？</h3>
 <p>阅读层的排序、筛选、列显隐、复制和图表查看都不改文件。编辑器只在你明确编辑并保存时写回原文；保存通道不会把整篇文档重新格式化。</p>
