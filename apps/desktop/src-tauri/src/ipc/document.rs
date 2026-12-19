@@ -338,22 +338,17 @@ pub fn save_document(path: String, request: SaveRequest) -> Result<SaveReport, I
 /// must never expose an empty placeholder or replace a competing file.
 #[tauri::command]
 pub fn create_markdown_file(path: String, text: Option<String>) -> Result<(), IpcError> {
-    use std::io::Write as _;
-    let path = Path::new(&path);
-    let write = || -> std::io::Result<()> {
-        let mut file = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
-        file.write_all(text.as_deref().unwrap_or_default().as_bytes())?;
-        file.as_file().sync_all()?;
-        file.persist_noclobber(path).map_err(|e| e.error)?;
-        Ok(())
-    };
-    write().map_err(|error| {
-        let code = if error.kind() == std::io::ErrorKind::AlreadyExists {
-            "file_exists"
-        } else {
-            "write_failed"
-        };
-        IpcError::io(code, &error, path)
+    md_fs::write_output(
+        Path::new(&path),
+        text.as_deref().unwrap_or_default().as_bytes(),
+        "",
+    )
+    .map_err(|error| {
+        let mut ipc = IpcError::from(error);
+        if ipc.code == "file_changed_on_disk" {
+            ipc.code = "file_exists";
+        }
+        ipc
     })
 }
 

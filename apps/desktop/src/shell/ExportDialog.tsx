@@ -9,7 +9,7 @@ import {
 } from '@markdownbuddy/md-export';
 import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import type { DocumentSnapshot, ExportFormat } from '../ipc/types.ts';
-import { pickExportTarget, toError } from '../ipc/index.ts';
+import { importTypstArchive, pickExportTarget, toError } from '../ipc/index.ts';
 import { useT } from '../locales/useT.ts';
 import { formatBytes } from '../app/format.ts';
 import {
@@ -136,7 +136,14 @@ export function ExportDialog({ open, document: snapshot, dirty, onClose }: Expor
   }, [open, snapshot, inventory]);
   const currentSnapshot = snapshot;
 
-  const running = state.kind === 'running';
+  const [pack, setPack] = useState<'idle' | 'checking' | 'ready' | 'failed'>('idle');
+  const running = state.kind === 'running' || pack === 'checking';
+  async function importPack() {
+    if (running) return;
+    setPack('checking');
+    try { setPack(await importTypstArchive() ? 'ready' : 'idle'); }
+    catch { setPack('failed'); }
+  }
   const completed = state.kind === 'success' ? state.result : null;
   const file = completed?.kind === 'file' ? completed : null;
   const formatOptions = exportOptionsFor(format);
@@ -284,6 +291,14 @@ export function ExportDialog({ open, document: snapshot, dirty, onClose }: Expor
                 >{t(key)}</button>
               ))}
             </div>
+            {plan.kind === 'typst' && plan.pdf && <div>
+              <button className="app-button" type="button" disabled={running} onClick={() => void importPack()}>
+                {t(MESSAGE_KEYS.exportImportPack)}
+              </button>
+              <span role="status" className="app-field-hint">{pack === 'idle' ? '' :
+                t(pack === 'ready' ? MESSAGE_KEYS.exportPackReady : pack === 'checking'
+                  ? MESSAGE_KEYS.exportPackChecking : MESSAGE_KEYS.exportPackFailed)}</span>
+            </div>}
             <p id="app-export-format-hint" className="app-field-hint">{t(formatHints[format])}</p>
             {state.kind === 'idle' && <div className="export-inventory" role="status">
               {inventory.graphs.length > 0 && <p>
@@ -343,6 +358,8 @@ export function ExportDialog({ open, document: snapshot, dirty, onClose }: Expor
           {state.kind === 'error' ? (
             <div className="app-export-error" role="alert">
               <strong>{t(MESSAGE_KEYS.exportFailed)} · {state.code}</strong>
+              {state.code === 'safe_publish_unavailable' && <p>{t(MESSAGE_KEYS.saveVolume)}</p>}
+              {state.code === 'displaced_file' && <p>{t(MESSAGE_KEYS.saveDisplaced)}</p>}
               <p>{state.message}</p>
             </div>
           ) : null}
@@ -410,7 +427,7 @@ export function ExportDialog({ open, document: snapshot, dirty, onClose }: Expor
           {actionError === null ? null : <p className="app-export-error" role="alert">{actionError}</p>}
 
           <footer className="app-export-footer">
-            {running ? (
+            {state.kind === 'running' ? (
               <button
                 type="button"
                 className="app-button"
@@ -423,7 +440,7 @@ export function ExportDialog({ open, document: snapshot, dirty, onClose }: Expor
                 {t(MESSAGE_KEYS.exportCancel)}
               </button>
             ) : (
-              <button type="button" className="app-button app-button--primary" onClick={() => void startExport()}>
+              <button type="button" className="app-button app-button--primary" disabled={running} onClick={() => void startExport()}>
                 <IconExport />
                 {t(state.kind !== 'idle' ? MESSAGE_KEYS.exportAgain : plan.kind === 'print' ? MESSAGE_KEYS.exportPrintStart : MESSAGE_KEYS.exportStart)}
               </button>

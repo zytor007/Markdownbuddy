@@ -418,6 +418,11 @@ export function mountVirtualDocument(
    * 真正挂在 DOM 里的那个节点。
    */
   const refreshElements = (): void => {
+    // Static blocks cannot replace their own root. Keep the map populated
+    // by attachBlocks instead of traversing a live HTMLCollection per frame.
+    if (live && !handles.size && !deferred.size && elements.size === live.end - live.start &&
+        elements.get(live.start) === host.children[1] &&
+        elements.get(live.end - 1) === host.children[elements.size]) return;
     elements.clear();
     if (live === null) {
       return;
@@ -596,8 +601,19 @@ export function mountVirtualDocument(
   /** 拆 / 挂，并把 `live` 推进到新窗口。 */
   const applyWindow = (window: ViewportWindow) => {
     const plan = planMount(live, window, model.count);
-    detachBlocks(plan.remove);
-    attachBlocks(plan.add);
+    // A disjoint static window can be replaced in one DOM mutation.
+    // Keep the real spacers, and never recycle an interactive block.
+    if (live && plan.remove.length > 2 && plan.remove.length === elements.size &&
+        !handles.size && !deferred.size && doc.defaultView && typeof host.replaceChildren === 'function' &&
+        plan.add.length > 0 && plan.add.every(i => blocks[i] && BLOCKS.resolve(blocks[i]!).mount === undefined)) {
+      const nodes = plan.add.map(index => asChildNode(createNode(blocks[index]!.node, doc, MOUNT_OPTIONS)));
+      host.replaceChildren(topSpacer, ...nodes, bottomSpacer);
+      elements.clear();
+      plan.add.forEach((index, i) => elements.set(index, nodes[i]!));
+    } else {
+      detachBlocks(plan.remove);
+      attachBlocks(plan.add);
+    }
     live = window;
     return plan;
   };

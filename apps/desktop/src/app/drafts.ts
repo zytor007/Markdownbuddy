@@ -3,7 +3,7 @@
 import type { DocumentSnapshot } from '../ipc/types.ts';
 import type { LanguageChoice } from '../locales/languages.ts';
 
-import { replay, stage, staged, nativeEntries, retire, type Edit, type Entry, type Tail } from './draftJournal.ts';
+import { MAX_DRAFT_JOURNAL_UNITS, MAX_DRAFT_JOURNAL_STEPS, MAX_DRAFT_SINGLE_EDIT_ESTIMATE, replay, stage, staged, nativeEntries, retire, type Edit, type Entry, type Tail } from './draftJournal.ts';
 
 export interface Draft {
   readonly sequence?: number;
@@ -227,16 +227,17 @@ async function readDraftState(path: string, owner: string, diskText: string, sin
     tx.oncomplete = () => resolve([full.result, delta.result.map(row => ({ ...row, path }))]);
     tx.onabort = () => reject(tx.error);
   });
-  const native = await nativeEntries(path);
+  let incomplete = false;
+  const damaged = () => { incomplete = true; };
+  const native = await nativeEntries(path, damaged);
   const snapshots = new Map(records.map(row => [row.owner, row]));
   const updates = new Map<string, Entry>();
-  for (const row of [...tails, ...native, ...staged(path)]) {
+  for (const row of [...tails, ...native, ...staged(path, damaged)]) {
     if ((updates.get(row.owner)?.sequence ?? 0) < (row.sequence ?? 0)) updates.set(row.owner, row);
   }
   const ids = new Set([...snapshots.keys(), ...updates.keys()]);
   ids.delete(owner);
   const waiting: string[] = [];
-  let incomplete = false;
   await Promise.all([...ids].map(async id => {
     if (await isLive(id)) { waiting.push(id); return; }
     const row = updates.get(id);
@@ -308,16 +309,31 @@ export function saveDraft(document: Snapshot, owner: string, source?: Draft, cha
   const headBefore = heads.get(key);
   const previous = typeof headBefore === 'string' && headBefore.startsWith('pending:') ? undefined : headBefore;
   const draft: Draft = { ...fields, text };
-  if (!source && change && text.length > 32768 && contentHash && (change.clean || previous)) {
+  // Small documents keep their first full copy. Thereafter adjacent typing
+  // shares one step until a checkpoint is queued, regardless of draft size.
+  if (!source && change && contentHash && (change.clean ? text.length > MAX_DRAFT_JOURNAL_UNITS : previous)) {
     const head = change.clean ? undefined : previous ?? undefined;
-    const steps = typeof head === 'object' ? head.steps : [];
+    const steps = typeof head === 'object' ? head.steps.slice() : [];
     const step = { revision: fields.revision, before: change.before, after: text.length, edits: change.edits };
+    const last = steps.at(-1);
+    const a = last?.edits[0];
+    const b = step.edits[0];
+    if (pending.has(key) && last && last.edits.length === 1 && step.edits.length === 1 &&
+        a && b && a[0] === a[1] && b[0] === b[1] && a[0] + a[2].length === b[0] &&
+        last.after === step.before && a[2].length + b[2].length < MAX_DRAFT_JOURNAL_UNITS) {
+      steps.pop();
+      step.before = last.before;
+      step.edits = [[a[0], a[1], a[2] + b[2]]];
+    }
     const tail: Tail = { ...fields, base: typeof head === 'object' ? head.base : head ?? null, steps: [...steps, step] };
     const size = tail.steps.reduce((n, s) => n + s.edits.reduce((m, e) => m + e[2].length + 32, 0), 0);
+    const latestSize = step.edits.reduce((n, edit) => n + edit[2].length + 32, 0);
     // One paste can exceed the normal cumulative budget. When the
     // insertion itself is bounded, hand off the edit before compacting.
-    const bulk = size > 32768 && size <= 60000;
-    if ((size <= 32768 || bulk) && tail.steps.length <= 64) {
+    const bulk = size > MAX_DRAFT_JOURNAL_UNITS && size <= MAX_DRAFT_SINGLE_EDIT_ESTIMATE;
+    if ((size <= MAX_DRAFT_JOURNAL_UNITS || bulk) &&
+        latestSize <= MAX_DRAFT_SINGLE_EDIT_ESTIMATE &&
+        tail.steps.length <= MAX_DRAFT_JOURNAL_STEPS) {
       heads.set(key, tail);
       stage(tail);
       const flush = () => {
@@ -335,6 +351,14 @@ export function saveDraft(document: Snapshot, owner: string, source?: Draft, cha
       return changeDrafts(store => { store.put({ ...tail, path: [path], text: '' }); })
         .then(() => retire(path, owner, fields.sequence));
     }
+    // Prefer a bounded series of fragments of the actual edit, even when
+    // the accumulated journal must now be compacted into a full snapshot.
+    stage(tail);
+    stop(key);
+    heads.set(key, tail);
+    return checkpoint(draft).then(() => {
+      if (heads.get(key) === tail) heads.set(key, fields.revision);
+    });
   }
   stop(key);
   // Do not reference an uncommitted snapshot from later deltas. A failed

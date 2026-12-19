@@ -1,3 +1,5 @@
+import { detectPlatform } from '../app/accelerator.ts';
+
 /** Print the complete export in the main WebView, including blocks outside the reading viewport. */
 export async function printHtmlDocument(
   html: string, signal: AbortSignal, host = window, printWithMargins?: () => Promise<boolean>,
@@ -22,16 +24,33 @@ export async function printHtmlDocument(
   }
   const style = document.createElement('style');
   style.textContent = source.querySelector('style')!.textContent;
-  // Some AppKit system fonts map shared CJK glyphs to Kangxi radicals
-  // in the PDF ToUnicode table. This subset maps 水 only to U+6C34.
-  // Limit its use to ideographs on the native print surface.
-  if (printWithMargins) {
+  const appKit = '__TAURI_INTERNALS__' in host && detectPlatform(host.navigator) === 'macos';
+  // In WebKit PDFs the first code point for a shared glyph wins. Keep
+  // ideographs and actual radicals in separate faces. AppKit also remaps
+  // CIDs of the embedded CFF subset, so use its system faces there.
+  const loadHan = typeof document.fonts.load === 'function' && /[\u3400-\u9fff]/.test(article.textContent ?? '');
+  if (loadHan) {
     const subset = new URL('../../src-tauri/fonts/NotoSansSC-Regular.otf', import.meta.url);
+    const bold = new URL('../../src-tauri/fonts/NotoSansSC-Bold.otf', import.meta.url);
+    const face = (weight: string, url: URL) => appKit
+      ? 'local("HiraginoSansGB-' + weight + '")'
+      : 'url("' + url.href + '") format("opentype")';
+    const radicals = appKit ? 'MBPrintRadicals, ' : '';
     style.textContent += `
-      @font-face { font-family: MBPrintHan; src: url("${subset.href}") format("opentype");
+      @font-face { font-family: MBPrintHan; src: ${face('W3', subset)};
         unicode-range: U+3400-4DBF,U+4E00-9FFF; }
-      .app-print-document.mb-export { font-family: MBPrintHan, var(--mb-font-body); }
-      .app-print-document.mb-export code { font-family: MBPrintHan, ui-monospace, monospace; }
+      @font-face { font-family: MBPrintHan; font-weight: 700; src: ${face('W6', bold)};
+        unicode-range: U+3400-4DBF,U+4E00-9FFF; }
+      ${appKit ? `
+        @font-face { font-family: MBPrintRadicals; src: local("PingFangSC-Regular");
+          unicode-range: U+2E80-2FDF; }
+        @media print { .app-print-document.mb-export > :last-child { margin-bottom: 0; } }
+      ` : ''}
+      .app-print-document.mb-export, .app-print-document.mb-export :is(h1,h2,h3,h4,h5,h6,th,td,p,li,blockquote) {
+        font-family: MBPrintHan, ${radicals}var(--mb-font-body, system-ui), sans-serif;
+      }
+      @page { @bottom-center { content: counter(page); font: 9pt system-ui; } }
+      .app-print-document.mb-export code { font-family: MBPrintHan, ${radicals}ui-monospace, monospace; }
     `;
   }
   const previousTitle = document.title;
@@ -51,7 +70,10 @@ export async function printHtmlDocument(
   document.head.append(style);
   document.body.append(article);
   document.documentElement.classList.add('app-print-active');
-  if (!printWithMargins) {
+  // WKWebView emits afterprint while AppKit is still preparing its
+  // preview. Saving from that panel requests another layout. The dialog
+  // owns this surface until close or retry, both of which abort the signal.
+  if (!printWithMargins && !appKit) {
     host.addEventListener('afterprint', dispose);
   }
   signal.addEventListener('abort', dispose);
@@ -61,6 +83,10 @@ export async function printHtmlDocument(
       return image.decode();
     });
     // Force layout so the font set knows about previously unmounted formulae.
+    // The preview can be display:none on screen. fonts.ready alone will
+    // resolve immediately when print-only faces have never been requested.
+    const fonts = loadHan ? ['400', '700'].map(weight =>
+      document.fonts.load(weight + ' 16px MBPrintHan', '水')) : [];
     article.getBoundingClientRect();
     await new Promise<void>((resolve) => {
       const done = () => {
@@ -68,12 +94,11 @@ export async function printHtmlDocument(
         resolve();
       };
       signal.addEventListener('abort', done);
-      void Promise.allSettled([...images, document.fonts.ready]).then(done);
+      void Promise.allSettled([...images, ...fonts, document.fonts.ready]).then(done);
     });
     signal.throwIfAborted();
     document.title = source.title;
-    // macOS Tauri returns a promise as soon as it hands off to AppKit. Keep the
-    // article mounted until afterprint, or until the owner dismisses/retries.
+    // GTK resolves only after the native panel has finished.
     if (printWithMargins) {
       const printed = await printWithMargins();
       dispose();

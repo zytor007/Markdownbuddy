@@ -141,6 +141,7 @@ export const CHANGED_ON_DISK_CODE = 'file_changed_on_disk';
 const SAVE_FAILURES: Readonly<Record<string, (detected: string | null) => string>> = {
   [CHANGED_ON_DISK_CODE]: () =>
     t(MESSAGE_KEYS.saveChangedOnDisk),
+  safe_publish_unavailable: () => t(MESSAGE_KEYS.saveVolume),
   displaced_file: () => t(MESSAGE_KEYS.saveDisplaced),
   read_failed: () => t(MESSAGE_KEYS.saveReadFailed),
   write_failed: () => t(MESSAGE_KEYS.saveWriteFailed),

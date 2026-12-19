@@ -1,3 +1,4 @@
+import { editorSource } from './textMirror.ts';
 /**
  * 编辑态实时渲染的 **CodeMirror 接线层**。`docs/02` §4.3 的两级结构在这里落地。
  *
@@ -572,7 +573,7 @@ export function createLivePreviewCoordinator(options: {
         const step = stepLivePreview(
           this.gate,
           {
-            source: this.view.state.doc.toString(),
+            source: editorSource(this.view),
             // ⚠️ `syntaxTree(state)` 拿到的是 Lezer 树，`md-editor` 不认识它 ——
             // 转换在 `adapt.ts` 的 `fromLezerTree` 里（只走 firstChild/nextSibling）。
             root: fromEditorState(this.view.state),

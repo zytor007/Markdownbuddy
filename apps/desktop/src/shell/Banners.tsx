@@ -198,7 +198,7 @@ export function Banners() {
               <p className="app-banner-text app-banner-diagnostic">{error.code} · {error.message}</p>
             </details>
           </div>
-          {retry && <button type="button" className="app-button" disabled={saving}
+          {retry && error?.code !== 'displaced_file' && error?.code !== 'safe_publish_unavailable' && <button type="button" className="app-button" disabled={saving}
             onClick={() => void useAppStore.getState().saveDocument()}>{t(MESSAGE_KEYS.retrySave)}</button>}
           {offerCopy ? (
             <button type="button" className="app-button" onClick={() => void convertToUtf8()}>

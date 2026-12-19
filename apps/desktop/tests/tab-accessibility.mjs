@@ -769,6 +769,25 @@ try {
     await start.locator('.app-prose h1').waitFor();
     await capture(start, 'large-text-at-320-' + language);
     assert.ok(await start.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (language === 'en-US') {
+      const brokenWords = await start.locator('.app-prose h1').first().evaluate(heading => {
+        const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+        const split = [];
+        let node;
+        while ((node = walker.nextNode())) {
+          for (const match of node.data.matchAll(/[A-Za-z]+/g)) {
+            const range = document.createRange();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + match[0].length);
+            if (new Set(Array.from(range.getClientRects(), rect => rect.top)).size > 1) {
+              split.push(match[0]);
+            }
+          }
+        }
+        return split;
+      });
+      assert.deepEqual(brokenWords, [], 'large text should keep each word of the sample heading intact');
+    }
     await start.close();
   }
   assert.deepEqual(errors, []);

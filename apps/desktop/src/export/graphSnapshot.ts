@@ -20,6 +20,11 @@ export async function snapshotSvg(node: RenderNode, doc: Document, signal?: Abor
   signal?.throwIfAborted();
   const svg = result.ok && parseSvg(result.svg, doc);
   if (!svg) throw new Error('No static image');
+  if (gantt) {
+    for (const label of svg.querySelectorAll<SVGTextElement>('.taskText, .taskTextOutsideLeft, .taskTextOutsideRight, .sectionTitle')) {
+      label.style.fontSize = '14px';
+    }
+  }
   return svg;
 }
 
@@ -45,13 +50,14 @@ function printableSvg(svg: Element) {
     const y = Number(label.getAttribute('y') ?? 0);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
     text.setAttribute('text-anchor', 'middle');
-    text.setAttribute('font-size', '15');
+    const size = Math.min(15, Math.max(10, lineHeight * 0.8));
+    text.setAttribute('font-size', String(size));
     text.setAttribute('fill', '#25252b');
     lines.forEach((line, index) => {
       // Explicit coordinates work in both SVG viewers and Typst's SVG backend.
       const span = lines.length === 1 ? text : svg.ownerDocument.createElementNS(ns, 'tspan');
       span.setAttribute('x', String(x));
-      span.setAttribute('y', String(y + (index + 0.5) * lineHeight + 5));
+      span.setAttribute('y', String(y + (index + 0.5) * lineHeight + size / 3));
       span.textContent = line.trim();
       if (span !== text) text.append(span);
     });

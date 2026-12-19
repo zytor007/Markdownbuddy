@@ -170,6 +170,7 @@ test('保存、新建和另存的约定错误码都有文案', () => {
   //（`apps/desktop/src-tauri/src/ipc/document.rs`）。
   // 少了任何一条，用户就会在界面上看到那个开发者码。
   const expectedCodes = [
+    'safe_publish_unavailable',
     'displaced_file',
     'read_failed',
     'write_failed',

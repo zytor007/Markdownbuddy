@@ -255,25 +255,10 @@ impl Fetcher for OfflineFirst<'_> {
         // machine. The file name is pinned, never supplied by a Markdown document.
         // A broken local pack must fail visibly, without a silent network fallback.
         let pack = self.home.join("offline").join(asset);
-        let archive_bytes = match std::fs::symlink_metadata(&pack) {
-            Ok(metadata) => {
-                if !metadata.is_file() || metadata.len() > 64 * 1024 * 1024 {
-                    return Err(Error::io(
-                        &pack,
-                        &std::io::Error::other("invalid offline engine archive"),
-                    ));
-                }
-                let mut bytes = Vec::new();
-                std::fs::File::open(&pack)
-                    .and_then(|file| file.take(64 * 1024 * 1024 + 1).read_to_end(&mut bytes))
-                    .map_err(|e| Error::io(&pack, &e))?;
-                bytes
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => self.fallback.fetch(url)?,
-            Err(e) => return Err(Error::io(&pack, &e)),
-        };
-
-        Ok(archive_bytes)
+        match std::fs::symlink_metadata(&pack) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => self.fallback.fetch(url),
+            _ => LocalArchive(&pack).fetch(url),
+        }
     }
 }
 
@@ -282,5 +267,30 @@ impl std::fmt::Debug for OfflineFirst<'_> {
         f.debug_struct("OfflineFirst")
             .field("home", &self.home)
             .finish_non_exhaustive()
+    }
+}
+
+/// A user-selected local archive. No network fallback is available. Pass
+/// this to ensure with force=true to verify even if an engine is installed.
+#[derive(Debug)]
+pub struct LocalArchive<'a>(pub &'a Path);
+
+impl Fetcher for LocalArchive<'_> {
+    fn fetch(&self, _url: &str) -> Result<Vec<u8>> {
+        const MAX: u64 = 64 * 1024 * 1024;
+        let path = self.0;
+        let invalid = || Error::io(path, &std::io::Error::other("invalid offline archive"));
+        let metadata = std::fs::symlink_metadata(path).map_err(|e| Error::io(path, &e))?;
+        if !metadata.is_file() || metadata.len() > MAX {
+            return Err(invalid());
+        }
+        let mut bytes = Vec::with_capacity(usize::try_from(metadata.len()).map_err(|_| invalid())?);
+        std::fs::File::open(path)
+            .and_then(|file| file.take(MAX + 1).read_to_end(&mut bytes))
+            .map_err(|e| Error::io(path, &e))?;
+        if bytes.len() as u64 > MAX {
+            return Err(invalid());
+        }
+        Ok(bytes)
     }
 }

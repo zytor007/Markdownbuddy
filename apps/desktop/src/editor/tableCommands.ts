@@ -1,3 +1,4 @@
+import { editorSource } from './textMirror.ts';
 import { isolateHistory } from '@codemirror/commands';
 import { markdownLanguage } from '@codemirror/lang-markdown';
 import type { EditorView } from '@codemirror/view';
@@ -22,17 +23,6 @@ export function changeTable(source: string, offset: number, command: TableComman
   const rendered = renderDocument(original);
   const table = rendered.nodes[0] && readTableNode(rendered.nodes[0]);
   if (!table || rendered.nodes.length !== 1 || table.body.length !== lines.length - 2) return null;
-  if (command === 'tableChart') {
-    const chart = tableChartOption(table, []);
-    if (!chart.ok) return null;
-    const fence = chartFenceSource(chart.option);
-    const end = source[to] === '\n' ? to + 1 : to;
-    const next = insertChartFence(source, { from, to: end }, fence);
-    if (!next) return null;
-    const insert = next.slice(end, end + next.length - source.length);
-    return { from: end, to: end, insert, anchor: end + insert.indexOf(fence) };
-  }
-
   // Do not normalize ragged rows, omitted outer pipes or escaped delimiters.
   const markers = lines.map(text => {
     const result: number[] = [];
@@ -44,6 +34,17 @@ export function changeTable(source: string, offset: number, command: TableComman
   });
   if (markers.some((pipes, i) => pipes.length !== table.columnCount + 1 ||
       lines[i]!.slice(0, pipes[0]).trim() || lines[i]!.slice(pipes.at(-1)! + 1).trim())) return null;
+  if (command === 'tableChart') {
+    const chart = tableChartOption(table, []);
+    if (!chart.ok) return null;
+    const fence = chartFenceSource(chart.option);
+    const end = source[to] === '\n' ? to + 1 : to;
+    const next = insertChartFence(source, { from, to: end }, fence);
+    if (!next) return null;
+    const insert = next.slice(end, end + next.length - source.length);
+    return { from: end, to: end, insert, anchor: end + insert.indexOf(fence) };
+  }
+
   const x = offset - from - lines.slice(0, row).reduce((n, l) => n + l.length + 1, 0);
   const column = Math.min(table.columnCount - 1, Math.max(0, markers[row]!.filter(p => p < x).length - 1));
   let focusRow = row, focusColumn = column;
@@ -80,7 +81,7 @@ export function runTableCommand(view: EditorView, command: TableCommand) {
   if (view.composing || state.readOnly || state.selection.ranges.length !== 1) return false;
   const { from, to } = state.selection.main;
   if (state.doc.lineAt(from).number !== state.doc.lineAt(to).number) return false;
-  const change = changeTable(state.doc.toString(), from, command);
+  const change = changeTable(editorSource(view), from, command);
   if (!change) return false;
   const { anchor, ...changes } = change;
   view.dispatch({ changes, selection: { anchor }, scrollIntoView: true,

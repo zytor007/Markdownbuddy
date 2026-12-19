@@ -1,3 +1,4 @@
+import { editorSource, rememberSource } from './textMirror.ts';
 /**
  * 编辑面板 —— 把 `EditorView` 接进 React。
  *
@@ -341,6 +342,7 @@ export function EditorPane({
       parent: host,
     });
 
+    rememberSource(view, mirror);
     sessionRef.current = session;
     viewRef.current = view;
     const saved = memory.editor;
@@ -532,7 +534,7 @@ export function EditorPane({
     const run = planAnnotationRun({
       // ⚠️ 语法树走**编辑器自己那份**（`fromEditorState`，增量解析的结果），
       // 而不是重新解析一遍源码 —— 那是 `livePreview.ts` 的既有口径。
-      source: view.state.doc.toString(),
+      source: editorSource(view),
       root: fromEditorState(view.state),
       selection: { from: selection.from, to: selection.to },
       content: placeholderRef.current,

@@ -87,6 +87,7 @@ pub fn run() -> Result<(), tauri::Error> {
             ipc::export::save_graph_export,
             ipc::export::read_export_asset,
             ipc::print::print_with_page_setup,
+            ipc::pdf::import_typst_archive,
             ipc::pdf::start_pdf_export,
             ipc::pdf::pdf_export_status,
             ipc::pdf::cancel_pdf_export,

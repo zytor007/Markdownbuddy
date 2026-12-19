@@ -482,7 +482,10 @@
   .start-cover { min-height: 41cqi; padding-block: 4.8cqi 6cqi; }
   .start-folio { letter-spacing: .09em; }
   .start-cover h1 { font-size: 6.8cqi; }
-  .start-cover h1:lang(en) { font-size: 6.7cqi; }
+  .start-cover-copy:lang(en) { max-width: 68%; }
+  .start-cover h1:lang(en) { font-size: 6.2cqi; overflow-wrap: break-word; text-wrap: pretty; }
+  .start-data-heading h2:lang(en) { max-width: 100%; text-wrap: balance; }
+  .start-heron:lang(en) { width: 26%; }
   .start-metadata { font-size: .63rem; gap: .4em; }
   .start-manuscript { padding-block: 1.1rem 1.4rem; }
   .app .start-manuscript .start-prose { line-height: 1.75; font-size: calc(.94rem * var(--app-doc-scale)); }

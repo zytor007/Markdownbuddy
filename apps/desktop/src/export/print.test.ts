@@ -124,3 +124,31 @@ test('GTK 在打印完成前保留正文，系统取消通过 AbortError 返回'
     assert.equal(page.document.title, 'MarkdownBuddy');
   }
 });
+
+test('AppKit preloads both print faces even when no GTK setup callback exists', async () => {
+  const page = printHost();
+  Object.assign(page.host, { __TAURI_INTERNALS__: {}, navigator: { userAgent: 'Macintosh' } });
+  Object.assign(page.article, { textContent: '合法部首⽔和汉字水' });
+  const load = mock.fn(async (_font: string, _text: string) => []);
+  Object.assign(page.document.fonts, { load });
+  const printing = page.start();
+  page.finishFonts();
+  await printing;
+  assert.deepEqual(load.mock.calls.map(c => c.arguments[0]), ['400 16px MBPrintHan', '700 16px MBPrintHan']);
+  assert.ok(page.style.textContent.includes('U+4E00-9FFF'));
+  assert.match(page.style.textContent, /HiraginoSansGB-W3/);
+  assert.match(page.style.textContent, /HiraginoSansGB-W6/);
+  assert.match(page.style.textContent, /U\+2E80-2FDF/);
+  page.host.dispatchEvent(new Event('afterprint'));
+});
+
+test('AppKit can paginate a second time after its preview event until the export dialog closes', async () => {
+  const page = printHost();
+  Object.assign(page.host, { __TAURI_INTERNALS__: {}, navigator: { userAgent: 'Macintosh' } });
+  await Promise.all([page.start(), Promise.resolve(page.finishFonts())]);
+  page.host.dispatchEvent(new Event('afterprint'));
+  assert.ok(page.article.isConnected);
+  page.controller.abort();
+  assert.equal(page.article.isConnected, false);
+  assert.equal(page.style.remove.mock.callCount(), 1);
+});

@@ -1,3 +1,4 @@
+import { createSplicer, rememberSource } from './textMirror.ts';
 /**
  * 编辑器的**生命周期决策** —— 纯数据，零 React、零 view。
  *
@@ -224,12 +225,14 @@ export function replaceDocumentFor(
  */
 export function documentSyncExtension(onChange: (text: string, changes: ChangeSet) => void,
   current?: () => string): Extension[] {
+  const splice = createSplicer();
   return [
     EditorView.updateListener.of((update) => {
       if (update.docChanged) {
         const previous = current?.();
         const next = previous === undefined || previous.length !== update.startState.doc.length
-          ? update.state.doc.toString() : spliceText(previous, update.changes);
+          ? update.state.doc.toString() : splice(update.startState.doc, update.state.doc, previous, update.changes);
+        rememberSource(update.view, next);
         onChange(next, update.changes);
       }
     }),
@@ -248,12 +251,4 @@ export function matchesText(doc: Text, text: string): boolean {
   return offset === text.length;
 }
 
-// Keep the store synchronous. Only visit the changed ranges, in old coordinates.
-export function spliceText(text: string, changes: ChangeSet): string {
-  let next = '', offset = 0;
-  changes.iterChanges((from, to, _a, _b, insert) => {
-    next += text.slice(offset, from) + insert.toString();
-    offset = to;
-  });
-  return next + text.slice(offset);
-}
+export { spliceText } from './textMirror.ts';

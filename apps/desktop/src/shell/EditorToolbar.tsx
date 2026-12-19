@@ -69,7 +69,11 @@ export function EditorToolbar({ editor, inTable, onCommand, canUndo, canRedo, ac
       {inTable && <div className="workspace-table-actions">
         <select value="" aria-label={t(MESSAGE_KEYS.tableOptions)} onChange={event => {
           const command = tableCommands.find(key => key === event.currentTarget.value);
-          if (command && editor.current) setBlocked(!runTableCommand(editor.current, command));
+          if (command && editor.current) {
+            const ok = runTableCommand(editor.current, command);
+            setBlocked(!ok);
+            if (!ok) editor.current.focus();
+          }
         }}>
           <option disabled value="">{t(MESSAGE_KEYS.tableOptions)}</option>
           {tableCommands.map(key => <option key={key} value={key}>{t(MESSAGE_KEYS[key])}</option>)}

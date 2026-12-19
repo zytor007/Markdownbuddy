@@ -22,3 +22,12 @@ test('do not alter a fenced example, ragged table or last data row', () => {
     assert.equal(changeTable(source, source.indexOf('41'), 'removeRow'), null);
   }
 });
+
+test('both editor toolbars reject charts over ragged rows while preserving valid escaped cells', () => {
+  const ragged = input.replace('| c | 42 | -- |', '| c | 42 |');
+  assert.equal(changeTable(ragged, ragged.indexOf('41'), 'tableChart'), null);
+  const mixed = input.replace('41', '-41').replace('42', '0');
+  const chart = changeTable(mixed, mixed.indexOf('-41'), 'tableChart');
+  assert.ok(chart?.insert.includes('-41'));
+  assert.equal(chart?.from, chart?.to);
+});

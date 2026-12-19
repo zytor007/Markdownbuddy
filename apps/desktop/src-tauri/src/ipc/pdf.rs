@@ -395,6 +395,46 @@ fn typst_engine_error(error: md_typst::Error) -> (&'static str, String) {
     (code, error.to_string())
 }
 
+/// Only a native picker can select the archive. The renderer never gets
+/// the selected file name or an API to read arbitrary paths.
+#[tauri::command]
+pub async fn import_typst_archive(app: AppHandle) -> Result<bool, IpcError> {
+    use tauri_plugin_dialog::DialogExt as _;
+    let home = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| IpcError::new("pdf_engine_install_failed", e.to_string()))?
+        .join("typst");
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(file) = app
+            .dialog()
+            .file()
+            .add_filter("Typst 0.15.1", &["xz", "zip"])
+            .blocking_pick_file()
+        else {
+            return Ok(false);
+        };
+        let path = file
+            .into_path()
+            .map_err(|e| IpcError::new("pdf_engine_install_failed", e.to_string()))?;
+        ensure(
+            &home,
+            &md_typst::LocalArchive(&path),
+            &EnsureOptions {
+                force: true,
+                triple: None,
+            },
+        )
+        .map_err(|error| {
+            let (code, message) = typst_engine_error(error);
+            IpcError::new(code, message)
+        })?;
+        Ok(true)
+    })
+    .await
+    .map_err(|e| IpcError::new("pdf_engine_install_failed", e.to_string()))?
+}
+
 fn temp_root(cache_dir: &Path, job_id: &str) -> Result<PathBuf, IpcError> {
     std::fs::create_dir_all(cache_dir)
         .map_err(|error| IpcError::io("pdf_temp_unavailable", &error, cache_dir))?;
@@ -516,6 +556,7 @@ fn compile_job(
         ));
     }
 
+    md_fs::preflight_output(Path::new(&request.output_path), &request.revision)?;
     let engine_home = app_data_dir.join("typst");
     let engine = ensure(
         &engine_home,

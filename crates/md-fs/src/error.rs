@@ -50,6 +50,20 @@ pub enum Error {
         path: PathBuf,
     },
 
+    /// The filesystem does not provide the safe publish primitive required for
+    /// a guarded replacement. No document bytes were written before this was
+    /// returned.
+    #[error(
+        "refusing to write {path}: the filesystem does not support a safe atomic publish: {source}"
+    )]
+    SafePublishUnavailable {
+        /// Destination path.
+        path: PathBuf,
+        /// The filesystem error returned by the capability probe.
+        #[source]
+        source: std::io::Error,
+    },
+
     /// 写后回读校验失败。
     ///
     /// 这是最后一道防线：写下去的字节与预期不符时立刻报错，
@@ -94,6 +108,7 @@ impl Error {
             Self::Write { .. } => "write_failed",
             Self::FileChanged { .. } => "file_changed_on_disk",
             Self::Displaced { .. } => "displaced_file",
+            Self::SafePublishUnavailable { .. } => "safe_publish_unavailable",
             Self::VerifyMismatch { .. } => "verify_mismatch",
             // 注意是"非 UTF-8 所以拒绝自动保存"，不是"读取失败"。前端据此弹
             // 「需要你确认编码」的提示条，而不是一个红色错误。
@@ -109,6 +124,7 @@ impl Error {
             Self::Read { path, .. }
             | Self::Write { path, .. }
             | Self::Displaced { path }
+            | Self::SafePublishUnavailable { path, .. }
             | Self::FileChanged { path }
             | Self::VerifyMismatch { path }
             | Self::LossyDecode { path } => Some(path),
@@ -164,6 +180,13 @@ mod tests {
                     path: PathBuf::from("/a.md"),
                 },
                 "verify_mismatch",
+            ),
+            (
+                Error::SafePublishUnavailable {
+                    path: PathBuf::from("/a.md"),
+                    source: std::io::Error::other("unsupported"),
+                },
+                "safe_publish_unavailable",
             ),
             (
                 Error::NonUtf8 {

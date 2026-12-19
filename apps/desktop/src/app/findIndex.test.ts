@@ -33,3 +33,10 @@ test('sliced indexing preserves whole words, Unicode and non-overlap at a chunk 
     assert.deepEqual(await indexInSlices(query, blocks, () => true), findResultsOf(query, [...blocks]));
   }
 });
+
+test('mixed ASCII, surrogate pairs and repeated literals keep code point offsets', async () => {
+  const blocks = ['WATER Water water', '水水水', '🪶水水', 'lake 水 Water', 'WATeR'.repeat(200)];
+  for (const q of ['water', '水水', '🪶', '不存在', 'Water']) {
+    assert.deepEqual(await indexInSlices(q, blocks, () => true), findResultsOf(q, [...blocks]));
+  }
+});

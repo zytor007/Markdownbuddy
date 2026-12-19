@@ -55,7 +55,7 @@ pub mod target;
 pub mod verify;
 
 pub use compile::{CompileError, CompileOptions, CompileReport, DEFAULT_TIMEOUT, compile_pdf};
-pub use engine::{Engine, EnsureOptions, OfflineFirst, ensure, ensure_with};
+pub use engine::{Engine, EnsureOptions, LocalArchive, OfflineFirst, ensure, ensure_with};
 pub use error::{Error, Reason, Result};
 pub use fetch::{Fetcher, HttpFetcher};
 pub use manifest::{ArchiveFormat, Manifest, Target};

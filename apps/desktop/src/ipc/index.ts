@@ -212,6 +212,11 @@ export async function printWithPageSetup(margins: { top: number; bottom: number;
 }
 
 /** 启动受校验 Typst 引擎的异步 PDF 编译。 */
+export async function importTypstArchive(): Promise<boolean> {
+  requireTauri('import_typst_archive');
+  return invoke<boolean>('import_typst_archive');
+}
+
 export async function startPdfExport(request: StartPdfRequest): Promise<PdfStartReport> {
   requireTauri('start_pdf_export');
   // Rust 的 command 签名接收一个名为 `request` 的结构体参数；不能把字段

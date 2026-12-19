@@ -111,7 +111,9 @@ function FileRail() {
                       const row = event.currentTarget.closest('li');
                       const next = row?.nextElementSibling ?? row?.previousElementSibling;
                       const nextButton = next?.querySelector<HTMLButtonElement>('.app-recent-open') ?? openButton.current;
-                      if (event.currentTarget === document.activeElement) nextButton?.focus();
+                      // WebKit may dispatch a pointer click without focusing
+                      // the button. Transfer focus before its row disappears.
+                      nextButton?.focus();
                       void forgetRecent(entry.path);
                     }}>
                     <IconClose size={15} />

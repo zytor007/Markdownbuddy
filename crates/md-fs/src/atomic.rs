@@ -183,26 +183,10 @@ fn write_atomic_inner(
         .filter(|p| !p.as_os_str().is_empty())
         .map_or_else(|| PathBuf::from("."), Path::to_path_buf);
 
-    // Create exclusively before arming cleanup. A collision belongs to someone else.
-    let temp = temp_path(&dir, &target);
-    let mut open = fs::OpenOptions::new();
-    open.create_new(true).write(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt as _;
-        open.mode(0o600);
+    if matches!(expectation, TargetExpectation::Missing) {
+        verify_expectation(&target, expectation)?;
     }
-    let mut file = open
-        .open(&temp)
-        .map_err(|source| write_err(&target, source))?;
-    let mut guard = TempGuard::new(
-        temp.clone(),
-        file.metadata().map_err(|e| read_err(&temp, e))?,
-    );
-    file.write_all(bytes)
-        .and_then(|()| file.flush())
-        .and_then(|()| file.sync_all())
-        .map_err(|source| write_err(&target, source))?;
+    let (temp, file, mut guard) = stage_bytes(&dir, &target, bytes, expectation)?;
     before_replace(&target)?;
     install(path, &target, &temp, file, opts, expectation)?;
     guard.disarm();
@@ -211,6 +195,167 @@ fn write_atomic_inner(
         verify(&target, bytes)?;
     }
     Ok(())
+}
+
+/// Check the destination before a producer writes any user content to a sibling.
+/// Publication still checks the revision and uses the original atomic primitive.
+pub fn preflight_output(path: &Path, revision: &str) -> Result<()> {
+    let expected = if revision.is_empty() {
+        TargetExpectation::Missing
+    } else {
+        TargetExpectation::Sha256(revision)
+    };
+    if resolve_target(path)? != path {
+        return Err(Error::FileChanged { path: path.into() });
+    }
+    verify_expectation(path, expected)?;
+    let dir = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    check_volume(dir, path, expected)
+}
+
+fn private_file(path: &Path) -> std::io::Result<fs::File> {
+    let mut open = fs::OpenOptions::new();
+    open.create_new(true).write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        open.mode(0o600);
+    }
+    open.open(path)
+}
+
+fn check_volume(dir: &Path, target: &Path, expected: TargetExpectation<'_>) -> Result<()> {
+    #[cfg(target_os = "macos")]
+    {
+        // ExFAT synthesizes inode numbers which can change on the first write.
+        // Even an empty probe can leave metadata on this filesystem.
+        let info = rustix::fs::statfs(dir).map_err(|e| write_err(target, e.into()))?;
+        let name: Vec<_> = info
+            .f_fstypename
+            .iter()
+            .take_while(|&&c| c != 0)
+            .map(|c| c.cast_unsigned())
+            .collect();
+        match name.as_slice() {
+            b"exfat" | b"msdos" => {
+                return Err(Error::SafePublishUnavailable {
+                    path: target.into(),
+                    source: std::io::ErrorKind::Unsupported.into(),
+                });
+            }
+            b"apfs" => return Ok(()),
+            _ => {}
+        }
+    }
+    if matches!(expected, TargetExpectation::Unconditional) {
+        return Ok(());
+    }
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    {
+        probe(dir, matches!(expected, TargetExpectation::Sha256(_))).map_err(|source| {
+            if source.kind() == std::io::ErrorKind::Unsupported
+                || source.raw_os_error().is_some_and(|n| {
+                    matches!(
+                        rustix::io::Errno::from_raw_os_error(n),
+                        rustix::io::Errno::NOTSUP
+                            | rustix::io::Errno::INVAL
+                            | rustix::io::Errno::NOSYS
+                    )
+                })
+            {
+                Error::SafePublishUnavailable {
+                    path: target.into(),
+                    source,
+                }
+            } else {
+                write_err(target, source)
+            }
+        })?;
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    let _ = (dir, target);
+    Ok(())
+}
+
+// Both names are private. Failure to acquire either never arms cleanup for it.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn probe(dir: &Path, exchange: bool) -> std::io::Result<()> {
+    let a = temp_path(dir, Path::new("probe"));
+    let b = temp_path(dir, Path::new("probe"));
+    let first = private_file(&a)?;
+    let mut one = TempGuard::new(a.clone(), first.metadata()?);
+    if exchange {
+        use rustix::fs::{CWD, RenameFlags, renameat_with};
+        let second = private_file(&b)?;
+        let mut two = TempGuard::new(b.clone(), second.metadata()?);
+        renameat_with(CWD, &a, CWD, &b, RenameFlags::EXCHANGE)?;
+        std::mem::swap(&mut one.original, &mut two.original);
+    } else {
+        exclusive_move(&a, &b)?;
+        one.path = b;
+    }
+    Ok(())
+}
+
+fn stage_bytes(
+    dir: &Path,
+    target: &Path,
+    bytes: &[u8],
+    expected: TargetExpectation<'_>,
+) -> Result<(PathBuf, fs::File, TempGuard)> {
+    check_volume(dir, target, expected)?;
+    let temp = temp_path(dir, target);
+    #[cfg(target_os = "linux")]
+    if let Some(mut file) = unnamed(dir).map_err(|e| write_err(target, e))? {
+        use rustix::fs::{AtFlags, CWD, linkat};
+        use std::os::fd::AsRawFd as _;
+        write_and_sync(&mut file, bytes, target)?;
+        let metadata = file.metadata().map_err(|e| read_err(target, e))?;
+        let source = format!("/proc/self/fd/{}", file.as_raw_fd());
+        linkat(CWD, source.as_str(), CWD, &temp, AtFlags::SYMLINK_FOLLOW)
+            .map_err(|e| write_err(target, e.into()))?;
+        let guard = TempGuard::new(temp.clone(), metadata);
+        return Ok((temp, file, guard));
+    }
+    let mut file = private_file(&temp).map_err(|e| write_err(target, e))?;
+    let guard = TempGuard::new(
+        temp.clone(),
+        file.metadata().map_err(|e| read_err(&temp, e))?,
+    );
+    write_and_sync(&mut file, bytes, target)?;
+    Ok((temp, file, guard))
+}
+
+#[cfg(target_os = "linux")]
+fn unnamed(dir: &Path) -> std::io::Result<Option<fs::File>> {
+    use rustix::fs::{Mode, OFlags, open};
+    if !Path::new("/proc/self/fd").is_dir() {
+        return Ok(None);
+    }
+    match open(
+        dir,
+        OFlags::TMPFILE | OFlags::RDWR | OFlags::CLOEXEC,
+        Mode::RUSR | Mode::WUSR,
+    ) {
+        Ok(fd) => Ok(Some(fd.into())),
+        Err(
+            rustix::io::Errno::NOTSUP
+            | rustix::io::Errno::ISDIR
+            | rustix::io::Errno::INVAL
+            | rustix::io::Errno::NOSYS,
+        ) => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+fn write_and_sync(file: &mut fs::File, bytes: &[u8], path: &Path) -> Result<()> {
+    file.write_all(bytes)
+        .and_then(|()| file.flush())
+        .and_then(|()| file.sync_all())
+        .map_err(|source| write_err(path, source))
 }
 
 /// Commit an already generated, private sibling file. No second copy of a PDF
@@ -312,6 +457,7 @@ fn exclusive_move(temp: &Path, target: &Path) -> std::io::Result<()> {
     fs::remove_file(temp)
 }
 
+#[allow(clippy::needless_pass_by_value)]
 fn install(
     path: &Path,
     target: &Path,
@@ -369,6 +515,8 @@ fn install(
         }
     }
     let staged = file.metadata().map_err(|e| read_err(temp, e))?;
+    // Keep the staging inode pinned through publication.
+    #[cfg(not(unix))]
     drop(file);
     let prior = if matches!(expectation, TargetExpectation::Sha256(_)) {
         Some(fs::symlink_metadata(target).map_err(|_| changed())?)
@@ -666,6 +814,8 @@ fn mismatch(path: &Path) -> Error {
 /// 写盘路径上有十几个 `?`，手工在每个分支清理临时文件迟早会漏。
 #[derive(Debug)]
 struct TempGuard {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    parent: Option<fs::File>,
     original: fs::Metadata,
     path: PathBuf,
     armed: bool,
@@ -674,6 +824,8 @@ struct TempGuard {
 impl TempGuard {
     fn new(path: PathBuf, original: fs::Metadata) -> Self {
         Self {
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            parent: path.parent().and_then(|dir| fs::File::open(dir).ok()),
             path,
             original,
             armed: true,
@@ -688,6 +840,20 @@ impl TempGuard {
 
 impl Drop for TempGuard {
     fn drop(&mut self) {
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        if let (Some(dir), Some(name)) = (&self.parent, self.path.file_name()) {
+            use rustix::fs::{AtFlags, statat, unlinkat};
+            use std::os::unix::fs::MetadataExt as _;
+            if self.armed
+                && statat(dir, name, AtFlags::SYMLINK_NOFOLLOW).is_ok_and(|m| {
+                    i128::from(m.st_dev) == i128::from(self.original.dev())
+                        && m.st_ino == self.original.ino()
+                })
+            {
+                let _ = unlinkat(dir, name, AtFlags::empty());
+            }
+            return;
+        }
         if self.armed
             && fs::symlink_metadata(&self.path).is_ok_and(|m| same_entry(&self.original, &m))
         {
@@ -811,6 +977,48 @@ mod tests {
         assert!(doc.save().is_err());
         assert!(write_output(&target, b"new", &token).is_err());
         assert_eq!(fs::read(&target).unwrap(), b"old");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cleanup_follows_original_directory_and_leaves_impostor_alone() {
+        let dir = TempDir::new("swap-dir");
+        let old = dir.path().join("moved");
+        let active = dir.path().join("current");
+        fs::create_dir(&active).unwrap();
+        let path = active.join("file.md");
+        let result = write_atomic_inner(
+            &path,
+            b"mine",
+            WriteOptions::default(),
+            TargetExpectation::Missing,
+            |_| {
+                fs::rename(&active, &old).unwrap();
+                fs::create_dir(&active).unwrap();
+                fs::write(active.join(&entries(&old)[0]), b"someone else").unwrap();
+                Ok(())
+            },
+        );
+        assert!(result.is_err());
+        assert!(entries(&old).is_empty());
+        assert_eq!(
+            fs::read(active.join(&entries(&active)[0])).unwrap(),
+            b"someone else"
+        );
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn preflight_keeps_foreign_files_and_leaves_no_markers() {
+        let dir = TempDir::new("volume");
+        let path = dir.path().join("file.md");
+        preflight_output(&path, "").unwrap();
+        assert!(entries(dir.path()).is_empty());
+        fs::write(&path, b"theirs").unwrap();
+        assert!(preflight_output(&path, "").is_err());
+        preflight_output(&path, &output_revision(&path).unwrap()).unwrap();
+        assert_eq!(entries(dir.path()), ["file.md"]);
+        assert_eq!(fs::read(&path).unwrap(), b"theirs");
     }
 
     #[test]

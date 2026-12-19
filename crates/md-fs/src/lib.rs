@@ -49,7 +49,7 @@ mod error;
 #[cfg(any(test, feature = "test-util"))]
 pub mod testutil;
 
-pub use atomic::{install_output, output_revision, write_bytes, write_output};
+pub use atomic::{install_output, output_revision, preflight_output, write_bytes, write_output};
 pub use bom::Bom;
 pub use document::{Document, SaveOptions, SaveOutcome};
 pub use encoding::{Decoded, FileEncoding, decode, encode, is_lossless, round_trips};

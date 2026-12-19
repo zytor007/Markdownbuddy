@@ -30,6 +30,7 @@ struct Header {
     path: String,
     owner: String,
     sequence: u64,
+    part: Option<u32>,
 }
 
 fn prefix(path: &str) -> String {
@@ -38,10 +39,11 @@ fn prefix(path: &str) -> String {
 
 fn name(header: &Header) -> String {
     format!(
-        "{}-{}-{}.json",
+        "{}-{}-{}{}.json",
         prefix(&header.path),
         prefix(&header.owner),
-        header.sequence
+        header.sequence,
+        header.part.map(|n| format!("-p{n}")).unwrap_or_default()
     )
 }
 
@@ -135,6 +137,40 @@ pub async fn recovery_handoff(app: AppHandle, request: Handoff) -> Result<Vec<St
 mod tests {
     use super::*;
     use md_fs::testutil::TempDir;
+
+    #[test]
+    fn fragments_separate_at_byte_boundary() -> Result<(), String> {
+        let tmp = TempDir::new("pending");
+        let path = "notes".to_owned();
+        for part in [2, 0, 1] {
+            let mut json = serde_json::json!({"owner":"one","path":path,"sequence":7,"part":part,"data":"湖🪶"}).to_string();
+            json.push_str(&" ".repeat(MAX_BYTES - json.len()));
+            assert!(
+                apply(
+                    tmp.path(),
+                    Handoff::Stage {
+                        json: format!("{json} ")
+                    }
+                )
+                .is_err()
+            );
+            apply(tmp.path(), Handoff::Stage { json })?;
+        }
+        assert_eq!(
+            apply(tmp.path(), Handoff::Read { path: path.clone() })?.len(),
+            3
+        );
+        apply(
+            tmp.path(),
+            Handoff::Retire {
+                path: path.clone(),
+                owner: "one".into(),
+                sequence: 7,
+            },
+        )?;
+        assert!(apply(tmp.path(), Handoff::Read { path })?.is_empty());
+        Ok(())
+    }
 
     #[test]
     fn separate_owners_and_out_of_order_completions() -> Result<(), String> {

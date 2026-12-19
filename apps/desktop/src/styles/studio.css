@@ -141,6 +141,12 @@
     padding: 1.45rem 1.12rem 4rem;
   }
 
+  /* Leave room for a whole word when the reader increases the type size. */
+  .app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose > [data-spacer='top'][data-start] + h1:lang(en) {
+    font-size: calc(min(var(--mb-text-h1) * 1.1, 9vw) * var(--app-doc-scale));
+    letter-spacing: normal;
+  }
+
   .app[data-mode='edit'] .app-editor,
   .app[data-mode='source'] .app-editor { padding: .55rem; }
 
