@@ -52,6 +52,10 @@
   .top { margin-bottom:22px }
   .help,#state { font-size:14px; color:var(--muted); margin:6px 0 14px }
   #state { min-height:1.8em; color:var(--blue) }
+  .filter { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; font-size:14px }
+  .filter input { min-width:0; width:11em; max-width:100%; padding:6px 10px; color:inherit; background:transparent; border:1px solid var(--muted); border-radius:6px; font:inherit }
+  .filter button { color:var(--blue) }
+  #bars:empty { display:none }
   table { width:100%; border-collapse:collapse; font-size:15px; text-align:left; font-variant-numeric:tabular-nums }
   th,td { border-bottom:1px solid var(--rule); padding:9px 13px }
   th { background:var(--wash); font-weight:570 }
@@ -123,6 +127,7 @@
     <a id="faq"><span class="zh">常见问题</span><span class="en">FAQ</span></a>
     <hr>
     <small><span class="zh">项目</span><span class="en">PROJECT</span></small>
+    <a href="https://github.com/zytor007/Markdownbuddy/blob/main/CHANGELOG.md"><span class="zh">变更记录</span><span class="en">Changelog</span></a>
     <a href="https://zytor007.github.io/Markdownbuddy/ROADMAP.html"><span class="zh">路线图</span><span class="en">Roadmap</span></a>
     <a href="https://github.com/zytor007/Markdownbuddy/issues/new/choose"><span class="zh">反馈问题</span><span class="en">Send feedback</span></a>
     <a href="https://github.com/zytor007/Markdownbuddy">GitHub ↗</a>
@@ -144,16 +149,18 @@
         <span class="zh">点两次「目击次数」，找出最热闹的一站。再点一次恢复原顺序。</span>
         <span class="en">Select Sightings twice to find the busiest stop. Select it again to restore the original order.</span>
       </p>
-      <label><span class="zh">筛选地点</span><span class="en">Filter by place</span>
-        <input id="filter-place" type="search" style="font:inherit;color:inherit;background:transparent;padding:.25em .5em;border:1px solid currentColor;border-radius:.4em;width:10em;max-width:100%">
-      </label>
+      <div class="filter">
+        <label for="filter-place"><span class="zh">筛选地点</span><span class="en">Filter by place</span></label>
+        <input id="filter-place" type="search" aria-controls="observations bars">
+        <button id="clear-filter" type="button" hidden><span class="zh">清空筛选</span><span class="en">Clear filter</span></button>
+      </div>
       <table aria-labelledby="section">
         <thead><tr>
           <th scope="col"></th><th scope="col"></th>
           <th scope="col" aria-sort="none"><button id="sort"><span id="label"></span> <span aria-hidden="true" id="arrow"></span></button></th>
           <th scope="col"></th>
         </tr></thead>
-        <tbody></tbody>
+        <tbody id="observations"></tbody>
       </table>
       <p id="state" role="status"></p>
       <h2 id="question"></h2>
@@ -205,7 +212,12 @@ function showTable() {
   const sample = samples[root.lang];
   const query = get('filter-place').value.trim().toLowerCase();
   const rows = sample.rows.filter(row => row[1].toLowerCase().includes(query));
-  get('answer').hidden = !!query;
+  get('answer').hidden = !!query && rows.length > 0;
+  get('answer').textContent = rows.length ? sample.answer : (zh ? '暂无可展示的数据。' : 'No sightings to display.');
+  get('clear-filter').hidden = !get('filter-place').value;
+  get('question').textContent = query
+    ? (zh ? '筛选后的目击次数' : 'Sightings by matching place')
+    : sample.question;
   if (order) rows.sort((a, b) => (a[2] - b[2]) * (order === 1 ? 1 : -1));
   const body = document.querySelector('tbody');
   body.replaceChildren();
@@ -226,7 +238,9 @@ function showTable() {
     bar.append(place, fill, count);
     get('bars').append(bar);
   }
-  get('state').textContent = rows.length + ' / ' + sample.rows.length + ' · ' + states[order] + (zh ? ' · Markdown 原文保持不变' : ' · Markdown source unchanged');
+  get('state').textContent = rows.length
+    ? rows.length + ' / ' + sample.rows.length + ' · ' + states[order] + (zh ? ' · Markdown 原文保持不变' : ' · Markdown source unchanged')
+    : (zh ? '没有匹配的地点。请换个关键词或清空筛选。' : 'No matching places. Try another name or clear the filter.');
 }
 
 function themeLabel() {
@@ -237,7 +251,7 @@ function render() {
   root.lang = zh ? 'zh-CN' : 'en-US';
   const sample = samples[root.lang];
   document.title = sample.title + ' · MarkdownBuddy';
-  for (const key of ['title','intro','section','question','answer','source']) get(key).textContent = sample[key];
+  for (const key of ['title','intro','section','source']) get(key).textContent = sample[key];
   get('lake').alt = sample.alt;
   const cols = document.querySelectorAll('th');
   sample.columns.forEach((s, i) => { (i === 2 ? get('label') : cols[i]).textContent = s; });
@@ -278,6 +292,11 @@ window.addEventListener('resize', highlight);
 get('runZh').href = repo + 'README.md#从源码运行';
 get('runEn').href = repo + 'README.en.md#run-from-source';
 get('filter-place').oninput = showTable;
+get('clear-filter').onclick = () => {
+  get('filter-place').value = '';
+  get('filter-place').focus();
+  showTable();
+};
 get('sort').onclick = () => { order = (order + 1) % 3; showTable(); };
 get('language').onclick = () => {
   zh = !zh;

@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong>本地 Markdown 阅读器与编辑器，支持交互表格、图表、公式和 PDF 排版。</strong>
+  <strong>用中文或英文界面读写本地 Markdown，整理表格、查看图表与公式，导出 PDF。</strong>
 </p>
 
 <p align="center">
@@ -37,6 +37,8 @@
 MarkdownBuddy 直接打开电脑里的 `.md` 文件。用它读长文、核对数据、修改原稿，再导出网页或 PDF 分享给别人。文件留在原目录，无需注册账号，可以继续用 Git 或同步盘管理。
 
 **第一次来？** [在浏览器里试读《晨间观鸟手记》](https://zytor007.github.io/Markdownbuddy/?lang=zh)，点表头排序，再切到源码核对原文。桌面版 0.1.0 正在测试，目前可以[从源码运行](#从源码运行)。
+
+**切换界面语言**　在桌面版「阅读设置 → 语言」选择「简体中文」或「English」。当前标签、正文、选区和撤销历史都会保留。[首页试写按语言分别保留草稿](docs/site/zh/index.md#切换界面语言)。
 
 ## 主要功能
 
@@ -74,13 +76,13 @@ MarkdownBuddy 直接打开电脑里的 `.md` 文件。用它读长文、核对�
 
 在「源码」里把 `#3975dc` 改成 `#16866b`，再切回「阅读」，柱状图就会从蓝色变为绿色。图表和表格分别保存数据，修改次数时请同步更新两处。
 
-### 把手记排成一页 PDF
+### 把手记导出为 PDF
 
-选择「导出 → PDF → 技术文档 → 仅正文」，就能得到这份 [A4 样张](docs/examples/lakeside.zh-CN.pdf)。插图、表格和分式都排在同一页，ECharts 和 Mermaid 在这份 PDF 中保留为代码。
+选择「导出 → PDF → 技术文档 → 仅正文」。这份 [A4 样张](docs/examples/lakeside.zh-CN.pdf)把插图、表格和分式排在一页，ECharts 和 Mermaid 保留为代码。当前版本会尝试嵌入图表，页数可能随之变化。导出前可在面板里查看哪些内容会保留为源码。
 
 [![左侧是 PDF 导出选项，右侧是《晨间观鸟手记》的单页排版成品](.github/assets/export-zh.webp)](https://zytor007.github.io/Markdownbuddy/examples/lakeside.zh-CN.pdf)
 
-首次排版时，应用会下载并校验 Typst 引擎。若下载失败，会打开系统打印窗口。导出包含当前未保存的修改，记得[单独保存原稿](docs/site/zh/index.md#导出文稿)。
+首次排版会下载并校验 Typst。断网时可[导入官方离线包或选择系统打印](docs/site/zh/index.md#导出文稿)。导出包含未保存的修改，记得另行保存原稿。
 
 ## 从源码运行
 
@@ -100,7 +102,9 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 | Windows | 需要 Microsoft C++ 生成工具和 WebView2。输入法、打印和安装流程仍待实机验证。 |
 | Linux | 需要 WebKitGTK 4.1 等系统依赖。已在 Debian 13 arm64 上测试。系统打印缺少中文字体时，可安装 `fonts-noto-cjk` 后重启应用。 |
 
-[验收记录](artifacts/production/2026-12-13/README.md) · [首发检查清单](release/0.1.0/RELEASE_CHECKLIST.md) · [GitHub Releases](https://github.com/zytor007/Markdownbuddy/releases)
+**首发进度**　Linux 内存、长文滚动和查找仍有未达标的测试。Windows 实机、系统辅助技术和远端 CI 验收仍待完成，0.1.0 暂缓正式发行。
+
+[变更记录](CHANGELOG.md) · [第七轮验收](release/0.1.0/ROUND7_REMEDIATION.md) · [首发检查清单](release/0.1.0/RELEASE_CHECKLIST.md) · [GitHub Releases](https://github.com/zytor007/Markdownbuddy/releases)
 
 ## 文档与社区
 

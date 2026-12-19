@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong>Read and edit local Markdown, explore data in tables and charts, and export a typeset PDF.</strong>
+  <strong>Read and edit local Markdown in English or Simplified Chinese, explore tables and charts, and export a typeset PDF.</strong>
 </p>
 
 <p align="center">
@@ -38,7 +38,7 @@ MarkdownBuddy opens the `.md` files on your computer. Read a long document, chec
 
 **New here?** [Open *Morning bird notes* in your browser](https://zytor007.github.io/Markdownbuddy/?lang=en), sort the table and check the original Markdown. Desktop version 0.1.0 is in testing. You can [run it from source](#run-from-source).
 
-Edit a number in the welcome sample and press `⌘S` or `Ctrl+S` to keep it. Use `⇧⌘S` or `Ctrl+Shift+S` to save an open document as a new file. See the [shortcut and recovery guide](docs/site/en/index.md).
+**Switch languages** in **Reading settings → Language**. Choose **English** or **简体中文**. Your active tab, text, selection and undo history stay in place. The [welcome sample keeps separate drafts for each language](docs/site/en/index.md#switch-the-interface-language).
 
 ## Features
 
@@ -48,6 +48,8 @@ Edit a number in the welcome sample and press `⌘S` or `Ctrl+S` to keep it. Use
 - **Read diagrams and math** alongside the text, including Mermaid flowcharts, ECharts plots and equations.
 - **Review local drafts** by time, window and first difference. Restore a version into the editor or create a new file. Save important drafts before clearing app data. If another app changes the file, compare the two versions line by line before saving.
 - **Share a single HTML file**, print or typeset a PDF, or save Typst source to refine the layout.
+
+Edit a number in the welcome sample and press `⌘S` or `Ctrl+S` to keep it. Use `⇧⌘S` or `Ctrl+Shift+S` to save an open document as a new file. See the [shortcut and recovery guide](docs/site/en/index.md).
 
 ## Feature tour
 
@@ -74,13 +76,13 @@ Save the [note and illustration](docs/examples/) in the same folder and open the
 
 In **Source**, change `#3975dc` to `#16866b`. Return to **Read** to see the bars turn from blue to green. The table and chart store their data separately, so update both when you change a count.
 
-### Fit the notes on one page
+### Export the notes as a PDF
 
-Choose **Export → PDF → Technical → Body only** to reproduce the [A4 sample](docs/examples/lakeside.en-US.pdf). The illustration, table and equation fit on a single page. This PDF preserves ECharts and Mermaid as code.
+Choose **Export → PDF → Technical → Body only**. In the [A4 sample](docs/examples/lakeside.en-US.pdf), the illustration, table and equation fit on one page, with ECharts and Mermaid shown as code. Current builds try to embed diagrams, which can change the page count. Check the export panel for diagrams that will appear as source.
 
 [![PDF export settings alongside a one-page copy of Morning bird notes](.github/assets/export-en.webp)](https://zytor007.github.io/Markdownbuddy/examples/lakeside.en-US.pdf)
 
-MarkdownBuddy downloads and verifies the Typst engine on the first typeset export. If the download fails, the system print dialog opens. Exports include unsaved edits. [Save the original separately](docs/site/en/index.md#export-a-document).
+MarkdownBuddy downloads and verifies Typst on first use. Offline, you can [import an official archive or use system printing](docs/site/en/index.md#export-a-document). Exports include unsaved edits. Save the original separately.
 
 ## Run from source
 
@@ -100,7 +102,9 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 | Windows | Install Microsoft C++ Build Tools and WebView2. Native input, printing and installer checks are pending. |
 | Linux | Install WebKitGTK 4.1 and the other desktop dependencies. Tested on Debian 13 arm64. For missing Chinese glyphs in system printing, install `fonts-noto-cjk` and reopen the app. |
 
-[Local test results](artifacts/production/2026-12-13/README.md) · [Release checklist](release/0.1.0/RELEASE_CHECKLIST.md) · [GitHub Releases](https://github.com/zytor007/Markdownbuddy/releases)
+**Release status** · Version 0.1.0 remains on hold. Linux memory use, long-document scrolling and search still miss their targets in some tests. Windows hardware, assistive technology and CI checks are pending.
+
+[Changelog](CHANGELOG.md) · [Round 7 results](release/0.1.0/ROUND7_REMEDIATION.md#english-summary) · [Release checklist](release/0.1.0/RELEASE_CHECKLIST.md) · [GitHub Releases](https://github.com/zytor007/Markdownbuddy/releases)
 
 ## Documentation and community
 

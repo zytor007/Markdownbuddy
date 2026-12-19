@@ -7,8 +7,8 @@
 
 在试读页下载 Markdown 原文和 [lake.webp](lake.webp)，放到同一目录。桌面版会根据文稿里的相对路径加载插图。试读页只演示这份样例的表格和图表，切到「源码」能看到完整的 Markdown。
 
-在桌面版选择「导出 → PDF → 技术文档 → 仅正文」可复现样张的版式。样张使用 Typst 0.15.1 排版，ECharts 和 Mermaid 保留为代码。在桌面版的阅读视图中可以查看渲染后的图表。
+样张使用 Typst 0.15.1，选项为「导出 → PDF → 技术文档 → 仅正文」。样张中的 ECharts 和 Mermaid 保留为代码。当前桌面版会尝试嵌入图表，分页可能有变化。详见[导出指南](../site/zh/index.md#导出文稿)。
 
 Download the Markdown and [lake.webp](lake.webp) from the demo. Keep them together so the desktop app can resolve the relative image path. The demo shows an excerpt. **Source** contains the full Markdown.
 
-To reproduce the layout, choose **Export → PDF → Technical → Body only** in the desktop app. The samples use Typst 0.15.1 and preserve ECharts and Mermaid as code. Open **Read** in the desktop app to see the rendered charts.
+The samples use Typst 0.15.1 with **Export → PDF → Technical → Body only** and show ECharts and Mermaid as code. Current desktop builds try to embed diagrams, which may change pagination. See the [export guide](../site/en/index.md#export-a-document).

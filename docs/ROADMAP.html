@@ -568,31 +568,31 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 }
 /* Match the interactive reader while keeping the shared renderer unchanged. */
 html[data-theme="light"] {
-  --bg: #fff;
-  --bg-rail: #f7f9fc;
-  --bg-code: #f3f7fc;
-  --fg: #152941;
-  --fg-soft: #485e73;
-  --fg-faint: #566e85;
-  --line: #dbe3ee;
-  --line-soft: #e2eaf2;
-  --accent: #1856c5;
-  --accent-soft: #eaf2ff;
-  --sel: #cce0fc;
+  --bg: #fbf8f1;
+  --bg-rail: #f1ede4;
+  --bg-code: #f1ede4;
+  --fg: #292a23;
+  --fg-soft: #534e45;
+  --fg-faint: #625f55;
+  --line: #e4ddcf;
+  --line-soft: #eae3d9;
+  --accent: #98432f;
+  --accent-soft: #f4e6dc;
+  --sel: #f4d4c4;
 }
 html[data-theme="dark"] {
-  --bg: #0e1621;
-  --bg-rail: #101b2a;
-  --bg-elev: #172335;
-  --bg-code: #172335;
-  --fg: #eef5ff;
-  --fg-soft: #bbcce0;
-  --fg-faint: #a5b7cd;
-  --line: #32455c;
-  --line-soft: #2a394f;
-  --accent: #94bdff;
-  --accent-soft: #203451;
-  --sel: #234f87;
+  --bg: #191916;
+  --bg-rail: #201f1b;
+  --bg-elev: #22221d;
+  --bg-code: #22221d;
+  --fg: #ece7db;
+  --fg-soft: #c8c1b3;
+  --fg-faint: #b7b0a1;
+  --line: #38352c;
+  --line-soft: #332f29;
+  --accent: #e09b78;
+  --accent-soft: #392821;
+  --sel: #643922;
 }
 h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
 .anchor:focus-visible { opacity: 1; }
@@ -625,28 +625,34 @@ h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
 <a class="toc-link lvl-1" href="#principles" data-target="principles">Principles</a>
     </nav>
     <div class="rail-meta">
-      422 words · 2 min read
+      473 words · 2 min read
     </div>
   </aside>
 
   <main class="main">
     <article class="page">
 <h1 id="markdownbuddy-public-roadmap" class="h-1"><a class="anchor" href="#markdownbuddy-public-roadmap" aria-label="Link to this section">#</a>MarkdownBuddy public roadmap</h1>
-<p>Local candidate, December 2026. Multi-version recovery, deferred math and editor loading, windowed outlines and destination checks are in verification. The release decision remains open pending memory, accessibility and platform testing. See <a href="https://github.com/zytor007/Markdownbuddy/blob/main/release/0.1.0/ROUND3_REMEDIATION.md" target="_blank" rel="noopener noreferrer" class="external">the acceptance record</a>.</p>
-<p>This roadmap describes user-facing direction. Dates are intentionally omitted
-until release evidence is available.</p>
+<p><strong>0.1.0 remains on hold.</strong> The <a href="https://github.com/zytor007/Markdownbuddy/blob/main/release/0.1.0/ROUND7_REMEDIATION.md#english-summary" target="_blank" rel="noopener noreferrer" class="external">December 19 review</a>
+records the latest results and remaining risks. Follow the
+<a href="https://github.com/zytor007/Markdownbuddy/blob/main/release/0.1.0/RELEASE_CHECKLIST.md" target="_blank" rel="noopener noreferrer" class="external">release checklist</a> for the requirements
+that must pass before the first public installer.</p>
 <p><a href="https://zytor007.github.io/Markdownbuddy/" target="_blank" rel="noopener noreferrer" class="external">Interactive sample</a> · <a href="site/zh/index.html">中文指南</a> · <a href="site/en/index.html">English guide</a> · <a href="https://github.com/zytor007/Markdownbuddy" target="_blank" rel="noopener noreferrer" class="external">GitHub</a></p>
 <h2 id="current-010-release-readiness" class="h-2"><a class="anchor" href="#current-010-release-readiness" aria-label="Link to this section">#</a>Current 0.1.0 release readiness</h2>
-<p>The local desktop build supports batch opening, tab-specific save decisions,
-disk-change review, draft recovery and keyboard navigation in filtered outlines.
-On macOS, Command-Q now asks how to handle unsaved changes.
-The Linux app avoids reopening large files in response to reads.
-Short ECharts diagrams have room for their axes in light and dark themes.
-The <a href="./site/en/index.html">user guide</a>
-describes these workflows. <a href="https://github.com/zytor007/Markdownbuddy/blob/main/artifacts/production/2026-12-13/README.md" target="_blank" rel="noopener noreferrer" class="external">Local verification</a>
-tracks browser and native file tests separately from release acceptance.</p>
+<p>The desktop build opens multiple files, compares external edits and recovers
+drafts by window. You can switch languages while editing, print with page
+numbers on macOS and import a verified Typst archive for offline use. See the
+<a href="site/en/index.html">user guide</a> or the <a href="https://github.com/zytor007/Markdownbuddy/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="external">changelog</a>.</p>
 <ul>
-<li>Reduce Linux idle memory and the size of the self-contained AppImage. Recheck fast jumps in long documents on hardware.</li>
+<li>Reduce whole-process-tree memory use on Linux. Five minutes after closing
+the test documents, the app still used 651.29 MiB against a 114.44 MiB budget.</li>
+<li>Keep scrolling and jumps at 55 fps or better in every run. Six of 36 runs
+fell short. Keep both time to first frame and time to complete search results
+within the 15% regression limit.</li>
+<li>Reproduce intermittent WebKit errors during draft recovery and low-storage
+warnings in both languages. Check keyboard focus and screen-reader output.</li>
+<li>Preserve formula text when copying from a PDF, including the source caret.
+Recheck print layout and embedded fonts on each platform.</li>
+<li>Reduce the self-contained AppImage size and verify FUSE on a Linux desktop.</li>
 <li>Finish the review-gated CI candidate and obtain real Scoop / winget hashes.</li>
 <li>Verify WebView2 editing, printing, accessibility and installation on Windows.</li>
 <li>Repeat installation and signed updates on clean machines with reviewed

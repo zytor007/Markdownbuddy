@@ -8,7 +8,20 @@ documents remain pleasant to read.
 
 Version 0.1.0 remains in testing. Recovery now lists independent window drafts and highlights the first difference. Save As opens a separate file and keeps the original tab. Multiple selections can be formatted and undone together. The welcome table supports filtering and hidden columns. Long outlines render a limited set of buttons, and ordinary reading defers math engines and the editor. Generated file exports check for changes to their destination. Long code in PDF can include visual line breaks when copied.
 
-Linux memory, Windows hardware validation, native printing, assistive technology and signed update recovery remain open. Do not distribute this build as a final release.
+**Release remains on hold.** The [latest review](ROUND7_REMEDIATION.md#english-summary)
+records the Linux memory, scrolling and search results. WebKit recovery and
+storage warnings, Windows hardware, assistive technology, CI and signed
+update recovery still need verification. See the [release checklist](RELEASE_CHECKLIST.md).
+
+### What changed in the latest review
+
+- English and Simplified Chinese now cover editor search controls and macOS
+  menus. Switching the interface language keeps your current document open.
+- Large draft updates use smaller checked chunks. If the app reports a storage
+  error, save a separate copy before closing the document.
+- The macOS print test now produces three numbered pages in each language.
+  Copying a typeset formula may drop the source caret. Use the Markdown source
+  for an exact copy of the expression.
 
 ## Included
 
@@ -20,9 +33,10 @@ Linux memory, Windows hardware validation, native printing, assistive technology
   document find, themes, layouts, text size and English / Simplified Chinese UI.
 - New files, multi-file drop, tabs with directory labels for duplicate names,
   and a comparison view for external edits.
-- Single-file HTML, Typst source and PDF export. Fast PDF opens the system print
-  dialog. Good and Fine use a verified compiler and fall back to printing when
-  its download fails. Diagrams can be saved as SVG or 2× PNG.
+- Single-file HTML, Typst source and PDF export. **System print** opens the
+  print dialog. **Body only** and **Cover, contents and body** use Typst.
+  You can [import an official archive offline](../../docs/site/en/index.md#export-a-pdf-offline).
+  Diagrams can be saved as SVG or 2× PNG.
 - Save edited tabs on exit or keep local drafts. After a partial save, retry
   just the remaining documents. Reopening a file offers its draft for review.
 - Signed in-app updates with an embedded Minisign public key.

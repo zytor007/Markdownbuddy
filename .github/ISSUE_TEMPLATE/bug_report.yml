@@ -15,6 +15,21 @@ body:
       placeholder: macOS 15 arm64 · 0.1.0 · tauri dev
     validations:
       required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: 界面语言 / Interface language
+      options:
+        - 简体中文 (zh-CN)
+        - English (en-US)
+        - 切换语言时 / While switching languages
+        - 两种语言均可复现 / Reproduces in both
+  - type: input
+    id: context
+    attributes:
+      label: 相关设置 / Relevant settings
+      description: 可填写视图、字号、窗口尺寸或 PDF 导出方式。Include the view, text size, window size or PDF method if relevant.
+      placeholder: Source · 150% · 800×600 · System print
   - type: textarea
     id: steps
     attributes:

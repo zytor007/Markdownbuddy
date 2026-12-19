@@ -568,31 +568,31 @@ html[data-theme="light"] .hl .mi, html[data-theme="light"] .hl .mf { color: #b45
 }
 /* Match the interactive reader while keeping the shared renderer unchanged. */
 html[data-theme="light"] {
-  --bg: #fff;
-  --bg-rail: #f7f9fc;
-  --bg-code: #f3f7fc;
-  --fg: #152941;
-  --fg-soft: #485e73;
-  --fg-faint: #566e85;
-  --line: #dbe3ee;
-  --line-soft: #e2eaf2;
-  --accent: #1856c5;
-  --accent-soft: #eaf2ff;
-  --sel: #cce0fc;
+  --bg: #fbf8f1;
+  --bg-rail: #f1ede4;
+  --bg-code: #f1ede4;
+  --fg: #292a23;
+  --fg-soft: #534e45;
+  --fg-faint: #625f55;
+  --line: #e4ddcf;
+  --line-soft: #eae3d9;
+  --accent: #98432f;
+  --accent-soft: #f4e6dc;
+  --sel: #f4d4c4;
 }
 html[data-theme="dark"] {
-  --bg: #0e1621;
-  --bg-rail: #101b2a;
-  --bg-elev: #172335;
-  --bg-code: #172335;
-  --fg: #eef5ff;
-  --fg-soft: #bbcce0;
-  --fg-faint: #a5b7cd;
-  --line: #32455c;
-  --line-soft: #2a394f;
-  --accent: #94bdff;
-  --accent-soft: #203451;
-  --sel: #234f87;
+  --bg: #191916;
+  --bg-rail: #201f1b;
+  --bg-elev: #22221d;
+  --bg-code: #22221d;
+  --fg: #ece7db;
+  --fg-soft: #c8c1b3;
+  --fg-faint: #b7b0a1;
+  --line: #38352c;
+  --line-soft: #332f29;
+  --accent: #e09b78;
+  --accent-soft: #392821;
+  --sel: #643922;
 }
 h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
 .anchor:focus-visible { opacity: 1; }
@@ -621,11 +621,14 @@ h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
     <nav class="rail-nav">
 <a class="toc-link lvl-1" href="#run-the-development-build" data-target="run-the-development-build">Run the development build</a>
 <a class="toc-link lvl-1" href="#start-with-one-document" data-target="start-with-one-document">Start with one document</a>
+<a class="toc-link lvl-2" href="#switch-the-interface-language" data-target="switch-the-interface-language">Switch the interface language</a>
 <a class="toc-link lvl-2" href="#try-the-sample" data-target="try-the-sample">Try the sample</a>
 <a class="toc-link lvl-2" href="#resume-your-work" data-target="resume-your-work">Resume your work</a>
 <a class="toc-link lvl-1" href="#navigate-a-long-document" data-target="navigate-a-long-document">Navigate a long document</a>
 <a class="toc-link lvl-1" href="#multiple-files-and-closing-the-window" data-target="multiple-files-and-closing-the-window">Multiple files and closing the window</a>
 <a class="toc-link lvl-1" href="#export-a-document" data-target="export-a-document">Export a document</a>
+<a class="toc-link lvl-2" href="#export-a-pdf-offline" data-target="export-a-pdf-offline">Export a PDF offline</a>
+<a class="toc-link lvl-2" href="#check-charts-and-images" data-target="check-charts-and-images">Check charts and images</a>
 <a class="toc-link lvl-1" href="#shortcuts" data-target="shortcuts">Shortcuts</a>
 <a class="toc-link lvl-1" href="#faq" data-target="faq">FAQ</a>
 <a class="toc-link lvl-2" href="#will-markdownbuddy-rewrite-my-markdown" data-target="will-markdownbuddy-rewrite-my-markdown">Will MarkdownBuddy rewrite my Markdown?</a>
@@ -641,7 +644,7 @@ h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
 <a class="toc-link lvl-1" href="#release-status" data-target="release-status">Release status</a>
     </nav>
     <div class="rail-meta">
-      2,212 words · 10 min read
+      2,392 words · 11 min read
     </div>
   </aside>
 
@@ -667,6 +670,9 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 <li><strong>Pick up where you left off.</strong> Recently opened files show their paths and dates in the workspace. Remove an entry to clear it from this list. The file stays in its folder.</li>
 </ol>
 <p>The sample lives in the application cache. Reopening it preserves your saved edits. Clearing the cache may remove the sample, so use <strong>New Markdown file…</strong> to keep long-term work in a folder of your choice.</p>
+<h3 id="switch-the-interface-language" class="h-3"><a class="anchor" href="#switch-the-interface-language" aria-label="Link to this section">#</a>Switch the interface language</h3>
+<p>Open <strong>Reading settings → Language</strong> and choose <strong>English</strong> or <strong>简体中文</strong>. In a narrow window, open <strong>More actions</strong> first. To switch back from Chinese, choose <strong>阅读设置 → 语言 → English</strong>.</p>
+<p>The current tab, text, selection and undo history stay in place. Menus, dates, numbers and export prompts follow the selected language. The welcome sample keeps one draft per language. If you see a different sample, switch back to the original language to resume editing.</p>
 <h3 id="try-the-sample" class="h-3"><a class="anchor" href="#try-the-sample" aria-label="Link to this section">#</a>Try the sample</h3>
 <p>Open <strong>Filter and columns</strong> to narrow the table and chart or hide columns. Select a cell to edit its Markdown. View settings leave the source intact. Use <code>Mod+S</code> to save the sample as a new Markdown file. The draft stays in this window when you open other documents. If the file was written but could not be opened, retry opening it or choose a different name with Save As. Closing the window prompts you about unsaved samples. Separate recovery copies for English and Chinese stay on this device. After an interruption, return to the home page in the same language to restore, save or discard a draft. Starting a new trial hides the prompt and retains independent copies.</p>
 <p>If a file has several recovery copies, check the time, window identifier and first difference. Copies older than 30 days are marked for review. Restoring to a new document keeps the source version. Discard removes only the selected revision. Save the restored text to keep it on disk, especially if local storage is full.</p>
@@ -737,9 +743,12 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 </tr>
 </tbody>
 </table></div>
-<p>The <a href="../../examples/lakeside.en-US.pdf">one-page sample PDF</a> uses <strong>Technical</strong> and <strong>Body only</strong>. It shows the illustration, table and typeset equation, with ECharts and Mermaid preserved as code.</p>
-<p>If the Typst download fails, the system print dialog opens. Compatibility details identify missing images and graphs retained as source. After a file export, use <strong>Open file</strong> or <strong>Show in folder</strong> to reach the result.</p>
-<p>The export dialog lists charts, formulas and unavailable images. HTML, system print, Typst and typeset PDFs try to embed static Mermaid and ECharts diagrams. HTML includes expandable source. The Typst file contains both the graphic and the code. Unsupported labels, rendering failures and size limits can cause a diagram to appear as code.</p>
+<h3 id="export-a-pdf-offline" class="h-3"><a class="anchor" href="#export-a-pdf-offline" aria-label="Link to this section">#</a>Export a PDF offline</h3>
+<p>Once the app has verified Typst, you can typeset documents offline. For a first export without a connection, get the <a href="https://github.com/typst/typst/releases/tag/v0.15.1" target="_blank" rel="noopener noreferrer" class="external">official Typst 0.15.1 archive</a> for your operating system and processor in advance. In <strong>Export → PDF</strong>, choose <strong>Body only</strong> or <strong>Cover, contents and body</strong>. Click <strong>Import offline Typst 0.15.1 archive</strong> and select the original, unopened archive. The app checks both the archive and the executable inside it.</p>
+<p>If you have no matching archive, choose <strong>System print</strong>. The print dialog also opens if the automatic download fails. Check page numbers and page breaks before saving as PDF. Copying a typeset superscript can drop the original <code>^</code>. Copy from the Markdown source when you need the exact formula.</p>
+<h3 id="check-charts-and-images" class="h-3"><a class="anchor" href="#check-charts-and-images" aria-label="Link to this section">#</a>Check charts and images</h3>
+<p>The <a href="../../examples/lakeside.en-US.pdf">one-page sample PDF</a> uses <strong>Technical</strong> and <strong>Body only</strong> and shows ECharts and Mermaid as code. Current builds try to embed static diagrams in HTML, system print, Typst and typeset PDFs. This can change pagination. Unsupported labels, rendering failures and size limits can cause a diagram to appear as code.</p>
+<p>Review missing images and compatibility details in the export dialog. After a file export, use <strong>Open file</strong> or <strong>Show in folder</strong> to reach the result.</p>
 <h2 id="shortcuts" class="h-2"><a class="anchor" href="#shortcuts" aria-label="Link to this section">#</a>Shortcuts</h2>
 <p><code>Mod</code> means <code>Ctrl</code> on Windows / Linux and <code>⌘</code> on macOS.</p>
 <div class="table-wrap"><table>

@@ -29,6 +29,12 @@ Open [Morning bird notes](https://zytor007.github.io/Markdownbuddy/?lang=en#sect
 
 The sample lives in the application cache. Reopening it preserves your saved edits. Clearing the cache may remove the sample, so use **New Markdown file…** to keep long-term work in a folder of your choice.
 
+### Switch the interface language
+
+Open **Reading settings → Language** and choose **English** or **简体中文**. In a narrow window, open **More actions** first. To switch back from Chinese, choose **阅读设置 → 语言 → English**.
+
+The current tab, text, selection and undo history stay in place. Menus, dates, numbers and export prompts follow the selected language. The welcome sample keeps one draft per language. If you see a different sample, switch back to the original language to resume editing.
+
 ### Try the sample
 
 Open **Filter and columns** to narrow the table and chart or hide columns. Select a cell to edit its Markdown. View settings leave the source intact. Use `Mod+S` to save the sample as a new Markdown file. The draft stays in this window when you open other documents. If the file was written but could not be opened, retry opening it or choose a different name with Save As. Closing the window prompts you about unsaved samples. Separate recovery copies for English and Chinese stay on this device. After an interruption, return to the home page in the same language to restore, save or discard a draft. Starting a new trial hides the prompt and retains independent copies.
@@ -76,11 +82,17 @@ Select **Export** on the toolbar and choose a format.
 | PDF, System print | System printing | Preview the document in the print dialog and choose Save as PDF |
 | PDF, with or without a cover | Typeset PDF | Choose Body only or Cover, contents and body. The app downloads and verifies the Typst engine on first use |
 
-The [one-page sample PDF](../../examples/lakeside.en-US.pdf) uses **Technical** and **Body only**. It shows the illustration, table and typeset equation, with ECharts and Mermaid preserved as code.
+### Export a PDF offline
 
-If the Typst download fails, the system print dialog opens. Compatibility details identify missing images and graphs retained as source. After a file export, use **Open file** or **Show in folder** to reach the result.
+Once the app has verified Typst, you can typeset documents offline. For a first export without a connection, get the [official Typst 0.15.1 archive](https://github.com/typst/typst/releases/tag/v0.15.1) for your operating system and processor in advance. In **Export → PDF**, choose **Body only** or **Cover, contents and body**. Click **Import offline Typst 0.15.1 archive** and select the original, unopened archive. The app checks both the archive and the executable inside it.
 
-The export dialog lists charts, formulas and unavailable images. HTML, system print, Typst and typeset PDFs try to embed static Mermaid and ECharts diagrams. HTML includes expandable source. The Typst file contains both the graphic and the code. Unsupported labels, rendering failures and size limits can cause a diagram to appear as code.
+If you have no matching archive, choose **System print**. The print dialog also opens if the automatic download fails. Check page numbers and page breaks before saving as PDF. Copying a typeset superscript can drop the original `^`. Copy from the Markdown source when you need the exact formula.
+
+### Check charts and images
+
+The [one-page sample PDF](../../examples/lakeside.en-US.pdf) uses **Technical** and **Body only** and shows ECharts and Mermaid as code. Current builds try to embed static diagrams in HTML, system print, Typst and typeset PDFs. This can change pagination. Unsupported labels, rendering failures and size limits can cause a diagram to appear as code.
+
+Review missing images and compatibility details in the export dialog. After a file export, use **Open file** or **Show in folder** to reach the result.
 
 ## Shortcuts
 
