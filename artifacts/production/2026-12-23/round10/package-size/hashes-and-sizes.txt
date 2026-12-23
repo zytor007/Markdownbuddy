@@ -1,0 +1,6 @@
+4aab468fe7ae47bc4b64d5c1e06609bb5587a76bf1d36d00f4a34ef94650cebf  target/release/bundle/deb/MarkdownBuddy_0.1.0_amd64.deb
+14192504 target/release/bundle/deb/MarkdownBuddy_0.1.0_amd64.deb
+671686db8152321015ec41c643a7c73477415e68abb399d333699b51fcf0c89a  target/release/bundle/appimage/MarkdownBuddy_0.1.0_amd64.AppImage
+94210552 target/release/bundle/appimage/MarkdownBuddy_0.1.0_amd64.AppImage
+c58d314195550899759c0ec15efbab5dc70dbd9581987b16de766085b1453c3b  target/release/bundle/appimage/MarkdownBuddy_0.1.0_amd64.AppImage.tar.gz
+93533702 target/release/bundle/appimage/MarkdownBuddy_0.1.0_amd64.AppImage.tar.gz

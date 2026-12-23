@@ -1,0 +1,1487 @@
+[
+  {
+    "processes": {
+      "3559096": {
+        "pid": 3559096,
+        "name": "WebKitWebProces",
+        "cmdline": "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 4 17 23",
+        "Rss": 195152,
+        "Pss": 106135,
+        "Pss_Anon": 51040,
+        "Pss_File": 51595,
+        "Pss_Shmem": 3500,
+        "Shared_Clean": 107628,
+        "Private_Clean": 32968,
+        "Private_Dirty": 54556,
+        "Anonymous": 51040,
+        "AnonHugePages": 0,
+        "SwapPss": 0,
+        "mappings": {
+          "/usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.19.7": {
+            "Pss": 36432,
+            "Private_Dirty": 3240,
+            "Anonymous": 3240,
+            "Rss": 51512
+          },
+          "[anonymous]": {
+            "Pss": 28572,
+            "Private_Dirty": 28572,
+            "Anonymous": 28572,
+            "Rss": 28572
+          },
+          "[heap]": {
+            "Pss": 11784,
+            "Private_Dirty": 11784,
+            "Anonymous": 11784,
+            "Rss": 11784
+          },
+          "/usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-4.1.so.0.9.9": {
+            "Pss": 10254,
+            "Private_Dirty": 368,
+            "Anonymous": 368,
+            "Rss": 21412
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-gpucomp.so.595.91.07": {
+            "Pss": 3692,
+            "Private_Dirty": 2280,
+            "Anonymous": 2280,
+            "Rss": 24104
+          },
+          "/memfd:WebKitSharedMemory (deleted)": {
+            "Pss": 3500,
+            "Private_Dirty": 3500,
+            "Anonymous": 0,
+            "Rss": 3500
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-eglcore.so.595.91.07": {
+            "Pss": 3273,
+            "Private_Dirty": 1788,
+            "Anonymous": 1788,
+            "Rss": 7364
+          },
+          "/usr/lib/x86_64-linux-gnu/libicudata.so.70.1": {
+            "Pss": 1595,
+            "Private_Dirty": 8,
+            "Anonymous": 8,
+            "Rss": 1800
+          },
+          "/usr/lib/x86_64-linux-gnu/libicui18n.so.70.1": {
+            "Pss": 1173,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 2568
+          },
+          "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": {
+            "Pss": 397,
+            "Private_Dirty": 376,
+            "Anonymous": 376,
+            "Rss": 1404
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_nvidia.so.595.91.07": {
+            "Pss": 378,
+            "Private_Dirty": 120,
+            "Anonymous": 120,
+            "Rss": 1016
+          },
+          "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1": {
+            "Pss": 280,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 1752
+          },
+          "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc": {
+            "Pss": 242,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 1664
+          },
+          "<home>/.fonts/NotoSansCJKsc-Regular.otf": {
+            "Pss": 234,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 1088
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-glsi.so.595.91.07": {
+            "Pss": 158,
+            "Private_Dirty": 28,
+            "Anonymous": 28,
+            "Rss": 540
+          },
+          "/usr/lib/x86_64-linux-gnu/libxml2.so.2.9.13": {
+            "Pss": 158,
+            "Private_Dirty": 40,
+            "Anonymous": 40,
+            "Rss": 1056
+          },
+          "/usr/share/zoneinfo-icu/44/le/zoneinfo64.res": {
+            "Pss": 144,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 144
+          },
+          "/usr/lib/x86_64-linux-gnu/libgtk-3.so.0.2404.29": {
+            "Pss": 141,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 2668
+          },
+          "/usr/lib/x86_64-linux-gnu/libepoxy.so.0.0.0": {
+            "Pss": 129,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 716
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLdispatch.so.0.0.0": {
+            "Pss": 127,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 512
+          },
+          "[stack]": {
+            "Pss": 116,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 116
+          },
+          "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.3.4": {
+            "Pss": 113,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 460
+          },
+          "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30": {
+            "Pss": 90,
+            "Private_Dirty": 56,
+            "Anonymous": 56,
+            "Rss": 1572
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0.0.0": {
+            "Pss": 86,
+            "Private_Dirty": 16,
+            "Anonymous": 16,
+            "Rss": 244
+          }
+        }
+      },
+      "3559091": {
+        "pid": 3559091,
+        "name": "WebKitNetworkPr",
+        "cmdline": "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess 1 17 19",
+        "Rss": 53944,
+        "Pss": 17203,
+        "Pss_Anon": 8916,
+        "Pss_File": 8287,
+        "Pss_Shmem": 0,
+        "Shared_Clean": 43732,
+        "Private_Clean": 1296,
+        "Private_Dirty": 8916,
+        "Anonymous": 8916,
+        "AnonHugePages": 0,
+        "SwapPss": 0,
+        "mappings": {
+          "/usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.19.7": {
+            "Pss": 8638,
+            "Private_Dirty": 3240,
+            "Anonymous": 3240,
+            "Rss": 18016
+          },
+          "/usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-4.1.so.0.9.9": {
+            "Pss": 1890,
+            "Private_Dirty": 368,
+            "Anonymous": 368,
+            "Rss": 6188
+          },
+          "[anonymous]": {
+            "Pss": 1760,
+            "Private_Dirty": 1760,
+            "Anonymous": 1760,
+            "Rss": 1760
+          },
+          "[heap]": {
+            "Pss": 660,
+            "Private_Dirty": 660,
+            "Anonymous": 660,
+            "Rss": 660
+          },
+          "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": {
+            "Pss": 397,
+            "Private_Dirty": 376,
+            "Anonymous": 376,
+            "Rss": 1404
+          },
+          "/usr/lib/x86_64-linux-gnu/libsqlite3.so.0.8.6": {
+            "Pss": 351,
+            "Private_Dirty": 32,
+            "Anonymous": 32,
+            "Rss": 1112
+          },
+          "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.3.4": {
+            "Pss": 234,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 700
+          },
+          "/usr/lib/x86_64-linux-gnu/libsoup-3.0.so.0.0.5": {
+            "Pss": 196,
+            "Private_Dirty": 20,
+            "Anonymous": 20,
+            "Rss": 528
+          },
+          "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30": {
+            "Pss": 133,
+            "Private_Dirty": 56,
+            "Anonymous": 56,
+            "Rss": 1572
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLdispatch.so.0.0.0": {
+            "Pss": 127,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 500
+          },
+          "/usr/lib/x86_64-linux-gnu/libicui18n.so.70.1": {
+            "Pss": 107,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 1136
+          },
+          "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1": {
+            "Pss": 89,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 568
+          },
+          "/usr/lib/x86_64-linux-gnu/libp11-kit.so.0.3.0": {
+            "Pss": 88,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 524
+          },
+          "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0": {
+            "Pss": 84,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 740
+          },
+          "/usr/lib/x86_64-linux-gnu/libgtk-3.so.0.2404.29": {
+            "Pss": 83,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 712
+          },
+          "/usr/lib/x86_64-linux-gnu/libgstgl-1.0.so.0.2001.0": {
+            "Pss": 75,
+            "Private_Dirty": 24,
+            "Anonymous": 24,
+            "Rss": 180
+          },
+          "/usr/lib/x86_64-linux-gnu/libGL.so.1.7.0": {
+            "Pss": 71,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 392
+          },
+          "/usr/lib/x86_64-linux-gnu/libgstvideo-1.0.so.0.2001.0": {
+            "Pss": 70,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 228
+          },
+          "/usr/lib/x86_64-linux-gnu/libepoxy.so.0.0.0": {
+            "Pss": 67,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 508
+          },
+          "/usr/lib/x86_64-linux-gnu/libkrb5.so.3.3": {
+            "Pss": 62,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 256
+          },
+          "/usr/lib/x86_64-linux-gnu/libgdk-3.so.0.2404.29": {
+            "Pss": 50,
+            "Private_Dirty": 44,
+            "Anonymous": 44,
+            "Rss": 408
+          },
+          "/usr/lib/x86_64-linux-gnu/libgio-2.0.so.0.7200.4": {
+            "Pss": 49,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 1612
+          },
+          "/usr/lib/x86_64-linux-gnu/libgstreamer-1.0.so.0.2003.0": {
+            "Pss": 48,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 288
+          },
+          "/usr/lib/x86_64-linux-gnu/libdw-0.186.so": {
+            "Pss": 46,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 240
+          }
+        }
+      },
+      "3555679": {
+        "pid": 3555679,
+        "name": "markdownbuddy-d",
+        "cmdline": "<home>/Trae cn/20261223——Markdownbuddy/target/release/markdownbuddy-desktop",
+        "Rss": 178332,
+        "Pss": 79393,
+        "Pss_Anon": 38524,
+        "Pss_File": 39115,
+        "Pss_Shmem": 1754,
+        "Shared_Clean": 127248,
+        "Private_Clean": 9056,
+        "Private_Dirty": 38528,
+        "Anonymous": 38524,
+        "AnonHugePages": 0,
+        "SwapPss": 0,
+        "mappings": {
+          "/usr/lib/x86_64-linux-gnu/libLLVM-15.so.1": {
+            "Pss": 22933,
+            "Private_Dirty": 8340,
+            "Anonymous": 8340,
+            "Rss": 41164
+          },
+          "/usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.19.7": {
+            "Pss": 11957,
+            "Private_Dirty": 3240,
+            "Anonymous": 3240,
+            "Rss": 24032
+          },
+          "[anonymous]": {
+            "Pss": 10472,
+            "Private_Dirty": 10472,
+            "Anonymous": 10472,
+            "Rss": 10472
+          },
+          "[heap]": {
+            "Pss": 7660,
+            "Private_Dirty": 7660,
+            "Anonymous": 7660,
+            "Rss": 7660
+          },
+          "<home>/Trae cn/20261223——Markdownbuddy/target/release/markdownbuddy-desktop": {
+            "Pss": 6592,
+            "Private_Dirty": 392,
+            "Anonymous": 392,
+            "Rss": 6592
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-gpucomp.so.595.91.07": {
+            "Pss": 3692,
+            "Private_Dirty": 2280,
+            "Anonymous": 2280,
+            "Rss": 24104
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-eglcore.so.595.91.07": {
+            "Pss": 3273,
+            "Private_Dirty": 1788,
+            "Anonymous": 1788,
+            "Rss": 7364
+          },
+          "/usr/lib/x86_64-linux-gnu/dri/swrast_dri.so": {
+            "Pss": 2360,
+            "Private_Dirty": 572,
+            "Anonymous": 572,
+            "Rss": 4148
+          },
+          "/usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-4.1.so.0.9.9": {
+            "Pss": 2153,
+            "Private_Dirty": 368,
+            "Anonymous": 368,
+            "Rss": 7020
+          },
+          "/SYSV00000000 (deleted)": {
+            "Pss": 1750,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 3500
+          },
+          "/usr/lib/x86_64-linux-gnu/libgtk-3.so.0.2404.29": {
+            "Pss": 419,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 4552
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLX_mesa.so.0.0.0": {
+            "Pss": 416,
+            "Private_Dirty": 16,
+            "Anonymous": 16,
+            "Rss": 416
+          },
+          "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": {
+            "Pss": 397,
+            "Private_Dirty": 376,
+            "Anonymous": 376,
+            "Rss": 1404
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_nvidia.so.595.91.07": {
+            "Pss": 335,
+            "Private_Dirty": 120,
+            "Anonymous": 120,
+            "Rss": 896
+          },
+          "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11600.0": {
+            "Pss": 227,
+            "Private_Dirty": 20,
+            "Anonymous": 20,
+            "Rss": 916
+          },
+          "/usr/share/themes/Yaru/gtk-3.0/gtk.gresource": {
+            "Pss": 182,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 428
+          },
+          "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30": {
+            "Pss": 133,
+            "Private_Dirty": 56,
+            "Anonymous": 56,
+            "Rss": 1572
+          },
+          "/usr/lib/x86_64-linux-gnu/libepoxy.so.0.0.0": {
+            "Pss": 129,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 716
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLdispatch.so.0.0.0": {
+            "Pss": 127,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 512
+          },
+          "[stack]": {
+            "Pss": 124,
+            "Private_Dirty": 124,
+            "Anonymous": 124,
+            "Rss": 124
+          },
+          "/usr/lib/x86_64-linux-gnu/libsoup-3.0.so.0.0.5": {
+            "Pss": 116,
+            "Private_Dirty": 20,
+            "Anonymous": 20,
+            "Rss": 396
+          },
+          "/usr/lib/x86_64-linux-gnu/libicui18n.so.70.1": {
+            "Pss": 115,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 1200
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0.0.0": {
+            "Pss": 102,
+            "Private_Dirty": 16,
+            "Anonymous": 16,
+            "Rss": 288
+          },
+          "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1": {
+            "Pss": 90,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 608
+          }
+        }
+      }
+    },
+    "Pss": 197.98,
+    "Rss": 417.41,
+    "Private_Dirty": 99.61,
+    "Anonymous": 96.17,
+    "stage": "welcome"
+  },
+  {
+    "processes": {
+      "3559096": {
+        "pid": 3559096,
+        "name": "WebKitWebProces",
+        "cmdline": "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 4 17 23",
+        "Rss": 203784,
+        "Pss": 112056,
+        "Pss_Anon": 58660,
+        "Pss_File": 53396,
+        "Pss_Shmem": 0,
+        "Shared_Clean": 112296,
+        "Private_Clean": 32828,
+        "Private_Dirty": 58660,
+        "Anonymous": 58660,
+        "AnonHugePages": 0,
+        "SwapPss": 0,
+        "mappings": {
+          "/usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.19.7": {
+            "Pss": 38182,
+            "Private_Dirty": 3240,
+            "Anonymous": 3240,
+            "Rss": 54008
+          },
+          "[anonymous]": {
+            "Pss": 35484,
+            "Private_Dirty": 35484,
+            "Anonymous": 35484,
+            "Rss": 35484
+          },
+          "[heap]": {
+            "Pss": 12228,
+            "Private_Dirty": 12228,
+            "Anonymous": 12228,
+            "Rss": 12228
+          },
+          "/usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-4.1.so.0.9.9": {
+            "Pss": 10024,
+            "Private_Dirty": 368,
+            "Anonymous": 368,
+            "Rss": 23148
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-gpucomp.so.595.91.07": {
+            "Pss": 3692,
+            "Private_Dirty": 2280,
+            "Anonymous": 2280,
+            "Rss": 24104
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-eglcore.so.595.91.07": {
+            "Pss": 3273,
+            "Private_Dirty": 1788,
+            "Anonymous": 1788,
+            "Rss": 7364
+          },
+          "/usr/lib/x86_64-linux-gnu/libicudata.so.70.1": {
+            "Pss": 1595,
+            "Private_Dirty": 8,
+            "Anonymous": 8,
+            "Rss": 1800
+          },
+          "/usr/lib/x86_64-linux-gnu/libicui18n.so.70.1": {
+            "Pss": 1173,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 2568
+          },
+          "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": {
+            "Pss": 397,
+            "Private_Dirty": 376,
+            "Anonymous": 376,
+            "Rss": 1404
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_nvidia.so.595.91.07": {
+            "Pss": 378,
+            "Private_Dirty": 120,
+            "Anonymous": 120,
+            "Rss": 1016
+          },
+          "/usr/lib/x86_64-linux-gnu/libwebp.so.7.1.3": {
+            "Pss": 356,
+            "Private_Dirty": 8,
+            "Anonymous": 8,
+            "Rss": 424
+          },
+          "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1": {
+            "Pss": 280,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 1752
+          },
+          "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc": {
+            "Pss": 242,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 1664
+          },
+          "<home>/.fonts/NotoSansCJKsc-Regular.otf": {
+            "Pss": 234,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 1088
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-glsi.so.595.91.07": {
+            "Pss": 158,
+            "Private_Dirty": 28,
+            "Anonymous": 28,
+            "Rss": 540
+          },
+          "/usr/lib/x86_64-linux-gnu/libxml2.so.2.9.13": {
+            "Pss": 158,
+            "Private_Dirty": 40,
+            "Anonymous": 40,
+            "Rss": 1056
+          },
+          "/usr/share/zoneinfo-icu/44/le/zoneinfo64.res": {
+            "Pss": 144,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 144
+          },
+          "/usr/lib/x86_64-linux-gnu/libgtk-3.so.0.2404.29": {
+            "Pss": 141,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 2668
+          },
+          "/usr/lib/x86_64-linux-gnu/libepoxy.so.0.0.0": {
+            "Pss": 129,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 716
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLdispatch.so.0.0.0": {
+            "Pss": 127,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 512
+          },
+          "[stack]": {
+            "Pss": 116,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 116
+          },
+          "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.3.4": {
+            "Pss": 113,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 460
+          },
+          "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30": {
+            "Pss": 90,
+            "Private_Dirty": 56,
+            "Anonymous": 56,
+            "Rss": 1572
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0.0.0": {
+            "Pss": 86,
+            "Private_Dirty": 16,
+            "Anonymous": 16,
+            "Rss": 244
+          }
+        }
+      },
+      "3559091": {
+        "pid": 3559091,
+        "name": "WebKitNetworkPr",
+        "cmdline": "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess 1 17 19",
+        "Rss": 55708,
+        "Pss": 18058,
+        "Pss_Anon": 9208,
+        "Pss_File": 8850,
+        "Pss_Shmem": 0,
+        "Shared_Clean": 45204,
+        "Private_Clean": 1296,
+        "Private_Dirty": 9208,
+        "Anonymous": 9208,
+        "AnonHugePages": 0,
+        "SwapPss": 0,
+        "mappings": {
+          "/usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.19.7": {
+            "Pss": 9124,
+            "Private_Dirty": 3240,
+            "Anonymous": 3240,
+            "Rss": 19360
+          },
+          "[anonymous]": {
+            "Pss": 2052,
+            "Private_Dirty": 2052,
+            "Anonymous": 2052,
+            "Rss": 2052
+          },
+          "/usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-4.1.so.0.9.9": {
+            "Pss": 1902,
+            "Private_Dirty": 368,
+            "Anonymous": 368,
+            "Rss": 6252
+          },
+          "[heap]": {
+            "Pss": 660,
+            "Private_Dirty": 660,
+            "Anonymous": 660,
+            "Rss": 660
+          },
+          "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": {
+            "Pss": 397,
+            "Private_Dirty": 376,
+            "Anonymous": 376,
+            "Rss": 1404
+          },
+          "/usr/lib/x86_64-linux-gnu/libsqlite3.so.0.8.6": {
+            "Pss": 351,
+            "Private_Dirty": 32,
+            "Anonymous": 32,
+            "Rss": 1112
+          },
+          "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.3.4": {
+            "Pss": 234,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 700
+          },
+          "/usr/lib/x86_64-linux-gnu/libsoup-3.0.so.0.0.5": {
+            "Pss": 196,
+            "Private_Dirty": 20,
+            "Anonymous": 20,
+            "Rss": 528
+          },
+          "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30": {
+            "Pss": 133,
+            "Private_Dirty": 56,
+            "Anonymous": 56,
+            "Rss": 1572
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLdispatch.so.0.0.0": {
+            "Pss": 127,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 500
+          },
+          "/usr/lib/x86_64-linux-gnu/libicui18n.so.70.1": {
+            "Pss": 107,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 1136
+          },
+          "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1": {
+            "Pss": 89,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 568
+          },
+          "/usr/lib/x86_64-linux-gnu/libp11-kit.so.0.3.0": {
+            "Pss": 88,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 524
+          },
+          "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0": {
+            "Pss": 84,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 740
+          },
+          "/usr/lib/x86_64-linux-gnu/libgtk-3.so.0.2404.29": {
+            "Pss": 83,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 712
+          },
+          "/usr/lib/x86_64-linux-gnu/libgstgl-1.0.so.0.2001.0": {
+            "Pss": 75,
+            "Private_Dirty": 24,
+            "Anonymous": 24,
+            "Rss": 180
+          },
+          "/usr/lib/x86_64-linux-gnu/libGL.so.1.7.0": {
+            "Pss": 71,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 392
+          },
+          "/usr/lib/x86_64-linux-gnu/libgstvideo-1.0.so.0.2001.0": {
+            "Pss": 70,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 228
+          },
+          "/usr/lib/x86_64-linux-gnu/libepoxy.so.0.0.0": {
+            "Pss": 67,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 508
+          },
+          "/usr/lib/x86_64-linux-gnu/libkrb5.so.3.3": {
+            "Pss": 62,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 256
+          },
+          "/usr/lib/x86_64-linux-gnu/libgdk-3.so.0.2404.29": {
+            "Pss": 50,
+            "Private_Dirty": 44,
+            "Anonymous": 44,
+            "Rss": 408
+          },
+          "/usr/lib/x86_64-linux-gnu/libgio-2.0.so.0.7200.4": {
+            "Pss": 49,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 1612
+          },
+          "/usr/lib/x86_64-linux-gnu/libgstreamer-1.0.so.0.2003.0": {
+            "Pss": 48,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 288
+          },
+          "/usr/lib/x86_64-linux-gnu/libdw-0.186.so": {
+            "Pss": 46,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 240
+          }
+        }
+      },
+      "3555679": {
+        "pid": 3555679,
+        "name": "markdownbuddy-d",
+        "cmdline": "<home>/Trae cn/20261223——Markdownbuddy/target/release/markdownbuddy-desktop",
+        "Rss": 184816,
+        "Pss": 82024,
+        "Pss_Anon": 39216,
+        "Pss_File": 41054,
+        "Pss_Shmem": 1754,
+        "Shared_Clean": 132776,
+        "Private_Clean": 9320,
+        "Private_Dirty": 39220,
+        "Anonymous": 39216,
+        "AnonHugePages": 0,
+        "SwapPss": 0,
+        "mappings": {
+          "/usr/lib/x86_64-linux-gnu/libLLVM-15.so.1": {
+            "Pss": 22933,
+            "Private_Dirty": 8340,
+            "Anonymous": 8340,
+            "Rss": 41164
+          },
+          "/usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.19.7": {
+            "Pss": 11884,
+            "Private_Dirty": 3240,
+            "Anonymous": 3240,
+            "Rss": 24224
+          },
+          "[anonymous]": {
+            "Pss": 11164,
+            "Private_Dirty": 11164,
+            "Anonymous": 11164,
+            "Rss": 11164
+          },
+          "[heap]": {
+            "Pss": 7660,
+            "Private_Dirty": 7660,
+            "Anonymous": 7660,
+            "Rss": 7660
+          },
+          "<home>/Trae cn/20261223——Markdownbuddy/target/release/markdownbuddy-desktop": {
+            "Pss": 6976,
+            "Private_Dirty": 392,
+            "Anonymous": 392,
+            "Rss": 6976
+          },
+          "/usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-4.1.so.0.9.9": {
+            "Pss": 3779,
+            "Private_Dirty": 368,
+            "Anonymous": 368,
+            "Rss": 12236
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-gpucomp.so.595.91.07": {
+            "Pss": 3692,
+            "Private_Dirty": 2280,
+            "Anonymous": 2280,
+            "Rss": 24104
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-eglcore.so.595.91.07": {
+            "Pss": 3273,
+            "Private_Dirty": 1788,
+            "Anonymous": 1788,
+            "Rss": 7364
+          },
+          "/usr/lib/x86_64-linux-gnu/dri/swrast_dri.so": {
+            "Pss": 2360,
+            "Private_Dirty": 572,
+            "Anonymous": 572,
+            "Rss": 4148
+          },
+          "/SYSV00000000 (deleted)": {
+            "Pss": 1750,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 3500
+          },
+          "/usr/lib/x86_64-linux-gnu/libgtk-3.so.0.2404.29": {
+            "Pss": 419,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 4552
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLX_mesa.so.0.0.0": {
+            "Pss": 416,
+            "Private_Dirty": 16,
+            "Anonymous": 16,
+            "Rss": 416
+          },
+          "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": {
+            "Pss": 397,
+            "Private_Dirty": 376,
+            "Anonymous": 376,
+            "Rss": 1404
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_nvidia.so.595.91.07": {
+            "Pss": 335,
+            "Private_Dirty": 120,
+            "Anonymous": 120,
+            "Rss": 896
+          },
+          "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11600.0": {
+            "Pss": 227,
+            "Private_Dirty": 20,
+            "Anonymous": 20,
+            "Rss": 916
+          },
+          "/usr/share/themes/Yaru/gtk-3.0/gtk.gresource": {
+            "Pss": 182,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 428
+          },
+          "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30": {
+            "Pss": 133,
+            "Private_Dirty": 56,
+            "Anonymous": 56,
+            "Rss": 1572
+          },
+          "/usr/lib/x86_64-linux-gnu/libepoxy.so.0.0.0": {
+            "Pss": 129,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 716
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLdispatch.so.0.0.0": {
+            "Pss": 127,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 512
+          },
+          "[stack]": {
+            "Pss": 124,
+            "Private_Dirty": 124,
+            "Anonymous": 124,
+            "Rss": 124
+          },
+          "/usr/lib/x86_64-linux-gnu/libsoup-3.0.so.0.0.5": {
+            "Pss": 116,
+            "Private_Dirty": 20,
+            "Anonymous": 20,
+            "Rss": 396
+          },
+          "/usr/lib/x86_64-linux-gnu/libicui18n.so.70.1": {
+            "Pss": 115,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 1200
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0.0.0": {
+            "Pss": 102,
+            "Private_Dirty": 16,
+            "Anonymous": 16,
+            "Rss": 288
+          },
+          "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1": {
+            "Pss": 90,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 608
+          }
+        }
+      }
+    },
+    "Pss": 207.17,
+    "Rss": 433.89,
+    "Private_Dirty": 104.58,
+    "Anonymous": 104.57,
+    "stage": "welcome-10s"
+  },
+  {
+    "processes": {
+      "3559096": {
+        "pid": 3559096,
+        "name": "WebKitWebProces",
+        "cmdline": "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 4 17 23",
+        "Rss": 200548,
+        "Pss": 108680,
+        "Pss_Anon": 55252,
+        "Pss_File": 53428,
+        "Pss_Shmem": 0,
+        "Shared_Clean": 112436,
+        "Private_Clean": 32860,
+        "Private_Dirty": 55252,
+        "Anonymous": 55252,
+        "AnonHugePages": 0,
+        "SwapPss": 0,
+        "mappings": {
+          "/usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.19.7": {
+            "Pss": 38182,
+            "Private_Dirty": 3240,
+            "Anonymous": 3240,
+            "Rss": 54008
+          },
+          "[anonymous]": {
+            "Pss": 32076,
+            "Private_Dirty": 32076,
+            "Anonymous": 32076,
+            "Rss": 32076
+          },
+          "[heap]": {
+            "Pss": 12228,
+            "Private_Dirty": 12228,
+            "Anonymous": 12228,
+            "Rss": 12228
+          },
+          "/usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-4.1.so.0.9.9": {
+            "Pss": 10060,
+            "Private_Dirty": 368,
+            "Anonymous": 368,
+            "Rss": 23192
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-gpucomp.so.595.91.07": {
+            "Pss": 3692,
+            "Private_Dirty": 2280,
+            "Anonymous": 2280,
+            "Rss": 24104
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-eglcore.so.595.91.07": {
+            "Pss": 3273,
+            "Private_Dirty": 1788,
+            "Anonymous": 1788,
+            "Rss": 7364
+          },
+          "/usr/lib/x86_64-linux-gnu/libicudata.so.70.1": {
+            "Pss": 1595,
+            "Private_Dirty": 8,
+            "Anonymous": 8,
+            "Rss": 1800
+          },
+          "/usr/lib/x86_64-linux-gnu/libicui18n.so.70.1": {
+            "Pss": 1173,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 2568
+          },
+          "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": {
+            "Pss": 398,
+            "Private_Dirty": 376,
+            "Anonymous": 376,
+            "Rss": 1404
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_nvidia.so.595.91.07": {
+            "Pss": 378,
+            "Private_Dirty": 120,
+            "Anonymous": 120,
+            "Rss": 1016
+          },
+          "/usr/lib/x86_64-linux-gnu/libwebp.so.7.1.3": {
+            "Pss": 356,
+            "Private_Dirty": 8,
+            "Anonymous": 8,
+            "Rss": 424
+          },
+          "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1": {
+            "Pss": 280,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 1752
+          },
+          "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc": {
+            "Pss": 242,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 1664
+          },
+          "<home>/.fonts/NotoSansCJKsc-Regular.otf": {
+            "Pss": 234,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 1088
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-glsi.so.595.91.07": {
+            "Pss": 158,
+            "Private_Dirty": 28,
+            "Anonymous": 28,
+            "Rss": 540
+          },
+          "/usr/lib/x86_64-linux-gnu/libxml2.so.2.9.13": {
+            "Pss": 158,
+            "Private_Dirty": 40,
+            "Anonymous": 40,
+            "Rss": 1056
+          },
+          "/usr/share/zoneinfo-icu/44/le/zoneinfo64.res": {
+            "Pss": 144,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 144
+          },
+          "/usr/lib/x86_64-linux-gnu/libgtk-3.so.0.2404.29": {
+            "Pss": 141,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 2668
+          },
+          "/usr/lib/x86_64-linux-gnu/libepoxy.so.0.0.0": {
+            "Pss": 129,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 716
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLdispatch.so.0.0.0": {
+            "Pss": 127,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 512
+          },
+          "[stack]": {
+            "Pss": 116,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 116
+          },
+          "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.3.4": {
+            "Pss": 113,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 460
+          },
+          "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30": {
+            "Pss": 95,
+            "Private_Dirty": 56,
+            "Anonymous": 56,
+            "Rss": 1572
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0.0.0": {
+            "Pss": 86,
+            "Private_Dirty": 16,
+            "Anonymous": 16,
+            "Rss": 244
+          }
+        }
+      },
+      "3559091": {
+        "pid": 3559091,
+        "name": "WebKitNetworkPr",
+        "cmdline": "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess 1 17 19",
+        "Rss": 55908,
+        "Pss": 18069,
+        "Pss_Anon": 9216,
+        "Pss_File": 8853,
+        "Pss_Shmem": 0,
+        "Shared_Clean": 45396,
+        "Private_Clean": 1296,
+        "Private_Dirty": 9216,
+        "Anonymous": 9216,
+        "AnonHugePages": 0,
+        "SwapPss": 0,
+        "mappings": {
+          "/usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.19.7": {
+            "Pss": 9124,
+            "Private_Dirty": 3240,
+            "Anonymous": 3240,
+            "Rss": 19360
+          },
+          "[anonymous]": {
+            "Pss": 2060,
+            "Private_Dirty": 2060,
+            "Anonymous": 2060,
+            "Rss": 2060
+          },
+          "/usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-4.1.so.0.9.9": {
+            "Pss": 1902,
+            "Private_Dirty": 368,
+            "Anonymous": 368,
+            "Rss": 6252
+          },
+          "[heap]": {
+            "Pss": 660,
+            "Private_Dirty": 660,
+            "Anonymous": 660,
+            "Rss": 660
+          },
+          "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": {
+            "Pss": 398,
+            "Private_Dirty": 376,
+            "Anonymous": 376,
+            "Rss": 1404
+          },
+          "/usr/lib/x86_64-linux-gnu/libsqlite3.so.0.8.6": {
+            "Pss": 351,
+            "Private_Dirty": 32,
+            "Anonymous": 32,
+            "Rss": 1112
+          },
+          "/usr/lib/x86_64-linux-gnu/libgcrypt.so.20.3.4": {
+            "Pss": 234,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 700
+          },
+          "/usr/lib/x86_64-linux-gnu/libsoup-3.0.so.0.0.5": {
+            "Pss": 196,
+            "Private_Dirty": 20,
+            "Anonymous": 20,
+            "Rss": 528
+          },
+          "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30": {
+            "Pss": 135,
+            "Private_Dirty": 56,
+            "Anonymous": 56,
+            "Rss": 1572
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLdispatch.so.0.0.0": {
+            "Pss": 127,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 500
+          },
+          "/usr/lib/x86_64-linux-gnu/libicui18n.so.70.1": {
+            "Pss": 107,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 1136
+          },
+          "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1": {
+            "Pss": 89,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 568
+          },
+          "/usr/lib/x86_64-linux-gnu/libp11-kit.so.0.3.0": {
+            "Pss": 88,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 524
+          },
+          "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.31.0": {
+            "Pss": 84,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 740
+          },
+          "/usr/lib/x86_64-linux-gnu/libgtk-3.so.0.2404.29": {
+            "Pss": 83,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 712
+          },
+          "/usr/lib/x86_64-linux-gnu/libgstgl-1.0.so.0.2001.0": {
+            "Pss": 75,
+            "Private_Dirty": 24,
+            "Anonymous": 24,
+            "Rss": 180
+          },
+          "/usr/lib/x86_64-linux-gnu/libGL.so.1.7.0": {
+            "Pss": 71,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 392
+          },
+          "/usr/lib/x86_64-linux-gnu/libgstvideo-1.0.so.0.2001.0": {
+            "Pss": 70,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 228
+          },
+          "/usr/lib/x86_64-linux-gnu/libepoxy.so.0.0.0": {
+            "Pss": 67,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 508
+          },
+          "/usr/lib/x86_64-linux-gnu/libkrb5.so.3.3": {
+            "Pss": 62,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 256
+          },
+          "/usr/lib/x86_64-linux-gnu/libgdk-3.so.0.2404.29": {
+            "Pss": 50,
+            "Private_Dirty": 44,
+            "Anonymous": 44,
+            "Rss": 408
+          },
+          "/usr/lib/x86_64-linux-gnu/libgio-2.0.so.0.7200.4": {
+            "Pss": 49,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 1612
+          },
+          "/usr/lib/x86_64-linux-gnu/libgstreamer-1.0.so.0.2003.0": {
+            "Pss": 48,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 288
+          },
+          "/usr/lib/x86_64-linux-gnu/libdw-0.186.so": {
+            "Pss": 46,
+            "Private_Dirty": 36,
+            "Anonymous": 36,
+            "Rss": 240
+          }
+        }
+      },
+      "3555679": {
+        "pid": 3555679,
+        "name": "markdownbuddy-d",
+        "cmdline": "<home>/Trae cn/20261223——Markdownbuddy/target/release/markdownbuddy-desktop",
+        "Rss": 185176,
+        "Pss": 82340,
+        "Pss_Anon": 38616,
+        "Pss_File": 41970,
+        "Pss_Shmem": 1754,
+        "Shared_Clean": 132840,
+        "Private_Clean": 10216,
+        "Private_Dirty": 38620,
+        "Anonymous": 38616,
+        "AnonHugePages": 0,
+        "SwapPss": 0,
+        "mappings": {
+          "/usr/lib/x86_64-linux-gnu/libLLVM-15.so.1": {
+            "Pss": 22933,
+            "Private_Dirty": 8340,
+            "Anonymous": 8340,
+            "Rss": 41164
+          },
+          "/usr/lib/x86_64-linux-gnu/libwebkit2gtk-4.1.so.0.19.7": {
+            "Pss": 11884,
+            "Private_Dirty": 3240,
+            "Anonymous": 3240,
+            "Rss": 24224
+          },
+          "[anonymous]": {
+            "Pss": 10564,
+            "Private_Dirty": 10564,
+            "Anonymous": 10564,
+            "Rss": 10564
+          },
+          "<home>/Trae cn/20261223——Markdownbuddy/target/release/markdownbuddy-desktop": {
+            "Pss": 7872,
+            "Private_Dirty": 392,
+            "Anonymous": 392,
+            "Rss": 7872
+          },
+          "[heap]": {
+            "Pss": 7660,
+            "Private_Dirty": 7660,
+            "Anonymous": 7660,
+            "Rss": 7660
+          },
+          "/usr/lib/x86_64-linux-gnu/libjavascriptcoregtk-4.1.so.0.9.9": {
+            "Pss": 3796,
+            "Private_Dirty": 368,
+            "Anonymous": 368,
+            "Rss": 12300
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-gpucomp.so.595.91.07": {
+            "Pss": 3692,
+            "Private_Dirty": 2280,
+            "Anonymous": 2280,
+            "Rss": 24104
+          },
+          "/usr/lib/x86_64-linux-gnu/libnvidia-eglcore.so.595.91.07": {
+            "Pss": 3273,
+            "Private_Dirty": 1788,
+            "Anonymous": 1788,
+            "Rss": 7364
+          },
+          "/usr/lib/x86_64-linux-gnu/dri/swrast_dri.so": {
+            "Pss": 2360,
+            "Private_Dirty": 572,
+            "Anonymous": 572,
+            "Rss": 4148
+          },
+          "/SYSV00000000 (deleted)": {
+            "Pss": 1750,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 3500
+          },
+          "/usr/lib/x86_64-linux-gnu/libgtk-3.so.0.2404.29": {
+            "Pss": 419,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 4552
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLX_mesa.so.0.0.0": {
+            "Pss": 416,
+            "Private_Dirty": 16,
+            "Anonymous": 16,
+            "Rss": 416
+          },
+          "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": {
+            "Pss": 398,
+            "Private_Dirty": 376,
+            "Anonymous": 376,
+            "Rss": 1404
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_nvidia.so.595.91.07": {
+            "Pss": 335,
+            "Private_Dirty": 120,
+            "Anonymous": 120,
+            "Rss": 896
+          },
+          "/usr/lib/x86_64-linux-gnu/libcairo.so.2.11600.0": {
+            "Pss": 227,
+            "Private_Dirty": 20,
+            "Anonymous": 20,
+            "Rss": 916
+          },
+          "/usr/share/themes/Yaru/gtk-3.0/gtk.gresource": {
+            "Pss": 182,
+            "Private_Dirty": 0,
+            "Anonymous": 0,
+            "Rss": 428
+          },
+          "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30": {
+            "Pss": 135,
+            "Private_Dirty": 56,
+            "Anonymous": 56,
+            "Rss": 1572
+          },
+          "/usr/lib/x86_64-linux-gnu/libepoxy.so.0.0.0": {
+            "Pss": 129,
+            "Private_Dirty": 60,
+            "Anonymous": 60,
+            "Rss": 716
+          },
+          "/usr/lib/x86_64-linux-gnu/libGLdispatch.so.0.0.0": {
+            "Pss": 127,
+            "Private_Dirty": 116,
+            "Anonymous": 116,
+            "Rss": 512
+          },
+          "[stack]": {
+            "Pss": 124,
+            "Private_Dirty": 124,
+            "Anonymous": 124,
+            "Rss": 124
+          },
+          "/usr/lib/x86_64-linux-gnu/libsoup-3.0.so.0.0.5": {
+            "Pss": 116,
+            "Private_Dirty": 20,
+            "Anonymous": 20,
+            "Rss": 396
+          },
+          "/usr/lib/x86_64-linux-gnu/libicui18n.so.70.1": {
+            "Pss": 115,
+            "Private_Dirty": 72,
+            "Anonymous": 72,
+            "Rss": 1200
+          },
+          "/usr/lib/x86_64-linux-gnu/libEGL_mesa.so.0.0.0": {
+            "Pss": 102,
+            "Private_Dirty": 16,
+            "Anonymous": 16,
+            "Rss": 288
+          },
+          "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1": {
+            "Pss": 90,
+            "Private_Dirty": 80,
+            "Anonymous": 80,
+            "Rss": 608
+          }
+        }
+      }
+    },
+    "Pss": 204.19,
+    "Rss": 431.28,
+    "Private_Dirty": 100.67,
+    "Anonymous": 100.67,
+    "stage": "welcome-60s"
+  }
+]

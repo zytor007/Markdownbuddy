@@ -1,0 +1,8 @@
+{'resources': [], 'total': 543, 'body': 144, 'outline': 128}
+wheel 5760 112.78 13
+jump 6686448 91.28 17
+wheel 5760 63.81 17
+jump 6713945 97.04 16
+wheel 5760 64.82 17
+jump 6725764 95.59 16
+['第 10000 节 · 压测语料', '实文档的\n\n列表项 A-10000\n列表项 B-10000\n嵌套项 10000\nTable actions\n名称\n数量\n说明\n项 10000\t10000\t第 10000 项\nrust\nCopy\nfn section_10000() {\n    println!("第 10000 节");\n}\n引用第 10000 节。\n']

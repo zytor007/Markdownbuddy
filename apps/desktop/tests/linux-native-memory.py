@@ -22,52 +22,118 @@ def members(pid):
     yield pid
     for f in Path("/proc", str(pid), "task").glob("*/children"):
         try:
-            for child in f.read_text().split():
-                yield from members(int(child))
-        except FileNotFoundError:
-            pass
+            children = f.read_text().split()
+        except (FileNotFoundError, PermissionError):
+            continue
+        for child in children:
+            yield from members(int(child))
+
+
+def read_rollup(root):
+    """Read the fields available on Ubuntu 22.04 without assuming every kernel field."""
+    fields = (
+        "Pss",
+        "Pss_Dirty",
+        "Pss_Anon",
+        "Pss_File",
+        "Pss_Shmem",
+        "Rss",
+        "Private_Clean",
+        "Private_Dirty",
+        "Shared_Clean",
+        "Shared_Dirty",
+        "Anonymous",
+        "AnonHugePages",
+        "Shmem",
+        "Swap",
+        "SwapPss",
+    )
+    try:
+        lines = (root / "smaps_rollup").read_text().splitlines()
+    except (FileNotFoundError, PermissionError):
+        return {}
+    values = {}
+    for line in lines:
+        name, _, rest = line.partition(":")
+        if name in fields:
+            parts = rest.split()
+            if parts and parts[0].isdigit():
+                values[name] = int(parts[0])
+    return values
+
+
+def mapping_breakdown(root):
+    """Group smaps by backing object to expose native cache and heap sources."""
+    try:
+        lines = (root / "smaps").read_text().splitlines()
+    except (FileNotFoundError, PermissionError):
+        return {}
+    current = None
+    groups = {}
+    for line in lines:
+        if line and line[0] not in " \t" and "-" in line.split()[0]:
+            parts = line.split(maxsplit=5)
+            current = parts[5] if len(parts) == 6 else "[anonymous]"
+            groups.setdefault(current, {"Pss": 0, "Private_Dirty": 0, "Anonymous": 0, "Rss": 0})
+            continue
+        if current is None:
+            continue
+        name, _, rest = line.partition(":")
+        if name not in ("Pss", "Private_Dirty", "Anonymous", "Rss"):
+            continue
+        parts = rest.split()
+        if parts and parts[0].isdigit():
+            groups[current][name] += int(parts[0])
+    return dict(sorted(groups.items(), key=lambda item: item[1]["Pss"], reverse=True)[:24])
 
 
 def measure():
     procs = {}
+    root_pid = None
     for d in Path("/proc").glob("[0-9]*"):
         try:
-            if (
-                str(d.joinpath("exe").readlink()) == binary
-                and d.joinpath("cwd").resolve() == out
-            ):
-                break
-        except OSError:
-            pass
-    else:
-        found = [
-            p
-            for p in Path("/proc").glob("[0-9]*")
-            if (p / "exe").resolve() == Path(binary)
-        ]
+            exe = str(d.joinpath("exe").readlink())
+            cwd = d.joinpath("cwd").resolve()
+        except (FileNotFoundError, PermissionError, OSError):
+            continue
+        if exe == binary and cwd == out:
+            root_pid = int(d.name)
+            break
+    if root_pid is None:
+        found = []
+        for p in Path("/proc").glob("[0-9]*"):
+            try:
+                if str((p / "exe").readlink()) == binary:
+                    found.append(p)
+            except (FileNotFoundError, PermissionError, OSError):
+                continue
         assert len(found) == 1, found
-        d = found[0]
-    for p in set(members(int(d.name))):
+        root_pid = int(found[0].name)
+    for p in set(members(root_pid)):
         try:
             root = Path("/proc", str(p))
+            rollup = read_rollup(root)
+            if not rollup:
+                continue
             procs[p] = {
+                "pid": p,
                 "name": (root / "comm").read_text().strip(),
-                **{
-                    r.split(":")[0]: int(r.split()[1])
-                    for r in (root / "smaps_rollup").read_text().splitlines()
-                    if r.startswith(("Pss:", "Rss:", "Private_Dirty:"))
-                },
+                "cmdline": (root / "cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace").strip(),
+                **rollup,
             }
-        except FileNotFoundError:
+            if os.environ.get("MB_MEMORY_DETAIL") == "1":
+                procs[p]["mappings"] = mapping_breakdown(root)
+        except (FileNotFoundError, PermissionError, OSError):
             pass
     names = [row["name"] for row in procs.values()]
     assert any(n.startswith("WebKitWeb") for n in names), names
     assert any(n.startswith("WebKitNetwork") for n in names), names
     return dict(
+        rootPid=root_pid,
         processes=procs,
         **{
-            k: round(sum(v[k] for v in procs.values()) / 1024, 2)
-            for k in ("Pss", "Rss", "Private_Dirty")
+            k: round(sum(v.get(k, 0) for v in procs.values()) / 1024, 2)
+            for k in ("Pss", "Rss", "Private_Dirty", "Private_Clean", "Shared_Clean", "Anonymous", "AnonHugePages", "SwapPss")
         },
     )
 
@@ -135,6 +201,7 @@ route = (
         },
     )["sessionId"]
 )
+print("webdriver-session", route.rsplit("/", 1)[-1], flush=True)
 
 
 def js(script, *args):
@@ -150,7 +217,13 @@ def wait(script, *args):
 
 
 def snap(name):
-    (out / name).write_bytes(base64.b64decode(request("GET", route + "/screenshot")))
+    try:
+        (out / name).write_bytes(base64.b64decode(request("GET", route + "/screenshot")))
+    except Exception as error:
+        # Preserve the first failure even when WebKit has stopped answering
+        # screenshot requests. A diagnostic request must never replace the
+        # actual stage and process sample with a secondary timeout.
+        (out / (name + ".error.txt")).write_text(repr(error))
 
 
 report = []
@@ -226,10 +299,33 @@ try:
     snap("remaining.png")
 
     def home():
-        js('document.querySelector(".workspace-close-file").click()')
-        wait(
-            'return !!document.querySelector(".start-page .app-recent-open") && !document.querySelector(".cm-content")'
-        )
+        # Queue the click so WebDriver returns before React opens a possible
+        # close dialog. A synchronous click can leave the HTTP request waiting
+        # behind a modal transition and hide the first failure.
+        queued = js("""
+            const button = document.querySelector('.workspace-close-file');
+            if (!button) return {button: false};
+            setTimeout(() => button.click(), 0);
+            return {button: true, dirty: document.querySelector('[data-tone="warning"]')?.textContent ?? null};
+        """)
+        print("home-request", queued, flush=True)
+        for _ in range(250):
+            state = js("""
+                return {
+                  home: !!document.querySelector('.start-page .app-recent-open') && !document.querySelector('.cm-content'),
+                  dialog: document.querySelector('dialog[open]')?.outerHTML.slice(0, 600) ?? null,
+                  body: document.body.innerText.slice(0, 360),
+                };
+            """)
+            if state.get("home"):
+                return
+            if state.get("dialog"):
+                (out / "home-dialog.json").write_text(json.dumps(state, ensure_ascii=False, indent=2))
+                raise RuntimeError("close dialog blocked home: " + state["dialog"])
+            time.sleep(0.15)
+        state = js("return {body: document.body.innerText.slice(0, 360), html: document.documentElement.outerHTML.slice(0, 1200)}")
+        (out / "home-timeout.json").write_text(json.dumps(state, ensure_ascii=False, indent=2))
+        raise RuntimeError("home transition timed out")
 
     home()
     sample("home")

@@ -1,0 +1,319 @@
+{
+  "version": "0.1.0",
+  "frontend_dist_bytes": 13827727,
+  "deb": {
+    "path": "target/release/bundle/deb/MarkdownBuddy_0.1.0_amd64.deb",
+    "bytes": 14192504,
+    "installed_size_kib": 20643,
+    "depends": [
+      "ca-certificates",
+      "libwebkit2gtk-4.1-0",
+      "libgtk-3-0"
+    ]
+  },
+  "appimage": {
+    "path": "target/release/bundle/appimage/MarkdownBuddy_0.1.0_amd64.AppImage",
+    "bytes": 94210552,
+    "appdir_uncompressed_bytes": 281810580,
+    "groups_bytes": {
+      "other": 43917,
+      "rust_binary": 15229473,
+      "bundled_runtime_libraries": 257931165,
+      "bundled_fonts": 5826340,
+      "shared_data": 2779685
+    },
+    "largest_files": [
+      {
+        "path": "usr/lib/libwebkit2gtk-4.1.so.0",
+        "bytes": 90005897
+      },
+      {
+        "path": "usr/lib/libjavascriptcoregtk-4.1.so.0",
+        "bytes": 33765377
+      },
+      {
+        "path": "usr/lib/libicudata.so.70",
+        "bytes": 29481057
+      },
+      {
+        "path": "usr/bin/markdownbuddy-desktop",
+        "bytes": 15229473
+      },
+      {
+        "path": "usr/lib/librsvg-2.so.2",
+        "bytes": 10965073
+      },
+      {
+        "path": "usr/lib/librsvg-2.so.2.48.0",
+        "bytes": 10965073
+      },
+      {
+        "path": "usr/lib/librsvg-2.so",
+        "bytes": 10965073
+      },
+      {
+        "path": "usr/lib/libgtk-3.so.0",
+        "bytes": 8758409
+      },
+      {
+        "path": "usr/lib/libicui18n.so.70",
+        "bytes": 3878801
+      },
+      {
+        "path": "usr/lib/libicuuc.so.70",
+        "bytes": 2242329
+      },
+      {
+        "path": "usr/lib/libgnutls.so.30",
+        "bytes": 2073881
+      },
+      {
+        "path": "usr/lib/libgio-2.0.so.0.7200.4",
+        "bytes": 2028369
+      },
+      {
+        "path": "usr/lib/libgio-2.0.so.0",
+        "bytes": 2028369
+      },
+      {
+        "path": "usr/lib/libgio-2.0.so",
+        "bytes": 2028369
+      },
+      {
+        "path": "usr/lib/libxml2.so.2",
+        "bytes": 2023241
+      },
+      {
+        "path": "usr/lib/libunistring.so.2",
+        "bytes": 1767897
+      },
+      {
+        "path": "usr/lib/MarkdownBuddy/fonts/NotoSerifSC-Bold.otf",
+        "bytes": 1722720
+      },
+      {
+        "path": "usr/lib/MarkdownBuddy/fonts/NotoSerifSC-Regular.otf",
+        "bytes": 1697820
+      },
+      {
+        "path": "usr/lib/libgstreamer-1.0.so.0",
+        "bytes": 1444785
+      },
+      {
+        "path": "usr/lib/libsqlite3.so.0",
+        "bytes": 1403241
+      }
+    ],
+    "runtime": "self-contained WebKitGTK, JavaScriptCore, ICU, GTK, GStreamer and fonts",
+    "file_count_excluding_symlinks": 586,
+    "duplicate_bytes_before_compression": 29265479,
+    "duplicate_groups": [
+      {
+        "paths": [
+          "usr/lib/librsvg-2.so",
+          "usr/lib/librsvg-2.so.2",
+          "usr/lib/librsvg-2.so.2.48.0"
+        ],
+        "bytes_per_file": 10965073,
+        "sha256": "2bb4e75f5182c8a911a2610b11ad530c173e49bb8d3633230d47b775855cb2c8"
+      },
+      {
+        "paths": [
+          "usr/lib/libgio-2.0.so",
+          "usr/lib/libgio-2.0.so.0",
+          "usr/lib/libgio-2.0.so.0.7200.4"
+        ],
+        "bytes_per_file": 2028369,
+        "sha256": "f741f015a85e450e7052056885e347cbcda2bc07343590ebfba0c8c531ce8968"
+      },
+      {
+        "paths": [
+          "usr/lib/libpango-1.0.so",
+          "usr/lib/libpango-1.0.so.0",
+          "usr/lib/libpango-1.0.so.0.5000.6"
+        ],
+        "bytes_per_file": 445377,
+        "sha256": "65e258a91a6d18330713f182d6f1273bac75251aa42b53da9d081ff654101f03"
+      },
+      {
+        "paths": [
+          "usr/lib/libgobject-2.0.so",
+          "usr/lib/libgobject-2.0.so.0",
+          "usr/lib/libgobject-2.0.so.0.7200.4"
+        ],
+        "bytes_per_file": 412289,
+        "sha256": "deedac4272f10bbfd7e090e507f583d069f4b4fe91aaa6bf526f79c8048869d9"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libjavascriptcoregtk-4.1-0/copyright",
+          "usr/share/doc/libwebkit2gtk-4.1-0/copyright"
+        ],
+        "bytes_per_file": 273584,
+        "sha256": "1f0568073d22552e2ef947912b9ed1169e5b7132a50d54d520f227e9408c3890"
+      },
+      {
+        "paths": [
+          "usr/lib/libgdk_pixbuf-2.0.so",
+          "usr/lib/libgdk_pixbuf-2.0.so.0",
+          "usr/lib/libgdk_pixbuf-2.0.so.0.4200.8"
+        ],
+        "bytes_per_file": 205377,
+        "sha256": "3022e5717a1861ed1efc63bff65624b3727c166e7c5f65278d0bb58772bcf9af"
+      },
+      {
+        "paths": [
+          "usr/lib/libpangoft2-1.0.so",
+          "usr/lib/libpangoft2-1.0.so.0",
+          "usr/lib/libpangoft2-1.0.so.0.5000.6"
+        ],
+        "bytes_per_file": 119233,
+        "sha256": "ea6fd67a07d23234cde29bcb94d53f178fb8af047038c2bda13f2cbfa6fb28f7"
+      },
+      {
+        "paths": [
+          "usr/lib/libpangocairo-1.0.so",
+          "usr/lib/libpangocairo-1.0.so.0",
+          "usr/lib/libpangocairo-1.0.so.0.5000.6"
+        ],
+        "bytes_per_file": 78049,
+        "sha256": "1100e45b181d54f1610e5a44282ead9a65405d3cdda7f161121ff1c384b24f7e"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libgssapi-krb5-2/copyright",
+          "usr/share/doc/libk5crypto3/copyright",
+          "usr/share/doc/libkrb5-3/copyright",
+          "usr/share/doc/libkrb5support0/copyright"
+        ],
+        "bytes_per_file": 61825,
+        "sha256": "4a2d321ab57260e8de4b67bde8cff76c07d28be69c2d8b22dfc2bfa42f5c41b9"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libpango-1.0-0/copyright",
+          "usr/share/doc/libpangocairo-1.0-0/copyright",
+          "usr/share/doc/libpangoft2-1.0-0/copyright"
+        ],
+        "bytes_per_file": 53108,
+        "sha256": "c0aef71da2cfce299d16c584cdde7c862c10996ee97f919dc91631bd9e7d0bc5"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libwmf-0.2-7/copyright",
+          "usr/share/doc/libwmflite-0.2-7/copyright"
+        ],
+        "bytes_per_file": 39683,
+        "sha256": "2aae520be0eb4905ed8986913c4e5934a44da98c385c30b66b4da1f86dd98382"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libgstreamer-gl1.0-0/copyright",
+          "usr/share/doc/libgstreamer-plugins-base1.0-0/copyright"
+        ],
+        "bytes_per_file": 36363,
+        "sha256": "ee50f70b6b4c6595895e60ab2b72a5f5bbdb5a0561e12aa538fb6e26927374e0"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libcairo-gobject2/copyright",
+          "usr/share/doc/libcairo2/copyright"
+        ],
+        "bytes_per_file": 28462,
+        "sha256": "e4dfd72c31eeb9054ea6fcbf7838cc3eb8058ffbc1b297811540cf60be070196"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libblkid1/copyright",
+          "usr/share/doc/libmount1/copyright"
+        ],
+        "bytes_per_file": 23045,
+        "sha256": "2c447817698777e3b2365a5afe2a58ececb85367dfdf0ea2c0df49add90e93eb"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libhogweed6/copyright",
+          "usr/share/doc/libnettle8/copyright"
+        ],
+        "bytes_per_file": 20902,
+        "sha256": "d8b51ce04d337e49df2f6258a5c8558f3080ff2cf629deb9f07c0361d1757e7b"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libsystemd0/copyright",
+          "usr/share/doc/libudev1/copyright"
+        ],
+        "bytes_per_file": 10893,
+        "sha256": "8541750aba2193c885f0c77df20870ef454c2ae8f905077105922bf3130108ad"
+      },
+      {
+        "paths": [
+          "MarkdownBuddy.png",
+          "usr/share/icons/hicolor/256x256@2/apps/markdownbuddy-desktop.png"
+        ],
+        "bytes_per_file": 10497,
+        "sha256": "d9268867317a0157a2b629f56c69b829b3c4dd57ed44eff0289fae0b7bce7001"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libavahi-client3/copyright",
+          "usr/share/doc/libavahi-common3/copyright"
+        ],
+        "bytes_per_file": 5511,
+        "sha256": "d604305bf515c09da9bb985e08fa872d8e5e15e26c08dddb9367cb31a0c1c6bd"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libdw1/copyright",
+          "usr/share/doc/libelf1/copyright"
+        ],
+        "bytes_per_file": 2602,
+        "sha256": "3094413c0f7d7db1bfd7aab16a086a209eb3c9c0e4b785218f58dc16e025cbd0"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libvorbis0a/copyright",
+          "usr/share/doc/libvorbisfile3/copyright"
+        ],
+        "bytes_per_file": 2307,
+        "sha256": "47badad9f7f750f92cd12f44db08b6937e5b4d47935ba1cc60de0ea3a2adff9b"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libwebp7/copyright",
+          "usr/share/doc/libwebpdemux2/copyright",
+          "usr/share/doc/libwebpmux3/copyright"
+        ],
+        "bytes_per_file": 2027,
+        "sha256": "01eb328708a9454061dd13931b19135e1c2c6251a7e6a6d0efc4b9bc436109c7"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libwayland-cursor0/copyright",
+          "usr/share/doc/libwayland-egl1/copyright",
+          "usr/share/doc/libwayland-server0/copyright"
+        ],
+        "bytes_per_file": 1934,
+        "sha256": "736bf54141fa9808939ffff2691b817888ea53197484c2099e8d03b954b83e3b"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libxcb-randr0/copyright",
+          "usr/share/doc/libxcb-render0/copyright",
+          "usr/share/doc/libxcb-shm0/copyright"
+        ],
+        "bytes_per_file": 1781,
+        "sha256": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80"
+      },
+      {
+        "paths": [
+          "usr/share/doc/libcanberra-gtk3-0/copyright",
+          "usr/share/doc/libcanberra0/copyright"
+        ],
+        "bytes_per_file": 921,
+        "sha256": "a1356d217ba1e7a3aad8cf1650562d145941482c6ccb0550848a8c89b277d1e0"
+      }
+    ]
+  },
+  "conclusion": "The deb is a system-WebKit package. The AppImage embeds WebKitGTK and its runtime, so its 89.85 MiB size cannot be compared with the deb's 13.54 MiB as the same distribution format or used to claim a 15 MB self-contained target."
+}

@@ -1,0 +1,70 @@
+MarkdownBuddy
+
+Open
+Read
+Edit
+Source
+样本 1-1.md
+
+
+
+Export
+
+
+样本 1-1.md
+
+
+样本 2-5.md
+
+
+样本 3-10.md
+
+
+样本 4-20.md
+
+
+样本 5-1.md
+
+
+样本 6-5.md
+
+
+样本 7-10.md
+
+
+样本 8-20.md
+
+
+样本 9-1.md
+
+
+样本 10-5.md
+
+
+样本 11-10.md
+
+
+样本 12-20.md
+
+
+OUTLINE
+NOTE-01 独立测试
+NOTE-01 独立测试
+Content from file 1. 观测数据与文字处理。Content from file 1. 观测数据与文字处理。Content from file 1. 观测数据与文字处理。Content fro
+Traceback (most recent call last):
+  File "<workspace>/apps/desktop/tests/linux-native-memory.py", line 197, in <module>
+    sample("start")
+  File "<workspace>/apps/desktop/tests/linux-native-memory.py", line 161, in sample
+    m = measure()
+  File "<workspace>/apps/desktop/tests/linux-native-memory.py", line 43, in measure
+    found = [
+  File "<workspace>/apps/desktop/tests/linux-native-memory.py", line 46, in <listcomp>
+    if (p / "exe").resolve() == Path(binary)
+  File "/usr/lib/python3.10/pathlib.py", line 1077, in resolve
+    s = self._accessor.realpath(self, strict=strict)
+  File "/usr/lib/python3.10/posixpath.py", line 393, in realpath
+    path, ok = _joinrealpath(filename[:0], filename, strict, {})
+  File "/usr/lib/python3.10/posixpath.py", line 453, in _joinrealpath
+    path, ok = _joinrealpath(path, os.readlink(newpath), strict, seen)
+PermissionError: [Errno 13] Permission denied: '/proc/1/exe'
+exit=1

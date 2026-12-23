@@ -5,6 +5,14 @@ semantic versioning once stable releases begin.
 
 ## Unreleased · 0.1.0
 
+### December 23, 2026 · Round 10 native evidence
+
+- Native Ubuntu WebKitGTK sampling now records process types, detailed `smaps_rollup` fields, mapping groups, anonymous pages, private dirty pages, DOM, editor count, draft writes and screenshot errors. The full 24-reopen release sample shows the largest growth in anonymous pages in `WebKitWebProcess`, with `WebKitNetworkProcess` also growing after repeated reopenings. The 114.44 MiB budget remains unmet.
+- WebKitWebDriver measured scroll callbacks and 11 search queries on two builds on the same x86_64 host. The 50,000-hit query reached its last result. Repeated crossover runs and per-query visibility checks remain open.
+- Typst 0.15.1 PDFs retain TeX in tagged Formula `/Alt` fields and render identically in PyMuPDF. Poppler text extraction still omits source carets. Evince and Apple PDFKit clipboard behavior remains unverified.
+- The current system-WebKit deb is 13.54 MiB and the self-contained AppImage is 89.85 MiB. The two formats have different runtime dependencies, so the AppImage still misses the 15 MB target.
+- The complete local regression suite passed after rerunning WebKit recovery with isolated Ubuntu libraries. Real platform acceptance, candidate signing, remote CI, Linux memory closure and formal publication remain blocked. See [round 10](release/0.1.0/ROUND10_REMEDIATION.md) and the [execution plan](release/0.1.0/ROUND10_PLAN.md).
+
 The first public release is on hold. [Release checklist](release/0.1.0/RELEASE_CHECKLIST.md) · [中文验收记录](release/0.1.0/ROUND8_REMEDIATION.md) · [English summary](release/0.1.0/ROUND8_REMEDIATION.md#english-summary)
 
 ### December 23, 2026 · Round 9 recovery and Linux evidence

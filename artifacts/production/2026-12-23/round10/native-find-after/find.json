@@ -1,0 +1,95 @@
+{
+  "ua": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15",
+  "sha256": "f43bac0e6c9ef2cff85e37bfe5435117508610513b464f03a3d321414dd49f61",
+  "queries": [
+    {
+      "query": "不存在甲",
+      "full": 28,
+      "frame": 15,
+      "label": "No matches",
+      "hitNodes": 0
+    },
+    {
+      "query": "不存在乙",
+      "full": 15.000000000000227,
+      "frame": 3.0000000000002274,
+      "label": "No matches",
+      "hitNodes": 0
+    },
+    {
+      "query": "不存在丙",
+      "full": 11,
+      "frame": 1,
+      "label": "No matches",
+      "hitNodes": 0
+    },
+    {
+      "query": "不存在丁",
+      "full": 10,
+      "frame": 1,
+      "label": "No matches",
+      "hitNodes": 0
+    },
+    {
+      "query": "不存在戊",
+      "full": 9.999999999999545,
+      "frame": 0.9999999999995453,
+      "label": "No matches",
+      "hitNodes": 0
+    },
+    {
+      "query": "第 10000 节",
+      "full": 60,
+      "frame": 1.0000000000004547,
+      "label": "1 of 4",
+      "hitNodes": 4
+    },
+    {
+      "query": "第 9998 节",
+      "full": 21,
+      "frame": 2,
+      "label": "1 of 4",
+      "hitNodes": 4
+    },
+    {
+      "query": "第 9997 节",
+      "full": 22,
+      "frame": 1,
+      "label": "1 of 4",
+      "hitNodes": 4
+    },
+    {
+      "query": "第 9996 节",
+      "full": 21,
+      "frame": 2,
+      "label": "1 of 4",
+      "hitNodes": 4
+    },
+    {
+      "query": "第 9995 节",
+      "full": 24,
+      "frame": 4,
+      "label": "1 of 4",
+      "hitNodes": 4
+    },
+    {
+      "query": "第",
+      "full": 24,
+      "frame": 3,
+      "label": "1 of 50000",
+      "hitNodes": 25
+    }
+  ],
+  "lastBeforeStep": {
+    "setSize": "50000",
+    "visible": true,
+    "text": "第 1 节 · 压测语料",
+    "pos": "1"
+  },
+  "lastAfterStep": {
+    "setSize": "50000",
+    "visible": true,
+    "text": "引用第 10000 节。",
+    "pos": "50000"
+  }
+}

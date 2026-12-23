@@ -1,0 +1,145 @@
+{
+  "typst": "0.15.1",
+  "pdfkit": {
+    "available": false,
+    "reason": "PDFKit is a macOS framework and is unavailable on Ubuntu 22.04"
+  },
+  "poppler": {
+    "pdfinfo": {
+      "exit": 0,
+      "stdout": "Creator:         Typst 0.15.1\nCreationDate:    Wed Dec 23 18:11:26 2026 CST\nModDate:         Wed Dec 23 18:11:26 2026 CST\nCustom Metadata: no\nMetadata Stream: yes\nTagged:          yes\nUserProperties:  no\nSuspects:        no\nForm:            none\nJavaScript:      no\nPages:           1\nEncrypted:       no\nPage size:       595.276 x 841.89 pts (A4)\nPage rot:        0\nFile size:       20339 bytes\nOptimized:       no\nPDF version:     1.7\n",
+      "stderr": "Syntax Error: Suspects object is wrong type (boolean)\n"
+    },
+    "pdffonts": {
+      "exit": 0,
+      "stdout": "name                                 type              encoding         emb sub uni object ID\n------------------------------------ ----------------- ---------------- --- --- --- ---------\nTJIQOM+NotoSerifSC-Bold-Identity-H   CID Type 0C       Identity-H       yes yes yes     21  0\nIPEMYR+NotoSerifSC-Regular-Identity-H CID Type 0C       Identity-H       yes yes yes     24  0\nRZBSKF+LibertinusSerif-Regular-Identity-H CID Type 0C       Identity-H       yes yes yes     27  0\nLALPPG+NewCMMath-Book-Identity-H     CID Type 0C       Identity-H       yes yes yes     30  0\n",
+      "stderr": ""
+    },
+    "pdftotext_raw": {
+      "exit": 0,
+      "text": "数学 Math\n中文与 English 混排。\n行内 𝐸 = 𝑚𝑐2\n，以及 𝑦 = 𝑥2\n。\nIndex 𝑥𝑛+1\n𝑖 and Unicode 𝛼 + 𝛽.\n𝑎2\n𝑏1\n= 𝑐\n1\n\f",
+      "stderr": ""
+    },
+    "pdftotext_layout": {
+      "exit": 0,
+      "text": "数学 Math\n  中文与 English 混排。\n  行内 𝐸 = 𝑚𝑐2 ，以及 𝑦 = 𝑥2 。\n  Index 𝑥𝑛+1\n         𝑖   and Unicode 𝛼 + 𝛽.\n                                  𝑎2\n                                     =𝑐\n                                  𝑏1\n\n\n\n\n                                    1\n\f",
+      "stderr": ""
+    }
+  },
+  "evince": {
+    "available": true
+  },
+  "readers": {
+    "zh-CN-control": {
+      "pages": 1,
+      "text": "数学 Math\n中文与 English 混排。\n行内 𝐸= 𝑚𝑐2，以及 𝑦= 𝑥2。\nIndex 𝑥𝑛+1\n𝑖\n and Unicode 𝛼+ 𝛽.\n𝑎2\n𝑏1\n= 𝑐\n1\n",
+      "pixel_sha256": "78bcaee9dfa8f4b3c1b43924b043b2b3b5f5e39f46e0dfe509bf2d15567c7db9",
+      "search_caret": false,
+      "formula_structures": [
+        {
+          "S": "/Formula",
+          "Alt": null
+        },
+        {
+          "S": "/Formula",
+          "Alt": null
+        },
+        {
+          "S": "/Formula",
+          "Alt": null
+        },
+        {
+          "S": "/Formula",
+          "Alt": null
+        },
+        {
+          "S": "/Formula",
+          "Alt": null
+        }
+      ]
+    },
+    "zh-CN-tagged": {
+      "pages": 1,
+      "text": "数学 Math\n中文与 English 混排。\n行内 𝐸= 𝑚𝑐2，以及 𝑦= 𝑥2。\nIndex 𝑥𝑛+1\n𝑖\n and Unicode 𝛼+ 𝛽.\n𝑎2\n𝑏1\n= 𝑐\n1\n",
+      "pixel_sha256": "78bcaee9dfa8f4b3c1b43924b043b2b3b5f5e39f46e0dfe509bf2d15567c7db9",
+      "search_caret": false,
+      "formula_structures": [
+        {
+          "S": "/Formula",
+          "Alt": "E=mc^2"
+        },
+        {
+          "S": "/Formula",
+          "Alt": "y=x^2"
+        },
+        {
+          "S": "/Formula",
+          "Alt": "x_i^{n+1}"
+        },
+        {
+          "S": "/Formula",
+          "Alt": "α+β"
+        },
+        {
+          "S": "/Formula",
+          "Alt": "\\frac{a^2}{b_1} = c"
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "visual_pixels_equal": true,
+    "tagged_alt": [
+      {
+        "S": "/Formula",
+        "Alt": "E=mc^2"
+      },
+      {
+        "S": "/Formula",
+        "Alt": "y=x^2"
+      },
+      {
+        "S": "/Formula",
+        "Alt": "x_i^{n+1}"
+      },
+      {
+        "S": "/Formula",
+        "Alt": "α+β"
+      },
+      {
+        "S": "/Formula",
+        "Alt": "\\frac{a^2}{b_1} = c"
+      }
+    ],
+    "control_alt": [
+      {
+        "S": "/Formula",
+        "Alt": null
+      },
+      {
+        "S": "/Formula",
+        "Alt": null
+      },
+      {
+        "S": "/Formula",
+        "Alt": null
+      },
+      {
+        "S": "/Formula",
+        "Alt": null
+      },
+      {
+        "S": "/Formula",
+        "Alt": null
+      }
+    ],
+    "expected_alt": [
+      "E=mc^2",
+      "y=x^2",
+      "x_i^{n+1}",
+      "α+β",
+      "\\frac{a^2}{b_1} = c"
+    ],
+    "tagged_has_caret_in_poppler_text": false
+  }
+}

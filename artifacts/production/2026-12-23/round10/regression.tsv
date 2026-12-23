@@ -1,0 +1,26 @@
+command	exit
+pnpm install --frozen-lockfile	0
+pnpm audit --prod --registry=https://registry.npmjs.org/ --audit-level=high	0
+pnpm check	0
+pnpm test	0
+pnpm test:tools	0
+pnpm test:perf	0
+pnpm test:packaging	0
+pnpm build:desktop	0
+pnpm licenses:js	0
+pnpm notice:check	0
+pnpm check:privacy	0
+pnpm check:release-version	0
+pnpm chunks:check	0
+pnpm perf:size	0
+cargo test --workspace --locked	0
+cargo clippy --workspace --all-targets --locked -- -D warnings	0
+cargo fmt --all --check	0
+cargo deny check	0
+pnpm test:ui:smoke	0
+pnpm test:ui:recovery	1
+pnpm perf:first-screen	0
+pnpm perf:scroll	0
+git diff --check	0
+git status --short --branch	0
+MB_WEBKIT_PATH=<isolated-runner> pnpm test:ui:recovery	0

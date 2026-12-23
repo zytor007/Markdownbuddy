@@ -1,0 +1,14 @@
+新格式的 Debian 软件包，格式版本 2.0。
+ 大小 14192504 字节：主控包=1016 字节。
+     491 字节，   10 行      control
+    1080 字节，   13 行      md5sums
+ Package: markdown-buddy
+ Version: 0.1.0
+ Architecture: amd64
+ Installed-Size: 20643
+ Maintainer: MarkdownBuddy contributors
+ Priority: optional
+ Homepage: https://github.com/zytor007/Markdownbuddy
+ Depends: ca-certificates, libwebkit2gtk-4.1-0, libgtk-3-0
+ Description: Markdown 的世界级阅读器
+  MarkdownBuddy 是一个把表格与图表当作一等公民的 Markdown 阅读器，兼一个称手的编辑器。它不管理知识，只负责把 Markdown 文件补上它们缺失的排版层。

@@ -1,5 +1,27 @@
 # MarkdownBuddy 0.1.0 生产收口状态
 
+## 2026-12-23 第十轮
+
+**0.1.0 继续暂缓正式发行。** 本轮在 Ubuntu 22.04.5 x86_64、系统 WebKitGTK 2.50.4 和真实 Tauri release 上增加了原生进程映射采样，并完成原生滚动、查找、Typst PDF、deb、AppImage 和完整本地门禁复验。完整 24 次重开样本显示 WebProcess 私有匿名页是最大来源，NetworkProcess 也会随重开增长。欢迎页独立基线约 198–207 MiB PSS，12 标签开始阶段约 232.78 MiB，完成重开后立即、60 秒和 300 秒回首页分别约 625.19、623.50 和 596.75 MiB。末点宿主约 119.79 MiB、NetworkProcess 约 69.16 MiB、WebProcess 约 407.80 MiB，其中 WebProcess Anonymous 约 350 MiB。预算约 114.44 MiB，仍未满足。
+
+本机 WebKitWebDriver 单组对照中，当前程序普通滚动为 117.11、64.98、65.12 次/秒，跨全文跳转为 86.37、97.67、89.11 次/秒。11 对查找中有一对首帧基数为零，只有 50,000 命中的查询复核了末项可见性。反向交错测量、逐查询末项和 30 分钟负载仍待完成。内存测试在 300 秒采样及哈希落盘后等待截图时中止。
+
+真实 Typst 0.15.1 PDF 的五个 Formula 对象均带原始 TeX `/Alt`，对照与实验页面像素一致。Poppler 文本提取仍丢失源码 caret。Evince 仅取得启动窗口记录，尚未核实页面和剪贴板。Ubuntu 无法运行 Apple PDFKit。
+
+当前未签名 deb 为 14,192,504 字节，约 13.54 MiB，依赖 `libwebkit2gtk-4.1-0` 和 `libgtk-3-0`。自包含 AppImage 为 94,210,552 字节，约 89.85 MiB，主要包含约 90 MB WebKitGTK、33.8 MB JavaScriptCore 和 29.5 MB ICU 数据，仍未达到 15 MB 目标。
+
+完整本地回归在补齐官方隔离 WebKit 库后通过。第一次 WebKit recovery 缺库失败和隔离重跑日志均保留。真实 Windows、macOS、Wayland、X11、FUSE、Orca、VoiceOver、NVDA、输入法、正式候选、签名、远端 CI 和发布审批仍未闭合。
+
+[第十轮整改与复验](ROUND10_REMEDIATION.md) · [执行计划](ROUND10_PLAN.md) · [第九轮记录](ROUND9_REMEDIATION.md)
+
+### 第十轮新增结论与阻塞
+
+- 完整长测末点的 WebKitNetworkProcess 约 69.16 MiB，宿主约 119.79 MiB，WebKitWebProcess 约 407.80 MiB。WebProcess 私有匿名页是最大来源，NetworkProcess 也出现重开后的匿名页增长，单一产品根因仍需继续隔离。
+- 本组滚动回调均达 55 次/秒。查找逐项 15% 容差和真实显示器呈现率仍待核验。
+- `/Alt` 结构存在且视觉保持一致，普通文本提取仍可能丢失源码 caret。
+- AppImage 仍约 90 MB。deb 依赖系统 WebKitGTK，不能代表自包含包。
+- 本地门禁通过不能替代真实平台、正式制品、同提交远端 CI、签名、公证和 Release。
+
 ## 2026-12-23 第九轮
 
 **0.1.0 继续暂缓正式发行。** 本轮补齐 Ubuntu 22.04 WebKit 依赖的隔离启动方案，修正 WebKit UA 导致的 Linux 平台误判，修复 IndexedDB 草稿恢复配额错误没有进入界面的路径，优化混合脚本查找和大文档快照所有权。真实 Typst 0.15.1 PDF 现在可写入公式源码 `/Alt`，普通 PDF 文本提取仍可能丢失源码 caret。

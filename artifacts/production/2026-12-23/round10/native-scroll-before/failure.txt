@@ -1,0 +1,31 @@
+Traceback (most recent call last):
+  File "<workspace>/apps/desktop/tests/linux-reading.py", line 54, in <module>
+    wait(
+  File "<workspace>/apps/desktop/tests/linux-reading.py", line 46, in wait
+    raise RuntimeError(js("return document.body.innerText.slice(0,400)"))
+RuntimeError: MarkdownBuddy
+Read
+Edit
+Source
+
+Ctrl+K
+
+Open a file
+Ctrl+O
+New file
+Ctrl+N
+Recently opened
+No recent documents
+Drop a Markdown file here to open it.
+Local files
+Files open and save on this device.
+Sample excerpt
+field-notes.en-US.md
+Open full sample
+
+FIELD NOTES
+01
+Morning bird notes
+Lakeside
+07:00 – 07:30
+At seven the lakeside path was already stirring. We spent ten minutes each at the footbridge
