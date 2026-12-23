@@ -48,6 +48,7 @@ gtk = "0.18"
 webkit2gtk = "2"
 
 [dev-dependencies]
+tauri = { workspace = true, features = ["test"] }
 # 复用 md-fs 的临时目录实现，而不是在应用里再抄一份。
 # 只在跑测试时打开这个 feature，产品构建里不会有它。
 md-fs = { workspace = true, features = ["test-util"] }

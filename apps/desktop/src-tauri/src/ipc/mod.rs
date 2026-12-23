@@ -28,6 +28,7 @@ pub mod print;
 pub mod recovery;
 pub mod sample;
 pub mod session;
+pub mod updater;
 pub mod watch;
 
 use std::path::{Path, PathBuf};

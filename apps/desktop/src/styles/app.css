@@ -3291,3 +3291,90 @@ body {
 }
 
 .app-tab-error { font-size: var(--mb-text-xs); color: var(--mb-color-danger); white-space: nowrap; }
+
+/* Keep the passive banner in the document flow. It never covers editor controls. */
+.app-update-banner {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mb-space-2) var(--mb-space-4);
+  padding: var(--mb-space-2) var(--mb-space-4);
+  border-bottom: 1px solid var(--mb-color-border);
+  background: color-mix(in srgb, var(--mb-color-accent) 7%, var(--mb-color-bg-raised));
+  color: var(--mb-color-fg);
+  font-size: var(--mb-text-xs);
+  max-height: 32vh;
+  overflow: auto;
+}
+
+.app-updater {
+  min-inline-size: 0;
+  border-top: 1px solid var(--mb-color-border);
+  padding-block-start: var(--mb-space-2);
+}
+
+.app-updater:focus-visible {
+  outline: 2px solid var(--mb-color-accent);
+  outline-offset: 4px;
+}
+
+.update-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--mb-space-2);
+  cursor: pointer;
+}
+
+.update-toggle input,
+.app-updater-status progress {
+  accent-color: var(--mb-color-accent);
+  margin: 0;
+}
+
+.app-updater-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mb-space-1) var(--mb-space-3);
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.app-updater-status span {
+  color: var(--mb-color-fg-muted);
+}
+
+.app-updater .app-updater-status:not(:empty),
+.app-updater .app-settings-row {
+  margin-top: var(--mb-space-3);
+}
+
+.app-updater .app-settings-row,
+.app-update-banner .app-settings-row {
+  gap: var(--mb-space-2);
+}
+
+.app-updater .app-button,
+.app-update-banner .app-button {
+  height: auto;
+  min-height: 1.875rem;
+  white-space: normal;
+  padding: var(--mb-space-1) var(--mb-space-2);
+  overflow-wrap: anywhere;
+}
+
+.app-updater .update-notes,
+.app-update-banner .update-notes {
+  background: transparent;
+  border-color: transparent;
+  color: var(--mb-color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 36rem) {
+  .app-update-banner { padding-inline: var(--mb-space-2); }
+  .app-update-banner .app-settings-row { gap: var(--mb-space-1); }
+}

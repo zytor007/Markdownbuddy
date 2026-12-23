@@ -12,7 +12,13 @@ export function containDialogFocus(event: KeyboardEvent) {
   )).filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') &&
     el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible');
   if (!items.length) return;
-  const i = items.findIndex(el => el === active);
+  // A programmatically focused group (e.g. an update notice) is not in
+  // the tab sequence. Continue at its first child, or the preceding control.
+  let i = items.findIndex(el => el === active);
+  if (i < 0 && active) {
+    const first = items.findIndex(el => active.contains(el));
+    if (first >= 0) i = event.shiftKey ? first : first - 1;
+  }
   const next = event.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : (i + 1) % items.length;
   event.preventDefault();
   items[next]?.focus();

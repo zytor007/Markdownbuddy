@@ -102,9 +102,11 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 | Windows | Install Microsoft C++ Build Tools and WebView2. Native input, printing and installer checks are pending. |
 | Linux | Install WebKitGTK 4.1 and the other desktop dependencies. Tested on Debian 13 arm64. For missing Chinese glyphs in system printing, install `fonts-noto-cjk` and reopen the app. |
 
+**Application updates** · The desktop app checks GitHub 30 seconds after launch, at most once every 24 hours. In **Reading settings → Application updates**, turn off automatic checks or choose **Check now**. The banner shows the release date and links to the notes. You control download, installation and restart separately. On Windows, the installer exits the app. Reopen it manually when installation finishes.
+
 **Release status** · Version 0.1.0 remains on hold. Linux memory use, long-document scrolling and search still miss their targets in some tests. Windows hardware, assistive technology and CI checks are pending.
 
-[Changelog](CHANGELOG.md) · [Round 7 results](release/0.1.0/ROUND7_REMEDIATION.md#english-summary) · [Release checklist](release/0.1.0/RELEASE_CHECKLIST.md) · [GitHub Releases](https://github.com/zytor007/Markdownbuddy/releases)
+[Changelog](CHANGELOG.md) · [Round 8 results](release/0.1.0/ROUND8_REMEDIATION.md#english-summary) · [Release checklist](release/0.1.0/RELEASE_CHECKLIST.md) · [GitHub Releases](https://github.com/zytor007/Markdownbuddy/releases)
 
 ## Documentation and community
 

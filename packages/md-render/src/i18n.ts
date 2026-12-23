@@ -649,11 +649,11 @@ export const MESSAGE_KEYS = {
   settingsCheckingUpdates: 'settings.updates.checking',
   /** 设置项：当前已经是最新版本 */
   settingsNoUpdates: 'settings.updates.none',
-  /** 设置项：发现新版本（`{version}` 是签名清单里的版本） */
+  /** 设置项：发现新版本（`{version}` 是清单声明的版本） */
   settingsUpdateAvailable: 'settings.updates.available',
   /** 设置项：安装已发现的更新 */
   settingsInstallUpdate: 'settings.updates.install',
-  /** 设置项：正在下载并安装更新 */
+  /** 设置项：正在安装验签通过的更新 */
   settingsInstallingUpdate: 'settings.updates.installing',
   /** 设置项：更新已安装，等待重启 */
   settingsUpdateInstalled: 'settings.updates.installed',
@@ -664,6 +664,41 @@ export const MESSAGE_KEYS = {
   settingsUpdateError: 'settings.updates.error',
   /** 设置项：浏览器预览没有桌面 updater 能力 */
   settingsUpdaterUnavailable: 'settings.updates.unavailable',
+  updateAuto: 'settings.updates.auto',
+  updateSchedule: 'settings.updates.schedule',
+  updateLast: 'settings.updates.last',
+  updateStorage: 'settings.updates.storage',
+  updatePublished: 'settings.updates.published',
+  updateUndated: 'settings.updates.undated',
+  updateNotes: 'settings.updates.notes',
+  updateNotesLabel: 'settings.updates.notesLabel',
+  updateReview: 'settings.updates.review',
+  updateDismiss: 'settings.updates.dismiss',
+  updateHint: 'settings.updates.hint',
+  updateDownloading: 'settings.updates.downloading',
+  updateProgress: 'settings.updates.progress',
+  updateReady: 'settings.updates.ready',
+  updateConfirm: 'settings.updates.confirm',
+  updateCancel: 'settings.updates.cancel',
+  updateCancelled: 'settings.updates.cancelled',
+  updateWindows: 'settings.updates.windows',
+  updateRestartLater: 'settings.updates.restartLater',
+  updateRestarting: 'settings.updates.restarting',
+  updateOffline: 'settings.updates.offline',
+  updateNetwork: 'settings.updates.network',
+  updateTimeout: 'settings.updates.timeout',
+  updateProxy: 'settings.updates.proxy',
+  updateManifest: 'settings.updates.manifest',
+  updateSignature: 'settings.updates.signature',
+  updateVersion: 'settings.updates.version',
+  updateDowngrade: 'settings.updates.downgrade',
+  updateUnsupported: 'settings.updates.unsupported',
+  updateArchitecture: 'settings.updates.architecture',
+  updateMissing: 'settings.updates.missing',
+  updateInstallError: 'settings.updates.installError',
+  updateRestartError: 'settings.updates.restartError',
+  updateNotesError: 'settings.updates.notesError',
+  updateVersionLabel: 'settings.updates.versionLabel',
 
 } as const;
 

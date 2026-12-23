@@ -1,6 +1,6 @@
 # MarkdownBuddy Privacy
 
-Last updated on December 12, 2026
+Last updated on December 23, 2026
 
 MarkdownBuddy is a local-file desktop application. It does not require an
 account and does not send Markdown files, file contents, paths, recent-file
@@ -27,10 +27,23 @@ lists, session data, settings, or editing history to MarkdownBuddy services.
 
 ## Network requests
 
-- The in-app updater checks the configured GitHub release endpoint,
-  `https://github.com/zytor007/Markdownbuddy/releases/latest/download/latest.json`,
-  and downloads an update only after its embedded Minisign public key verifies
-  the payload and signed version. Invalid or mismatched updates are rejected.
+- By default the running desktop app checks
+  `https://github.com/zytor007/Markdownbuddy/releases/latest/download/latest.json`
+  after a 30-second startup delay, at most once per 24 hours. Turn this off
+  in **Reading settings → Application updates**. **Check now** works independently.
+  The WebView profile stores the switch and time of the last request locally,
+  including failed attempts. An offline check makes no request. Reconnecting
+  can trigger a due check. There is no updater service after the app exits.
+- GitHub and its download infrastructure can see ordinary HTTPS request data,
+  including IP address, time and client headers. The check requests a fixed
+  manifest without sending document text, paths, drafts, session data, editing
+  history, account identifiers or analytics. Platform selection is local.
+  **Release notes** opens the version page in your browser only on request.
+- A package is requested only when you start a download. The native updater
+  verifies the bytes and signed version using the embedded Minisign public key
+  before offering installation. Cancelling releases the staged package.
+  Installation needs a separate confirmation. Restart is opt-in. The Windows
+  installer closes the app and leaves it for you to reopen.
 - Good and Fine PDF export download the pinned Typst engine from the official
   GitHub release on first use. The application checks the archive and executable
   hashes and compiles the document locally. Fast PDF uses the system print

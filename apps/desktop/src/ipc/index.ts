@@ -8,10 +8,11 @@
  *    字符串，天真的实现会 `String(error)` 得到 `[object Object]`
  */
 
-import { convertFileSrc, invoke, isTauri as isNative } from '@tauri-apps/api/core';
+import { Channel, Resource, convertFileSrc, invoke, isTauri as isNative } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
-import { openPath, revealItemInDir } from '@tauri-apps/plugin-opener';
+import { relaunch } from '@tauri-apps/plugin-process';
+import { openPath, openUrl, revealItemInDir } from '@tauri-apps/plugin-opener';
 
 import { nativePathToFileUrl } from '../export/paths.ts';
 import type { LanguageChoice } from '../locales/languages.ts';
@@ -497,3 +498,35 @@ export async function recoveryHandoff(request:
   requireTauri('recovery_handoff');
   return invoke<string[]>('recovery_handoff', { request });
 }
+
+// Native commands receive only resource IDs and a local progress channel.
+export interface Offer {
+  rid: number;
+  version: string;
+  date: string | null;
+  exitsOnInstall: boolean;
+}
+export interface Progress {
+  bytes: number;
+  total: number | null;
+}
+
+export const updateApi = {
+  async check() {
+    requireTauri('check_update');
+    return invoke<Offer | null>('check_update');
+  },
+  download(rid: number, onProgress: (value: Progress) => void) {
+    requireTauri('download_update');
+    const progress = new Channel<Progress>(onProgress);
+    return invoke<number>('download_update', { rid, progress });
+  },
+  async install(rid: number) {
+    requireTauri('install_update');
+    return invoke<void>('install_update', { rid });
+  },
+  close: (rid: number) => new Resource(rid).close(),
+  notes: (version: string) =>
+    openUrl('https://github.com/zytor007/Markdownbuddy/releases/tag/v' + encodeURIComponent(version)),
+  restart: relaunch,
+};

@@ -64,8 +64,8 @@ mockIPC(async (command, args) => {
   switch (command) {
     case 'initial_document_path':
       return null;
-    case 'plugin:updater|check':
-      return { rid: 42, currentVersion: '0.1.0', version: '0.1.1', rawJson: {} };
+    case 'check_update':
+      return { rid: 42, version: '0.1.1', date: '2026-12-23T04:00:00Z', exitsOnInstall: false };
     case 'plugin:resources|close':
       return null;
     case 'session_load':

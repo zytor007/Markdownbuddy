@@ -644,7 +644,7 @@ h1, h2, h3, h4 { scroll-margin-top: 4rem; letter-spacing: 0; }
 <a class="toc-link lvl-1" href="#release-status" data-target="release-status">Release status</a>
     </nav>
     <div class="rail-meta">
-      2,392 words · 11 min read
+      2,485 words · 11 min read
     </div>
   </aside>
 
@@ -708,7 +708,8 @@ pnpm<span class="w"> </span>--filter<span class="w"> </span>@markdownbuddy/deskt
 </tbody>
 </table></div>
 <p>If the app detects a legacy encoding such as GBK, check the text, save a UTF-8 copy and open the copy to continue editing. If the source file has moved or a write fails, choose <strong>Save as UTF-8</strong> in the alert. When closing a tab, <strong>Save a UTF-8 copy and close</strong> is available after a failed save or when the original encoding prevents direct saving. Cancelling the picker or failing to write keeps the tab open. Any changes made after the copy started stay in the original tab.</p>
-<p>You can check for updates with unsaved edits. Installation and restart stay paused until you have handled changes in all tabs. Return to settings to check for updates again.</p>
+<p>The desktop app checks GitHub 30 seconds after launch by default, at most once every 24 hours. In <strong>Reading settings → Application updates</strong>, turn off automatic checks, see the last attempt or choose <strong>Check now</strong>. Offline checks make no request. On reconnect, the app checks if a request is due. Background failures leave you free to keep editing.</p>
+<p>The banner shows the version and release date. <strong>Release notes</strong> opens the version page in your browser. <strong>Review update</strong> takes you to settings. Save all tabs and both languages’ sample edits. <strong>Download and install…</strong> starts the download. Once the app verifies it, confirm installation or cancel. You can restart now or later. On Windows, installation closes the app. Reopen it manually when the installer finishes.</p>
 <h2 id="export-a-document" class="h-2"><a class="anchor" href="#export-a-document" aria-label="Link to this section">#</a>Export a document</h2>
 <p>Exports include unsaved edits. Image paths are relative to the source folder. Use %20 for spaces and %23 for a hash in an image name. When moving a Typst file, take the referenced image folders with it. Use <strong>Save</strong> to write your changes to the original Markdown file.</p>
 <p>Select <strong>Export</strong> on the toolbar and choose a format.</p>

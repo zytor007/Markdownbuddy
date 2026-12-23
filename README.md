@@ -102,9 +102,11 @@ pnpm --filter @markdownbuddy/desktop tauri dev
 | Windows | 需要 Microsoft C++ 生成工具和 WebView2。输入法、打印和安装流程仍待实机验证。 |
 | Linux | 需要 WebKitGTK 4.1 等系统依赖。已在 Debian 13 arm64 上测试。系统打印缺少中文字体时，可安装 `fonts-noto-cjk` 后重启应用。 |
 
+**应用更新**　桌面版默认在启动 30 秒后检查 GitHub，每 24 小时最多自动请求一次。可在「阅读设置 → 应用更新」关闭或立即检查。新版横幅提供发布日期和更新说明。下载、安装与重启分别由你决定。Windows 安装器会关闭应用，安装后需手动打开。
+
 **首发进度**　Linux 内存、长文滚动和查找仍有未达标的测试。Windows 实机、系统辅助技术和远端 CI 验收仍待完成，0.1.0 暂缓正式发行。
 
-[变更记录](CHANGELOG.md) · [第七轮验收](release/0.1.0/ROUND7_REMEDIATION.md) · [首发检查清单](release/0.1.0/RELEASE_CHECKLIST.md) · [GitHub Releases](https://github.com/zytor007/Markdownbuddy/releases)
+[变更记录](CHANGELOG.md) · [第八轮验收](release/0.1.0/ROUND8_REMEDIATION.md) · [首发检查清单](release/0.1.0/RELEASE_CHECKLIST.md) · [GitHub Releases](https://github.com/zytor007/Markdownbuddy/releases)
 
 ## 文档与社区
 

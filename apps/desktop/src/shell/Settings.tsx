@@ -40,10 +40,11 @@ import { useT } from '../locales/useT.ts';
 import './document-dialogs.css';
 interface SettingsProps {
   readonly open: boolean;
+  readonly focusUpdates: boolean;
   readonly onClose: () => void;
 }
 
-export function Settings({ open, onClose }: SettingsProps) {
+export function Settings({ open, onClose, focusUpdates }: SettingsProps) {
   const t = useT();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const initialFocusRef = useRef<HTMLButtonElement>(null);
@@ -88,9 +89,15 @@ export function Settings({ open, onClose }: SettingsProps) {
       // 之后再读 `activeElement` 读到的就不是"打开它的那个元素"了。
       focusStack.capture('settings', activeElementOf(globalThis.document));
       dialog.showModal();
-      initialFocusRef.current?.focus({ preventScroll: true });
+      if (focusUpdates) {
+        const field = dialog.querySelector<HTMLElement>('.app-updater');
+        field?.focus();
+        field?.scrollIntoView({ block: 'nearest' });
+      } else {
+        initialFocusRef.current?.focus({ preventScroll: true });
+      }
     }
-  }, [open]);
+  }, [open, focusUpdates]);
 
   // App 在关闭状态下卸载原生 dialog，避免 WKWebView 在启动时维护多个隐藏的
   // top-layer 节点；卸载也必须清掉焦点栈，不能把已经移除的 opener 留在栈顶。
@@ -265,7 +272,7 @@ export function Settings({ open, onClose }: SettingsProps) {
           <p id="app-sync-dirs-hint" className="app-field-hint">{t(MESSAGE_KEYS.settingsSyncDirsHint)}</p>
         </fieldset>
 
-        <UpdaterControl />
+        <UpdaterControl onClose={onClose} />
       </div>
     </dialog>
   );

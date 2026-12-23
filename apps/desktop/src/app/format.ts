@@ -51,3 +51,13 @@ export function formatPercent(ratio: number): string {
     maximumFractionDigits: 0,
   }).format(ratio);
 }
+
+/** Use the current UI locale and local time zone for both release and attempt dates. */
+export function formatUpdateDate(value: number | string, withTime = false): string | null {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  return new Intl.DateTimeFormat(currentLanguage(), {
+    dateStyle: 'medium',
+    ...(withTime ? { timeStyle: 'short' } : {}),
+  }).format(date);
+}

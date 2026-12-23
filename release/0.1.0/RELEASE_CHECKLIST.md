@@ -1,5 +1,16 @@
 # MarkdownBuddy 0.1.0 release checklist
 
+## 2026-12-23 · Round 8 · HOLD
+
+- [x] Verify delayed daily checks, user opt-out, manual checks, reconnect and localized in-app notifications. Check 452 keys and placeholder parity in both locales.
+- [x] Run 48 appearance cases and 20 workflow cases in Chromium and WebKit, plus 48 separate language regression cases. Verify explicit download, cancellation, installation, restart and unsaved-edit guards with simulated IPC.
+- [x] Exercise the native updater on synthetic payloads, including invalid signatures, downgrade, missing signed version and version mismatch. Verify a macOS QA loopback check and inspect the native accessibility tree.
+- [ ] Meet Linux process-tree PSS of 114.44 MiB, 55 fps on every scroll run and the 15% tolerance on every first-frame and complete-search pair. Resolve prior intermittent WebKit failures and formula-copy issues.
+- [ ] Verify WebView2, NTFS, Microsoft Pinyin, NVDA, 400% magnification, VoiceOver, Orca and real input methods. Validate Windows manual relaunch, native upgrades, rollback and uninstall on each platform.
+- [ ] Obtain same-candidate remote CI. All eight checks on the base failed to start because of the billing lock. Formal signing, notarization and release approval remain outstanding.
+
+[Evidence and limitations](ROUND8_REMEDIATION.md#english-summary) · [Handoff](ROUND8_HANDOFF.en-US.md) · [Test matrix](ROUND8_UPDATE_MATRIX.md)
+
 ## 2026-12-19 · Round 7 · HOLD
 
 **Release remains on hold at 0.1.0.** The final folio executable completed 270 reopenings over 1804.90 active seconds. Full process-tree PSS at loop exit, 60 s and 300 s was 904.16, 651.34 and 651.29 MiB against 114.44 MiB. Of 36 final scroll runs, 6 were below 55 fps. Of 88 matched search pairs, 32 exceeded the 15% first-frame tolerance and 15 exceeded it for complete results. The original folio locale matrix passed 46 of 48 combinations. WebKit reported intermittent errors during quota and recovery testing.

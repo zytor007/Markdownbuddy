@@ -40,7 +40,22 @@ or rollback. Follow the
 fixed-version procedure in [`release/0.1.0/ROLLBACK_RUNBOOK.md`](release/0.1.0/ROLLBACK_RUNBOOK.md)
 and attach the before/after hashes when it is safe to do so.
 
+## 更新失败时
+
+在「阅读设置 → 应用更新」查看上次检查时间和状态。没有公开版本或当前平台缺少制品时，可能取不到清单或安装包。离线时请联网后立即检查。请求超时或代理出错时先检查网络设置。自动检查默认每 24 小时最多一次，可在此关闭。后台失败不会中断编辑。
+
+下载前先保存所有标签和中英文首页试写稿。验签通过后，可取消或确认安装。签名、架构、版本或清单错误时请停止安装并报告版本、平台、错误和发生时间。不要绕过验证。Windows 安装器会退出应用，完成后手动打开。其他平台可稍后重启。
+
 ## Release and updater reports
+
+**Reading settings → Application updates** shows the last attempt and result.
+Use **Check now** after reconnecting or checking your proxy. If the first
+release is still pending or your platform has no artifact, the manifest or
+package may be unavailable. You can turn off the daily background check here.
+Save every tab and both languages’ sample edits before downloading. You can
+cancel after verification. Stop if the manifest, signature, architecture or
+version is wrong. Report the time and displayed error. On Windows, reopen the
+app manually once the installer finishes. Elsewhere you can defer restart.
 
 For an installation or update failure, include the release URL, platform,
 architecture, channel, and the relevant `SHA256SUMS` row. Never disable

@@ -198,14 +198,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn menu_languages_preserve_name_and_reject_unknown_tags() {
+    fn menu_languages_preserve_name_and_reject_unknown_tags() -> Result<(), String> {
         for (tag, expected) in [("zh-CN", "退出 Buddy"), ("en-US", "Quit Buddy")] {
-            let Some(l) = labels(tag) else {
-                panic!("missing native menu {tag}")
-            };
+            let l = labels(tag).ok_or_else(|| format!("missing native menu {tag}"))?;
             assert_eq!(l.quit.replace("{name}", "Buddy"), expected);
             assert!(l.about.contains("{name}") && l.hide.contains("{name}"));
         }
         assert!(labels("fr-FR").is_none());
+        Ok(())
     }
 }

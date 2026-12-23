@@ -67,7 +67,9 @@ When you close the main window or press ⌘Q on macOS, the confirmation lists ev
 
 If the app detects a legacy encoding such as GBK, check the text, save a UTF-8 copy and open the copy to continue editing. If the source file has moved or a write fails, choose **Save as UTF-8** in the alert. When closing a tab, **Save a UTF-8 copy and close** is available after a failed save or when the original encoding prevents direct saving. Cancelling the picker or failing to write keeps the tab open. Any changes made after the copy started stay in the original tab.
 
-You can check for updates with unsaved edits. Installation and restart stay paused until you have handled changes in all tabs. Return to settings to check for updates again.
+The desktop app checks GitHub 30 seconds after launch by default, at most once every 24 hours. In **Reading settings → Application updates**, turn off automatic checks, see the last attempt or choose **Check now**. Offline checks make no request. On reconnect, the app checks if a request is due. Background failures leave you free to keep editing.
+
+The banner shows the version and release date. **Release notes** opens the version page in your browser. **Review update** takes you to settings. Save all tabs and both languages’ sample edits. **Download and install…** starts the download. Once the app verifies it, confirm installation or cancel. You can restart now or later. On Windows, installation closes the app. Reopen it manually when the installer finishes.
 
 ## Export a document
 

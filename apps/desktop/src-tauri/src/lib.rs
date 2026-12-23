@@ -100,6 +100,9 @@ pub fn run() -> Result<(), tauri::Error> {
             ipc::session::session_save_view,
             ipc::watch::watch_set,
             ipc::environment::probe_fonts,
+            ipc::updater::check_update,
+            ipc::updater::download_update,
+            ipc::updater::install_update,
         ])
         .build(tauri::generate_context!())?;
 

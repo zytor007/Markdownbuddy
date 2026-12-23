@@ -55,6 +55,7 @@ import { EmptyState } from '../shell/EmptyState.tsx';
 import { FindBar } from '../shell/FindBar.tsx';
 import { Outline } from '../shell/Outline.tsx';
 import { ReadingProgress } from '../shell/ReadingProgress.tsx';
+import { UpdateBanner } from '../shell/UpdaterControl.tsx';
 import { Settings } from '../shell/Settings.tsx';
 import { StatusBar } from '../shell/StatusBar.tsx';
 import { TabStrip } from '../shell/TabStrip.tsx';
@@ -98,7 +99,7 @@ export function App() {
     return () => window.removeEventListener('keydown', containDialogFocus, true);
   }, []);
   const t = useT();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean | 'updates'>(false);
   const [dragging, setDragging] = useState(false);
   const [editorFindRequest, setEditorFindRequest] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -466,7 +467,7 @@ export function App() {
        （见 `Toolbar.tsx` 头注）。 */
     <div className="app" data-outline={outlineOpen ? 'open' : 'closed'} data-mode={mode} data-dragging={dragging || undefined}>
       <Toolbar
-        settingsOpen={settingsOpen}
+        settingsOpen={!!settingsOpen}
         onToggleSettings={() => setSettingsOpen((open) => !open)}
         onExport={() => setExportOpen(true)}
         onFind={() => runCommand('findInDocument')}
@@ -481,9 +482,10 @@ export function App() {
           而标签栏的宽度随文件数增长（12 个标签会横向溢出），塞进同一行会
           把字号控件挤出去。 */}
       <TabStrip />
+      <UpdateBanner onReview={() => setSettingsOpen('updates')} />
 
       {settingsOpen ? (
-        <Settings open={true} onClose={() => setSettingsOpen(false)} />
+        <Settings open={true} focusUpdates={settingsOpen === 'updates'} onClose={() => setSettingsOpen(false)} />
       ) : null}
       {exportOpen && document !== null ? (
         <ExportDialog open={true} document={document} dirty={dirty} onClose={() => setExportOpen(false)} />
