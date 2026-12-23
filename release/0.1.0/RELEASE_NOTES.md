@@ -8,7 +8,7 @@ documents remain pleasant to read.
 
 Version 0.1.0 remains in testing. Recovery now lists independent window drafts and highlights the first difference. Save As opens a separate file and keeps the original tab. Multiple selections can be formatted and undone together. The welcome table supports filtering and hidden columns. Long outlines render a limited set of buttons, and ordinary reading defers math engines and the editor. Generated file exports check for changes to their destination. Long code in PDF can include visual line breaks when copied.
 
-**Release remains on hold.** The [latest review](ROUND7_REMEDIATION.md#english-summary)
+**Release remains on hold.** The [latest review](ROUND8_REMEDIATION.md#english-summary)
 records the Linux memory, scrolling and search results. WebKit recovery and
 storage warnings, Windows hardware, assistive technology, CI and signed
 update recovery still need verification. See the [release checklist](RELEASE_CHECKLIST.md).
@@ -54,7 +54,7 @@ update recovery still need verification. See the [release checklist](RELEASE_CHE
   maintainer review, including NSIS / MSI / AppImage package contents,
   `SHA256SUMS`, and a clean installation of the official Linux candidate.
   A local arm64 Debian package passed installation, first launch and removal.
-- GitHub run 37565942045 stopped before any job step because of an account
+- GitHub run 51265323636 stopped before any job step because of an account
   billing lock. The candidate commit still needs successful CI, including its
   production dependency and privacy checks, followed by maintainer review.
 - The local Debian build opened a 10 MB document within 1.5 seconds on

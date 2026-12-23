@@ -2,7 +2,7 @@
 
 Open a local Markdown file to read long documents, explore tables and diagrams, edit the source or export a formatted copy. Your files stay in the folders you choose.
 
-Version `0.1.0` is undergoing release testing. You can run the desktop app from source.
+Version `0.1.0` is undergoing release testing. The December 23 main branch implements the 30-second delayed automatic check, manual checks and signed installation confirmation. You can run the desktop app from source.
 
 [Try the sample](https://zytor007.github.io/Markdownbuddy/?lang=en) · [中文版](../zh/index.md) · [Public roadmap](../../ROADMAP.md) · [Privacy](../../../PRIVACY.md) · [Support](../../../SUPPORT.md)
 

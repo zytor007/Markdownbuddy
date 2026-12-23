@@ -2,7 +2,7 @@
 
 用 MarkdownBuddy 打开本地 Markdown 文件，就能阅读长文、查看图表、编辑原文或导出排版后的文稿。文件保存在你选择的目录里。
 
-`0.1.0` 正在进行首发验收。目前可以从源码启动桌面应用。
+`0.1.0` 正在进行首发验收。2026 年 12 月 23 日的主分支已实现启动 30 秒后的自动检查、手动检查和签名安装确认。目前可以从源码启动桌面应用。
 
 [在线试读](https://zytor007.github.io/Markdownbuddy/?lang=zh) · [English version](../en/index.md) · [公开路线图](../../ROADMAP.md) · [隐私](../../../PRIVACY.md) · [支持](../../../SUPPORT.md)
 

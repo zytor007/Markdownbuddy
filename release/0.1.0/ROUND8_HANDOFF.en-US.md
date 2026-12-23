@@ -1,6 +1,8 @@
 # Round 8 handoff · December 23, 2026
 
-**Hold 0.1.0.** The local product tree is `f0a171b4687b4a42a741f5b312ffc6981d0bb9a9`. The starting commit is `3ce5e83`. The delivery tree adds the final release documents. No remote changes were made.
+**Hold 0.1.0.** The review used commit `6f9d98f5dff29900613734c972a03c21d71a9f21` as its baseline. The four later tree objects in the historical report are unavailable in this clone and cannot certify a release. No remote changes were made.
+
+The evidence-package, patch and `delivery.tree` steps below are historical handoff instructions. They do not certify this clone, a real platform or an official candidate artifact.
 
 1. Check the SHA-256 file next to the ZIP. Extract to a fresh directory. From round8 run `python3 scripts/verify.py` and open `index.html` offline. Inspect the screenshots, accessibility snapshots, `report/bindings.tsv`, `logs/exit.tsv` and `report/failures-and-retries.tsv`. Post-extraction receipts are next to the archive.
 2. Choose one patch. In a temporary Git index, read the commit in `baseline/head` for `patches/current.patch` or the tree in `baseline/start.tree` for `patches/round8.patch`. Run `git apply --cached --check`, then `git apply --cached`. Compare `git write-tree` with `delivery.tree`. Both bases have the same contents.

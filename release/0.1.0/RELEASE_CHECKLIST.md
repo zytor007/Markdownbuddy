@@ -7,7 +7,7 @@
 - [x] Exercise the native updater on synthetic payloads, including invalid signatures, downgrade, missing signed version and version mismatch. Verify a macOS QA loopback check and inspect the native accessibility tree.
 - [ ] Meet Linux process-tree PSS of 114.44 MiB, 55 fps on every scroll run and the 15% tolerance on every first-frame and complete-search pair. Resolve prior intermittent WebKit failures and formula-copy issues.
 - [ ] Verify WebView2, NTFS, Microsoft Pinyin, NVDA, 400% magnification, VoiceOver, Orca and real input methods. Validate Windows manual relaunch, native upgrades, rollback and uninstall on each platform.
-- [ ] Obtain same-candidate remote CI. All eight checks on the base failed to start because of the billing lock. Formal signing, notarization and release approval remain outstanding.
+- [ ] Obtain same-candidate remote CI. All eight checks in run `51265323636` failed to start because of the billing lock. Formal signing, notarization and release approval remain outstanding.
 
 [Evidence and limitations](ROUND8_REMEDIATION.md#english-summary) · [Handoff](ROUND8_HANDOFF.en-US.md) · [Test matrix](ROUND8_UPDATE_MATRIX.md)
 

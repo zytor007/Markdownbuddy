@@ -2,9 +2,18 @@
 
 ## 2026-12-23 第八轮
 
-**0.1.0 暂缓正式发行。** 后台检查及中英文应用内横幅已实现。默认启动 30 秒后检查，每 24 小时最多一次。可关闭，可手动检查。用户分别确认下载、安装和重启。Windows 安装时退出并由用户重新打开。中英文各 452 键。当前产品树 `f0a171b4687b4a42a741f5b312ffc6981d0bb9a9` 通过 68 组更新测试、48 组语言回归、3,615 项前端、227 项桌面 Rust 和 150 项性能工具测试。macOS QA 验证本机清单和辅助树。安装和重启使用模拟 IPC。
+**0.1.0 暂缓正式发行。** 后台检查及中英文应用内横幅已实现。默认启动 30 秒后检查，每 24 小时最多一次。可关闭，可手动检查。用户分别确认下载、安装和重启。Windows 安装时退出并由用户重新打开。中英文各 452 键。本次依赖和文档复核以 `6f9d98f5dff29900613734c972a03c21d71a9f21` 为基线。历史报告引用的后续 tree hash 在当前 clone 中无法解析，不能作为当前产品证据。浏览器模拟和 macOS QA 使用模拟 IPC 或回环服务，不能替代真实平台验收。
 
-第七轮 Linux 300 秒全树 PSS 651.29 MiB，滚动 6/36 低于 55 fps，查找首帧 32/88、完整结果 15/88 超过 15% 容差。本轮未重测，继续阻塞。WebKit 间歇性错误、Windows、系统辅助技术、真实输入法和完整升级回滚仍待验证。基准远端 CI 的 8 项任务均因计费锁定未启动，本地产品树无远端结果。未正式签名、公证或发布。
+第七轮 Linux 300 秒全树 PSS 651.29 MiB，滚动 6/36 低于 55 fps，查找首帧 32/88、完整结果 15/88 超过 15% 容差。本轮未重测，继续阻塞。WebKit 间歇性错误、Windows、系统辅助技术、真实输入法和完整升级回滚仍待验证。据交接记录，[CI 51265323636](https://github.com/zytor007/Markdownbuddy/actions/runs/51265323636) 的 8 个任务均因计费锁定未真正执行，本地产品树无远端结果。未正式签名、公证或发布。
+
+### 当前发布阻塞项
+
+- 没有正式 Release、tag、签名候选包、`SHA256SUMS` 或 updater 签名文件。
+- Scoop 和 winget 哈希仍是零值占位符。
+- Linux 全进程 PSS 约 651.29 MiB，目标约 114.44 MiB。Linux 滚动测试 36 次中有 6 次低于 55 fps。查找性能仍有超过 15% 回归的样本。
+- 自包含 Linux AppImage 约 90 MB，目标为 15 MB。
+- Windows WebView2、输入法、NVDA、400% 放大、打印、安装升级和回滚仍缺实机证据。macOS VoiceOver 与 Linux x86_64、Wayland、X11、FUSE 也仍需验收。
+- 公式复制仍可能丢失源码 caret。WebKit 草稿恢复和存储配额场景仍有间歇性错误。
 
 [复验记录](ROUND8_REMEDIATION.md) · [计划](ROUND8_PLAN.md) · [矩阵](ROUND8_UPDATE_MATRIX.md) · [中文交接](ROUND8_HANDOFF.zh-CN.md) · [English](ROUND8_HANDOFF.en-US.md)
 
@@ -71,7 +80,7 @@ Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均�
 
 `c1d0633` 修复了编辑区缺少无障碍名称的问题。Debian Orca 在进入编辑、关闭查找、打开两份文档和切回标签时均读出了当前文件名。macOS 的原生 AX 名称与焦点读回通过，VoiceOver 后续复测已取得字幕和语音。[录音、截图与制品](../../artifacts/production/2026-11-22/accessibility/README.md)
 
-正式发布仍等待 GitHub Actions 解锁、仓库写权限、同一提交的签名候选和干净设备验收。Windows WebView2 系统打印、两版签名更新与回滚仍待执行。[首发清单](RELEASE_CHECKLIST.md) · [远端运行](https://github.com/zytor007/Markdownbuddy/actions/runs/37565942045)
+正式发布仍等待 GitHub Actions 解锁、仓库写权限、同一提交的签名候选和干净设备验收。Windows WebView2 系统打印、两版签名更新与回滚仍待执行。[首发清单](RELEASE_CHECKLIST.md) · [当前远端运行](https://github.com/zytor007/Markdownbuddy/actions/runs/51265323636)
 
 ## 10 月 16 日历史基线
 
@@ -85,21 +94,21 @@ Linux 系统打印、图表原生保存、Typst 下载取消和失败回滚均�
 | 桌面导出闭环（HTML / Typst / PDF） | 是（工具栏入口、原生保存框、阶段进度、取消、资源边界、降级报告、原子替换、打开/定位；PDF 走已校验 Typst 引擎 IPC） | 是（desktop 1111/1111、TypeScript check 退出码 0、Rust 导出 IPC 5/5、md-export 237/237、md-typst 全测试组通过、workspace clippy 通过） | **部分**：native6 第二次 clean launch 与 native8 权限修复 bundle 的真实 macOS Tauri WebView 已验证 HTML 1,471,274 字节、Typst 3,835 字节、PDF 87,761 字节和两项图表降级；真实取消回到面板、覆盖旧 PDF、打开文件和 Finder 定位成功。超时 / 失败回滚 / 首次下载取消仍缺。首次 native6 运行仍保留 GPU / RemoteLayer 白屏失败样本 | **L3（一次）**：PDF SHA-256 `53aa253a11d2653b78d8606af42285fda61964c0ed85eff86ede552bc9f9dbb`，`pdfinfo` / `pdftotext` / `pdffonts` / 完成面板截图已保存；不是正式候选制品证据 | 是：成功运行仍有 geometry / occlusion 日志，根因未完全隔离；三平台设备与正式候选制品仍缺 | 否 | 已取得真实 WebView PDF 成功和打开/定位复验，但异常路径、根因隔离和发布制品仍不能宣称完成 |
 | 外部文件变更、冲突提示、接受/拒绝、标签生命周期 | 是 | 是（状态与 IPC 契约用例） | 否 | 否 | 是：需真实编辑器并发修改 | 否 | 不允许写成已验证 |
 | Tauri updater、内置公钥、签名失败关闭 | 是 | 是（CI 固定执行有效、篡改、错误公钥；候选门禁逐包验签） | 否 | 否 | 是：无真实跨版本安装 | 否 | 更新链路待验收 |
-| release candidate CI（四目标、回读、publish 二次复核） | 是 | 是（workflow / manifest / packaging 门禁） | 否 | 否 | 是：远端唯一 CI run `37565942045` 因 billing lock 在 job 启动前失败，未产生 candidate | 否 | 候选流程可审阅，不能宣称已发布 |
+| release candidate CI（四目标、回读、publish 二次复核） | 是 | 是（workflow / manifest / packaging 门禁） | 否 | 否 | 是：最新远端 CI run `51265323636` 的 8 个任务因 billing lock 未真正执行，未产生 candidate | 否 | 候选流程可审阅，不能宣称已发布 |
 | `SHA256SUMS`、`latest.json`、五个 updater `.sig` | 是（CI 生成；门禁用内嵌公钥逐个验签） | 是（签名 fixture + workflow 检查） | 否 | 否 | 是：没有真实候选制品；GitHub API 返回零 artifact / Release / tag | 否 | 仓库哈希仍是占位值 |
 | Scoop portable 通道 | 是 | 是（manifest 同步器与包装测试） | 否 | 否 | 是：需 CI portable ZIP 与 Windows 安装 | 否 | 版本已对齐，哈希未回填 |
 | winget installer 通道 | 是 | 是（manifest 版本与哈希门禁） | 否 | 否 | 是：需 CI setup EXE 与 Windows 安装 | 否 | 仅可作为发现入口 |
 | macOS / Linux `curl` 安装与卸载 | 是（缺少 `SHA256SUMS` 或哈希工具时默认失败关闭） | 是（脚本 fixture、签名与许可证回读） | 否 | 否 | 是：需全新机器 | 否 | 主通道已定，未完成验收 |
 | NOTICE 与第三方许可证 | 是（bundle resources + portable 回读） | 是（workflow 静态门禁） | 否 | 否 | 是：需实际 release-review 解包 | 否 | 不能把源码检查当作制品证据 |
 | 发布回滚、卸载与用户数据保留 | 是（不可变制品规则、固定版本重装手册、卸载默认保留数据） | 是（发布 commit / checksum 门禁、安装与卸载 fixture） | 否 | 否 | 是：需上一版本真实制品和三平台恢复走查 | 否 | 回滚路径已定义，真实恢复证据缺失 |
-| 依赖漏洞、隐私与支持基线 | 是（传递依赖已升级；KaTeX 嵌套依赖已统一到 0.18.7；隐私、支持和安全边界已文档化） | 是（`pnpm audit`、许可证门禁、`check:privacy`） | 否 | 否 | 是：需候选 CI 运行和真实制品复核 | 否 | 2026-10-07 registry 复核无已知漏洞；正式 CI 证据仍缺 |
-| 正式 remote、tag、GitHub Release | 部分：`origin` 已配置且公开 API 可读；远端 `main` 为 `b07b4ea...` | 否 | 否 | 否 | 是：远端没有 tag / Release，唯一 CI run 因 billing lock 失败 | 是 | remote 可达，但不能宣称已有候选制品或发布 |
+| 依赖漏洞、隐私与支持基线 | 是（传递依赖已升级，`dompurify` 为 3.5.2，`es-toolkit` 为 1.54.0，KaTeX 嵌套依赖已统一到 0.18.7；隐私、支持和安全边界已文档化） | 是（`pnpm audit`、许可证门禁、`check:privacy`） | 否 | 否 | 是：需候选 CI 运行和真实制品复核 | 否 | 2026-12-23 npm registry 复核无已知漏洞；正式 CI 证据仍缺 |
+| 正式 remote、tag、GitHub Release | 部分：`origin` 已配置，复核时 `origin/main` 为 `6f9d98f` | 否 | 否 | 否 | 是：远端没有 tag / Release，最新 CI run 因 billing lock 未执行 | 是 | remote 可达，但不能宣称已有候选制品或发布 |
 
 ## P0-01 · 候选制品证据链
 
 - **优先级**：P0
 - **用户问题**：用户下载到的包、更新器清单和包管理器哈希可能不是同一份字节；没有公开 CI 证据时，无法安全安装、更新或回滚。
-- **当前状态**：工作流已经构建四目标并上传 `release-review`，且现在要求普通 `ci.yml` 对候选精确 SHA 成功后才启动平台构建；`origin` 已可达，但远端唯一 CI run `37565942045` 因 billing lock 在 job 启动前失败，尚无 tag、Release 或 candidate；Scoop 和 winget 哈希仍为全零占位值。
+- **当前状态**：工作流要求 `ci.yml` 在候选提交上通过后，才会启动平台构建并准备 `release-review` 制品。最新远端 CI run `51265323636` 的 8 个任务因 billing lock 未真正执行，尚无 tag、Release 或 candidate。Scoop 和 winget 哈希仍为全零占位值。
 - **目标**：candidate 在上传前、publish 下载后都必须验证真实文件集合、`SHA256SUMS`、`latest.json`、五个 updater 签名和两个渠道 manifest；任何缺失、占位、错配或多余文件都失败关闭。
 - **涉及文件**：`tools/check-release-evidence.mjs`、`tools/check-release-evidence.test.mjs`、`tools/check-release-workflow.test.mjs`、`.github/workflows/release.yml`、`package.json`、本状态表。
 - **实现方案**：新增零网络、零写盘的证据检查器；对 `dist/` 逐文件计算 SHA-256，强制 exact file set；校验五个平台 URL / `.sig` 内容与 `latest.json` 一致，并用 `tauri.conf.json` 的公钥逐个验签；拒绝未登记签名、嵌套目录和多余 release metadata；校验 Scoop / winget 哈希来自同一 `SHA256SUMS`；增加 CI preflight，按候选 SHA 查找普通 CI 的成功 run 后才启动构建；prepare 和 publish 各调用一次证据检查器。

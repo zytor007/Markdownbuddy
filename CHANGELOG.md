@@ -5,7 +5,21 @@ semantic versioning once stable releases begin.
 
 ## Unreleased · 0.1.0
 
-The first public release is on hold. [Release checklist](release/0.1.0/RELEASE_CHECKLIST.md) · [中文验收记录](release/0.1.0/ROUND7_REMEDIATION.md) · [English summary](release/0.1.0/ROUND7_REMEDIATION.md#english-summary)
+The first public release is on hold. [Release checklist](release/0.1.0/RELEASE_CHECKLIST.md) · [中文验收记录](release/0.1.0/ROUND8_REMEDIATION.md) · [English summary](release/0.1.0/ROUND8_REMEDIATION.md#english-summary)
+
+### December 23, 2026 · In-app update checks
+
+- The desktop app now checks GitHub automatically 30 seconds after startup,
+  at most once every 24 hours. Users can disable automatic checks, run a
+  manual check, and keep editing while background failures are reported in
+  settings.
+- Downloads require an explicit user action. The application verifies the
+  signed payload before asking for installation confirmation, and it never
+  silently installs or restarts. Windows closes for installation and must be
+  reopened by the user.
+- The update flow and bilingual notices are covered by browser and local QA
+  scenarios. Real-platform installation, rollback and accessibility evidence
+  remain open, so 0.1.0 stays on hold.
 
 ### December 19, 2026 · Language, reading and export
 

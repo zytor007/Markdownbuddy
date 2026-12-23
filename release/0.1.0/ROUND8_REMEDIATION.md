@@ -14,18 +14,18 @@
 
 ## 树和证据归属
 
-基准提交 `3ce5e83d3d3d77543c121d71488c20f9db577dc0`，启动树 `9e847fa94dd0812e5478260300f5d20f17a41e3e`。下表是本轮 Git 树对象，均非发布标签。最终文档另记在 `delivery.tree`。本地证据包不含安装包、私钥或保留的未跟踪图稿。
+历史报告记录的基准提交 `3ce5e83d3d3d77543c121d71488c20f9db577dc0` 和启动树 `9e847fa94dd0812e5478260300f5d20f17a41e3e` 在当前 clone 中分别解析为 commit 和 tree。其余四个阶段对象无法从当前对象库解析。它们保留为历史报告中的标识，不能作为当前产品或正式发布证据。本次复核以提交 `6f9d98f5dff29900613734c972a03c21d71a9f21` 为基线。原报告中的 `delivery.tree` 和证据包仅供历史追溯。
 
-| 阶段 | 树 | 可归属结果 |
-|---|---|---|
-| sealed | `cb830a2352913b9badbf0d041aa04303e5fc9b59` | 英文浅色 320×640 的 Chromium 与 WebKit 各一次 Tab 错跳。既有语言与恢复抽测 8/8 |
-| rc | `44e6721fa224ec9439e43b59577f2d17ae0b037d` | 修正程序聚焦分组后的 Tab 顺序。窄窗 8/8，中文流程 10/10 |
-| verified | `6d0fbc0cc89263087298fb8c5d1bd6cddda50816` | 更新 68/68、既有语言回归 48/48。前端 1 项失败，新 IPC 调用位于独立文件，统一入口检查未通过 |
-| 当前产品 | `f0a171b4687b4a42a741f5b312ffc6981d0bb9a9` | 三条命令移入统一入口，补齐桌面守卫。保留原断言重新构建和复测。以下数据均属于本树，macOS 使用单列的 QA 配置 |
+| 历史阶段 | 报告中记录的对象 | 当前 clone 状态 | 报告中的历史结果 |
+|---|---|---|---|
+| sealed | `cb830a2352913b9badbf0d041aa04303e5fc9b59` | 无法解析 | 英文浅色 320×640 的 Chromium 与 WebKit 各一次 Tab 错跳。既有语言与恢复抽测 8/8 |
+| rc | `44e6721fa224ec9439e43b59577f2d17ae0b037d` | 无法解析 | 修正程序聚焦分组后的 Tab 顺序。窄窗 8/8，中文流程 10/10 |
+| verified | `6d0fbc0cc89263087298fb8c5d1bd6cddda50816` | 无法解析 | 更新 68/68、既有语言回归 48/48。前端 1 项失败，新 IPC 调用位于独立文件，统一入口检查未通过 |
+| 报告中的当前产品 | `f0a171b4687b4a42a741f5b312ffc6981d0bb9a9` | 无法解析 | 三条命令移入统一入口，补齐桌面守卫。保留原断言重新构建和复测。macOS 使用单列的 QA 配置 |
 
-两次离线前端构建各 145 个文件，逐项 SHA-256 一致。排序后的清单 SHA-256 为 `dc18d01d46aea3fd30970f523d0e6099a513a5c13b78e168c78313655749f4a9`。桌面 1,417、渲染 1,567、编辑器 331、导出 270、令牌 30，共 3,615 项通过。性能工具测试 150 项通过。Rust 桌面库 227 项通过。类型、Clippy、Rust 格式、隐私、体积、动态分块、版本一致性及工具测试通过。
+历史报告中的离线构建、3,615 项前端、227 项 Rust 和 150 项性能工具数字属于上述不可解析对象，不能当作当前 clone 的新验证。当前可复现结论必须以当前工作区实际命令和输出为准。浏览器模拟、临时 tree、历史 QA 和合成签名都不能替代真实平台或正式候选制品证据。
 
-## 验证和失败
+## 历史验证和失败记录
 
 1. 双引擎各 24 个外观组合和 10 个流程，更新测试 68/68。既有语言矩阵另计 48/48。双引擎切换、恢复和键盘冒烟均通过。浏览器使用模拟 IPC，保留截图、辅助快照、焦点和命令顺序。第七轮 WebKit 配额与恢复错误尚未证明根因消除。
 2. 真实插件在回环 HTTP 测试中拒绝坏 JSON、404、降级、非语义版本、篡改载荷、签名与版本不符、缺少签名版本及缺包。有效的一次性 QA 向量通过。另测无效 Base64 和错误目标。证据在 `logs/product-rust-qa.log` 和 `raw/trust/`。未把合成字节交给系统安装器。
@@ -36,8 +36,18 @@
 
 - 本轮没有重测 Linux 长时 PSS、逐轮滚动和交错查找。沿用[第七轮 folio 实测](ROUND7_REMEDIATION.md)的阻塞。全树 300 秒 651.29 MiB，预算 114.44 MiB。36 轮滚动中 6 轮低于 55 fps。88 对查找中首帧 32 对、完整结果 15 对超过 15%。工具单测不抵扣任何一次超限。
 - Windows WebView2、NTFS、微软拼音、NVDA、400% 系统放大、安装卸载缺少实机证据。VoiceOver、Orca、真实输入法、Linux 目标桌面、各平台干净安装、升级、回滚、再升级和卸载保留数据待验。公式复制缺失源码上标符号等旧风险保留。
-- 只读回查 [CI 50474109460](https://github.com/zytor007/Markdownbuddy/actions/runs/50474109460)。基准提交的 8 项任务都未启动，注释均为账户计费锁定。没有证据表明锁定解除，未触发新运行或读取私有账单。本地产品树没有远端 CI 结果。未改动远端、计费、权限或生产配置，未推送、打标签、正式签名、公证、创建 Release 或上传。
+- 据交接记录，[CI 51265323636](https://github.com/zytor007/Markdownbuddy/actions/runs/51265323636) 的 8 个任务均因账户计费锁定未启动。没有证据表明锁定解除，未触发新运行或读取私有账单。本地产品树没有远端 CI 结果。未改动远端、计费、权限或生产配置，未推送、打标签、正式签名、公证、创建 Release 或上传。
+
+## 当前发布阻塞项（2026-12-23）
+
+- GitHub Actions billing lock 使最新运行 `51265323636` 的 8 个任务没有真正执行。
+- 没有正式 Release、tag、签名候选包、`SHA256SUMS` 或 updater 签名文件。
+- Scoop 和 winget 哈希仍是零值占位符。
+- Linux 全进程 PSS 约 651.29 MiB，目标约 114.44 MiB。Linux 滚动测试 36 次中有 6 次低于 55 fps。查找性能仍有样本超过 15% 回归。
+- 自包含 Linux AppImage 约 90 MB，目标为 15 MB。
+- Windows WebView2、输入法、NVDA、400% 放大、打印、安装升级和回滚仍缺实机证据。macOS VoiceOver 与 Linux x86_64、Wayland、X11、FUSE 也仍需验收。
+- 公式复制仍可能丢失源码 caret。WebKit 草稿恢复和存储配额场景仍有间歇性错误。
 
 ## English summary
 
-**0.1.0 remains on hold.** Automatic checks and bilingual notices are implemented. The user initiates download, confirms installation after verification and chooses when to restart. Windows closes for installation and requires a manual launch. The current product passed 68 update scenarios, 48 separate language and recovery scenarios, 3,615 frontend tests, 227 desktop Rust tests and 150 performance-tool tests. Native signature rejections used synthetic data. Installation and restart were simulated. The macOS QA app checked only a loopback server. Linux PSS, scroll and search limits, intermittent WebKit history, Windows, assistive technology, the installation lifecycle and billing-blocked CI remain open. See the [English handoff](ROUND8_HANDOFF.en-US.md).
+**0.1.0 remains on hold.** Automatic checks and bilingual notices are implemented. The user initiates download, confirms installation after verification and chooses when to restart. Windows closes for installation and requires a manual launch. The historical report records 68 update scenarios, 48 separate language and recovery scenarios, 3,615 frontend tests, 227 desktop Rust tests and 150 performance-tool tests, but its later tree objects are unavailable in this clone. Native signature rejections used synthetic data. Installation and restart were simulated. The macOS QA app checked only a loopback server. Linux PSS, scroll and search limits, intermittent WebKit history, Windows, assistive technology, the installation lifecycle and billing-blocked CI remain open. The latest billing-blocked run is [CI 51265323636](https://github.com/zytor007/Markdownbuddy/actions/runs/51265323636). See the [English handoff](ROUND8_HANDOFF.en-US.md).
