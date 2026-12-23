@@ -4,7 +4,7 @@ Start WebKitWebDriver on the same display with TAURI_WEBVIEW_AUTOMATION=true.
 This script creates 108 MiB of generated documents in OUT, never user files.
 """
 
-import base64, hashlib, json, os, subprocess, time, urllib.request
+import base64, hashlib, json, os, time, urllib.request
 from pathlib import Path
 
 out = Path(os.environ["OUT"])
@@ -13,7 +13,8 @@ assert (
     out.is_absolute()
     and out.is_dir()
     and not list(out.glob("样本 *.md"))
-    and not (out / "config").exists()
+    and Path(os.environ["XDG_CONFIG_HOME"]) == out / "config"
+    and not (out / "config/com.markdownbuddy.app/session.json").exists()
 )
 
 
@@ -54,17 +55,19 @@ def measure():
                 **{
                     r.split(":")[0]: int(r.split()[1])
                     for r in (root / "smaps_rollup").read_text().splitlines()
-                    if r.startswith(("Pss:", "Rss:"))
+                    if r.startswith(("Pss:", "Rss:", "Private_Dirty:"))
                 },
             }
         except FileNotFoundError:
             pass
-    assert len(procs) >= 3
+    names = [row["name"] for row in procs.values()]
+    assert any(n.startswith("WebKitWeb") for n in names), names
+    assert any(n.startswith("WebKitNetwork") for n in names), names
     return dict(
         processes=procs,
         **{
             k: round(sum(v[k] for v in procs.values()) / 1024, 2)
-            for k in ("Pss", "Rss")
+            for k in ("Pss", "Rss", "Private_Dirty")
         },
     )
 
@@ -92,12 +95,22 @@ for i, sz in enumerate([1, 5, 10, 20] * 3, 1):
     n, r = divmod(sz * 2**20 - len(title), len(block))
     file.write_bytes(title + block * n + b"x" * r)
     files.append(str(file))
+
+def hashes():
+    return {Path(path).name: hashlib.sha256(Path(path).read_bytes()).hexdigest() for path in files}
+
+
+before = hashes()
+(out / "before.json").write_text(json.dumps(before))
 conf = out / "config/com.markdownbuddy.app/session.json"
 conf.parent.mkdir(parents=True, exist_ok=True)
 conf.write_text(
     json.dumps(
         {
-            "recent": [],
+            "recent": [
+                {"path": path, "fileName": Path(path).name, "openedAt": i}
+                for i, path in enumerate(files)
+            ],
             "view": {
                 "lastPath": files[0],
                 "tabs": files,
@@ -143,11 +156,13 @@ def snap(name):
 report = []
 
 
-def sample(stage):
-    time.sleep(2)
+def sample(stage, settle=2):
+    time.sleep(settle)
     m = measure()
     m.update(
         dom=js("return document.getElementsByTagName('*').length"),
+        editors=js("return document.querySelectorAll('.cm-editor').length"),
+        draftWrites=js("return window.draftWrites"),
         tabs=js("return document.querySelectorAll('[role=tab]').length"),
     )
     print(stage, m["Pss"], m["Rss"], flush=True)
@@ -168,6 +183,17 @@ try:
     wait(
         'return document.querySelectorAll("[role=tab]").length===12 && !!document.querySelector(".app-doc-scroll")'
     )
+    js("""
+        window.draftWrites = {units: 0, puts: 0};
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function(value, ...args) {
+            if (this.name === 'drafts') {
+                window.draftWrites.units += value.text?.length ?? 0;
+                window.draftWrites.puts++;
+            }
+            return put.call(this, value, ...args);
+        };
+    """)
     sample("start")
     for i in range(12):
         click(i)
@@ -208,13 +234,11 @@ try:
     home()
     sample("home")
     for cycle in range(1, int(os.getenv("MB_REOPEN", "24")) + 1):
-        name = js("""const open = [...document.querySelectorAll('.app-recent-open')].find(el => el.querySelector('strong')?.textContent.endsWith('-1.md'));
-            const name = open.querySelector('strong').textContent;
-            open.click(); return name;""")
-        number = int(name.split()[1].split("-")[0])
+        number = (cycle - 1) % len(files) + 1
         marker = f"NOTE-{number:02d}"
-        if cycle == 1:
-            print("Reopening", name, marker, flush=True)
+        js("""const open = [...document.querySelectorAll('.app-recent-open')]
+            .find(el => el.title === arguments[0]);
+            open.click();""", files[number - 1])
         wait(
             'return document.querySelector(".app-doc-scroll")?.innerText.includes(arguments[0])',
             marker,
@@ -243,23 +267,39 @@ try:
                 },
             )
 
-        keys(("keyDown", "x"), ("keyUp", "x"))
-        wait('return document.querySelector(".cm-content")?.innerText.includes("x")')
-        keys(
-            ("keyDown", "\ue009"), ("keyDown", "z"), ("keyUp", "z"), ("keyUp", "\ue009")
-        )
-        wait(
-            'return document.querySelector(".cm-content")?.innerText.includes(arguments[0]) && !document.querySelector(".cm-content").innerText.includes("x")',
-            marker,
-        )
+        def chord(*values):
+            keys(*[("keyDown", k) for k in values], *[("keyUp", k) for k in reversed(values)])
+
+        ctrl, shift = "\ue009", "\ue008"
+        chord(ctrl, "\ue011")  # Home
+        chord(shift, "\ue014")  # Right
+        wait("return getSelection().toString() === '#'")
+        for action, prefix in [
+            (("x",), "x"), ((ctrl, "z"), "#"),
+            ((ctrl, shift, "z"), "x"), ((ctrl, "z"), "#"),
+        ]:
+            chord(*action)
+            wait(
+                'return document.querySelector(".cm-line")?.textContent.startsWith(arguments[0])',
+                prefix + " " + marker,
+            )
+        path = Path(files[number - 1])
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == before[path.name]
         js('document.querySelectorAll(".app-mode-switch button")[0].click()')
         wait('return !!document.querySelector(".app-doc-scroll")')
         home()
         if cycle % 4 == 0:
             sample("reopened-" + str(cycle))
         time.sleep(2)
-    time.sleep(60)
-    sample("home-60s")
+    closed = time.monotonic()
+    sample("home-immediate", 0)
+    for delay in (60, 300):
+        time.sleep(max(0, closed + delay - time.monotonic()))
+        sample(f"home-{delay}s", 0)
+    after = hashes()
+    (out / "after.json").write_text(json.dumps(after))
+    assert before == after
+    assert not report[-1]["editors"]
     snap("home.png")
 except Exception:
     snap("failed.png")

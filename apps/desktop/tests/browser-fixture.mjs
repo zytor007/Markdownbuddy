@@ -84,7 +84,7 @@ async function createContext(options = {}) {
 async function launchInContext(context, options = {}) {
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
-  page.on('pageerror', error => errors.push(error.stack ?? error.message));
+  page.on('pageerror', error => errors.push(error.stack || error.message || String(error)));
   await page.addInitScript(value => { window.__markdownBuddyOptions = value; }, options);
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.__markdownBuddyFixture?.windowCloseReady());
@@ -97,7 +97,7 @@ async function launch(options = {}) {
     colorScheme: options.colorScheme ?? 'light',
   });
   page.setDefaultTimeout(10000);
-  page.on('pageerror', error => errors.push(error.stack ?? error.message));
+  page.on('pageerror', error => errors.push(error.stack || error.message || String(error)));
   await page.addInitScript(value => { window.__markdownBuddyOptions = value; }, options);
   await page.goto(server.resolvedUrls.local[0]);
   await page.waitForFunction(() => window.__markdownBuddyFixture?.windowCloseReady());

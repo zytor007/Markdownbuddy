@@ -454,3 +454,11 @@ test('matchShortcut：命中的是表里声明的那一条', () => {
     'openDocument',
   );
 });
+
+test('keyboard platform takes precedence over a compatibility user agent', () => {
+  const userAgent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15';
+  assert.equal(detectPlatform({ platform: 'Linux x86_64', userAgent }), 'linux');
+  assert.equal(detectPlatform({ platform: 'Win32', userAgent }), 'windows');
+  assert.equal(detectPlatform({ platform: 'unknown', userAgent }), 'macos');
+  assert.equal(detectPlatform({ platform: 'Linux', userAgentData: { platform: 'macOS' } }), 'macos');
+});

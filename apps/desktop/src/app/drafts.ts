@@ -69,10 +69,11 @@ export function watchDrafts(path: string, diskText: string,
     pending = true;
     try {
       const id = await windowDraftOwner();
-      const { copies, waiting, incomplete } = await readDraftState(path, id, diskText, false, diskHash);
+      const { copies, waiting, incomplete, writeError } = await readDraftState(path, id, diskText, false, diskHash);
       if (signal.aborted) return;
       receive(copies);
-      if (incomplete) failed(new Error('Draft journal base changed'));
+      if (writeError) failed(writeError);
+      else if (incomplete) failed(new Error('Draft journal base changed'));
       if (!waiting.length) return;
       if (!navigator.locks) {
         const probe = async () => {
@@ -195,14 +196,21 @@ function openDrafts(): Promise<IDBDatabase> {
   return database;
 }
 
-async function changeDrafts(operation: (store: IDBObjectStore) => void): Promise<void> {
+type Guard = (write: () => void) => void;
+
+async function changeDrafts(operation: (store: IDBObjectStore, guard: Guard) => void): Promise<void> {
   const db = await openDrafts();
   return new Promise<void>((resolve, reject) => {
     const tx = db.transaction('drafts', 'readwrite', { durability: 'strict' });
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error ?? new Error('Draft transaction aborted'));
-    try { operation(tx.objectStore('drafts')); }
-    catch (error) { tx.abort(); reject(error); }
+    // A synchronous put() exception inside onsuccess occurs after the initial
+    // operation has returned. Preserve its DOMException and roll back all writes.
+    const guard: Guard = write => {
+      try { write(); }
+      catch (error) { reject(error); tx.abort(); }
+    };
+    guard(() => operation(tx.objectStore('drafts'), guard));
   });
 }
 
@@ -228,6 +236,7 @@ async function readDraftState(path: string, owner: string, diskText: string, sin
     tx.onabort = () => reject(tx.error);
   });
   let incomplete = false;
+  let writeError: unknown;
   const damaged = () => { incomplete = true; };
   const native = await nativeEntries(path, damaged);
   const snapshots = new Map(records.map(row => [row.owner, row]));
@@ -254,35 +263,38 @@ async function readDraftState(path: string, owner: string, diskText: string, sin
     // this version, or a suspended window may have resumed writing.
     const priorTail = tails.find(t => t.owner === id);
     let replaced = false;
-    await changeDrafts(store => {
+    await changeDrafts((store, guard) => {
       const current = store.get([path, id]);
       const delta = store.get([[path], id]);
-      delta.onsuccess = () => {
+      delta.onsuccess = () => guard(() => {
         if (current.result?.revision !== old?.revision || delta.result?.revision !== priorTail?.revision) return;
         store.put(recovered);
         replaced = true;
         store.delete([[path], id]);
-      };
-    }).then(() => { if (replaced) retire(path, id, row.sequence!); }, () => { /* Recovery remains readable on a full volume. */ });
+      });
+    }).then(() => { if (replaced) retire(path, id, row.sequence!); }, error => {
+      // Keep the readable handoff and offer it alongside the storage warning.
+      writeError ??= error;
+    });
   }));
   const others = [...snapshots.values()].filter(copy => copy.owner !== owner);
   const live = others.map(copy => waiting.includes(copy.owner));
-  if (single && waiting.length) return { incomplete, copies: [], blocked: true, waiting };
+  if (single && waiting.length) return { incomplete, writeError, copies: [], blocked: true, waiting };
   const copies = others.filter((copy, i) => !live[i] && copy.text !== diskText)
     .sort((a, b) => b.updated - a.updated || a.revision.localeCompare(b.revision));
   // A matching disk copy may be a writer that was suspended mid-save. Keep
   // the bytes, but don't advertise it automatically after later disk changes.
-  if (!single) return { incomplete, copies, blocked: waiting.length > 0, waiting };
+  if (!single) return { incomplete, writeError, copies, blocked: waiting.length > 0, waiting };
   const alternatives = others.filter(d => d !== copies[0] && !d.reviewOnly);
-  if (alternatives.length) await changeDrafts(store => {
+  if (alternatives.length) await changeDrafts((store, guard) => {
     for (const draft of alternatives) {
       const read = store.get([draft.path, draft.owner]);
-      read.onsuccess = () => {
+      read.onsuccess = () => guard(() => {
         if (read.result?.revision === draft.revision) store.put({ ...draft, reviewOnly: true });
-      };
+      });
     }
   }).catch(() => { /* An optional legacy hint must never block recovery on a full volume. */ });
-  return { incomplete, copies, blocked: false, waiting };
+  return { incomplete, writeError, copies, blocked: false, waiting };
 }
 
 type Snapshot = Pick<DocumentSnapshot, 'path' | 'text' | 'modifiedMs' | 'byteLen'> & { readonly contentHash?: string };

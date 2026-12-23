@@ -110,6 +110,8 @@ export interface DegradedItem {
 
 /** 导出参数。**纯数据**：生成器只吃它，不读全局状态。 */
 export interface ExportOptions {
+  /** Tag PDF equations with their TeX source. Keep editable Typst concise by default. */
+  readonly mathAlt?: boolean;
   /** Only figures rendered from this exact parse tree can replace a code block. */
   readonly pictures?: ReadonlyMap<RenderNode, string> | undefined;
 
@@ -881,7 +883,11 @@ function renderMath(node: ElementNode, ctx: Ctx, display: boolean): string {
 
   if (conversion.degraded.length === 0) {
     // 显示模式在 Typst 里靠**前后空格**表达（`$ x $`），行内是紧贴（`$x$`）。
-    return display ? `$ ${conversion.typst} $` : `$${conversion.typst}$`;
+    const equation = display ? `$ ${conversion.typst} $` : `$${conversion.typst}$`;
+    if (!ctx.options.mathAlt || !source.trim()) return equation;
+    // One Formula element, with no extra glyphs. Alt is accessible metadata,
+    // not an instruction to replace the viewer's clipboard text.
+    return `#math.equation(block: ${display}, alt: "${escapeTypstString(source)}", ${equation}.body)`;
   }
 
   ctx.degraded.push({

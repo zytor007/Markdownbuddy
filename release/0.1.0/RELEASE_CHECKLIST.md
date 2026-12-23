@@ -1,5 +1,14 @@
 # MarkdownBuddy 0.1.0 release checklist
 
+## 2026-12-23 · Round 9 · HOLD
+
+- [x] WebKit Linux dependency startup, platform detection, draft recovery quota reporting, mixed-script search regression and Typst formula `/Alt` evidence were rechecked locally.
+- [ ] Meet the Linux process-tree PSS budget and complete real-device platform evidence. The Round 9 native sample remains around 522–583 MiB at the home/idle checkpoints.
+- [ ] Resolve the self-contained AppImage size target. The local AppImage remains about 89.85 MiB, while the system-WebKit deb is about 13.54 MiB and requires `libwebkit2gtk-4.1-0` and `libgtk-3-0`.
+- [ ] Verify formula copy behavior in the target PDF readers. `/Alt` contains source TeX in the local tagged PDF, but ordinary text extraction still omits source carets.
+
+[Round 9 remediation](ROUND9_REMEDIATION.md) · [Round 9 plan](ROUND9_PLAN.md)
+
 ## 2026-12-23 · Round 8 · HOLD
 
 - [x] Verify delayed daily checks, user opt-out, manual checks, reconnect and localized in-app notifications. Check 452 keys and placeholder parity in both locales.

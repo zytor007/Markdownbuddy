@@ -82,6 +82,48 @@ try {
     await page.locator('.workspace-save').click();
     await page.waitForFunction(() => window.__markdownBuddyFixture.saves()[0]?.text.includes('KEEP'));
   });
+  await checkShared('quota-during-recovery', { startEmpty: true }, async (home, context) => {
+    const path = '/qa/recovery-quota.md';
+    const original = '# Untouched 原文\n';
+    const text = 'last edit 最后一笔🪶\n' + original;
+    const options = { initialPaths: [path], text: original };
+    await context.addInitScript(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value, ...args) {
+        if (this.name === 'drafts' && localStorage.getItem('qa-full')) {
+          throw new DOMException('Controlled full storage', 'QuotaExceededError');
+        }
+        return put.call(this, value, ...args);
+      };
+    });
+    await home.evaluate(() => localStorage.setItem('qa-full', '1'));
+    const writer = await launchInContext(context, options);
+    await mode(writer, 2);
+    await writer.locator('.cm-content').focus();
+    await writer.keyboard.press('Control+Home');
+    await writer.keyboard.insertText('last edit 最后一笔🪶\n');
+    const quota = page => page.getByRole('alert').filter({ hasText: '本机草稿空间不足' });
+    await quota(writer).waitFor();
+    assert.deepEqual(await writer.evaluate(() => window.__markdownBuddyFixture.saves()), []);
+    await writer.close();
+
+    // Now the first write happens inside the recovery transaction's success callback.
+    const reader = await launchInContext(context, options);
+    await reader.locator('.draft-banner').waitFor();
+    await quota(reader).waitFor();
+    assert.deepEqual(await reader.evaluate(() => window.__markdownBuddyFixture.saves()), []);
+    await reader.evaluate(() => localStorage.removeItem('qa-full'));
+    await reader.reload();
+    await reader.getByRole('button', { name: '恢复草稿', exact: true }).click();
+    await mode(reader, 2);
+    await reader.locator('.cm-content').filter({ hasText: '最后一笔' }).waitFor();
+    assert.equal(await reader.getByRole('alert').count(), 0);
+    assert.deepEqual(await reader.evaluate(() => window.__markdownBuddyFixture.saves()), []);
+    await reader.keyboard.press('ControlOrMeta+s');
+    await reader.waitForFunction(() => window.__markdownBuddyFixture.saves().length === 1);
+    assert.deepEqual(await reader.evaluate(() => window.__markdownBuddyFixture.saves()), [{ path, text }]);
+  });
+
   await check('trial', { startEmpty: true }, async page => {
     await page.locator('.start-count').nth(1).click();
     await page.waitForFunction(() => window.getSelection()?.toString() === '7');

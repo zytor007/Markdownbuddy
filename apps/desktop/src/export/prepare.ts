@@ -16,6 +16,7 @@ import {
 import { publicationLanguage } from '../locales/languages.ts';
 
 export interface TypstOptions {
+  readonly mathAlt?: boolean;
   readonly layout: LayoutId;
   readonly tier: TypstTier;
   readonly pictures?: ReadonlyMap<RenderNode, string>;
@@ -70,6 +71,7 @@ export function typstSource(
   availableImages: ReadonlyMap<string, string>,
 ): TypstExport {
   return exportTypst(nodes, {
+    mathAlt: options.mathAlt ?? false,
     layout: options.layout,
     pictures: options.pictures,
     tier: options.tier,

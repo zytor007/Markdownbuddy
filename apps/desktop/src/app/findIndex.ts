@@ -39,8 +39,12 @@ function* scan(query: string, blocks: readonly string[], hits: FindHit[]) {
       // A BMP literal cannot begin inside a surrogate pair. Look for the
       // first hit before scanning for pairs. Count each preceding pair
       // just once, even when the same paragraph has thousands of matches.
-      if (literal) {
-        let start = text.indexOf(query);
+      // ASCII queries can use indexOf in mixed-script blocks too. Only use
+      // folded UTF-16 offsets if case conversion preserved the string length.
+      const source = !literal && ascii ? text.toLowerCase() : text;
+      if (literal || (ascii && source.length === text.length)) {
+        const needle = literal ? query : lower;
+        let start = source.indexOf(needle);
         if (start >= 0) {
           pair.lastIndex = 0;
           let next = pair.exec(text);
@@ -51,13 +55,8 @@ function* scan(query: string, blocks: readonly string[], hits: FindHit[]) {
               next = pair.exec(text);
             }
             hits.push({ block, start: start - skipped, end: start + query.length - skipped });
-            start = text.indexOf(query, start + query.length);
+            start = source.indexOf(needle, start + needle.length);
           } while (start !== -1);
-        }
-      } else if (ascii && /^[\x00-\x7F]*$/.test(text)) {
-        const source = text.toLowerCase();
-        for (let start = source.indexOf(lower); start !== -1; start = source.indexOf(lower, start + lower.length)) {
-          hits.push({ block, start, end: start + lower.length });
         }
       } else {
         for (const { start, end } of findInBlocks(query, [text], Infinity).hits) hits.push({ block, start, end });
@@ -88,8 +87,8 @@ export async function indexInSlices(query: string, blocks: readonly string[], cu
   // scan. Hidden windows cannot rely on an animation frame being issued.
   if (typeof requestAnimationFrame === 'function' && !document.hidden) {
     await new Promise<void>(resolve => {
-      const fallback = setTimeout(resolve, 40);
-      requestAnimationFrame(() => { clearTimeout(fallback); resolve(); });
+      const frame = requestAnimationFrame(() => { clearTimeout(fallback); resolve(); });
+      const fallback = setTimeout(() => { cancelAnimationFrame(frame); resolve(); }, 40);
     });
   }
   for (;;) {

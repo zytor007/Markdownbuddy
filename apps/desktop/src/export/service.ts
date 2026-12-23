@@ -340,10 +340,16 @@ export async function exportDocument(options: DesktopExportOptions): Promise<Des
     assertNotCancelled(options.signal);
     const { pictures, failed } = await typstPictures(nodes, options.signal);
     const settings = { layout: options.layout, tier: target.tier, title, language: currentLanguage() };
-    let prepared = typstSource(nodes, { ...settings, pictures }, available);
+    let prepared = typstSource(nodes, { ...settings, pictures, mathAlt: target.pdf }, available);
+    const exceedsLimit = () => new TextEncoder().encode(prepared.source).length > 16 * 1024 * 1024;
+    // Never lose a diagram or fail an otherwise valid export for optional tags.
+    if (target.pdf && exceedsLimit()) {
+      prepared = typstSource(nodes, { ...settings, pictures }, available);
+    }
     // Avoid pushing a previously exportable PDF over the native 16 MiB limit.
-    if (target.pdf && pictures.size && new TextEncoder().encode(prepared.source).length > 16 * 1024 * 1024) {
-      prepared = typstSource(nodes, settings, available);
+    if (target.pdf && pictures.size && exceedsLimit()) {
+      prepared = typstSource(nodes, { ...settings, mathAlt: true }, available);
+      if (exceedsLimit()) prepared = typstSource(nodes, settings, available);
       failed.push('PDF · 16 MiB');
     }
     const degraded: DegradedItem[] = [...prepared.degraded, ...failed.map(detail => ({ kind: 'graph' as const, detail }))];

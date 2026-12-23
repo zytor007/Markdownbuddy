@@ -76,3 +76,25 @@ test('missing graph bytes preserve the fenced code, with no remote or temporary 
   assert.ok(source.includes('#raw("invalid"'));
   assert.ok(!source.includes('image(bytes('));
 });
+
+test('PDF carries the original TeX as formula alt text without adding a second visible copy', () => {
+  const nodes = exportNodes(String.raw`中文 $E=mc^2$ and $x_i^{n+1}$.
+
+$$\frac{a^2}{b_1} = c$$
+
+$\text{say "hi"}$
+
+$\unknown{x}$`);
+  const options = { layout: 'paper', tier: 'good', title: 'Math' } as const;
+  const plain = typstSource(nodes, options, new Map());
+  const pdf = typstSource(nodes, { ...options, mathAlt: true }, new Map());
+  assert.equal(plain.body.includes('math.equation'), false);
+  assert.equal(pdf.body.match(/#math\.equation\(/g)?.length, 4);
+  assert.ok(pdf.body.includes('#math.equation(block: false, alt: "E=mc^2", $E=m c^2$.body)'));
+  assert.ok(pdf.body.includes('alt: "x_i^{n+1}"'));
+  assert.ok(pdf.body.includes('block: true, alt: "\\\\frac{a^2}{b_1} = c", $ frac(a^2, b_1) = c $.body'));
+  assert.ok(pdf.body.includes(String.raw`alt: "\\text{say \"hi\"}"`));
+  assert.deepEqual(pdf.degraded, plain.degraded);
+  assert.equal(pdf.degraded[0]?.kind, 'math');
+  assert.ok(pdf.body.includes('#raw(') || pdf.body.includes('unknown'));
+});

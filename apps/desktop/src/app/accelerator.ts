@@ -130,27 +130,9 @@ const SHIFTED: Readonly<Record<string, string>> = {
  */
 const MAC_SYMBOLS = { alt: '⌥', shift: '⇧', mod: '⌘' } as const;
 
-/** 把任意输入拍平成一个用于正则匹配的字符串。 */
-function flatten(source: PlatformSource): string {
-  if (typeof source === 'string') {
-    return source;
-  }
-
-  // `userAgentData.platform` 最准（`'Windows'` / `'macOS'` / `'Linux'`），
-  // 但它在旧 WebView 上不存在，所以三个都收、拼在一起判 —— 任一字段说是什么就算什么。
-  return [source.platform, source.userAgentData?.platform, source.userAgent]
-    .filter((part): part is string => typeof part === 'string')
-    .join(' ');
-}
-
-/**
- * 从平台信息里判出三档之一。
- *
- * **mac 必须先判**：`'darwin'` 里含 `win`，`/win/i` 会把它吃成 Windows。
- */
-export function detectPlatform(source: PlatformSource): Platform {
-  const text = flatten(source);
-
+/** Darwin contains "win", so check macOS first within each signal. */
+function platformFrom(text?: string): Platform | undefined {
+  if (!text) return undefined;
   // ⚠️ `mac ?os` 那个空格是**可选**的，不是手滑：`navigator.userAgentData.platform`
   // 交回的就是 `'macOS'`（没有空格），而 UA 里写的是 `'Mac OS X'`（有空格）。
   // 第一版只写了 `mac os`，于是**最权威的那个来源**（userAgentData）判不出来 ——
@@ -165,7 +147,16 @@ export function detectPlatform(source: PlatformSource): Platform {
     return 'linux';
   }
 
-  return DEFAULT_PLATFORM;
+  return undefined;
+}
+
+/** WebKit can advertise Macintosh compatibility on a Linux keyboard. */
+export function detectPlatform(source: PlatformSource): Platform {
+  if (typeof source === 'string') return platformFrom(source) ?? DEFAULT_PLATFORM;
+  return platformFrom(source.userAgentData?.platform)
+    ?? platformFrom(source.platform)
+    ?? platformFrom(source.userAgent)
+    ?? DEFAULT_PLATFORM;
 }
 
 /**

@@ -58,3 +58,10 @@ test('a stale high-hit search does not poison the next query', async () => {
   assert.equal(cachedResults('甲', blocks), null);
   assert.deepEqual(result, { hits: [], truncated: false });
 });
+
+test('ASCII search in mixed paragraphs keeps original code point offsets and case semantics', async () => {
+  const blocks = ['标题🪶ABCabc', '中İABc', 'Kk🪶K', '𠮷XYZ xyz', 'iİi', '中文ASCII'.repeat(2000)];
+  for (const q of ['Abc', 'k', 'i', 'xyz', 'ascii', 'ABCABC', 'no-match']) {
+    assert.deepEqual(await indexInSlices(q, blocks, () => true), findResultsOf(q, [...blocks]));
+  }
+});

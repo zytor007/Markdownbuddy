@@ -7,6 +7,13 @@ semantic versioning once stable releases begin.
 
 The first public release is on hold. [Release checklist](release/0.1.0/RELEASE_CHECKLIST.md) · [中文验收记录](release/0.1.0/ROUND8_REMEDIATION.md) · [English summary](release/0.1.0/ROUND8_REMEDIATION.md#english-summary)
 
+### December 23, 2026 · Round 9 recovery and Linux evidence
+
+- WebKit Linux fixtures now honor the explicit Linux platform even when the compatibility user agent contains Macintosh text. Ubuntu's official WebKit runtime dependencies were validated through an isolated package environment.
+- Draft recovery reports IndexedDB quota failures, keeps the recoverable text available, and requires an explicit save before writing the file. Mixed-script search avoids a repeated code-point allocation path, and large document snapshots transfer their text buffer without an extra clean-copy allocation.
+- Typst PDF export can attach the original TeX formula as tagged `/Alt` text. PDF readers may still omit the source caret when copying visible mathematical glyphs.
+- Browser and local native evidence passed the new recovery cases. Linux process-tree memory, self-contained AppImage size, real-device accessibility, remote CI and signing remain release blockers. See [round 9](release/0.1.0/ROUND9_REMEDIATION.md).
+
 ### December 23, 2026 · In-app update checks
 
 - The desktop app now checks GitHub automatically 30 seconds after startup,

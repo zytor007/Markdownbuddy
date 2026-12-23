@@ -125,8 +125,8 @@ pub struct Document {
     path: PathBuf,
     /// 规范化（行尾全为 `\n`）的文本，编辑内核的唯一真源。
     text: String,
-    /// 打开时或上次保存时的文本快照，用于判断"有没有改过"。
-    original: String,
+    /// 首次替换时移入旧缓冲区。未编辑的文档只需保留一份正文。
+    original: Option<String>,
     /// 打开或上次写盘时的原始字节摘要，包括 BOM 和行尾。
     content_hash: String,
     /// 这份摘要代表的磁盘状态。`from_bytes` 不知道目标路径是否存在。
@@ -173,7 +173,7 @@ impl Document {
         let text = String::new();
         Self {
             path: path.into(),
-            original: text.clone(),
+            original: None,
             content_hash: format!("{:x}", Sha256::digest([])),
             opened_target: None,
             revision: None,
@@ -232,7 +232,7 @@ impl Document {
 
         Self {
             path: path.to_path_buf(),
-            original: text.clone(),
+            original: None,
             content_hash: format!("{:x}", Sha256::digest(bytes)),
             opened_target: None,
             revision: None,
@@ -256,6 +256,12 @@ impl Document {
         &self.text
     }
 
+    /// 只读快照消费文档后直接接管规范化正文。
+    #[must_use]
+    pub fn into_text(self) -> String {
+        self.text
+    }
+
     /// 替换整份文本。
     ///
     /// 传入的文本会先规范化行尾 —— 用户从浏览器粘贴一段 CRLF 内容进来是很常见的。
@@ -264,7 +270,8 @@ impl Document {
     /// 编辑内核应该按 range 增量编辑；这里保留原映射是为了让"改动很小"
     /// 的替换（绝大多数情况）仍然能对齐。超出映射范围的新行会继承主流行尾。
     pub fn set_text(&mut self, text: &str) {
-        self.text = normalize_newlines(text);
+        let prior = std::mem::replace(&mut self.text, normalize_newlines(text));
+        self.original.get_or_insert(prior);
     }
 
     /// 文件编码。
@@ -298,7 +305,9 @@ impl Document {
     /// 相对上次打开 / 保存，内容有没有被改过。
     #[must_use]
     pub fn is_dirty(&self) -> bool {
-        self.text != self.original
+        self.original
+            .as_ref()
+            .is_some_and(|original| original != &self.text)
     }
 
     /// 自动保存（不打断用户的那种）是否安全。
@@ -429,7 +438,7 @@ impl Document {
         self.path = path.to_path_buf();
         self.encoding = encoding;
         self.lossless = lossless;
-        self.original.clone_from(&self.text);
+        self.original = None;
         self.content_hash = format!("{:x}", Sha256::digest(&bytes));
         self.revision = fs::metadata(path)
             .ok()
@@ -503,6 +512,22 @@ mod tests {
     fn gbk_bytes(text: &str) -> Vec<u8> {
         let (encoded, _, _) = GBK.encode(text);
         encoded.into_owned()
+    }
+
+    #[test]
+    fn first_replacement_keeps_the_clean_buffer_until_save() {
+        let mut doc = Document::from_bytes(Path::new("test.md"), b"first\r\n");
+        let initial = doc.text().as_ptr();
+        assert!(doc.original.is_none());
+        doc.set_text("second");
+        assert_eq!(doc.original.as_ref().unwrap().as_ptr(), initial);
+        doc.set_text("third");
+        assert!(doc.is_dirty());
+        doc.set_text("first\n");
+        assert!(!doc.is_dirty());
+        let current = doc.text().as_ptr();
+        let owned = doc.into_text();
+        assert_eq!(owned.as_ptr(), current);
     }
 
     #[test]

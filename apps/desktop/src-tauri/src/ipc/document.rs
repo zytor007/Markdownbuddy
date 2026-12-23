@@ -187,7 +187,7 @@ fn grant_asset_access(app: &AppHandle, path: &Path) {
 }
 
 /// 由已打开的文档整理出快照。
-fn snapshot(document: &Document) -> Result<DocumentSnapshot, IpcError> {
+fn snapshot(document: Document) -> Result<DocumentSnapshot, IpcError> {
     let path = document.path();
     let meta =
         std::fs::metadata(path).map_err(|error| IpcError::io("read_failed", &error, path))?;
@@ -221,7 +221,6 @@ fn snapshot(document: &Document) -> Result<DocumentSnapshot, IpcError> {
             breaks: text.matches('\n').count(),
             mixed: document.has_mixed_line_endings(),
         },
-        text: text.to_owned(),
         encoding: EncodingInfo::of(document.encoding()),
         lossless: document.is_lossless(),
         auto_save_allowed: document.auto_save_allowed(),
@@ -230,6 +229,7 @@ fn snapshot(document: &Document) -> Result<DocumentSnapshot, IpcError> {
         modified_ms: modified_ms(&meta),
         content_hash: document.content_hash().to_owned(),
         file_revision: document.revision().to_owned(),
+        text: document.into_text(),
     })
 }
 
@@ -253,7 +253,7 @@ pub fn open_document(app: AppHandle, path: String) -> Result<DocumentSnapshot, I
     let path = PathBuf::from(path);
     let document = Document::open(&path)?;
     grant_asset_access(&app, &path);
-    snapshot(&document)
+    snapshot(document)
 }
 
 /// 重新读一遍磁盘，看看这个文件现在是什么（T9e）。
@@ -276,7 +276,7 @@ pub fn open_document(app: AppHandle, path: String) -> Result<DocumentSnapshot, I
 pub fn read_document(path: String) -> Result<DocumentSnapshot, IpcError> {
     let path = PathBuf::from(path);
     let document = Document::open(&path)?;
-    snapshot(&document)
+    snapshot(document)
 }
 
 /// 保存文档。
@@ -445,7 +445,7 @@ mod tests {
 
     /// 打开文件并取出快照 —— 所有 `open_*` 命令的公共后半截。
     fn snapshot_of(path: &Path) -> DocumentSnapshot {
-        snapshot(&Document::open(path).unwrap()).unwrap()
+        snapshot(Document::open(path).unwrap()).unwrap()
     }
 
     /// GBK 字节，用于构造老文件场景。
@@ -644,7 +644,7 @@ mod tests {
         let document = Document::open(&path).unwrap();
         fs::remove_file(&path).unwrap();
 
-        let error = snapshot(&document).unwrap_err();
+        let error = snapshot(document).unwrap_err();
 
         assert_eq!(error.code, "read_failed");
         let expected = path.display().to_string();
