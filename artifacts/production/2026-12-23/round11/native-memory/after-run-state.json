@@ -1,0 +1,24 @@
+{
+  "started": 1798035055.2371132,
+  "binary": "7869c91a379ac6cc76f1f72d53a665250a56f5767b6097d97e5bdca7fc899492",
+  "state": "complete",
+  "scenario": "mixed",
+  "page": {
+    "ua": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15",
+    "assets": [
+      "tauri://localhost/assets/index-nsx2fQVV.js"
+    ],
+    "bridge": true,
+    "url": "tauri://localhost"
+  },
+  "rootPid": 1260311,
+  "sampling": "home-300s",
+  "stage": "home-300s",
+  "elapsed": 2275.784,
+  "stages": 65,
+  "cycle": 216,
+  "reopens": 216,
+  "mixedSeconds": 1809.851,
+  "cleanupErrors": [],
+  "completed": 1798037332.9008517
+}

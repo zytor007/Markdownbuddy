@@ -1,0 +1,17 @@
+Found a valid SQUASHFS 4:0 superblock on MarkdownBuddy_0.1.0_amd64.AppImage.
+Creation or last append time Thu Jan  1 08:00:00 1970
+Filesystem size 93262244 bytes (91076.41 Kbytes / 88.94 Mbytes)
+Compression zstd
+Block size 131072
+Filesystem is exportable via NFS
+Inodes are compressed
+Data is compressed
+Uids/Gids (Id table) are compressed
+Fragments are compressed
+Always-use-fragments option is not specified
+Xattrs are compressed
+Duplicates are removed
+Number of fragments 76
+Number of inodes 775
+Number of ids 1
+Number of xattr ids 0

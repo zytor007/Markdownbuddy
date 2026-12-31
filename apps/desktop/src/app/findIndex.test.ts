@@ -65,3 +65,10 @@ test('ASCII search in mixed paragraphs keeps original code point offsets and cas
     assert.deepEqual(await indexInSlices(q, blocks, () => true), findResultsOf(q, [...blocks]));
   }
 });
+
+test('mixed Han and Latin searches preserve code point offsets and per-character folding', async () => {
+  const blocks = ['🎵甲ABC甲abc', 'İ甲ABC', '水Kk', '㐀A😀㐀a', 'ΑσοΣ中', '中A'.repeat(9000)];
+  for (const q of ['甲aBc', '水K', '㐀a', 'Σ中', '中a', '中A中A', '中文NoMatch']) {
+    assert.deepEqual(await indexInSlices(q, blocks, () => true), findResultsOf(q, [...blocks]));
+  }
+});

@@ -1,0 +1,254 @@
+{
+  "group-before-bin-blank": {
+    "stage": "blank-60s",
+    "pssMiB": 111.24,
+    "anonymousKiB": {
+      "MiniBrowser": 37840,
+      "WebKitNetworkPr": 8228,
+      "WebKitWebProces": 19564
+    },
+    "draftWrites": {
+      "units": 0,
+      "committed": 0,
+      "deletes": 0,
+      "aborted": 0,
+      "fullCommitted": 0,
+      "tailPuts": 0,
+      "puts": 0,
+      "tailCommitted": 0,
+      "fullPuts": 0,
+      "editUnits": 0
+    }
+  },
+  "group-before-bin-persist": {
+    "stage": "home-60s",
+    "pssMiB": 431.87,
+    "anonymousKiB": {
+      "markdownbuddy-d": 39912,
+      "WebKitNetworkPr": 62172,
+      "WebKitWebProces": 299008
+    },
+    "draftWrites": {
+      "units": 138444864,
+      "committed": 48,
+      "deletes": 72,
+      "aborted": 0,
+      "fullCommitted": 24,
+      "tailPuts": 24,
+      "puts": 48,
+      "tailCommitted": 24,
+      "fullPuts": 24,
+      "editUnits": 24
+    }
+  },
+  "group-before-bin-read": {
+    "stage": "home-60s",
+    "pssMiB": 237.84,
+    "anonymousKiB": {
+      "markdownbuddy-d": 39752,
+      "WebKitNetworkPr": 9356,
+      "WebKitWebProces": 126092
+    },
+    "draftWrites": {
+      "units": 0,
+      "committed": 0,
+      "deletes": 0,
+      "aborted": 0,
+      "fullCommitted": 0,
+      "tailPuts": 0,
+      "puts": 0,
+      "tailCommitted": 0,
+      "fullPuts": 0,
+      "editUnits": 0
+    }
+  },
+  "group-before-bin-source": {
+    "stage": "home-60s",
+    "pssMiB": 347.83,
+    "anonymousKiB": {
+      "markdownbuddy-d": 38896,
+      "WebKitNetworkPr": 9260,
+      "WebKitWebProces": 258916
+    },
+    "draftWrites": {
+      "units": 0,
+      "committed": 0,
+      "deletes": 0,
+      "aborted": 0,
+      "fullCommitted": 0,
+      "tailPuts": 0,
+      "puts": 0,
+      "tailCommitted": 0,
+      "fullPuts": 0,
+      "editUnits": 0
+    }
+  },
+  "group-before-bin-undo": {
+    "stage": "home-60s",
+    "pssMiB": 376.87,
+    "anonymousKiB": {
+      "markdownbuddy-d": 39444,
+      "WebKitNetworkPr": 36784,
+      "WebKitWebProces": 268580
+    },
+    "draftWrites": {
+      "units": 68583784,
+      "committed": 35,
+      "deletes": 59,
+      "aborted": 0,
+      "fullCommitted": 11,
+      "tailPuts": 24,
+      "puts": 35,
+      "tailCommitted": 24,
+      "fullPuts": 11,
+      "editUnits": 24
+    }
+  },
+  "group-before-bin-welcome": {
+    "stage": "welcome-60s",
+    "pssMiB": 162.19,
+    "anonymousKiB": {
+      "markdownbuddy-d": 38672,
+      "WebKitNetworkPr": 9196,
+      "WebKitWebProces": 55356
+    },
+    "draftWrites": {
+      "units": 0,
+      "committed": 0,
+      "deletes": 0,
+      "aborted": 0,
+      "fullCommitted": 0,
+      "tailPuts": 0,
+      "puts": 0,
+      "tailCommitted": 0,
+      "fullPuts": 0,
+      "editUnits": 0
+    }
+  },
+  "group-checkpoint-blank": {
+    "stage": "blank-60s",
+    "pssMiB": 98.57,
+    "anonymousKiB": {
+      "MiniBrowser": 38200,
+      "WebKitNetworkPr": 8376,
+      "WebKitWebProces": 19488
+    },
+    "draftWrites": {
+      "units": 0,
+      "committed": 0,
+      "deletes": 0,
+      "aborted": 0,
+      "fullCommitted": 0,
+      "tailPuts": 0,
+      "puts": 0,
+      "tailCommitted": 0,
+      "fullPuts": 0,
+      "editUnits": 0
+    }
+  },
+  "group-checkpoint-persist": {
+    "stage": "home-60s",
+    "pssMiB": 406.77,
+    "anonymousKiB": {
+      "markdownbuddy-d": 39436,
+      "WebKitNetworkPr": 61988,
+      "WebKitWebProces": 272600
+    },
+    "draftWrites": {
+      "units": 138444864,
+      "committed": 48,
+      "deletes": 72,
+      "aborted": 0,
+      "fullCommitted": 24,
+      "tailPuts": 24,
+      "puts": 48,
+      "tailCommitted": 24,
+      "fullPuts": 24,
+      "editUnits": 24
+    }
+  },
+  "group-checkpoint-read2": {
+    "stage": "home-60s",
+    "pssMiB": 225.74,
+    "anonymousKiB": {
+      "markdownbuddy-d": 39524,
+      "WebKitNetworkPr": 9408,
+      "WebKitWebProces": 128592
+    },
+    "draftWrites": {
+      "units": 0,
+      "committed": 0,
+      "deletes": 0,
+      "aborted": 0,
+      "fullCommitted": 0,
+      "tailPuts": 0,
+      "puts": 0,
+      "tailCommitted": 0,
+      "fullPuts": 0,
+      "editUnits": 0
+    }
+  },
+  "group-checkpoint-source": {
+    "stage": "home-60s",
+    "pssMiB": 353.68,
+    "anonymousKiB": {
+      "markdownbuddy-d": 38552,
+      "WebKitNetworkPr": 9368,
+      "WebKitWebProces": 261408
+    },
+    "draftWrites": {
+      "units": 0,
+      "committed": 0,
+      "deletes": 0,
+      "aborted": 0,
+      "fullCommitted": 0,
+      "tailPuts": 0,
+      "puts": 0,
+      "tailCommitted": 0,
+      "fullPuts": 0,
+      "editUnits": 0
+    }
+  },
+  "group-checkpoint-undo": {
+    "stage": "home-60s",
+    "pssMiB": 351.18,
+    "anonymousKiB": {
+      "markdownbuddy-d": 39528,
+      "WebKitNetworkPr": 9684,
+      "WebKitWebProces": 268024
+    },
+    "draftWrites": {
+      "units": 0,
+      "committed": 24,
+      "deletes": 48,
+      "aborted": 0,
+      "fullCommitted": 0,
+      "tailPuts": 24,
+      "puts": 24,
+      "tailCommitted": 24,
+      "fullPuts": 0,
+      "editUnits": 24
+    }
+  },
+  "group-checkpoint-welcome": {
+    "stage": "welcome-60s",
+    "pssMiB": 137.25,
+    "anonymousKiB": {
+      "markdownbuddy-d": 38468,
+      "WebKitNetworkPr": 9336,
+      "WebKitWebProces": 55472
+    },
+    "draftWrites": {
+      "units": 0,
+      "committed": 0,
+      "deletes": 0,
+      "aborted": 0,
+      "fullCommitted": 0,
+      "tailPuts": 0,
+      "puts": 0,
+      "tailCommitted": 0,
+      "fullPuts": 0,
+      "editUnits": 0
+    }
+  }
+}

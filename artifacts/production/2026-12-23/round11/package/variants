@@ -1,0 +1,5 @@
+z15	-comp zstd -Xcompression-level 15 -b 131072
+dedup-off	-comp zstd -Xcompression-level 15 -b 131072 -no-duplicates
+z22	-comp zstd -Xcompression-level 22 -b 131072
+big-z22	-comp zstd -Xcompression-level 22 -b 1048576
+xz	-comp xz -b 1048576

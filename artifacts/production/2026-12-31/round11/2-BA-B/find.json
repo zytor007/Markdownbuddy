@@ -1,0 +1,259 @@
+{
+  "ua": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15",
+  "sha256": "f43bac0e6c9ef2cff85e37bfe5435117508610513b464f03a3d321414dd49f61",
+  "binary": "7869c91a379ac6cc76f1f72d53a665250a56f5767b6097d97e5bdca7fc899492",
+  "size": 10101151,
+  "queries": [
+    {
+      "query": "不存在甲",
+      "total": 0,
+      "frame": 14,
+      "busy": true,
+      "label": "No matches",
+      "full": 27,
+      "hitNodes": 0,
+      "expected": 0,
+      "last": null,
+      "ok": true
+    },
+    {
+      "query": "不存在乙",
+      "total": 0,
+      "frame": 3,
+      "busy": true,
+      "label": "No matches",
+      "full": 13,
+      "hitNodes": 0,
+      "expected": 0,
+      "last": null,
+      "ok": true
+    },
+    {
+      "query": "不存在丙",
+      "total": 0,
+      "frame": 0.9999999999997726,
+      "busy": true,
+      "label": "No matches",
+      "full": 10.999999999999773,
+      "hitNodes": 0,
+      "expected": 0,
+      "last": null,
+      "ok": true
+    },
+    {
+      "query": "不存在丁",
+      "total": 0,
+      "frame": 1,
+      "busy": true,
+      "label": "No matches",
+      "full": 10,
+      "hitNodes": 0,
+      "expected": 0,
+      "last": null,
+      "ok": true
+    },
+    {
+      "query": "不存在戊",
+      "total": 0,
+      "frame": 1,
+      "busy": true,
+      "label": "No matches",
+      "full": 10,
+      "hitNodes": 0,
+      "expected": 0,
+      "last": null,
+      "ok": true
+    },
+    {
+      "query": "第 10000 节",
+      "total": 4,
+      "frame": 1.0000000000004547,
+      "busy": true,
+      "label": "1 of 4",
+      "full": 59,
+      "hitNodes": 4,
+      "expected": 4,
+      "last": {
+        "total": 4,
+        "bodyVisible": true,
+        "match": "第 10000 节",
+        "label": "4 of 4",
+        "visible": true,
+        "text": "引用第 10000 节。",
+        "position": 4
+      },
+      "ok": true
+    },
+    {
+      "query": "第 9998 节",
+      "total": 4,
+      "frame": 1.9999999999995453,
+      "busy": true,
+      "label": "1 of 4",
+      "full": 22.999999999999545,
+      "hitNodes": 4,
+      "expected": 4,
+      "last": {
+        "total": 4,
+        "bodyVisible": true,
+        "match": "第 9998 节",
+        "label": "4 of 4",
+        "visible": true,
+        "text": "引用第 9998 节。",
+        "position": 4
+      },
+      "ok": true
+    },
+    {
+      "query": "第 9997 节",
+      "total": 4,
+      "frame": 2,
+      "busy": true,
+      "label": "1 of 4",
+      "full": 24,
+      "hitNodes": 4,
+      "expected": 4,
+      "last": {
+        "total": 4,
+        "bodyVisible": true,
+        "match": "第 9997 节",
+        "label": "4 of 4",
+        "visible": true,
+        "text": "引用第 9997 节。",
+        "position": 4
+      },
+      "ok": true
+    },
+    {
+      "query": "第 9996 节",
+      "total": 4,
+      "frame": 3,
+      "busy": true,
+      "label": "1 of 4",
+      "full": 28,
+      "hitNodes": 4,
+      "expected": 4,
+      "last": {
+        "total": 4,
+        "bodyVisible": true,
+        "match": "第 9996 节",
+        "label": "4 of 4",
+        "visible": true,
+        "text": "引用第 9996 节。",
+        "position": 4
+      },
+      "ok": true
+    },
+    {
+      "query": "第 9995 节",
+      "total": 4,
+      "frame": 4,
+      "busy": true,
+      "label": "1 of 4",
+      "full": 25,
+      "hitNodes": 4,
+      "expected": 4,
+      "last": {
+        "total": 4,
+        "bodyVisible": true,
+        "match": "第 9995 节",
+        "label": "4 of 4",
+        "visible": true,
+        "text": "引用第 9995 节。",
+        "position": 4
+      },
+      "ok": true
+    },
+    {
+      "query": "第",
+      "total": 50000,
+      "frame": 3,
+      "busy": true,
+      "label": "1 of 50000",
+      "full": 24,
+      "hitNodes": 25,
+      "expected": 50000,
+      "last": {
+        "total": 50000,
+        "bodyVisible": true,
+        "match": "第",
+        "label": "50000 of 50000",
+        "visible": true,
+        "text": "引用第 10000 节。",
+        "position": 50000
+      },
+      "ok": true
+    },
+    {
+      "query": "not_a_section",
+      "total": 0,
+      "frame": 5,
+      "busy": true,
+      "label": "No matches",
+      "full": 35.999999999999545,
+      "hitNodes": 0,
+      "expected": 0,
+      "last": null,
+      "ok": true
+    },
+    {
+      "query": "SECTION_10000()",
+      "total": 1,
+      "frame": 2,
+      "busy": true,
+      "label": "1 of 1",
+      "full": 36,
+      "hitNodes": 1,
+      "expected": 1,
+      "last": {
+        "total": 1,
+        "bodyVisible": true,
+        "match": "section_10000()",
+        "label": "1 of 1",
+        "visible": true,
+        "text": "fn section_10000() { println!(\"第 10000…",
+        "position": 1
+      },
+      "ok": true
+    },
+    {
+      "query": "列表项 a-10000",
+      "total": 1,
+      "frame": 3,
+      "busy": true,
+      "label": "1 of 1",
+      "full": 29.00000000000091,
+      "hitNodes": 1,
+      "expected": 1,
+      "last": {
+        "total": 1,
+        "bodyVisible": true,
+        "match": "列表项 A-10000",
+        "label": "1 of 1",
+        "visible": true,
+        "text": "列表项 A-10000列表项 B-10000嵌套项 10000",
+        "position": 1
+      },
+      "ok": true
+    },
+    {
+      "query": "不存在ABC",
+      "total": 0,
+      "frame": 4.0000000000009095,
+      "busy": true,
+      "label": "No matches",
+      "full": 26,
+      "hitNodes": 0,
+      "expected": 0,
+      "last": null,
+      "ok": true
+    }
+  ],
+  "screenshots": {
+    "find-first.png": "../images/004b0f88621c11a2.webp",
+    "find-tail.png": "../images/1e63d5fcc7c05eeb.webp"
+  },
+  "started": 1798707482.056226,
+  "completed": 1798707487.547844,
+  "exitCode": 0
+}

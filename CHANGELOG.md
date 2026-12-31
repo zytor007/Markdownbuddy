@@ -5,6 +5,13 @@ semantic versioning once stable releases begin.
 
 ## Unreleased · 0.1.0
 
+### December 23, 2026 · Round 11 recovery and search
+
+- Small edits to large files still enter the recovery journal immediately. The first full snapshot now uses the existing 500 ms compaction window. A quick undo can cancel that snapshot. Bulk edits retain the shorter window.
+- Mixed Han and ASCII searches use the fast path when case folding preserves offsets.
+- Both Linux builds completed 216 reopenings. The new build committed 432 journal entries and avoided 237 full snapshots in this workload. After 300 seconds the full process tree still used 513.29 MiB against a 114.44 MiB budget.
+- Evince omitted source carets on copy. The self-contained AppImage still exceeds 15 MB. Release remains on hold. See the [round 11 report](release/0.1.0/ROUND11_REMEDIATION.md) and [plan](release/0.1.0/ROUND11_PLAN.md).
+
 ### December 23, 2026 · Round 10 native evidence
 
 - Native Ubuntu WebKitGTK sampling now records process types, detailed `smaps_rollup` fields, mapping groups, anonymous pages, private dirty pages, DOM, editor count, draft writes and screenshot errors. The full 24-reopen release sample shows the largest growth in anonymous pages in `WebKitWebProcess`, with `WebKitNetworkProcess` also growing after repeated reopenings. The 114.44 MiB budget remains unmet.

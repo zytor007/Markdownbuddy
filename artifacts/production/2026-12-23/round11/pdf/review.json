@@ -1,0 +1,90 @@
+{
+  "typst": "0.15.1",
+  "poppler": {},
+  "pdfkit": {
+    "available": false,
+    "reason": "Ubuntu 22.04 has no Apple PDFKit"
+  },
+  "visual": {
+    "zh-CN": {
+      "controlPixels": "7d5bb01fb1ee81793663ce37a7405d93f3f422fecb396c5623d32cfb8412a3fd",
+      "taggedPixels": "7d5bb01fb1ee81793663ce37a7405d93f3f422fecb396c5623d32cfb8412a3fd",
+      "equal": true
+    },
+    "en-US": {
+      "controlPixels": "ba8824a0a2fa22ee4cd17c40117e1d82068feb6c15dc743940eb90ed9fe50c6f",
+      "taggedPixels": "ba8824a0a2fa22ee4cd17c40117e1d82068feb6c15dc743940eb90ed9fe50c6f",
+      "equal": true
+    }
+  },
+  "formulaAlt": {
+    "zh-CN": {
+      "control": [
+        "null",
+        "null",
+        "null",
+        "null",
+        "null"
+      ],
+      "tagged": [
+        "E=mc^2",
+        "y=x^2",
+        "x_i^{n+1}",
+        "α+β",
+        "\\frac{a^2}{b_1} = c"
+      ],
+      "popplerRaw": "数学 Math\n中文与 English 混排。\n行内 𝐸 = 𝑚𝑐2\n，以及 𝑦 = 𝑥2\n。\nIndex 𝑥𝑛+1\n𝑖 and Unicode 𝛼 + 𝛽.\n𝑎2\n𝑏1\n= 𝑐\n1\n\f",
+      "popplerLayout": "数学 Math\n  中文与 English 混排。\n  行内 𝐸 = 𝑚𝑐2 ，以及 𝑦 = 𝑥2 。\n  Index 𝑥𝑛+1\n         𝑖   and Unicode 𝛼 + 𝛽.\n                                  𝑎2\n                                     =𝑐\n                                  𝑏1\n\n\n\n\n                                    1\n\f"
+    },
+    "en-US": {
+      "control": [
+        "null",
+        "null",
+        "null",
+        "null",
+        "null"
+      ],
+      "tagged": [
+        "E=mc^2",
+        "y=x^2",
+        "x_i^{n+1}",
+        "α+β",
+        "\\frac{a^2}{b_1} = c"
+      ],
+      "popplerRaw": "数学 Math\n中文与 English 混排。\n行内 𝐸 = 𝑚𝑐2\n，以及 𝑦 = 𝑥2\n。\nIndex 𝑥𝑛+1\n𝑖 and Unicode 𝛼 + 𝛽.\n𝑎2\n𝑏1\n= 𝑐\n1\n\f",
+      "popplerLayout": "数学 Math\n  中文与 English 混排。\n  行内 𝐸 = 𝑚𝑐2 ，以及 𝑦 = 𝑥2 。\n  Index 𝑥𝑛+1\n         𝑖   and Unicode 𝛼 + 𝛽.\n                                  𝑎2\n                                     =𝑐\n                                  𝑏1\n\n\n\n\n                                    1\n\f"
+    }
+  },
+  "actualTextExperiment": {
+    "structure": {
+      "zh-CN": {
+        "popplerRaw": "数学 Math\n中文与 English 混排。\n行内 𝐸 = 𝑚𝑐2\n，以及 𝑦 = 𝑥2\n。\nIndex 𝑥𝑛+1\n𝑖 and Unicode 𝛼 + 𝛽.\n𝑎2\n𝑏1\n= 𝑐\n1\n\f",
+        "sha256": "5d055e32ad35973aff7192f6d40eac9fc0d5f2ec3ca2b74c3709b1d0bb72f191"
+      },
+      "en-US": {
+        "popplerRaw": "数学 Math\n中文与 English 混排。\n行内 𝐸 = 𝑚𝑐2\n，以及 𝑦 = 𝑥2\n。\nIndex 𝑥𝑛+1\n𝑖 and Unicode 𝛼 + 𝛽.\n𝑎2\n𝑏1\n= 𝑐\n1\n\f",
+        "sha256": "6b3f9b78b3dfff56a07280deed4f7e3c99fe4b1476ce1e57917c643b56aaf8c2"
+      }
+    },
+    "actual": {
+      "zh-CN": {
+        "popplerRaw": "数学 Math\n中文与 English 混排。\n行内\nE=mc^2\n，以及\ny=x^2\n。\nIndex\nx_i^{n+1}\nand Unicode\nα+β\n.\n\\frac{a^2}{b_1} = c\n1\n\f",
+        "sha256": "266bdc84438a2ae45a5d35848973f9b9fe7122fd91ff1f8c93f836388766c321"
+      },
+      "en-US": {
+        "popplerRaw": "数学 Math\n中文与 English 混排。\n行内\nE=mc^2\n，以及\ny=x^2\n。\nIndex\nx_i^{n+1}\nand Unicode\nα+β\n.\n\\frac{a^2}{b_1} = c\n1\n\f",
+        "sha256": "e095a8b1151109ba1b2831f7780b715d4d6ea3d798b1291f790750b018681ee4"
+      }
+    },
+    "single": {
+      "zh-CN": {
+        "popplerRaw": "数学 Math\n中文与 English 混排。\n行内\nE=mc^2\n，以及\ny=x^2\n。\nIndex\nx_i^{n+1}\nand Unicode\nα+β\n.\n\\frac{a^2}{b_1} = c\n1\n\f",
+        "sha256": "3ea0ceac25329b452a34db7031294af0d6a5179d240e4fa7170e1c76bc4ba7ed"
+      },
+      "en-US": {
+        "popplerRaw": "数学 Math\n中文与 English 混排。\n行内\nE=mc^2\n，以及\ny=x^2\n。\nIndex\nx_i^{n+1}\nand Unicode\nα+β\n.\n\\frac{a^2}{b_1} = c\n1\n\f",
+        "sha256": "1226dcf64338394c560937926af13bb6c5c3fee27ba8780827baa59eb65c06ac"
+      }
+    }
+  }
+}

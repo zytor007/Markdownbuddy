@@ -1,5 +1,29 @@
 # MarkdownBuddy 0.1.0 生产收口状态
 
+## 2026-12-31 第十一轮补验
+
+**0.1.0 继续暂缓正式发行。** [四批串行交错复验](../../artifacts/production/2026-12-31/round11/README.md)的 48 轮滚动均达到 55 FPS，此前 3 轮慢样本仍保留。60 对查找中首帧 14 对、完整结果 5 对超过 15% 容差，另有 1 对首帧基数为零。Linux 内存、包体积、公式复制、实机和签发条件仍待解决。见[完整报告](ROUND11_REMEDIATION.md)。
+
+## 2026-12-23 第十一轮
+
+**0.1.0 继续暂缓正式发行。** 本轮在 Ubuntu 22.04.5 x86_64、系统 WebKitGTK 2.50.4 和真实 Tauri release 上完成了原生空白、欢迎页、纯阅读、源码编辑、撤销重做、草稿持久化和反复重开分组。改前二进制与 checkpoint 改后二进制都完成了 216 次重开、超过 30 分钟混合操作，以及首页 60 秒和 300 秒空闲采样。
+
+本轮确认 IndexedDB 大文本写入进入 WebKit 的 SQLite 分配路径。LD_PRELOAD 只做观测时捕获到 `sqlite3VdbeMemGrow`、`sqlite3VdbeMemSetStr` 和 `sqlite3_step` 的 25.85 MB 分配栈。产品现在对大文稿修改立即写受限 tail，全文 checkpoint 采用 500 ms 窗口。改后 216 次重开产生 432 条 tail、0 次全文快照。改前产生 432 条 tail、237 次全文快照，累计全文写入 1,263,765,336 个 UTF-16 码元。
+
+改后首页 300 秒全树 PSS 为 513.29 MiB，WebProcess 385.01 MiB，NetworkProcess 17.88 MiB，仍高于 114.44 MiB 预算。改前同点为 497.09 MiB、358.00 MiB 和 65.47 MiB。两组时间重叠，共享页分摊会变化。NetworkProcess 匿名页由 60.77 降至 9.42 MiB，全树 PSS 没有下降。空白 WebKitGTK 60 秒约 98.57 MiB，欢迎页约 137.25 MiB，说明基础运行库和 WebKit 本身也占用重要部分。
+
+原生查找已整理到 `apps/desktop/tests/linux-native-find.py`，50,000 命中查询到达末项并确认正文可见。原生滚动探针保存三轮普通滚动和三轮跨全文跳转的 180 帧、截图、p95 与最慢帧，当前容器仍有低于 55 FPS 的慢轮。真实 Evince 已执行公式页打开、选区、剪贴板和搜索。Tagged Formula `/Alt` 继续存在，普通复制仍缺源码 caret。PDFKit 在 Ubuntu 不可用。
+
+deb 为 14,192,590 字节，约 13.54 MiB，依赖系统 WebKitGTK 和 GTK。AppImage 为 94,210,552 字节，约 89.85 MiB。1 MiB 块的 zstd 22 实验包为 88,168,952 字节并可启动，仍远超 15 MB。xz 实验包虽为 79,837,688 字节，但现有 AppImage 运行时拒绝 xz。
+
+[第十一轮整改与复验](ROUND11_REMEDIATION.md) · [执行计划](ROUND11_PLAN.md) · [第十轮记录](ROUND10_REMEDIATION.md)
+
+### 第十一轮结论与阻塞
+
+- IndexedDB / SQLite 大文本结构化克隆是已确认的产品根因之一，tail 日志优化已落地并通过恢复、撤销重做和哈希保护。
+- Linux 全进程 PSS、原生滚动慢轮、PDF 跨阅读器复制、真实三平台验收、签名、公证、远端 CI 和发布审批仍未闭合。
+- 12 月 23 日完成本地整改，12 月 31 日补验后仍暂缓发行。
+
 ## 2026-12-23 第十轮
 
 **0.1.0 继续暂缓正式发行。** 本轮在 Ubuntu 22.04.5 x86_64、系统 WebKitGTK 2.50.4 和真实 Tauri release 上增加了原生进程映射采样，并完成原生滚动、查找、Typst PDF、deb、AppImage 和完整本地门禁复验。完整 24 次重开样本显示 WebProcess 私有匿名页是最大来源，NetworkProcess 也会随重开增长。欢迎页独立基线约 198–207 MiB PSS，12 标签开始阶段约 232.78 MiB，完成重开后立即、60 秒和 300 秒回首页分别约 625.19、623.50 和 596.75 MiB。末点宿主约 119.79 MiB、NetworkProcess 约 69.16 MiB、WebProcess 约 407.80 MiB，其中 WebProcess Anonymous 约 350 MiB。预算约 114.44 MiB，仍未满足。

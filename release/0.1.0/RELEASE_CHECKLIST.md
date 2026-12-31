@@ -1,5 +1,25 @@
 # MarkdownBuddy 0.1.0 release checklist
 
+## 2026-12-31 · Round 11 · HOLD
+
+- [x] Confirm Ubuntu 22.04.5 x86_64, WebKitGTK 2.50.4 and embedded production Tauri pages.
+- [x] Add complete process-tree sampling with atomic stage files, process identity checks, anonymous mapping detail and bounded screenshot failures.
+- [x] Run blank WebKitGTK, welcome, read, source, undo/redo, persistence and repeated reopen groups.
+- [x] Defer first full checkpoints while retaining immediate draft journaling and protect restore, explicit save, original bytes, undo and redo with regression tests.
+- [x] Complete AB binaries with 216 reopenings, more than 30 minutes of mixed operations, and 300 second home idle samples.
+- [x] Organize native find and scroll probes. Preserve slow runs, per-query last-result visibility, 180 frame logs and screenshots.
+- [x] Open the real tagged PDF in Evince and read the clipboard. Keep `/Alt`, `/ActualText`, Poppler and PDFKit limitations separate.
+- [x] Rebuild deb and AppImage and measure zstd block, duplicate, startup and dependency variants.
+- [x] Run the complete local regression suite. WebKit recovery first failed for missing isolated libraries and passed after the documented isolated retry.
+- [ ] Meet the 114.44 MiB process-tree PSS budget. The final 300 second checkpoint is 513.29 MiB.
+- [x] Run four [AB/BA batches](../../artifacts/production/2026-12-31/round11/README.md). All 48 crossover scroll runs met 55 FPS. The earlier pilot had three slow runs.
+- [ ] Meet the 15% find threshold in each pair. Fourteen first-frame and five completion measurements regressed. One zero baseline was incomparable.
+- [ ] Meet the 15 MB target for the self-contained AppImage and verify native scrolling on a physical display.
+- [ ] Resolve PDF source-caret copying across target readers and verify PDFKit on macOS.
+- [ ] Obtain Windows, macOS, real Wayland/X11, FUSE, Orca, NVDA, input-method, install, upgrade, rollback, signature, remote CI and release approval evidence.
+
+[Round 11 remediation](ROUND11_REMEDIATION.md) · [Round 11 plan](ROUND11_PLAN.md)
+
 ## 2026-12-23 · Round 9 · HOLD
 
 - [x] WebKit Linux dependency startup, platform detection, draft recovery quota reporting, mixed-script search regression and Typst formula `/Alt` evidence were rechecked locally.

@@ -1,0 +1,11 @@
+{
+  "alt": [
+    "E=mc^2",
+    "y=x^2",
+    "x_i^{n+1}",
+    "α+β",
+    "\\frac{a^2}{b_1} = c"
+  ],
+  "text": "数学 Math\n中文与 English 混排。\n行内 𝐸= 𝑚𝑐2，以及 𝑦= 𝑥2。\nIndex 𝑥𝑛+1\n𝑖\n and Unicode 𝛼+ 𝛽.\n𝑎2\n𝑏1\n= 𝑐\n1\n",
+  "pixels": "ba8824a0a2fa22ee4cd17c40117e1d82068feb6c15dc743940eb90ed9fe50c6f"
+}

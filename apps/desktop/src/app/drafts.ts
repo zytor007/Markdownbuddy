@@ -25,6 +25,10 @@ let owner: Promise<string> | undefined;
 let ownerController: AbortController | undefined;
 const lockPrefix = 'markdownbuddy-draft:';
 let sequence = 0;
+// Write the strict journal and both crash bridges on every change. Give a
+// small edit the same bounded compaction interval even on its first stroke.
+// An undo to disk can then cancel the expensive whole-document clone.
+const CHECKPOINT_MS = 500;
 const heads = new Map<string, string | Tail>();
 const pending = new Map<string, { timer: ReturnType<typeof setTimeout>; flush: () => void }>();
 function stop(key: string) {
@@ -358,7 +362,7 @@ export function saveDraft(document: Snapshot, owner: string, source?: Draft, cha
         }, change.failed);
       };
       if (bulk) stop(key);
-      const timer = pending.get(key)?.timer ?? setTimeout(() => pending.get(key)?.flush(), head && !bulk ? 500 : 24);
+      const timer = pending.get(key)?.timer ?? setTimeout(() => pending.get(key)?.flush(), bulk ? 24 : CHECKPOINT_MS);
       pending.set(key, { timer, flush });
       return changeDrafts(store => { store.put({ ...tail, path: [path], text: '' }); })
         .then(() => retire(path, owner, fields.sequence));

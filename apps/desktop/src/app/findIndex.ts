@@ -22,7 +22,10 @@ export function findResultsOf(query: string, blocks: readonly string[] | null): 
 function* scan(query: string, blocks: readonly string[], hits: FindHit[]) {
   if (!query) return;
   const literal = /^[^a-zA-Z\uD800-\uDFFF]+$/.test(query) && query.toLowerCase() === query.toUpperCase();
-  const ascii = /^[\x00-\x7F]+$/.test(query);
+  // Basic Han characters do not case-map. A mixed Han/ASCII query can
+  // use the same offset-preserving fold as ASCII, including the fallback
+  // below for blocks whose lowercase form changes length (e.g. U+0130).
+  const foldable = !literal && /^[\x00-\x7F\u3400-\u4DBF\u4E00-\u9FFF]+$/.test(query);
   const lower = query.toLowerCase();
   const word = Array.from(query, char => char.toLowerCase());
   const prefix = new Uint32Array(word.length);
@@ -41,8 +44,8 @@ function* scan(query: string, blocks: readonly string[], hits: FindHit[]) {
       // just once, even when the same paragraph has thousands of matches.
       // ASCII queries can use indexOf in mixed-script blocks too. Only use
       // folded UTF-16 offsets if case conversion preserved the string length.
-      const source = !literal && ascii ? text.toLowerCase() : text;
-      if (literal || (ascii && source.length === text.length)) {
+      const source = foldable ? text.toLowerCase() : text;
+      if (literal || (foldable && source.length === text.length)) {
         const needle = literal ? query : lower;
         let start = source.indexOf(needle);
         if (start >= 0) {

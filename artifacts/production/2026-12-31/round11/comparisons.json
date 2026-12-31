@@ -1,0 +1,1580 @@
+{
+  "unit": "ms except fps and percentages",
+  "thresholdPercent": 15,
+  "find": [
+    {
+      "batch": "1-AB",
+      "query": "不存在甲",
+      "hits": 0,
+      "frame": {
+        "A": 15,
+        "B": 15,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 27,
+        "B": 27,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "不存在乙",
+      "hits": 0,
+      "frame": {
+        "A": 3,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 13,
+        "B": 14,
+        "deltaPercent": 7.692,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "不存在丙",
+      "hits": 0,
+      "frame": {
+        "A": 1,
+        "B": 1,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 11.000000000000227,
+        "B": 11.000000000000227,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "不存在丁",
+      "hits": 0,
+      "frame": {
+        "A": 1.0000000000004547,
+        "B": 0.9999999999995453,
+        "deltaPercent": -0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 10,
+        "B": 9.999999999999545,
+        "deltaPercent": -0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "不存在戊",
+      "hits": 0,
+      "frame": {
+        "A": 1,
+        "B": 1,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 14,
+        "B": 11,
+        "deltaPercent": -21.429,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "第 10000 节",
+      "hits": 4,
+      "frame": {
+        "A": 1,
+        "B": 1,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 61,
+        "B": 60,
+        "deltaPercent": -1.639,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "第 9998 节",
+      "hits": 4,
+      "frame": {
+        "A": 2,
+        "B": 2,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 21,
+        "B": 23,
+        "deltaPercent": 9.524,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "第 9997 节",
+      "hits": 4,
+      "frame": {
+        "A": 1,
+        "B": 2,
+        "deltaPercent": 100.0,
+        "status": "regression"
+      },
+      "full": {
+        "A": 25,
+        "B": 23,
+        "deltaPercent": -8.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "第 9996 节",
+      "hits": 4,
+      "frame": {
+        "A": 3,
+        "B": 2.9999999999995453,
+        "deltaPercent": -0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 25,
+        "B": 24.999999999999545,
+        "deltaPercent": -0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "第 9995 节",
+      "hits": 4,
+      "frame": {
+        "A": 5,
+        "B": 3,
+        "deltaPercent": -40.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 26.000000000000455,
+        "B": 26.000000000000455,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "第",
+      "hits": 50000,
+      "frame": {
+        "A": 3,
+        "B": 3.0000000000004547,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 25,
+        "B": 24,
+        "deltaPercent": -4.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "not_a_section",
+      "hits": 0,
+      "frame": {
+        "A": 3,
+        "B": 3.9999999999995453,
+        "deltaPercent": 33.333,
+        "status": "regression"
+      },
+      "full": {
+        "A": 27,
+        "B": 28.999999999999545,
+        "deltaPercent": 7.407,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "SECTION_10000()",
+      "hits": 1,
+      "frame": {
+        "A": 2,
+        "B": 3,
+        "deltaPercent": 50.0,
+        "status": "regression"
+      },
+      "full": {
+        "A": 28,
+        "B": 29,
+        "deltaPercent": 3.571,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "列表项 a-10000",
+      "hits": 1,
+      "frame": {
+        "A": 3,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 558,
+        "B": 28,
+        "deltaPercent": -94.982,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "query": "不存在ABC",
+      "hits": 0,
+      "frame": {
+        "A": 3,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 512,
+        "B": 26,
+        "deltaPercent": -94.922,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "不存在甲",
+      "hits": 0,
+      "frame": {
+        "A": 14.999999999999773,
+        "B": 14,
+        "deltaPercent": -6.667,
+        "status": "pass"
+      },
+      "full": {
+        "A": 33.99999999999977,
+        "B": 27,
+        "deltaPercent": -20.588,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "不存在乙",
+      "hits": 0,
+      "frame": {
+        "A": 4,
+        "B": 3,
+        "deltaPercent": -25.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 25,
+        "B": 13,
+        "deltaPercent": -48.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "不存在丙",
+      "hits": 0,
+      "frame": {
+        "A": 6,
+        "B": 0.9999999999997726,
+        "deltaPercent": -83.333,
+        "status": "pass"
+      },
+      "full": {
+        "A": 19,
+        "B": 10.999999999999773,
+        "deltaPercent": -42.105,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "不存在丁",
+      "hits": 0,
+      "frame": {
+        "A": 1,
+        "B": 1,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 10,
+        "B": 10,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "不存在戊",
+      "hits": 0,
+      "frame": {
+        "A": 1,
+        "B": 1,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 11,
+        "B": 10,
+        "deltaPercent": -9.091,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "第 10000 节",
+      "hits": 4,
+      "frame": {
+        "A": 1,
+        "B": 1.0000000000004547,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 61,
+        "B": 59,
+        "deltaPercent": -3.279,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "第 9998 节",
+      "hits": 4,
+      "frame": {
+        "A": 2,
+        "B": 1.9999999999995453,
+        "deltaPercent": -0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 22,
+        "B": 22.999999999999545,
+        "deltaPercent": 4.545,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "第 9997 节",
+      "hits": 4,
+      "frame": {
+        "A": 2,
+        "B": 2,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 31,
+        "B": 24,
+        "deltaPercent": -22.581,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "第 9996 节",
+      "hits": 4,
+      "frame": {
+        "A": 4,
+        "B": 3,
+        "deltaPercent": -25.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 25,
+        "B": 28,
+        "deltaPercent": 12.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "第 9995 节",
+      "hits": 4,
+      "frame": {
+        "A": 3,
+        "B": 4,
+        "deltaPercent": 33.333,
+        "status": "regression"
+      },
+      "full": {
+        "A": 25,
+        "B": 25,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "第",
+      "hits": 50000,
+      "frame": {
+        "A": 4,
+        "B": 3,
+        "deltaPercent": -25.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 24,
+        "B": 24,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "not_a_section",
+      "hits": 0,
+      "frame": {
+        "A": 4,
+        "B": 5,
+        "deltaPercent": 25.0,
+        "status": "regression"
+      },
+      "full": {
+        "A": 29,
+        "B": 35.999999999999545,
+        "deltaPercent": 24.138,
+        "status": "regression"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "SECTION_10000()",
+      "hits": 1,
+      "frame": {
+        "A": 2,
+        "B": 2,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 29,
+        "B": 36,
+        "deltaPercent": 24.138,
+        "status": "regression"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "列表项 a-10000",
+      "hits": 1,
+      "frame": {
+        "A": 4,
+        "B": 3,
+        "deltaPercent": -25.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 548,
+        "B": 29.00000000000091,
+        "deltaPercent": -94.708,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "query": "不存在ABC",
+      "hits": 0,
+      "frame": {
+        "A": 3,
+        "B": 4.0000000000009095,
+        "deltaPercent": 33.333,
+        "status": "regression"
+      },
+      "full": {
+        "A": 555,
+        "B": 26,
+        "deltaPercent": -95.315,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "不存在甲",
+      "hits": 0,
+      "frame": {
+        "A": 15,
+        "B": 15,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 27,
+        "B": 28,
+        "deltaPercent": 3.704,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "不存在乙",
+      "hits": 0,
+      "frame": {
+        "A": 2,
+        "B": 3,
+        "deltaPercent": 50.0,
+        "status": "regression"
+      },
+      "full": {
+        "A": 12,
+        "B": 13,
+        "deltaPercent": 8.333,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "不存在丙",
+      "hits": 0,
+      "frame": {
+        "A": 0,
+        "B": 1,
+        "deltaPercent": null,
+        "status": "incomparable"
+      },
+      "full": {
+        "A": 10,
+        "B": 12.000000000000227,
+        "deltaPercent": 20.0,
+        "status": "regression"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "不存在丁",
+      "hits": 0,
+      "frame": {
+        "A": 1,
+        "B": 2,
+        "deltaPercent": 100.0,
+        "status": "regression"
+      },
+      "full": {
+        "A": 11,
+        "B": 14,
+        "deltaPercent": 27.273,
+        "status": "regression"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "不存在戊",
+      "hits": 0,
+      "frame": {
+        "A": 1,
+        "B": 1,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 11,
+        "B": 11,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "第 10000 节",
+      "hits": 4,
+      "frame": {
+        "A": 1,
+        "B": 1,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 62,
+        "B": 61,
+        "deltaPercent": -1.613,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "第 9998 节",
+      "hits": 4,
+      "frame": {
+        "A": 1,
+        "B": 2,
+        "deltaPercent": 100.0,
+        "status": "regression"
+      },
+      "full": {
+        "A": 22,
+        "B": 22,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "第 9997 节",
+      "hits": 4,
+      "frame": {
+        "A": 1,
+        "B": 2,
+        "deltaPercent": 100.0,
+        "status": "regression"
+      },
+      "full": {
+        "A": 23,
+        "B": 29,
+        "deltaPercent": 26.087,
+        "status": "regression"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "第 9996 节",
+      "hits": 4,
+      "frame": {
+        "A": 3,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 25,
+        "B": 27,
+        "deltaPercent": 8.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "第 9995 节",
+      "hits": 4,
+      "frame": {
+        "A": 3,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 25,
+        "B": 25.000000000000455,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "第",
+      "hits": 50000,
+      "frame": {
+        "A": 2.9999999999995453,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 23.999999999999545,
+        "B": 25,
+        "deltaPercent": 4.167,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "not_a_section",
+      "hits": 0,
+      "frame": {
+        "A": 3,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 26,
+        "B": 26,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "SECTION_10000()",
+      "hits": 1,
+      "frame": {
+        "A": 2,
+        "B": 3,
+        "deltaPercent": 50.0,
+        "status": "regression"
+      },
+      "full": {
+        "A": 30,
+        "B": 29,
+        "deltaPercent": -3.333,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "列表项 a-10000",
+      "hits": 1,
+      "frame": {
+        "A": 3,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 550,
+        "B": 30,
+        "deltaPercent": -94.545,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "query": "不存在ABC",
+      "hits": 0,
+      "frame": {
+        "A": 3,
+        "B": 4,
+        "deltaPercent": 33.333,
+        "status": "regression"
+      },
+      "full": {
+        "A": 526.0000000000009,
+        "B": 25,
+        "deltaPercent": -95.247,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "不存在甲",
+      "hits": 0,
+      "frame": {
+        "A": 15,
+        "B": 15,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 29,
+        "B": 27,
+        "deltaPercent": -6.897,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "不存在乙",
+      "hits": 0,
+      "frame": {
+        "A": 4,
+        "B": 2,
+        "deltaPercent": -50.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 17,
+        "B": 12,
+        "deltaPercent": -29.412,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "不存在丙",
+      "hits": 0,
+      "frame": {
+        "A": 1.9999999999997726,
+        "B": 1,
+        "deltaPercent": -50.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 12.999999999999773,
+        "B": 10,
+        "deltaPercent": -23.077,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "不存在丁",
+      "hits": 0,
+      "frame": {
+        "A": 0.9999999999995453,
+        "B": 0.9999999999995453,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 10.999999999999545,
+        "B": 9.999999999999545,
+        "deltaPercent": -9.091,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "不存在戊",
+      "hits": 0,
+      "frame": {
+        "A": 1,
+        "B": 1,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 11,
+        "B": 11,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "第 10000 节",
+      "hits": 4,
+      "frame": {
+        "A": 1.0000000000004547,
+        "B": 1,
+        "deltaPercent": -0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 60,
+        "B": 61.000000000000455,
+        "deltaPercent": 1.667,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "第 9998 节",
+      "hits": 4,
+      "frame": {
+        "A": 2,
+        "B": 2,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 22,
+        "B": 23,
+        "deltaPercent": 4.545,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "第 9997 节",
+      "hits": 4,
+      "frame": {
+        "A": 1,
+        "B": 1.9999999999995453,
+        "deltaPercent": 100.0,
+        "status": "regression"
+      },
+      "full": {
+        "A": 22,
+        "B": 23.999999999999545,
+        "deltaPercent": 9.091,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "第 9996 节",
+      "hits": 4,
+      "frame": {
+        "A": 3,
+        "B": 4,
+        "deltaPercent": 33.333,
+        "status": "regression"
+      },
+      "full": {
+        "A": 26,
+        "B": 25,
+        "deltaPercent": -3.846,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "第 9995 节",
+      "hits": 4,
+      "frame": {
+        "A": 3,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 25.000000000000455,
+        "B": 25,
+        "deltaPercent": -0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "第",
+      "hits": 50000,
+      "frame": {
+        "A": 3,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 24,
+        "B": 24,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "not_a_section",
+      "hits": 0,
+      "frame": {
+        "A": 2.9999999999995453,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 25.999999999999545,
+        "B": 26,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "SECTION_10000()",
+      "hits": 1,
+      "frame": {
+        "A": 3.0000000000009095,
+        "B": 3,
+        "deltaPercent": -0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 28,
+        "B": 28.00000000000091,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "列表项 a-10000",
+      "hits": 1,
+      "frame": {
+        "A": 4,
+        "B": 3,
+        "deltaPercent": -25.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 586,
+        "B": 26,
+        "deltaPercent": -95.563,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "query": "不存在ABC",
+      "hits": 0,
+      "frame": {
+        "A": 3,
+        "B": 3,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "full": {
+        "A": 543,
+        "B": 22,
+        "deltaPercent": -95.948,
+        "status": "pass"
+      }
+    }
+  ],
+  "scroll": [
+    {
+      "batch": "1-AB",
+      "mode": "wheel",
+      "run": 1,
+      "fps": {
+        "A": 103.75,
+        "B": 105.82,
+        "deltaPercent": -1.995,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 16,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 17,
+        "B": 17,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "mode": "jump",
+      "run": 1,
+      "fps": {
+        "A": 89.73,
+        "B": 100.84,
+        "deltaPercent": -12.382,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 20,
+        "B": 15,
+        "deltaPercent": -25.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 39,
+        "B": 17,
+        "deltaPercent": -56.41,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "mode": "wheel",
+      "run": 2,
+      "fps": {
+        "A": 77.32,
+        "B": 74.94,
+        "deltaPercent": 3.078,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 16,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 18,
+        "B": 21,
+        "deltaPercent": 16.667,
+        "status": "regression"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "mode": "jump",
+      "run": 2,
+      "fps": {
+        "A": 102.04,
+        "B": 102.16,
+        "deltaPercent": -0.118,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 15,
+        "B": 15,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 24,
+        "B": 25,
+        "deltaPercent": 4.167,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "mode": "wheel",
+      "run": 3,
+      "fps": {
+        "A": 78.36,
+        "B": 75.25,
+        "deltaPercent": 3.969,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 16,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 18,
+        "B": 17,
+        "deltaPercent": -5.556,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "1-AB",
+      "mode": "jump",
+      "run": 3,
+      "fps": {
+        "A": 109.42,
+        "B": 105.94,
+        "deltaPercent": 3.18,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 14,
+        "B": 14,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 15,
+        "B": 27,
+        "deltaPercent": 80.0,
+        "status": "regression"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "mode": "wheel",
+      "run": 1,
+      "fps": {
+        "A": 103.51,
+        "B": 104.65,
+        "deltaPercent": -1.101,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 16,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 24,
+        "B": 17,
+        "deltaPercent": -29.167,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "mode": "jump",
+      "run": 1,
+      "fps": {
+        "A": 104.17,
+        "B": 101.41,
+        "deltaPercent": 2.65,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 14,
+        "B": 15,
+        "deltaPercent": 7.143,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 17,
+        "B": 16,
+        "deltaPercent": -5.882,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "mode": "wheel",
+      "run": 2,
+      "fps": {
+        "A": 73.74,
+        "B": 75.82,
+        "deltaPercent": -2.821,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 16,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 19,
+        "B": 20,
+        "deltaPercent": 5.263,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "mode": "jump",
+      "run": 2,
+      "fps": {
+        "A": 87.63,
+        "B": 102.62,
+        "deltaPercent": -17.106,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 22,
+        "B": 14,
+        "deltaPercent": -36.364,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 27,
+        "B": 22,
+        "deltaPercent": -18.519,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "mode": "wheel",
+      "run": 3,
+      "fps": {
+        "A": 75.19,
+        "B": 75.22,
+        "deltaPercent": -0.04,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 16,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 17,
+        "B": 17,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "2-BA",
+      "mode": "jump",
+      "run": 3,
+      "fps": {
+        "A": 104.11,
+        "B": 104.59,
+        "deltaPercent": -0.461,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 15,
+        "B": 15,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 15,
+        "B": 19,
+        "deltaPercent": 26.667,
+        "status": "regression"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "mode": "wheel",
+      "run": 1,
+      "fps": {
+        "A": 106.13,
+        "B": 106.76,
+        "deltaPercent": -0.594,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 16,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 17,
+        "B": 17,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "mode": "jump",
+      "run": 1,
+      "fps": {
+        "A": 92.4,
+        "B": 102.86,
+        "deltaPercent": -11.32,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 17,
+        "B": 15,
+        "deltaPercent": -11.765,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 28,
+        "B": 15,
+        "deltaPercent": -46.429,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "mode": "wheel",
+      "run": 2,
+      "fps": {
+        "A": 74.63,
+        "B": 77.29,
+        "deltaPercent": -3.564,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 16,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 21,
+        "B": 17,
+        "deltaPercent": -19.048,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "mode": "jump",
+      "run": 2,
+      "fps": {
+        "A": 89.51,
+        "B": 101.47,
+        "deltaPercent": -13.362,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 19,
+        "B": 15,
+        "deltaPercent": -21.053,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 30,
+        "B": 19,
+        "deltaPercent": -36.667,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "mode": "wheel",
+      "run": 3,
+      "fps": {
+        "A": 74.2,
+        "B": 76.24,
+        "deltaPercent": -2.749,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 17,
+        "deltaPercent": 6.25,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 22,
+        "B": 20,
+        "deltaPercent": -9.091,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "3-AB",
+      "mode": "jump",
+      "run": 3,
+      "fps": {
+        "A": 108.76,
+        "B": 106.82,
+        "deltaPercent": 1.784,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 14,
+        "B": 14,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 15,
+        "B": 15,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "mode": "wheel",
+      "run": 1,
+      "fps": {
+        "A": 106.01,
+        "B": 106.76,
+        "deltaPercent": -0.707,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 16,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 17,
+        "B": 17,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "mode": "jump",
+      "run": 1,
+      "fps": {
+        "A": 106.32,
+        "B": 108.96,
+        "deltaPercent": -2.483,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 14,
+        "B": 14,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 17,
+        "B": 15,
+        "deltaPercent": -11.765,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "mode": "wheel",
+      "run": 2,
+      "fps": {
+        "A": 76.89,
+        "B": 77.49,
+        "deltaPercent": -0.78,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 16,
+        "deltaPercent": 0.0,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 20,
+        "B": 17,
+        "deltaPercent": -15.0,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "mode": "jump",
+      "run": 2,
+      "fps": {
+        "A": 107.53,
+        "B": 93.9,
+        "deltaPercent": 12.676,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 14,
+        "B": 16,
+        "deltaPercent": 14.286,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 17,
+        "B": 24,
+        "deltaPercent": 41.176,
+        "status": "regression"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "mode": "wheel",
+      "run": 3,
+      "fps": {
+        "A": 75.22,
+        "B": 73.74,
+        "deltaPercent": 1.968,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 16,
+        "B": 17,
+        "deltaPercent": 6.25,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 19,
+        "B": 18,
+        "deltaPercent": -5.263,
+        "status": "pass"
+      }
+    },
+    {
+      "batch": "4-BA",
+      "mode": "jump",
+      "run": 3,
+      "fps": {
+        "A": 99.78,
+        "B": 110.02,
+        "deltaPercent": -10.263,
+        "status": "pass"
+      },
+      "p95": {
+        "A": 15,
+        "B": 14,
+        "deltaPercent": -6.667,
+        "status": "pass"
+      },
+      "slowest": {
+        "A": 19,
+        "B": 16,
+        "deltaPercent": -15.789,
+        "status": "pass"
+      }
+    }
+  ]
+}

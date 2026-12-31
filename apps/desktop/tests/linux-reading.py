@@ -1,67 +1,14 @@
-"""Run 180-frame local and long jumps on a release WebKitGTK QA binary.
-OUT must be an isolated directory containing long.md from makeTenMbDocument().
-Use BINARY and MB_DRIVER_PORT as in linux-native-memory.py.
-"""
+"""Run under a private xvfb-run display as for linux-native-memory.py."""
 
-import base64, hashlib, json, os, time, urllib.request
-from pathlib import Path
+import time
+from linux_webkit import reading_session, write_json
 
-out = Path(os.environ["OUT"])
-binary = os.environ["BINARY"]
-
-
-def request(method, path, payload=None):
-    body = None if payload is None else json.dumps(payload).encode()
-    req = urllib.request.Request(
-        "http://127.0.0.1:" + os.environ.get("MB_DRIVER_PORT", "46316") + "" + path,
-        data=body,
-        method=method,
-        headers={"Content-Type": "application/json"},
+with reading_session() as (driver, summary):
+    out, js, wait, snap = driver.out, driver.js, driver.wait, driver.snap
+    summary["body"] = js(
+        'return document.querySelector(".app-prose").innerText.slice(0,120)'
     )
-    try:
-        with urllib.request.urlopen(req, timeout=45) as response:
-            return json.load(response)["value"]
-    except urllib.error.HTTPError as e:
-        print(e.read())
-        raise
-
-
-caps = {"webkitgtk:browserOptions": {"binary": binary, "args": [str(out / "long.md")]}}
-route = (
-    "/session/"
-    + request("POST", "/session", {"capabilities": {"alwaysMatch": caps}})["sessionId"]
-)
-
-
-def js(script, *args):
-    return request("POST", route + "/execute/sync", {"script": script, "args": args})
-
-
-def wait(script):
-    for _ in range(160):
-        r = js(script)
-        if r:
-            return r
-        time.sleep(0.15)
-    raise RuntimeError(js("return document.body.innerText.slice(0,400)"))
-
-
-def snap(name):
-    (out / name).write_bytes(base64.b64decode(request("GET", route + "/screenshot")))
-
-
-try:
-    wait(
-        'return (Number(document.querySelector(".app-outline-list")?.dataset.count) || document.querySelectorAll(".app-outline-item").length) === 10000 && !!document.querySelector(".app-doc-scroll:not(.app-reading-start) .app-prose p")'
-    )
-    summary = {
-        "ua": js("return navigator.userAgent"),
-        "sha256": hashlib.sha256((out / "long.md").read_bytes()).hexdigest(),
-        "body": js(
-            'return document.querySelector(".app-prose").innerText.slice(0,120)'
-        ),
-        "runs": [],
-    }
+    summary["runs"] = []
     time.sleep(1)
     snap("start.png")
     summary["DOM"] = js(
@@ -69,8 +16,16 @@ try:
     )
     print(summary["DOM"])
 
-    for i in range(int(os.getenv("CYCLES", "3"))):
+    for i in range(3):
         for mode in ["wheel", "jump"]:
+            label = f"{mode}-{i+1}"
+            driver.record(stage=label)
+            js("document.querySelector('.app-doc-scroll').scrollTop=0")
+            wait(
+                "return document.querySelector('.app-prose').innerText.includes('第 1 节')"
+            )
+            time.sleep(0.25)
+            snap(label + "-start.png")
             js(
                 """const root=document.querySelector('.app-doc-scroll:not(.app-reading-start)'), mode=arguments[0];
               window.result=null; root.scrollTop=0;
@@ -87,14 +42,19 @@ try:
                 mode,
             )
             s = wait("return window.result")
-            assert s["top"] > 1000 and s["count"] > 2
+            assert len(s["times"]) == 180 and s["top"] > 1000 and s["count"] > 2
             s.update(
                 mode=mode,
+                run=i + 1,
+                slowest=max(s["times"]),
                 fps=round(1000 * len(s["times"]) / sum(s["times"]), 2),
                 p95=round(sorted(s["times"])[170], 2),
             )
             print(mode, s["top"], s["fps"], s["p95"], flush=True)
             summary["runs"].append(s)
+            write_json(out / "scroll.json", summary)
+            time.sleep(0.2)
+            snap(label + "-end.png")
     js("document.querySelector('.app-outline-item[data-index=\"9999\"]').click()")
     time.sleep(1)
     summary["last"] = js(
@@ -117,8 +77,5 @@ try:
     root.scrollTop=(root.scrollHeight-root.clientHeight)*(step++/90);frame(jump)}
     frame(jump)""")
     summary["instrumented90"] = wait("return window.prof")
-    (out / "scroll.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
-    )
-finally:
-    request("DELETE", route)
+    write_json(out / "scroll.json", summary)
+    driver.record(below55=sum(r["fps"] < 55 for r in summary["runs"]))

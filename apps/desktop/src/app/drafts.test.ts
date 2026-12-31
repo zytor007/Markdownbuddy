@@ -202,3 +202,45 @@ test('clearing a journal cancels its scheduled checkpoint', async () => {
   await new Promise(resolve => setTimeout(resolve, 50));
   assert.equal(await readDraft(path, 'reader', disk, 'initial'), null);
 });
+
+test('fast undo cancels a full clone but each dirty revision is immediately journalled', async t => {
+  const path = '/journal-burst.md';
+  const disk = '# 水🪶\n'.repeat(100000);
+  const puts: { units: number; steps: number }[] = [];
+  const put = IDBObjectStore.prototype.put;
+  t.mock.method(IDBObjectStore.prototype, 'put', function (this: IDBObjectStore, value: {
+    text: string; steps?: unknown[];
+  }) {
+    puts.push({ units: value.text.length, steps: value.steps?.length ?? 0 });
+    return put.call(this, value);
+  });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (let i = 0; i < 2; i++) {
+    await saveDraft(snapshot(path, 'x' + disk.slice(1)), 'writer', undefined, {
+      edits: [[0, 1, 'x']], before: disk.length, clean: true, failed: () => assert.fail(),
+    });
+    t.mock.timers.tick(100);
+    await clearOwnDraft(path, 'writer');
+  }
+  t.mock.timers.tick(1000);
+  assert.equal(await readDraft(path, 'next', disk, 'initial'), null);
+  assert.deepEqual(puts, [{ units: 0, steps: 1 }, { units: 0, steps: 1 }]);
+});
+
+test('dirty edits survive compaction and a disk change, with no lost intermediate step', async t => {
+  const path = '/journal-persist.md';
+  const disk = '水'.repeat(42000);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await saveDraft(snapshot(path, '首' + disk), 'writer', undefined, {
+    edits: [[0, 0, '首']], before: disk.length, clean: true, failed: () => assert.fail(),
+  });
+  t.mock.timers.tick(350);
+  await saveDraft(snapshot(path, '首' + disk + '末🪶'), 'writer', undefined, {
+    edits: [[disk.length + 1, disk.length + 1, '末🪶']], before: disk.length + 1, clean: false, failed: () => assert.fail(),
+  });
+  t.mock.timers.tick(150);
+  const draft = await readDraft(path, 'reader', 'outside edit', 'changed');
+  assert.equal(draft?.text, '首' + disk + '末🪶');
+  assert.equal(draft.contentHash, 'initial');
+  await clearOwnDraft(path, 'writer');
+});

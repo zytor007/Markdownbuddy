@@ -1,0 +1,130 @@
+{
+  "profile-before-bin": {
+    "networkAnonymousKiB": 36468,
+    "lastMallinfoBytes": {
+      "arena": 30240768,
+      "uordblks": 3483856,
+      "fordblks": 26756912,
+      "hblkhd": 0
+    },
+    "sqliteMallocOver10MiB": [
+      {
+        "bytes": 12768552,
+        "count": 2,
+        "sampleFrames": [
+          "libsqlite3.so.0+9294b:?",
+          "libsqlite3.so.0+96bfa:sqlite3Malloc",
+          "libsqlite3.so.0+96dd0:?",
+          "libsqlite3.so.0+e5e6e:sqlite3VdbeMemGrow",
+          "libsqlite3.so.0+e7f13:sqlite3VdbeMemSetStr",
+          "libsqlite3.so.0+e804b:?",
+          "libwebkit2gtk-4.1.so.0+1ea1592:?",
+          "libwebkit2gtk-4.1.so.0+1eb35a5:?",
+          "libwebkit2gtk-4.1.so.0+1eb387f:?",
+          "libwebkit2gtk-4.1.so.0+a333a9:?"
+        ]
+      },
+      {
+        "bytes": 12768848,
+        "count": 1,
+        "sampleFrames": [
+          "libsqlite3.so.0+9294b:?",
+          "libsqlite3.so.0+96bfa:sqlite3Malloc",
+          "libsqlite3.so.0+96dd0:?",
+          "libsqlite3.so.0+e5e6e:sqlite3VdbeMemGrow",
+          "libsqlite3.so.0+df396:sqlite3VdbeExec",
+          "libsqlite3.so.0+e8c1f:sqlite3_step",
+          "libwebkit2gtk-4.1.so.0+3165057:?",
+          "libwebkit2gtk-4.1.so.0+1ea15a7:?",
+          "libwebkit2gtk-4.1.so.0+1eb35a5:?",
+          "libwebkit2gtk-4.1.so.0+1eb387f:?"
+        ]
+      },
+      {
+        "bytes": 25535912,
+        "count": 2,
+        "sampleFrames": [
+          "libsqlite3.so.0+9294b:?",
+          "libsqlite3.so.0+96bfa:sqlite3Malloc",
+          "libsqlite3.so.0+96dd0:?",
+          "libsqlite3.so.0+e5e6e:sqlite3VdbeMemGrow",
+          "libsqlite3.so.0+e7f13:sqlite3VdbeMemSetStr",
+          "libsqlite3.so.0+e804b:?",
+          "libwebkit2gtk-4.1.so.0+1ea1592:?",
+          "libwebkit2gtk-4.1.so.0+1eb35a5:?",
+          "libwebkit2gtk-4.1.so.0+1eb387f:?",
+          "libwebkit2gtk-4.1.so.0+a333a9:?"
+        ]
+      },
+      {
+        "bytes": 25536208,
+        "count": 1,
+        "sampleFrames": [
+          "libsqlite3.so.0+9294b:?",
+          "libsqlite3.so.0+96bfa:sqlite3Malloc",
+          "libsqlite3.so.0+96dd0:?",
+          "libsqlite3.so.0+e5e6e:sqlite3VdbeMemGrow",
+          "libsqlite3.so.0+df396:sqlite3VdbeExec",
+          "libsqlite3.so.0+e8c1f:sqlite3_step",
+          "libwebkit2gtk-4.1.so.0+3165057:?",
+          "libwebkit2gtk-4.1.so.0+1ea15a7:?",
+          "libwebkit2gtk-4.1.so.0+1eb35a5:?",
+          "libwebkit2gtk-4.1.so.0+1eb387f:?"
+        ]
+      }
+    ]
+  },
+  "profile-checkpoint": {
+    "networkAnonymousKiB": 9576,
+    "lastMallinfoBytes": {
+      "arena": 2633728,
+      "uordblks": 1502912,
+      "fordblks": 1130816,
+      "hblkhd": 0
+    },
+    "sqliteMallocOver10MiB": []
+  },
+  "profiled-full": {
+    "networkAnonymousKiB": 62012,
+    "lastMallinfoBytes": {
+      "arena": 56508416,
+      "uordblks": 3587760,
+      "fordblks": 52920656,
+      "hblkhd": 0
+    },
+    "sqliteMallocOver10MiB": [
+      {
+        "bytes": 25850256,
+        "count": 24,
+        "sampleFrames": [
+          "libsqlite3.so.0+9294b:?",
+          "libsqlite3.so.0+96bfa:sqlite3Malloc",
+          "libsqlite3.so.0+96dd0:?",
+          "libsqlite3.so.0+e5e6e:sqlite3VdbeMemGrow",
+          "libsqlite3.so.0+e7f13:sqlite3VdbeMemSetStr",
+          "libsqlite3.so.0+e804b:?",
+          "libwebkit2gtk-4.1.so.0+1ea1592:?",
+          "libwebkit2gtk-4.1.so.0+1eb35a5:?",
+          "libwebkit2gtk-4.1.so.0+1eb387f:?",
+          "libwebkit2gtk-4.1.so.0+a333a9:?"
+        ]
+      },
+      {
+        "bytes": 25850280,
+        "count": 12,
+        "sampleFrames": [
+          "libsqlite3.so.0+9294b:?",
+          "libsqlite3.so.0+96bfa:sqlite3Malloc",
+          "libsqlite3.so.0+96dd0:?",
+          "libsqlite3.so.0+e5e6e:sqlite3VdbeMemGrow",
+          "libsqlite3.so.0+df396:sqlite3VdbeExec",
+          "libsqlite3.so.0+e8c1f:sqlite3_step",
+          "libwebkit2gtk-4.1.so.0+3165057:?",
+          "libwebkit2gtk-4.1.so.0+1ea15a7:?",
+          "libwebkit2gtk-4.1.so.0+1eb35a5:?",
+          "libwebkit2gtk-4.1.so.0+1eb387f:?"
+        ]
+      }
+    ]
+  }
+}

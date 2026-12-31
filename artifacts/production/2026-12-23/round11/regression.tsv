@@ -1,0 +1,25 @@
+pnpm_install	0	1	pnpm install --frozen-lockfile
+pnpm_audit	0	2	pnpm audit --prod --registry=https://registry.npmjs.org/ --audit-level=high
+pnpm_check	0	6	pnpm check
+pnpm_test	0	7	pnpm test
+pnpm_test_tools	0	23	pnpm test:tools
+pnpm_test_perf	0	5	pnpm test:perf
+pnpm_test_packaging	0	1	pnpm test:packaging
+pnpm_build_desktop	0	45	pnpm build:desktop
+pnpm_licenses_js	0	1	pnpm licenses:js
+pnpm_notice_check	0	0	pnpm notice:check
+pnpm_check_privacy	0	0	pnpm check:privacy
+pnpm_check_release-version	0	0	pnpm check:release-version
+pnpm_chunks_check	0	2	pnpm chunks:check
+pnpm_perf_size	0	0	pnpm perf:size
+cargo_test	0	6	cargo test --workspace --locked
+cargo_clippy	0	0	cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo_fmt	0	0	cargo fmt --all --check
+cargo_deny	0	3	cargo deny check
+pnpm_test_ui_smoke	0	18	pnpm test:ui:smoke
+pnpm_test_ui_recovery	1	28	pnpm test:ui:recovery
+pnpm_test_ui_recovery_isolated	0	70	pnpm test:ui:recovery
+pnpm_perf_first-screen	0	27	pnpm perf:first-screen
+pnpm_perf_scroll	0	13	pnpm perf:scroll
+git_diff_check	0	0	git diff --check
+git_status	0	0	git status --short --branch
