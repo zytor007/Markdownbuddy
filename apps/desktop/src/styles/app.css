@@ -1620,20 +1620,20 @@ body {
 @media (max-width: 40rem) {
   /* `display: block` 让 `tr` / `td` 各自成为盒子 —— 表格的匿名盒模型下，
      给它们写的 `margin` / `border-radius` 是不生效的。 */
-  .app-prose table:has(td[data-table-label]),
-  .app-prose table:has(td[data-table-label]) tbody,
-  .app-prose table:has(td[data-table-label]) tr,
-  .app-prose table:has(td[data-table-label]) td {
+  .start-prose table:has(td[data-table-label]),
+  .start-prose table:has(td[data-table-label]) tbody,
+  .start-prose table:has(td[data-table-label]) tr,
+  .start-prose table:has(td[data-table-label]) td {
     display: block;
     width: auto;
   }
 
   /* 列名已经写在每张卡片上了，表头留着只是把同一件事再说一遍。 */
-  .app-prose table:has(td[data-table-label]) thead {
+  .start-prose table:has(td[data-table-label]) thead {
     display: none;
   }
 
-  .app-prose table:has(td[data-table-label]) tr {
+  .start-prose table:has(td[data-table-label]) tr {
     margin-bottom: var(--mb-space-3);
     padding: var(--mb-space-3);
     border: 1px solid var(--mb-color-border);
@@ -1641,14 +1641,14 @@ body {
     background: var(--mb-color-bg-subtle);
   }
 
-  .app-prose table:has(td[data-table-label]) td {
+  .start-prose table:has(td[data-table-label]) td {
     padding: var(--mb-space-1) 0;
     border-bottom: 0;
   }
 
   /* 只有**有标签**的格子才生成列名 —— 表头是空的那一列（`paintColumns()`
      故意不写属性）不该凭空多出一行空白。 */
-  .app-prose table:has(td[data-table-label]) td[data-table-label]::before {
+  .start-prose table:has(td[data-table-label]) td[data-table-label]::before {
     content: attr(data-table-label);
     display: block;
     color: var(--mb-color-fg-subtle);

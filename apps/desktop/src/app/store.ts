@@ -457,6 +457,8 @@ export interface AppState {
   setTheme: (theme: ThemeChoice) => void;
   cycleTheme: () => void;
   setLayout: (layout: LayoutChoice) => void;
+  setReadingFont: (font: Preferences['readingFont']) => void;
+  setReadingSpacing: (spacing: Preferences['readingSpacing']) => void;
   /**
    * 切三态（阅读 / 编辑 / 源码）。
    *
@@ -765,6 +767,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
         theme: session.view.theme ?? 'system',
         fontScale: session.view.fontScale ?? DEFAULT_PREFERENCES.fontScale,
         layout: get().preferences.layout,
+        readingFont: get().preferences.readingFont,
+        readingSpacing: get().preferences.readingSpacing,
         // ⚠️ 三态：会话里没有这一项时（旧版本写下的会话、或读会话失败）
         // 退回**首屏缓存**那一档，**不是** `DEFAULT_PREFERENCES.mode`。
         //
@@ -1311,6 +1315,14 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const current = order.indexOf(get().preferences.theme);
     const next = order[(current + 1) % order.length] ?? 'system';
     get().setTheme(next);
+  },
+
+  setReadingFont(readingFont) {
+    commitPreferences(set, { ...get().preferences, readingFont });
+  },
+
+  setReadingSpacing(readingSpacing) {
+    commitPreferences(set, { ...get().preferences, readingSpacing });
   },
 
   setLayout(layout) {

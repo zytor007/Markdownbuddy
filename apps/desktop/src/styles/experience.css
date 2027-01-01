@@ -246,45 +246,11 @@
 @media (max-width: 40rem) {
   /* Cards switch the table to block layout. A native table-caption would
      otherwise be placed in its own anonymous, shrink-to-fit table. */
-  .app .app-prose table:has(td[data-table-label]) > caption[data-table-toolbar] {
+  .app .start-prose table:has(td[data-table-label]) > caption[data-table-toolbar] {
     display: block;
     width: 100%;
   }
   .app .app-prose [data-table-menu] {
     padding: .7rem;
-  }
-}
-
-/* Document-first workspace refinements. */
-
-.app[data-mode='read'] .app-main { background: var(--mb-color-bg-subtle); }
-.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) {
-  padding: 1.25rem clamp(.75rem, 3.2vw, 2.5rem) 1rem;
-  background: color-mix(in srgb, var(--mb-color-bg-subtle) 78%, var(--mb-color-fg) 2%);
-}
-.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose {
-  width: 100%;
-  max-width: calc(var(--app-measure) + 6rem);
-  min-height: 100%;
-  padding: clamp(2.6rem, 5vw, 4.25rem) clamp(2rem, 5vw, 3rem) min(38vh, 20rem);
-  border: 1px solid color-mix(in srgb, var(--mb-color-border) 78%, transparent);
-  border-radius: var(--mb-radius-lg) var(--mb-radius-lg) 0 0;
-  background: var(--mb-color-bg);
-}
-.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose h2 {
-  padding-bottom: .4rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--mb-color-border) 72%, transparent);
-}
-
-@media (max-width: 36rem) {
-  .app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) {
-    padding: .65rem .55rem .75rem;
-  }
-  .app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose {
-    width: 100%;
-    max-width: var(--app-measure);
-    min-height: 100%;
-    padding: 1.65rem clamp(1.1rem, 6vw, 1.6rem) 5rem;
-    border-radius: var(--mb-radius-md) var(--mb-radius-md) 0 0;
   }
 }

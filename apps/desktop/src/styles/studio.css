@@ -1,4 +1,4 @@
-/* MarkdownBuddy's visual signature is a quiet writing desk, a warm paper,
+/* MarkdownBuddy's visual signature is a quiet writing desk, neutral paper,
    and one decisive ink accent. All colors come from the shared token palette. */
 
 .app .app-tabstrip {
@@ -20,22 +20,24 @@
 }
 
 .app .app-outline {
-  padding: 1.45rem .95rem;
-  background: var(--mb-color-bg-subtle);
+  padding: 1.35rem .85rem;
+  background: var(--mb-color-bg);
 }
 
 .workspace-outline-head {
   margin-bottom: .8rem;
   color: var(--mb-color-fg-subtle);
-  font-size: var(--mb-text-2xs);
+  font-size: var(--mb-text-xs);
   font-weight: var(--mb-weight-semibold);
-  letter-spacing: .1em;
+  letter-spacing: .05em;
   text-transform: uppercase;
 }
 
 .app .app-outline .app-outline-item {
   min-height: 2rem;
-  padding-block: .44rem;
+  padding-block: .43rem;
+  padding-inline-end: .55rem;
+  font-size: var(--mb-text-sm);
   border-radius: var(--mb-radius-md);
 }
 
@@ -45,7 +47,16 @@
   color: var(--mb-color-accent);
 }
 
-.app .app-outline .app-outline-item[data-level='1'] { font-weight: var(--mb-weight-medium); }
+/* Non-virtual outlines can wrap a long heading without changing the
+   fixed row height used for very large outlines. */
+.app .app-outline-list[data-short] .app-outline-item {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.app .app-outline .app-outline-item[data-level='1'] { font-weight: var(--mb-weight-semibold); }
+.app .app-outline .app-outline-item[aria-current='location'] { font-weight: var(--mb-weight-semibold); }
 
 .app[data-mode='edit'] .app-editor,
 .app[data-mode='source'] .app-editor {
@@ -78,33 +89,6 @@
   background: color-mix(in srgb, var(--mb-color-accent) 5%, transparent);
 }
 
-.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) {
-  padding: 1.5rem clamp(1rem, 3.3vw, 2.75rem) 1.75rem;
-  background: color-mix(in srgb, var(--mb-color-bg-subtle) 88%, var(--mb-color-fg) 2%);
-}
-
-.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose {
-  max-width: calc(var(--app-measure) + 8rem);
-  padding: clamp(3rem, 5.5vw, 4.8rem) clamp(2rem, 6vw, 4.5rem) min(40vh, 22rem);
-  border-color: color-mix(in srgb, var(--mb-color-border) 90%, transparent);
-  border-radius: var(--mb-radius-lg);
-  background: var(--mb-color-bg-raised);
-}
-
-.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose > [data-spacer='top'][data-start] + h1 {
-  padding-bottom: 1rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--mb-color-accent) 30%, var(--mb-color-border));
-  font-family: var(--mb-font-serif);
-  font-size: calc(var(--mb-text-h1) * 1.1 * var(--app-doc-scale));
-  letter-spacing: .015em;
-}
-
-.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose h2 {
-  padding-bottom: .48rem;
-  border-bottom-color: color-mix(in srgb, var(--mb-color-border) 76%, transparent);
-  letter-spacing: -.02em;
-}
-
 .app .app-editor .cm-editor .cm-md-heading[data-md-level='1'],
 .app .app-editor .cm-editor .cm-md-heading[data-md-level='2'] {
   font-family: var(--mb-font-serif);
@@ -112,13 +96,6 @@
 
 .app .app-editor .cm-editor .cm-md-heading[data-md-level='1'] { letter-spacing: .01em; }
 .app .app-editor .cm-editor .cm-md-heading[data-md-level='2'] { letter-spacing: .005em; }
-
-.app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose blockquote {
-  padding: .5rem 1.15rem;
-  border-inline-start-color: var(--mb-color-accent);
-  border-radius: 0 var(--mb-radius-sm) var(--mb-radius-sm) 0;
-  background: color-mix(in srgb, var(--mb-color-accent) 4%, var(--mb-color-bg));
-}
 
 .app .app-editor .cm-editor .cm-md-blockquote {
   background: color-mix(in srgb, var(--mb-color-accent) 5%, var(--mb-color-bg-subtle));
@@ -137,16 +114,6 @@
 }
 
 @media (max-width: 36rem) {
-  .app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose {
-    padding: 1.45rem 1.12rem 4rem;
-  }
-
-  /* Leave room for a whole word when the reader increases the type size. */
-  .app[data-mode='read'] .app-doc-scroll:not(.app-reading-start) .app-prose > [data-spacer='top'][data-start] + h1 {
-    font-size: calc(min(var(--mb-text-h1) * 1.1, 9vw) * var(--app-doc-scale));
-    letter-spacing: normal;
-  }
-
   .app[data-mode='edit'] .app-editor,
   .app[data-mode='source'] .app-editor { padding: .55rem; }
 

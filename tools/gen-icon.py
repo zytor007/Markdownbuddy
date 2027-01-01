@@ -9,7 +9,7 @@ PNG 的最小可用写法就是 IHDR + IDAT + IEND，用标准库 `zlib` 压缩�
 
 ## 为什么颜色要从令牌里读
 
-图标的陶红色就是 `--mb-color-accent`。如果这里再写一遍十六进制，
+图标的底色取自 `--mb-color-accent`。如果这里再写一遍十六进制，
 调色板一改图标就不跟着变了 —— 那正是令牌体系要消灭的那类问题。
 所以优先读 `packages/md-tokens/dist/tokens.json`；读不到时才退回内置值并**明说**，
 免得"悄悄用了一份过期的颜色"。
@@ -36,7 +36,7 @@ OUT = REPO / "apps" / "desktop" / "src-tauri" / "icons" / "source.png"
 SIZE = 1024
 
 # 读不到令牌产物时的兜底值（与 tokens.ts 的 light 主题一致）。
-FALLBACK = {"accent": "#98432f", "bg": "#fbf8f1", "bgSubtle": "#f1ede4"}
+FALLBACK = {"accent": "#295bd4", "onAccent": "#ffffff"}
 
 
 def load_palette() -> tuple[dict[str, str], str]:
@@ -47,8 +47,7 @@ def load_palette() -> tuple[dict[str, str], str]:
         return (
             {
                 "accent": light["accent"],
-                "bg": light["bg"],
-                "bgSubtle": light["bgSubtle"],
+                "onAccent": light["onAccent"],
             },
             f"packages/md-tokens/dist/tokens.json（accent={light['accent']}）",
         )
@@ -97,7 +96,7 @@ def blend_into(buf: bytearray, offset: int, src: tuple[int, int, int], alpha: fl
 
 def build_pixels(palette: dict[str, str]) -> bytearray:
     accent = rgb(palette["accent"])
-    page = rgb(palette["bg"])
+    page = rgb(palette["onAccent"])
     # A compact serif m. The three feet stay separate at 16 px.
     pixels = bytearray(SIZE * SIZE * 4)
     for py in range(SIZE):
@@ -144,19 +143,19 @@ def self_check(pixels: bytearray, palette: dict[str, str]) -> list[str]:
     if accent_hits < total * 0.01:
         problems.append(f"纯强调色的像素只有 {accent_hits} 个，前景图形可能没画上")
 
-    page = rgb(palette["bg"])
+    page = rgb(palette["onAccent"])
     page_hits = sum(
         1
         for i in range(0, len(pixels), 4)
         if (pixels[i], pixels[i + 1], pixels[i + 2]) == page
     )
     if page_hits < total * 0.01:
-        problems.append(f"纯纸面色的像素只有 {page_hits} 个，纸面可能没画上")
+        problems.append(f"纯字标色的像素只有 {page_hits} 个，字标可能没画上")
 
     if not problems:
         print(
             f"  自检通过：不透明 {opaque / total:.1%}、强调色 {accent_hits / total:.1%}、"
-            f"纸面 {page_hits / total:.1%}"
+            f"字标 {page_hits / total:.1%}"
         )
     return problems
 

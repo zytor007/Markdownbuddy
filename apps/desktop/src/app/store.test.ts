@@ -595,6 +595,8 @@ async function flushDebounced(): Promise<void> {
  * "退回了缓存"与"被重置成默认值"在断言里长得一模一样。
  */
 const CACHED_AT_BOOT: Preferences = {
+  readingFont: 'serif',
+  readingSpacing: 'compact',
   theme: 'dark',
   fontScale: 1.25,
   layout: 'paper',
@@ -4419,4 +4421,22 @@ test('另存为沿用当前目录、文件名和扩展名，原标签保留未�
   await state().activateTab('/tmp/世界 稿.v1.markdown');
   assert.equal(state().document?.text, '修改后');
   assert.notEqual(state().savedText, '修改后');
+});
+
+test('reader type preferences survive session bootstrap and changes to the paper layout', async () => {
+  reset();
+  const store = useAppStore.getState();
+  store.setReadingFont('sans');
+  store.setReadingSpacing('relaxed');
+  store.setLayout('paper');
+  wire.session = sessionOf({ theme: 'light', fontScale: 1.25 });
+  await store.bootstrap();
+  const { preferences } = useAppStore.getState();
+  assert.equal(preferences.readingSpacing, 'relaxed');
+  assert.equal(preferences.readingFont, 'sans');
+  assert.equal(preferences.layout, 'paper');
+  assert.equal(preferences.fontScale, 1.25);
+  assert.equal(domRoot.attrs.get('data-mb-reading-font'), 'sans');
+  assert.equal(domRoot.attrs.get('data-mb-reading-spacing'), 'relaxed');
+  assert.deepEqual(JSON.parse(storage.get('markdownbuddy.preferences') ?? '{}'), preferences);
 });

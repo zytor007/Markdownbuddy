@@ -56,6 +56,7 @@ import {
   SORT_ASCENDING,
   spacerHeights,
   TABLE_CHART_ATTR,
+  TABLE_MENU_TOGGLE_ATTR,
   TABLE_SORT_ATTR,
   text,
   type BlockRange,
@@ -1834,4 +1835,22 @@ test('迟到的"接近"回调不许把**别的**元素挂上（块挪走又挪�
     'figure',
     '迟到的那次把新元素的登记一起删了 —— 这块图再也挂不上',
   );
+});
+
+test('expanding and collapsing table actions invalidates the measured height', () => {
+  const { fake, host, controller } = mountWithTable();
+  const toggle = findWithAttr(liveTable(host), TABLE_MENU_TOGGLE_ATTR);
+  assert.ok(toggle);
+  let drives = 0;
+  controller.onNeedsDrive(() => { drives++; });
+  for (const expected of [1, 2]) {
+    assert.equal(controller.model.isMeasured(0), true);
+    fake.click(toggle);
+    assert.equal(controller.model.isMeasured(0), false);
+    assert.equal(drives, expected);
+    controller.sync(0, 5000);
+  }
+  controller.destroy();
+  fake.click(toggle);
+  assert.equal(drives, 2);
 });

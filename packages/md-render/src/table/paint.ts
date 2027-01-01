@@ -168,6 +168,7 @@ import { serializeTable } from './serialize.ts';
 import { type SortState } from './sort.ts';
 import { applyView, type TableView } from './view.ts';
 import { isColumnVisible } from './visibility.ts';
+import { readingColumnSize } from './width.ts';
 
 // ── 属性（`app.css` 与外壳按这些名字挂样式 / 写断言） ──────────────────────
 
@@ -272,6 +273,8 @@ function nextMenuId(): string {
 
 /** 建装具时要给的东西。都可以不给：不给就是"这一块没有那一件控件"。 */
 export interface TableChromeHooks {
+  /** Expanding the caption changes the table height even with no filters. */
+  readonly onMenuToggle?: () => void;
   /**
    * 表头被点：参数是**点了哪一列**（源码列号）。
    *
@@ -868,6 +871,7 @@ function buildTableMenu(
   clipboard: ClipboardWriter | undefined,
   translate: Translator | undefined,
   onChart: (() => void) | undefined,
+  onMenuToggle: (() => void) | undefined,
 ): MenuHandle | null {
   if (
     onFilter === undefined &&
@@ -941,6 +945,7 @@ function buildTableMenu(
       panel.setAttribute(HIDDEN_ATTR, '');
     }
     toggle.setAttribute(ARIA_EXPANDED_ATTR, open ? 'true' : 'false');
+    onMenuToggle?.();
   });
 
   // 列那几组。⚠️ **只在"有筛选或列显隐"时才建** —— 只注入剪贴板时（一种真实的
@@ -1221,6 +1226,11 @@ export function buildTableChrome(
 ): TableChromeHandle {
   const doc = table.ownerDocument;
   const skeleton = readSkeleton(table);
+  // Keep the hint on the original header so sorting, filtering and
+  // restoring a hidden column cannot change the inferred column widths.
+  for (const [column, cell] of skeleton.headerCells.entries()) {
+    cell.setAttribute('data-column-size', readingColumnSize(model, column));
+  }
 
   /** 装了监听的按钮 —— `destroy` 要按这份名单逐个摘。 */
   const wired: Wired[] = [];
@@ -1259,6 +1269,7 @@ export function buildTableChrome(
     hooks.clipboard,
     hooks.translate,
     hooks.onChart,
+    hooks.onMenuToggle,
   );
   if (menu !== null) {
     wired.push(...menu.wired);

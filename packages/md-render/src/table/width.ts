@@ -119,3 +119,27 @@ export function totalWidth(widths: readonly ColumnWidth[]): number {
   }
   return total;
 }
+
+// A short label column should remain compact when only an occasional entry
+// needs to wrap. Count width buckets on the original rows, including the
+// header as a lower bound. No sorting or per-cell allocation is required.
+export function readingColumnSize(table: TableModel, column: number) {
+  const header = visualWidth(table.header?.cells[column]?.text ?? '');
+  let small = 0, label = 0, short = 0, medium = 0;
+  for (const row of table.body) {
+    const text = row.cells[column]?.text ?? '';
+    // Even supplementary characters occupy at least 1/4 em per UTF-16 unit.
+    if (text.length > 112) continue;
+    const width = visualWidth(text);
+    if (width <= 3) small++;
+    if (width <= 6) label++;
+    if (width <= 10) short++;
+    if (width <= 28) medium++;
+  }
+  const required = Math.ceil(table.body.length * .75);
+  if (header <= 3 && small >= required) return 'small';
+  if (header <= 6 && label >= required) return 'label';
+  if (header <= 10 && short >= required) return 'short';
+  if (header <= 28 && medium >= required) return 'medium';
+  return 'text';
+}

@@ -730,24 +730,11 @@
 }
 
 .app-toolbar .app-brand::before {
-  content: 'm';
-  display: grid;
-  width: 1.8rem;
-  height: 1.8rem;
+  content: '';
+  width: 2rem;
+  height: 2rem;
   flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid color-mix(in srgb, var(--mb-color-on-accent) 20%, transparent);
-  border-radius: .42rem;
-  background: var(--mb-color-accent);
-  box-shadow: inset 0 1px color-mix(in srgb, var(--mb-color-bg) 24%, transparent),
-    0 2px 5px color-mix(in srgb, var(--mb-color-fg) 13%, transparent);
-  color: var(--mb-color-on-accent);
-  font-family: var(--mb-font-serif);
-  font-size: 1.43rem;
-  font-weight: var(--mb-weight-semibold);
-  letter-spacing: -.09em;
-  line-height: 1;
-  padding-inline-end: .09em;
+  background: center / contain no-repeat url('../../src-tauri/icons/128x128.png');
 }
 
 .app-toolbar .app-mode-switch {
@@ -854,7 +841,7 @@
   .app-toolbar:not([data-document]) .app-mode-switch svg { display: none; }
   .app-toolbar:not([data-document]) .app-mode-switch .app-segmented-item { min-width: 2.05rem; padding-inline: .28rem; font-size: .74rem; }
   .app-toolbar:not([data-document]) .app-brand { font-size: .83rem; gap: .38rem; padding: 0; }
-  .app-toolbar:not([data-document]) .app-brand::before { width: 1.55rem; height: 1.55rem; font-size: 1.24rem; }
+  .app-toolbar:not([data-document]) .app-brand::before { width: 1.65rem; height: 1.65rem; }
   .app-toolbar:not([data-document]) .app-toolbar-spacer { display: block; }
 }
 @media (max-width: 22rem) {

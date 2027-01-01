@@ -155,6 +155,8 @@ test('版式与字号各自落到自己的挂载点，且不互相串台', () =>
   const root = installDocument();
 
   applyPreferences({
+    readingFont: 'auto',
+    readingSpacing: 'normal',
     theme: 'light',
     fontScale: 1.25,
     layout: 'paper',
@@ -343,6 +345,8 @@ test('缓存能读回来，且读回来的内容同样过一遍夹取', () => {
   });
 
   assert.deepEqual(readCachedPreferences(), {
+    readingFont: 'auto',
+    readingSpacing: 'normal',
     theme: 'dark',
     fontScale: FONT_SCALE_MAX,
     layout: 'paper',
@@ -434,4 +438,20 @@ test('同步目录清单：上限与 Rust 侧是同一个数', () => {
   // 粘进来的几千行。任何一边单独把关，另一边都会成为入口 ——
   // 所以这个数必须**一起**改，而这条断言就是那个"一起"。
   assert.equal(MAX_SYNC_DIRS, 32);
+});
+
+test('reader font and spacing accept only known choices and reset independently', () => {
+  const root = installDocument();
+  const chosen = normalizePreferences({ readingFont: 'serif', readingSpacing: 'relaxed', fontScale: .875 });
+  applyPreferences(chosen);
+  assert.equal(root.attrs.get('data-mb-reading-font'), 'serif');
+  assert.equal(root.attrs.get('data-mb-reading-spacing'), 'relaxed');
+  assert.equal(root.styleProps.get('--app-doc-scale'), '0.875');
+  applyPreferences({ ...chosen, readingFont: 'auto' });
+  assert.equal(root.attrs.has('data-mb-reading-font'), false);
+  assert.equal(root.attrs.get('data-mb-reading-spacing'), 'relaxed');
+  const invalid = normalizePreferences({ readingFont: 'unavailable', readingSpacing: 0 });
+  assert.deepEqual(invalid, DEFAULT_PREFERENCES);
+  applyPreferences(invalid);
+  assert.equal(root.attrs.has('data-mb-reading-spacing'), false);
 });

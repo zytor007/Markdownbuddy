@@ -790,6 +790,88 @@ try {
     }
     await start.close();
   }
+  // Test the actual reading width. The outline consumes part of the window
+  // and document zoom changes the number of characters a column can hold.
+  const report = await launch({
+    width: 1760, height: 960, initialPaths: ['/workspace/走访记录.md'],
+    text: [
+      '# 步道观察', '', '沿湖记录。'.repeat(36), '',
+      '| 序号 | 地点 | 现场观察 | 影响 | 建议 |',
+      '| ---: | --- | --- | --- | --- |',
+      ...[2, 1, 3].map(i => `| ${i} | 沿河步道 | ${'观察记录。'.repeat(10)} | ${'步行时间。'.repeat(9)} | ${'改进方向。'.repeat(15)} |`),
+    ].join('\n'),
+  });
+  const grid = report.locator('.app-doc-scroll table');
+  await grid.locator('td[data-table-label]').first().waitFor();
+  const wide = await grid.evaluate(table => {
+    const para = table.closest('article').querySelector('p');
+    const td = table.querySelector('td');
+    const style = getComputedStyle(td);
+    return {
+      width: table.clientWidth,
+      measure: para.clientWidth / parseFloat(getComputedStyle(para).fontSize),
+      leading: parseFloat(style.lineHeight) / parseFloat(style.fontSize),
+      columns: [...table.querySelectorAll('th')].map(cell => cell.clientWidth),
+      position: getComputedStyle(table.querySelector('th')).position,
+    };
+  });
+  assert.ok(wide.width > 1100 && wide.measure <= 53 && wide.leading >= 1.7, JSON.stringify(wide));
+  assert.ok(wide.columns[2] > 2 * wide.columns[0] && wide.columns[1] > wide.columns[0]);
+  assert.equal(wide.position, 'sticky');
+  await capture(report, 'reading-wide-report');
+
+  const settings = report.locator('#app-settings-dialog');
+  await report.locator('button[aria-controls="app-settings-dialog"]:visible').first().click();
+  const choose = name => settings.getByRole('button', { name, exact: true }).click();
+  const typography = () => report.evaluate(() => {
+    const style = selector => {
+      const css = getComputedStyle(document.querySelector(selector));
+      return { family: css.fontFamily, size: css.fontSize, leading: parseFloat(css.lineHeight) };
+    };
+    return { sample: style('.app-reading-preview'), paragraph: style('.app-doc-scroll p'),
+      cell: style('.app-prose td'), chrome: style('.app-toolbar') };
+  });
+  const normal = await typography();
+  assert.deepEqual(normal.sample, normal.paragraph);
+  await choose('宋体');
+  await choose('宽松');
+  const relaxed = await typography();
+  assert.deepEqual(relaxed.sample, relaxed.paragraph);
+  assert.notEqual(relaxed.paragraph.family, normal.paragraph.family);
+  assert.equal(relaxed.cell.family, relaxed.paragraph.family);
+  assert.ok(relaxed.paragraph.leading > normal.paragraph.leading && relaxed.cell.leading > normal.cell.leading);
+  assert.deepEqual(relaxed.chrome, normal.chrome);
+  await choose('紧凑');
+  const compact = await typography();
+  assert.ok(compact.paragraph.leading < normal.paragraph.leading && compact.cell.leading < normal.cell.leading);
+  await report.reload();
+  await grid.locator('td').first().waitFor();
+  await report.locator('button[aria-controls="app-settings-dialog"]:visible').first().click();
+  assert.deepEqual(await typography(), compact);
+  await choose('跟随版式');
+  await choose('适中');
+  assert.deepEqual(await typography(), normal);
+  await report.keyboard.press('Escape');
+
+  for (const [width, scale] of [[1120, 1.25], [850, 1], [320, 1.5]]) {
+    await report.setViewportSize({ width, height: 840 });
+    await report.evaluate(value => document.documentElement.style.setProperty('--app-doc-scale', String(value)), scale);
+    await grid.locator('thead').waitFor({ state: 'hidden' });
+    assert.ok(await grid.evaluate(table => {
+      const pane = table.closest('.app-doc-scroll');
+      return pane.scrollWidth <= pane.clientWidth + 1 &&
+        [...table.querySelectorAll('td')].every(cell => getComputedStyle(cell, '::before').display !== 'none'
+          && cell.scrollWidth <= cell.clientWidth + 1);
+    }), `missing label or clipped cell at ${width} and ${scale}`);
+  }
+  await grid.locator('[data-table-menu-toggle]').click();
+  const firstSort = grid.locator('[data-table-sort="0"]');
+  await firstSort.click();
+  await report.waitForFunction(() => document.querySelector('tbody td')?.textContent.trim() === '1');
+  await grid.locator('[data-table-menu-toggle]').click();
+  await grid.locator('thead').waitFor({ state: 'hidden' });
+  assert.deepEqual(await report.evaluate(() => window.__markdownBuddyFixture.saves()), []);
+  await report.close();
   assert.deepEqual(errors, []);
   console.log('UI smoke passed: tabs, multiple-file drop, disk conflicts, draft recovery, save retry, clean close, create, HTML and Typst export, filtered outline navigation and bilingual samples.');
 } finally {

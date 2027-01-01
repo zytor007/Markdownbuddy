@@ -24,6 +24,7 @@ import '@markdownbuddy/md-tokens/css';
 import './styles/app.css';
 import './styles/experience.css';
 import './styles/studio.css';
+import './styles/reading.css';
 
 import { App } from './app/App.tsx';
 

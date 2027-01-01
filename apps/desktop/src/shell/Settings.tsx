@@ -1,20 +1,4 @@
 import { formatPercent } from '../app/format.ts';
-/**
- * 阅读设置面板。
- *
- * M0 只放三组：主题、版式、字号。三者都是**纯 CSS 变量覆盖**：
- *
- * * 主题 → `<html data-mb-theme>`
- * * 版式 → `<html data-mb-layout>`
- * * 字号 → `<html> --app-doc-scale`
- *
- * 没有一条走 JS 重排。这是 §5.3 那条"版式 = 一组令牌覆盖，不是四套 CSS"
- * 的直接体现 —— 加一档版式只需要加一段 CSS 变量覆盖，不需要动这个组件。
- *
- * 版式这里只有两档（技术文档 / 信纸），是 M0 的骨架；四种版式（§5.3）
- * 排在 M4。
- */
-
 import { useEffect, useRef, useState } from 'react';
 
 import { useAppStore } from '../app/store.ts';
@@ -23,6 +7,8 @@ import {
   FONT_SCALE_MIN,
   FONT_SCALE_STEP,
   LAYOUT_CHOICES,
+  READING_FONTS,
+  READING_SPACING,
   MAX_SYNC_DIRS,
   THEME_CHOICES,
   layoutLabel,
@@ -38,6 +24,10 @@ import { MESSAGE_KEYS } from '@markdownbuddy/md-render';
 import { LANGUAGES, LANGUAGE_ENDONYMS } from '../locales/i18n.ts';
 import { useT } from '../locales/useT.ts';
 import './document-dialogs.css';
+
+const fontLabels = { auto: MESSAGE_KEYS.fontByLayout, sans: MESSAGE_KEYS.fontSans, serif: MESSAGE_KEYS.fontSerif };
+const spacingLabels = { compact: MESSAGE_KEYS.spacingCompact, normal: MESSAGE_KEYS.spacingNormal, relaxed: MESSAGE_KEYS.spacingRelaxed };
+
 interface SettingsProps {
   readonly open: boolean;
   readonly focusUpdates: boolean;
@@ -52,6 +42,10 @@ export function Settings({ open, onClose, focusUpdates }: SettingsProps) {
   const setTheme = useAppStore((state) => state.setTheme);
   const layout = useAppStore((state) => state.preferences.layout);
   const setLayout = useAppStore((state) => state.setLayout);
+  const readingFont = useAppStore(state => state.preferences.readingFont);
+  const setReadingFont = useAppStore(state => state.setReadingFont);
+  const readingSpacing = useAppStore(state => state.preferences.readingSpacing);
+  const setReadingSpacing = useAppStore(state => state.setReadingSpacing);
   const fontScale = useAppStore((state) => state.preferences.fontScale);
   const setFontScale = useAppStore((state) => state.setFontScale);
   const resetFontScale = useAppStore((state) => state.resetFontScale);
@@ -212,6 +206,31 @@ export function Settings({ open, onClose, focusUpdates }: SettingsProps) {
               {t(MESSAGE_KEYS.settingsReset)}
             </button>
           </div>
+        </fieldset>
+
+        <fieldset className="app-field">
+          <legend className="app-field-label">{t(MESSAGE_KEYS.settingsReadingFont)}</legend>
+          <div className="app-segmented">
+            {READING_FONTS.map(choice => (
+              <button key={choice} type="button" className="app-segmented-item"
+                aria-pressed={readingFont === choice} onClick={() => setReadingFont(choice)}>
+                {t(fontLabels[choice])}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="app-field">
+          <legend className="app-field-label">{t(MESSAGE_KEYS.settingsReadingSpacing)}</legend>
+          <div className="app-segmented">
+            {READING_SPACING.map(choice => (
+              <button key={choice} type="button" className="app-segmented-item"
+                aria-pressed={readingSpacing === choice} onClick={() => setReadingSpacing(choice)}>
+                {t(spacingLabels[choice])}
+              </button>
+            ))}
+          </div>
+          <p className="app-reading-preview">{t(MESSAGE_KEYS.readingPreview)}</p>
         </fieldset>
 
         {/* 中文字体状态（T12e）。这一行是**四档都说**的那一处 ——

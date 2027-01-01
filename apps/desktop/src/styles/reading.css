@@ -1,0 +1,387 @@
+/* Keep typographic choices scoped to the reader and its settings preview.
+   Code, mathematics, exports and interface controls use their own faces. */
+:root {
+  --reading-font: var(--app-font-body);
+  --reading-leading: 1.82;
+  --reading-paragraph: 1.06em;
+  --reading-item: .42em;
+  --reading-table-leading: 1.76;
+  --reading-cell-y: .72em;
+  --reading-title-gap: 1.48em;
+}
+
+[data-mb-layout='paper'] {
+  --reading-leading: var(--mb-leading-relaxed);
+  --reading-paragraph: .55em;
+}
+
+[data-mb-reading-font='sans'] { --reading-font: var(--mb-font-sans); }
+[data-mb-reading-font='serif'] { --reading-font: var(--mb-font-serif); }
+
+[data-mb-reading-spacing='compact'] {
+  --reading-leading: 1.62;
+  --reading-paragraph: .78em;
+  --reading-item: .25em;
+  --reading-table-leading: 1.6;
+  --reading-cell-y: .46em;
+  --reading-title-gap: 1.18em;
+}
+
+[data-mb-reading-spacing='relaxed'] {
+  --reading-leading: 1.98;
+  --reading-paragraph: 1.32em;
+  --reading-item: .68em;
+  --reading-table-leading: 1.9;
+  --reading-cell-y: .94em;
+  --reading-title-gap: 1.8em;
+}
+
+.app-doc-scroll .app-prose,
+.app-reading-preview {
+  font-family: var(--reading-font);
+  font-size: calc(var(--mb-text-prose) * var(--app-doc-scale));
+  line-height: var(--reading-leading);
+  font-kerning: normal;
+  font-feature-settings: normal;
+  hanging-punctuation: none;
+  overflow-wrap: anywhere;
+}
+
+.app-reading-preview {
+  margin: var(--mb-space-3) 0 0;
+  padding: .65em .85em;
+  white-space: pre-line;
+  text-wrap: pretty;
+  border-radius: var(--mb-radius-md);
+  border: 1px solid var(--mb-color-border);
+  background: var(--mb-color-bg-raised);
+  color: var(--mb-color-fg);
+}
+
+.app-settings-panel .app-field-label {
+  font-size: var(--mb-text-xs);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.app-settings-panel .app-field { min-inline-size: 0; }
+.app-settings-panel .app-segmented-item { min-width: 0; overflow-wrap: anywhere; }
+
+/* The full article and the first-paint preview share the same type scale.
+   Query the usable sheet, which already excludes the outline and gutters. */
+.app[data-mode='read'] .app-main { background: var(--mb-color-bg-subtle); }
+
+.app[data-mode='read'] .app-doc-scroll {
+  padding: 1.25rem clamp(.75rem, 2vw, 2rem) 1.5rem;
+  background: var(--mb-color-bg-subtle);
+}
+
+.app-doc-scroll .app-prose {
+  --reader-inset: clamp(1.25rem, 3.3vw, 3.75rem);
+  --reader-width: calc(var(--app-measure) * clamp(1, var(--app-doc-scale), 1.35));
+  container: reading / inline-size;
+  width: 100%;
+  max-width: calc(var(--reader-width) + 2 * var(--reader-inset) + 2px);
+  min-height: 100%;
+  padding: clamp(2rem, 3.6vw, 3.75rem) var(--reader-inset) min(38vh, 20rem);
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-lg);
+  background: var(--mb-color-bg-raised);
+  --app-para-gap: var(--reading-paragraph);
+  --mb-prose-item-gap: var(--reading-item);
+}
+
+.app-doc-scroll .app-prose[data-wide] {
+  --reader-width: clamp(78rem, 76em, 92rem);
+}
+
+/* Give tables room while keeping continuous text short enough to scan. */
+.app-doc-scroll .app-prose[data-wide] > :is(p, ul, ol, blockquote) {
+  max-width: 46em;
+}
+
+[data-mb-layout='paper'] .app-doc-scroll .app-prose[data-wide] {
+  --reader-width: clamp(60rem, 66em, 75rem);
+}
+
+[data-mb-layout='paper'] .app-doc-scroll .app-prose[data-wide] > :is(p, ul, ol, blockquote) {
+  max-width: 40em;
+}
+
+.app-doc-scroll .app-prose :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--mb-color-fg);
+  line-height: 1.36;
+  margin-bottom: .58em;
+  letter-spacing: normal;
+}
+
+.app-doc-scroll .app-prose strong {
+  color: var(--mb-color-fg);
+  font-weight: var(--mb-weight-bold);
+}
+
+.app-doc-scroll .app-prose > [data-spacer='top'][data-start] + h1,
+.app-reading-start .app-prose > h1:first-child {
+  margin-top: 0;
+  padding-bottom: .54em;
+  border-bottom: 1px solid var(--mb-color-border);
+  font-size: 1.95em;
+  font-weight: var(--mb-weight-bold);
+}
+
+.app-doc-scroll .app-prose h2 {
+  margin-top: var(--reading-title-gap);
+  font-size: 1.42em;
+  font-weight: var(--mb-weight-bold);
+  position: relative;
+  padding-inline-start: .65em;
+}
+
+.app-doc-scroll .app-prose h2::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: .18em;
+  width: .16em;
+  height: 1em;
+  border-radius: var(--mb-radius-full);
+  background: var(--mb-color-accent);
+}
+
+.app-doc-scroll .app-prose :is(h2, h3, h4):has(+ table) {
+  margin-bottom: .18em;
+}
+
+.app-doc-scroll .app-prose h3 { font-size: 1.2em; }
+.app-doc-scroll .app-prose h4 { font-size: 1.08em; }
+.app-doc-scroll .app-prose h5 { font-size: 1em; }
+.app-doc-scroll .app-prose h6 { font-size: .95em; color: var(--mb-color-fg-muted); }
+
+.app-doc-scroll .app-prose :is(ul, ol) { padding-inline-start: 1.55em; }
+.app-doc-scroll .app-prose li { padding-inline-start: .18em; }
+.app-doc-scroll .app-prose li::marker {
+  color: var(--mb-color-accent);
+  font-weight: var(--mb-weight-medium);
+}
+.app-doc-scroll .app-prose :is(li, blockquote) > p { text-indent: 0; }
+.app-doc-scroll .app-prose :is(li, blockquote) > :last-child { margin-bottom: 0; }
+.app-doc-scroll .app-prose blockquote {
+  padding: .72em 1.15em;
+  margin-bottom: var(--reading-paragraph);
+  border-inline-start-color: var(--mb-color-accent);
+  border-radius: 0 var(--mb-radius-sm) var(--mb-radius-sm) 0;
+  background: color-mix(in srgb, var(--mb-color-accent) 5%, var(--mb-color-bg-raised));
+}
+.app-doc-scroll .app-prose pre {
+  margin-block: 1.35em;
+  overflow-wrap: normal;
+}
+.app-doc-scroll .app-prose :not(pre) > code {
+  padding: .1em .32em;
+  font-size: .9em;
+  color: var(--mb-color-link);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* A fixed table grid prevents one very long cell taking all the room.
+   Only short columns need hints. Prose columns share the remainder. */
+.app-doc-scroll .app-prose table {
+  --cell-y: var(--reading-cell-y);
+  --cell-x: 1em;
+  --grid-line: 1px solid var(--mb-color-border);
+  --label-space: 0em;
+  display: var(--reader-row, table);
+  margin-block: 0 1.35em;
+  font-size: max(.955em, .96rem);
+  line-height: var(--reading-table-leading);
+  font-variant-numeric: tabular-nums;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+  text-indent: 0;
+}
+
+.app-doc-scroll .app-prose table:has(th:is([data-column-size='text'], [data-column-size='medium'])) th[data-column-size='small'] {
+  width: min(5.25em, 11cqi);
+}
+.app-doc-scroll .app-prose table:has(th:is([data-column-size='text'], [data-column-size='medium'])) th[data-column-size='label'] {
+  width: min(8.25em, 15cqi);
+}
+.app-doc-scroll .app-prose table:has(th:is([data-column-size='text'], [data-column-size='medium'])) th[data-column-size='short'] {
+  width: min(12.25em, 19cqi);
+}
+.app-doc-scroll .app-prose table:has(th[data-column-size='text']):not(:has(th:nth-child(4))) th[data-column-size='medium'] {
+  width: 34%;
+}
+.app-doc-scroll .app-prose table:has(th:nth-child(6)) th[data-column-size] {
+  width: auto;
+}
+
+.app-doc-scroll .app-prose :is(th, td) {
+  padding: var(--cell-y) var(--cell-x);
+  overflow-wrap: anywhere;
+  border-inline-end: var(--reader-rail, var(--grid-line));
+  white-space: normal;
+}
+.app-doc-scroll .app-prose :is(th, td):first-child { border-inline-start: var(--reader-rail, var(--grid-line)); }
+.app-doc-scroll .app-prose thead th {
+  display: var(--reader-row, table-cell);
+  position: var(--reader-sticky, sticky);
+  flex: 1 1 8em;
+  min-width: 0;
+  padding-block: .66em;
+  border-top: var(--grid-line);
+  vertical-align: middle;
+  font-family: var(--mb-font-sans);
+  font-weight: var(--mb-weight-semibold);
+  line-height: var(--mb-leading-latin);
+  background: color-mix(in srgb, var(--mb-color-accent) 4%, var(--mb-color-bg-subtle));
+}
+.app-doc-scroll .app-prose th:first-child { border-start-start-radius: var(--mb-radius-md); }
+.app-doc-scroll .app-prose th:last-child { border-start-end-radius: var(--mb-radius-md); }
+.app-doc-scroll .app-prose tr:last-child td:first-child { border-end-start-radius: var(--mb-radius-md); }
+.app-doc-scroll .app-prose tr:last-child td:last-child { border-end-end-radius: var(--mb-radius-md); }
+
+.app-doc-scroll .app-prose th > [data-table-sort] {
+  text-align: var(--reader-align, inherit);
+  position: relative;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app-doc-scroll .app-prose th > [data-table-sort]::after {
+  position: absolute;
+  top: .1em;
+  inset-inline-end: calc(-1 * var(--cell-x));
+  font-size: .8em;
+  width: var(--cell-x);
+  color: var(--mb-color-accent);
+  margin: 0;
+}
+.app-doc-scroll .app-prose tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--mb-color-bg-subtle) 48%, transparent);
+}
+.app-doc-scroll .app-prose tbody tr:hover {
+  background: color-mix(in srgb, var(--mb-color-accent) 5%, var(--mb-color-bg-raised));
+}
+
+.app-doc-scroll .app-prose caption[data-table-toolbar] {
+  padding-block: 0 .55rem;
+  text-align: end;
+}
+
+.app-doc-scroll .app-prose [data-table-menu] { text-align: start; }
+.app-doc-scroll .app-prose [data-table-menu-toggle] {
+  background: var(--mb-color-bg-raised);
+  padding-inline: .62rem;
+  border: 1px solid var(--mb-color-border);
+  border-radius: var(--mb-radius-md);
+  color: var(--mb-color-fg-muted);
+}
+
+@container reading (width < 55em) {
+  .app-doc-scroll .app-prose table { --cell-x: .7em; }
+}
+
+/* The sheet width in em accounts for both the outline and document zoom.
+   The headers and labels follow column visibility as the reader filters. */
+@container reading (width < 56em) {
+  .app-prose table:has(th:nth-child(6)):has(td[data-table-label]) {
+    --reader-row: flow-root;
+    --reader-head: none;
+    --reader-sort-row: flex;
+    --reader-sticky: static;
+    --reader-align: start;
+    --reader-rail: 0;
+    --reader-label-space: var(--label-space);
+  }
+}
+@container reading (width < 42em) {
+  .app-prose table:has(th:nth-child(5)):has(td[data-table-label]) {
+    --reader-row: flow-root;
+    --reader-head: none;
+    --reader-sort-row: flex;
+    --reader-sticky: static;
+    --reader-align: start;
+    --reader-rail: 0;
+    --reader-label-space: var(--label-space);
+  }
+}
+@container reading (width < 34em) {
+  .app-prose table:has(th:nth-child(4)):has(td[data-table-label]) {
+    --reader-row: flow-root;
+    --reader-head: none;
+    --reader-sort-row: flex;
+    --reader-sticky: static;
+    --reader-align: start;
+    --reader-rail: 0;
+    --reader-label-space: var(--label-space);
+  }
+}
+@container reading (width < 29em) {
+  .app-prose table:has(td[data-table-label]) {
+    --reader-row: flow-root;
+    --reader-head: none;
+    --reader-sort-row: flex;
+    --reader-sticky: static;
+    --reader-align: start;
+    --reader-rail: 0;
+    --reader-label-space: var(--label-space);
+  }
+}
+.app-doc-scroll .app-prose table > caption { display: var(--reader-row, table-caption); }
+.app-doc-scroll .app-prose table > tbody { display: var(--reader-row, table-row-group); }
+.app-doc-scroll .app-prose table > thead { display: var(--reader-head, table-header-group); }
+
+.app-doc-scroll .app-prose tbody tr {
+  display: var(--reader-row, table-row);
+  margin-bottom: 1.3em;
+  border: var(--grid-line);
+  border-bottom: 0;
+  border-radius: var(--mb-radius-md);
+}
+
+.app-doc-scroll .app-prose td {
+  display: var(--reader-row, table-cell);
+  padding-inline-start: calc(var(--cell-x) + var(--reader-label-space, 0em));
+}
+
+.app-doc-scroll .app-prose td[data-align='right'] { text-align: var(--reader-align, right); }
+.app-doc-scroll .app-prose td[data-align='center'] { text-align: var(--reader-align, center); }
+.app-doc-scroll .app-prose td[data-table-label]::before {
+  content: attr(data-table-label);
+  display: var(--reader-row, none);
+  color: var(--mb-color-accent);
+  font-size: .87em;
+  font-weight: var(--mb-weight-semibold);
+  margin-bottom: .22em;
+}
+
+@container reading (width >= 24em) {
+  .app-doc-scroll .app-prose table { --label-space: min(29cqi, 9rem); }
+  .app-doc-scroll .app-prose td[data-table-label]::before {
+    float: inline-start;
+    width: calc(var(--label-space) - 1em);
+    margin-inline-start: calc(-1 * var(--label-space));
+  }
+}
+
+/* Keep header sorting available in the expanded table actions. */
+.app-doc-scroll .app-prose table:has([data-table-menu-toggle][aria-expanded='true']) > thead {
+  display: var(--reader-row, table-header-group);
+}
+.app-doc-scroll .app-prose thead tr {
+  display: var(--reader-sort-row, table-row);
+  flex-wrap: wrap;
+  gap: .25em;
+  margin-bottom: .75em;
+}
+
+@media (max-width: 36rem) {
+  .app[data-mode='read'] .app-doc-scroll { padding: 0; }
+  .app-doc-scroll .app-prose { border: 0; border-radius: 0; padding-block: 1.5rem 5rem; }
+  .app-doc-scroll .app-prose > [data-spacer='top'][data-start] + h1 {
+    font-size: clamp(1.52em, calc(8.8vw * var(--app-doc-scale)), 1.72em);
+    letter-spacing: normal;
+  }
+}

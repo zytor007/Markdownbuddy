@@ -538,6 +538,7 @@ function makeTableMounter(
         : {};
 
     const chrome = buildTableChrome(el, model, {
+      onMenuToggle: () => context.onHeightChange?.(),
       onSort(column) {
         // 三态循环在 `sort.ts`：无 → 升 → 降 → 无；换一列从升序重来。
         view = withSort(view, nextSortDirection(view.sort, column));

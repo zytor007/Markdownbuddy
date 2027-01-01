@@ -72,10 +72,11 @@
 
 import { type BlockRange, type Heading, type RenderNode } from '@markdownbuddy/md-render';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { type CellSelection } from '../app/table-selection.ts';
 import { type FindHit } from '../shell/find.ts';
+import { needsWidePage } from './table/layout.ts';
 import { attachTableCellClicks } from './table/click.ts';
 import { paintFindHighlight } from './find-paint.ts';
 import {
@@ -154,6 +155,7 @@ function alignEditedBlock(
   let frame = 0;
   let stopped = false;
   let targetBlock = initial;
+  let previousTop: number | undefined;
   const align = () => {
     if (stopped) return;
     // Refitting a long document can evict the original node. Resolve the same
@@ -170,6 +172,15 @@ function alignEditedBlock(
     }
     const margin = Number.parseFloat(getComputedStyle(targetBlock).scrollMarginTop) || 0;
     const delta = targetBlock.getBoundingClientRect().top - root.getBoundingClientRect().top - margin;
+    // Intrinsic size changes can arrive after a new scrollIntoView request.
+    // A stationary block with a displaced viewport is navigation, not reflow.
+    const top = root.scrollTop + delta;
+    if (previousTop !== undefined && Math.abs(top - previousTop) < 1 &&
+        Math.abs(delta) > 2 && root.scrollTop < root.scrollHeight - root.clientHeight - 1) {
+      stop();
+      return;
+    }
+    previousTop = top;
     if (Math.abs(delta) > 0.75) root.scrollTop += delta;
   };
   const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(align); };
@@ -268,6 +279,7 @@ export function DocumentBody({
   onFindConsumed,
   sources,
 }: DocumentBodyProps) {
+  const wide = useMemo(() => needsWidePage(nodes, blockTexts), [nodes, blockTexts]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const articleRef = useRef<HTMLElement>(null);
   /** 视口挂载的控制器。effect 1 里建、卸载时销毁。 */
@@ -593,20 +605,25 @@ export function DocumentBody({
     });
     resizeObserver.observe(root);
 
-    // 字号变化：容器宽度没变、正文的盒子尺寸也没变（重排的是每一行），
+    // 切换字号或信纸版式时，容器宽度可能不变，内容却会重新换行，
     // `ResizeObserver` 收不到任何通知 —— 但实测高度**全部作废**。
     // 倍数写在 `<html>` 的内联样式上，所以盯那个属性；值真的变了才重排，
     // 免得别的主题类改动也触发一次 O(n) 的重排。
     let lastScale = docScale(html);
+    const typography = ['data-mb-layout', 'data-mb-reading-font', 'data-mb-reading-spacing'];
+    const readingStyle = () => typography.map(attr => html.getAttribute(attr)).join('|');
+    let lastStyle = readingStyle();
     const scaleObserver = new MutationObserver(() => {
       const scale = docScale(html);
-      if (scale === lastScale) {
+      const style = readingStyle();
+      if (scale === lastScale && style === lastStyle) {
         return;
       }
       lastScale = scale;
+      lastStyle = style;
       reflow();
     });
-    scaleObserver.observe(html, { attributes: true, attributeFilter: ['style'] });
+    scaleObserver.observe(html, { attributes: true, attributeFilter: ['style', ...typography] });
 
     // 这一帧排在所有 effect 之后跑：恢复阅读位置那一步（effect 3）改的是
     // `scrollTop`，而窗口要按新位置重算才知道该挂哪几块。
@@ -808,7 +825,7 @@ export function DocumentBody({
 
   return (
     <div className="app-doc-scroll" ref={scrollRef} tabIndex={0}>
-      <article className="app-prose" ref={articleRef} />
+      <article className="app-prose" data-wide={wide || undefined} ref={articleRef} />
     </div>
   );
 }

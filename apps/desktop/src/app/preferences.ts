@@ -10,7 +10,7 @@
  *   白闪（选了暗色而系统是亮色时尤其明显）。
  *
  * 所以启动顺序是：同步读缓存 → 立刻套用 → 再异步读会话 → 以会话为准覆盖一次。
- * localStorage 里的值永远是可以丢的 —— 丢了只是回到一次闪烁，不会丢设置。
+ * 版式、正文字体和阅读间距是本机偏好，仅保存在 localStorage。
  *
  * ## 为什么主题是"跟随系统"而不是亮/暗二选一
  *
@@ -55,11 +55,18 @@ export type LayoutChoice = 'technical' | 'paper';
  */
 export type ViewMode = 'read' | 'edit' | 'source';
 
+export const READING_FONTS = ['auto', 'sans', 'serif'] as const;
+export type ReadingFont = typeof READING_FONTS[number];
+export const READING_SPACING = ['compact', 'normal', 'relaxed'] as const;
+export type ReadingSpacing = typeof READING_SPACING[number];
+
 /** 一组阅读偏好。 */
 export interface Preferences {
   readonly theme: ThemeChoice;
   readonly fontScale: number;
   readonly layout: LayoutChoice;
+  readonly readingFont: ReadingFont;
+  readonly readingSpacing: ReadingSpacing;
   readonly mode: ViewMode;
   /**
    * 界面语言。
@@ -87,6 +94,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   theme: 'system',
   fontScale: 1,
   layout: 'technical',
+  readingFont: 'auto',
+  readingSpacing: 'normal',
   // 默认阅读态 —— 这个产品首先是一个阅读器。
   mode: 'read',
   // ⚠️ 这一格**几乎不会被用到**：它只在"谁都没说"时兜底，而"会话没说"那一路走的是
@@ -201,6 +210,8 @@ export function normalizePreferences(input: unknown): Preferences {
     theme,
     fontScale: scale,
     layout,
+    readingFont: READING_FONTS.find(value => value === raw.readingFont) ?? DEFAULT_PREFERENCES.readingFont,
+    readingSpacing: READING_SPACING.find(value => value === raw.readingSpacing) ?? DEFAULT_PREFERENCES.readingSpacing,
     mode,
     language,
     syncDirs: normalizeSyncDirs(raw.syncDirs),
@@ -380,6 +391,10 @@ export function applyPreferences(preferences: Preferences): void {
   }
 
   root.setAttribute('data-mb-layout', preferences.layout);
+  if (preferences.readingFont === 'auto') root.removeAttribute('data-mb-reading-font');
+  else root.setAttribute('data-mb-reading-font', preferences.readingFont);
+  if (preferences.readingSpacing === 'normal') root.removeAttribute('data-mb-reading-spacing');
+  else root.setAttribute('data-mb-reading-spacing', preferences.readingSpacing);
   root.style.setProperty('--app-doc-scale', String(preferences.fontScale));
 
   // 先把查表器切过去，再写 `lang`：前者是"因"（后面所有取词都按它走），

@@ -153,7 +153,7 @@ export const fontSizes = {
   xs: size('xs', 13, '脚注、来源标注。'),
   sm: size('sm', 14, 'UI 控件文字。仍然低于正文下限，只用于界面。'),
   base: size('base', 16, '**正文绝对下限。**低于这个值的正文在 Windows 上会发虚。'),
-  prose: size('prose', 17, '长文正文默认值。'),
+  prose: size('prose', 18, '长文正文默认值。'),
   lg: size('lg', 20, 'h4。'),
   xl: size('xl', 24, 'h3。'),
   '2xl': size('2xl', 28, 'h2。'),
@@ -222,8 +222,8 @@ export type LineHeightName = keyof typeof lineHeights;
  *
  * * `latin` 用 `ch` —— `ch` 是数字 `0` 的宽度，落在西文上下文字体上时
  *   约等于一个字符宽，所以 `66ch` 就是"约 66 个西文字符"。
- * * `cjk` 用 `rem` —— 一个汉字正好是 1 `em`（全角）。`46rem` 配合 17px 正文，
- *   就是每行约 `46 / 1.0625 ≈ 43` 个汉字。**不要直接照搬 66 这个数字到中文**，
+ * * `cjk` 用 `rem` —— 一个汉字正好是 1 `em`（全角）。`46rem` 配合 18px 正文，
+ *   就是每行约 `46 / 1.125 ≈ 41` 个汉字。**不要直接照搬 66 这个数字到中文**，
  *   那会得到一行一百多个字，眼睛回扫时找不到下一行的开头。
  */
 export const measure = {
@@ -237,7 +237,7 @@ export const measure = {
     amount: 46,
     unit: 'rem',
     value: '46rem',
-    note: '配合 17px 正文约 43 个汉字/行。',
+    note: '配合 18px 正文约 41 个汉字/行。',
   },
 } satisfies Record<string, { amount: number; unit: string; value: string; note: string }>;
 
@@ -399,21 +399,21 @@ export interface ThemeColors {
 
 export const themes = {
   light: {
-    bg: '#fbf8f1',
-    bgSubtle: '#f1ede4',
-    bgRaised: '#fffdf8',
-    fg: '#292a23',
-    fgMuted: '#625f55',
-    fgSubtle: '#696458',
-    border: '#e4ddcf',
-    borderStrong: '#c9bfad',
-    accent: '#98432f',
+    bg: '#fafbfd',
+    bgSubtle: '#eff3f8',
+    bgRaised: '#ffffff',
+    fg: '#222f42',
+    fgMuted: '#46566c',
+    fgSubtle: '#56667b',
+    border: '#dce3ed',
+    borderStrong: '#bfcbdb',
+    accent: '#295bd4',
     onAccent: '#ffffff',
-    studioInk: '#292a23',
-    studioPaper: '#fbf8f1',
-    link: '#85412e',
-    codeBg: '#f0ece2',
-    selection: '#ead8aa',
+    studioInk: '#222f42',
+    studioPaper: '#fafbfd',
+    link: '#1a54bc',
+    codeBg: '#f0f4fa',
+    selection: '#cde1ff',
     danger: '#b91c1c',
     dangerBg: '#fef2f2',
     warning: '#92400e',
@@ -422,21 +422,21 @@ export const themes = {
     successBg: '#f0fdf4',
   },
   dark: {
-    bg: '#191916',
-    bgSubtle: '#22221d',
-    bgRaised: '#282720',
-    fg: '#ece7db',
-    fgMuted: '#b7b0a1',
-    fgSubtle: '#a19a8c',
-    border: '#38352c',
-    borderStrong: '#4b473b',
-    accent: '#e09b78',
-    onAccent: '#24150f',
-    studioInk: '#302d25',
-    studioPaper: '#ece7db',
-    link: '#f0ad88',
-    codeBg: '#22211b',
-    selection: '#56422c',
+    bg: '#151b25',
+    bgSubtle: '#101620',
+    bgRaised: '#1c2431',
+    fg: '#e2e9f3',
+    fgMuted: '#b5c2d4',
+    fgSubtle: '#9cacc3',
+    border: '#313e51',
+    borderStrong: '#495973',
+    accent: '#8cb5ff',
+    onAccent: '#0c2247',
+    studioInk: '#152035',
+    studioPaper: '#e2e9f3',
+    link: '#92baff',
+    codeBg: '#121a26',
+    selection: '#2b476d',
     danger: '#f87171',
     dangerBg: '#2a1416',
     warning: '#fbbf24',

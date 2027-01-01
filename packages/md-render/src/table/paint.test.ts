@@ -1749,3 +1749,22 @@ test('只注入 onChart（无筛选/显隐/剪贴板）也建交互条与图表�
   chromeOf(table, model, { onChart: () => undefined });
   assert.equal(owning(table, TABLE_CHART_ATTR).length, 1);
 });
+
+test('reading widths protect labels from outliers and stay with their source columns', () => {
+  const { table, model } = tableOf([
+    '| ID | 地点 | 优先级 | 说明 |',
+    '|---|---|---|---|',
+    ...['低', '高', '中', '附注'.repeat(40)].map((level, i) =>
+      `| ${i} | 沿河步道 | ${level} | ${'正文。'.repeat(30)} |`),
+  ].join('\n'));
+  const chrome = chromeOf(table, model, { onSort() {}, onToggleColumn() {} });
+  const sizes = () => headerCellsOf(table).map(cell => cell.attrs['data-column-size']);
+  chrome.apply(model, EMPTY_VIEW);
+  const original = ['small', 'label', 'small', 'text'];
+  assert.deepEqual(sizes(), original);
+  chrome.apply(model, { ...EMPTY_VIEW, visibility: [false, true, true, true] });
+  assert.deepEqual(sizes(), original.slice(1));
+  chrome.apply(model, viewOf({ column: 0, direction: 'desc' }));
+  assert.deepEqual(sizes(), original);
+  chrome.destroy();
+});
